@@ -1,9 +1,9 @@
 # Security Review 12 — Facilities
 
-**Prefix:** `FAC` · **Iteration:** 12 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-28 (pass 2), 2026-09-03 (pass 3), 2026-09-09 (pass 4), 2026-09-15 (pass 5), 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-19 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-20 (pass 16), 2026-11-25 (pass 17) · **PR:** [#1836](https://github.com/thegspiro/the-logbook/pull/1836) (pass 1), [#1959](https://github.com/thegspiro/the-logbook/pull/1959) (pass 2), [#2191](https://github.com/thegspiro/the-logbook/pull/2191) (pass 3), [#2194](https://github.com/thegspiro/the-logbook/pull/2194) (FAC-22, FAC-23, urgent post-merge fix), [#2195](https://github.com/thegspiro/the-logbook/pull/2195) (FAC-24 through FAC-28, pass 3 continued, merged), [#2198](https://github.com/thegspiro/the-logbook/pull/2198) (FAC-29 through FAC-33 fixed, FAC-30 flagged; FAC-34 fixed; FAC-35 fixed — the total-order fix superseding FAC-32/34; FAC-36 fixed — the third call site FAC-35 flagged for revisit; FAC-37/FAC-38 fixed (test-only); FAC-39 fixed (test-only, full-file sweep); FAC-40 fixed — delete_folder ORM-cascade staleness; FAC-41 flagged — org-wide reference lock, needs a schema-level fix; FAC-42 fixed — ensure_facility_folder's unconditional org lock; FAC-43 fixed — the fast path still locked the shared facilities-root row; FAC-44 flagged — the same unindexed-scan class as FAC-41, on two call sites (the root and per-facility folder lookups); FAC-45 fixed — a same-facility concurrent-creation deadlock the FAC-43 fix left in the per-facility check — pass 3 continued, closing this PR), [#2425](https://github.com/thegspiro/the-logbook/pull/2425) (pass 4, FAC-46 through FAC-57 fixed across 7 Codex rounds), [#2563](https://github.com/thegspiro/the-logbook/pull/2563) (pass 5, FAC-58 fixed — access-key create/update/delete had no audit trail), [#2621](https://github.com/thegspiro/the-logbook/pull/2621) (pass 6, watchdog re-verification, 0 fixed, 0 new findings), [#2968](https://github.com/thegspiro/the-logbook/pull/2968) (pass 7, 0 fixed, 0 new findings, FAC-41/FAC-44 confirmed fixed and intact), [#3169](https://github.com/thegspiro/the-logbook/pull/3169) (pass 8, watchdog pickup, 0 new application findings, FAC-13 re-verified already fixed by owner-direct work, 1 cross-cutting migration-head conflict fixed), [#3288](https://github.com/thegspiro/the-logbook/pull/3288) (pass 9, watchdog pickup, 0 fixes, 0 new findings, FAC-30 re-confirmed the only standing item), [#3433](https://github.com/thegspiro/the-logbook/pull/3433) (pass 10, watchdog pickup, 0 fixes, 0 new findings, two new one-step upload routes reviewed and found sound), [#3585](https://github.com/thegspiro/the-logbook/pull/3585) (pass 11, watchdog pickup, docs-only, 0 fixes, 0 new findings), [#3739](https://github.com/thegspiro/the-logbook/pull/3739) (pass 12, watchdog pickup, 0 fixes, 0 new findings, two new paginated endpoints reviewed and found sound), [#3832](https://github.com/thegspiro/the-logbook/pull/3832) (pass 13, watchdog pickup, 0 fixes, 0 new findings, two cross-cutting encryption commits reviewed and found sound), pass 14 PR recorded in `PROGRESS.md`, pass 15 PR recorded in `PROGRESS.md`, pass 16 PR recorded in `PROGRESS.md`, pass 17 PR recorded in `PROGRESS.md`
+**Prefix:** `FAC` · **Iteration:** 12 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-28 (pass 2), 2026-09-03 (pass 3), 2026-09-09 (pass 4), 2026-09-15 (pass 5), 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-19 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-20 (pass 16), 2026-11-25 (pass 17), 2026-11-29 (pass 18) · **PR:** [#1836](https://github.com/thegspiro/the-logbook/pull/1836) (pass 1), [#1959](https://github.com/thegspiro/the-logbook/pull/1959) (pass 2), [#2191](https://github.com/thegspiro/the-logbook/pull/2191) (pass 3), [#2194](https://github.com/thegspiro/the-logbook/pull/2194) (FAC-22, FAC-23, urgent post-merge fix), [#2195](https://github.com/thegspiro/the-logbook/pull/2195) (FAC-24 through FAC-28, pass 3 continued, merged), [#2198](https://github.com/thegspiro/the-logbook/pull/2198) (FAC-29 through FAC-33 fixed, FAC-30 flagged; FAC-34 fixed; FAC-35 fixed — the total-order fix superseding FAC-32/34; FAC-36 fixed — the third call site FAC-35 flagged for revisit; FAC-37/FAC-38 fixed (test-only); FAC-39 fixed (test-only, full-file sweep); FAC-40 fixed — delete_folder ORM-cascade staleness; FAC-41 flagged — org-wide reference lock, needs a schema-level fix; FAC-42 fixed — ensure_facility_folder's unconditional org lock; FAC-43 fixed — the fast path still locked the shared facilities-root row; FAC-44 flagged — the same unindexed-scan class as FAC-41, on two call sites (the root and per-facility folder lookups); FAC-45 fixed — a same-facility concurrent-creation deadlock the FAC-43 fix left in the per-facility check — pass 3 continued, closing this PR), [#2425](https://github.com/thegspiro/the-logbook/pull/2425) (pass 4, FAC-46 through FAC-57 fixed across 7 Codex rounds), [#2563](https://github.com/thegspiro/the-logbook/pull/2563) (pass 5, FAC-58 fixed — access-key create/update/delete had no audit trail), [#2621](https://github.com/thegspiro/the-logbook/pull/2621) (pass 6, watchdog re-verification, 0 fixed, 0 new findings), [#2968](https://github.com/thegspiro/the-logbook/pull/2968) (pass 7, 0 fixed, 0 new findings, FAC-41/FAC-44 confirmed fixed and intact), [#3169](https://github.com/thegspiro/the-logbook/pull/3169) (pass 8, watchdog pickup, 0 new application findings, FAC-13 re-verified already fixed by owner-direct work, 1 cross-cutting migration-head conflict fixed), [#3288](https://github.com/thegspiro/the-logbook/pull/3288) (pass 9, watchdog pickup, 0 fixes, 0 new findings, FAC-30 re-confirmed the only standing item), [#3433](https://github.com/thegspiro/the-logbook/pull/3433) (pass 10, watchdog pickup, 0 fixes, 0 new findings, two new one-step upload routes reviewed and found sound), [#3585](https://github.com/thegspiro/the-logbook/pull/3585) (pass 11, watchdog pickup, docs-only, 0 fixes, 0 new findings), [#3739](https://github.com/thegspiro/the-logbook/pull/3739) (pass 12, watchdog pickup, 0 fixes, 0 new findings, two new paginated endpoints reviewed and found sound), [#3832](https://github.com/thegspiro/the-logbook/pull/3832) (pass 13, watchdog pickup, 0 fixes, 0 new findings, two cross-cutting encryption commits reviewed and found sound), pass 14 PR recorded in `PROGRESS.md`, pass 15 PR recorded in `PROGRESS.md`, pass 16 PR recorded in `PROGRESS.md`, pass 17 PR recorded in `PROGRESS.md`, pass 18 PR recorded in `PROGRESS.md`
 
 **Backend:** `api/v1/endpoints/facilities.py` (102 routes, 4401 L),
-`services/facilities_service.py` (3742 L), `services/documents_service.py`
+`services/facilities_service.py` (3780 L), `services/documents_service.py`
 (shared folder-access machinery), model `app/models/facilities.py` (1950 L),
 schemas `app/schemas/facilities.py` (1460 L), `app/mcp/tools/facilities.py`
 (139 L)
@@ -11,6 +11,180 @@ schemas `app/schemas/facilities.py` (1460 L), `app/mcp/tools/facilities.py`
 **Migrations:** `986b38c2086b` (Documents-owned tables, FAC-13 follow-up) is
 the only migration in this pass's window naming this feature; it writes
 `documents`/`document_folders`, not any `facility_*` table.
+
+---
+
+## Pass 18 (2026-11-29) — watchdog pickup; 0 fixes, 0 new findings; zero in-scope code delta, one cross-feature locking fix in the shared `documents_service.py` reviewed against the FAC-34/35 canonical lock order and found consistent; FAC-30 re-confirmed the only standing item
+
+**Watchdog pickup.** Step 0's fresh `list_pull_requests` (open, head branch
+`claude/security-review-*`) returned none; PR #4772 (Feature 11, Inventory,
+pass 18) had already merged and was confirmed via its
+`pull_request.closed`/`outcome: merged` webhook event. Row 12 (Facilities)
+was the next `⬜` row.
+
+**Branch-name deviation**, same as every prior watchdog-run pass recorded
+here: this session's environment restricts pushes to its own pre-assigned
+branch (`claude/friendly-babbage-ngodrj`) rather than a freely-chosen
+`claude/security-review-facilities` name.
+
+### Prior art loaded first
+
+Read in full: `CHECKLIST.md`; `SEC-00-cross-cutting-baseline.md` (grepped for
+`facilit`/lock-order text — nothing naming this feature beyond the generic
+module list); this file's own **Pass 17** section (FAC-30 the only standing
+item; FAC-13, FAC-41, FAC-44 closed/intact); `docs/module-audit/facilities.md`
+(still defers security-relevant claims to this file, confirmed unchanged);
+`docs/app-review/facilities.md`'s Pass 6 section (FAC2-8/11/12/13 — four
+product/UX decisions, already mirrored into `KNOWN_LIMITATIONS.md`, re-read
+and confirmed unchanged and out of this checklist's seven dimensions).
+
+### A note on this pass's method: the local clone is shallow and its history does not contain pass 17's own merge commit
+
+`git merge-base --is-ancestor fe753a06c origin/main` (pass 17's recorded PR
+#4683 merge commit) returned **false**, and `git log --oneline | wc -l`
+shows only 381 commits locally, bottoming out at 27 distinct shallow
+boundaries (`.git/shallow`). This is a shallow-clone artifact, not evidence
+that pass 17 never landed: `PROGRESS.md`'s own log (lines ~1490–1565) records
+PR #4683 merging, and the file content at `HEAD` already carries the full
+Pass 17 write-up. A shallow clone's truncated local history is simply the
+wrong tool for diffing against a commit older than its fetch depth.
+
+**Used the GitHub compare API instead**, which is authoritative regardless of
+local fetch depth: `gh api repos/thegspiro/the-logbook/compare/fe753a06c...main`
+reports `status: ahead`, `total_commits: 484`, `files: 300`. Of those 300
+changed files, **zero** match `facilit` (case-insensitive) — so
+`facilities.py`, `facilities_service.py`, `models/facilities.py`,
+`schemas/facilities.py` and `mcp/tools/facilities.py` are byte-for-byte
+unchanged since pass 17's baseline. The only file in this feature's declared
+file list that appears in the 300 is `backend/app/services/documents_service.py`
+(shared with Documents & legal), reviewed below. `core/permissions.py` is
+also absent from the 300, confirming no permission constant affecting this
+feature changed.
+
+### Real delta since pass 17's baseline (`fe753a06c`)
+
+- **`services/documents_service.py`** (+16/−1 L) — **DOC2-11**: a locking fix
+  to `_delete_folder_subtree`'s subtree walk, landed by a different feature's
+  own pass (not committed here). Before this fix, the frontier walk that
+  discovers which `DocumentFolder` rows belong to the subtree being deleted
+  was a **plain** `SELECT`, which under MySQL/MariaDB's default REPEATABLE
+  READ answers from the transaction's first-read snapshot — the same stale-
+  read shape CLAUDE.md Pitfall #27 names for a capacity check. A folder moved
+  into the subtree by a concurrent, already-committed transaction after that
+  snapshot was taken was invisible to the walk, yet the database's own
+  `parent_id` foreign key still let it be reached and the ORM's `children`
+  cascade still deleted it at commit — orphaning its documents (`folder_id`
+  set NULL by `ondelete="SET NULL"`, confirmed in `models/document.py`) with
+  no folder ACL protecting them any longer, and leaving their files behind on
+  disk uncollected. The fix adds `await self._lock_subtree_folders({str(folder_id)})`
+  on the **root** folder before the walk starts, and adds
+  `.with_for_update().execution_options(populate_existing=True)` to the walk's
+  own per-level `SELECT`, so the walk is itself a locking read that sees
+  latest-committed state and takes next-key locks that block a concurrent
+  reparent into the subtree while the delete is in flight.
+  - **Verified against the FAC-34/35 canonical lock order** (the block at
+    `documents_service.py:87-170` this task was specifically pointed at):
+    the new root-folder lock and the walk's own per-level locks are both
+    **DocumentFolder** locks (level 1), taken strictly before the existing
+    FAC-34 subtree-folder lock (also level 1, line 1422) and the FAC-32
+    `_lock_subtree_documents` call (level 2, line 1424) that follow later in
+    the same method. Level 1 before level 2, consistent with the order FAC-35
+    established and FAC-36 already extended to the generic move path — this
+    fix does not add a fourth call site that orders the three resources
+    differently, it tightens an existing level-1 step that was reading
+    without a lock at all.
+  - **Ran the fix's own regression** —
+    `tests/test_document_receipt_reference_race.py` and
+    `tests/test_cross_feature_lock_order.py` (both hold the FAC-35/DOC-31
+    total order across features) and `tests/test_facility_document_reference_race.py`
+    (the FAC-34 test file, including
+    `TestDeleteFolderLocksTheDestinationFolderBeforeAnyDocumentQuery`) — all
+    pass; see the completion gate below. No test in this set exercises the
+    specific "folder moved into the subtree mid-delete" scenario DOC2-11
+    fixes (that is this fix's own regression test, filed under Documents &
+    legal's own pass, not re-authored here), but all three confirm the
+    pre-existing FAC-32/34/35/36 orderings this fix sits beside are still
+    intact and that nothing about this change reopens any of them.
+  - **Why this is reviewed here rather than just under Documents & legal**:
+    the comment block this fix extends (`documents_service.py:87-170`) is
+    explicitly this feature's own established invariant (`FAC-35`,
+    `docs/security-review/FAC-12-facilities.md`), shared by
+    `_validate_shared_document_reference`/`ensure_facility_folder` in
+    `facilities.py` itself. A change to the canonical order, or a new call
+    site that violates it, would be exactly the kind of thing this feature's
+    own file needs to catch even when the diff lands in a sibling service.
+    This one does not violate it.
+- No other file in this feature's declared scope changed. No new route, no
+  permission-string change, no new migration naming any `facility_*` table
+  (`git diff --name-status` via the same compare: every new migration since
+  pass 17 is an addition, 0 modifications, and none mentions `facilit` by
+  name or content).
+
+### Route inventory
+
+**102 routes, unchanged from pass 17** — re-confirmed by a fresh AST walk
+(not a diff read) counting every `@router.<verb>`/`@router.websocket`
+decorator in `api/v1/endpoints/facilities.py`, matching the file-is-unchanged
+finding above. For every one of the 102, confirmed programmatically (not by
+spot-check) that the function signature contains both a `Depends(...)` and a
+`require_permission(...)`/`require_all_permissions(...)` call — 0 routes with
+no `Depends`, 0 with a `Depends` but no permission check. No entry for this
+feature exists in `tests/permissionless_route_baseline.txt`, consistent with
+every route carrying its own permission gate rather than sign-in alone.
+`check_route_permissions.py --strict` (repo-wide): 345 routes (up from 339 at
+pass 17, from unrelated feature work), 0 errors, 0 warnings.
+
+### Standing findings re-verified
+
+- **FAC-30 (P2, owner-accepted "leave as is", 2026-10-05)** — re-confirmed
+  unchanged; `core/permissions.py` did not change in this window (confirmed
+  above), and nothing in the one reviewed delta touches
+  `FACILITY_SENSITIVE_PERMISSIONS`/`can_access_folder`.
+- **FAC-13 (HIGH, closed pass 8)**, **FAC-41/FAC-44 (locking fixes, confirmed
+  intact every pass since 3)** — all untouched this window.
+- **`docs/app-review/facilities.md`'s FAC2-8/11/12/13** (four product/UX
+  decisions from Pass 6, already mirrored into `KNOWN_LIMITATIONS.md`) —
+  re-read, unchanged, no code in this window addresses any of them.
+
+### Verified good ✅ (pass 18)
+
+- `facilities.py`, `facilities_service.py`, `models/facilities.py`,
+  `schemas/facilities.py` and `mcp/tools/facilities.py` are unchanged since
+  pass 17 — confirmed via the GitHub compare API against the actual PR #4683
+  merge commit (not a local, shallow-truncated `git diff`).
+- DOC2-11's new lock in `documents_service.py` is a level-1 (DocumentFolder)
+  lock taken before any level-2 (Document) query in the same method,
+  consistent with the FAC-34/35/36 canonical order this feature established;
+  it does not introduce a new ordering or a new call site that bypasses it.
+- All 102 routes carry both an auth dependency and a permission check,
+  re-verified by AST rather than by trusting the unchanged-file finding
+  alone.
+- No new route, no permission/role prop changed on any Facilities route, no
+  new by-id surface without an org filter, no raw SQL, no new `LIKE`/`ilike`
+  call, no browser-blocking dialog, no `dangerouslySetInnerHTML`, no
+  axios-instance bypass — all confirmed by the file-unchanged finding (these
+  only need re-checking when the file actually changes).
+- No facility-table schema or seeded-grant change in this window (every new
+  migration is an addition naming an unrelated table).
+
+### Completion gate
+
+| Check                                                                                                                                                                                                                                                                                                                                               | Result                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                                                                                                                                                                                                                                                                                       | ✅ 0 violations                                 |
+| `black --check app/ tests/ alembic/`                                                                                                                                                                                                                                                                                                                | ✅ clean, 3588 files unchanged                  |
+| `isort --check-only app/ tests/ alembic/`                                                                                                                                                                                                                                                                                                           | ✅ clean                                        |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                                                                   | ✅ single head (`7c3e9a51b2d4`), 847 revisions  |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                                                                                                                                                               | ✅ 345 routes, 0 errors, 0 warnings             |
+| `pytest tests/ -k "facilit"`                                                                                                                                                                                                                                                                                                                        | ✅ 328 passed, 1 pre-existing skip (`py_vapid`) |
+| `pytest tests/test_capacity_locking.py tests/test_org_scoping_ratchet.py tests/test_like_escaping.py tests/test_csv_writer_sweep.py tests/test_alembic_migrations.py tests/test_migration_create_all_tables.py tests/test_facility_document_reference_race.py tests/test_cross_feature_lock_order.py tests/test_document_receipt_reference_race.py` | ✅ 204 passed                                   |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                                                                                                                                  | ✅ 0 errors                                     |
+| `cd frontend && npm run lint`                                                                                                                                                                                                                                                                                                                       | ✅ 0 errors, 0 warnings                         |
+| `npx vitest run src/modules/facilities`                                                                                                                                                                                                                                                                                                             | ✅ 218 passed (26 files, same as pass 17)       |
+
+**0 fixes applied, 0 new findings.** FAC-30 (P2, owner-accepted "leave as is")
+remains the only standing flagged item. Rotation row 12 → ✅ (pending this
+PR's merge). Next: Feature 13 (Apparatus & NFC).
 
 ---
 
