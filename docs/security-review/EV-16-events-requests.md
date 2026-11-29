@@ -4,7 +4,7 @@
 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-15 (pass 8), 2026-10-19
 (pass 9), 2026-10-23 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12),
 2026-11-02 (pass 13), 2026-11-08 (pass 14), 2026-11-20 (pass 15), 2026-11-25
-(pass 16) ·
+(pass 16), 2026-11-29 (pass 17) ·
 **PR:**
 [#1848](https://github.com/thegspiro/the-logbook/pull/1848) (pass 1),
 [#2630](https://github.com/thegspiro/the-logbook/pull/2630) (pass 6),
@@ -30,9 +30,14 @@ clean),
 [#4473](https://github.com/thegspiro/the-logbook/pull/4473) (pass 15,
 watchdog pickup, 1 fixed — EV-31, a rank-only organizer silently skipped
 the guest-headcount reminder),
-this PR (pass 16, watchdog pickup, 0 fixed, 0 new findings — real delta:
-outreach-request feedback, staff-entered requests, apparatus crew on a
-request, and a signup sheet on an event with no request)
+[#4691](https://github.com/thegspiro/the-logbook/pull/4691) (pass 16, 0
+fixed, 0 new findings — real delta: outreach-request feedback,
+staff-entered requests, apparatus crew on a request, and a signup sheet on
+an event with no request),
+this PR (pass 17, watchdog pickup, 0 fixed, 1 cross-referenced OPEN item,
+0 new findings — real delta: the outreach feedback reminder task,
+"Send reminders" actually sending, and a batch of app-review B17
+recurrence/waitlist correctness fixes, all reviewed clean)
 
 **Backend:** `api/v1/endpoints/events.py` (71 routes),
 `api/v1/endpoints/event_requests.py` (28 routes — includes the
@@ -58,6 +63,8 @@ the coordinator a response arrived),
 Overview's calendar read),
 `services/event_staffing_service.py` (new, added pass 16 — the signup
 sheet shared between a request's event and one with no request),
+`services/outreach_feedback_reminder_service.py` (new, added pass 17 —
+the daily task reminding an outreach requester, once, to share feedback),
 `mcp/tools/events.py` (added pass 15 — MCP read tools over this
 feature's own models/service),
 `models/event.py`, `models/event_request.py`
@@ -87,7 +94,358 @@ touching `event_requests.contact_email` and
 `f4583df5025b` (clear reminder/validation markers a series save copied)
 reviewed pass 14; `09f0171ccf5e` (events postponement columns),
 `790a86084359` (events guest headcount column) and `73f64017f9e2` (guest
-headcount reminder email template type) reviewed pass 15 — see below
+headcount reminder email template type) reviewed pass 15;
+`7c3e9a51b2d4` (`event_requests.feedback_reminder_sent_at` +
+`outreach_feedback_reminder` email-template-type widening) reviewed pass
+17 — see below
+
+---
+
+## Pass 17 (2026-11-29) — real delta (outreach feedback reminder, "Send reminders" actually sends, app-review B17 recurrence/waitlist fixes), 0 fixed, 1 cross-referenced OPEN item, 0 new findings
+
+**Watchdog pickup.** Step 0: a fresh `gh api .../pulls?state=open` for
+`thegspiro/the-logbook` returned no PR whose head branch starts with
+`claude/security-review-`, confirming PR #4691 (pass 16) had merged and no
+security-review PR is open. Row 16 (Events & requests) was the next `⬜`
+in a freshly re-read rotation table.
+
+### Scope
+
+Baseline `4ef3491a5f` (PR #4690's merge, pass 16's "current main" at
+triage time) to head `eddf1aba0e` (current `origin/main`, PR #4777's
+merge — Feature 15/Scheduling pass 17; not shallow, both commits present
+locally and `git merge-base --is-ancestor` confirmed). Diffing every
+declared file individually rather than trusting the overall commit count:
+
+- **Real diff:** `events.py` (+31/−5, 0 new routes — all additions are
+  inside existing handlers), `event_requests.py` (+9/−1, 0 new routes),
+  `event_service.py` (+34/−18 — waitlist promotion now loops to fill every
+  freed seat, recurrence anchor-day/exception-filtering/"5th weekday"-skip
+  fixes, the rolling-recurrence 365-day horizon, and `send_event_reminders`
+  refusing a draft), `event_request_service.py` (+46/−5 — `_feedback_link`
+  renamed public `feedback_link` and reused by the custom-template send
+  path, `additional_context` now also applied to `text_body`),
+  `community_engagement_service.py` (+37/−7 — the Outreach Impact export
+  gains `feedback_sent`/`feedback_rating` per row, and the request-to-event
+  attribution now takes the _first_ linked request rather than the most
+  recent, matching `event_staffing_service.py`'s own ordering fix below —
+  pitfall #29 consistency), `event_staffing_service.py` (+9/−2 — same
+  first-linked-request ordering), `models/event_request.py` (+5 — the one
+  new nullable `feedback_reminder_sent_at` column), `schemas/event.py`
+  (+4 — `RecurringEventCreate` gains the same end-after-start check a
+  single event already had).
+- **Zero diff** (re-verified, not re-derived): `event_attendance_petitions.py`,
+  `event_attendance_petition_service.py`, `event_organizer_service.py`,
+  `guest_check_in_service.py`, `qr_check_in_analytics.py`,
+  `mcp/tools/events.py`, `api/public/event_guest.py`,
+  `outreach_feedback_service.py`, `outreach_feedback_notice_service.py`,
+  `outreach_calendar_service.py`, `schemas/event_request.py`,
+  `models/event.py`.
+- **Scope correction — one file added**, new this window:
+  `services/outreach_feedback_reminder_service.py` (the daily task that
+  reminds an outreach requester, once, to share feedback three days after
+  their request completed). Read in full below.
+- **Out-of-scope shared file touched, read for this feature's own call
+  sites only:** `services/scheduled_tasks.py` (a broad, shared task-runner
+  file spanning many features). Its relevant-to-this-feature hunks are the
+  new `outreach_feedback_reminders` task registration (calls into the new
+  service above, nothing else) and `run_event_reminders`'s "going" RSVP
+  recipient query gaining `User.organization_id == str(org.id)` and
+  `User.is_active.is_(True)` filters (a departed member's stale RSVP no
+  longer gets an event reminder — a tenancy-adjacent correctness fix, not
+  a new finding, since `User.is_active` is the Pitfall-#32-correct hybrid
+  property, not a literal `== ACTIVE`). The file's other hunks (meeting
+  action items, scheduled messages, CRR retention, equipment-check
+  reminders, rolling-recurrence extension) belong to other features and
+  were not reviewed here.
+- **Correctly out of scope** (same "app-review B17" rollout, owned
+  elsewhere, or pure frontend UX): the Dashboard/CRR reporting endpoint
+  that actually serves the Outreach Impact export (`dashboard.py`, a
+  different feature) — the two new dict fields it now receives from
+  `community_engagement_service.events()` are a boolean and an
+  `int | None` rating, not free text, so no CSV-injection surface is
+  added regardless of how that feature renders the export.
+- **Frontend real diff:** 18 non-test files (app-review B17 pass 6's own
+  commit, plus its companion test files) under `components/event-detail/`
+  (`EventRSVPModal.tsx`, `EventRSVPSection.tsx`, `AttendanceWaiverCard.tsx`,
+  `AttendanceWaiverRequestDialog.tsx`, new `EventDetailTabs.tsx`/
+  `EventSummaryStrip.tsx`/`FoldedCard.tsx`, `EventCrrActivitiesCard.tsx`,
+  `EventDeleteConfirmModal.tsx`, `apparatus-crew/AssignSeatDialog.tsx`),
+  `EventDetailPage.tsx` (a 1435-line reorganization into the above new
+  components), `EventQRCodePage.tsx`, `EventsPage.tsx`,
+  `EventCheckInMonitoringPage.tsx`, `events-settings/CrrCatalogueSection.tsx`,
+  `events-settings/EmailSection.tsx` and `events-settings/OutreachGoalsSettings.tsx`,
+  `utils/eventHelpers.ts`.
+  Swept the full non-test changed-file list for `window.confirm`/`alert`/
+  `prompt`, `dangerouslySetInnerHTML`, a bare `toHaveBeenCalledWith()`,
+  banned locale-method/`date-fns` imports, and `localStorage`: 0 hits for
+  all but `localStorage` (2 hits in `EventsPage.tsx`, both zero-diff in
+  this window — the same pre-existing, non-sensitive saved-filter-preset
+  usage pass 16 already confirmed).
+
+**Zero new routes.** `grep -c '^@router\.'` against every declared
+endpoint file: `events.py` 71 (unchanged), `event_requests.py` 28
+(unchanged), `event_attendance_petitions.py` 7 (unchanged),
+`api/public/event_guest.py` 4 (unchanged) — 110 total, matching pass 16
+exactly. Re-enumerated every one of the 110 by walking each
+`@router.<verb>(...)` decorator through to its handler's `Depends(...)`
+(both single-line and multi-line decorator forms, read individually for
+the 16 multi-line ones in `events.py` and the 6 in `event_requests.py`
+whose path string is not on the decorator's own line) and recording its
+auth dependency and permission string. Every route carries either
+`require_permission(...)` / `require_all_permissions(...)`,
+`get_current_user` with the route's own narrower internal check (e.g.
+`_authorize_attendance_manager` for `/eligible-members`,
+`finalize_attendance`), or is one of the already-documented,
+by-design-public routes (`events.py`'s `GET /public-calendar`;
+`event_requests.py`'s `POST /public`, `GET /status/{token}`,
+`GET`/`POST /status/{token}/feedback`, `POST /status/{token}/cancel`,
+`GET /types/labels`) — the same five-public-route set in `event_requests.py`
+and the same one in `events.py` pass 16 already catalogued, unchanged.
+The app-wide route total (`check_route_permissions.py --strict`) moved
+345 from pass 16's 344 — the one new route is elsewhere in the app, not
+in this feature's four files, consistent with the unchanged counts above.
+
+### Real changes reviewed
+
+- **`OutreachFeedbackReminderService.send_reminders`
+  (`outreach_feedback_reminder_service.py`, new file, read in full).**
+  Org-scoped (`EventRequest.organization_id == org_id` on the candidate
+  query); idempotent by construction (`feedback_reminder_sent_at` is set
+  and committed in the same iteration as the send — "send, then stamp",
+  pitfall #36, stated in its own docstring as a deliberate at-least-once
+  choice since a duplicate reminder is a nuisance, not harm); the daily
+  task is registered once in `scheduled_tasks.TASK_RUNNERS`/
+  `TASK_INTERVALS_SECONDS`, not duplicated. The recipient address and
+  status-link token both come from the already-org-scoped `EventRequest`
+  row, never from client input. Logs the failure path with
+  `_redact_email(address)` rather than the raw address (pitfall #33). A
+  department can switch the underlying email template off
+  (`EmailTemplateService.is_switched_off`), in which case nothing is sent
+  and nothing is stamped — matches the `OutreachFeedbackService` pattern
+  pass 16 already reviewed. `LOOKBACK_DAYS` (14) bounds the first run
+  after upgrade so it cannot sweep every request the department ever
+  served (pitfall #9-adjacent: a bounded, not unbounded, query). Context
+  values interpolated into the template (`requester_name`,
+  `request_title`, `outreach_type`) are public, attacker-influenceable
+  text, rendered through `EmailTemplateService.render`/`render_default`
+  via `render_stored_or_default` — the same escaping path pass 16 already
+  confirmed defaults to `escape_html=True` for the HTML body. Guard tests:
+  `test_outreach_feedback_reminders.py` (pitfall #40-compliant — times
+  taken from the clock as each test runs, stated in its own docstring)
+  covers the three-to-fourteen-day window, no-feedback-yet, no-reminder-
+  yet, an org without a form, a switched-off template, a missing/empty
+  address, **`test_only_the_departments_own_requests`** (org isolation)
+  and **`test_a_second_run_sends_nothing`** (the idempotency backstop,
+  pitfall #36) explicitly.
+- **`events.py:publish_event` now announces a published draft
+  (`events.py:995-1033`).** `_announce_new_event` gained an `is_draft`
+  early return so a draft is never fanned out to chat/webhook
+  integrations at creation, and `publish_event` now calls it itself once
+  the event goes live. No new auth/tenancy surface — same
+  `events.manage`-gated route, same org id threaded through.
+- **`send_event_reminders` now actually delivers
+  (`events.py:4956-5033`).** Previously it only computed who was due a
+  reminder, audited a `sent_count`, and returned success without sending
+  anything (EV2-15 in the app-review doc). It now also calls
+  `EventService.send_event_notification` — a pre-existing, already-reviewed
+  method (confirmed unchanged in this diff window; its own org-scoped
+  event fetch, `User.is_active` hybrid-property-correct recipient
+  filtering per pitfall #32, and non-fatal email-failure handling were
+  read in full and match this file's own earlier review) — so the audited
+  `sent_count` now reflects an actual delivery count rather than a
+  same-whether-or-not-anything-sent figure. Same permission gate
+  (`events.manage`), same org scoping; a correctness fix, not a new
+  attack surface.
+- **Recurrence generation (`event_service.py:_generate_recurrence_dates`,
+  `create_recurring_event`).** Three correctness fixes, all read for
+  resource-exhaustion implications since this is the function the 365/
+  400-occurrence cap already guards (pitfall #9/#6 territory): (1) a new
+  `anchor_day` parameter lets the nightly rolling-extension task pass the
+  series' own day-of-month instead of re-deriving it from a
+  possibly-already-clamped occurrence — purely a correctness fix, the cap
+  logic itself (`len(occurrences) > 365: break`) is untouched; (2)
+  exception dates are now skipped as the series is built rather than
+  filtered out afterward, so a skip no longer counts against the 365 cap
+  — this _lengthens_ how many real occurrences a 365-occurrence-count
+  series can produce for the same calendar span, but the cap is still a
+  hard `break` inside the generation loop, not removed, so there is no
+  unbounded-query regression; (3) a "5th weekday of the month" pattern
+  now retries up to 12 months forward instead of 1 when an ordinal is
+  absent, bounded by both a 12-iteration counter and the series'
+  `recurrence_end_date`, so it cannot loop unboundedly on a pattern that
+  never recurs. `create_recurring_event`'s rolling-series horizon changed
+  from `start.replace(year=start.year + 1)` (raised on Feb 29; always
+  366/367 days, routinely over the existing cap for a daily series) to
+  `start + timedelta(days=364)` — a tightening, not a widening, of the
+  window the cap is checked against. No change to the org-scoping of the
+  client-supplied `location_id` validation a few lines below (already
+  reviewed, unchanged).
+- **Waitlist promotion after a removal now loops
+  (`event_service.py:4463-4468`).** `remove_attendee`'s auto-promotion
+  previously called `promote_from_waitlist` once per removal regardless
+  of how many seats a removed party's `guest_count` freed, so removing a
+  party of four left three seats idle. It now loops up to
+  `MAX_WAITLIST_PROMOTIONS_PER_RELEASE` (50 — a bound, not unbounded)
+  times, breaking as soon as `promote_from_waitlist` returns `None` (no
+  more promotable party). `promote_from_waitlist` itself is unchanged —
+  re-read in full to confirm the capacity-locking shape pitfall #27
+  requires is still exactly as pass-16-and-earlier reviewed: it takes
+  `Event.with_for_update()` on the parent row first, then a
+  `.with_for_update()` locking read on the earliest-promotable
+  `EventRSVP` row, both org-scoped. Calling it in a bounded loop from one
+  already-locked transaction does not reopen the TOCTOU window the single
+  lock closes — each iteration re-reads and re-locks inside the same
+  outer transaction the endpoint holds.
+- **`RecurringEventCreate.validate_recurrence_fields` gains an
+  end-after-start check (`schemas/event.py`).** Pure input validation
+  (`end_datetime <= start_datetime` now raises `ValueError` → 422 at the
+  schema layer, before any service code runs); matches the single-event
+  schema's existing equivalent check. No tenancy or auth implication.
+- **Outreach Impact export gains per-row feedback
+  (`community_engagement_service.py:514-547`,
+  `_feedback_by_request`, new method).** Org-scoped
+  (`EventRequestFeedback.organization_id == organization_id` on the
+  query), and the `request_id` list it filters on is itself built from
+  the already-org-scoped `held` events list — no client-supplied id
+  reaches this query. Returns a `rating: Optional[int]`, never the
+  free-text feedback response body, so no new PII/free-text surface in
+  an export (checklist §5).
+- **Request-to-event attribution now takes the first linked request, not
+  the most recent (`community_engagement_service.py:225`,
+  `event_staffing_service.py:linked_request`).** Two different mechanisms
+  for the same outcome: `community_engagement_service.py` orders by
+  `EventRequest.created_at.asc()` and writes into the result dict with
+  `.setdefault(...)` so the earliest row wins instead of the last one
+  iterated overwriting it; `event_staffing_service.py:linked_request`
+  adds `.order_by(EventRequest.created_at, EventRequest.id).limit(1)` to
+  its existing query. Both are a display/consistency fix (pitfall #29:
+  the Outreach Overview, Outreach Impact and an event's own staffing
+  sheet now all name the same requester when a request was ever
+  re-pointed at an event another request already names) with no tenancy
+  or auth change; both queries were, and remain, filtered on
+  `organization_id`.
+- **`additional_context` now also applied to `text_body`
+  (`event_request_service.py:send_template_email` /
+  `render_request_template`).** Previously a coordinator's per-send
+  override only patched the HTML `body` and `subject`, leaving stale
+  `{{placeholder}}` tokens in the plain-text alternative. The new
+  `text_body` replacement uses the raw `safe_value` (not
+  `_html.escape`d) — correct, since `text_body` is plain text, not HTML;
+  escaping it would double-encode entities into a non-HTML email part.
+  `feedback_link`'s rename from private `_feedback_link` to public
+  `feedback_link` and its reuse by the custom-template send path
+  (`event_requests.py:send_template_email`, already read above under
+  Step 3) were re-verified: the function signature and body are
+  unchanged beyond the rename, and the one new caller passes an
+  already-org-scoped `event_request`/`org` pair resolved by the endpoint
+  before the call (`event_requests.py:1968-1996`, read in full — org
+  filter present on both the `EventRequest` and
+  `EventRequestEmailTemplate` lookups).
+
+### Re-verified standing items
+
+- **EV-17, EV-23, EV-26, EV-30, EV-31 — still fixed, unregressed.** Every
+  file each one touches shows the diff accounted for above (EV-31's own
+  `guest_headcount_reminder_service.py` is zero-diff this window) or no
+  diff at all.
+- **`check_request_status`'s 256-bit token, still unrate-limited by
+  design** — unchanged (zero diff on `event_requests.py`'s `/status/{token}`
+  GET handler itself).
+- **No new `.like()`/`.ilike()`, no new CSV export** (grep across every
+  file in this window's real diff, 0 hits).
+
+### Cross-referenced from app-review (not re-derived, not re-implemented)
+
+- **EV2-10 (app-review `docs/app-review/events.md`, pass 6; owner decision
+  recorded in `docs/KNOWN_LIMITATIONS.md` → "Events — Decisions and Open
+  Defects From App Review B17 Pass 6") — self check-in bypasses capacity
+  and needs no presence, `events.py:3968` (`self_check_in`).** Read in
+  full to confirm it sits on this feature's own checklist dimensions:
+  the route is correctly authenticated (`get_current_user`) and
+  org-scoped (`EventService.self_check_in` threads
+  `current_user.organization_id` through to its own org-filtered `Event`
+  fetch — not an IDOR/tenancy defect), so this is **not** a new §3
+  finding. It is, however, squarely a checklist §6 (abuse resistance) /
+  pitfall #27 (capacity-check) concern from this review's own lens: the
+  event's QR code carries only the event id (no rotating secret, no
+  location check), so any authenticated member of the org can self
+  check-in from anywhere during the event's window, and doing so creates
+  or promotes a "going" RSVP with **no** `max_attendees` capacity check
+  at all — a full event's capacity can be oversubscribed by self
+  check-in even though the ordinary RSVP and waitlist-promotion paths
+  both correctly enforce it. Disposition: **OPEN**, cross-referenced
+  rather than duplicated — it is already filed with full detail and an
+  owner decision pending (whether self check-in should require a
+  rotating code/location, and whether it should respect capacity) in
+  `KNOWN_LIMITATIONS.md`; no new entry was added there, since one
+  already exists. Flagging rather than fixing because closing it is a
+  product decision (what presence proof to require, and what capacity
+  behavior is wanted — refuse, waitlist, or allow with a warning), not a
+  one-line patch.
+
+### Verified good ✅ (pass 17)
+
+- Zero new routes in any of the four declared endpoint files (110 total,
+  unchanged from pass 16), re-enumerated by walking every decorator (both
+  single- and multi-line forms) to its handler's auth dependency rather
+  than diffing file contents alone.
+- The one new backend surface (`OutreachFeedbackReminderService`) is
+  org-scoped, idempotent under a stated at-least-once policy appropriate
+  to a reminder, bounded by a 14-day lookback, logs with a redacted
+  address, and has its own org-isolation and idempotency guard tests.
+- Every correctness fix touching the waitlist-promotion and recurrence-
+  generation loops keeps its existing bound (`MAX_WAITLIST_PROMOTIONS_PER_RELEASE`,
+  the 365-occurrence cap, the 12-month "5th weekday" retry cap) — none of
+  the three became unbounded while being fixed.
+- No new `.like()`/`.ilike()`, no new CSV export, no new
+  `window.confirm`/`alert`/`prompt`, no new bare `toHaveBeenCalledWith()`,
+  no new JSON-column shallow-copy mutation, no new seeded-grant change.
+- The one new nullable column (`feedback_reminder_sent_at`) and the one
+  enum-widening migration follow this feature's established
+  `create_all`-tolerant, idempotent, existing-rows-settled pattern
+  exactly (see Migrations below).
+
+### Migrations reviewed in full
+
+- **`7c3e9a51b2d4`** — widens `email_templates.template_type` and
+  `scheduled_emails.template_type` with `outreach_feedback_reminder`
+  (`create_all`-tolerant per-table, idempotent per-step — checks the
+  enum's current values before altering); adds
+  `event_requests.feedback_reminder_sent_at`, nullable, no default
+  (`create_all`-tolerant: skipped when the table does not exist yet,
+  since `create_all` then builds it from the model). Existing rows:
+  every row is correctly NULL (never reminded), and the reminder task's
+  own 14-day lookback is what keeps the first run after upgrade from
+  reminding every request the department ever completed (pitfall #35
+  satisfied by the lookback window, not a backfill — read and confirmed
+  above). Downgrade drops the column and deletes the new template-type's
+  rows (including a department's own edits to it) before narrowing the
+  enum back, matching this repo's established enum-widening-migration
+  pattern; its own docstring states the consequence of running it
+  (an upgrade right after a downgrade could re-remind a request within
+  the lookback window) rather than leaving it implicit.
+- `main` resolves to a single head (`7c3e9a51b2d4`, confirmed below) —
+  no duplicate/forked heads in this window.
+
+### Completion gate (pass 17)
+
+| Check                                                                                                                                                                                                | Result                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI-pinned 7.4.1)                                                                                                                                                      | ✅ 0 violations                                                   |
+| `black --check app/ tests/ alembic/` (CI-pinned 26.10.1)                                                                                                                                             | ✅ clean (3588 files)                                             |
+| `isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2)                                                                                                                                          | ✅ clean                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                    | ✅ 847 revisions, single head `7c3e9a51b2d4`                      |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                | ✅ 345 routes, 0 errors, 0 warnings                               |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                    | ✅ up to date                                                     |
+| Scoped backend pytest (`-k "event or guest or rsvp or attendance or outreach or feedback"`)                                                                                                          | ✅ 3633 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| Standing guard suites (org-scoping ratchet, capacity locking, LIKE escaping, CSV sweep, migration chain, `create_all`-table tolerance, account-status gates, log-call shape, baseline member grants) | ✅ 209 passed                                                     |
+| `cd frontend && npm run typecheck`                                                                                                                                                                   | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint` (`eslint --max-warnings 10`)                                                                                                                                           | ✅ 0 errors, 0 warnings                                           |
+| `npx vitest run` (this feature's modules/pages/components, 57 files)                                                                                                                                 | ✅ 642 passed                                                     |
+
+Rotation row 16 → ✅ (pending this PR's merge). Next: Feature 17 (Training
+core) — re-check `list_pull_requests` fresh rather than trusting this note.
 
 ---
 
@@ -285,7 +643,7 @@ these tables from the model instead) and idempotent (safe to run twice):
   documented `main.py` failure-recovery path); a no-op wherever the original
   already ran. Existing-row safety: identical to the migration it repeats.
 - **`e016062a4127`** — `event_requests.preferred_date_start`/`_end`:
-  `DateTime` → `Date`. Existing rows are settled *before* the type change:
+  `DateTime` → `Date`. Existing rows are settled _before_ the type change:
   a value already at UTC midnight keeps its date; any other value (only
   possible from a coordinator-entered request on the branch that preceded
   this revision) is read as UTC and converted to the department's own
@@ -332,25 +690,25 @@ these tables from the model instead) and idempotent (safe to run twice):
   new seeded-grant change, no JSON-column shallow-copy mutation, no new
   `window.confirm`/`alert`/`prompt`, no new bare `toHaveBeenCalledWith()`.
 - Every new nullable-data column and the one new table's `ondelete="SET
-  NULL"` pair are correctly `nullable=True`; the one column-type narrowing
+NULL"` pair are correctly `nullable=True`; the one column-type narrowing
   (`Date`) settles existing rows before altering, and the one new NOT NULL
   column (`is_volunteer`) carries a safe default.
 
 ### Completion gate (pass 16)
 
-| Check | Result |
-| --- | --- |
-| `flake8 app/ tests/ alembic/` (CI-pinned 7.4.1) | ✅ 0 violations |
-| `black --check app/ tests/ alembic/` (CI-pinned 26.10.1) | ✅ clean |
-| `isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2) | ✅ clean |
-| `python3 scripts/validate_migrations.py --strict` | ✅ 844 revisions, single head `e9cf8ab7e4e4` |
-| `python3 scripts/check_route_permissions.py --strict` | ✅ 344 routes, 0 errors, 0 warnings |
-| `python3.13 scripts/generate_schema_docs.py --check` | ✅ up to date |
-| Scoped backend pytest (`-k "event or guest or rsvp or attendance or outreach or feedback"`) | ✅ 3562 passed, 1 pre-existing environment-only skip (`py_vapid`) |
-| Standing guard suites (org-scoping ratchet, capacity locking, LIKE escaping, CSV sweep, migration chain, `create_all`-table tolerance, account-status gates, log-call shape, baseline member grants) | ✅ 209 passed |
-| `cd frontend && npm run typecheck` | ✅ 0 errors |
-| `cd frontend && npm run lint` (`eslint --max-warnings 10`) | ✅ 0 errors, 0 warnings |
-| `npx vitest run` (this feature's modules/pages/components) | ✅ 564 passed (48 files) |
+| Check                                                                                                                                                                                                | Result                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI-pinned 7.4.1)                                                                                                                                                      | ✅ 0 violations                                                   |
+| `black --check app/ tests/ alembic/` (CI-pinned 26.10.1)                                                                                                                                             | ✅ clean                                                          |
+| `isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2)                                                                                                                                          | ✅ clean                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                    | ✅ 844 revisions, single head `e9cf8ab7e4e4`                      |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                | ✅ 344 routes, 0 errors, 0 warnings                               |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                 | ✅ up to date                                                     |
+| Scoped backend pytest (`-k "event or guest or rsvp or attendance or outreach or feedback"`)                                                                                                          | ✅ 3562 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| Standing guard suites (org-scoping ratchet, capacity locking, LIKE escaping, CSV sweep, migration chain, `create_all`-table tolerance, account-status gates, log-call shape, baseline member grants) | ✅ 209 passed                                                     |
+| `cd frontend && npm run typecheck`                                                                                                                                                                   | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint` (`eslint --max-warnings 10`)                                                                                                                                           | ✅ 0 errors, 0 warnings                                           |
+| `npx vitest run` (this feature's modules/pages/components)                                                                                                                                           | ✅ 564 passed (48 files)                                          |
 
 Rotation row 16 → ✅ (pending this PR's merge). Next: Feature 17 (Training
 core) — re-check `list_pull_requests` fresh rather than trusting this note.
