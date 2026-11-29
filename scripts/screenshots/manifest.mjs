@@ -8689,7 +8689,7 @@ export const SHOTS = [
     line: 37,
     anchor:
       "Screenshot of the Members page showing the member list table with columns",
-    alt: "The Members roster: the member count tiles, the search with status, class and membership-status filters, and each member's name, rank, member number, status and hire date",
+    alt: "The Members roster: the member count tiles, the search with status, class and membership-status filters and the Time in seat filter, and each member's name, rank, member number, status and hire date",
     route: "/members",
     // The roster table reflows to cards below a 78rem card (rwd-table-xwide),
     // and at 1440px the sidebar leaves the card about 69rem, so the default
@@ -8705,22 +8705,52 @@ export const SHOTS = [
     doc: "01-membership.md",
     line: 163,
     anchor: "01-79-roster-time-in-seat.png",
-    alt: "The Members roster with Time as Driver/Operator and This year chosen: the roster narrowed to members with time in that seat, and an Hours in seat column giving each one's hours and shifts",
+    alt: "The Members roster with Time as Officer and This year chosen: the roster narrowed to members with time in that seat, and an Hours in seat column giving each one's hours and shifts",
     route: "/members",
     viewport: { width: 1920, height: 1080 },
-    expect: "Hours in seat",
+    // By selector: the header is upper-cased in CSS, so its text as rendered
+    // is not the label.
+    expect: { selector: "td[data-label='Hours in seat']" },
     prepare: async (page) => {
       const seat = page.locator("select[id$='-seat']").first();
       await seat.waitFor({ timeout: 20_000 });
-      const value = await seat.evaluate((el) => {
-        const option = Array.from(el.options).find((o) =>
-          /driver/i.test(o.textContent || ""),
+      // The seat the guide names, or failing that the first seat anyone in
+      // the demo department has time in: the column only shows with rows.
+      const options = await seat.evaluate((el) =>
+        Array.from(el.options)
+          .filter((o) => o.value)
+          .map((o) => ({ value: o.value, label: o.textContent || "" })),
+      );
+      options.sort(
+        (a, b) =>
+          Number(/driver/i.test(b.label)) - Number(/driver/i.test(a.label)),
+      );
+      const column = page.locator("th", { hasText: "Hours in seat" }).first();
+      const tried = [];
+      let shown = false;
+      for (const period of ["", "all_time"]) {
+        for (const option of options) {
+          await seat.selectOption(option.value);
+          if (period) {
+            await page
+              .locator("select[id$='-period']")
+              .first()
+              .selectOption(period);
+          }
+          shown = await column
+            .waitFor({ timeout: 4_000 })
+            .then(() => true)
+            .catch(() => false);
+          tried.push(`${option.label}${period ? " (all time)" : ""}`);
+          if (shown) break;
+        }
+        if (shown) break;
+      }
+      if (!shown) {
+        throw new Error(
+          `no member has time in any seat, so the column never shows: ${tried.join(", ")}`,
         );
-        return option ? option.value : null;
-      });
-      if (!value) throw new Error("no Driver/Operator seat in the seat filter");
-      await seat.selectOption(value);
-      await page.getByText("Hours in seat").first().waitFor({ timeout: 20_000 });
+      }
       await page.waitForTimeout(800);
     },
   },
@@ -13986,7 +14016,7 @@ export const SHOTS = [
     line: 73,
     anchor:
       "Screenshot of an event detail page showing the event header (title, date,",
-    alt: "An upcoming Training event's page as a member: RSVP Now and Add to Calendar beside the title and no View QR Code, then the Event Details, Training Session Details, Requirements & Programs and Event Information cards",
+    alt: "An upcoming Training event's page as a member: RSVP Now and Add to Calendar beside the title and no View QR Code, then the summary strip reading RSVP Required, and the Event Details and Training details cards",
     route: "/events",
     // As a member since 2026-11-02: the section describes what a member
     // sees, and an administrator's page carries View QR Code, Edit and the
@@ -14934,7 +14964,7 @@ export const SHOTS = [
     line: 3080,
     anchor:
       "**Volunteer staffing** card on an outreach event with an open sheet",
-    alt: "The Volunteer staffing card on an outreach event created directly: 3 of 5 signed up, each role with how many it needs and has, and the members who signed up with the role each took",
+    alt: "The Volunteer staffing card on an outreach event created directly: 3 of 5 signed up and 2 open, one row per seat, three taken by a named member with their role, two open Demonstrator seats with Assign someone and Sign myself up, and Email the Membership",
     route: "/events",
     expect: "3 of 5 signed up",
     selector: "section[aria-labelledby='event-staffing-heading']",
@@ -16832,7 +16862,10 @@ export const SHOTS = [
     prepare: async (page) => {
       const sort = page.locator(".rwd-card-sort").first();
       await sort.waitFor({ state: "visible", timeout: 20_000 });
-      await page.locator("table.rwd-table").first().waitFor({ timeout: 15_000 });
+      await page
+        .locator("table.rwd-table")
+        .first()
+        .waitFor({ timeout: 15_000 });
       await sort.evaluate((el) => {
         window.scrollTo(0, 0);
         const top = el.getBoundingClientRect().top + window.scrollY;
@@ -20092,11 +20125,12 @@ export const SHOTS = [
     line: 729,
     anchor:
       "Microsoft 365 settings on a connected card, as an organization administrator",
-    alt: "Microsoft 365 settings on a connected card: the saved tenant and client IDs, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted",
+    alt: "Microsoft 365 settings on a connected card: the saved tenant ID, the Application (client) ID box empty because it is never shown again, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted",
     route: "/integrations",
     beforeNavigate: showIntegrationConnected("microsoft-365", {
       tenant_id: "3f2a8c1e-5b7d-4e90-a1c2-6d8e9f0a1b2c",
-      client_id: "9c4e7a21-0d3b-4f68-b5a9-2e1c7d8f6a40",
+      // No client_id: connecting stores it encrypted and it is never sent
+      // back, so the box opens empty (INT2-16).
       domain: "oakvillefd.example.org",
       usage_location: "US",
       license_sku_id: "06ebc4ee-1bb5-47dd-8120-11324bc54e06",
@@ -21438,7 +21472,7 @@ export const SHOTS = [
     line: 1798,
     anchor:
       "An event detail page as a member with attendee visibility switched on",
-    alt: "An event as an ordinary member with attendee visibility on: her RSVP reads Waitlisted, You're #1 of 1 on the waitlist, Who's going lists the three members by name only, and Event Information shows capacity 3 / 3 with Event Full",
+    alt: "An event as an ordinary member with attendee visibility on: her RSVP reads Waitlisted, You're #1 of 1 on the waitlist, Who's going lists the three members by name only, and the summary strip under the title shows Capacity 3 / 3 spots filled with Event Full",
     route: "/events",
     auth: "member",
     expect: "on the waitlist",

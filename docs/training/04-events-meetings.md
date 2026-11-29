@@ -167,11 +167,7 @@ on an ordinary event. The page opens on **Overview**. The address keeps the
 open tab, so a link or a refresh returns to it. A form you have started on one
 tab is still there when you come back from another.
 
-> **Screenshot needed** (`04-122-event-detail-tabs.png`): an upcoming event
-> with RSVPs as an officer who manages events, at desktop width: **Edit** and
-> **More** beside the title, the summary strip with **Responses** and
-> **Capacity**, and the tab bar with **Overview** selected beside
-> **Attendance (_n_)**, **Staffing & outreach** and **Messages**.
+![A capped event's page as an officer who manages events: Edit and More beside the title, the summary strip with Responses and Capacity reading 3 / 3 spots filled, and the tab bar with Overview selected beside Attendance, Staffing & outreach and Messages](./images/04-122-event-detail-tabs.png)
 
 **Folded cards** _(2026-11-27)_. Three cards an officer can fill in are one
 line until they hold something: **Attachments · None yet** with **Attach
@@ -210,9 +206,7 @@ the rest under **More**:
   Series** (on a recurring event) and **Delete Event**. This group goes once
   attendance is finalized.
 
-> **Screenshot needed** (`04-123-event-more-menu.png`): the same event with
-> **More** open, showing the **Share**, **Manage** and **Change status**
-> groups and their items.
+![The same event with More open: Share, Manage and Change status groups, with View QR Code, Add to Calendar and the two reminders under Share](./images/04-123-event-more-menu.png)
 
 The outlined **Check In** opens **Check In Members**, for checking other
 people in. While check-in is open and you have not checked in yourself, a
@@ -223,7 +217,7 @@ menu; their buttons sit beside the title (see
 [Who runs an event's attendance](#who-runs-an-events-attendance-2026-10-27)).
 A cancelled event has no buttons beside its title.
 
-![An upcoming Training event's page as a member: RSVP Now and Add to Calendar beside the title and no View QR Code, then the Event Details, Training Session Details, Training details and Event Information cards](./images/04-02-event-detail.png)
+![An upcoming Training event's page as a member: RSVP Now and Add to Calendar beside the title and no View QR Code, then the summary strip reading RSVP Required, and the Event Details and Training details cards](./images/04-02-event-detail.png)
 
 **To RSVP:**
 
@@ -281,7 +275,7 @@ shown to members; they stay in the organizer's view.
 On an event, **Everyone in the department** or **Only event managers**
 overrides the default in either direction.
 
-![An event as an ordinary member with attendee visibility on: her RSVP reads Waitlisted, You're #1 of 1 on the waitlist, Who's going lists the three members by name only, and Event Information shows capacity 3 / 3 with Event Full](./images/04-50-event-attendees-member.png)
+![An event as an ordinary member with attendee visibility on: her RSVP reads Waitlisted, You're #1 of 1 on the waitlist, Who's going lists the three members by name only, and the summary strip under the title shows Capacity 3 / 3 spots filled with Event Full](./images/04-50-event-attendees-member.png)
 
 **The waitlist.** When an event with a limit is full:
 
@@ -3558,7 +3552,7 @@ or cancelled.
   **Cancel Entire Series** and deleting a series do the same for every
   occurrence that had a sheet _(2026-11-21)_.
 
-![The Volunteer staffing card on an outreach event created directly: 3 of 5 signed up, each role with how many it needs and has, and the members who signed up with the role each took](./images/04-105-event-volunteer-staffing.png)
+![The Volunteer staffing card on an outreach event created directly: 3 of 5 signed up and 2 open, one row per seat, three taken by a named member with their role, two open Demonstrator seats with Assign someone and Sign myself up, and Email the Membership](./images/04-105-event-volunteer-staffing.png)
 
 ### Outreach Goals
 

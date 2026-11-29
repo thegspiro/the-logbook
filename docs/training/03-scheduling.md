@@ -4802,12 +4802,7 @@ drop-down list per open seat, so you can fill them all at once.
   **next** afternoon, a 32-hour shift. If you made shifts this way before the
   upgrade, open them and check the end date.
 
-  > **Screenshot needed** (`03-158-create-shift-custom-times.png`): Create
-  > Shift with a night template (19:00 to 07:00) chosen, **Additional
-  > Options** open, **Custom Times** set to Start Time 08:00 and End Time
-  > 16:00 with **Reset to template times** showing, the end date equal to the
-  > start date, and the line under the dates reading "8:00 AM → 4:00 PM (same
-  > day)".
+  ![Create Shift on a night template with Additional Options open: Custom Times set to 8:00 AM and 4:00 PM with Reset to template times, and the times line reading same day](./images/03-158-create-shift-custom-times.png)
 
 - **A new, deactivated or deleted template shows in Create Shift at once**
   _(2026-11-27)_. Before, Create Shift kept its old list until the page was

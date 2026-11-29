@@ -143,7 +143,7 @@ not only the rows loaded. It shows whenever the items are cards. Before, it
 showed only on a phone, so on a tablet, or a laptop with the side navigation
 open, the items could not be sorted at all.
 
-> **Screenshot needed** (`05-158-inventory-items-tablet-sort.png`): the inventory item list at tablet width (820px), items shown as cards, with the **Sort:** list and its arrow button above the first card.
+![The inventory item list on a tablet: the Sort list and its direction button above the items, which are shown as cards](./images/05-158-inventory-items-tablet-sort.png)
 
 ![The inventory items table on a phone — each row stacked into a card with the field name on the left and its value on the right](./images/05-70-inventory-table-mobile.png)
 

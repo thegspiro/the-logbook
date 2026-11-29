@@ -303,6 +303,15 @@ wrong (listed in `docs/CHANGE_AUDIT_2026-11.md`) and changed no code.
   Submit** tab by someone who manages forms. FORM2-13 fixed the link refusing
   such a form; the question itself is still unreachable there.
 
+- **A department message's email step failed five times on the screenshot
+  demo stack** (2026-11-29, seeding and capture). The backend logged
+  "Department message email escalation failed: greenlet_spawn has not been
+  called; can't call await_() here", from the catch-all at the end of
+  `MessageDeliveryService._send_email`. That is SQLAlchemy's error for a lazy
+  load outside the async context. The stack had no mail server, so no email
+  was expected to arrive, but the failure came before any send was tried.
+  Not traced to its line, and not reproduced on a stack with email enabled.
+
 **Where a guide promised what the code does not do.** Each guide now states
 the code's behaviour. The decision is still open under the finding named, and
 the guide must be revisited when it is made.

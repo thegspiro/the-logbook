@@ -999,7 +999,7 @@ When **Keep in inbox after it is read** is ticked:
   everyone** and **Keep it**. Before, one tap cleared it, and the ✕ was also
   shown to officers with full settings access, for whom it failed.
 
-> **Screenshot needed** (`07-52-clear-message-for-everyone.png`): the dashboard's My Updates card with a persistent message, and over it the **Clear this message for everyone?** confirmation naming the message, with **Keep it** and **Clear for everyone**.
+![The dashboard's My Updates card with the Clear this message for everyone? dialog over it, offering Keep it and Clear for everyone](./images/07-52-clear-message-for-everyone.png)
 
 Use it for standing notices, such as "SCBA annual inspection mandatory by March
 31 — contact Lt. Smith to schedule".

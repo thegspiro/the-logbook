@@ -1,5 +1,68 @@
 # Screenshot currency
 
+## Captured 2026-11-29 by the November 26 – 28 documentation pass
+
+Source: [CHANGE_AUDIT_2026-11](../CHANGE_AUDIT_2026-11.md#change-audit-november-26--28-2026).
+Captured from a demo department seeded for this run (`dev_env.sh` with ClamAV
+on, so no scanning banner), with `capture.mjs --only` and `evaluations.mjs`.
+`audit_images.py` reports no new findings. Checked by eye: `01-79`, `02-181`,
+`03-158`, `04-02`, `04-10`, `04-11`, `04-48`, `04-50`, `04-101`, `04-102`,
+`04-105`, `04-123`, `05-158`, `07-52`, `16-31` and `evaluations-in-progress`.
+The others passed the harness's own checks and were not opened.
+
+**New, with their placeholders filled.**
+
+| Image | Shows |
+| --- | --- |
+| `04-122-event-detail-tabs` | A capped event as an officer: the buttons beside the title, the summary strip, the tab bar on **Overview** (#4759) |
+| `04-123-event-more-menu` | **More** open: **Share**, **Manage**, **Change status** (#4733) |
+| `02-181-requirement-seat-limit` | **Only time in this seat** set to Driver/Operator (#4735) |
+| `03-158-create-shift-custom-times` | Create Shift on a night template with **Custom Times** 8:00 AM to 4:00 PM and "(same day)" (#4749). Placed by hand: its placeholder was indented in a list |
+| `01-79-roster-time-in-seat` | The roster filtered by **Time as Officer**, **This year**, with **Hours in seat** (#4739). The demo department has no finalized Driver/Operator seat time, so the shot takes the first seat anyone has time in; one member shows |
+| `05-158-inventory-items-tablet-sort` | The item list as cards at 820px with its **Sort:** row (#4760) |
+| `07-52-clear-message-for-everyone` | **Clear this message for everyone?** over My Updates (#4736) |
+
+**Made wrong by this range, and replaced.**
+
+| Image | Notes |
+| --- | --- |
+| `04-02-event-detail`, `04-50-event-attendees-member` | The summary strip in place of the Event Information card. Alt text rewritten in the guide and the manifest |
+| `04-10-event-attendance`, `04-90-event-card-taps` | Now on **Attendance** (`?tab=attendance`); one line per attendee |
+| `04-11-event-notifications` | Now on **Messages** (`?tab=messages`) |
+| `04-48`, `04-93`, `04-94`, `04-95`, `04-101`, `04-105`, `04-106` | Now on **Staffing & outreach** (`?tab=staffing`). `04-95` needs `04-33` run first on a new database: that shot signs in the fourth guest |
+| `04-40-end-event`, `04-79`, `04-80`, `04-96-event-organizer-view` | The new header and strip |
+| `01-01-member-directory` | The **Time in seat** filter; alt text extended |
+| `16-31-microsoft-365-settings` | The Application (client) ID box is empty, as on a real connected directory. The shot's seeded settings no longer carry a client ID, and the alt text says so (INT2-16) |
+| `wiki/images/evaluations-*.png` (all 13) | The figure detail lines and the named calculated grade (#4761) |
+
+**Replace rows of the open November queues, closed.** Re-shot with their
+existing steps:
+
+- November 21 – 22: `12-19`, `02-75`, `02-79`, `04-20`.
+- November 22 – 23: `02-66`, `02-65`, `18-04`.
+- November 23 – 24: `01-49`, `02-17`.
+- November 24 – 25: `01-43`, `02-66`, `04-104`, `08-06`. `04-105` is the seat
+  board now, but the demo sheet has no **Essential** seat and no seat held by
+  the viewer, so the badge and "(You)" that row asked for are not in it. Its
+  alt text describes what is pictured.
+- November 25 – 26: `04-05`, `04-08`, `04-09`, `04-20`, `04-37`, `04-91`,
+  `04-98`, `04-102`.
+- Check rows of this range: `19-41-my-admin-hours` and
+  `11-01-finance-dashboard` re-shot.
+
+**Still open.**
+
+| Image | Why |
+| --- | --- |
+| `04-47-template-reminder-audience`, `04-100-community-engagement` | Made wrong on November 25 – 26 and not replaced. The capture's empty-state check held both back on this database ("No course yet", "no change") and kept the older images. They need the richer data a full run leaves, or an `allowEmptyState` once someone has looked at what the page shows |
+| `08-07-analytics-dashboard` | Held back the same way ("No scan errors recorded"). Check only: nothing in this range changed the page when it loads |
+| `04-33-guest-sign-in-confirmation` | Failed its own check on the first run against a new database (the guest was not yet "already checked in"). The existing image is unchanged and still right |
+| Every **Create** row of the November 21 – 26 queues below | Not attempted. None has a manifest entry yet, and several need seed data the demo department does not have |
+
+**Manifest.** Seven new entries; ten event page entries gained `?tab=`;
+`01-79` chooses its seat from the data; alt text changed on `01-01`, `04-02`,
+`04-50`, `04-105` and `16-31`.
+
 ## Queued by the November 25 – 26 documentation pass
 
 Source: [CHANGE_AUDIT_2026-11](../CHANGE_AUDIT_2026-11.md#change-audit-november-25--26-2026).

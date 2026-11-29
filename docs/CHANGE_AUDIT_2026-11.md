@@ -59,6 +59,8 @@ is a CI repair. `CHANGELOG.md` stays closed.
 - The open-seats email opens the event page on **Overview**; the sign-up is on
   **Staffing & outreach**.
 - A form's Member Lookup question never reaches the form's link.
+- A department message's email step logged a SQLAlchemy lazy-load error on
+  the screenshot demo stack; not traced.
 - Seven places where a guide promised what the code does not do. Each guide
   now says what the code does, and each decision is still open: TR2-6, TR2-5,
   FIN2-6, SCH2-6, MP2-18, FORM2-4, MSG2-13.
@@ -74,8 +76,15 @@ head `7c3a91e5b2d4`. The file names sort the other way round (`0500` before
 `0605`), which is harmless. `UPGRADING.md` gains the `103bffdb9528` entry and
 a "Changes you will notice" entry for the pass 6 reviews; #4719 wrote its own.
 
-**Screenshots to create or replace:** see "Queued by the November 26 – 28
-documentation pass" in `docs/training/SCREENSHOT_CURRENCY.md`.
+**Screenshots:** captured by this pass from a demo department; see "Captured
+2026-11-29 by the November 26 – 28 documentation pass" in
+`docs/training/SCREENSHOT_CURRENCY.md`. **Created:** `01-79`, `02-181`,
+`03-158`, `04-122`, `04-123`, `05-158`, `07-52`. **Replaced:** the event page
+shots (`04-02`, `04-10`, `04-11`, `04-40`, `04-48`, `04-50`, `04-79`, `04-80`,
+`04-90`, `04-93` to `04-96`, `04-101`, `04-105`, `04-106`), `01-01`, `16-31`,
+the 13 evaluation images in `wiki/images/`, and the Replace rows of the
+November 21 – 26 queues. **Still open:** `04-47` and `04-100`, and every
+Create row of those queues.
 
 **YouTube scripts:** 04, 06, 07 and 08 edited; 02, 03, 04, 05, 06 and 07
 flagged in `docs/youtube-scripts/SCRIPT_CURRENCY.md`.

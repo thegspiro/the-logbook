@@ -100,7 +100,7 @@ includes archived members, because those are the records officers look after.
 > their browser either. A member's directory carries only what it shows: no
 > usernames, hire dates, stations or platoons.
 
-![The Members roster: the member count tiles, the search with status, class and membership-status filters, and each member's name, rank, member number, status and hire date](./images/01-01-member-directory.png)
+![The Members roster: the member count tiles, the search with status, class and membership-status filters and the Time in seat filter, and each member's name, rank, member number, status and hire date](./images/01-01-member-directory.png)
 
 _Updated 2026-11-10._ On a desktop screen the roster is a table again. Where the
 table would not fit (a phone, a tablet, a laptop with the sidebar open) each
@@ -160,7 +160,7 @@ see this filter. If the hours cannot be read, a message says so (_"Could not
 read time in that seat"_ when there is no fuller reason) and the directory is
 left unfiltered.
 
-> **Screenshot needed** (`01-79-roster-time-in-seat.png`): the Members roster as a captain, with **Time as Driver/Operator** and **This year** chosen, the roster narrowed and the **Hours in seat** column showing hours and shifts.
+![The Members roster with Time as Driver/Operator and This year chosen: the roster narrowed to members with time in that seat, and an Hours in seat column giving each one's hours and shifts](./images/01-79-roster-time-in-seat.png)
 
 ### Who Sees What on Profiles and Contact Details
 

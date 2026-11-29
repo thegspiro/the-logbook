@@ -9,18 +9,18 @@ image still matches the application is tracked by hand in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md) — this file is
 regenerated wholesale, so that audit cannot live here.
 
-**988 of 1023 placeholders filled** (35 remaining).
+**994 of 1029 placeholders filled** (35 remaining).
 
 | Guide | Captured | Remaining |
 |-------|---------:|----------:|
 | [00-getting-started.md](./00-getting-started.md) | 30 | 0 |
-| [01-membership.md](./01-membership.md) | 52 | 6 |
-| [02-training.md](./02-training.md) | 121 | 4 |
+| [01-membership.md](./01-membership.md) | 53 | 6 |
+| [02-training.md](./02-training.md) | 122 | 4 |
 | [03-scheduling.md](./03-scheduling.md) | 132 | 3 |
-| [04-events-meetings.md](./04-events-meetings.md) | 97 | 12 |
-| [05-inventory.md](./05-inventory.md) | 126 | 1 |
+| [04-events-meetings.md](./04-events-meetings.md) | 99 | 12 |
+| [05-inventory.md](./05-inventory.md) | 127 | 1 |
 | [06-apparatus-facilities.md](./06-apparatus-facilities.md) | 34 | 0 |
-| [07-documents-forms.md](./07-documents-forms.md) | 51 | 0 |
+| [07-documents-forms.md](./07-documents-forms.md) | 52 | 0 |
 | [08-admin-reports.md](./08-admin-reports.md) | 105 | 5 |
 | [09-skills-testing.md](./09-skills-testing.md) | 36 | 0 |
 | [10-mobile-pwa.md](./10-mobile-pwa.md) | 25 | 0 |
@@ -32,5 +32,5 @@ regenerated wholesale, so that audit cannot live here.
 | [16-integrations.md](./16-integrations.md) | 31 | 0 |
 | [17-privacy-data-rights.md](./17-privacy-data-rights.md) | 7 | 0 |
 | [18-storefront.md](./18-storefront.md) | 13 | 3 |
-| **Total** | **988** | **35** |
+| **Total** | **994** | **35** |
 

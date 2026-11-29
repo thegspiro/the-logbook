@@ -2085,7 +2085,7 @@ recorded, and time on another agency's apparatus, carry no seat and do not
 count toward one. Leave it on **Any seat** to count every shift. One seat per
 requirement: make a second requirement for a second seat.
 
-> **Screenshot needed** (`02-181-requirement-seat-limit.png`): the requirement form for an Hours requirement with **Shift attendance satisfies this requirement** ticked and **Only time in this seat** open or set to Driver/Operator, with its help text.
+![Shift Credit on an Hours requirement with Shift attendance satisfies this requirement ticked: Only time in this seat set to Driver/Operator, with its help text](./images/02-181-requirement-seat-limit.png)
 
 See [Shifts & Scheduling](./03-scheduling.md#compliance-report).
 
