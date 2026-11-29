@@ -16,6 +16,29 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**Open.** PR [#4780](https://github.com/thegspiro/the-logbook/pull/4780)
+(branch `claude/friendly-babbage-ngodrj`): Feature 18 (Training extended),
+pass 17 — 0 fixed, 0 new findings. This cloud session's assigned branch is
+pinned to `claude/friendly-babbage-ngodrj` (an environment constraint, not
+a new per-feature branch as earlier passes used), carrying this feature's
+own review commit plus the Step-0 bookkeeping for PR #4779's merge (Feature
+17, Training core, pass 17) that rode along uncommitted in the working tree.
+
+Baseline `67efccdff0` (PR #4693's merge, pass 16) to the current `main`. All
+130 routes across the eight declared endpoint files re-enumerated by AST
+(unchanged count). Real delta since pass 16: two owner decisions (2026-11-26,
+2026-11-29) hardening the attendance-waiver attachment pipeline (HEIC→JPEG
+conversion in an isolated child process; lossless EXIF/GPS/XMP stripping from
+JPEG/PNG attachments) — read end to end against all seven checklist
+dimensions rather than accepted from the module's own docstrings; both new
+utility modules' own test suites re-run (101 passed). Full write-up in
+`docs/security-review/TRX-18-training-extended.md`'s **Pass 17** section.
+Row 18 is marked `✅ (pending PR merge)` in the table above. Subscribed to
+PR #4780's activity.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 17, Training core, pass 17, PR #4779, merged), preserved for history</summary>
+
 **Open.** PR [#4779](https://github.com/thegspiro/the-logbook/pull/4779)
 (branch `claude/friendly-babbage-ngodrj`): Feature 17 (Training core),
 pass 17 — 0 fixed, 0 new findings (one correctly-built new feature
@@ -28,6 +51,8 @@ path — were re-read fresh end to end; neither raised a new finding. Full
 write-up in `docs/security-review/TR-17-training-core.md`'s **Pass 17**
 section. Row 17 is marked `✅ (pending PR merge)` in the table above.
 Subscribed to PR #4779's activity.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 16, Events & requests, pass 17, PR #4778, merged), preserved for history</summary>
@@ -29837,7 +29862,7 @@ commit" rule.
 | 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 17; `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                              | ✅     |
 | 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (28 routes, public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 110 total; `event_service.py`, `event_request_service.py`, `outreach_feedback_reminder_service.py` (added pass 17)                                                                                     | ✅     |
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated pass 17; `services/requirement_seat.py` (added pass 17, credited-seat rule) | ✅     |
-| 18  | Training extended         | TRX    | `training_submissions.py`, `training_enhancements.py`, `training_waivers.py`, `external_training.py`, `course_cohorts.py`, `course_syllabus.py`, `training_module_config.py` (added pass 14), `attendance_waiver_requests.py` (21 routes, corrected pass 16; added pass 15)                                                                                                 | ⬜     |
+| 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (21, corrected pass 16; added pass 15) — 130 total, re-enumerated by AST pass 17                        | ✅     |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (3855 L)                                                                                                                                                                                                                                                                                                                                      | ⬜     |
 | 20  | Compliance                | CMP    | `compliance_config.py`, `compliance_officer.py`, `training_compliance.py` (declared scope since pass ≤11)                                                                                                                                                                                                                                                                   | ⬜     |
 | 21  | Admin hours               | AH     | `admin_hours.py`                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
@@ -30009,6 +30034,70 @@ whole.
 ---
 
 ## Log
+
+### 2026-11-29 — Feature 17 (Training core, pass 17) merged (PR #4779); Feature 18 (Training extended, pass 17): real delta — attendance-waiver attachment pipeline hardened (HEIC→JPEG, EXIF/GPS strip), 0 fixed, 0 new findings
+
+Watchdog pickup. PR #4779 (Feature 17, Training core, pass 17) had already
+merged before this iteration started; a fresh GitHub PR listing for head
+branches starting with `claude/security-review-` returned none, and row 18
+(Training extended) was confirmed the next `⬜` row directly against the
+rotation table. The session's assigned branch (`claude/friendly-babbage-
+ngodrj`) had its remote ref deleted by the merge again, so it was restarted
+fresh from `origin/main` and re-pushed as a plain (non-force) push, same as
+after every prior merge.
+
+Baseline `67efccdff0` (PR #4693's merge, pass 16). All 130 routes across the
+eight declared endpoint files (`training_submissions.py` 22,
+`training_waivers.py` 5, `training_enhancements.py` 31,
+`external_training.py` 20, `course_cohorts.py` 17, `course_syllabus.py` 6,
+`training_module_config.py` 8, `attendance_waiver_requests.py` 21)
+re-enumerated by AST directly — unchanged count, no drift. Every route
+carries `Depends(get_current_user)` or `Depends(require_permission(...))`,
+verified by printing each route's decorator and its `Depends(...)` args
+rather than sampled.
+
+Real delta since pass 16, both in the attendance-waiver attachment path:
+`AttendanceWaiverMemberPolicy.reason_text`'s default changed from
+`"optional"` to `"required"` (owner decision 2026-11-29) — the reader
+(`AttendanceWaiverService` at line 1172-1174) already enforces it, so this
+reaches only never-saved policies, not a config switch with nothing reading
+it (Pitfall #19); and two owner decisions (2026-11-26) that convert a filed
+HEIC photo to JPEG in an isolated child process (`app/utils/heic_to_jpeg.py`
+
+- `heic_decode_worker.py`, guarding against a crafted file segfaulting
+  libheif with a pixel cap checked before decode, an `RLIMIT_AS` backstop, a
+  raised OOM score, `RLIMIT_CORE=0`, a 10s timeout and a bounded single-slot
+  semaphore answering 503 rather than queuing unboundedly) and strip
+  EXIF/GPS/XMP/IPTC metadata from a JPEG/PNG attachment losslessly
+  (`app/utils/photo_metadata.py`, a byte-level walk capped against a
+  segment/chunk-count amplification attack, run off the event loop). Read both
+  new modules end to end against all seven checklist dimensions rather than
+  accepted from their own docstrings: the malware scan runs on the member's
+  original bytes before either converter touches them, and the
+  converted/stripped output is scanned again by `store_bytes` before being
+  written; `STORED_FILE_RULES` excludes HEIC from what is accepted on write, so
+  an unconverted HEIC is refused rather than silently kept. Both modules' own
+  test suites re-run this pass (101 passed), not merely cited from the commit
+  history.
+
+TRX-1 through TRX-10, TRX2-1, TRX3-1/TRX4-1, and TRX14-1 re-read directly;
+none reopened. No OPEN or FLAGGED item existed entering this pass, and none
+is added by it — **0 fixed, 0 new findings.** No migration in this pass's
+window touches a training-extended or attendance-waiver table (three new
+Alembic revisions since pass 16 — `outreach_feedback_reminder`,
+`credited_seat_on_training_requirements`, `public_site_settings` — none
+touch a table this feature owns).
+
+**Completion gate:** `flake8`/`black --check`/`isort --check-only` on
+`app/ tests/ alembic/` all clean; `validate_migrations.py --strict` 847
+revisions, single head; `check_route_permissions.py --strict` 345 routes, 0
+errors/warnings; `generate_schema_docs.py --check` up to date; the training
+pytest subset 4374 passed, 1 pre-existing environment-only skip; frontend
+`typecheck`/`lint` both clean (no frontend file in this feature's scope
+changed since baseline). Full write-up in
+`docs/security-review/TRX-18-training-extended.md`'s **Pass 17** section.
+Row 18 marked `✅ (pending PR merge)`. PR opened on the session's assigned
+branch per this environment's constraint (see **Open PR** above).
 
 ### 2026-11-29 — Feature 09 (Medical screening PHI, pass 18) merged (PR #4766); Feature 10 (Documents & legal, pass 18): watchdog pickup, real delta — two already-fixed app-review security-relevant races (DOC2-11 folder-delete locking, DOC2-12 digest settings race) re-verified sound, 0 fixed by this pass, 0 new findings
 
