@@ -4247,7 +4247,7 @@ current code rather than re-derived:
   after; no change to the authorization itself.
 - **`course_cohorts.py`** (`0054718f9`): `_build_detail` blanks `created_by`/
   `generated_by` when `include_member_data` is false — a roster member's `GET
-  /training/cohorts/{id}` no longer carries the reviewing officers' user ids.
+/training/cohorts/{id}` no longer carries the reviewing officers' user ids.
   Verified still present at `course_cohorts.py:341-348`; the officer path
   (`include_member_data=is_officer`) is unchanged.
 - **`training.py`/`training_module_config.py`** (`7df25e31f`, `c0f98ff79`):
@@ -4310,15 +4310,194 @@ attendance-waiver table. No `SET NULL` nullability issue found.
 
 ## Completion gate (pass 16)
 
-| Check                                                                                                                                         | Result                                                            |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `flake8 app/ tests/ alembic/`                                                                                                                    | ✅ 0 violations                                                    |
-| `black --check app/ tests/ alembic/`                                                                                                             | ✅ 3541 files unchanged                                            |
-| `isort --check-only app/ tests/ alembic/`                                                                                                        | ✅ clean                                                           |
-| `python3 scripts/validate_migrations.py --strict`                                                                                                | ✅ 844 revisions, single head `e9cf8ab7e4e4`                       |
-| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                | ✅ 344 routes, 0 errors, 0 warnings                                |
-| `python3.13 scripts/generate_schema_docs.py --check` (backend)                                                                                   | ✅ up to date                                                      |
-| `pytest tests/ -q -k "training or cohort or syllabus or waiver or external or enhancement or submission or xapi or module_config or attendance"` | ✅ 4323 passed, 1 pre-existing environment-only skip (`py_vapid`)  |
-| `cd frontend && npm run typecheck`                                                                                                                | ✅ 0 errors                                                        |
-| `cd frontend && npm run lint`                                                                                                                     | ✅ 0 errors (exit 0, within `--max-warnings 10`)                   |
-| `npx vitest run` (training pages, 42 files)                                                                                                      | ✅ 498 passed                                                      |
+| Check                                                                                                                                            | Result                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                                                                                    | ✅ 0 violations                                                   |
+| `black --check app/ tests/ alembic/`                                                                                                             | ✅ 3541 files unchanged                                           |
+| `isort --check-only app/ tests/ alembic/`                                                                                                        | ✅ clean                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                | ✅ 844 revisions, single head `e9cf8ab7e4e4`                      |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                | ✅ 344 routes, 0 errors, 0 warnings                               |
+| `python3.13 scripts/generate_schema_docs.py --check` (backend)                                                                                   | ✅ up to date                                                     |
+| `pytest tests/ -q -k "training or cohort or syllabus or waiver or external or enhancement or submission or xapi or module_config or attendance"` | ✅ 4323 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                                               | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint`                                                                                                                    | ✅ 0 errors (exit 0, within `--max-warnings 10`)                  |
+| `npx vitest run` (training pages, 42 files)                                                                                                      | ✅ 498 passed                                                     |
+
+## Pass 17 (2026-11-29) — watchdog pickup, real delta (HEIC/photo-metadata attachment hardening), 0 fixed, 0 new findings
+
+**Prefix:** `TRX17` · **PR:** see `PROGRESS.md`'s **Open PR** row
+
+**Watchdog note.** PR #4779 (Feature 17, Training core, pass 17) had already
+merged (`4aec52b599`) before this iteration started; a fresh GitHub PR
+listing for head branches starting with `claude/security-review-` returned
+none, and row 18 was confirmed the next `⬜` row directly against
+`PROGRESS.md`'s rotation table.
+
+Baseline `67efccdff0` (pass 16's merge, PR #4693).
+
+### Route re-enumeration
+
+AST-walked `@router.get/post/put/patch/delete` decorators directly in all
+eight declared endpoint files (not re-derived from the prior write-up):
+`training_submissions.py` 22, `training_waivers.py` 5,
+`training_enhancements.py` 31, `external_training.py` 20,
+`course_cohorts.py` 17, `course_syllabus.py` 6, `training_module_config.py`
+8, `attendance_waiver_requests.py` 21 — **130 routes**, unchanged from pass
+16's corrected count; no drift this pass.
+`python3 scripts/check_route_permissions.py --strict` (repo root): **345
+total application routes** (up from 344 — other features' merges since pass
+16; not this feature's), 0 errors, 0 warnings.
+
+Every one of the 130 routes carries `Depends(get_current_user)` or
+`Depends(require_permission(...))` (verified by printing each route's
+decorator plus its `Depends(...)` arguments, not sampled) — no route lacks
+an auth dependency. Self-scoped routes spot-re-read directly against current
+code: `get_submission`/`update_submission`/`delete_submission`/
+`upload_submission_attachment`/`download_submission_attachment`/
+`delete_submission_attachment` (`training_submissions.py`) org-scope through
+the service and then check `submission.submitted_by`/`submission_id` against
+the caller; `get_effectiveness_evaluations` (TRX-3) still confines
+non-officers to `user_id=str(current_user.id)`.
+
+### Real delta since pass 16 (baseline `67efccdff0`)
+
+`git diff --stat` across all eight endpoint files and every service, model
+and schema module in this feature's declared scope (training submissions/
+waivers/enhancements/external-training/cohorts/syllabus/module-config, plus
+the attendance-waiver engine, attachments, expiry and email services) found
+changes in exactly two files, both in the attendance-waiver attachment path
+— re-verified against current code, not re-derived from commit messages:
+
+- **`schemas/attendance_waiver.py`** — `AttendanceWaiverMemberPolicy.reason_text`'s
+  default changed from `"optional"` to `"required"` (owner decision
+  2026-11-29). Checked the reader, per Pitfall #19: `AttendanceWaiverService`
+  (`attendance_waiver_service.py:1172-1174`) already enforces
+  `policy.reason_text == "required"` by refusing a request with no reason, so
+  this is a live behavior change, not a config switch with nothing reading
+  it. The comment on the field states the change reaches only organizations
+  that never saved a policy (every save writes the field explicitly), which
+  matches how `get_policy`/`save_attendance_waiver_policy` read and persist
+  it — re-read directly, not assumed. No tenancy, authorization or injection
+  surface; a policy-semantics decision already made by the owner, not a
+  security finding.
+- **`services/attendance_waiver_attachments.py`** — two new owner decisions
+  (2026-11-26) land a hardening pass on the one upload path in this
+  feature's scope that already took images: a HEIC photo is now converted
+  to JPEG, and a JPEG/PNG photo has its metadata (EXIF/GPS/XMP/IPTC, trailing
+  data) stripped, both before the bytes are stored. Read `_as_stored` and
+  its two new dependencies (`app/utils/heic_to_jpeg.py`,
+  `app/utils/photo_metadata.py`, 225 and 423 lines) end to end against all
+  seven dimensions rather than accepting the module docstring's claims:
+  - **Auth/tenancy** — no new route, no new by-id query; `_as_stored` runs
+    inside the existing `_store`, called only from `submit_with_attachments`/
+    `add_attachments`, both already org- and ownership-scoped (TRX-16's
+    write-up, re-confirmed unchanged this pass).
+  - **Injection/untrusted output (dimension 4)** — this is the dimension the
+    new code is actually about. Both converters fail closed on anything they
+    cannot parse (a dedicated `_Unreadable`/exit-status refusal path, never an
+    unhandled exception reaching the client) and neither trusts the claimed
+    MIME type: `_as_stored` detects the type itself via `self.storage.inspect`
+    (libmagic), and the **malware scan runs on the member's original bytes
+    before either converter touches them** (`self.storage.check`, which calls
+    `reject_if_malicious`) — so a signature hidden in EXIF/XMP metadata is
+    still seen before that metadata is discarded. The converted/stripped
+    output is then scanned _again_ by `store_bytes`'s own `check()` before
+    being written — confirmed by reading `store_bytes` (`file_storage_
+service.py:516-554`), which unconditionally calls `self.check(...)` on
+    whatever bytes it is given. `STORED_FILE_RULES` excludes HEIC from the
+    types `store_bytes` will accept, so a HEIC that somehow reached that call
+    un-converted is refused there rather than silently kept.
+  - **Abuse resistance (dimension 6)** — the HEIC decoder is native code
+    (libheif via pi-heif); the module's own docstring documents a crafted
+    file segfaulting it, and the fix is structural, not a try/except: decode
+    happens in a _child process_ (`heic_decode_worker.py`, run under
+    `python -I` with a minimal environment holding no secrets), with a
+    pixel cap checked on the declared header size _before_ any pixel is
+    decoded (25 MP, derived from a measured memory profile against the
+    container's own memory limit), an address-space `RLIMIT_AS` backstop in
+    the child, a raised OOM score so the kernel kills the child rather than
+    the server under memory pressure, `RLIMIT_CORE=0` so a crash cannot leave
+    the member's plaintext photo in a core dump, a 10s wall-clock timeout,
+    and a single global conversion slot (`asyncio.Semaphore(1)`, one per
+    event loop) with a bounded 15s wait that answers 503/`Retry-After` rather
+    than queuing unboundedly behind a slow or hung conversion — verified
+    these are real controls by reading `heic_to_jpeg.py`/`heic_decode_
+worker.py` directly, not asserted from the docstring. The JPEG/PNG
+    metadata stripper is pure Python/`re`/`zlib` (no native decode), capped
+    at `MAX_JPEG_SEGMENTS`/`MAX_PNG_CHUNKS` against a segment/chunk-count
+    amplification attack, uses compiled regexes for the entropy-coded-data
+    and fill-byte scans (never a byte-by-byte Python loop), and the caller
+    runs it via `asyncio.to_thread` off the event loop.
+  - **Data exposure (dimension 5)** — this is the feature's actual purpose:
+    closing the GPS-location leak in a medical/personal document a member
+    files with a waiver request. Confirmed the EXIF/XMP/GPS removal is real
+    by reading the JPEG/PNG walker's allow-list (keeps only SOI/frame/table
+    segments, the JFIF header rewritten _without_ its embedded thumbnail, ICC
+    profile and Adobe transform-flag segments; drops APP1 Exif/XMP, APP13
+    Photoshop/IPTC, COM, and the HEIC path never parses the source EXIF at
+    all) and that orientation is preserved deliberately (a single
+    hand-written minimal EXIF/TIFF block carrying only the orientation tag,
+    read defensively — a malformed block degrades to "no orientation," never
+    a refusal). A file that cannot be walked is refused (400), never stored
+    as filed, so there is no silent fallback to keeping the original
+    metadata-bearing file.
+  - **Schema/migration (dimension 7)** — no model or column change; the
+    stored bytes' shape changes (HEIC content under a `.jpg` extension/
+    `image/jpeg` MIME) but the column (`AttendanceWaiverAttachment.
+file_path`/`.mime_type`) already stored exactly these for every other
+    accepted type, and `STORED_FILE_RULES` is what store_bytes/`inspect`
+    actually checks against on write, so there's no shape the model needs to
+    additionally accept.
+
+  Both new utility modules ship their own test suites
+  (`tests/test_heic_to_jpeg.py`, `tests/test_photo_metadata.py`, including
+  fixture HEIC files for a corrupted EXIF header, a corrupt INFE box, and a
+  segfault-reproducing file) — re-run this pass (**101 passed**, not merely
+  cited from the commit history) rather than accepted on the strength of the
+  module docstrings.
+
+**0 fixed, 0 new findings.** This is a well-isolated, already-hardened
+addition (its own commit messages record two internal review rounds before
+landing — "second review of #4720 — race, core dumps, slot wait,
+OOMPolicy"), and every control the module claims was independently re-read
+against the source rather than taken on the docstring's word. Nothing in it
+touches an existing finding's territory (no new client-supplied FK, no new
+by-id query, no new permission string).
+
+### Standing findings re-verified
+
+TRX-1 through TRX-10, TRX2-1, TRX3-1/TRX4-1, and TRX14-1 re-read directly at
+their current citation (the September/October fix sites did not move this
+pass); none reopened. No OPEN or FLAGGED item existed entering this pass, and
+none is added by it.
+
+## Flagged, not fixed
+
+Nothing this pass.
+
+## Schema & migration notes
+
+No migration in this pass's window touches a training-extended or
+attendance-waiver table (confirmed: `git diff --stat` of
+`backend/alembic/versions/` since pass 16's baseline lists three new
+revisions — `outreach_feedback_reminder`, `credited_seat_on_training_
+requirements` (both Feature 17/Training-core's own scope, not this
+feature's) and `public_site_settings` — none touching a table this feature
+owns). No `SET NULL` nullability issue found.
+
+## Completion gate (pass 17)
+
+| Check                                                                                                                                            | Result                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/`                                                                                                                    | ✅ 0 violations                                                                                                                                                                                                                                                          |
+| `black --check app/ tests/ alembic/`                                                                                                             | ✅ 3588 files unchanged                                                                                                                                                                                                                                                  |
+| `isort --check-only app/ tests/ alembic/`                                                                                                        | ✅ clean                                                                                                                                                                                                                                                                 |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                | ✅ 847 revisions, single head `7c3e9a51b2d4`                                                                                                                                                                                                                             |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                | ✅ 345 routes, 0 errors, 0 warnings                                                                                                                                                                                                                                      |
+| `python3.13 scripts/generate_schema_docs.py --check` (backend)                                                                                   | ✅ up to date                                                                                                                                                                                                                                                            |
+| `pytest tests/ -q -k "training or cohort or syllabus or waiver or external or enhancement or submission or xapi or module_config or attendance"` | ✅ 4374 passed, 1 pre-existing environment-only skip (`py_vapid`)                                                                                                                                                                                                        |
+| `cd frontend && npm run typecheck`                                                                                                               | ✅ 0 errors                                                                                                                                                                                                                                                              |
+| `cd frontend && npm run lint`                                                                                                                    | ✅ 0 errors (exit 0, within `--max-warnings 10`)                                                                                                                                                                                                                         |
+| frontend training/attendance-waiver tests                                                                                                        | n/a — no frontend file changed this iteration (`git diff --stat` confirmed 0 files under `frontend/src/modules/training`, `frontend/src/components/training`, `frontend/src/components/event-detail`, `frontend/src/services/attendanceWaiverService.ts` since baseline) |
+
+---
