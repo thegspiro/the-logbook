@@ -32,6 +32,7 @@ from app.models.event import Event, EventExternalAttendee, EventRSVP
 from app.models.event_request import (
     EventRequest,
     EventRequestActivity,
+    EventRequestFeedback,
     EventRequestStatus,
 )
 from app.models.user import Organization
@@ -513,10 +514,38 @@ class CommunityEngagementService:
         the report's table shows the first RECENT_EVENT_LIMIT of, in full for
         the export, so a spreadsheet totals to the figures on the screen."""
         org, _, _, start, end, _ = await self._context(organization_id, period)
-        return [
-            self._row(r)
-            for r in await self._held_events(organization_id, org, start, end)
-        ]
+        held = await self._held_events(organization_id, org, start, end)
+        feedback = await self._feedback_by_request(
+            organization_id, [r.request_id for r in held if r.request_id]
+        )
+        rows = []
+        for r in held:
+            row = self._row(r)
+            request_id = r.request_id
+            answered = request_id is not None and request_id in feedback
+            row["feedback_sent"] = answered
+            row["feedback_rating"] = (
+                feedback[request_id] if request_id is not None and answered else None
+            )
+            rows.append(row)
+        return rows
+
+    async def _feedback_by_request(
+        self, organization_id: str, request_ids: list[str]
+    ) -> dict[str, Optional[int]]:
+        """Request id -> its requester's rating (None for a response with no
+        rating), for the requests that have feedback. The export's per-event
+        companion to the report's totals; the rating is the one copied onto
+        the response when it arrived, the figure the average is taken over."""
+        if not request_ids:
+            return {}
+        result = await self.db.execute(
+            select(EventRequestFeedback.request_id, EventRequestFeedback.rating).where(
+                EventRequestFeedback.organization_id == organization_id,
+                EventRequestFeedback.request_id.in_(request_ids),
+            )
+        )
+        return {str(request_id): rating for request_id, rating in result.all()}
 
     async def window_totals(
         self, organization_id: str, start: datetime, end: datetime

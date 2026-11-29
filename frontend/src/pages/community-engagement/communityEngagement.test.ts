@@ -180,6 +180,8 @@ describe('csvRows', () => {
       '',
       '',
       '',
+      '',
+      '',
     ]);
   });
 
@@ -197,12 +199,28 @@ describe('csvRows', () => {
       ],
       'America/New_York'
     );
-    expect(header?.slice(-3)).toEqual(['Materials handed out', 'Photos', 'Outcome']);
-    expect(first?.slice(-3)).toEqual([
+    expect(header?.slice(-5, -2)).toEqual(['Materials handed out', 'Photos', 'Outcome']);
+    expect(first?.slice(-5, -2)).toEqual([
       '12 Smoke alarms; 100 Flyers',
       'Without consent',
       'Follow up with the principal',
     ]);
+  });
+
+  it("exports the requester's rating and a link to their answers", () => {
+    const [header, rated, unrated, silent] = csvRows(
+      [
+        row({ request_id: 'req-1', feedback_sent: true, feedback_rating: 4 }),
+        row({ request_id: 'req-2', feedback_sent: true, feedback_rating: null }),
+        row({ request_id: 'req-3', feedback_sent: false }),
+      ],
+      'America/New_York',
+      'https://logbook.example.org'
+    );
+    expect(header?.slice(-2)).toEqual(['Requester rating', 'Requester feedback']);
+    expect(rated?.slice(-2)).toEqual([4, 'https://logbook.example.org/events/admin/requests/req-1']);
+    expect(unrated?.slice(-2)).toEqual(['', 'https://logbook.example.org/events/admin/requests/req-2']);
+    expect(silent?.slice(-2)).toEqual(['', '']);
   });
 });
 

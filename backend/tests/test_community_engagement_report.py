@@ -33,6 +33,7 @@ from app.models.event import (
 from app.models.event_request import (
     EventRequest,
     EventRequestActivity,
+    EventRequestFeedback,
     EventRequestStatus,
 )
 from app.models.user import Organization, User, UserStatus
@@ -664,6 +665,63 @@ class TestFullEventList:
         assert len(report.recent_events) == RECENT_EVENT_LIMIT
         assert len(listed) == RECENT_EVENT_LIMIT + 5 == report.current.events_held
         assert listed[0].title == "Talk 0"
+
+
+class TestFeedbackInTheExport:
+    async def test_each_requested_event_carries_its_requesters_feedback(
+        self, db_session, dept
+    ):
+        org, members = dept
+        other, _ = await _org(db_session, "Elsewhere")
+        rated = await _event(db_session, org, "Rated", _ago(days=2))
+        unrated = await _event(db_session, org, "Unrated", _ago(days=3))
+        silent = await _event(db_session, org, "Silent", _ago(days=4))
+        mislabelled = await _event(db_session, org, "Mislabelled", _ago(days=5))
+        await _event(db_session, org, "Department talk", _ago(days=6))
+        rated_req = await _request(db_session, org, rated)
+        unrated_req = await _request(db_session, org, unrated)
+        await _request(db_session, org, silent)
+        mislabelled_req = await _request(db_session, org, mislabelled)
+        stamp = _ago(days=1)
+        db_session.add_all(
+            [
+                EventRequestFeedback(
+                    organization_id=org.id,
+                    request_id=rated_req.id,
+                    rating=4,
+                    submitted_at=stamp,
+                ),
+                EventRequestFeedback(
+                    organization_id=org.id,
+                    request_id=unrated_req.id,
+                    rating=None,
+                    submitted_at=stamp,
+                ),
+                # Filed under another department: never this export's.
+                EventRequestFeedback(
+                    organization_id=other.id,
+                    request_id=mislabelled_req.id,
+                    rating=1,
+                    submitted_at=stamp,
+                ),
+            ]
+        )
+        await db_session.flush()
+
+        listed = await get_community_engagement_events(
+            period="all", db=db_session, current_user=members[0]
+        )
+
+        by_title = {
+            row.title: (row.feedback_sent, row.feedback_rating) for row in listed
+        }
+        assert by_title == {
+            "Rated": (True, 4),
+            "Unrated": (True, None),
+            "Silent": (False, None),
+            "Mislabelled": (False, None),
+            "Department talk": (False, None),
+        }
 
 
 class TestHeadcountIsOfferedWhenASaveWouldBeAccepted:

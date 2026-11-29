@@ -305,6 +305,10 @@ export interface CommunityEventReach {
   outcome_note?: string | null;
   materials?: CommunityMaterial[];
   photos?: 'none' | 'consented' | 'not_consented' | null;
+  /** Whether the requester answered the feedback form; the export's rows only. */
+  feedback_sent?: boolean;
+  /** Their rating, or null when the form had none or it was left out. */
+  feedback_rating?: number | null;
 }
 
 /** Something handed out at outreach events, and how many. */

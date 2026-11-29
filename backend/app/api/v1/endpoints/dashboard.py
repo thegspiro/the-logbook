@@ -689,6 +689,11 @@ class CommunityEventReach(BaseModel):
     outcome_note: str | None = None
     materials: list[CommunityMaterial] = []
     photos: str | None = None
+    # The requester's feedback, on the export's rows only (the report's recent
+    # list leaves both at their defaults): whether they answered, and the
+    # rating they gave, None when the form had no rating or it was left out.
+    feedback_sent: bool = False
+    feedback_rating: int | None = None
 
 
 class CrrImpactTypeCount(BaseModel):
