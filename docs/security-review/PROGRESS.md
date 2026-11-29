@@ -16,18 +16,18 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Pending.** Feature 17 (Training core), pass 17 review complete on branch
-`claude/friendly-babbage-ngodrj` — 0 fixed, 0 new findings (one correctly-
-built new feature reviewed fresh: shift-seat-limited credit, migration
-`103bffdb9528`; three app-review correctness fixes re-verified, not
-re-reported; TR7-1 and TR14-2 re-confirmed unchanged; TR2-8 cross-
-referenced to app-review's own tracking, not duplicated). Both surfaces
-this pass gave extra scrutiny — `api/public/shift_evaluations.py` and
-`knowledge_tests.py`'s answer-leak path — were re-read fresh end to end;
-neither raised a new finding. Full write-up in
-`docs/security-review/TR-17-training-core.md`'s **Pass 17** section. Row
-17 is marked `✅ (pending PR merge)` in the table above. PR not yet opened
-— this note will be replaced with the PR number once it is.
+**Open.** PR [#4779](https://github.com/thegspiro/the-logbook/pull/4779)
+(branch `claude/friendly-babbage-ngodrj`): Feature 17 (Training core),
+pass 17 — 0 fixed, 0 new findings (one correctly-built new feature
+reviewed fresh: shift-seat-limited credit, migration `103bffdb9528`;
+three app-review correctness fixes re-verified, not re-reported; TR7-1 and
+TR14-2 re-confirmed unchanged; TR2-8 cross-referenced to app-review's own
+tracking, not duplicated). Both surfaces this pass gave extra scrutiny —
+`api/public/shift_evaluations.py` and `knowledge_tests.py`'s answer-leak
+path — were re-read fresh end to end; neither raised a new finding. Full
+write-up in `docs/security-review/TR-17-training-core.md`'s **Pass 17**
+section. Row 17 is marked `✅ (pending PR merge)` in the table above.
+Subscribed to PR #4779's activity.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 16, Events & requests, pass 17, PR #4778, merged), preserved for history</summary>
