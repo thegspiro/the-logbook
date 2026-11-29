@@ -1056,6 +1056,18 @@ restore the old behaviour. They come from the application reviews merged
   security-monitoring alerts. Their audit rows were rolled back before, so
   earlier alerts are only in the application log.
 - **Approving, rejecting and bulk-approving admin hours are audited** (#4745).
+- **Finishing an equipment check that was saved part-way now alerts**
+  (#4729, EC2-16): the failure notice goes out and the rig's deficiency flag
+  is set or cleared, as for a check filed in one go. A crew with an
+  unfinished check still gets the end-of-shift reminder. Expect alerts that
+  were missing before.
+- **Chat channels and generic webhooks** (#4741): `event.created` fires when
+  an event is published, not when a draft is saved, and `training.recorded`
+  fires only for a completed record. A receiving system that counted every
+  record will see fewer.
+- **A scheduled department message that fails to publish stays scheduled**
+  and is retried on the next 15-minute run (#4736). Editing a published
+  message no longer re-sends it or changes who has it.
 
 **Figures that change with no action:**
 
@@ -1094,10 +1106,20 @@ restore the old behaviour. They come from the application reviews merged
   converted to a member**, and an application reactivated long ago and idle
   since is marked Inactive again at the next nightly run (#4734). Where
   automatic purging is on, check the inactive list after the first night.
+- **The ✕ that clears a persistent dashboard message** shows only to officers
+  with `notifications.manage` (#4736). Officers with only `settings.manage`
+  saw it before and it failed for them.
+- **Saving Microsoft 365 settings needs the Application (client) ID typed
+  again** each time: it is stored encrypted and never shown (#4741, INT2-16
+  open). A directory connected through the screen now works without
+  reconnecting.
 - **The check-in QR code is not offered on a draft event**, and a code on
   display comes down when the event is cancelled or closed (#4758, #4747).
 
-**One thing to check by hand.** A shift created before this upgrade with
+**Two things to check by hand.** Before #4741, saving the Claude (MCP)
+integration's settings turned **Let members connect with their own account**
+off without saying so. A department that saved those settings should open
+them and confirm the switch. And a shift created before this upgrade with
 **Custom Times** that end earlier in the day than its template's may have been
 saved running into the next day (#4749, SCH2-20). Nothing corrects those
 shifts; an officer should look over shifts made that way.
