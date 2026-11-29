@@ -16,6 +16,50 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR [#4772](https://github.com/thegspiro/the-logbook/pull/4772) (branch
+`claude/friendly-babbage-ngodrj`)**: Feature 11
+(Inventory), pass 18 — watchdog pickup. **Branch-name deviation**, same as
+every prior watchdog-run pass recorded here: this session's environment
+restricts pushes to its own pre-assigned branch rather than a
+freely-chosen `claude/security-review-inventory` name.
+
+PR #4768 (Feature 10, Documents & legal, pass 18) had already merged before
+this iteration started, confirmed via a fresh `list_pull_requests`
+(state=all, head `thegspiro:claude/friendly-babbage-y6hh4a`): `merged: true`.
+A fresh `list_pull_requests` (state=open) for head branches starting with
+`claude/security-review-` returned none, so no security-review PR was open
+and this iteration proceeded to Feature 11 (Inventory), the next `⬜` row.
+
+Baseline `abdc9d208` (PR #4678's merge, pass 17), confirmed an ancestor of
+`origin/main` via `git merge-base --is-ancestor`. Tree-diff against that
+baseline across all six backend scope files (`inventory.py`,
+`inventory_kiosk.py`, `inventory_last_seen.py`, `inventory_nfc.py`,
+`labels.py`, `inventory_service.py`) plus `models/inventory.py` and
+`schemas/inventory.py` is **empty** — a true zero-delta backend window. The
+frontend carries a real, fully-read 15-file delta (+519/−72), all of it
+another feature's own already-shipped, already-reviewed fixes (EC2-9/10/11/12,
+equipment-check draft/quantity/status correctness) landed inside this
+feature's directory tree, plus one Pitfall #39 reflow-tier CSS change and
+three icon/touch-target tweaks — no new query, permission, secret, or
+risky frontend pattern anywhere in the diff. Routes re-enumerated fresh by
+AST: still **199** (152 + 4 + 2 + 29 + 12), unchanged from pass 17.
+`check_route_permissions.py --strict`: 345 routes app-wide, 0 errors, 0
+warnings. INV-22 (unbounded `.all()` in `get_fulfillment_options`/
+`get_requestable_categories`, owner-accepted) re-confirmed open and
+unaffected. Cross-checked this task's own Pitfall #27 (capacity/locking)
+flag against `update_lot`: confirmed the gap app-review already found and
+flagged as INV2-11 (HIGH, 2026-11-21, mirrored into
+`KNOWN_LIMITATIONS.md`) is real, unfixed, and correctly tracked there —
+not duplicated as a new security-review finding. **0 fixed, 0 new
+findings.** Full write-up: `docs/security-review/INV-11-inventory.md`'s
+**Pass 18** section.
+
+Row 11 → ✅ (pending this PR's merge); next is Feature 12 (Facilities) —
+re-check `list_pull_requests` fresh rather than trusting this note.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 10, Documents & legal, pass 18, PR #4768, merged), preserved for history</summary>
+
 **PR (this commit's branch, `claude/friendly-babbage-y6hh4a`)**: Feature 10
 (Documents & legal), pass 18 — watchdog pickup (the dedicated `/loop 30m
 /security-review` session remains unreachable). PR number to be recorded by
@@ -82,11 +126,7 @@ closed, re-confirmed against `KNOWN_LIMITATIONS.md` directly). **0 fixed
 (by this pass), 0 new findings.** Full write-up:
 `docs/security-review/DOC-10-documents-legal.md`'s **Pass 18** section.
 
-Row 10 → ✅ (pending this PR's merge); next is Feature 11 (Inventory) —
-re-check `list_pull_requests` fresh rather than trusting this note, and
-confirm Feature 11's identity against
-`docs/security-review/CHECKLIST.md`/the prior pass's own findings-file
-naming before starting it.
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 09, Medical screening PHI, pass 18, PR #4766, merged), preserved for history</summary>
@@ -29506,7 +29546,7 @@ commit" rule.
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                            | ✅     |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                               | ✅     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17)                                                                                                                                                         | ✅     |
-| 11  | Inventory                 | INV    | `endpoints/inventory.py` (7089 L), `inventory_service.py`                                                                                                                                                                                                                             | ⬜     |
+| 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                    | ✅     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4394 L), `facilities_service.py`                                                                                                                                                                                                                           | ⬜     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py`, `nfc_tags.py`, `apparatus_events.py` (new, pass 24)                                                                                                                                                                                                                   | ⬜     |
 | 14  | Equipment check & shifts  | EC     | `equipment_check.py`, `shift_completion.py`                                                                                                                                                                                                                                           | ⬜     |
