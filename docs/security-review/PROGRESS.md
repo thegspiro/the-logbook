@@ -16,18 +16,18 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR pending — recorded in the next commit on this branch once opened.**
-Feature 14 (Equipment check & shifts), pass 18 — watchdog pickup. No
-`claude/security-review-` PR was open (fresh `list_pull_requests`,
-state=open, 0 results) after PR #4775 (Feature 13, Apparatus & NFC, pass 25)
-merged, so this iteration continued to Step 1: row 14 was the next pending
-row (the caller had already marked it `🔄`). Full write-up:
-`docs/security-review/EC-14-equipment-check-shifts.md`'s **Pass 18** section.
-0 fixed in this file's own scope (the window's only real delta was
+**PR [#4776](https://github.com/thegspiro/the-logbook/pull/4776) (branch
+`claude/friendly-babbage-ngodrj`)**: Feature 14 (Equipment check & shifts),
+pass 18 — watchdog pickup. No `claude/security-review-` PR was open (fresh
+`list_pull_requests`, state=open, 0 results) after PR #4775 (Feature 13,
+Apparatus & NFC, pass 25) merged, so this iteration continued to Step 1: row
+14 was the next pending row (the caller had already marked it `🔄`). Full
+write-up: `docs/security-review/EC-14-equipment-check-shifts.md`'s **Pass 18**
+section. 0 fixed in this file's own scope (the window's only real delta was
 app-review's own already-correct, already-tested B7 pass 6 fixes, re-verified
 from the security checklist), 0 new findings. Route counts re-enumerated by
 AST, unchanged (54 + 22 = 76). Row 14's scope cell above corrected with
-current line/route counts.
+current line/route counts. Subscribed to PR #4776's activity.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 13, Apparatus & NFC, pass 25, PR #4775, merged), preserved for history</summary>
