@@ -16,22 +16,23 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR pending — recorded in the next commit on this branch once opened.**
-Feature 15 (Scheduling), pass 17 — watchdog pickup. No
-`claude/security-review-` PR was open (fresh `list_pull_requests`,
-state=open, 0 results) after PR #4776 (Feature 14, Equipment check &
-shifts, pass 18) merged, so this iteration continued to Step 1: row 15 was
-the next pending row (the caller had already marked it `🔄`). Full
-write-up: `docs/security-review/SCH-15-scheduling.md`'s **Pass 17** section.
-0 fixed, 0 new findings — real delta was a new member-roster report route
-(`GET /scheduling/seat-hours`), an app-review pass's own locking/guard
-fixes to five swap/decline/time-off/check-out/pattern-generation paths
-(re-read and confirmed to narrow rather than widen), and a Training
-feature's extraction of the seat-lookup helper into a shared utility
-(re-read, same body, same filters). Routes re-enumerated by AST:
-119 (115 + 3 + 1), up from 118, matching exactly the one new route. SCH-20
-(the time-off supervisor TOCTOU) re-verified unchanged, still accepted.
-Row 15's scope cell above corrected with current route counts.
+**PR [#4777](https://github.com/thegspiro/the-logbook/pull/4777) (branch
+`claude/friendly-babbage-ngodrj`)**: Feature 15 (Scheduling), pass 17 —
+watchdog pickup. No `claude/security-review-` PR was open (fresh
+`list_pull_requests`, state=open, 0 results) after PR #4776 (Feature 14,
+Equipment check & shifts, pass 18) merged, so this iteration continued to
+Step 1: row 15 was the next pending row (the caller had already marked it
+`🔄`). Full write-up: `docs/security-review/SCH-15-scheduling.md`'s
+**Pass 17** section. 0 fixed, 0 new findings — real delta was a new
+member-roster report route (`GET /scheduling/seat-hours`), an app-review
+pass's own locking/guard fixes to five swap/decline/time-off/check-out/
+pattern-generation paths (re-read and confirmed to narrow rather than
+widen), and a Training feature's extraction of the seat-lookup helper into
+a shared utility (re-read, same body, same filters). Routes re-enumerated
+by AST: 119 (115 + 3 + 1), up from 118, matching exactly the one new route.
+SCH-20 (the time-off supervisor TOCTOU) re-verified unchanged, still
+accepted. Row 15's scope cell above corrected with current route counts.
+Subscribed to PR #4777's activity.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 14, Equipment check & shifts, pass 18, PR #4776, merged), preserved for history</summary>
