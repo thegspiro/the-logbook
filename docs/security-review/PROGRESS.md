@@ -16,10 +16,85 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR (this commit's branch, `claude/friendly-babbage-y6hh4a`)**: Feature 09
-(Medical screening, PHI), pass 18 — watchdog pickup (the dedicated `/loop 30m
+**PR (this commit's branch, `claude/friendly-babbage-y6hh4a`)**: Feature 10
+(Documents & legal), pass 18 — watchdog pickup (the dedicated `/loop 30m
 /security-review` session remains unreachable). PR number to be recorded by
 the next pass's commit, per this file's own convention.
+**Branch-name deviation note:** this cloud session's environment only
+allows pushing to its own pre-assigned branch (`claude/friendly-babbage-y6hh4a`),
+not a freely-chosen `claude/security-review-documents-legal` name — same
+deviation pass 17 recorded for its own session.
+
+PR #4766 (Feature 09, Medical screening, PHI, pass 18) was confirmed merged
+(merge commit `947fc51d6`) by this same session immediately before this
+iteration started (it opened that PR, watched it via
+`subscribe_pr_activity`, and received the `pull_request.closed` /
+`outcome: merged` event). Row 09 was `✅` and row 10 (Documents & legal)
+confirmed the next feature. A fresh `list_pull_requests` (state=open)
+returned one unrelated result (#4767, "Add an edit screen for CRR
+activities," no `claude/security-review-` head), so nothing blocks this
+pass.
+
+**Baseline.** This feature's own findings file (`DOC-10-documents-legal.md`)
+had never filled in pass 17's PR number — still read "(this PR)" in its
+header, unfilled after merge. Found via `PROGRESS.md`'s own log instead of
+left unresolved: PR #4670, head `923cd92b33`, now corrected into the
+findings file's header.
+
+**Real delta this time, all of it already identified, reviewed and fixed
+by app-review's pass 6 (2026-11-26) landing inside this window — two of the
+three changes security-relevant, read in full rather than taken on
+app-review's word:**
+
+- **DOC2-11 (MED)** — `_delete_folder_subtree`'s subtree walk is now a
+  locking read (target folder locked first via `_lock_subtree_folders`,
+  then every frontier query `.with_for_update()`, folders before any
+  `Document` row, matching the established FAC-34/35 lock order). Closes a
+  real access-control race: a folder moved under the one being deleted used
+  to be missed by a plain-SELECT walk, then cascade-deleted by the
+  database's own `parent_id ON DELETE CASCADE` anyway — orphaning its
+  documents to `folder_id = NULL`, which `can_access_document` treats as
+  readable department-wide. New `test_documents_folder_delete_snapshot.py`
+  (`pytest.mark.integration`, two real committing sessions) exercises the
+  race directly. **Already FIXED — re-verified by reading the lock order
+  and the test, not re-reported.**
+- **DOC2-12 (LOW-MED)** — `_record_digest` now re-reads the organization row
+  under `.with_for_update()` immediately before its deep-copy-and-write-back,
+  closing a race where the scheduled digest task's stale in-session
+  `settings` copy silently reverted an administrator's concurrent save. The
+  identical shape in three _other_-feature digests is already tracked as
+  open in `docs/app-review/documents.md`, out of this feature's scope.
+  **Already FIXED — re-verified, not re-reported.**
+- **DOC2-8/9/10 (frontend, `DocumentsPage.tsx`)** — a stuck-loading search
+  race, a delete-refusal reason hidden behind the dialog's scrim, and an
+  empty/offset-stuck folder page with no way back. All three are
+  rendering/state fixes with no new fetch, permission check, or endpoint.
+  **Already FIXED — no security implication, re-verified cosmetic.**
+
+**Routes: 26 + 1, unchanged** (re-enumerated fresh by AST:
+`documents.py` 17, `station_documents.py` 2, `legal_documents.py` 7, plus
+the intentionally-public `api/public/legal.py` route tracked separately,
+matching pass 17's own stated breakdown). `check_route_permissions.py
+--strict`: 345 routes app-wide, 0 errors, 0 warnings. No migration in this
+window touches any Documents/Legal table. No OPEN or FLAGGED
+security-review finding exists for this feature (DOC-9, DOC-31 both still
+closed, re-confirmed against `KNOWN_LIMITATIONS.md` directly). **0 fixed
+(by this pass), 0 new findings.** Full write-up:
+`docs/security-review/DOC-10-documents-legal.md`'s **Pass 18** section.
+
+Row 10 → ✅ (pending this PR's merge); next is Feature 11 (Inventory) —
+re-check `list_pull_requests` fresh rather than trusting this note, and
+confirm Feature 11's identity against
+`docs/security-review/CHECKLIST.md`/the prior pass's own findings-file
+naming before starting it.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 09, Medical screening PHI, pass 18, PR #4766, merged), preserved for history</summary>
+
+**PR [#4766](https://github.com/thegspiro/the-logbook/pull/4766) (branch
+`claude/friendly-babbage-y6hh4a`)**: Feature 09 (Medical screening, PHI),
+pass 18 — watchdog pickup (the dedicated `/loop 30m /security-review`
+session remains unreachable).
 **Branch-name deviation note:** this cloud session's environment only
 allows pushing to its own pre-assigned branch (`claude/friendly-babbage-y6hh4a`),
 not a freely-chosen `claude/security-review-medical-screening` name — same
@@ -60,6 +135,8 @@ legal) — re-check `list_pull_requests` fresh rather than trusting this
 note, and confirm Feature 10's identity against
 `docs/security-review/CHECKLIST.md`/the prior pass's own findings-file
 naming before starting it.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 08, Membership pipeline, pass 19, PR #4754, merged), preserved for history</summary>
@@ -29428,7 +29505,7 @@ commit" rule.
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17)                                                                                      | ✅     |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                            | ✅     |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                               | ✅     |
-| 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17)                                                                                                                                                         | ⬜     |
+| 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17)                                                                                                                                                         | ✅     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7089 L), `inventory_service.py`                                                                                                                                                                                                                             | ⬜     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4394 L), `facilities_service.py`                                                                                                                                                                                                                           | ⬜     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py`, `nfc_tags.py`, `apparatus_events.py` (new, pass 24)                                                                                                                                                                                                                   | ⬜     |
@@ -29608,6 +29685,77 @@ whole.
 ---
 
 ## Log
+
+### 2026-11-29 — Feature 09 (Medical screening PHI, pass 18) merged (PR #4766); Feature 10 (Documents & legal, pass 18): watchdog pickup, real delta — two already-fixed app-review security-relevant races (DOC2-11 folder-delete locking, DOC2-12 digest settings race) re-verified sound, 0 fixed by this pass, 0 new findings
+
+Watchdog pickup, continued from the same session that just merged PR #4766
+(Feature 09) — picked up the next feature immediately rather than waiting
+for the next scheduled check, since the rotation was already unblocked and
+in context. A fresh `list_pull_requests` (state=open) returned one
+unrelated result (#4767, "Add an edit screen for CRR activities"), so
+nothing blocked this pass. Row 09 was `✅` and row 10 (Documents & legal)
+confirmed next.
+
+This feature's own findings file had never filled in pass 17's PR number
+("(this PR)", unfilled after merge) — found via this file's own log (PR
+#4670) and corrected into the findings file's header rather than left
+unresolved.
+
+Unlike the immediately preceding pass, this one found real delta: three
+changes, all landing from app-review's pass 6 (2026-11-26,
+`docs/app-review/documents.md`) inside the window, and all already fixed
+there — re-verified by this security pass rather than re-reported as new
+findings, with extra care on the two that are security-relevant:
+
+- **DOC2-11 (MED)** — a folder-delete race that could leave a document
+  readable department-wide. `_delete_folder_subtree`'s subtree walk used to
+  run as plain `SELECT`s against a stale snapshot; a folder moved under the
+  target mid-delete was missed by the walk but still cascade-deleted by the
+  database's own `parent_id ON DELETE CASCADE`, orphaning its documents to
+  `folder_id = NULL` — which `can_access_document` treats as open to every
+  `documents.view` holder. Fixed by making the walk a locking read
+  (`.with_for_update()`, target folder locked first, folders before any
+  `Document` row, matching the established FAC-34/35 lock order). Read the
+  lock order directly rather than trusting the summary, and confirmed the
+  new `test_documents_folder_delete_snapshot.py` (`pytest.mark.integration`,
+  two real committing sessions) exercises exactly this race.
+- **DOC2-12 (LOW-MED)** — a scheduled-digest settings race: the task's
+  stale in-session copy of `organization.settings`, written back whole
+  after each email batch, could silently revert an administrator's
+  concurrent save. Fixed by re-reading the row under `.with_for_update()`
+  immediately before the write. The identical shape in three _other_
+  digests is already tracked as open, out of this feature's scope.
+- **DOC2-8/9/10 (frontend, `DocumentsPage.tsx`)** — a stuck-loading search
+  race, a delete-refusal reason hidden behind the dialog's scrim, and a
+  folder page that could empty out with no way back. All three cosmetic/UX,
+  no security implication.
+
+**Routes: 26 + 1, unchanged** — re-enumerated fresh by AST
+(`documents.py` 17, `station_documents.py` 2, `legal_documents.py` 7, plus
+the separately-tracked public `api/public/legal.py` route), matching pass
+17's own breakdown. No migration in this window touches any Documents/Legal
+table. No OPEN or FLAGGED security-review finding exists for this feature
+(DOC-9, DOC-31 both closed, re-confirmed against `KNOWN_LIMITATIONS.md`
+directly).
+
+**0 fixed by this pass (the fixes above are app-review's, already landed),
+0 new findings.** Full write-up:
+`docs/security-review/DOC-10-documents-legal.md`'s **Pass 18** section.
+
+**Completion gate:** `flake8`/`black --check`/`isort --check-only` on
+`app/ tests/ alembic/` — all clean. `validate_migrations.py --strict` —
+single head `7c3e9a51b2d4`, 847 revisions. `check_route_permissions.py
+--strict` — 345 routes, 0 errors/warnings. `docs/DATABASE_SCHEMA.md` vs
+generator — already current. Scoped backend pytest (document/legal/
+station_document/facility_folder/folder/admin_only/minutes_attachment/
+published_minutes) — 860 passed, 1 pre-existing environment-only skip
+(`py_vapid`). `npm run typecheck` — 0 errors.
+`npx eslint src/pages/DocumentsPage.tsx src/pages/legal/LegalPage.tsx
+src/modules/documents` — 0 errors/warnings. `npx vitest run` (Documents/
+Legal) — 92 passed (9 files, up from 85/6 at pass 17).
+
+Row 10 → ✅ (pending this PR's merge). Next is Feature 11 (Inventory) —
+re-check `list_pull_requests` fresh rather than trusting this note.
 
 ### 2026-11-29 — Feature 08 (Membership pipeline, pass 19) merged (PR #4754); Feature 09 (Medical screening PHI, pass 18): watchdog pickup after a 3-day rotation stall, true zero delta across all declared backend files and the frontend module, 0 fixed, 0 new findings
 
