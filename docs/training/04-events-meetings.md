@@ -3694,7 +3694,19 @@ from them: to change one of those, **Delete** the activity — which also
 removes those hours — and record it again. A retired count is kept as recorded,
 and a retired tag still on the activity can be unticked but not added back.
 You can edit or delete activities you recorded; anyone who manages events can
-edit or delete any.
+edit or delete any _(2026-11-29; before, an activity could not be edited and
+had to be deleted and recorded again)_.
+
+**Edit** is greyed out for a moment while the page loads the activity form. If
+the form cannot be loaded, the page says activities cannot be logged, and
+**Edit** stays greyed out too: reload the page.
+
+> **Screenshot needed** (`04-124-crr-activity-edit.png`): **Edit Smoke alarm
+> install** opened from **Events → CRR Activities**, showing the fixed type,
+> time and members at the top, **Alarms installed** changed to 4, **Fire**
+> ticked under Risks, the **Where** fields, and **Save changes**. Take it as a
+> member who cannot see resident details, so no resident's details are in
+> frame.
 
 ### Signing up to volunteer at an outreach event _(2026-11-22)_
 
