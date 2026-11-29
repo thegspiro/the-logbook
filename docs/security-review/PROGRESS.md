@@ -16,12 +16,12 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR (this commit's branch, `claude/friendly-babbage-ngodrj`)**: Feature 12
-(Facilities), pass 18 — watchdog pickup. PR number to be recorded by this
-same pass's second commit, per this file's own convention.
-**Branch-name deviation**, same as every prior watchdog-run pass recorded
-here: this session's environment restricts pushes to its own pre-assigned
-branch rather than a freely-chosen `claude/security-review-facilities` name.
+**PR [#4774](https://github.com/thegspiro/the-logbook/pull/4774) (branch
+`claude/friendly-babbage-ngodrj`)**: Feature 12 (Facilities), pass 18 —
+watchdog pickup. **Branch-name deviation**, same as every prior
+watchdog-run pass recorded here: this session's environment restricts
+pushes to its own pre-assigned branch rather than a freely-chosen
+`claude/security-review-facilities` name.
 
 PR #4772 (Feature 11, Inventory, pass 18) had already merged before this
 iteration started, confirmed via `pull_request.closed`/`outcome: merged`.
