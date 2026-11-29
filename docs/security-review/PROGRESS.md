@@ -16,6 +16,28 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**Open.** PR [#4781](https://github.com/thegspiro/the-logbook/pull/4781)
+(branch `claude/friendly-babbage-ngodrj`): Feature 19 (Skills testing),
+pass 17 — 1 fix (SKT17-1, MED: `GET /tests` disclosed an unvalidated
+void's real `status`/`voided_at` to its own candidate, where
+`GET /tests/{id}` already withheld it; fixed by mirroring
+`redact_test_for_view`'s disguise into `list_tests`), 0 flagged. Zero
+backend delta from pass 16 going in (confirmed byte-for-byte against
+PR #4694's merge commit); the finding came from re-tracing the rotation's
+own candidate-disclosure/SoD/org-scoping ask by reading every
+response-construction site rather than re-deriving all seven checklist
+dimensions on unchanged code again. A second commit on the same branch
+fixes an unrelated, pre-existing CommonMark rendering bug in pass 16's own
+prose (prettier's pre-commit hook ran on this file for apparently the
+first time and exposed it) — prose only, no finding or disposition text
+changed. Full write-up: `docs/security-review/SKT-19-skills-testing.md` →
+"Pass 17". Row 19 is marked `✅ (pending PR merge)` in the table above,
+with its scope cell corrected to the re-enumerated route/line counts.
+Subscribed to PR #4781's activity.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 18, Training extended, pass 17, PR #4780, merged), preserved for history</summary>
+
 **None.** PR [#4780](https://github.com/thegspiro/the-logbook/pull/4780)
 (Feature 18, Training extended, pass 17) merged — confirmed via the
 `pull_request.closed` / `outcome: merged` webhook event this watchdog
@@ -37,8 +59,10 @@ and this iteration proceeds to the next feature.
 Next feature: **19 (Skills testing)** — `⬜` in the table above, confirmed
 against `docs/security-review/CHECKLIST.md`.
 
+</details>
+
 <details>
-<summary>Superseded — prior Open PR note (Feature 18, Training extended, pass 17, PR #4780, merged), preserved for history</summary>
+<summary>Superseded — prior Open PR note (Feature 17, Training core, pass 17, PR #4779, merged), preserved for history</summary>
 
 **Open.** PR [#4780](https://github.com/thegspiro/the-logbook/pull/4780)
 (branch `claude/friendly-babbage-ngodrj`): Feature 18 (Training extended),
