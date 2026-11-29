@@ -11,6 +11,7 @@ import api from './apiClient';
 import type {
   CrrActivity,
   CrrActivityCreate,
+  CrrActivityUpdate,
   CrrActivityList,
   CrrActivityType,
   CrrActivityTypeUpdate,
@@ -95,6 +96,10 @@ export const crrService = {
   },
   async createActivity(body: CrrActivityCreate): Promise<CrrActivity> {
     const response = await api.post<CrrActivity>('/crr/activities', body);
+    return response.data;
+  },
+  async updateActivity(activityId: string, body: CrrActivityUpdate): Promise<CrrActivity> {
+    const response = await api.patch<CrrActivity>(`/crr/activities/${activityId}`, body);
     return response.data;
   },
   async deleteActivity(activityId: string): Promise<void> {

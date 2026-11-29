@@ -3,7 +3,14 @@
  * their own: its starting values, and the request it sends.
  */
 
-import type { CrrActivityCreate, CrrActivityType, CrrFormOptions } from '../../types/crr';
+import type {
+  CrrActivity,
+  CrrActivityCreate,
+  CrrActivityType,
+  CrrActivityUpdate,
+  CrrFormOptions,
+} from '../../types/crr';
+import { blankToNull } from '../../utils/formValues';
 import { formatForDateTimeInput, localToUTC } from '../../utils/dateFormatting';
 
 export interface MemberRow {
@@ -28,6 +35,10 @@ export interface CrrActivityFormValues {
   notes: string;
   members: MemberRow[];
 }
+
+/** "1 h 30 min": a member's credited time, as the card and the edit form show it. */
+export const minutesText = (minutes: number): string =>
+  minutes >= 60 ? `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`;
 
 /** Minutes a member is credited by default when they log their own activity. */
 export const DEFAULT_MINUTES = 60;
@@ -147,4 +158,85 @@ export const buildCreatePayload = (values: CrrActivityFormValues, timezone: stri
       members,
     },
   };
+};
+
+/**
+ * The edit form: what a recorded activity lets you change (counts, tags,
+ * place, and for crr.view_contact holders the resident details and notes).
+ * The type, the event, the time and the members are fixed, because Admin
+ * Hours were credited from them.
+ */
+export interface CrrActivityEditValues {
+  /** Active measures only: a retired count is shown as recorded, not edited. */
+  counts: Record<string, string>;
+  tagIds: string[];
+  zipCode: string;
+  city: string;
+  state: string;
+  streetAddress: string;
+  residentName: string;
+  residentPhone: string;
+  residentEmail: string;
+  notes: string;
+}
+
+export const editValues = (activity: CrrActivity, activeMeasureIds: ReadonlySet<string>): CrrActivityEditValues => ({
+  counts: Object.fromEntries(
+    activity.counts.filter((c) => activeMeasureIds.has(c.measure_id)).map((c) => [c.measure_id, String(c.quantity)])
+  ),
+  tagIds: activity.tags.map((t) => t.id),
+  zipCode: activity.zip_code ?? '',
+  city: activity.city ?? '',
+  state: activity.state ?? '',
+  streetAddress: activity.street_address ?? '',
+  residentName: activity.resident_name ?? '',
+  residentPhone: activity.resident_phone ?? '',
+  residentEmail: activity.resident_email ?? '',
+  notes: activity.notes ?? '',
+});
+
+export interface BuildUpdateResult {
+  payload: CrrActivityUpdate | null;
+  error: string | null;
+}
+
+/**
+ * The PATCH request. Every field the form owns is sent, a blank one as null so
+ * the clear persists (pitfall #1 on an update). Counts are the active measures
+ * typed in: a blank one is left out and so removed, while a retired count the
+ * form does not offer is kept by the server. Resident details and notes are
+ * sent only by someone who can see them (the server refuses anyone else), and
+ * not once they were cleared, when the server refuses them too.
+ */
+export const buildUpdatePayload = (
+  values: CrrActivityEditValues,
+  { canEditDetails, detailsCleared }: { canEditDetails: boolean; detailsCleared: boolean }
+): BuildUpdateResult => {
+  if (values.zipCode.trim() && !/^\d{5}(-\d{4})?$/.test(values.zipCode.trim())) {
+    return { payload: null, error: 'Enter a five-digit ZIP code.' };
+  }
+  const counts: Record<string, number> = {};
+  for (const [measureId, raw] of Object.entries(values.counts)) {
+    if (raw.trim() === '') continue;
+    const quantity = Number(raw);
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      return { payload: null, error: 'Counts must be whole numbers, zero or more.' };
+    }
+    counts[measureId] = quantity;
+  }
+  const payload: CrrActivityUpdate = {
+    counts,
+    tag_ids: values.tagIds,
+    zip_code: blankToNull(values.zipCode),
+    city: blankToNull(values.city),
+    state: blankToNull(values.state),
+  };
+  if (canEditDetails && !detailsCleared) {
+    payload.street_address = blankToNull(values.streetAddress);
+    payload.resident_name = blankToNull(values.residentName);
+    payload.resident_phone = blankToNull(values.residentPhone);
+    payload.resident_email = blankToNull(values.residentEmail);
+    payload.notes = blankToNull(values.notes);
+  }
+  return { payload, error: null };
 };

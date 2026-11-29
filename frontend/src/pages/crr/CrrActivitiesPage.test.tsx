@@ -8,6 +8,7 @@ const getFormOptions = vi.fn();
 const listActivities = vi.fn();
 const createActivity = vi.fn();
 const deleteActivity = vi.fn();
+const updateActivity = vi.fn();
 const lookupZip = vi.fn();
 vi.mock('../../services/crrServices', () => ({
   crrService: {
@@ -15,6 +16,7 @@ vi.mock('../../services/crrServices', () => ({
     listActivities: (...args: unknown[]) => listActivities(...args) as unknown,
     createActivity: (...args: unknown[]) => createActivity(...args) as unknown,
     deleteActivity: (...args: unknown[]) => deleteActivity(...args) as unknown,
+    updateActivity: (...args: unknown[]) => updateActivity(...args) as unknown,
     lookupZip: (...args: unknown[]) => lookupZip(...args) as unknown,
   },
 }));
@@ -108,7 +110,8 @@ const renderPage = (path = '/events/crr-activities') =>
 
 describe('CrrActivitiesPage', () => {
   beforeEach(() => {
-    for (const mock of [getFormOptions, listActivities, createActivity, deleteActivity, lookupZip]) mock.mockReset();
+    for (const mock of [getFormOptions, listActivities, createActivity, deleteActivity, updateActivity, lookupZip])
+      mock.mockReset();
     getFormOptions.mockResolvedValue(structuredClone(options));
     listActivities.mockResolvedValue({ items: [activity({})], total: 1 });
     useAuthStore.setState({ user: { id: 'me' } as CurrentUser });
@@ -269,5 +272,129 @@ describe('CrrActivitiesPage', () => {
     expect(await within(dialog).findByDisplayValue('Beverly Hills')).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue('CA')).toBeInTheDocument();
     expect(within(dialog).getByText(/GeoNames ZIP code data/)).toBeInTheDocument();
+  });
+
+  describe('editing', () => {
+    const openEdit = async (user: ReturnType<typeof userEvent.setup>) => {
+      const button = await screen.findByRole('button', { name: 'Edit this Smoke alarm install activity' });
+      await vi.waitFor(() => expect(button).toBeEnabled());
+      await user.click(button);
+      return screen.findByRole('dialog', { name: 'Edit Smoke alarm install' });
+    };
+
+    it('shows what is fixed, saves the change, and puts the saved record in the list', async () => {
+      const user = userEvent.setup();
+      updateActivity.mockResolvedValue(
+        activity({ counts: [{ measure_id: 'm-alarms', label: 'Alarms installed', quantity: 5 }] })
+      );
+      renderPage();
+
+      const dialog = await openEdit(user);
+      expect(within(dialog).getByText('Alex Rivera (1 h 30 min)')).toBeInTheDocument();
+      expect(within(dialog).getByText(/fixed because Admin Hours were credited/)).toBeInTheDocument();
+      const count = within(dialog).getByLabelText('Alarms installed');
+      await user.clear(count);
+      await user.type(count, '5');
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+      expect(updateActivity).toHaveBeenCalledWith('a1', {
+        counts: { 'm-alarms': 5 },
+        tag_ids: [],
+        zip_code: '22046',
+        city: 'Falls Church',
+        state: 'VA',
+      });
+      const card = await screen.findByRole('listitem', { name: 'Smoke alarm install' });
+      expect(within(card).getByText('Alarms installed: 5')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('offers resident details to someone who can see them, and sends a cleared one as null', async () => {
+      const user = userEvent.setup();
+      getFormOptions.mockResolvedValue({ ...structuredClone(options), can_view_contact: true });
+      listActivities.mockResolvedValue({
+        items: [activity({ has_resident_details: true, street_address: '12 Oak St', notes: 'Back door' })],
+        total: 1,
+      });
+      updateActivity.mockResolvedValue(activity({}));
+      renderPage();
+
+      const dialog = await openEdit(user);
+      await user.clear(within(dialog).getByLabelText('Street address'));
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+      expect(updateActivity).toHaveBeenCalledWith(
+        'a1',
+        expect.objectContaining({ street_address: null, notes: 'Back door' })
+      );
+    });
+
+    it('says who can change resident details, to someone who cannot, and sends none', async () => {
+      const user = userEvent.setup();
+      updateActivity.mockResolvedValue(activity({}));
+      renderPage();
+
+      const dialog = await openEdit(user);
+      expect(within(dialog).queryByLabelText('Street address')).not.toBeInTheDocument();
+      expect(within(dialog).getByText(/can be seen and changed only by/)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+      const [, payload] = updateActivity.mock.calls[0] as [string, Record<string, unknown>];
+      expect(Object.keys(payload).sort()).toEqual(['city', 'counts', 'state', 'tag_ids', 'zip_code']);
+    });
+
+    it('keeps a retired count as recorded and lets a retired tag be removed', async () => {
+      const user = userEvent.setup();
+      listActivities.mockResolvedValue({
+        items: [
+          activity({
+            counts: [
+              { measure_id: 'm-alarms', label: 'Alarms installed', quantity: 3 },
+              { measure_id: 'm-old', label: 'Homes', quantity: 2 },
+            ],
+            tags: [{ id: 'tag-gone', label: 'Drowning' }],
+          }),
+        ],
+        total: 1,
+      });
+      updateActivity.mockResolvedValue(activity({}));
+      renderPage();
+
+      const dialog = await openEdit(user);
+      expect(within(dialog).getByText(/Kept as recorded \(retired counts\): Homes: 2/)).toBeInTheDocument();
+      expect(within(dialog).queryByLabelText('Homes')).not.toBeInTheDocument();
+      await user.click(within(dialog).getByRole('checkbox', { name: 'Drowning (retired)' }));
+      expect(within(dialog).queryByRole('checkbox', { name: 'Drowning (retired)' })).not.toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+      expect(updateActivity).toHaveBeenCalledWith(
+        'a1',
+        expect.objectContaining({ tag_ids: [], counts: { 'm-alarms': 3 } })
+      );
+    });
+
+    it('says resident details cannot be added back once cleared', async () => {
+      const user = userEvent.setup();
+      getFormOptions.mockResolvedValue({ ...structuredClone(options), can_view_contact: true });
+      listActivities.mockResolvedValue({ items: [activity({ resident_details_cleared: true })], total: 1 });
+      renderPage();
+
+      const dialog = await openEdit(user);
+      expect(
+        within(dialog).getByText(/cleared after the retention period and cannot be added back/)
+      ).toBeInTheDocument();
+      expect(within(dialog).queryByLabelText('Notes')).not.toBeInTheDocument();
+    });
+
+    it('shows the save error and stays open', async () => {
+      const user = userEvent.setup();
+      updateActivity.mockRejectedValue(new Error('A retired tag cannot be added'));
+      renderPage();
+
+      const dialog = await openEdit(user);
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('A retired tag cannot be added');
+    });
   });
 });
