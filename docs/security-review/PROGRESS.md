@@ -16,6 +16,42 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR pending — recorded in the next commit on this branch once opened.**
+Feature 14 (Equipment check & shifts), pass 18 — watchdog pickup. No
+`claude/security-review-` PR was open (fresh `list_pull_requests`,
+state=open, 0 results) after PR #4775 (Feature 13, Apparatus & NFC, pass 25)
+merged, so this iteration continued to Step 1: row 14 was the next pending
+row (the caller had already marked it `🔄`). Full write-up:
+`docs/security-review/EC-14-equipment-check-shifts.md`'s **Pass 18** section.
+0 fixed in this file's own scope (the window's only real delta was
+app-review's own already-correct, already-tested B7 pass 6 fixes, re-verified
+from the security checklist), 0 new findings. Route counts re-enumerated by
+AST, unchanged (54 + 22 = 76). Row 14's scope cell above corrected with
+current line/route counts.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 13, Apparatus & NFC, pass 25, PR #4775, merged), preserved for history</summary>
+
+**None.** PR [#4775](https://github.com/thegspiro/the-logbook/pull/4775)
+(Feature 13, Apparatus & NFC, pass 25) merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this watchdog
+session received while subscribed to it (CI was green: all required jobs,
+including the "CI Success" gate, succeeded on the final head SHA; the one
+earlier `check_run.completed` failure was on a since-superseded commit,
+cancelled by the PR's own second push, not a real failure — same recurring
+pattern as PRs #4772 and #4774). Row 13 is already `✅` in the table above.
+The session's assigned branch (`claude/friendly-babbage-ngodrj`) had its
+remote ref deleted by the merge again (confirmed via `git ls-remote`), so
+it was restarted fresh from `origin/main` and re-pushed as a plain
+(non-force) push, same as after every prior merge in this rotation.
+
+A fresh `list_pull_requests` (state=open) for head branches starting with
+`claude/security-review-` returned none, so no security-review PR is open
+and this iteration proceeds to the next feature.
+
+Next feature: **14 (Equipment check & shifts)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
 **PR [#4775](https://github.com/thegspiro/the-logbook/pull/4775) (branch
 `claude/friendly-babbage-ngodrj`)**: Feature 13 (Apparatus & NFC), pass 25 —
 watchdog pickup. **Branch-name deviation**, same
@@ -42,8 +78,7 @@ scan-to-target resolution — rather than by trusting the prior pass's write-up.
 **0 fixed, 0 new findings.** Full write-up:
 `docs/security-review/AP-13-apparatus-nfc.md`'s **Pass 25** section.
 
-Row 13 → ✅ (pending this PR's merge); next is Feature 14 (Equipment check &
-shifts).
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 12, Facilities, pass 18, PR #4774, merged), preserved for history</summary>
@@ -29671,7 +29706,7 @@ commit" rule.
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                    | ✅     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4401 L, 102 routes), `facilities_service.py` (3780 L)                                                                                                                                                                                                      | ✅     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2151 L, new pass 24)                                       | ✅     |
-| 14  | Equipment check & shifts  | EC     | `equipment_check.py`, `shift_completion.py`                                                                                                                                                                                                                                           | ⬜     |
+| 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,209 L), `shift_completion_service.py` (2,626 L)                                                                                              | ✅     |
 | 15  | Scheduling                | SCH    | `scheduling.py`, `scheduling_module_config.py`, `calcom_sync.py`                                                                                                                                                                                                                      | ⬜     |
 | 16  | Events & requests         | EV     | `events.py`, `event_requests.py` (public submission path)                                                                                                                                                                                                                             | ⬜     |
 | 17  | Training core             | TR     | `training.py`, `training_programs.py`, `training_sessions.py`, `knowledge_tests.py` (added pass 12), `shift_evaluation_templates.py`/`shift_evaluations.py` (added pass 13), `api/public/shift_evaluations.py` (added pass 15)                                                        | ⬜     |
@@ -56951,3 +56986,59 @@ condition — both sandbox artifacts, not regressions). `npm run typecheck` —
 Row 05 → ✅ (pending this PR's merge). Next is Feature 06 (Elections &
 ballots) — re-check `list_pull_requests` fresh rather than trusting this
 note.
+
+### 2026-11-29 — Feature 13 (Apparatus & NFC, pass 25) merged (PR #4775); Feature 14 (Equipment check & shifts, pass 18): watchdog pickup, app-review B7 pass 6's 10 fixes re-verified from the security checklist, a stale header line-count corrected, 0 fixed in this file, 0 new findings
+
+No other Claude session was reachable for this rotation; PR #4775 had
+already merged before this iteration started. A fresh `list_pull_requests`
+(state=open) found no `claude/security-review-*` head, so row 14 (Equipment
+check & shifts) — already marked `🔄` in the working tree by the caller —
+continued to Step 2.
+
+The window's entire real delta for this feature's declared files was
+`979706bc1` ("fix(equipment-check): app-review B7 pass 6 — 10 fixes, 6
+flagged", outside this rotation): already applied, already tested (every fix
+carries a test that failed on the unfixed code, per that pass's own
+write-up), and already mirrored into `docs/KNOWN_LIMITATIONS.md`. Read each
+backend-side fix (EC2-14/15/16/17) against this rotation's seven dimensions —
+the retry/idempotency shape (EC2-17) matches Pitfall #36 exactly (pre-existing
+unique constraint, org-scoped replay lookup, refusal on a mismatched replay),
+the alert/flag extraction (EC2-16) runs inside the pre-existing org-scoped,
+ownership-checked `complete_incomplete_check`, and neither introduces a new
+by-id surface. Routes re-enumerated fresh by AST (not diff): 54 + 22 = 76,
+unchanged, cross-checked against `tests/permissionless_route_baseline.txt`'s
+15 bare-auth entries for this feature (all present, none orphaned).
+Re-swept both services for every `select().where()` lacking a literal
+`organization_id` nearby (16 hits, all false positives — parent-resolved
+children or `*filters`-indirected org scoping, each read individually) and
+found no new XC-3 gap. All prior open items re-confirmed: EC-17 (MED,
+FLAGGED, owner-accepted) unaffected; EC-8/EC-7 residuals unchanged; EC-11
+resolved. App-review's own open items (EC2-19…EC2-24, the lot-quantity
+locking gap) are correctly left to that rotation and are already in
+`docs/KNOWN_LIMITATIONS.md`, not duplicated here.
+
+Also corrected: this file's own header had carried two stale line counts
+since pass 17 (`equipment_check_service.py` "6,934 L" and
+`shift_completion_service.py` "2,134 L", both "byte-identical this pass") —
+checked against the actual pass-17 baseline commit via `gh api
+.../contents` and found wrong by 172 and 488 lines respectively. Corrected to
+the re-measured, current counts. Full write-up:
+`docs/security-review/EC-14-equipment-check-shifts.md`'s **Pass 18** section.
+
+**Completion gate:** `flake8`/`black --check`/`isort --check-only` (CI's
+pins — `flake8==7.4.1`, `black==26.10.1`, `isort==9.0.2` — installed fresh
+via `python3.13 -m pip install`, since the sandbox's default `python3` is
+3.11 and had none of the three) on `app/ tests/ alembic/` — all clean.
+`validate_migrations.py --strict` — single head `7c3e9a51b2d4`, 847
+revisions. `check_route_permissions.py --strict` — 345 routes, 0
+errors/warnings. `generate_schema_docs.py --check` — up to date. Scoped
+backend pytest (`-k "equipment or shift_completion or shift_report"`) — 919
+passed, 1 pre-existing environment-only skip (`py_vapid`). Standing guard
+suites (capacity locking, org-scoping ratchet, LIKE escaping, CSV sweep,
+migration chain, `create_all`-table tolerance, account-status gates,
+log-call shape, baseline member grants) — 209 passed. `npm run typecheck` —
+0 errors. `npm run lint` — 0 errors/warnings.
+
+Row 14 → ✅ (pending this PR's merge); scope cell above corrected with
+current file line/route counts. Next is Feature 15 (Scheduling) — re-check
+`list_pull_requests` fresh rather than trusting this note.
