@@ -5,20 +5,235 @@
 (pass 5), 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-14 (pass 8),
 2026-10-15 (pass 9), 2026-10-19 (pass 10), 2026-10-23 (pass 11), 2026-10-26
 (pass 12), 2026-10-29 (pass 13), 2026-11-02 (pass 14), 2026-11-06
-(pass 15), 2026-11-20 (pass 16), 2026-11-25 (pass 17) · **PR:**
+(pass 15), 2026-11-20 (pass 16), 2026-11-25 (pass 17), 2026-11-29
+(pass 18) · **PR:**
 [#1842](https://github.com/thegspiro/the-logbook/pull/1842) (pass 1),
 [#2625](https://github.com/thegspiro/the-logbook/pull/2625) (pass 6, 0
 fixed, 0 flagged, merged), [#2970](https://github.com/thegspiro/the-logbook/pull/2970)
 (pass 7, 0 fixed, 0 new findings), [#3195](https://github.com/thegspiro/the-logbook/pull/3195) (pass 8, 1 fixed, 0 flagged),
-[#3290](https://github.com/thegspiro/the-logbook/pull/3290) (pass 9, 0 fixed, 0 new findings), [#3435](https://github.com/thegspiro/the-logbook/pull/3435) (pass 10, 0 fixed, 0 new findings, merged), [#3602](https://github.com/thegspiro/the-logbook/pull/3602) (pass 11 — watchdog pickup, 0 fixed, 0 new findings), [#3741](https://github.com/thegspiro/the-logbook/pull/3741) (pass 12 — watchdog pickup, 0 fixed, 1 flagged, merged), [#3837](https://github.com/thegspiro/the-logbook/pull/3837) (pass 13 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3927](https://github.com/thegspiro/the-logbook/pull/3927) (pass 14 — watchdog pickup, 0 fixed, 0 new findings, merged), [#4111](https://github.com/thegspiro/the-logbook/pull/4111) (pass 15 — watchdog pickup, 0 fixed, 0 new findings, merged), [#4464](https://github.com/thegspiro/the-logbook/pull/4464) (pass 16, 0 fixed, 0 new findings, merged), pass 17 PR recorded in `PROGRESS.md`
+[#3290](https://github.com/thegspiro/the-logbook/pull/3290) (pass 9, 0 fixed, 0 new findings), [#3435](https://github.com/thegspiro/the-logbook/pull/3435) (pass 10, 0 fixed, 0 new findings, merged), [#3602](https://github.com/thegspiro/the-logbook/pull/3602) (pass 11 — watchdog pickup, 0 fixed, 0 new findings), [#3741](https://github.com/thegspiro/the-logbook/pull/3741) (pass 12 — watchdog pickup, 0 fixed, 1 flagged, merged), [#3837](https://github.com/thegspiro/the-logbook/pull/3837) (pass 13 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3927](https://github.com/thegspiro/the-logbook/pull/3927) (pass 14 — watchdog pickup, 0 fixed, 0 new findings, merged), [#4111](https://github.com/thegspiro/the-logbook/pull/4111) (pass 15 — watchdog pickup, 0 fixed, 0 new findings, merged), [#4464](https://github.com/thegspiro/the-logbook/pull/4464) (pass 16, 0 fixed, 0 new findings, merged), [#4685](https://github.com/thegspiro/the-logbook/pull/4685) (pass 17, 0 fixed, 0 new findings, merged), pass 18 PR recorded in `PROGRESS.md`
 
-**Backend:** `api/v1/endpoints/equipment_check.py` (54 routes, unchanged route
-count, +15/−4 this pass), `api/v1/endpoints/shift_completion.py` (22 routes,
-unchanged from pass 14, byte-identical this pass),
-`services/equipment_check_service.py` (6,934 L, byte-identical this pass),
-`services/shift_completion_service.py` (2,134 L, byte-identical this pass)
+**Backend:** `api/v1/endpoints/equipment_check.py` (2,278 L, 54 routes,
+unchanged route count, +2/−0 this pass), `api/v1/endpoints/shift_completion.py`
+(962 L, 22 routes, unchanged, byte-identical this pass),
+`services/equipment_check_service.py` (7,209 L, +138/−35 this pass),
+`services/shift_completion_service.py` (2,626 L, +4/−0 this pass, unrelated to
+this feature's own scope — see below)
 **Frontend:** in-app (no dedicated module directory)
 **Migrations:** none this iteration to this feature's own tables
+
+---
+
+## Pass 18 (2026-11-29) — app-review B7 pass 6's 10 fixes re-verified from the security lens, a stale header line-count corrected, 0 fixed in this file, 0 new findings
+
+**Watchdog pickup.** No other Claude session is running on this machine for
+this rotation (the dedicated `/loop 30m /security-review` session has
+remained unreachable through every prior pass in this file). PR #4775
+(Feature 13, Apparatus & NFC, pass 25) had just merged (`e8950ef21`); a fresh
+`list_pull_requests` (state=open) found 0 PRs with a `claude/security-review-`
+head branch, and row 14 (Equipment check & shifts) was confirmed the next `🔄`
+row (the caller had already marked it so).
+
+**Baseline** `92b96ae07` (PR #4685's merge, pass 17 — resolved via
+`pull_request_read` since this clone is shallow and the raw SHA is not
+guaranteed an ancestor; `gh api .../compare` is the source of truth here, per
+this rotation's own established workaround) to head `e8950ef21` (PR #4775's
+merge, current `main`). `gh api .../compare` restricted to this feature's six
+declared backend files plus `equipment_check_pdf.py` shows real change in
+four: `equipment_check.py` (+2/−0), `schemas/equipment_check.py` (+3/−0),
+`equipment_check_pdf.py` (+4/−1), `equipment_check_service.py` (+138/−35),
+`shift_completion_service.py` (+4/−0); `shift_completion.py` and
+`schemas/shift_completion.py` are byte-identical to pass 17.
+
+### The window's real delta is `979706bc1` — app-review's own fixes (EC2-9…EC2-24), already correct; re-verified from the security checklist rather than re-applied
+
+Commit `979706bc1` ("fix(equipment-check): app-review B7 pass 6 — 10 fixed, 6
+flagged", outside this rotation, `docs/app-review/equipment-check.md`'s own
+**Pass 6**) is the entire non-trivial diff in this window for this feature.
+App-review's own write-up states every fix there carries a test that failed
+on the unfixed code (this rotation's own Pitfall #37 discipline) — read that
+pass's 10 fixes and 6 owner-flagged items (already mirrored into
+`docs/KNOWN_LIMITATIONS.md`'s "Equipment Checks — Decisions From App Review B7
+Pass 6" section) and re-checked the touches landing inside this feature's own
+files against this rotation's seven dimensions, rather than re-deriving or
+re-applying what that pass already did correctly:
+
+- **EC2-17 (standalone-check retry) — dimension 6/Pitfall #36, idempotency
+  verified.** `equipment_check.py`'s only change is a new `except
+EquipmentCheckConflictError` branch (→ 409) around `submit_standalone_check`
+  (previously only `ValueError` → 400 was caught, so a conflict raised there
+  would have been an unhandled 500). `StandaloneEquipmentCheckCreate` gained
+  `client_submission_id` (schema), and `submit_standalone_check` now looks up
+  an existing row by `(organization_id, client_submission_id)` **before**
+  consulting any template state, and again on `IntegrityError` from the
+  insert (the race-loser path) — the same shape `submit_check` (the shift
+  path) already used, confirmed by reading both in full. The uniqueness is a
+  **pre-existing** DB constraint (`shift_equipment_checks` already carries a
+  unique `(organization_id, client_submission_id)` index from migration
+  `a17c4e9d2b61`, 2026-08-22) — no new migration needed, and the replay
+  lookup (`_standalone_replay`) filters `organization_id` explicitly (no XC-3
+  gap) and refuses (409, not silently returning someone else's record) when
+  the matched row's `shift_id`/`template_id` don't match the current request
+  — matching Pitfall #36's "name the id, constrain it, test the double
+  delivery" shape exactly.
+- **EC2-16 (finishing a draft check now alerts/flags like a first submit) —
+  dimension 3, no new by-id surface.** The new `_failure_alert_items`
+  classmethod is a pure extraction of `submit_check`'s existing per-item logic
+  (byte-for-byte, confirmed by diff) so `complete_incomplete_check` can call
+  it too; `complete_incomplete_check`'s own org-scoping and ownership check
+  (`check.checked_by == checked_by` unless `allow_any`, read in full at
+  `equipment_check_service.py:2703-2730`, with its own IDOR-prevention
+  comment) is unchanged and runs before any of this new code executes — the
+  alert/flag calls operate on a `check` object already proven in-org and
+  owned by the caller (or a manager). `_send_check_failure_notification`'s own
+  `checked_by`/`template_id` reads are both ids drawn from that same
+  already-validated check, not client input.
+- **EC2-15 (expiry reads the earliest lot, not the item's stale column) — no
+  tenant-isolation surface**, since `_resolve_expiration` only reads fields
+  already loaded off an org-scoped `tmpl_item`/`CheckItemDeployedLot`
+  collection; confirmed no new query was added, only a different read path
+  (`cls._soonest_expiration(tmpl_item)` in place of `tmpl_item.expiration_date`).
+- **EC2-14 (check-detail PDF prints INCOMPLETE, not FAIL)** — a label-mapping
+  change in `equipment_check_pdf.py`'s pure formatting function, no query, no
+  new exposure.
+- The other six fixes (EC2-9/10/11/12/13/18) are frontend-only or touch files
+  outside this feature's declared scope (`EquipmentCheckForm.tsx`,
+  `ChecklistsAdminPage.tsx`, the end-of-shift reminder task) and are
+  app-review's own to carry, not re-reviewed here beyond the backend pieces
+  above.
+
+### `shift_completion_service.py`'s +4/−0 — unrelated, no security surface
+
+The only change is `get_trainee_stats` gaining a `rated_reports` count
+alongside the existing `avg_rating` aggregate (from `ace44e41b`, "Show what
+each scored evaluation figure is made of" — a Training/Scheduling feature
+giving every scored evaluation figure a breakdown, outside this rotation's
+scope). It is a read-only `func.count()` added to an existing, already
+org-scoped aggregate query (`base_filter`, unchanged) and returned alongside
+the existing fields — no new by-id lookup, no new route, no change to who may
+call `get_trainee_stats` (still `training.manage`, per the route inventory
+below).
+
+### A stale line count in this file's own header, corrected
+
+This file's header had carried `equipment_check_service.py` at "6,934 L,
+byte-identical this pass" and `shift_completion_service.py` at "2,134 L,
+byte-identical this pass" since pass 17. Checked both against the actual
+pass-17 baseline commit (`92b96ae07`, via `gh api .../contents`, not the
+working tree) rather than taking the prior header's word for it: the real
+counts at that commit were **7,106 L** and **2,622 L** — the header was wrong
+by 172 and 488 lines respectively, pre-existing inaccuracies this pass did not
+introduce. Corrected above to the current, re-measured counts (7,209 L and
+2,626 L, both consistent with this window's own `+138/−35` and `+4/−0`
+diffstats added to the corrected baselines). A line count is bookkeeping, not
+a security finding, but a reader comparing "byte-identical" against a wrong
+number has no way to know it is wrong without re-measuring, so it is recorded
+here rather than silently re-typed.
+
+### Fresh route re-enumeration (not diff-based)
+
+By AST decorator walk (`ast.walk`, matching every prior pass's method, not
+grep): `equipment_check.py` **54** routes, `shift_completion.py` **22**
+routes — both unchanged from pass 17, and matching the file's own route-table
+math (54 + 22 = 76) every pass since 14 has stated. Every route's
+`Depends(...)`/`dependencies=[...]` gate was read directly (not inferred from
+the function signature alone — `GET /templates/{id}/changelog` carries its
+`inventory.check_manage` gate on the decorator's `dependencies=` kwarg, not a
+parameter default, the same trap pass 5 already recorded) and cross-checked
+against `tests/permissionless_route_baseline.txt`: the registry lists exactly
+the same 4 equipment-check routes (`download_csv_sample`, `get_check_log`,
+`get_my_checklist_history`, `get_my_checklists`) and 11 shift-completion
+routes this pass independently found gated on bare `get_current_user`, with
+no entry for a route that no longer exists and no bare-auth route missing
+from it. `python3 scripts/check_route_permissions.py --strict` (345 routes
+repo-wide now, up from pass 17's 339 — the +6 is other features' work in the
+window, not this one) returned 0 errors/0 warnings, confirming the mechanical
+check agrees.
+
+### Tenant-isolation sweep of both services (dimension 3), beyond the window's diff
+
+Per this pass's prompt to re-verify rather than only diff-read: swept both
+service files (`equipment_check_service.py`, `shift_completion_service.py`)
+for every `select(Model).where(...)` whose immediately-following filter
+clause does not literally contain `organization_id` (a script, not a manual
+skim, to avoid a truncated read passing as clean). It flagged 16 call sites;
+each was read in full and is a parent-resolved child query or a filter built
+through an unpacked `*filters`/`*base_filter` variable that does carry
+`organization_id` a few lines earlier (a false positive of the literal-text
+search, not a gap) — for example `get_last_check_results`/
+`get_last_check_seals`/`get_item_check_history` resolve the organization-owned
+parent (`ShiftEquipmentCheck`, itself filtered on `organization_id` via
+`*filters`) before querying its items/seals/shift by the parent's own id;
+`replace_compartments`/`add_items_bulk`/`delete_items_bulk` resolve
+`template_id`/`compartment_id` org-scoped via `get_template`/
+`_get_compartment` before any unqualified child query runs; `_get_user_name_map`
+is only ever called with ids drawn from already org-scoped rows
+(`checked_by` on an org-scoped check, `restock_reported_by` on an item
+resolved through an org-filtered template join) at every one of its 8 call
+sites, checked individually. No new or previously-unrecorded XC-3 gap found.
+`.ilike()`/`.like()` (3 call sites, all in `equipment_check_service.py`) all
+pass `escape=LIKE_ESCAPE_CHAR`, confirmed by reading each (the escape kwarg
+sits on the next source line in all three, which a bare `grep -v "escape="`
+on the same line would have missed — read directly instead of trusting the
+one-line grep). The CSV export (`equipment_check.py:1620`) uses
+`SafeCsvWriter`, confirmed by import and call site, not grep alone.
+
+### Re-verified: every prior open item
+
+- **EC-17** (MED, FLAGGED — a non-draft report's substantive fields stay
+  editable by its filing officer indefinitely on a review-off department) —
+  re-confirmed OPEN/FLAGGED. `shift_completion_service.py`'s only change this
+  window (`rated_reports`) is nowhere near `update_report`/
+  `_return_edited_report_to_review`; unaffected.
+- **EC-8 residual** (two harmless read-before-validate-turned-org-scoped and
+  read-after-validate by-id reads, used only for changelog text) — unchanged,
+  still accurate per pass 1's original disposition.
+- **EC-7 residual** (submit endpoints on `inventory.check_submit` OR
+  `.check_manage` rather than a narrower grant — an intra-org permission
+  granularity call, owner-accepted) — unchanged; this window's only
+  endpoint-file change is the new `except EquipmentCheckConflictError` branch,
+  which touches no permission dependency.
+- **EC-11** (compliance metrics — resolved 2026-10-11, EC-11 "built") —
+  unaffected.
+- App-review's own open items (lot-quantity locking without `FOR UPDATE` on
+  `set_item_quantity`/`update_deployed_lot`/the count reconcile; resuming an
+  unscheduled check filing a new record instead of completing the draft; the
+  overnight-shift/missed-check boundary cases; EC2-19 through EC2-24) are that
+  rotation's own open items, already mirrored verbatim into
+  `docs/KNOWN_LIMITATIONS.md`'s "Equipment Checks — Decisions From App Review
+  B7 Pass 6 (2026-11-26)" section — re-read there and found current and
+  correctly recorded; not duplicated into this file. None of them is a
+  tenant-isolation, authz or injection finding under this rotation's seven
+  dimensions — they are correctness/availability/product-decision items,
+  which is why app-review (not this rotation) owns them. The locking item
+  (EC2-21, "completing a check twice at once") is the one with a Pitfall #27
+  flavor; it needs a migration (a unique key on `(check_id, template_item_id)`
+  settling any duplicates already stored) and is correctly left FLAGGED there
+  rather than fixed here, matching this rotation's own rule against
+  implementing a migration-requiring fix without an owner decision.
+
+**0 fixed in this file's own declared scope** (app-review's 10 fixes were
+already applied, tested and merged by other work before this pass began;
+this pass's job was re-verifying them against the security checklist, which
+found nothing to add), **0 new findings**.
+
+### Completion gate (pass 18)
+
+| Check                                                                                                                                                                                                | Result                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI-pinned 7.4.1, installed fresh this pass via `python3.13 -m pip install`)                                                                                           | ✅ 0 violations                                             |
+| `black --check app/ tests/ alembic/` (CI-pinned 26.10.1)                                                                                                                                             | ✅ clean, 3588 files unchanged                              |
+| `isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2)                                                                                                                                          | ✅ clean                                                    |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                    | ✅ single head `7c3e9a51b2d4`, 847 revisions                |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                | ✅ 345 routes, 0 errors, 0 warnings                         |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                 | ✅ up to date                                               |
+| Scoped backend pytest (`-k "equipment or shift_completion or shift_report"`)                                                                                                                         | ✅ 919 passed, 1 pre-existing environment skip (`py_vapid`) |
+| Standing guard suites (capacity locking, org-scoping ratchet, LIKE escaping, CSV sweep, migration chain, `create_all`-table tolerance, account-status gates, log-call shape, baseline member grants) | ✅ 209 passed                                               |
+| `cd frontend && npm run typecheck`                                                                                                                                                                   | ✅ 0 errors                                                 |
+| `cd frontend && npm run lint`                                                                                                                                                                        | ✅ 0 errors, 0 warnings                                     |
+
+Row 14 → ✅ (pending this PR's merge); next is Feature 15 (Scheduling) —
+re-check `list_pull_requests` fresh rather than trusting this note.
 
 ---
 
