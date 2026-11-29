@@ -83,7 +83,11 @@ class AttendanceWaiverMemberPolicy(BaseModel):
     cap_period: CapPeriod = "calendar_year"
     categories: List[str] = Field(default_factory=list)
     category_required: bool = False
-    reason_text: ReasonTextMode = "optional"
+    # Required unless an officer chooses otherwise (owner decision,
+    # 2026-11-29): an approver deciding a request with no explanation has
+    # nothing to decide it on. Every save stores the field, so this reaches
+    # only departments that never saved a policy, never a saved choice.
+    reason_text: ReasonTextMode = "required"
     attachment: AttachmentMode = "off"
     attachment_retention_days: int = Field(
         default=DEFAULT_ATTACHMENT_RETENTION_DAYS,

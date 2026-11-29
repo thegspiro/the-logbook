@@ -63,6 +63,9 @@ async def set_policy(db, org_id: str, **fields) -> None:
     settings = copy.deepcopy(org.settings or {})
     settings.setdefault("training", {})["session_waiver_policy"] = {
         "enabled": True,
+        # A real save always stores reason_text; these tests were written
+        # against "optional", which the default no longer is.
+        "reason_text": "optional",
         **fields,
     }
     org.settings = settings
@@ -205,7 +208,11 @@ async def set_meeting_policy(db, org_id: str, **fields) -> None:
         await db.execute(select(Organization).where(Organization.id == org_id))
     ).scalar_one()
     settings = copy.deepcopy(org.settings or {})
-    settings.setdefault("meetings", {})["waiver_policy"] = {"enabled": True, **fields}
+    settings.setdefault("meetings", {})["waiver_policy"] = {
+        "enabled": True,
+        "reason_text": "optional",
+        **fields,
+    }
     org.settings = settings
     await db.flush()
 
