@@ -187,7 +187,10 @@ The public form page (`/f/:slug`) is a standalone React page with:
 
 - Light theme (white background, blue accents) distinct from the internal dark theme
 - Organization name and form description header
-- All field types rendered with HTML5 input types
+- Field types rendered with HTML5 inputs, with three exceptions: `member_lookup`
+  fields are left out of the public view (`api/public/forms.py`), and `file`
+  and `signature` fall through to a plain text box (FORM2-4, open).
+  `multiselect` renders as checkboxes since 2026-11-27 (it was a text box)
 - A sign-in notice when the form needs a signed-in member (see above)
 - Loading, error, and success states (**Response Submitted** — "Your response
   was saved.")
@@ -213,6 +216,23 @@ When an internal form has an **Inventory** integration:
 - Uses `member_lookup` fields to reference existing members
 - On submission, calls `InventoryService.assign_item_to_user()` with mapped field values
 - Automatically links equipment to the selected member
+- The assignee must hold a current account status (`ACTIVE_ACCOUNT_STATUSES`)
+  and not be deleted _(2026-11-27)_; otherwise the result is "Assigned member
+  is not a current member of this organization"
+- It is an inventory write that needs no `inventory.*` permission from the
+  submitter (FORM2-9, open for the owner)
+
+### Event Request and Event Registration
+
+- **Event Request**: a reprocess (`reprocessing=True` through
+  `_process_integrations`) returns the request already filed for that
+  `form_submission_id` instead of filing another and resending its emails
+  _(2026-11-27)_. There is no unique index on `form_submission_id`.
+- **Event Registration**: `_process_event_registration` writes the submitter's
+  RSVP as going itself, checking only that attendance is not finalized. It
+  skips the rules `EventService.create_or_update_rsvp` applies (event status,
+  deadline, capacity and waitlist, phase gate). Open defect FORM2-3 in
+  `docs/KNOWN_LIMITATIONS.md`.
 
 ### Field Mappings
 
@@ -237,11 +257,16 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
 1. **Unknown field IDs rejected**: Values for field IDs not in the form definition are silently dropped
 2. **Null byte removal**: `\x00` characters stripped
 3. **HTML escaping**: All values passed through `html.escape()` before storage
-4. **Length limits**: Per-field-type maximums (5K text, 50K textarea, 254 email)
+4. **Length limits**: Per-field-type maximums (5K text, 50K textarea, 254
+   email), measured on the text as typed, before escaping _(2026-11-27)_.
+   `min_length` applies to any non-empty answer, required or not. The 5K cap
+   also applies to `file` and `signature` answers, which are base64 text, so
+   most are refused (FORM2-4, open)
 5. **Type validation**:
    - Email: Format regex + header injection check (no newlines)
    - Phone: Character whitelist (digits, +, -, (), spaces)
-   - Number: Parsed as float, min/max range enforced
+   - Number: Parsed as float, must be finite (`nan` and `inf` are refused),
+     min/max range enforced
    - Select/Radio: Value must be in the field's allowed options
    - Checkbox: Each comma-separated value must be in allowed options
 6. **Validation patterns**: Custom regex patterns per field
@@ -249,7 +274,8 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
    satisfied by a non-empty value — an empty or whitespace-only text entry, or a
    multi-select with nothing chosen, is rejected as missing (not merely the key
    being present). Number and checkbox fields answered with `0` or "unchecked"
-   still count as answered.
+   still count as answered. A public submission is not asked for a field type
+   the public view hides (`PUBLIC_HIDDEN_FIELD_TYPES`, today `member_lookup`).
 
 ### Sensitive Fields _(2026-10-25)_
 
@@ -389,7 +415,10 @@ Public form submission requires no permissions or authentication.
 
 - Standalone page at `/f/:slug` (outside authenticated routes)
 - Light theme for public visitors
-- Full field type rendering with HTML5 inputs
+- Field rendering with HTML5 inputs; see [Public Form Page](#public-form-page)
+  for the three types it does not render as the signed-in renderer does
+- A submit guard held from before the reCAPTCHA challenge, so a second tap
+  cannot send a second submission _(2026-11-27)_
 - No contact section: the page collects only the form's own fields (name/email
   no longer forced — add them explicitly via the form builder). The Share dialog
   used to claim public submissions carry the submitter's name and email; that
@@ -454,7 +483,8 @@ Public form submission requires no permissions or authentication.
 
 - **Per-field aggregation**: Aggregates submissions by field for survey-style analysis
 - **Distribution charts**: Visual breakdowns for select, radio, and checkbox fields
-- **Response counts**: Summary statistics for text and numeric fields
+- **Response counts**: Summary statistics for text and numeric fields; a text
+  field lists its five most recent unique answers
 - Requires at least one submission to display data
 
 ---
@@ -489,6 +519,23 @@ Integration configuration includes a visual field mapping interface:
 ---
 
 ## Recent Changes (March 2026)
+
+### November 27, 2026 (app review B13 pass 6, #4742)
+
+- Submission pipeline: length limits measure the typed text; `min_length` on
+  any answer; finite numbers only; hidden-on-public field types excused from
+  `required`; event-request reprocess is idempotent; equipment assignment only
+  to a current member; deleting a submission writes a
+  `form_submission_deleted` audit event (ids only).
+- Screens: the Submissions and Results views load the form now selected and
+  drop late responses for the one just left; the Integrations dialog shows its
+  own errors and opens fresh per form; a duplicated field is added and then
+  moved under its original with `fields/reorder`, a new field is appended by
+  the server, and moves are by position; the public page renders `multiselect`
+  as checkboxes.
+- Seven items are open in `docs/KNOWN_LIMITATIONS.md` (FORM2-3 to FORM2-9),
+  among them `notify_on_submission` / `notification_emails`, which are stored
+  and never read: the module sends no email on submission.
 
 ### September 29 – October 3, 2026
 

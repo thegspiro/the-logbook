@@ -42,7 +42,9 @@ requests, templates, analytics, and the public outreach request pipeline.
   [Recruitment Events and Prospect Provenance](#recruitment-events-and-prospect-provenance)
 - **Booking prevention** — the server refuses an event that double-books a
   location
-- **Event attachments** — the event page's **Attachments** card uploads
+- **Event attachments** — the event page's **Attachments** card (on
+  **Overview**; one line reading "None yet" with **Attach file** until the
+  first file, _2026-11-27_) uploads
   (**Attach file**, for anyone who can manage events), lists and removes them
   (`/events/{id}/attachments`); the create form does not take files.
   _(2026-11-24)_ Deleting an event, or a series or the rest of one, deletes
@@ -150,15 +152,19 @@ default.
 ### Patterns
 
 `RecurrencePattern`: `daily`, `weekly`, `biweekly`, `monthly`,
-`monthly_weekday` ("2nd Tuesday of every month", or the last weekday of the
-month), `annually`, `annually_weekday` ("first Monday in October every year")
+`monthly_weekday` ("2nd Tuesday of every month", the 5th, or the last weekday
+of the month; a month without the chosen ordinal is skipped, however many in a
+row, _2026-11-27_), `annually`, `annually_weekday` ("first Monday in October every year")
 and `custom` (chosen weekdays, `recurrence_custom_days`). The pattern selector
 in `EventForm` auto-populates the weekday from the event date; schedule
 controls are labeled **Series end date**, **Date to skip**, **Start time** and
 **End time**.
 
 - **Skip dates** (`recurrence_exceptions`) exclude individual occurrences
-  without affecting the others.
+  without affecting the others. They are left out as the series is built, so
+  they do not count against the 365-occurrence cap _(2026-11-27)_.
+- **End after start.** `POST /events/recurring` refuses an `end_datetime` not
+  after `start_datetime`, as a single event does _(2026-11-27)_.
 - **Rolling series** (`rolling_recurrence`) keep a 12-month horizon: a daily
   scheduled task (`rolling_recurrence_extend`) generates further occurrences
   as the horizon approaches. Each new occurrence copies the **latest**
@@ -169,6 +175,12 @@ controls are labeled **Series end date**, **Date to skip**, **Start time** and
   job also clones the latest occurrence's training session and its
   attendance-requirement links on to each new occurrence
   (`clone_sessions_for_events`); a second run adds nothing _(2026-11-11)_.
+  _(2026-11-27)_ The extension steps from the series' own day of the month
+  (`anchor_day`, from the parent's start in the department's zone), so a
+  monthly series on the 29th–31st no longer settles on the 28th after its
+  first February. The horizon is 365 days counting the start, so a daily
+  rolling series fits the cap, and a start or a task run on 29 February no
+  longer fails.
 - **Duplicate detection** — creating a recurring event checks each occurrence
   for an existing event at the same time and location.
 
@@ -181,7 +193,10 @@ skip dates are matched against the department's calendar day.
 
 The detail page of a recurring occurrence shows its position in the series
 ("Occurrence of N"; a cancelled occurrence reads "Series of N"), a **View
-All** link listing the series, and the series actions. The events list shows a
+All** link listing the series, and the series actions. The page asks for the
+series itself (`GET /events?recurrence_series_id=`) _(2026-11-27)_; it used to
+search the department's 200 oldest events, so a recent series lost its
+position and its **Previous** / **Next** links. The events list shows a
 recurrence badge.
 
 | Action                         | Endpoint                                    | Behavior                                                                                                                                                                                                            |
@@ -356,7 +371,8 @@ On the detail page, **Add to Calendar** (under **More** for someone holding
 `events.manage`, beside the title otherwise, as is **View QR Code**) is hidden
 once the event has ended
 (scheduled end passed or `actual_end_time` set). **View QR Code** is hidden
-once self check-in cannot succeed — window closed, cancelled, or finalized. The
+once self check-in cannot succeed — window closed, cancelled, or finalized —
+and on a draft, for which the API serves no QR payload _(2026-11-27)_. The
 close time is `check_in_closes_at` on the event detail response, computed by
 `EventService._get_check_in_window`, so a Window event's after-end minutes are
 honoured rather than re-derived in the browser.
@@ -378,8 +394,12 @@ nobody new.
 - The detail page shows the member's standing — **"You're #2 of 5 on the
   waitlist"** — ordered by the same column the server promotes on.
 - When seats open, waitlisted members are promoted in RSVP order; releasing
-  several seats promotes several members. Managers can promote manually
-  (`POST /events/{id}/promote-waitlist`).
+  several seats promotes several members. Removing an attendee does the same
+  _(2026-11-27)_: removing a party of four used to promote one member.
+  Managers can promote manually (`POST /events/{id}/promote-waitlist`).
+- A quick **Going** from a list card sends no `guest_count`, so the stored
+  count is kept _(2026-11-27)_; it used to send 0 and release the member's
+  guests' seats.
 
 ### Who's going
 
@@ -418,9 +438,52 @@ Admin's **Create Session** shows them a notice instead of a form.
 
 ### Manager tools on the detail page
 
-The detail page groups manager buttons into primary actions (RSVP, QR Code,
-Edit, Check In) and a **More** menu (Duplicate, Record Times, Finalize
-Attendance, Monitoring, Create Meeting, Cancel, Delete). The roster supports:
+**The header** _(2026-11-26)_. For someone holding `events.manage` the header
+carries what the event's phase calls for, and **More** holds the rest:
+
+- Beside the title: **Publish** on a draft; **Edit**, except while the event
+  is running, when **End Event** takes its place and **Edit Event** is under
+  More; **Check In** (the Check In Members dialog) once check-in has opened or
+  the event has started, and under More as **Check In Members** before then;
+  **Finalize Attendance** once the event is over.
+- **More**, in three groups: **Share** (View QR Code, Add to Calendar, Remind
+  Non-respondents, Remind All Members), **Manage** (Edit Event and Check In
+  Members when not in the header, Duplicate Event, Record Times, Monitoring
+  Dashboard, Create Meeting, Save as Template) and **Change status** (Postpone
+  Event, Cancel Event, Cancel Entire Series, Delete Event; gone once
+  attendance is finalized). The old **Send Reminders** dropdown is gone.
+- A member, and an organizer or training manager without `events.manage`, has
+  no More menu: **Add to Calendar**, and for the organizer pair **View QR
+  Code** and **Check In**, stay beside the title. A cancelled event has no
+  header actions.
+
+**The summary strip and the tabs** _(2026-11-27)_. The sidebar's
+**Statistics** and **Event Information** cards are replaced by one summary
+strip under the title (`EventSummaryStrip`): **Responses** and **Checked In**
+for whoever runs attendance, and **Capacity**, **RSVP Required** and **Guests
+Allowed** for everyone. Below it `EventDetailTabs` groups the cards into
+sections, mirrored into `?tab=`:
+
+| Tab (`?tab=`)                        | Cards                                                                                                                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview** (`overview`)            | Event Details, training details and custom fields, the member's attendance standing and requests, Attendance Requests, Attachments, Linked Elections, Your RSVP, Who's going |
+| **Attendance** (`attendance`)        | The roster (`EventRSVPSection`) with RSVP Activity, and Card taps. Labelled **Attendance (N)** once there are responses                                                      |
+| **Staffing & outreach** (`staffing`) | Prospective Members, Apparatus & Crew, Volunteer staffing, CRR activities, Guest headcount, How it went, Guests, Guest Check-In                                              |
+| **Messages** (`messages`)            | The notification panel (not on a cancelled or finalized event)                                                                                                               |
+
+A tab is offered only when a card rendered in it, and a page with one section
+has no tab bar, which is what a member sees on an ordinary event. A member
+does get **Staffing & outreach** on an event with a volunteer sheet or crew
+seats. Every panel stays mounted, so a half-filled form survives a look at
+another tab. **Attachments**, **Guest headcount** and **How it went** are one
+line with a button (`FoldedCard`) until they hold something.
+
+**The roster** _(2026-11-26)_ is one line per attendee: name, answer or
+**Checked In** with the times, and **Check In** for a Going member not yet
+checked in. A **⋮** menu holds the email, **Edit Times** and **Remove**
+(confirmed on the row with Yes / No). More than eight attendees get a
+**Search attendees** box; once someone is checked in, **All**, **Checked in**
+and **Not checked in** filter the list. The roster supports:
 
 - **Add attendee** (`POST /events/{id}/add-attendee`) and **bulk add**
   (`POST /events/{id}/bulk-add-attendees`). When an add overwrites an existing
@@ -430,8 +493,8 @@ Attendance, Monitoring, Create Meeting, Cancel, Delete). The roster supports:
   `PATCH /events/{id}/rsvps/{user_id}/override`) and **Remove**
   (`DELETE /events/{id}/rsvps/{user_id}`).
 
-**The organizer runs their own event's attendance.** The roster, the
-statistics card and the **Check In** window (add, bulk add, check in, Edit
+**The organizer runs their own event's attendance.** The roster (the
+**Attendance** tab), the summary strip's counts and the **Check In** window (add, bulk add, check in, Edit
 Times, Remove) are also shown to the event's organizer and alternate without
 `events.manage`, and to `training.manage` holders on any Training event. Two
 limits apply to the organizer pair: they cannot record their own attendance
@@ -448,8 +511,14 @@ menu — stay with `events.manage`. See
   or **The Logbook** _(2026-11-19, #4355; `services/import_provenance.py`;
   `source` / `source_label` on `EventListItem` and the roster's
   `RSVPResponse`)_.
-- **Non-respondent reminders** (`POST /events/{id}/send-reminders`) — exclude
-  members who already responded (going, not going or maybe).
+- **Reminders** (`POST /events/{id}/send-reminders`; **More → Remind
+  Non-respondents** and **Remind All Members**) — the first excludes members
+  who already responded (going, not going or maybe). _(2026-11-27)_ The
+  endpoint now delivers a notice and an email through the
+  organizer-notification path (`send_event_notification`, type `reminder`)
+  and `sent_count` is the number delivered; it used to answer "Reminders sent
+  successfully" and send nothing. A draft is refused with 400 "Cannot send
+  reminders for an unpublished event".
 - **Get Directions** — a map link for events with a location.
 
 ---
@@ -483,7 +552,9 @@ calculates durations for members who never checked out.
   one-hour early grace a Flexible/Window event accepts.
 - Both the QR page and the self check-in page poll
   `GET /events/{id}/qr-check-in-data` every 30 seconds with `_skipCache`, so
-  the page notices the window opening promptly. The payload includes
+  the page notices the window opening promptly. On the QR page a refused poll
+  (a 4xx: the event was cancelled, ended or finalized) takes the code down
+  and shows the reason; a dropped connection leaves it up _(2026-11-27)_. The payload includes
   `organizationTimezone` for local display of the window.
 - `POST /events/{id}/self-check-in` performs the member's own check-in (and
   check-out when required). The success screen reads "You're Checked In" (or
@@ -518,13 +589,18 @@ scheduled start it was.
   count from the tap; a genuinely late arrival is corrected with **Edit Times**,
   and the click time stays in the `event_checkin` audit entry.
 - `/events/:id/monitoring` (`GET /events/{id}/check-in-monitoring`) shows live
-  check-in status using the same window logic as self check-in.
+  check-in status using the same window logic as self check-in. A failed
+  10-second poll leaves the dashboard up with "Not updating: …" rather than
+  replacing it with an error _(2026-11-27)_.
 - **End Event** (`POST /events/{id}/end-event`) ends an in-progress event:
   it records the actual end time as now, bulk-checks-out everyone checked in,
   and finalizes attendance durations. The confirmation's cancel button reads
   **Keep It Running**.
 - **Record Times** (`POST /events/{id}/record-times`) records actual start and
-  end times; recording the actual end triggers duration finalization.
+  end times; recording the actual end triggers duration finalization. The
+  dialog pre-fills the scheduled end even on an event still running, so an
+  officer correcting only the start must clear it (EV2-13 in
+  `docs/KNOWN_LIMITATIONS.md`).
 
 ---
 
@@ -678,7 +754,8 @@ very visitors the page exists for. The backing endpoints are
 `ON DELETE SET NULL`, so purging a prospect never destroys the record of who was
 in the room — that is the event's history, not the prospect's.
 
-Guests who signed in are listed on the event detail page in a **Guests** card
+Guests who signed in are listed on the event detail page's **Staffing &
+outreach** tab in a **Guests** card
 (managers only — `GET /events/{id}/external-attendees` returns contact
 details). They are not counted in member attendance.
 
@@ -769,7 +846,8 @@ grouped with `other` on the Past Events tab.
 
 ### Seeing who an event brought in
 
-The event page shows the applicants that came from it (**Prospects** card), and
+The event page's **Staffing & outreach** tab shows the applicants that came
+from it (**Prospective Members** card), and
 the membership pipeline board can be filtered by the event applicants came
 from — so "did the October open house actually produce members?" is a
 question the product can answer.
@@ -989,11 +1067,14 @@ multi-tier, e.g. 24 hours and 1 hour before) and the audience
 
 Optional events default to `going`; mandatory events default to `all` until an
 organizer makes an explicit choice. Email follows each recipient's
-notification preference.
+notification preference. _(2026-11-27)_ The `going` audience holds current
+members of the department only (a member who left keeps their RSVP and was
+still being reminded), and a run in which several intervals fall due sends
+one reminder, with every due interval marked sent.
 
 ### Event notification panel
 
-`EventNotificationPanel` on the detail page sends targeted notifications
+`EventNotificationPanel` on the detail page's **Messages** tab sends targeted notifications
 (`POST /events/{id}/notify`), delivered in-app (the notification bell) and by
 email.
 
@@ -1119,7 +1200,8 @@ Administration → Community Outreach → Apparatus Events**
   nights copying the last one's start, hours and route. A night whose
   apparatus is on another apparatus night, or out of service, is flagged; the
   coordinator can schedule over it.
-- **Crew card** on the event page, laid out like the shift crew board: members
+- **Crew card** on the event page's **Staffing & outreach** tab, laid out
+  like the shift crew board: members
   **Sign myself up** on an open seat or **Give up my spot**
   (`apparatus_events.signup`), which also sets their RSVP; coordinators
   **Assign someone**, **Change…**, **Clear**, **Edit this night** (this night

@@ -215,6 +215,16 @@ each changed setting.
   shift-credited by default; an HOURS requirement only when an officer ticks
   the box, so a training-hours requirement does not read compliant from
   ordinary duty shifts.
+- **Only time in this seat** (`credited_seat`) _(2026-11-26, #4735)_. Shown
+  once a requirement is shift-credited (Hours or Shifts). It limits the
+  requirement to shifts the member held one seat on, such as Driver/Operator;
+  **Any seat** (null) counts every shift. A shift with no seat recorded and a
+  counted external shift carry no seat and never count toward one. The API
+  refuses a seat on any other requirement with 400 ("Only a shift-credited
+  Hours or Shifts requirement can count time in one seat") and clears a
+  stored seat when an edit makes the requirement ineligible. Seats are stored
+  through `canonical_position`. Migration `103bffdb9528` adds the nullable
+  column; existing requirements count what they counted before.
 
 ### Requirement templates
 
@@ -1644,6 +1654,37 @@ template may have left since.
 - **Headline Metrics settings** (#4426) no longer jump on a slow load: the
   placeholder and loaded screen are keyed separately, so React replaces one
   with the other instead of morphing it (a 0.35 layout shift on a phone).
+
+## Grading, stats and the training screens, 2026-11-27 (#4748)
+
+- **An impossible period day no longer fails every grade.** A requirement
+  with a period of "March 1 to June 31", or an unset end day on a
+  November–February window in a leap year, raised in
+  `_get_custom_annual_window`, and the matrix, the dashboard tally, My
+  Training, the profile card and the notices answered 500 for the whole
+  department. `_clamped_date` now holds each day to its month's length in its
+  own year. The schemas and the form still accept such a pair.
+- **Member stats read a certificate as in force on its expiration day**
+  (`TrainingService` user stats: active `>= today`, expired `< today`), as the
+  grader does.
+- **Requirements page.** A failed load shows the error with **Retry** instead
+  of **No Requirements Found**. **Duplicate** now copies
+  `required_attendance_pct` and `allows_chief_override`, so a
+  session-attendance requirement can be duplicated, and runs the overlap
+  warning for the copy.
+- **Member Training History.** The **Expired** and **Expiring Soon** tiles
+  and filters count only completed, unvoided records.
+- **Submit Training.** Saving a draft again after editing it re-seeds the
+  form from the server's saved copy, so the edit is not put back; leaving an
+  edit (Update, Cancel, or deleting that submission) empties the form, so the
+  next Submit does not file a second copy.
+- **Member Visibility Settings.** A refused save now says why.
+- **Open decisions** (TR2-5 to TR2-9) are in `docs/KNOWN_LIMITATIONS.md` →
+  "Training — Decisions From App Review B18 Pass 6": the one-month floor on
+  leave proration, the tier's "Exempt from training requirements" being read
+  by one report only, auto-approved self-reports crediting requirements, an
+  officer recording their own training, and My Training's Certifications
+  section listing superseded and voided certificates.
 
 ## Certification expiry on the matrix, its CSV and printout _(2026-11-23)_
 

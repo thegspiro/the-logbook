@@ -263,8 +263,8 @@ its link, **Show full size**, **Reset code** and **Print Guest QR Code**.]**
 > it early. **Reset code** issues a new one and kills every printed copy — use
 > it if the flyer leaked before the night."
 
-**[SCREEN: The Guests card on the event page: **Add guest** beside the heading,
-a guest row with its **Sign in** button.]**
+**[SCREEN: The event page's **Staffing & outreach** tab, the Guests card:
+**Add guest** beside the heading, a guest row with its **Sign in** button.]**
 
 > "At a recruitment event the guest page asks for an **email address** instead of
 > a name. An applicant types the one they applied with, confirms 'Is this you?',
@@ -294,14 +294,21 @@ says so.]**
 
 ### MONITORING ATTENDANCE (8:00 – 9:00)
 
-**[SCREEN: Navigate to an event's detail page (EventDetailPage) showing the
-RSVP list and check-in status]**
+**[SCREEN: Navigate to an event's detail page (EventDetailPage): the summary
+strip under the title with its response counts, then open the **Attendance**
+tab for the list of names and check-in status]**
 
-> "Once an event is live, you can monitor it in real time. The event detail page
-> shows who has RSVPed yes, no, or maybe. Once check-in starts, you see who's
-> actually arrived."
+> **PRODUCTION NOTE (2026-11-29):** Re-shoot. The event page is in tabs
+> (#4759): the counts are in the strip under the title and the names are on
+> the **Attendance** tab, one line per member (#4755). **QR Code**, reminders,
+> **Duplicate**, **Cancel** and **Delete** are under **More** (#4733).
 
-**[SCREEN: Show the RSVP breakdown — yes/no/maybe counts and member names]**
+> "Once an event is live, you can monitor it in real time. The strip under the
+> title counts who has RSVPed yes, no, or maybe, and the Attendance tab lists
+> them by name. Once check-in starts, you see who's actually arrived."
+
+**[SCREEN: The Attendance tab — the member list with the All / Checked in /
+Not checked in filters]**
 
 > "And while members are checking in, there's a monitoring view."
 

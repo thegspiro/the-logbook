@@ -100,7 +100,7 @@ includes archived members, because those are the records officers look after.
 > their browser either. A member's directory carries only what it shows: no
 > usernames, hire dates, stations or platoons.
 
-![The Members roster: the member count tiles, the search with status, class and membership-status filters, and each member's name, rank, member number, status and hire date](./images/01-01-member-directory.png)
+![The Members roster: the member count tiles, the search with status, class and membership-status filters and the Time in seat filter, and each member's name, rank, member number, status and hire date](./images/01-01-member-directory.png)
 
 _Updated 2026-11-10._ On a desktop screen the roster is a table again. Where the
 table would not fit (a phone, a tablet, a laptop with the sidebar open) each
@@ -145,13 +145,22 @@ On a desktop, select a column heading as before.
 current platoon, taken from their member record.
 
 **Time in seat** _(2026-11-26)_. Officers who can see other members' hours
-(**scheduling.report**: the chiefs, captains, lieutenants and scheduling
-officer by default) get one more filter beside the status filters. Choose a
-seat, such as **Time as Driver/Operator**, and a period (**This year**, **Last
-year** or **All time**): the directory narrows to members with credited shift
-time in that seat, and an **Hours in seat** column shows each one's hours and
-shifts there. The figures are the ones **Reports > Hours by Position** shows.
-Other members never see this filter.
+(**scheduling.report**: the chiefs, captains, lieutenants, president and
+scheduling officer by default) get one more filter beside the status filters.
+It starts at **Any time in seat**. Choose a seat, such as **Time as
+Driver/Operator**, and a second box offers the period: **This year** (the
+calendar year, and the starting choice), **Last year** or **All time**. The
+directory narrows to members with credited shift time in that seat, and an
+**Hours in seat** column shows each one's hours and shifts there, for example
+"12 hrs · 3 shifts". You can sort by it. On a phone the same line sits under
+the member's name on their card, and **Hours in seat** joins the sort choices.
+The seats are your department's shift positions, custom ones included. The
+figures are the ones **Reports > Hours by Position** shows. Other members never
+see this filter. If the hours cannot be read, a message says so (_"Could not
+read time in that seat"_ when there is no fuller reason) and the directory is
+left unfiltered.
+
+![The Members roster with Time as Driver/Operator and This year chosen: the roster narrowed to members with time in that seat, and an Hours in seat column giving each one's hours and shifts](./images/01-79-roster-time-in-seat.png)
 
 ### Who Sees What on Profiles and Contact Details
 
@@ -406,6 +415,11 @@ member in without showing their card.
 | **Administrative Hours**      | The member's administrative hours                                                                                | The member, and officers who can manage administrative hours |
 | **Assigned Inventory**        | Equipment currently signed out to the member                                                                     | The member, and officers who can manage gear and equipment   |
 
+The **Training & Certifications** and **Shift & Call History** sections follow
+your department's module switches _(2026-11-27)_: with Training or Scheduling
+turned off, that section is left off every profile. Before, a department with
+Training off saw an empty Training card on each one.
+
 **Right column:**
 
 | Section                 | What it shows                                                                                                       | Who sees it                                                                               |
@@ -564,6 +578,12 @@ hidden from you.
 
 **Clearing a field works.** Empty the phone, the mobile or an address line,
 save, and the old value is gone.
+
+**A refused save says why, where you are working** _(2026-11-27)_. If an
+address save is refused, the reason shows inside the **Address** form. A photo
+that is the wrong type or too big, or that fails to upload, shows its message
+under the photo. Before, neither showed anything until you opened another
+editor on the page.
 
 **Emergency contacts:**
 
@@ -1137,6 +1157,11 @@ dropped members."
 - The **×** on a member's position asks you to confirm, naming the position
   and the member, for example "Remove Secretary from Ian Two?". If it is
   refused, you see the reason, such as the last-administrator rule.
+- **A refused action leaves the roster on screen** _(2026-11-27)_. The reason
+  shows in a red box above the roster. Before, a refusal such as the
+  last-administrator rule replaced the whole page with the error until you
+  reloaded. Only a roster that fails to load now replaces the page, and that
+  box has a **Retry** button.
 - **Re-saving a member's positions** only checks the positions you are
   **adding** against your own access. Keeping a higher position the member
   already holds is fine.
@@ -1620,12 +1645,24 @@ settings shown below it.
 | **Manual Approval**               | Coordinator sign-off               | An officer marks the stage complete                                                                                                                                                                                                                      |
 | **Enable Status Page**            | Turn online tracking on or off     | Turns this applicant's public status page on or off, then completes itself. See [Enable Status Page Stages](#enable-status-page-stages)                                                                                                                  |
 | **Automated Email**               | Send an email                      | Sends a set email when the applicant arrives, then completes itself once it is sent. See [Automated Email Stages](#automated-email-stages)                                                                                                               |
-| **Reference Check**               | Collect references                 | Collect and check personal or work references                                                                                                                                                                                                            |
+| **Reference Check**               | Collect references                 | Meant for collecting and checking references, but **there is not yet anywhere to record one**, so the stage cannot be completed as it is set up by default. See the warning below this table                                                             |
 | **Checklist**                     | Several items to sign off          | A list of items, such as orientation or gear issue, instead of one approval                                                                                                                                                                              |
 | **Interview Requirement**         | A set number of interviews         | The applicant needs that many interviews before advancing                                                                                                                                                                                                |
 | **Multi-Signer Approval**         | Several roles must agree           | Every named role must sign off                                                                                                                                                                                                                           |
 | **Medical Screening**             | Medical clearance                  | Needs a physical exam or medical clearance before advancing                                                                                                                                                                                              |
 | **Follow-up Form** _(2026-10-29)_ | Confirm and add to the application | Emails the applicant a personal link to a form pre-filled with what is on file; changed answers update the record. Advances when they submit, unless that is switched off. See [Follow-up Forms](./15-prospective-members.md#follow-up-forms-2026-10-29) |
+
+> **Do not rely on a Reference Check stage yet** _(found 2026-11-28)_. No
+> screen records a reference, so the drawer's **Reference Checks** panel always
+> reads "0 of ? references received" and **Advance** is refused: _"This step
+> requires at least 1 reference(s); only 0 received."_ **Skip** is refused too
+> while the stage is **Required**. To move applicants past one, edit the stage
+> and untick **Require all references verified before advancing** (Advance then
+> works), or untick **Required** and **Skip** it. Track the references
+> themselves in notes or an uploaded document, or use a **Checklist** or
+> **Manual Approval** stage instead. The stage's **Auto-advance when all
+> references are verified** box does nothing. It is recorded for the owner in
+> Known Limitations (MP2-18).
 
 > **What if the vote did not pass?** An applicant who is on a ballot cannot
 > advance until the vote is decided. An applicant who was not elected cannot
@@ -1649,15 +1686,15 @@ For each stage type's settings, see
 Some stages can move the applicant on by themselves when the stage's condition
 is met. This is called _auto-advance_. It works on these stage types:
 
-| Stage type            | Advances when                       | On when you add it? |
-| --------------------- | ----------------------------------- | ------------------- |
-| Form Submission       | the form is submitted               | Yes                 |
-| Document Upload       | the documents are uploaded          | No                  |
-| Meeting               | the event's attendance is finalized | No                  |
-| Checklist             | the checklist is completed          | No                  |
-| Interview Requirement | the interview requirement is met    | No                  |
-| Medical Screening     | all screenings pass                 | No                  |
-| Reference Check       | all references are verified         | No                  |
+| Stage type            | Advances when                          | On when you add it? |
+| --------------------- | -------------------------------------- | ------------------- |
+| Form Submission       | the form is submitted                  | Yes                 |
+| Document Upload       | the documents are uploaded             | No                  |
+| Meeting               | the event's attendance is finalized    | No                  |
+| Checklist             | the checklist is completed             | No                  |
+| Interview Requirement | the interview requirement is met       | No                  |
+| Medical Screening     | all screenings pass                    | No                  |
+| Reference Check       | never, for now (see the warning above) | No                  |
 
 To turn it on or off:
 
@@ -1682,8 +1719,14 @@ To turn it on or off:
 ### Automated Email Stages
 
 When an applicant reaches an automated email stage, The Logbook sends the
-stage's email straight away. This happens however they arrive: **Advance**, a
-drag, a bulk advance, **Skip** or auto-advance.
+stage's email straight away. This happens however they move forward onto it:
+**Advance**, a drag, a bulk advance, **Skip** or auto-advance.
+
+**It does not happen for an applicant who starts on the stage, is placed on
+it, or is moved back to it.** No email goes out and the stage waits for you to
+advance it. So do not make an automated email the first stage of a pipeline: a
+new applicant would get nothing. Put it second, after the form or approval
+that brings them in.
 
 Set up the email in the stage's settings:
 
@@ -2180,12 +2223,23 @@ _"Cannot … the only remaining administrator. Grant 'members.manage' to another
 active member first, otherwise no one would be able to manage members or
 restore access."_
 
+**A rank can be what makes someone an administrator** _(2026-11-27)_. The chief
+officers' ranks carry member management by default. If your only administrator
+holds it through their rank alone, The Logbook now also refuses to clear or
+lower that rank on the Edit Member page (_"Cannot change the rank of the only
+remaining administrator. …"_), and refuses to move them to the administrative
+member class, which clears the rank. Before, both went through and left the
+department with no administrator. Give another current member a position that
+can manage members first.
+
 This matters because only Active and Probationary members can sign in. If the
 only administrator were set to Inactive, nobody could get back into the member
 tools without help from whoever runs the department's server.
 
-> **Note.** Only members with **Active** status count as administrators for
-> this check. A probationary member who can manage members does not count.
+> **Note.** **Active** and **Probationary** members both count as
+> administrators for this check, because both can sign in. So you can move
+> your only administrator to Probationary _(2026-11-27; before, that was
+> refused)_. Moving them to any status that cannot sign in is still refused.
 
 ### Which Statuses Can Sign In
 
@@ -2357,7 +2411,10 @@ Email Templates → Training & Certifications**.
 > next to **Deactivate**. You can change the start date, end date (or
 > **Permanent**) and reason. Select **Save leave**. The linked training
 > waiver's dates change to match. Check the dates carefully: a changed date
-> changes the member's compliance from the next check.
+> changes the member's compliance from the next check. If the new dates cover
+> more days, the member is also taken off any shifts on those days, as when a
+> leave is created, and so is a member whose ended leave you switch back on
+> _(2026-11-27; before, they stayed on the roster for the added days)_.
 
 ### Leaves and Training Waivers Are Linked
 
@@ -2716,10 +2773,10 @@ _"These tiers have not been saved yet — nothing reads them until you do."_
 
 **What each tier gives its members (Show rights):**
 
-| Setting                               | What it does                                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate |
-| **Exempt from training requirements** | Members at this tier are not graded for training compliance at all                                     |
+| Setting                               | What it does                                                                                                                                                                                                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                                     |
+| **Exempt from training requirements** | Meant to leave members at this tier ungraded for training. Today only the member's own training report follows it; the Compliance Matrix, the dashboard, the profile card and My Training still grade them _(found 2026-11-27; an owner decision is open)_ |
 
 _(2026-11-13)_ **Can vote in elections** and **Must meet a meeting-attendance
 threshold to vote** are no longer on this screen. **Show rights** opens with

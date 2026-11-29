@@ -627,7 +627,10 @@ sign up.
 
 **Signing up again after you declined.** If you declined a shift, or lost the
 seat because it was cancelled or because of approved time off, you can sign up
-for it again.
+for it again. _(2026-11-27)_ You can also take a seat on it through a swap:
+picking up an open swap, accepting an offer, or an officer approving a swap
+for a shift you once declined used to fail with "An unexpected error
+occurred".
 
 _(2026-10-18)_ A shift that has already ended no longer appears on the board, for
 anyone, including scheduling officers (before, a shift dated today stayed listed
@@ -1306,7 +1309,9 @@ can rename, reorder, add, retire and delete types.
 - **Delete** works only for a type nothing refers to.
 - **Turn every type off** if you want close-out to ask for a total only, with
   no breakdown.
-- Select **Save call types** when you are done.
+- Select **Save call types** when you are done. _(2026-11-27)_ The call-type
+  pickers on your own screen show the new list at once; before, an added type
+  was missing, and a retired one still offered, until you reloaded.
 
 > **What about reports filed while logging individual calls?** They keep the
 > officer's own wording, such as "MVA w/ entrapment". Renaming a type never
@@ -1348,6 +1353,12 @@ confirm.
 > say how many, for example "(2 conflicting assignments auto-cancelled)". Any
 > pending swap for those seats is cancelled too. While the time off stands,
 > nobody can assign you to a shift in those dates.
+>
+> _(2026-11-27)_ A shift that was already closed out is left alone: you worked
+> it, so your seat and hours stay. Before, time off approved afterwards for
+> those dates cancelled the seat on it too. A past shift that has **not** been
+> closed out yet still loses the seat, so ask for time off before the dates,
+> not after.
 
 ---
 
@@ -1964,6 +1975,21 @@ the **Manage schedules** permission. It has five tabs:
 | **Call Volume**      | Calls by day, week or month                                                                |
 | **Availability**     | Member availability over the dates you pick                                                |
 | **Shift Compliance** | Each member's progress against shift and hours requirements                                |
+
+Three things to know when you quote these figures (recorded 2026-11-27 as
+open questions for the department's owner, in
+[Known Limitations](../KNOWN_LIMITATIONS.md)):
+
+- **Coverage** counts outreach shifts as well as duty shifts. The other duty
+  figures leave outreach out.
+- **Avg Response** on **Call Volume** is the average of each period's average,
+  not of every call: a day with one slow call weighs as much as a day with
+  forty.
+- The page opens with **Manage schedules**, but the reports themselves need
+  **View shift reports and analytics** (and **Availability** needs **Assign
+  members to shifts**). The built-in positions that have the first have all
+  three; a position you built with only **Manage schedules** opens the page
+  and is then refused.
 
 _(2026-11-18)_ On a phone, the **Coverage**, **Call Volume** and
 **Availability** tables show each row as a labelled card, led by its date,
@@ -3040,6 +3066,13 @@ percentage. To finish it:
 2. Select **Continue checklist** on the card. The form opens with your answers
    already filled in.
 3. Answer what is left and submit.
+
+_(2026-11-26)_ Answers you gave after the check was last filed are kept when
+you select **Continue checklist**; before, the filed copy replaced them. A
+count you have not answered is not recorded, even though its box shows a
+number. Finishing the check sends the failure notice and sets or clears the
+rig's **Deficiency** badge like any other check, and until you finish it you
+still get the end-of-shift reminder.
 
 ![My Equipment Checklists — a part-answered check with its progress and Continue checklist button, a finished one reading Passed, and the untouched ones offering Open checklist](./images/03-99-checklists-resume.png)
 
@@ -4219,7 +4252,7 @@ When you generate shifts from a platoon pattern:
   off or leave is left off shifts in that time.
 - **Approving time off cancels the member's shifts in that time,** whether the
   shift was generated or made by hand. The number cancelled is added to the
-  reviewer's notes.
+  reviewer's notes. Shifts already closed out are skipped _(2026-11-27)_.
 
 ### Who Can See the Platoon Roster
 
@@ -4760,6 +4793,21 @@ drop-down list per open seat, so you can fill them all at once.
 
 - **Creating a shift by hand** shows only the dates at first. Custom times,
   vehicle, officer and notes are under **Additional Options**.
+- **Custom Times on Create Shift** _(2026-11-27)_. Under **Additional
+  Options**, **Custom Times** has a **Start Time** and an **End Time** that
+  replace the template's for this one shift; **Reset to template times** clears
+  them. The end date and the line under the dates (for example "8:00 AM →
+  4:00 PM (same day)") now follow the times you typed. Before, they followed
+  the template: 08:00 to 16:00 typed on a night template was saved ending the
+  **next** afternoon, a 32-hour shift. If you made shifts this way before the
+  upgrade, open them and check the end date.
+
+  ![Create Shift on a night template with Additional Options open: Custom Times set to 8:00 AM and 4:00 PM with Reset to template times, and the times line reading same day](./images/03-158-create-shift-custom-times.png)
+
+- **A new, deactivated or deleted template shows in Create Shift at once**
+  _(2026-11-27)_. Before, Create Shift kept its old list until the page was
+  reloaded, and choosing a template that had since been deactivated was
+  refused.
 - **Picking a template** when creating a shift: if your department has more
   than 5 templates, a search box appears.
 - **Asking for a swap** offers two cards to choose between: an open swap or a
@@ -4794,6 +4842,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Time off is approved                           | Every shift the member is assigned to in those dates is cancelled. The officer's notes say how many, e.g. "2 conflicting assignments auto-cancelled" |
 | Which assignments are cancelled                | Only active ones. Seats they already declined or that were already cancelled are left alone                                      |
+| The dates include a shift already closed out   | _(2026-11-27)_ That seat is kept, with its hours. Before, it was cancelled although the shift had been worked and credited. A past shift **not yet closed out** still loses the seat: close out the shift first if the member worked it |
 | Pending swaps for those seats                  | Cancelled, and both members are told                                                                                              |
 | "Time-off request is no longer pending"        | Someone has already approved, denied or cancelled it. Only pending requests can be reviewed                                       |
 
@@ -4806,6 +4855,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | The toast says some members were not seated                   | Each platoon member is placed in the first seat they are cleared for, with the same checks as assigning by hand: rank and seat eligibility, the seat's cap, leave, time off, another shift at the same time and the driver rule. The toast names who was left off and why. Their seat stays open |
 | An overnight or 24-hour shift on a daylight-saving day          | It ends at its usual clock time, not an hour early or late                                                                                                                         |
 | A shift made from a template that is open to all members        | The shift is open to all members too                                                                                                                                              |
+| A pattern is saved with a negative **Days On** or **Days Off**  | _(2026-11-27)_ Refused. Both must be 0 or more. Before, "2 on, -2 off" was accepted and made a cycle of no days, which generation could not run |
 | Generating the same range twice                                | Safe. Shifts that already exist are skipped                                                                                                                                         |
 | A platoon member is on approved time off or leave              | They are left off the generated shifts on those dates. Their seat stays open for someone to fill                                                                                    |
 
@@ -4833,9 +4883,11 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | A staffing warning on a fully staffed shift                          | A member whose assignment is still pending does not count toward staffing. Check every member on the crew is assigned or confirmed                                                            |
 | A swap request is stuck on pending                                   | It depends on the kind. An open swap waits for an eligible member to pick it up. A Specific Shift or exchange waits for an officer. An offer to a named member waits for that member or an officer. See [Shift Swap Requests](#shift-swap-requests) |
 | A swap is still pending after the member left the shift              | It should not be. Removing, declining, reassigning or cancelling the seat cancels its swaps and tells both members. Refresh the page                                                           |
-| Scheduling screens show old information                              | Since 2026-10-24, a change made in the shift panel also refreshes **My Shifts** and **Open Shifts**, and the board's "today" follows your department's calendar day, moving over at midnight on a tablet left open. If something still looks stale, refresh the page |
+| Scheduling screens show old information                              | Since 2026-10-24, a change made in the shift panel also refreshes **My Shifts** and **Open Shifts**, and the board's "today" follows your department's calendar day, moving over at midnight on a tablet left open. Since 2026-11-27 the **Today** button and the day the schedule opens on use the department's day too, not the device's clock, and stepping quickly through weeks or months no longer leaves one month's shifts under another month's heading. If something still looks stale, refresh the page |
 | A shift's date reads a day early or late                             | Fixed on 2026-10-24: shift, leave and pattern dates now show as the calendar day they were set for, whatever time zone the device is in                                                       |
 | You cannot find scheduling settings                                  | They are under **Administration → Scheduling Admin**. You need the **Manage schedules** permission. Ask your administrator                                                                     |
+| **Decline** answers "Unable to decline assignment." followed by "Shift was finalized", "Shift was cancelled" or "This assignment is no longer active to decline" | _(2026-11-27)_ A seat on a closed-out or cancelled shift can no longer be declined, and neither can a seat that was already cancelled or marked a no-show. Nothing changed and no officer was told a seat opened. If your hours on a closed-out shift are wrong, ask a scheduling administrator |
+| Shift Templates shows a red message with **Retry** instead of your templates | _(2026-11-27)_ The list failed to load; your templates are still there. Select **Retry**. Before, a failed load read **No Templates Yet**, which looked as if they had been deleted |
 | "Too many requests" or a similar message when signing up             | You sent too many requests in a short time. Wait a minute and try again                                                                                                                         |
 | You need to change a shift's times                                   | Officers who can manage schedules can edit start and end times, apparatus, colour and notes from the shift detail panel                                                                         |
 | You need to change a member's position on a shift                    | Change it directly on the shift's crew list. You do not need to remove and re-add them                                                                                                          |
@@ -5101,6 +5153,10 @@ have moved, been renamed or work differently.
   Skill Evaluations**, so skill tags no longer all read amber.
 - **Outside shifts logged as a date and hours** offer **Enter start and end
   times instead**. Update them when convenient.
+- **Shifts created with Custom Times before 2026-11-27.** A shift whose
+  custom times ended earlier in the day than the template's (a day shift made
+  from a night template) may have been saved ending a day late. Check its end
+  date; see [Other things you may notice](#other-things-you-may-notice).
 - **Six scheduling notification switches and "Require assignment
   confirmation" were removed** because they did nothing. The notices they
   seemed to control are always sent.

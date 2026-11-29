@@ -153,6 +153,13 @@ deletes rows of the new template type.
   the built-in scheduler needs the new line from
   `app/services/scheduled_tasks.py`.
 
+### A training requirement can count time in one seat (2026-11-26)
+
+Nothing blocks a restart. Migration `103bffdb9528` adds the nullable column
+`training_requirements.credited_seat` (#4735). Existing requirements stay NULL
+and count every shift, as before. A downgrade drops the column, and a
+requirement that was limited to one seat counts every shift again.
+
 ### The web container publishes a second port for the public website (2026-11-26)
 
 The department's [public website](./PUBLIC_WEBSITE.md) (#4732) is served by a
@@ -1028,6 +1035,94 @@ every authentication and public endpoint at once.
 
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
+
+### Figures, reminders and refusals changed by the pass 6 reviews (2026-11-28)
+
+Nothing blocks a restart and none of these has a migration or a setting to
+restore the old behaviour. They come from the application reviews merged
+2026-11-26 to 28 (#4729 to #4751).
+
+**Emails and notices that start or stop:**
+
+- **Remind Non-respondents and Remind All Members on an event now send**
+  (#4747, EV2-15), as a notification and an email. Before, the button reported
+  success and sent nothing, so officers who press it out of habit will now
+  reach members. A draft event is refused.
+- **Certification expiry alerts and an event's "Going" reminders skip members
+  who have left** (#4740). The scheduled event reminder sends one reminder
+  when two reminder times fall due together (#4747).
+- **Security alerts reach the audit log** (#4751, ORU2-18): a blocked
+  privilege-escalation attempt, a brute-force detection and the other
+  security-monitoring alerts. Their audit rows were rolled back before, so
+  earlier alerts are only in the application log.
+- **Approving, rejecting and bulk-approving admin hours are audited** (#4745).
+- **Finishing an equipment check that was saved part-way now alerts**
+  (#4729, EC2-16): the failure notice goes out and the rig's deficiency flag
+  is set or cleared, as for a check filed in one go. A crew with an
+  unfinished check still gets the end-of-shift reminder. Expect alerts that
+  were missing before.
+- **Chat channels and generic webhooks** (#4741): `event.created` fires when
+  an event is published, not when a draft is saved, and `training.recorded`
+  fires only for a completed record. A receiving system that counted every
+  record will see fewer.
+- **A scheduled department message that fails to publish stays scheduled**
+  and is retried on the next 15-minute run (#4736). Editing a published
+  message no longer re-sends it or changes who has it.
+
+**Figures that change with no action:**
+
+- **Dues.** Total Waived counts only the unpaid part of a waived record, so
+  Total Outstanding no longer reads too low; the dues delinquency report
+  follows (#4750, FIN2-12).
+- **Grants and fundraising.** Outstanding Pledges includes pledges marked
+  Overdue; Compliance Tasks Due includes tasks marked Overdue and past due;
+  year-to-date totals turn over at the department's midnight; the Donations
+  total counts completed gifts only (#4743).
+- **Reports.** The Annual Training Report and Training Summary count hours
+  from completed records only, and the annual report counts approved shift
+  reports only, so totals can be lower than on an older copy. Inventory
+  Status no longer subtracts issued stock from **Available** and leaves
+  retired items out. The Member Roster's **Joined** is the hire date (#4746).
+  A scheduled report email shows the new figures from its next run.
+- **Training.** A certificate counts as in force through its expiry day on a
+  member's stats, and voided or cancelled records no longer count as expired
+  (#4748).
+
+**Things that now refuse or behave differently:**
+
+- **Admin hours clocked out past the category's session limit are capped at
+  the limit and sent to Pending Review** (#4745, AH2-6), as the half-hourly
+  check already did. Expect more pending entries on categories with a limit.
+  A manual entry that overlaps a session still running is refused.
+- **Approved time off no longer removes a member from a finalized shift**
+  (#4749, SCH2-16). A member cannot decline a seat on a finalized or
+  cancelled shift.
+- **A fiscal year whose end date is before its start date is refused** by the
+  server (#4750).
+- **The department's only administrator cannot have their rank cleared or be
+  moved to the administrative class** (#4751). They can be moved to
+  Probationary, which still signs in.
+- **An applicant who is on hold, rejected, withdrawn or inactive cannot be
+  converted to a member**, and an application reactivated long ago and idle
+  since is marked Inactive again at the next nightly run (#4734). Where
+  automatic purging is on, check the inactive list after the first night.
+- **The ✕ that clears a persistent dashboard message** shows only to officers
+  with `notifications.manage` (#4736). Officers with only `settings.manage`
+  saw it before and it failed for them.
+- **Saving Microsoft 365 settings needs the Application (client) ID typed
+  again** each time: it is stored encrypted and never shown (#4741, INT2-16
+  open). A directory connected through the screen now works without
+  reconnecting.
+- **The check-in QR code is not offered on a draft event**, and a code on
+  display comes down when the event is cancelled or closed (#4758, #4747).
+
+**Two things to check by hand.** Before #4741, saving the Claude (MCP)
+integration's settings turned **Let members connect with their own account**
+off without saying so. A department that saved those settings should open
+them and confirm the switch. And a shift created before this upgrade with
+**Custom Times** that end earlier in the day than its template's may have been
+saved running into the next day (#4749, SCH2-20). Nothing corrects those
+shifts; an officer should look over shifts made that way.
 
 ### Minutes quorum and reminders; outreach goals and CRR tags (2026-11-26)
 

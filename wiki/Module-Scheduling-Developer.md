@@ -111,7 +111,7 @@ POST   /shifts/{id}/assignments         # Assign member (scheduling.assign or of
 PATCH  /assignments/{id}                # Edit assignment
 DELETE /assignments/{id}                # Remove assignment
 POST   /assignments/{id}/confirm        # Member confirms
-POST   /assignments/{id}/decline        # Member declines
+POST   /assignments/{id}/decline        # Member declines (400 on a finalized or cancelled shift, or a cancelled/no-show seat; a repeat returns the declined seat)
 GET    /shifts/{id}/unavailable-members # unavailable_user_ids (on leave/time off/already assigned) + leave_requested_user_ids (undecided leave request on the date; still assignable) (scheduling.assign)
 GET    /availability                    # Member availability (scheduling.assign)
 GET    /my-shifts                       # Caller's shifts
@@ -264,7 +264,7 @@ GET    /templates/{id}                  # Get (scheduling.view)
 PATCH  /templates/{id}                  # Edit (scheduling.manage)
 DELETE /templates/{id}                  # Delete (scheduling.manage)
 GET    /patterns                        # List patterns (scheduling.view)
-POST   /patterns                        # Create (scheduling.manage)
+POST   /patterns                        # Create (scheduling.manage); days_on / days_off must be >= 0
 GET    /patterns/{id}                   # Get (scheduling.view)
 PATCH  /patterns/{id}                   # Edit (scheduling.manage)
 DELETE /patterns/{id}                   # Delete (scheduling.manage)
@@ -331,6 +331,7 @@ GET    /reports/member-hours            # (scheduling.report)
 GET    /reports/coverage                # (scheduling.report)
 GET    /reports/call-volume             # Detailed-mode shift calls by day/week/month (scheduling.report)
 GET    /reports/compliance              # Shift Compliance (scheduling.report)
+GET    /seat-hours                      # Each member's hours, shifts and calls in one seat: ?position=&start_date=&end_date= (scheduling.report; #4739)
 GET    /dashboard/widgets               # Staffing widgets, window < 93 days (scheduling.manage)
 GET    /dashboard/widget-preferences    # Per-member tile settings (scheduling.manage)
 PUT    /dashboard/widget-preferences    # (scheduling.manage)

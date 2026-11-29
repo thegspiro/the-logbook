@@ -275,6 +275,84 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the November 26 – 28 Documentation Pass (2026-11-29)
+
+What the documentation pass found while checking the guides against the code
+for the 35 merges after `2bb885a9`. The pass fixed the documentation it found
+wrong (listed in `docs/CHANGE_AUDIT_2026-11.md`) and changed no code.
+
+**Defects in the code, not yet fixed.**
+
+- **A draft event offers reminders that are refused.** #4758 left **Remind
+  Non-respondents** and **Remind All Members** in **More** on a draft because
+  the API accepted them there. #4747, merged the same day, made the API
+  refuse: `send_event_reminders` answers "Cannot send reminders for an
+  unpublished event". `canSendReminders` in `EventDetailPage.tsx` does not
+  read `is_draft`, so the two items are offered and fail. Guide 04 says a
+  draft is refused.
+- **The open-seats email opens the wrong tab.** Since #4759 the Apparatus &
+  Crew and Volunteer staffing cards are on the event page's **Staffing &
+  outreach** tab, and the page opens on **Overview**. The seat-call email
+  (`apparatus_seat_call_service.py`) links `/events/{id}` with no `?tab=`, so
+  a member following it lands on Overview and has to find the tab. No backend
+  link carries `?tab=staffing`.
+- **A form's Member Lookup question never reaches the form's link**, signed in
+  or not (`api/public/forms.py` drops `member_lookup` fields). A form that
+  requires one, such as the Equipment Assignment starter template's
+  **Assigned Member**, can be answered only from the editor's **Preview &
+  Submit** tab by someone who manages forms. FORM2-13 fixed the link refusing
+  such a form; the question itself is still unreachable there.
+
+- **A department message's email step failed five times on the screenshot
+  demo stack** (2026-11-29, seeding and capture). The backend logged
+  "Department message email escalation failed: greenlet_spawn has not been
+  called; can't call await_() here", from the catch-all at the end of
+  `MessageDeliveryService._send_email`. That is SQLAlchemy's error for a lazy
+  load outside the async context. The stack had no mail server, so no email
+  was expected to arrive, but the failure came before any send was tried.
+  Not traced to its line, and not reproduced on a stack with email enabled.
+
+**Where a guide promised what the code does not do.** Each guide now states
+the code's behaviour. The decision is still open under the finding named, and
+the guide must be revisited when it is made.
+
+- **Tier "Exempt from training requirements"** (TR2-6). Guides 01 and 02 said
+  members at the tier are not graded. Only the member's own training report
+  honours it.
+- **A whole month on leave** (TR2-5). Guide 02 said it is excused in full; the
+  one-month floor contradicts that for a monthly requirement and for a fully
+  excused period.
+- **When dues read Overdue** (FIN2-6). Guide 11 said the day after the due
+  date in four places; the code makes it the due date itself. If the decision
+  is to measure from the end of the due day, guide 11 and `wiki/Module-Finance`
+  go back to "the day after".
+- **Time off approved after a shift** (SCH2-6). Guide 03 said every shift in
+  the dates is cancelled. A finalized shift now keeps the seat (SCH2-16); a
+  past shift not yet closed out still loses it.
+- **A Reference Check stage** (MP2-18). Guides 01 and 15 and the wiki
+  described it as working. It cannot be completed, it is Required by default,
+  and it is still offered as a Quick Preset. The guides give the two ways
+  round it.
+- **Signature and File Upload questions** (FORM2-4). Guide 07 listed both as
+  ordinary field types and its worked example had a driver sign with a
+  finger. On the form's link both are plain text boxes, so any existing form
+  with a Signature question has been collecting typed text.
+- **A message sent "By status" to Leave or Inactive** (MSG2-13). Guide 07
+  offered both as examples; they reach nobody.
+
+**Left as written, on purpose.** Guides 01 and 15 still say an applicant who
+was not elected cannot advance. MP2-19 records that a new election package
+lets them through; the guides state the intended rule until that is decided.
+
+**Not settled by this pass.** `wiki/Module-Inventory.md` says My Checklists
+and the fleet board both treat an overnight shift's check as overdue only once
+the shift has ended. The equipment-check review (pass 6, "Open") says the
+board marks it missed after midnight. The board's code was not read.
+
+**Documentation gaps that predate this range.** Performance evaluations have
+no chapter in `docs/training/`; `wiki/Module-Evaluations.md` is the only
+user-facing text. Guide 02 does not cover **Save Draft** on Submit Training.
+
 ## Found by the November 25 – 26 Documentation Pass (2026-11-26)
 
 One gap the documentation pass found while checking the guides against the
@@ -282,6 +360,9 @@ code. It is not a regression of the pass's own making and needs an owner's
 layout choice. The pass fixed the documentation it found wrong (listed in
 `docs/CHANGE_AUDIT_2026-11.md`) and changed no code.
 
+- **Resolved 2026-11-26 (#4760).** One control above the tables was chosen:
+  the item list's own **Sort:** select now shows wherever the tables are
+  cards. The finding as recorded:
 - **Inventory items cannot be sorted as cards on a tablet.** #4724 gave
   medical supplies, the impact planner and grant applications a
   `CardSortControl`, and named this one and left it: the item list's own sort
@@ -12967,10 +13048,12 @@ leaves the collection rate's denominator.
 The due date is stored as the start of the due day. Dues therefore read Overdue from
 its first minute, the overdue email can go out that day, and a zero-grace late fee
 lands on it. A 30-day grace period ends at the start of the 30th day. The training
-guide says dues show as Overdue the day after the due date (reproduced).
+guide said dues show as Overdue the day after the due date (reproduced) until
+2026-11-29, when guide 11 was corrected to say what the code does.
 
-**The decision:** measure "past due" from the end of the due day, which matches the
-guide and moves when late fees are charged by a day, or change the guide.
+**The decision:** measure "past due" from the end of the due day, which moves when
+late fees are charged by a day and means guide 11 goes back to "the day after",
+or keep the start of the due day, which the guide now describes.
 
 ### FIN2-7 — Mark Paid has no ceiling over the approved estimate
 

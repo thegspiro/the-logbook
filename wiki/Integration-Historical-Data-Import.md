@@ -87,15 +87,24 @@ overlap takes it.
   the roster. The roster step shows how many pair, and the first of each that
   does not, before you write it.
 - **Review every leftover** _(2026-11-26)_. Under the counts, **Review every
-  unpaired seat and hours entry** lists all of them, not just the first few,
-  filtered by member and date. A seat with no hours offers the same member's
-  unpaired hours within a day of it: **Pair with their hours** pairs them by
-  hand, whatever their times say, and writing the roster then seats the member
-  on those hours as an automatic pair would. A seat pairs only with its own
-  member's hours. **Mark reviewed** accepts a seat or an hours entry as
-  unpaired, so it stops counting as outstanding; **Show paired and reviewed**
-  brings those back to unpair or reopen. Nothing is written until the roster
-  is, and the choices are kept with the import, so a second write honours them.
+  unpaired seat and hours entry** lists all of them, not just the first few. It
+  appears when anything is unpaired or you have paired something by hand. Two
+  buttons choose the side, **Seats with no hours** and **Hours with no seat**;
+  **Member**, **From** and **To** narrow the list, 25 to a page.
+  - **Pair by hand.** A seat with no hours offers the same member's unpaired
+    hours within a day of it under **Pair with their hours…**. Choosing one
+    pairs them whatever their times say, and writing the roster then seats the
+    member on those hours as an automatic pair would. A seat pairs only with
+    its own member's hours, and pairing starts from the seat: an hours entry
+    has no picker of its own.
+  - **Mark reviewed** accepts a seat or an hours entry as unpaired, so it
+    leaves the list. The counts above still include it, with "(N reviewed)"
+    beside the figure; seats you paired read "N of them by you".
+  - **Show paired and reviewed** brings those back: **Unpair** a seat you
+    paired, or **Mark open again**.
+
+  Nothing is written until the roster is, and the choices are kept with the
+  import, so a second write honours them.
 
 ## Where the imported hours show up
 

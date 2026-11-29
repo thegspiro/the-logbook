@@ -158,7 +158,12 @@ _(2026-11-24)_ Each answer emails the request's coordinator (or the
 **Default Coordinator**, or failing both every member who manages events) and
 puts a notice in their bell; a rating of 3 or less out of 5 starts the subject
 with **Low rating:**. Reword it, or turn it off for the department, under
-**Requester Feedback Received** in **Email Templates**. See
+**Requester Feedback Received** in **Email Templates**.
+_(2026-11-27)_ A requester who has not answered three days after the request
+was completed gets one reminder email with the link, and never another. It
+goes only while a feedback form is chosen and only for requests completed in
+the last 14 days. Reword it, or turn it off, under **Requester Feedback
+Reminder** in **Email Templates**. See
 [Events & Meetings → Feedback from requesters](https://github.com/thegspiro/the-logbook/blob/main/docs/training/04-events-meetings.md#feedback-from-requesters).
 
 ---

@@ -151,28 +151,81 @@ Select any event to open its page. It shows:
   none of these apply, the strip is left out;
 - your own response, under **Your RSVP**.
 
-Officers and organizers see the page in sections, as tabs under the summary
-strip: **Overview** (the details above), **Attendance** (the attendee list and
-check-in tools), **Staffing & outreach** (volunteers, guests and the outreach
-records, on events that have any) and **Messages** (notifications, for those
-who manage events). A section with nothing in it has no tab, so most members
-see one page with no tabs at all. The address keeps the open tab, so a link or
-a refresh returns to it.
+**The page's tabs** _(2026-11-27)_. When an event has more to show than its
+details, the page is split into sections, as tabs under the summary strip.
+Each tab appears only when it has something in it for you:
 
-Officers who manage events also see two more figures in the summary strip: **Responses** (how many
-are going, with any "not going" and "maybe" answers beside it) and **Checked
-In**, which appears once the event starts or the first person is checked in. Other members may see a **Who's
+| Tab                     | What is on it                                                                                                                                                                                                 | Who has it                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Overview**            | **Event Details**, training details, your own attendance standing and requests, **Attendance Requests** to decide, **Attachments**, **Linked Elections**, **Your RSVP** and the **Who's going** list          | Everyone                                                                                                      |
+| **Attendance**          | The attendance list with its tools, **RSVP Activity** and **Card taps**. The tab shows the number of responses, for example **Attendance (14)**                                                               | Whoever runs the event's attendance: officers who manage events, its organizer and alternate, and training managers on a Training event |
+| **Staffing & outreach** | **Prospective Members**, **Apparatus & Crew**, **Volunteer staffing**, **CRR activities**, **Guest headcount**, **How it went**, **Guests** and the **Guest Check-In** code                                  | Anyone who can see one of those cards. A member has it on an event with a volunteer sheet or crew seats       |
+| **Messages**            | **Notifications**, for sending a message about the event                                                                                                                                                      | Officers who manage events, until the event is cancelled or its attendance is finalized                       |
+
+A page with only the **Overview** has no tab bar, which is what a member sees
+on an ordinary event. The page opens on **Overview**. The address keeps the
+open tab, so a link or a refresh returns to it. A form you have started on one
+tab is still there when you come back from another.
+
+![A capped event's page as an officer who manages events: Edit and More beside the title, the summary strip with Responses and Capacity reading 3 / 3 spots filled, and the tab bar with Overview selected beside Attendance, Staffing & outreach and Messages](./images/04-122-event-detail-tabs.png)
+
+**Folded cards** _(2026-11-27)_. Three cards an officer can fill in are one
+line until they hold something: **Attachments · None yet** with **Attach
+file**, **Guest headcount · Not recorded** with **Record headcount**, and
+**How it went · Not written up** with **Write it up**. The button opens the
+card in place. A card with something saved in it always shows in full.
+
+Officers who manage events also see two more figures in the summary strip:
+**Responses** (how many are going, with any "not going" and "maybe" answers
+beside it, or **None yet**) and **Checked In**, which appears once the event
+starts or the first person is checked in. Other members may see a **Who's
 going** list, if the department shares it (see
 [Who's going](#whos-going-rsvp-and-the-waitlist)).
 
-![An upcoming Training event's page as a member: RSVP Now and Add to Calendar beside the title and no View QR Code, then the Event Details, Training Session Details, Training details and Event Information cards](./images/04-02-event-detail.png)
+**The buttons beside the title** _(2026-11-26)_. A member sees **RSVP Now**,
+**Check In** while check-in is open, and **Add to Calendar**. An officer who
+manages events sees only what the event calls for at that moment, and finds
+the rest under **More**:
+
+| When                                    | Beside the title                                        |
+| --------------------------------------- | ------------------------------------------------------- |
+| A draft                                 | **Publish**, **Edit**, **More**                         |
+| Published, before check-in opens        | **Edit**, **More** (**Check In Members** is under More) |
+| Check-in has opened, before the start   | **Edit**, **Check In**, **More**                        |
+| While the event is running              | **Check In**, **End Event**, **More** (**Edit Event** is under More) |
+| After it ends, until finalized          | **Edit**, **Check In**, **Finalize Attendance**, **More** |
+
+**More** is in three groups:
+
+- **Share**: **View QR Code**, **Add to Calendar**, **Remind
+  Non-respondents** and **Remind All Members**.
+- **Manage**: **Edit Event** and **Check In Members** when they are not
+  beside the title, **Duplicate Event**, **Record Times**, **Monitoring
+  Dashboard**, **Create Meeting** and **Save as Template**.
+- **Change status**: **Postpone Event**, **Cancel Event**, **Cancel Entire
+  Series** (on a recurring event) and **Delete Event**. This group goes once
+  attendance is finalized.
+
+![The same event with More open: Share, Manage and Change status groups, with View QR Code, Add to Calendar and the two reminders under Share](./images/04-123-event-more-menu.png)
+
+The outlined **Check In** opens **Check In Members**, for checking other
+people in. While check-in is open and you have not checked in yourself, a
+green **Check In** sits beside it: that one is your own check-in.
+
+An organizer or training manager who does not manage events has no **More**
+menu; their buttons sit beside the title (see
+[Who runs an event's attendance](#who-runs-an-events-attendance-2026-10-27)).
+A cancelled event has no buttons beside its title.
+
+![An upcoming Training event's page as a member: RSVP Now and Add to Calendar beside the title and no View QR Code, then the summary strip reading RSVP Required, and the Event Details and Training details cards](./images/04-02-event-detail.png)
 
 **To RSVP:**
 
-1. On the event page, select **RSVP Now** (or **I'm coming** on an event that
+1. On the event page, select **RSVP Now** (or **Going** on an event that
    does not require a response; **Update RSVP** once you have answered). You
    can also answer straight from the event card on the events list or the
-   dashboard. Until you answer, the page shows how long is left before the
+   dashboard. Tapping **Going** on a card again keeps the guests you entered
+   _(2026-11-27)_; it used to set them back to none. Until you answer, the page shows how long is left before the
    RSVP deadline.
 2. Choose your response. An event offers only the choices its organizer
    allowed. New events offer **Going** and **Not Going**; **Maybe** appears
@@ -222,7 +275,7 @@ shown to members; they stay in the organizer's view.
 On an event, **Everyone in the department** or **Only event managers**
 overrides the default in either direction.
 
-![An event as an ordinary member with attendee visibility on: her RSVP reads Waitlisted, You're #1 of 1 on the waitlist, Who's going lists the three members by name only, and Event Information shows capacity 3 / 3 with Event Full](./images/04-50-event-attendees-member.png)
+![An event as an ordinary member with attendee visibility on: her RSVP reads Waitlisted, You're #1 of 1 on the waitlist, Who's going lists the three members by name only, and the summary strip under the title shows Capacity 3 / 3 spots filled with Event Full](./images/04-50-event-attendees-member.png)
 
 **The waitlist.** When an event with a limit is full:
 
@@ -252,25 +305,39 @@ email required. Its wording is the **Off the Waitlist** template under
 > promote anyone from the waitlist by itself. The next place that frees up
 > does.
 
-**RSVP Activity (officers).** Officers see a collapsible **RSVP Activity**
-feed listing every change, such as "John Smith changed from Maybe to Going at
+**RSVP Activity (officers).** On the **Attendance** tab, under the attendance
+list, officers see a collapsible **RSVP Activity** feed listing every change, such as "John Smith changed from Maybe to Going at
 2:15 PM". An automatic promotion reads "… was moved from Waitlisted to Going
 (automatically, when a spot opened up)".
 
-**More tools on the attendee list (officers):**
+**The attendance list (officers)** _(2026-11-26)_. It is on the
+**Attendance** tab:
 
-- Each attendee is one line: their name, their answer or **Checked In** with
-  the time, and **Check In** if they have not been. The **⋮** button at the
-  end of the line shows their email and holds **Edit Times** and **Remove**.
+- Each attendee is one line: their name (with "+2 guests" if they are bringing
+  any), their answer, and **Check In** if they answered **Going** and have not
+  been. Once checked in, **Checked In** takes the place of **Going**, with the
+  **In**, **Out** and **Duration** figures; any other answer keeps its badge
+  beside **Checked In**. On a phone the times sit on a line under the name.
+- The **⋮** button at the end of the line shows the member's email and holds
+  **Edit Times** and **Remove**. **Remove** asks "Remove _name_?" with **Yes**
+  and **No** on the line before it does anything. Before this change every
+  line showed the email and all its buttons.
 - A list of more than eight has a **Search attendees** box, by name or email.
-  Once someone is checked in, **Checked in** and **Not checked in** narrow
-  the list.
+  Once someone is checked in, **All**, **Checked in** and **Not checked in**
+  narrow the list, each with its count. The heading keeps the full count, and
+  a search or filter with no result reads "No attendees match."
+- The list shows 25 at a time, with **Show more** beneath.
 - **Print Roster** prints the attendee list for use at the door.
 - **Export CSV** downloads it. _(2026-11-19)_ Its last column, **Source**,
   reads **Imported** for a check-in the Historical Data Import wrote and **The
   Logbook** for the rest.
 - **More → Remind Non-respondents** sends a reminder to everyone who has not
-  answered, and **More → Remind All Members** to the whole membership.
+  answered, and **More → Remind All Members** to the whole membership. Each
+  member gets a notification and an email, and the toast says how many, for
+  example "12 reminder(s) queued". _(2026-11-27)_ Before this date the button
+  answered that reminders were sent and sent nothing. A draft is refused:
+  "Cannot send reminders for an unpublished event". Publish it first.
+  Reminders are not offered on a cancelled or finalized event.
 
 ![Event attendance list with each member's RSVP and check-in state](./images/04-10-event-attendance.png)
 
@@ -281,11 +348,15 @@ manages events finds both of these under **More**; a member, or an organizer
 who does not manage events, finds them beside the title:
 
 - **Add to Calendar** is hidden once the event has ended — its scheduled end
-  has passed, or an officer recorded an actual end.
+  has passed, or an officer recorded an actual end. _(2026-11-27)_ The
+  calendar file now carries a location chosen from the department's list; it
+  used to leave it blank.
 - **View QR Code** is hidden once self check-in can no longer succeed: the
   check-in window has closed, the event is cancelled, or attendance is
   finalized. A **Window** event keeps taking check-ins for its "minutes after
-  end", so the button stays until then.
+  end", so the button stays until then. _(2026-11-27)_ It is not offered on a
+  **draft** either: nobody can check in to an event that is not published, so
+  the code page could only show an error. Publish the event first.
 
 ### "I was there" — asking to be marked present
 
@@ -328,7 +399,7 @@ wrong times. Confirm with **Withdraw request** (or **Keep it** to back out).
 
 **Deciding it (organizers).** The event's organizer, its alternate and
 officers who can manage events see an **Attendance Requests** card on the
-event page. So does a member a request was sent to because nobody else could
+event page's **Overview**. So does a member a request was sent to because nobody else could
 be reached (see **Who is told**, below), even without permission to manage
 events; they decide the requests sent to them _(2026-11-11)_. Each request shows the member, when they asked, their reason and
 the times they gave, with **Approve** and **Decline**. A request the member
@@ -384,7 +455,7 @@ they leave. The usual way is a QR code shown at the door.
 1. Open the event page.
 2. Select **More**, then **View QR Code**. An organizer who does not manage
    events has no More menu and finds **View QR Code** beside the title. It is
-   not offered once check-in can no longer succeed (see
+   not offered on a draft, or once check-in can no longer succeed (see
    [After an event has ended](#after-an-event-has-ended)).
 3. Show the code on a screen, or print it for the entrance.
 
@@ -392,6 +463,12 @@ they leave. The usual way is a QR code shown at the door.
 
 The page reads "Members scan this code to check themselves in", with short
 steps for members. It refreshes itself every 30 seconds.
+
+_(2026-11-27)_ **The code comes down when the event stops taking check-ins.**
+If the event is cancelled, ended or finalized while the page is on display,
+the next refresh removes the code and shows the reason. It used to stay up
+saying check-in was open while every scan failed. A dropped connection alone
+leaves the code where it is.
 
 **The code is hidden until check-in can succeed.** Before then the page shows
 a blank placeholder the same size, so nobody scans early and hits a refusal.
@@ -625,8 +702,8 @@ What matters for events:
 Every ID-card tap, at a station or a room kiosk, is logged, including the ones
 that were refused. Three places show it:
 
-- **On the event page**, officers who can **Manage all events** see a **Card
-  taps** section: each tap for this event, its outcome (**Checked in**,
+- **On the event page's Attendance tab**, officers who can **Manage all
+  events** see a **Card taps** section: each tap for this event, its outcome (**Checked in**,
   **Checked out**, **Already checked in**, **Unknown card**, **Card not
   active**, **Member not active** or **Refused**) and its reader (**Check-in
   station** or **Room kiosk**).
@@ -659,11 +736,17 @@ Monitoring Dashboard**. It shows:
 - the total attendee count;
 - members who said **Going** but have not checked in.
 
+_(2026-11-27)_ If the dashboard cannot reach the server it keeps the last
+figures on screen and adds "Not updating: …" with the reason, then carries on
+when the connection returns. One missed update used to replace the whole
+dashboard with an error.
+
 ![Event check-in monitoring page with the live attendee list](./images/04-06-check-in-monitoring.png)
 
 > **Hint:** The monitoring view is read-only. To check in a member who forgot
 > to scan, or to correct their times, use **Check In** on their line of the
-> event's attendance list, and **Edit Times** under the **⋮** at its end. On a
+> attendance list on the event's **Attendance** tab, and **Edit Times** under
+> the **⋮** at its end. On a
 > phone these buttons, **Remove** and its **Yes / No** are full-size touch
 > targets.
 
@@ -705,7 +788,8 @@ happens:
 #### Members an officer checks in after the start _(2026-11-17)_
 
 When an officer, or the event's organizer or alternate, checks someone in from
-**Check In Members** after the event has started, the member is credited from
+**Check In Members** (the **Check In** button beside the title; before
+check-in opens, **More → Check In Members**) after the event has started, the member is credited from
 the **scheduled start**, not from the moment of the click. Working down the
 list ten minutes in used to cost everyone near the bottom ten minutes they were
 present for. An officer checking someone in is vouching that they were there.
@@ -773,7 +857,7 @@ The second appears only once the first is ticked. A
 The second code used to exist only on a room's kiosk display, so an event held
 at an outside venue had no guest code at all. An event now has its own. Anyone
 with **events.manage** sees **Guest check-in QR code** on the event's QR page
-and detail page. It is created the first time you open it. **Reset** issues a
+and on its detail page's **Staffing & outreach** tab. It is created the first time you open it. **Reset** issues a
 new one and stops any printed copy from working. Guests who scan it reach the
 same sign-in page as the kiosk's guest code. The QR page can print either code
 on its own. Members who are not managers never receive the code.
@@ -793,7 +877,8 @@ leaked before the event.
 
 ### Signing in a walk-in yourself _(2026-10-25)_
 
-On the event page, the **Guests** card has **Add guest** (first and last name
+On the event page's **Staffing & outreach** tab, the **Guests** card has
+**Add guest** (first and last name
 required; email and phone optional), which adds and signs in the guest in one
 step, and **Sign in** on any listed guest who has not signed in. At an event
 that feeds the pipeline, a walk-in with an email who is not already an
@@ -863,7 +948,7 @@ and nothing changes.
 | A new **prospective members** card                 | When staff sign a walk-in in with **Add guest**, at an event with the second switch on, and give an email |
 
 **Seeing who came.** Officers who manage events see a **Guests (_n_)** card
-on the event page. It lists each guest's name, organization, email and phone,
+on the event page's **Staffing & outreach** tab. It lists each guest's name, organization, email and phone,
 when they signed in, and "Signed in at the kiosk" for a QR sign-in. On an
 event that takes guest sign-ins it shows even when empty ("No guests have
 signed in yet."). Guests are **not** counted in the event's attendance, which
@@ -972,8 +1057,9 @@ of **Manage Events**.
 > days before each drill.
 
 > **Attaching files** _(2026-10-31)_. Files are attached from the event's own
-> page, not this form. If you can manage events, the **Attachments** card
-> there has **Attach file**: PDF, Office documents, text, CSV or images, up to
+> page, not this form. If you can manage events, its **Overview** has an
+> **Attachments** line reading "None yet" until the first file _(2026-11-27)_;
+> select **Attach file** to open the card and add one: PDF, Office documents, text, CSV or images, up to
 > 25 MB each. Anyone who can see the event can download them. The bin icon
 > beside a file removes it, after asking.
 
@@ -1052,8 +1138,8 @@ sign in by email and have the event recorded on their application (see
 
 ![A new event with Recruitment chosen: guest sign-in and create-a-prospect both switched on, under the banner explaining that guests reach the prospective-members pipeline](./images/19-10-event-recruitment-type.png)
 
-The event page lists the applicants the event brought in, each linked into
-the pipeline. The pipeline board can be filtered by the event applicants came
+The event page's **Staffing & outreach** tab lists the applicants the event
+brought in, each linked into the pipeline. The pipeline board can be filtered by the event applicants came
 from.
 
 ![An event's detail page with the Prospective Members card populated: three named applicants who came from this open house, each linked into the pipeline](./images/04-48-event-linked-prospects.png)
@@ -1085,6 +1171,11 @@ The **Notifications** section separates **who** gets reminders from **when**.
 
 **When:** pick one or more reminder times, such as 24 hours and 1 hour
 before. New events start with one reminder, 24 hours before.
+
+_(2026-11-27)_ When two reminder times fall due together, because the event
+was created or moved close to its start, members get one reminder, not one
+for each time. A member who has left the department is no longer reminded,
+even though their old RSVP is still on the event.
 
 **The default audience:**
 
@@ -1167,8 +1258,9 @@ Officers who can manage events (**events.manage**) run attendance on every
 event. Two more groups now do too, without that permission.
 
 **The organizer and alternate run their own event's attendance.** On the event
-page they see the attendance list, its counts and the **Check In** button,
-which opens **Check In Members**. They can add and check in members,
+page they see the **Attendance** tab with the attendance list, the counts in
+the summary strip, and the **Check In** button beside the title, which opens
+**Check In Members**. They can add and check in members,
 **Remove** them, and use **Edit Times**. Two limits apply:
 
 - **You cannot record your own attendance** at an event you organize. You are
@@ -1250,6 +1342,10 @@ Once an event has ended, the event page offers **Finalize Attendance**.
 **More → Record Times** (for a training manager, **Record Times** on its own)
 lets you record the real start and end first;
 recording an end time also finalizes attendance.
+
+> **Correcting only the start of an event still running?** **Record Times**
+> opens with the scheduled end already filled in. Clear the end before you
+> save, or the save closes check-in and finalizes attendance.
 
 Soon after an event ends, its organizer and alternate (or its creator, if
 neither can be reached) get a notification asking them to check the attendance
@@ -1524,7 +1620,7 @@ To create a series of repeating events:
    - **Weekly**
    - **Every 2 Weeks**
    - **Monthly (same date)** — for example the 15th
-   - **Monthly (by weekday)** — shows **Which Occurrence** (1st–4th, or Last)
+   - **Monthly (by weekday)** — shows **Which Occurrence** (1st–5th, or Last)
      and **Day of Week**, so "2nd Tuesday of every month" is two choices
    - **Annually (same date)**
    - **Annually (by weekday)** — the same two choices, plus the month
@@ -1536,7 +1632,9 @@ To create a series of repeating events:
    on its own.
 
 A series can have at most 365 occurrences. A longer one is refused with "Too
-many occurrences (max 365). Please narrow the date range."
+many occurrences (max 365). Please narrow the date range." _(2026-11-27)_
+Dates you skip do not count toward the 365, and the series' end must be after
+its start, as on a single event.
 
 ![The event form with recurrence switched on, showing the pattern and series end date](./images/04-35-recurring-event-form.png)
 
@@ -1544,7 +1642,9 @@ many occurrences (max 365). Please narrow the date range."
 adding occurrences so it always runs 12 months ahead, ready for RSVPs. Ticking
 **Rolling 12-month cycle** replaces the end-date field — the two are
 alternatives. The note beneath reads "New occurrences are added automatically
-so the series always runs 12 months ahead."
+so the series always runs 12 months ahead." _(2026-11-27)_ A **Daily**
+rolling series can now be created (it was always refused as too long), and so
+can a rolling series that starts on 29 February.
 
 Each new occurrence copies the latest one, so a "this and all future events"
 edit carries on into the occurrences added after it. For a Training series
@@ -1624,8 +1724,9 @@ the events list. On any occurrence's page:
 
 | Scenario                                    | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monthly by weekday, **5th**                 | Months with no fifth such weekday are skipped. _(2026-11-27)_ A series used to stop at the first two months in a row without one |
 | Monthly or annual by weekday, **Last**      | Uses the last such weekday of the month, whether the month has four or five of them                                                                                                                                                                                                                                                                                                                                                                                           |
-| Monthly on the 31st                         | Falls on the last day of shorter months, and goes back to the 31st in longer ones                                                                                                                                                                                                                                                                                                                                                                                             |
+| Monthly on the 31st                         | Falls on the last day of shorter months, and goes back to the 31st in longer ones. _(2026-11-27)_ A rolling series does too; its added months used to stay on the 28th after the first February                                                                                                                                                                                                                                                                                                                                                                                             |
 | Annual event on 29 February                 | Falls on 28 February in other years, and goes back to the 29th in leap years                                                                                                                                                                                                                                                                                                                                                                                                  |
 | A series using a booked room                | Creating a series does not check the room for double-booking. Check the room's calendar yourself. A later "This and all future events" edit that moves the series or changes its room does check every occurrence it moves (2026-11-23)                                                                                                                                                                                                                                       |
 | Series spanning a daylight-saving change    | Each occurrence keeps its local time — a 7:00 PM drill stays at 7:00 PM                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -1743,7 +1844,7 @@ needs, and how many of each.
 > one** with **Every day** and **Every week** beneath.
 
 Each night can be changed on its own afterwards. On the night's event page,
-**Edit this night** adds or removes seats, marks a seat essential or not
+under **Staffing & outreach**, **Edit this night** adds or removes seats, marks a seat essential or not
 (**Essential: must be filled for this night to count as staffed**), changes
 the EVOC rule or the hours category, and **Remove crew** takes the apparatus
 off an event while nobody holds a seat. The template and the other nights are
@@ -1762,7 +1863,8 @@ upgrade are all essential, so existing nights read as they did.
 
 ### Taking a seat (members)
 
-Open the night's event. The **Apparatus & Crew** card lists every seat the
+Open the night's event and select the **Staffing & outreach** tab
+_(2026-11-27)_. The **Apparatus & Crew** card lists every seat the
 way the shift crew board does _(2026-11-23)_: the member holding it, with
 **(You)** beside your own, or **Open position** (**Optional position** for a
 seat the night can run without). Essential seats are listed first. Select
@@ -1835,7 +1937,8 @@ To change the setting for one night only, use **Edit this night**.
 
 ### Emailing members about open seats
 
-On a night's event page, **Email members** sends one email about the whole run:
+On a night's event page, **Email members** on the **Apparatus & Crew** card
+(under **Staffing & outreach**) sends one email about the whole run:
 it lists every upcoming night that still has a seat members can take, with the
 date, place, apparatus, which seats are open, and a link to take one. Nights
 that are full, have started, or take no self sign-ups are left out, and you
@@ -1950,10 +2053,11 @@ the **Period** you choose:
 
 **Who can do this:** officers who can manage events.
 
-On an event's page, the **Notifications** line opens the panel that sends a
-message about that event: select **Write a notification**. Choose a
-**Notification Type**, the audience, and an optional message, then send. It arrives in each member's Notifications inbox in The Logbook and
-by email.
+On an event's page, open the **Messages** tab _(2026-11-27)_. Its
+**Notifications** panel sends a message about that event. Choose a
+**Notification Type**, the audience, and an optional message, then select
+**Send Notification** and confirm. It arrives in each member's Notifications
+inbox in The Logbook and by email.
 
 Whether a member gets the email depends on the type:
 
@@ -1984,7 +2088,8 @@ The inbox entry arrives either way.
 ![Event notification panel with its type and audience controls](./images/04-11-event-notifications.png)
 
 > **What if the event is cancelled?** Notifications cannot be sent for a
-> cancelled event.
+> cancelled event, or once its attendance is finalized. The **Messages** tab
+> is not shown on either.
 
 **Where they arrive.** The bell at the top of the screen is a link straight
 to **Notifications → Inbox**, with a badge counting unread items. Event
@@ -3099,8 +3204,9 @@ parts most often looked for from here:
 ![The Voter Eligibility Roster: four counts, then every member with the ballot items they qualify for](./images/04-03-election-eligibility.png)
 
 **Elections on the event page.** An event that an election is linked to shows
-a **Linked Elections** card: each election's title, its status (Draft, Open,
-Closed or Certified), a link to it and a vote count. The same card appears on
+a **Linked Elections** card on its **Overview**: each election's title, type,
+positions and status, each a link to the election. The card is shown only
+while the Elections module is on, and only to members who can view elections. The same card appears on
 minutes for that event (see [Meeting Minutes](#creating-minutes-from-a-meeting-or-an-event)).
 
 ![Linked elections card on the event the vote is held at](./images/04-12-linked-elections.png)
@@ -3446,7 +3552,7 @@ or cancelled.
   **Cancel Entire Series** and deleting a series do the same for every
   occurrence that had a sheet _(2026-11-21)_.
 
-![The Volunteer staffing card on an outreach event created directly: 3 of 5 signed up, each role with how many it needs and has, and the members who signed up with the role each took](./images/04-105-event-volunteer-staffing.png)
+![The Volunteer staffing card on an outreach event created directly: 3 of 5 signed up and 2 open, one row per seat, three taken by a named member with their role, two open Demonstrator seats with Assign someone and Sign myself up, and Email the Membership](./images/04-105-event-volunteer-staffing.png)
 
 ### Outreach Goals
 
@@ -3573,7 +3679,8 @@ at a resident's home, a home safety survey:
 > **Add resident details** unticked, and one member under **Who took part**
 > with 60 minutes.
 
-**At an event,** an outreach event's page has a **CRR activities** card:
+**At an event,** an outreach event's page has a **CRR activities** card on
+its **Staffing & outreach** tab:
 **Record an activity** records what was done there, such as seats checked at a
 car seat event. **When** starts at the event's start time, since most are
 recorded afterwards. No members are listed, because the event's attendance
@@ -3592,7 +3699,8 @@ greeter — rather than which seat you ride. There are three places to sign up,
 and they all work the same way:
 
 - **On the event's page.** An outreach event with an open sheet shows a
-  **Volunteer staffing** card with one row per seat _(2026-11-23)_: who holds
+  **Volunteer staffing** card with one row per seat _(2026-11-23)_, on the
+  page's **Staffing & outreach** tab _(2026-11-27)_: who holds
   it, or **Open position** with **Sign myself up** (on a phone, **Sign up**).
   The role is named on each row, so pick the row for the job you want, for
   example a **Tour Guide** seat. A seat for a role marked optional reads
@@ -3628,7 +3736,8 @@ marked **Going**. Before, the event's attendance list kept the old name until
 the sheet next changed.
 
 > **Screenshot needed** (`04-109-event-volunteer-signup.png`): an outreach
-> event's page as an ordinary member, showing the **Volunteer staffing** card
+> event's page as an ordinary member, on its **Staffing & outreach** tab,
+> showing the **Volunteer staffing** card
 > with its seat rows: two filled seats, open **Tour Guide** seats each with
 > **Sign myself up**, and one **Optional position** seat.
 
@@ -3787,8 +3896,8 @@ in a table with its **Target**, what it **Reached** and its **Status**.
 #### Recording a guest headcount
 
 For an event where guests did not sign in one by one — an assembly, a block
-party — open the event, select **Record headcount** on the **Guest
-headcount** line, enter the number in **Guests counted**, then select **Save
+party — open the event's **Staffing & outreach** tab, select **Record
+headcount** on the **Guest headcount** line, enter the number in **Guests counted**, then select **Save
 headcount**. **Clear** removes it. Once a headcount is saved the card shows in
 full.
 
@@ -3815,8 +3924,8 @@ preferences; the notification still arrives.
 
 #### Recording how it went _(2026-11-21)_
 
-Beside **Guest headcount**, an outreach event that has started carries a
-**How it went** line, for the same officers. Select **Write it up** to open
+Under **Guest headcount** on the **Staffing & outreach** tab, an outreach
+event that has started carries a **How it went** line, for the same officers. Select **Write it up** to open
 the card (it shows in full once something is saved), fill in what you know and select
 **Save close-out**; you can come back and change it later, after the event's
 attendance is finalized included.
@@ -3875,11 +3984,11 @@ link, and `{{feedback_url}}` the bare link, for wording of your own. Both stay
 empty unless a feedback form is chosen and the requester has not answered yet,
 so a template can carry them on any request.
 
-A requester who has not answered three days after the request was completed
-gets one reminder with the link, and never another. It goes only while a
-feedback form is chosen and only for requests completed in the last two
-weeks. To reword or stop it, edit **Requester Feedback Reminder** under
-**Email Templates**.
+_(2026-11-27)_ A requester who has not answered three days after the request
+was completed gets one reminder email with the link, and never another. It
+goes only while a feedback form is chosen and only for requests completed in
+the last two weeks. To reword it or switch it off, edit **Requester Feedback
+Reminder** under **Communications → Email Templates → Events & Scheduling**.
 
 When a requester sends feedback, the request's coordinator gets an email and a
 bell notification linking to the request. If the request has no coordinator,
@@ -4249,6 +4358,13 @@ have moved, been renamed or work differently.
   Settings").
 - **Event Analytics is Attendance Trends**, reached from the Events page's
   **⋯** menu.
+- **The event page is in tabs** _(2026-11-27)_. The attendance list is on
+  **Attendance**; volunteers, crew, guests and the outreach records are on
+  **Staffing & outreach**; the notification panel is on **Messages**. The
+  **Statistics** and **Event Information** cards are now the summary strip
+  under the title. For officers who manage events, **View QR Code**, **Add to
+  Calendar** and the reminders (was the **Send Reminders** button) are under
+  **More**. See [Viewing and RSVPing to Events](#viewing-and-rsvping-to-events).
 - **Buttons and messages with new wording:**
   - Check-in confirmation: **You're Checked In** (was "Successfully Checked
     In!").

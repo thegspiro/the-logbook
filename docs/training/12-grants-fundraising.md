@@ -72,13 +72,27 @@ officers who can manage fundraising.
 - **Outstanding Pledges**
 - **Upcoming Deadlines** — grant deadlines in the next 90 days, with how many
   days are left
-- **Compliance Tasks Due** — tasks due in the next 30 days
+- **Compliance Tasks Due** — open tasks (Pending, In Progress or Overdue) due
+  in the next 30 days or already past due, soonest first, up to ten.
+  _(2026-11-27)_ A task you marked **Overdue** used to drop off this list
 - **Recent Donations**
 - **Grant Pipeline** — applications in each stage
 
 Dates on the dashboard use the department's own date, from the time zone in the
 organization's profile settings (Eastern time if none is set). So an evening
 look at the dashboard does not count from tomorrow.
+
+_(2026-11-27)_ **Total Raised YTD** counts completed gifts from the
+department's midnight on January 1, and **Total Raised (12mo)** from the
+department's midnight twelve months ago. Both used to start at midnight UTC,
+so a gift on the evening of December 31 counted in the new year's figure here
+and in the old year's on the report.
+
+**Outstanding Pledges** is what is still owed on every open pledge: Pending,
+Partly received and Overdue. _(2026-11-27)_ Overdue pledges used to be left
+out, so marking a pledge Overdue took it off the figure. A pledge that has
+received more than its pledged amount counts as zero; it no longer subtracts
+from the others.
 
 Selecting **Active Grants**, **Pending Applications** or **Total Grant Funding**
 opens the application list filtered to the same applications the card counted.
@@ -110,7 +124,9 @@ Retiring one keeps it under **Show retired**; it is not added back.
 1. Select **Grants & Fundraising → Opportunities**.
 2. Filter by category: Equipment, Staffing, Training, Prevention, Facilities,
    Vehicles, Wellness, Community or Other.
-3. Search by name or agency.
+3. Search by name, agency or description. _(2026-11-27)_ Searching used to
+   crash the page when any opportunity had no agency, and hid matches found
+   only in the description.
 4. Check the deadline. Within 14 days it shows in red as days left, such as "9d left"; within 30
    days, in amber. A past deadline reads **Expired**, and a program with no date
    reads **Recurring deadline** (an application cycle that repeats, such as
@@ -171,7 +187,8 @@ back.
 
 **Required Permission:** Manage fundraising
 
-1. Select **Grants & Fundraising → Applications**, then **New Application**. As
+1. Select **Grants & Fundraising → Applications**, then **New Application**
+   (shown only to officers who can manage fundraising _(2026-11-27)_). As
    the form says: _"Only the program name and agency are required. You can add
    the rest later."_
 2. Fill in:
@@ -390,7 +407,11 @@ compliance tasks for you:
 - **Performance Report #1, #2…** — one per reporting period, if the application
   has a **Reporting Frequency** (monthly, quarterly, semi-annual or annual), a
   grant start date and a grant end date. The first is due one period after the
-  start date; the last falls on or before the end date.
+  start date; the last falls on or before the end date. Each date is counted
+  from the start date, so a grant starting January 31 with monthly reports has
+  them due February 28, March 31, April 30 and so on. _(2026-11-27)_ Before,
+  every report after a short month stayed on the 28th. Tasks already created
+  keep their dates.
 - **Grant Closeout Report** — due 90 days after the grant end date, if one is
   set.
 - **Grant-Funded Equipment Inventory** — if the application is linked to an
@@ -400,7 +421,12 @@ compliance tasks for you:
 
 The Activity Log notes how many tasks were created. This happens only once per
 application, even if it moves to Awarded again. Set the reporting frequency and
-the grant dates **before** you move the application to Awarded.
+the grant dates **before** you move the application to Awarded; entering them
+afterwards creates nothing. An application **created** already in the Awarded
+status gets no tasks either, because it never moves to Awarded. For a grant
+you have already won, create the application in an earlier status, enter the
+dates and frequency, then move it to Awarded, or add the tasks yourself with
+**Add Task**.
 
 ### Managing Tasks
 
@@ -609,6 +635,12 @@ gift is dated the day it was given.
 The form has no place for a recurring-gift schedule, a check number or a
 transaction ID. Put a check number in **Notes**.
 
+_(2026-11-27)_ The figure above the Donations list reads **Total received (N
+completed gifts)** and adds up only the Completed gifts among those listed.
+It used to read "Total (N donations)" and included pending, failed, refunded
+and cancelled ones, so it ran higher than the campaign, donor and report
+totals.
+
 ### Payment Statuses
 
 | Status    | Meaning                                     |
@@ -669,6 +701,14 @@ the **Amount received so far** and the **Status** yourself; donations
 recorded against it afterwards add to what you entered. Clearing the due date
 or notes and saving removes them.
 
+_(2026-11-27)_ Changing a pledge's **Amount pledged** or **Amount received so
+far** now updates its status by the same rule, unless you change the
+**Status** in the same edit. A Fulfilled pledge raised from $300 to $900
+becomes Partly received again, so the $600 still owed shows in the totals and
+reminders and the next gift can be recorded against it; one lowered to what
+has been received becomes Fulfilled. Before, the status stayed as it was. An
+edit that changes neither amount leaves the status alone.
+
 ### Pledge Reminders
 
 When a pledge has a due date, **Send reminders** ticked and money still to
@@ -695,9 +735,9 @@ pledge, edit it and untick **Send reminders**.
 | Cancelled       | The pledge was withdrawn          |
 | Overdue         | Past its due date, not fully paid |
 
-You set every status yourself, including **Overdue**. The dashboard's
-**Outstanding Pledges** figure is what remains on Pending and Partly received
-pledges. Overdue pledges are not in it.
+A pledge never becomes **Overdue** by itself; you set that. The dashboard's
+**Outstanding Pledges** figure is what remains on Pending, Partly received and
+Overdue pledges _(2026-11-27; Overdue pledges used to be left out)_.
 
 ---
 
@@ -734,6 +774,11 @@ Select **Edit** on the event. The **Results** section sets:
 - **Expenses**
 
 The form has no place for sponsors or a link to a calendar event.
+
+_(2026-11-27)_ Saving the form changes **Money raised**, **Expenses** and
+**Attendance** only if you changed them. Before, every save wrote back the
+figures the form had opened with, which erased any Zeffy sales that arrived in
+the meantime.
 
 If the event's tickets are sold through Zeffy and its Zeffy campaign is linked
 to this event, **Money raised** and **Attendance** go up by themselves as
@@ -960,8 +1005,13 @@ The **Grants** tab shows:
 - **Total Applications**, **Total Requested** and **Total Awarded**
 - **Awarded / Denied** and **Success Rate**
 - **Total Spent**
-- **Compliance Summary** — tasks by status, including **Overdue**
-- **Spending by Category**
+- **Compliance Summary** — tasks by status. **Overdue** here counts only
+  tasks whose status you set to Overdue; an open task past its due date is
+  counted under its own status, although the dashboard lists it as past due
+  and the reminders treat it as late
+- **Spending by Category** — spending against budget lines. An expenditure
+  with no budget line is in **Total Spent** but in no category, so the
+  categories can add up to less
 
 ### Fundraising Report
 

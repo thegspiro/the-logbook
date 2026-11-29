@@ -5,6 +5,62 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-11.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-11.md).
 
+## Recent changes: November 26 – 28, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-11.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-11.md#change-audit-november-26--28-2026).
+
+- **An event's page is now in tabs:** **Overview**, **Attendance**,
+  **Staffing & outreach** and **Messages**. Members on an ordinary event still
+  see one page. Members who volunteer for an outreach event or take a crew
+  seat find the sign-up under **Staffing & outreach**. Officers see fewer
+  buttons beside the title: the QR code, reminders, duplicate, cancel and
+  delete are under **More**. The attendance list is one line per person, with
+  search and filters. See [Events](Module-Events).
+- **Event reminders you send by hand now send.** **Remind Non-respondents**
+  and **Remind All Members** used to report success and send nothing.
+- **Training requirements can count one seat only**, for example 24 hours a
+  year as Driver/Operator. Officers who can see members' hours can also filter
+  the member roster by time in a seat. See [Training](Module-Training).
+- **Waiver photos** (JPEG and PNG) are stored without where they were taken
+  or the camera's details.
+- **Evaluations** show what each figure is made of, and a form can be
+  downloaded as a marked preview PDF before it is published. See
+  [Performance Evaluations](Module-Evaluations).
+- **Admin hours:** clocking out after a category's time limit credits only
+  the limit and sends the entry to an officer. See
+  [Admin Hours](Module-Admin-Hours).
+- **Scheduling:** approving time off no longer removes a member from a shift
+  that was already closed out. A shift created with custom times now ends on
+  the right day; check any made that way before this upgrade. See
+  [Scheduling](Module-Scheduling).
+- **Equipment checks:** a check saved part-way and finished later now raises
+  the alarm like any other, and an unfinished check reads **Incomplete**
+  instead of Fail. The inventory item list can be sorted on a tablet. See
+  [Inventory](Module-Inventory).
+- **Numbers that may change:** dues **Total Waived** and **Total
+  Outstanding**; fundraising **Outstanding Pledges** and the compliance task
+  list, which now include overdue ones; training report hours, which count
+  completed training only; the inventory report's **Available** count. See
+  [Finance](Module-Finance) and
+  [Grants & Fundraising](Module-Grants-Fundraising).
+- **Department messages:** fixing a typo in a posted message no longer
+  re-sends it, and clearing a standing notice from the dashboard asks first,
+  because it removes it for everyone. See [Communications](Module-Communications).
+- **Chat channels** (Slack, Discord, Teams) no longer announce draft events,
+  or say a member completed training that was only scheduled.
+- **Four things that do not work as the guides used to say**, now stated
+  plainly in the guides while a decision is made: a **Reference Check** stage
+  in a prospective-member pipeline cannot be completed; **Signature** and
+  **File Upload** questions on a form are not reliable; a tier's **Exempt
+  from training requirements** setting is followed by one report only; dues
+  read **Overdue** on the due date itself, not the day after.
+- **Before upgrading:** nothing new blocks a restart. Two database changes
+  are applied on start. If your department saved the Claude (MCP)
+  integration's settings recently, check that **Let members connect with
+  their own account** is still on. See
+  [Upgrading](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
+
 ## Recent changes: November 25 – 26, 2026
 
 The engineering audit is

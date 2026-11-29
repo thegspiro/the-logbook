@@ -939,13 +939,44 @@ enrollments it reads "No training program enrollments found." The
 certification and apparatus reports show **Days Left**, and the apparatus
 report shows **Open Work Orders**.
 
+**What four reports count** _(2026-11-28)_. These figures changed; a report
+run again for an earlier period can read differently from a copy you kept.
+
+- **Annual Training Report** and **Training & Program Progress Summary**:
+  training hours are the hours of **completed** training records only. Hours
+  on failed, cancelled and scheduled records used to be added in, so totals
+  read high (in one test, 4 completed hours read as 14). The figures now agree
+  with the Department Overview and each member's training stats.
+- **Annual Training Report**: **Shift Hours**, **Shifts Completed**, **Calls
+  Responded** and **Avg Rating** come from **approved** shift reports only.
+  Draft, pending and flagged shift reports used to count. Deleted members are
+  no longer listed, so they no longer lower **Avg Hours/Member**.
+- **Inventory Status**: **Available** is the number on hand, and **Total
+  Qty** is on hand plus issued. Before, issued units were taken off the
+  on-hand count a second time (6 on hand with 4 issued read as 2 available),
+  and an item with none on hand read as a total of one. Retired items are no
+  longer listed. The report's low-stock count and total value still use their
+  own rules and can differ from the Inventory module's.
+- **Member Roster**: **Joined** is the member's hire date, or the day the
+  account was created when no hire date is recorded. It used to be the
+  account's creation date always, so an imported roster showed the import day
+  for everyone.
+
+On **Certification Expiration**, the colour of **Days Left** now follows the
+status beside it (expired, expiring soon), which uses the department's
+expiring-soon window. It used to turn amber at a fixed 30 days whatever the
+department's setting.
+
 ### Generating a Report
 
 1. Filter the cards by category: **All Reports**, **Member**, **Training**,
    **Events**, **Admin**, **Compliance** or **Operations**.
 2. For a **Date Range** report, set the reporting period with a preset (**This
    Year**, **Last Year**, **This Quarter**, **Last Quarter**, **Last 90 Days**,
-   **Last 30 Days**) or **Custom**.
+   **Last 30 Days**) or **Custom**. The presets count from the department's
+   date, not your computer's _(2026-11-28)_, so a laptop set to another time
+   zone no longer asks for a quarter shifted by a day or the wrong year
+   around New Year.
 3. Select **Generate Report** on a card. Selecting the card itself does nothing.
 4. The report opens on screen:
    - **CSV** downloads it for a spreadsheet;
@@ -953,7 +984,10 @@ report shows **Open Work Orders**.
      a header row on every page, ready to print or attach;
    - both are built by the server and recorded in the audit log, and both
      cover the report on screen even if you have since changed the dates;
-   - **Compare** shows the previous period of the same length beside it.
+   - **Compare** shows the previous period of the same length beside it. It
+     is not offered on a report opened with **Run** from Saved reports
+     _(2026-11-28)_: there it compared against the page's own dates, not the
+     saved report's period.
 
 **The downloads** _(2026-11-15)_. The **CSV** has the same columns as before,
 so a spreadsheet built on it keeps working. The **PDF**:
@@ -1075,7 +1109,9 @@ schedule, edit or delete them.
 
 Open **Reports > Saved reports**. Each saved report shows its report, its
 reporting period, its schedule, the date of the next email and when it last
-ran.
+ran. If the list cannot be loaded, the page says _"Could not load saved
+reports: ..."_ with **Retry** _(2026-11-28)_; it used to read "No saved
+reports yet", as if they were gone.
 
 - **Run** opens the report on the Reports page with the saved settings, like
   **Generate Report**. A saved report of a type your permissions do not cover is
@@ -1267,7 +1303,15 @@ event only. It shows:
 - **Activity by Hour** — scans by hour of the day;
 - **Check-In Trends (Last 24 Hours)**.
 
-**Export Data** downloads the figures as a file.
+**Export Data** downloads the figures as a file, named with the department's
+date. If the export fails, a message says so and nothing is saved
+_(2026-11-28)_; before, a stand-in file with no data was saved.
+
+_(2026-11-28)_ If the figures cannot be loaded, or you do not hold
+**analytics.view**, the page says _"Could not load analytics."_ with
+**Retry**. It used to show zeros, which read as "no scans". An officer who
+manages events but lacks **analytics.view** still sees the **QR Code
+Analytics** tab in Events administration, and gets this message there.
 
 It does not show member, training or event attendance figures. For those, use
 [Reports](#reports) and Department pulse.
@@ -1422,7 +1466,11 @@ for officers who can manage everyone's hours. It has:
   member's profile. Each category shows its required hours for its own period
   ("this quarter" or "this year"), marked **On track**, **At risk** or
   **Behind**, with the hours still needed and the date the period ends. Only
-  approved hours count.
+  approved hours count. _(2026-11-28)_ **Requirement met** appears only when
+  the status says so; before, 7 hours 53 minutes of 8 was rounded up and read
+  **Requirement met** beside a badge that said behind. **period ends** is the
+  last day of the period (December 31 for a year), where it used to show the
+  day after.
 - **A ranked list of categories** with bars showing each one's share, and one
   line naming the categories with nothing logged in the period.
 - **A message that says what to do** when nothing is logged yet.
@@ -1473,6 +1521,12 @@ days.
 > capped times, and whether the regular check or an officer's **Close Stale
 > Sessions** (Categories tab) closed it — so a disputed session can be looked
 > up.
+>
+> _(2026-11-28)_ The same happens when the member clocks out late themselves:
+> the entry is credited the limit, carries the same note and goes to **Pending
+> Review**, and the audit log says the member's clock-out closed it. Before,
+> clocking out ahead of the 30-minute check kept every hour, and on a category
+> that needs no approval the hours were approved outright.
 
 ![Admin Hours Categories: Administrative Work reading Approval: Required, Auto-approved under 4h and Manual entries: always reviewed, beside categories reading Approval: Not required and Manual entries: always reviewed](./images/08-95-admin-hours-categories.png)
 
@@ -1505,13 +1559,15 @@ a check on the very people who review admin hours.
 
 > **What if a clock-in or entry is refused?**
 >
-> | Message or problem                       | What it means / what to do                                                                                                                                                                                                                                                                 |
-> | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-> | "Already clocked in"                     | You have an open session in this category. Clock out first                                                                                                                                                                                                                                 |
-> | Clock-in refused for an "active session" | You have an open session in another category. Only one clock-in at a time is allowed. _(2026-11-06)_ The clock-in page names the running session (category, start time, elapsed) and offers **Clock out of _category_**; use it, then **Clock In**. A scan never switches sessions for you |
-> | Category "no longer active"              | An administrator turned the category off. You cannot clock in to it. Ask your administrator                                                                                                                                                                                                |
-> | Manual entry refused                     | The clock-out must be after the clock-in, the clock-in cannot be in the future, and the session must be at least one minute                                                                                                                                                                |
-> | Rejecting an entry                       | A reason is required                                                                                                                                                                                                                                                                       |
+> | Message or problem                                                          | What it means / what to do                                                                                                                                                                                                                                                                 |
+> | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+> | "Already clocked in"                                                        | You have an open session in this category. Clock out first                                                                                                                                                                                                                                 |
+> | Clock-in refused for an "active session"                                    | You have an open session in another category. Only one clock-in at a time is allowed. _(2026-11-06)_ The clock-in page names the running session (category, start time, elapsed) and offers **Clock out of _category_**; use it, then **Clock In**. A scan never switches sessions for you |
+> | Category "no longer active"                                                 | An administrator turned the category off. You cannot clock in to it. Ask your administrator                                                                                                                                                                                                |
+> | Manual entry refused                                                        | The clock-out must be after the clock-in, the clock-in cannot be in the future, and the session must be at least one minute                                                                                                                                                                |
+> | Rejecting an entry                                                          | A reason is required                                                                                                                                                                                                                                                                       |
+> | "This time range overlaps with an existing entry. Please adjust the times." | The hours overlap another of your entries. _(2026-11-28)_ A session you are still clocked in to counts from its start, so clock out first, or log time outside it                                                                                                                          |
+> | **Clock Out** fails and the clocked-in card goes away                       | _(2026-11-28)_ The session had already been ended by an officer, the 30-minute check or another device. The card clears itself and your entry is in the list                                                                                                                               |
 
 ---
 
@@ -1545,8 +1601,10 @@ Pinning and persistence do different jobs:
 - **Persistence** keeps a message in the list after it has been read. It stays
   until a manager clears it with the ✕ beside it, which takes it down for
   everyone. The ✕ appears only on persistent messages, and only for officers
-  who manage notification rules or hold **settings.manage**. Ordinary members
-  cannot clear a persistent message.
+  who manage notification rules. It asks **Clear this message for everyone?**
+  first _(2026-11-28)_. Before, officers with only **settings.manage** also
+  saw the ✕, and it failed for them. Ordinary members cannot clear a
+  persistent message.
 
 A message that needs acknowledging is not in this list while it waits. It sits
 in the dashboard's **Needs you** panel with an **Acknowledge** button.
@@ -3056,7 +3114,8 @@ The report opens on screen.
 
 At the top are four totals: **Total Hours**, **Avg Hours/Member**,
 **Completions** and **Calls Responded**. Below them is one row per active
-member:
+member. Training hours count completed training records only, and the shift
+columns count approved shift reports only _(2026-11-28)_:
 
 | Member        | Rank         | Training Hours | Courses Completed | Shift Hours | Shifts Completed | Calls Responded | Leave                               | Avg Rating |
 | ------------- | ------------ | -------------- | ----------------- | ----------- | ---------------- | --------------- | ----------------------------------- | ---------- |

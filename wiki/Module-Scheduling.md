@@ -392,6 +392,9 @@ Swap and time-off cards carry inline **Approve** / **Deny** buttons; a
 double-clicked Approve is sent once. A filtered empty list says "Showing pending
 requests only. Choose All Statuses to see the rest."
 
+Approving time off cancels the member's active seats in those dates, except on
+finalized shifts, which keep the seat and its hours _(2026-11-27)_.
+
 Time-off requests validate their date range; approved time off and leave remove
 a member from assignment dropdowns
 (`GET /scheduling/shifts/{id}/unavailable-members`).
@@ -1235,6 +1238,58 @@ recreate rejected outside-agency hours.
 `formatCalendarDate` (UTC-anchored), so they no longer slip a day where browser
 and department zones differ. The board's "today" is the department's calendar
 day on the shared scheduling clock tick.
+
+## What the 2026-11-26 scheduling review changed
+
+_(Merged 2026-11-27, app-review B19 pass 6.)_ Nine open decisions from the same
+pass are in
+[`docs/KNOWN_LIMITATIONS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md)
+under "Scheduling — Decisions From App Review B19 Pass 6".
+
+**Seats that move.** A member who holds a declined or cancelled row on a shift
+can now take a seat on it by swap: pick-up, accepting an offer and officer
+approval clear the inactive row first, as `create_assignment` does. Before,
+all three answered "An unexpected error occurred". The swap-expiry task locks
+and re-reads each pending offer, so a pick-up committing at the same moment is
+no longer overwritten with "Expired automatically".
+
+**Decline.** `POST /scheduling/assignments/{id}/decline` refuses a seat on a
+finalized shift ("Shift was finalized"), on a cancelled shift ("Shift was
+cancelled") and a seat that is cancelled or a no-show ("This assignment is no
+longer active to decline"), each as a 400 prefixed "Unable to decline
+assignment." A repeat decline returns the declined seat. Decline on My Shifts
+and Cancel on Requests are each sent once on a double tap.
+
+**Time off.** Approving time off skips finalized shifts: the seat and its
+credited hours stay. A past shift that is not yet finalized still loses the
+seat (open decision SCH2-6).
+
+**Check-out.** Member check-out locks the shift and the attendance row, so two
+check-outs at once, or a check-out racing finalize, write one result.
+
+**Patterns.** `days_on` and `days_off` must be 0 or more, on create and update.
+
+**Create Shift.** The end date and the preview line under the dates follow the
+**Custom Times** when they are set, not the template's times; before, 08:00 to
+16:00 typed on a night template was saved as a 32-hour shift ending the next
+afternoon. An overnight end is the same wall-clock time on the next calendar
+day, so it is not an hour off on the night the clocks change. A template
+created, deactivated or deleted on the templates page reaches Create Shift at
+once (the store's cached list is dropped on every change there).
+
+**The board.** Only the newest request draws the board and Open Shifts, so
+stepping quickly, or a background refresh after navigating, cannot leave one
+range's shifts under another's header. The board's first day, its **Today**
+button and the calendar's opening date use the department's day.
+
+**Failed loads say so.** The templates page shows the error with **Retry**
+instead of **No Templates Yet**. Shift Completion Reports (Training Admin)
+shows the error with **Retry** instead of "No reports filed yet"; a 403 on the
+officer's list still reads as empty. Its **Acknowledge** is sent once and its
+shift date is formatted.
+
+**Call types.** Saving call types updates the call-type pickers without a
+reload.
 
 ## Related Documentation
 

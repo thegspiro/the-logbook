@@ -1,5 +1,59 @@
 # Script currency
 
+## 2026-11-29 pass
+
+**Edited:** each needs re-recording.
+
+- **06 Member guide, "RSVPing to an Event", the full-event beat.** The screen
+  direction and narration named the **Event Information** card. That card and
+  **Statistics** are gone (#4755): capacity is in the summary strip under the
+  event's title. The narration also said "There's no email for this one" of a
+  waitlist promotion, which was wrong before this range: an Off the Waitlist
+  email is sent unless the member turned it off. Both corrected, with a dated
+  production note.
+- **08 Quick Tips, the waitlist short (0:22).** The same two faults, the same
+  fixes.
+- **04 Fire Chief, "monitor it in real time".** The direction showed the RSVP
+  list and a yes/no/maybe breakdown on the event page. The counts are now in
+  the summary strip and the names are on the **Attendance** tab (#4759).
+  Narration and directions rewritten, with a production note that **QR
+  Code**, reminders, **Duplicate**, **Cancel** and **Delete** are under
+  **More** (#4733).
+- **04 Fire Chief and 07 Secretary, the Guests card.** Both placed it "on the
+  event page". It is on the **Staffing & outreach** tab.
+- **07 Secretary, "Open an event's attendance list".** Now opens the
+  **Attendance** tab. The narration after it ("Present, Absent, or Excused")
+  does not match the event roster and is older than this range: left, and
+  flagged here.
+
+The "Flagged by the 2026-09-24 Event Information fix" section below describes
+the Event Information and Statistics cards as they were then. Short 8AU's
+third bullet ("the Event Information capacity") should be filmed from the
+summary strip.
+
+**Flagged, not edited:** nothing they say is wrong.
+
+- **02 First-time setup.** "Are they exempt from training" narrates the tier
+  setting correctly, but only the member's own training report honours it
+  (TR2-6, open). Hold any re-record until that is decided.
+- **03 IT Manager.** The last-administrator line could add that clearing the
+  chief's rank is now refused too (#4751). The Historical Data Import beat
+  could show **Review every unpaired seat and hours entry** (#4737).
+- **04 Fire Chief.** The Evaluations chapter could show a figure's detail
+  lines and **Download PDF** on the Preview tab (#4761, #4762). The reminders
+  beat could show **More → Remind Non-respondents**, which now sends (#4747).
+  The Messages beat could show **Clear this message for everyone?** (#4736).
+- **05 Training Officer.** The Shift Credit beat could add **Only time in
+  this seat** (#4735).
+- **06 Member guide.** The time-off beat could add that a closed-out shift
+  keeps its seat (#4749). My Checklists could add that a check finished later
+  now alerts (#4729).
+- **07 Secretary.** The Treasurer note on dues could add that Total Waived
+  counts only the unpaid part and that dues read Overdue on the due date
+  (#4750). Admin Hours could add the clock-out cap (#4745). Forms could warn
+  that Signature and File Upload questions are not reliable yet (FORM2-4,
+  open). Messages could add that an edit does not re-send (#4736).
+
 ## 2026-11-26 pass
 
 **Edited:**

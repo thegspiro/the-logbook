@@ -350,12 +350,22 @@ Member position can be removed only from an archived member.
   you cannot add permissions you do not hold, and you cannot edit a position
   whose current permissions already exceed yours.
 - **The organization always keeps an administrator.** Any change that would
-  leave no active member holding `members.manage` — a status change, archive,
+  leave no current member holding `members.manage` — a status change, archive,
   deletion, position removal, or a position permission edit — is refused
   (`app/services/admin_continuity_service.py`). A position change may also not
-  take `*` from the organization's only active holder. Keep at least two people
-  holding `members.manage`: recovering from a lock-out needs direct database
-  access.
+  take `*` from the organization's only active holder.
+  - **A rank change is covered too** _(2026-11-27)_. Rank defaults carry
+    `members.manage` for the chief officers, so the sole administrator's access
+    can rest on the rank alone. Clearing or lowering that rank on a profile
+    save, or moving the member to the administrative class (which clears the
+    rank), is refused the same way ("Cannot change the rank of the only remaining
+    administrator…").
+  - **"Current" means Active or Probationary** (`ACTIVE_ACCOUNT_STATUSES`):
+    both sign in, both are counted, and moving the sole administrator to
+    Probationary is allowed _(2026-11-27; it was refused before)_.
+
+  Keep at least two people holding `members.manage`: recovering from a
+  lock-out needs direct database access.
 
 ## Backend API
 

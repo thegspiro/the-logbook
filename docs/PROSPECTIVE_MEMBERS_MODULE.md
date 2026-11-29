@@ -1354,11 +1354,58 @@ window, and they are gated differently on purpose.
 | `election_vote`         | The applicant's latest election package must not read _Added to Ballot_ or _Not Elected_   | **Yes**                           |
 | `meeting`               | A settled check-in at an event the stage's config names — see below _(revised 2026-09-16)_ | **Yes**, when the stage names one |
 | `document_upload`       | The configured documents are present                                                       | Yes                               |
-| `reference_check`       | The configured references are recorded                                                     | Yes                               |
-| `checklist`             | The checklist items are ticked                                                             | Yes                               |
+| `reference_check`       | `action_result.references` holds `required_count` entries — **nothing writes that key**    | Yes                               |
+| `checklist`             | Every configured item is matched by a tick (label or id, NFKC, trimmed, case-folded)       | Yes                               |
 | `interview_requirement` | The interview is recorded                                                                  | Yes                               |
 | `multi_approval`        | The approvals are recorded                                                                 | Yes                               |
 | `medical_screening`     | The screening is recorded                                                                  | Yes                               |
+
+**Changes and open gaps from app-review B9 pass 6** _(2026-11-28, #4734)_:
+
+- **`checklist` matches ticks instead of counting them (MP2-16).**
+  `["x", "x", "x"]` passed a three-item checklist, as did ticks of items since
+  renamed. Items are stored as a bare label or `{"id", "label"}`; a tick may
+  name either. The refusal reads "All N checklist items must be completed;
+  only M done."
+- **`document_upload` and the drawer now agree (MP2-9).** The gate always
+  counted only documents whose `step_id` is the current stage; the drawer's
+  tick counted any stage's, so it showed green and Advance refused with
+  "Missing required documents". `ApplicantDocumentsSection` now filters on
+  `stage_id === current_stage_id`.
+- **`reference_check` cannot pass (MP2-18, open).** No screen and no endpoint
+  writes `references`, so with `require_all_before_advance` true (the default)
+  the gate always raises "This step requires at least N reference(s); only 0
+  received", and Skip is refused on a required stage. `auto_advance` on this
+  stage type has no reader. Workaround until capture is built: set
+  `require_all_before_advance` false, or un-tick Required and Skip.
+- **`medical_screening`'s drawer panel reads keys nothing writes (MP2-21,
+  open).** The gate grades `ScreeningRecord` rows; the panel always shows "No
+  screening data recorded yet."
+- **Arrival effects run only from `_advance_current_step` (MP2-22, open).**
+  The stage email, status-page link and meeting auto-link do not run on
+  `create_prospect`, `assign_stage` or `regress_prospect`.
+- **`transfer_to_membership` calls `_assert_movable` (MP2-13).** It refused
+  only an already-transferred applicant; an on-hold, rejected, withdrawn or
+  inactive one now gets "This applicant is … and cannot be converted to a
+  member. Reactivate the application first."
+- **A stage email that includes the tracker link refreshes
+  `status_token_created_at` (MP2-17)**, as the Enable Status Page stage
+  already did, so the emailed link is inside its 30-day window.
+- **The inactivity sweep re-marks (MP2-15).** A `marked_inactive_by_system`
+  entry suppresses a new mark only if it postdates the applicant's
+  `reactivated_at`; before, one mark suppressed every later one, and the
+  applicant, counted as critical rather than warned, got no warning either.
+- **Frontend stale state (MP2-10, -11, -12).** The board's and the Inactive
+  tab's selections keep only ids still in the loaded rows;
+  `fetchElectionPackage` clears the previous package first and is
+  token-guarded; `InterviewPage` renders only the applicant in its URL and
+  shows the store's error when that applicant cannot load.
+
+Still open for the owner, in `docs/KNOWN_LIMITATIONS.md` → "Membership
+Pipeline — Decisions From App Review B9 Pass 6": MP2-14 (login email before
+the commit), MP2-19 (a new package passes the gate after _Not Elected_),
+MP2-20 (interview panel counting), MP2-23 (state left by a closed or
+regressed application).
 
 **Why `election_vote` binds the coordinator.** A ballot result is a decision the
 department has already made, recorded by the Elections module — a coordinator

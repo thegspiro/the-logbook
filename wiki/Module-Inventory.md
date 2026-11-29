@@ -494,6 +494,19 @@ resolves by apparatus.
   `isChecklistSubmitted` rule; a filed check does not offer **Open
   checklist**, and a check that took an item out of service counts as
   expected and completed.
+- **Finishing a draft.** `complete_incomplete_check` (`PUT
+/checks/{id}/complete`) updates the apparatus deficiency flag and sends the
+  failure alert exactly as a first submit does, from the shared
+  `_failure_alert_items` (2026-11-26). A check whose overall status is still
+  `incomplete` does neither. An item left `not_checked` is sent without
+  `quantity_found` or `level_reading`, because the server treats any
+  `quantity_found` as a recount. The end-of-shift reminder task ignores
+  `incomplete` rows, so a draft is still reminded.
+- **Expiry at submit** is read from the earliest lot aboard
+  (`_soonest_expiration`), not the item's own date column, for items that track
+  expiry.
+- **Incomplete is its own status** on the compliance tab ("Incomplete") and the
+  check-detail PDF ("INCOMPLETE"); neither maps it to Fail.
 - **Navigation.** The checklists admin page links to **Fleet readiness** and
   **Check log**; a member's log links back to My Checklists.
 - **Missed checks.** My Checklists also lists a shift from the last seven
@@ -557,7 +570,10 @@ results beyond the exact ones are ordered by match quality.
 | `checkin_opens_hours_before` | 2       | 0–24  |
 | `checkin_closes_hours_after` | 12      | 0–72  |
 
-Absence means the defaults, never "off".
+Absence means the defaults, never "off". A failed read of the settings shows
+an error with **Try again** and no controls (2026-11-26): every save sends the
+whole `checklist_timing` block, so editing over defaults shown after a failed
+read would overwrite the stored values.
 
 Each control saves on its own. Since 2026-11-20 the page says under the
 control what happened to a change: a refused save's reason, an empty or

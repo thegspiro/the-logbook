@@ -95,7 +95,7 @@ others) that fill in a starting configuration.
 | Manual Approval       | A coordinator's approval                                                            | —                                                     |
 | Enable Status Page    | Nothing — turns the applicant's public status page on (or off) on arrival           | Completes itself                                      |
 | Automated Email       | Nothing — sends the configured email on arrival                                     | Completes itself once the email is sent               |
-| Reference Check       | The configured references, verified                                                 | Auto-advance when all references are verified         |
+| Reference Check       | The configured number of references — **which nothing can record yet** (see below)  | Has no effect                                         |
 | Checklist             | Every item ticked in the applicant's drawer                                         | Auto-advance when checklist is completed              |
 | Interview Requirement | The required number of recorded interviews                                          | Auto-advance when interview requirement is met        |
 | Multi-Signer Approval | A sign-off from each required position                                              | The last signature advances                           |
@@ -127,13 +127,43 @@ recorded, screenings not passed. Two are worth knowing in detail:
   package reads _Added to Ballot_ or _Not Elected_ — the vote is the
   department's decision — nor when there is no package at all.
 
+Four more rules, as of 2026-11-28 (app-review B9 pass 6):
+
+- **Checklist ticks are matched, not counted.** Each tick must name an item on
+  the stage's current list (by label or id, case and spacing ignored). A tick
+  of an item since renamed no longer counts.
+- **Required documents count only when filed at this stage.** The drawer's tick
+  now follows the gate, so a document uploaded at an earlier stage shows no
+  tick here.
+- **A Reference Check stage cannot be completed.** The gate counts references
+  recorded against the stage and no screen or endpoint records one, so Advance
+  answers "This step requires at least 1 reference(s); only 0 received", and
+  Skip is refused while the stage is Required. Until reference capture exists,
+  untick **Require all references verified before advancing** on the stage, or
+  untick Required and Skip it. Open for the owner as MP2-18 in
+  `docs/KNOWN_LIMITATIONS.md`.
+- **The Medical Screenings panel in the drawer reads nothing.** It always says
+  "No screening data recorded yet"; the gate grades the applicant's real
+  screening records regardless (MP2-21).
+
+**A stage's arrival effects run only on a forward advance.** The automated
+email, the status-page link email and the meeting auto-link do not run when an
+applicant is created onto the stage, placed on it, or moved back to it, so an
+automated email as a pipeline's first stage sends nothing (MP2-22).
+
+**Conversion needs an active application** _(2026-11-28)_. Converting an
+on-hold, rejected, withdrawn or inactive applicant is refused ("This applicant
+is on hold and cannot be converted to a member. Reactivate the application
+first."), as every other forward move already was.
+
 ### Inactivity and purging
 
 Under **Inactivity Timeout** set the **Default Inactivity Period** (default
 3 months) and **Warning Threshold** (default 80%), then **Save Inactivity
 Settings**. Applicants approaching the timeout show amber, then red, on the
 board; past it, the daily `membership_inactivity_warnings` task marks them
-**Inactive**. A warning is recorded in the applicant's activity log, at most
+**Inactive**. An application reactivated and left idle again is marked again
+_(2026-11-28; before, the task skipped anyone it had ever marked)_. A warning is recorded in the applicant's activity log, at most
 once a week per applicant. With **Notify coordinator** on (the default) the
 membership coordinators are emailed the **Prospect Inactivity Warning**; with
 **Notify applicant** on, the applicant is emailed **Application Going

@@ -463,6 +463,16 @@ like, and a `+` at the start for an international number. A number needs 7 to
 as "call me" are refused, with a message showing what to enter. A number saved
 before these rules were added is kept as it is until you change it.
 
+**Clearing a box clears it** _(2026-11-27)_. Empty your middle name, a phone
+number or an address line on the **Account** tab and save, and the old value is
+removed.
+
+**If your notification settings cannot be loaded** _(2026-11-27)_, the
+**Notifications** tab says _"Your notification settings could not be loaded, so
+they cannot be saved from here. Reload the page to try again."_ and **Save
+Preferences** is greyed out. Before, the page showed both switches as on, and
+saving turned back on any emails or texts you had turned off.
+
 **Two-step sign-in (MFA).** After your password, you also prove it is you a
 second way: with a **passkey** on your phone or computer (see
 [Using a passkey](#using-a-passkey-for-two-step-sign-in-2026-10-26)), or with a

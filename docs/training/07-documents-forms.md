@@ -224,8 +224,12 @@ the file really is, not just its name.
 
 - **Download** — save the file to your device.
 - **Delete** — permanently deletes the document and its file, after a
-  **Delete Document** confirmation that says it cannot be undone. Only roles
-  that can manage documents see it.
+  **Delete Document** confirmation that names the document and says it cannot
+  be undone. Only roles that can manage documents see it. If the delete is
+  refused, the reason shows in the confirmation itself _(2026-11-28; before,
+  it appeared on the page behind the window, so **Delete** seemed to do
+  nothing)_. One case: a document attached to a facility record can be deleted
+  only by someone who may also delete facility records.
 
 There is no move or rename. To file a document somewhere else, upload it again
 into the right folder and delete the old copy.
@@ -325,6 +329,26 @@ are:
 | **File Upload**    | Attach a file                                  |
 | **Signature**      | Sign with a finger or mouse                    |
 
+**Four field types behave differently from the rest** _(checked 2026-11-27)_:
+
+- **Member Lookup** is never shown on the form's link, whoever opens it. It
+  appears only in the editor's **Preview & Submit** tab. A required Member
+  Lookup no longer stops the form being sent from its link _(before
+  2026-11-27 it did, with no question on the page to answer)_. If you choose a
+  member and then type over the name, the choice is cleared, and you pick
+  again.
+- **Multi-Select** shows as tick boxes on the form's link _(2026-11-27; before,
+  it was a text box, and the answer was refused unless the option values were
+  typed exactly)_.
+- **File Upload** and **Signature** cannot be relied on yet. On the form's link
+  each shows as a plain text box. In **Preview & Submit** they show a file box
+  and a signature pad, but the answer is stored as text and capped at 5,000
+  characters, so most drawn signatures and any file over about 3.5 KB are
+  refused with _"Value for '…' exceeds maximum length of 5000 characters"_,
+  though the file box says "Max file size: 10 MB". Do not make either one
+  required. This is open for an owner decision (FORM2-4 in
+  `docs/KNOWN_LIMITATIONS.md`).
+
 For each field you can set:
 
 - the label and help text;
@@ -332,7 +356,10 @@ For each field you can set:
 - a placeholder and a default value;
 - the width (**Full Width**, **Half Width** or **One Third**);
 - limits: minimum and maximum length, a **Validation Pattern** (such as a US
-  ZIP code), or minimum and maximum values;
+  ZIP code), or minimum and maximum values. A minimum length applies to any
+  answer given, on an optional question too; the question can still be left
+  empty. Lengths count the characters typed, so a name with an apostrophe is
+  no longer refused as too long _(2026-11-27)_;
 - the options, for dropdowns, multi-selects, checkboxes and radio buttons;
 - **Conditional Visibility** — show the field only when another question has a
   certain answer;
@@ -434,9 +461,12 @@ Logbook saves the answers.
 
 ### Form Builder Features
 
-- **Reorder fields** by dragging them, or with the up and down arrows.
+- **Reorder fields** by dragging them, or with the up and down arrows. If a
+  move cannot be saved, the list stays in its saved order.
 - **Duplicate** a field with its copy button. The copy keeps its condition and
-  number limits.
+  number limits, and lands directly under its original. A new field goes to
+  the end _(2026-11-27; before, a new or copied field could land out of place
+  once a field had been deleted, and the arrows then did nothing for it)_.
 - **Badges** on each field show **Required**, **Conditional**, its width, and
   **Needs setup** when something is missing (for example, a dropdown with no
   options). Select the field to fix it.
@@ -456,6 +486,10 @@ The **Starter Templates** tab has ready-made forms:
 - Community Event Request
 
 Select **Use Template** to create a form from one, then change it as you need.
+Most dropdown and radio-button questions in a template arrive with no options
+and are badged **Needs setup**. Add their options before you publish: a
+required question with no choices cannot be answered, and publishing does not
+stop you.
 Some templates are marked **Public**, and some say where they send responses
 (for example "Sends responses to Membership").
 
@@ -594,7 +628,8 @@ who can manage events. See
 3. **Export CSV** downloads the submissions on the page you are looking at,
    with the time, the sender and every answer except answers to
    [sensitive fields](#sensitive-fields-2026-10-26), which are never exported.
-4. **Delete** removes a single submission.
+4. **Delete** removes a single submission. The deletion is recorded in the
+   audit log _(2026-11-27)_.
 5. Answers to [sensitive fields](#sensitive-fields-2026-10-26) appear under a
    lock icon for members who may read them; anyone else sees the _Restricted_
    note instead.
@@ -611,7 +646,9 @@ The **Results** tab adds up the answers across all submissions:
 
 - charts of how often each option was chosen, for dropdowns, radio buttons and
   checkboxes;
-- counts and figures for text and number questions;
+- counts and figures for text and number questions, with the five most
+  recent answers to a text question under **Recent answers** _(2026-11-27;
+  before, these were the five oldest)_;
 - **Export Summary** to download the summary.
 
 Use it for feedback surveys, polls and any form where the pattern matters more
@@ -632,9 +669,30 @@ Choose the target and type, match each form field to the field it fills, then
 select **Add Integration**. The window shows how many submissions
 **Succeeded** and **Failed**.
 
+The window opens empty for each form, and a problem shows inside it, for
+example "Choose a form field for: …" _(2026-11-27; before, the message was on
+the page behind the window, and the last form's choices were carried into the
+next form's window)_.
+
 On the **Responses** list, each submission shows **Synced** or **Failed**.
 Open one to see **Integration Results**, and select **Reprocess** to try a
 failed one again.
+
+- **Reprocessing an Event Request submission does not file a second request**
+  _(2026-11-27)_. It returns the request the submission already made, and
+  sends no emails again. Before, each **Reprocess** filed another request and
+  emailed the requester and the coordinator again.
+- **Equipment Assignment assigns only to a current member** _(2026-11-27)_.
+  For a former member the result reads "Assigned member is not a current
+  member of this organization".
+
+> **Known problem: an Event Registration form skips the RSVP rules.** It marks
+> the signed-in member as going whenever attendance has not been finalized. It
+> does not check that the event is published and not cancelled or over, the
+> RSVP deadline, the attendee limit or the waitlist. Until this is fixed, do
+> not use a registration form for an event with limited places or a deadline;
+> have members RSVP on the event page. (FORM2-3 in
+> `docs/KNOWN_LIMITATIONS.md`.)
 
 ---
 
@@ -759,7 +817,9 @@ full inbox — see
 [Administration & Reports → Dashboard Notification Management](./08-admin-reports.md#dashboard-notification-management).
 You mark notifications read on the **My Notifications** tab. Only a persistent
 department message has a clear button on the dashboard, and only for officers
-who manage messages.
+who manage notification rules. It asks before clearing, because it takes the
+message down for every member (see
+[Persistent messages](#persistent-messages)).
 
 ### What if …?
 
@@ -794,7 +854,12 @@ or a chosen group.
 4. Choose the **audience**:
    - **Everyone** — the whole department.
    - **By role** — one or more roles, such as Probationary Members.
-   - **By status** — member statuses, such as Active or Leave.
+   - **By status** — **Active** or **Probationary**. The list also offers
+     **Leave**, **Inactive** and **Retired**, but messages reach only accounts
+     that can sign in, so **Leave** and **Inactive** reach nobody and
+     **Retired** reaches only a retired member whose account is still active.
+     The message posts with no warning _(checked 2026-11-28; MSG2-13 in
+     `docs/KNOWN_LIMITATIONS.md`)_.
    - **Specific members** — people you pick from a searchable list. The list
      offers current members only _(2026-11-20)_. When you edit a saved message
      whose audience already names someone who has since left, they stay
@@ -895,12 +960,25 @@ as an immediate post. Leave the box empty to post now.
 
 > **What if I want to reschedule?** You can change the time on a message that
 > has not gone out yet. A message already posted cannot be moved to a later
-> time, because that would send it again.
+> time, because that would send it again, so its edit form no longer shows
+> **Schedule for later** _(2026-11-28)_.
+
+If a scheduled message cannot be published when its time comes, it stays
+scheduled and is tried again at the next check _(2026-11-28; before, it could
+be marked as posted while reaching nobody, and was never tried again)_.
 
 ### Editing and managing messages
 
 - **Edit** — the pencil button reopens the form. Fix the title, text, audience,
   settings or expiry in place. Saving does **not** send it again.
+  - **The audience is worked out again only when you change it**
+    _(2026-11-28)_. Fixing the text leaves the list of recipients as it was
+    when the message was posted. Before, any save matched the audience
+    against today's roster: members who had joined since were added and
+    emailed, and members who had left the audience lost their unread copy.
+  - **A message past its expiry can be edited** _(2026-11-28)_. Before, every
+    save was refused with "The expiry time must be in the future", even a
+    typing fix. Changing the expiry itself still needs a future time.
 - **Search and filter** — the officers' list has a search box and a priority
   filter, and pages through long histories.
 - **Delete** — the bin button removes the message from members' view. The
@@ -914,7 +992,14 @@ When **Keep in inbox after it is read** is ticked:
 - It stays on members' dashboard and inbox even after they read it, and
   messages already read never push it off the dashboard card. Pin it too, to
   keep it above newer unread messages.
-- Only officers who can manage messages see the ✕ button that removes it.
+- Only officers who can manage notification rules see the ✕ button on the
+  dashboard. It removes the message **for every member**, not only from your
+  own dashboard, and the edit form cannot bring it back. So it asks first
+  _(2026-11-28)_: **Clear this message for everyone?**, with **Clear for
+  everyone** and **Keep it**. Before, one tap cleared it, and the ✕ was also
+  shown to officers with full settings access, for whom it failed.
+
+![The dashboard's My Updates card with the Clear this message for everyone? dialog over it, offering Keep it and Clear for everyone](./images/07-52-clear-message-for-everyone.png)
 
 Use it for standing notices, such as "SCBA annual inspection mandatory by March
 31 — contact Lt. Smith to schedule".
@@ -967,17 +1052,19 @@ requires cannot be made optional. Each change is recorded in the audit log.
 
 ### What if …?
 
-| What happened                                    | What it means                                                                                            |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| A message targets certain roles                  | Only members holding one of those roles see it                                                           |
-| A targeted role is renamed                       | The message still reaches that role                                                                      |
-| A member marks everything read                   | Persistent messages stay. Only an officer can clear them                                                 |
-| An acknowledgment message is deleted             | Members no longer see it, but the read and acknowledgment records are kept                               |
-| A sent message is edited                         | The change is saved in place. It is **not** sent again                                                   |
-| An urgent message, with no text messaging set up | Still delivered in the app and by email. The text is skipped                                             |
-| Very many urgent or acknowledgment messages      | Emails and texts are limited per department to prevent runaway sending. The in-app notice always arrives |
-| Sending is retried                               | Each member gets the email (and any text) once                                                           |
-| A send to a member fails                         | It is recorded as failed, never as delivered                                                             |
+| What happened                                       | What it means                                                                                                                                                                                                                |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A message targets certain roles                     | Only members holding one of those roles see it                                                                                                                                                                               |
+| A targeted role is renamed                          | The message still reaches that role                                                                                                                                                                                          |
+| A member marks everything read                      | Persistent messages stay. Only an officer can clear them                                                                                                                                                                     |
+| A message targets Leave or Inactive                 | Nobody receives it. Messages reach only accounts that can sign in                                                                                                                                                            |
+| The department is stuck over its hourly email limit | A text or email that can no longer be sent (texting switched off, consent withdrawn, a phone or address removed) keeps being retried and uses up the limit. Tell your administrator (MSG2-12 in `docs/KNOWN_LIMITATIONS.md`) |
+| An acknowledgment message is deleted                | Members no longer see it, but the read and acknowledgment records are kept                                                                                                                                                   |
+| A sent message is edited                            | The change is saved in place. It is **not** sent again                                                                                                                                                                       |
+| An urgent message, with no text messaging set up    | Still delivered in the app and by email. The text is skipped                                                                                                                                                                 |
+| Very many urgent or acknowledgment messages         | Emails and texts are limited per department to prevent runaway sending. The in-app notice always arrives                                                                                                                     |
+| Sending is retried                                  | Each member gets the email (and any text) once                                                                                                                                                                               |
+| A send to a member fails                            | It is recorded as failed, never as delivered                                                                                                                                                                                 |
 
 ---
 
@@ -1344,9 +1431,11 @@ The full list, with what each one does, is in
 4. Use **Test** on the card to check the connection, and the integration's
    **Details** page to see whether recent messages went through.
 
-> **Important — you cannot choose which notifications post.** A messaging
-> integration posts every notification the department sends. There is no
-> setting to pick events or triggers.
+> **Important — you cannot choose what posts.** A messaging integration posts
+> three things: a new event (a draft is posted when it is published, not
+> before), a new shift, and a completed training record _(2026-11-26)_. It
+> posts no other notification. There is no setting to pick events or
+> triggers.
 
 See [Integrations → Connecting an Integration](./16-integrations.md#connecting-an-integration)
 for step-by-step instructions for each service.
@@ -1436,7 +1525,10 @@ field: each submission records who sent it.
 | 11  | **Section Header** | Overall Assessment   | —        | —                                                                                                                                                                       |
 | 12  | **Radio Buttons**  | Overall Condition    | Yes      | Options: Ready for Service, Minor Issues (note below), Out of Service (notify officer immediately)                                                                      |
 | 13  | **Text Area**      | Deficiencies / Notes | Yes      | Help text: "Describe any issues found during inspection. Include location and severity." Conditional Visibility: Overall Condition **Does not equal** Ready for Service |
-| 14  | **Signature**      | Driver Signature     | Yes      | —                                                                                                                                                                       |
+
+She leaves the paper form's signature line out. Each submission already
+records who sent it, and a **Signature** question cannot be relied on yet (see
+[Adding Fields](#adding-fields)).
 
 > **Tip.** The condition on field 13 keeps the form short for routine checks.
 > Drivers only see the notes box when something is wrong. Because a hidden
@@ -1466,7 +1558,6 @@ tablet, which is signed in to The Logbook. He fills it in for Engine 1:
 - the notes box appears, and he types: _"Rear passenger-side turn signal bulb
   is out. Replacement bulb needed — have one in station supply. Will replace
   after shift."_;
-- signs with his finger;
 - selects **Submit**.
 
 A form with no integration sends nobody a notice when it is submitted.

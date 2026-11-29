@@ -812,7 +812,9 @@ queue replaying on reconnect, a double tap, a dropped connection — resolves
 to the row the first attempt created, via
 `uq_shift_equipment_check_client_submission` on
 `(organization_id, client_submission_id)`. A conflicting submission is a
-`409`. Bulk row creation and bulk deletion take an `idempotency_key` (8–200
+`409`. A standalone check (`POST /checks`) takes `client_submission_id` too
+(2026-11-26): a repeat returns the check already filed, and a key that filed a
+different check is refused with `409`. Bulk row creation and bulk deletion take an `idempotency_key` (8–200
 characters), recorded per `(organization_id, compartment_id,
 idempotency_key)` with a `payload_hash`: the same key with the same payload
 replays the original `item_ids`, and the same key with a different payload

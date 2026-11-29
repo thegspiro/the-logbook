@@ -289,7 +289,7 @@ Read from the same tap log, seen from the place rather than the card
   `locations.manage_nfc_tags`, and turning on is not offered while NFC ID cards
   are off. Whose card a tap was is cleared server-side unless the viewer also
   holds `members.manage_id_cards`.
-- **Card taps** on the event page, for `events.manage` holders.
+- **Card taps** on the event page's **Attendance** tab, for `events.manage` holders.
 - **Card Check-ins** tab on the Events hub, across all events, filterable by
   outcome, reader and date.
 

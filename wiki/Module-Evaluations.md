@@ -181,6 +181,27 @@ default, so a later draft can read no). Each figure now shows the counts
 behind it ("6 of 8 meetings attended"), on screen and in the PDF, and the
 call response rate leaves out calls during a leave or a gap in membership.
 
+_Updated 2026-11-27._ The figures that were a bare total now say what they are
+made of, on the evaluation, in the builder's preview and in the PDF:
+
+| Figure                   | Detail shown under it                                                |
+| ------------------------ | -------------------------------------------------------------------- |
+| Training hours           | "3 training records: Continuing Education 12 h; Skills Practice 4 h" |
+| Events attended          | the count by event type, "Public Education: 2; Fundraiser: 1"        |
+| Shift hours              | "12 shifts"                                                          |
+| Shifts worked            | the hours they came to, "288 h"                                      |
+| Calls responded to       | "Across 12 shifts"                                                   |
+| Shift performance rating | "4 rated shift reports"                                              |
+| Administrative hours     | "3 approved entries"                                                 |
+| Skills tests passed      | the tests by name, "SCBA Donning (2); Hose Lay"                      |
+
+A training record with no hours is not counted in the Training hours line.
+For **Shift hours** and **Shifts worked** the line goes on to say what was
+left out, as before: "12 shifts. Not included: 8 h for other agencies". A
+figure of zero has no detail line. An evaluation already open shows the new
+lines after **Update figures**; a finalized evaluation and its PDF stay as
+signed.
+
 _Updated 2026-11-21._ Two more groups, **Apparatus & equipment** and
 **Inventory**, and four more figures, each counted by its own module's rule:
 **Hours for other agencies** (`shifts.external_hours`; hours the department
@@ -219,6 +240,12 @@ keep the old figure until **Update figures**. See `docs/UPGRADING.md`.
   written reason; the evaluation, its PDF and the member then show both the
   calculated grade and the evaluator's, with the reason. A section the
   evaluator regraded counts in the overall at the grade they gave it.
+  _(2026-11-27)_ The **Your grade** list shows the calculated grade by name,
+  marked "(calculated)" (for example **Meets expectations (calculated)**),
+  and that is the choice already made. Picking any other level asks for the
+  reason; picking the calculated one again clears the change. The separate
+  **Use the calculated grade** entry now appears only when no grade could be
+  calculated.
 - **Calculated from item weights** — the older single percentage, where the
   lowest level of each item is 0% and the highest 100%, so "Meets
   expectations" on a five-level scale counts as 50%. Forms built with it keep
@@ -252,6 +279,18 @@ and the rating each figure suggests. Choose the review period to measure over
 holds `evaluations.view_all` can choose a member and see that member's real
 figures; everyone else sees sample figures. Previewing with a member's figures
 is recorded in the audit log. Nothing typed into a preview is kept.
+
+_(2026-11-27)_ **Download PDF** on the Preview tab gives the same form as a
+PDF to pass round for review before you publish. It is laid out like a
+finalized evaluation, with every answer blank; under each item it prints the
+guidance, the choices, the figure and the rating the figure suggests, and the
+signature table lists the approvals and acknowledgement the steps collect,
+unsigned. It follows the tab's choices of form, review period and figures, and
+includes unsaved changes. Every page is marked **PREVIEW – NOT A RECORD** and
+nothing is stored. With a member chosen, the screen first asks **Download with
+a member's figures?**, because the file then holds that member's figures
+outside the Logbook; that download is recorded in the audit log. Choose
+**Sample figures** for a copy that is safe to pass round.
 
 **Save draft** keeps your changes without affecting anything in use.
 **Publish** freezes that version: an

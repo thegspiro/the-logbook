@@ -252,10 +252,36 @@ guarded by the application's `compliance_tasks_generated` flag):
 
 - a **Performance Report #n** for each reporting period between the grant start
   and end dates, at the application's `reporting_frequency`
-  (monthly / quarterly / semi-annual / annual);
+  (monthly / quarterly / semi-annual / annual). Each due date is the start
+  date plus n periods _(2026-11-27)_, so a January 31 start gives Feb 28,
+  Mar 31, Apr 30; stepping from the previous date used to hold every later
+  report on the 28th;
 - a **Grant Closeout Report** due 90 days after the grant end date;
 - a **Grant-Funded Equipment Inventory** task when the linked opportunity's
   category is `equipment` or `vehicles`.
+
+Generation runs only on a status change **into** `awarded`. An application
+created as `awarded`, or awarded before its dates were entered, gets none (or
+only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
+
+### Dashboard figures _(2026-11-27)_
+
+- **Outstanding pledges** sums `greatest(pledged − fulfilled, 0)` over
+  pending, partial and **overdue** pledges, the set the reminders treat as
+  open. Overdue pledges were left out before, and an over-received pledge
+  subtracted from the rest.
+- **Total raised YTD / 12 months** count completed donations from the
+  department's local midnight (the reporting time zone), as the fundraising
+  report does; they were bounded at UTC midnight.
+- **Compliance tasks due** lists pending, in-progress and overdue-status tasks
+  due within 30 days or already past due (first 10 by due date); tasks marked
+  overdue were filtered out before.
+- `PUT /grants/pledges/{id}` re-settles `status` through `pledge_status_after`
+  when the pledged or fulfilled amount changes and no `status` is sent.
+- A budget item's `amountRemaining` is set on create and update, not only when
+  an expenditure is recorded.
+- The Donations page total counts `completed` donations only ("Total received
+  (N completed gifts)").
 
 ### Reminders
 

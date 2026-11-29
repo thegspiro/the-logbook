@@ -202,9 +202,11 @@ modules/<module>/
   offers no "Default order" it cannot honour (grant applications).
   `e2e/card-sort-control.spec.ts` holds every table with the control: medical
   supplies, the impact planner and grant applications joined it on
-  2026-11-26 (#4724). Inventory items still has only its own `md:hidden`
-  select, which leaves its xwide tables unsortable as cards on a tablet
-  (needs a layout decision). `expectContentStaysInCard` in `e2e/tableFit.ts`
+  2026-11-26 (#4724). Inventory items keeps its own **Sort:** select rather
+  than `CardSortControl`, but since #4760 it carries
+  `rwd-card-sort rwd-card-sort-xwide` inside a `rwd-table-container` around
+  its tables, so it shows exactly while they are cards; the spec covers it.
+  `expectContentStaysInCard` in `e2e/tableFit.ts`
   is the spill check on its own, for specs that measure their table
   themselves (#4725)
 - **Buttons side by side** — use the `btn-*` utilities rather than a hand-built
@@ -213,7 +215,15 @@ modules/<module>/
   flex container (`inline-flex items-center justify-center`) so the icon
   centres, and give a button whose label can wrap `text-left`.
   `e2e/button-alignment.spec.ts` holds the cases a route-by-route audit found
-  out of line _(2026-11-24)_
+  out of line _(2026-11-24)_. With a mouse, a `btn-icon` / `btn-icon-sm` that
+  is a direct sibling of a standard text button stretches to the row's height
+  and gets `min-width: 42px` (a rule in `index.css`, #4738). A menu trigger
+  nested in the `relative` box its popover hangs from is out of that
+  selector's reach and sets its own size. An underline tab pads both sides
+  (`py-3`, not `pb-3`) so its label is centred
+  (`e2e/tab-label-centre.spec.ts`), and a checkbox row with its own padding
+  aligns to the top at the call site (`items-start` plus `mt-0.5`,
+  `e2e/checkbox-first-line.spec.ts`)
 
 ### ESLint
 

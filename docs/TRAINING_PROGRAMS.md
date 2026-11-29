@@ -80,6 +80,10 @@ behaviour. Field-level detail is in `backend/app/docs/TRAINING_MODULE.md`
   shift-credited requirements: SHIFTS requirements by default, HOURS only when
   ticked, so an existing HOURS requirement is off that report until an officer
   ticks it.
+- **One seat only** _(2026-11-26)_. A shift-credited HOURS or SHIFTS
+  requirement may set `credited_seat` (**Only time in this seat** on the
+  form): only shifts the member held that seat on count. Null counts every
+  shift. See `docs/training-compliance-calculations.md`.
 
 See [Compliance configuration](COMPLIANCE_CONFIG.md#how-profiles-are-applied-2026-10-05)
 for how the figures are graded.
