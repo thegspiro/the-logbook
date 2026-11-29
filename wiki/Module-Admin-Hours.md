@@ -60,7 +60,7 @@ Review, All Entries and Summary.
 3. Member scans the QR code with their phone camera or the in-app scanner
 4. Member is taken to the clock-in page and clicks **Clock In**
 5. When done, member returns to the page (or scans again) and clicks **Clock Out**
-6. Entry is submitted — approved at once if the category does not require approval or the session ran shorter than its **Auto-approve under** threshold; otherwise queued for review. A session left open past the category's max hours is closed and goes to review
+6. Entry is submitted — approved at once if the category does not require approval or the session ran shorter than its **Auto-approve under** threshold; otherwise queued for review. A session that ran past the category's max hours is credited the limit and goes to review, whether the member clocks out or the 30-minute check closes it first _(2026-11-28)_
 
 The QR page also tells a member who has an NFC tag to tap it ("Have an NFC tag here? Tap it with your phone to clock in or out."), and the My Admin Hours header carries a **Tap a tag to clock in** button. The tag writer is offered only to `admin_hours.manage`, closed behind **Set up an NFC tag** _(2026-10-03)_.
 
@@ -173,7 +173,7 @@ POST   /seed-defaults                      # M  Seed the default categories
 | `color`                    | String  | Hex colour for the UI                                                        |
 | `require_approval`         | Boolean | Whether clocked sessions and event credit need an officer (default true)     |
 | `auto_approve_under_hours` | Float   | With approval required, sessions shorter than this are approved on clock-out |
-| `max_hours_per_session`    | Float   | A session past this is closed and sent for review                            |
+| `max_hours_per_session`    | Float   | A session past this is capped at it and sent for review (sweep or clock-out) |
 | `is_active`                | Boolean | Active/inactive status                                                       |
 | `sort_order`               | Integer | Display order                                                                |
 
@@ -468,6 +468,57 @@ only when an officer runs **Scheduling → Settings → General → Community
 outreach hours**. See [Scheduling](Module-Scheduling#community-outreach-signup-sheets)
 and `docs/KNOWN_LIMITATIONS.md` → "Outreach Signup Sheets — Outreach Hours,
 Not Shift Hours".
+
+## Clock-out, overlaps and the hours screens _(2026-11-28)_
+
+App-review B15 pass 6. Four open decisions from the same pass are in
+`docs/KNOWN_LIMITATIONS.md` → "Admin Hours — Decisions From App Review B15
+Pass 6": a member can still edit an auto-closed or force-closed entry and
+remove its note; a category with no session limit and no approval approves a
+session of any length; bulk approval skips the approver's own entries without
+saying so; and a retired category cannot be reactivated from the screen.
+
+- **Clocking out past the session limit no longer keeps the whole session.**
+  The limit used to be applied only by the 30-minute check, so a member who
+  clocked out before it ran kept every hour, approved outright on a category
+  that needs no approval. Clock-out now applies the same rule as the check
+  (one helper, `_cap_over_limit`): the entry is credited the limit, ends at
+  clock-in plus the limit, carries the note "Auto-closed: exceeded _N_h
+  session limit", goes to **Pending Review**, and is audited with
+  `trigger="clock_out"`. Existing approved entries are not revisited.
+- **A manual entry cannot overlap a session that is still running.** An open
+  session claims everything from its start, so a member clocked in at 09:00
+  who logs 10:00 to 11:00 by hand is refused: "This time range overlaps with
+  an existing entry. Please adjust the times." Before, the hour was credited
+  twice at clock-out.
+- **An event re-typed to a type with no mapping loses its credit.** The resync
+  now removes the entries under categories the event no longer maps to before
+  it checks for mappings. (A re-type to Training is still handled by the
+  Training rule above and can leave the earlier credit; recorded as open in
+  `docs/app-review/admin-hours.md`.)
+- **An oversized session limit is treated as no limit.** One category with a
+  limit too large to compute stopped the 30-minute check for every department.
+- **Approve, reject and bulk approve are audited**
+  (`admin_hours.entry_reviewed`, `admin_hours.entries_bulk_approved`; ids and
+  the action only). A resubmission clears the approver and the rejection
+  reason from the entry, so the audit log is where a past decision is found.
+- **CSV export:** a 0-minute entry exports as 0 hours, not a blank.
+- **My requirements agrees with itself.** **Requirement met** now follows the
+  server's status. The page used to compare the rounded hours with the target,
+  so 7h53m of 8 printed a full bar and **Requirement met** beside a badge that
+  still read behind.
+- **"period ends" names the last day of the period,** not the day after: a
+  year's requirement reads December 31, where it read January 1.
+- **An officer can correct an entry in a retired category.** The Pending
+  Review edit sends the category only when it was changed; re-sending a
+  retired one was refused, so the entry could not be saved.
+- **A refused clock-out clears a session that is already over.** When an
+  officer, the 30-minute check or another device had ended the session, the
+  clocked-in card stayed and every tap failed until a reload. The page now
+  re-reads the session after a refusal.
+- **The elapsed time keeps up while the phone sleeps.** It follows the clock
+  from the server's figure and catches up when the page is shown again, and
+  the session-limit warning uses the same figure.
 
 ## Times in the department's timezone _(2026-09-25 → 09-26)_
 
