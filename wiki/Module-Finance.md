@@ -24,6 +24,8 @@ the viewer may open, so a member with no finance role sees only **My Purchase
 Requests**, **My Expense Reports** and **My Check Requests**. The Treasurer's
 pages (Budgets, Reports, Dues, Settings, Approval Chains, QuickBooks Export) are
 reached from the **Quick Links** on the Finance dashboard (`/finance`).
+_(2026-11-27)_ Settings and QuickBooks Export show there only with
+`finance.manage`, and Approval Chains only with `finance.configure_approvals`.
 
 ## Permissions
 
@@ -78,8 +80,9 @@ Request numbers are per fiscal year: `PR-2026-0001` (purchase), `ER-2026-0001`
 
 1. **Finance Settings → New Fiscal Year.** A year is a **draft**, **active** or
    **closed**; only one may be active at a time. The Create Fiscal Year dialog
-   refuses an end date before the start date on the field _(2026-11-16)_. The
-   backend does not check that order, so the form is the only guard.
+   refuses an end date before the start date on the field _(2026-11-16)_, and
+   the API refuses it on create and update _(2026-11-27)_. Overlapping years
+   are still accepted.
 2. **Finance Settings → New Category.** Categories are the department's own
    (none are seeded) and may be nested. Each can name an owner position, a
    QuickBooks account, a functional class (below) and who may charge it.
@@ -301,6 +304,15 @@ a transaction reference cannot be recorded twice.
 
 - **Late fees** _(2026-11-06)_ are added once, by a daily task, to dues still
   owing after the due date plus the grace period.
+- **Overdue** starts on the due date itself: the date is stored as the start
+  of that day, so unpaid dues read Overdue (and the overdue email may go out)
+  that day, and the grace period is counted from then.
+- **Summary totals** _(2026-11-27)_: **Total Waived** is the unpaid part of
+  each waived record, so money paid before a waiver is not counted twice and
+  **Total Outstanding** no longer drops below what is owed. The collection
+  rate is collected ÷ expected, with waived dues still in the expected figure.
+- **Generate dues** _(2026-11-27)_ run twice at once no longer bills members
+  twice.
 - **Schedules from before 2026-11-06** keep billing every active member with no
   late fee until saved; the form warns first.
 - **Finance → My Dues** shows every member their own dues, and members are

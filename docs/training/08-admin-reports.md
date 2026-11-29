@@ -939,13 +939,44 @@ enrollments it reads "No training program enrollments found." The
 certification and apparatus reports show **Days Left**, and the apparatus
 report shows **Open Work Orders**.
 
+**What four reports count** _(2026-11-28)_. These figures changed; a report
+run again for an earlier period can read differently from a copy you kept.
+
+- **Annual Training Report** and **Training & Program Progress Summary**:
+  training hours are the hours of **completed** training records only. Hours
+  on failed, cancelled and scheduled records used to be added in, so totals
+  read high (in one test, 4 completed hours read as 14). The figures now agree
+  with the Department Overview and each member's training stats.
+- **Annual Training Report**: **Shift Hours**, **Shifts Completed**, **Calls
+  Responded** and **Avg Rating** come from **approved** shift reports only.
+  Draft, pending and flagged shift reports used to count. Deleted members are
+  no longer listed, so they no longer lower **Avg Hours/Member**.
+- **Inventory Status**: **Available** is the number on hand, and **Total
+  Qty** is on hand plus issued. Before, issued units were taken off the
+  on-hand count a second time (6 on hand with 4 issued read as 2 available),
+  and an item with none on hand read as a total of one. Retired items are no
+  longer listed. The report's low-stock count and total value still use their
+  own rules and can differ from the Inventory module's.
+- **Member Roster**: **Joined** is the member's hire date, or the day the
+  account was created when no hire date is recorded. It used to be the
+  account's creation date always, so an imported roster showed the import day
+  for everyone.
+
+On **Certification Expiration**, the colour of **Days Left** now follows the
+status beside it (expired, expiring soon), which uses the department's
+expiring-soon window. It used to turn amber at a fixed 30 days whatever the
+department's setting.
+
 ### Generating a Report
 
 1. Filter the cards by category: **All Reports**, **Member**, **Training**,
    **Events**, **Admin**, **Compliance** or **Operations**.
 2. For a **Date Range** report, set the reporting period with a preset (**This
    Year**, **Last Year**, **This Quarter**, **Last Quarter**, **Last 90 Days**,
-   **Last 30 Days**) or **Custom**.
+   **Last 30 Days**) or **Custom**. The presets count from the department's
+   date, not your computer's _(2026-11-28)_, so a laptop set to another time
+   zone no longer asks for a quarter shifted by a day or the wrong year
+   around New Year.
 3. Select **Generate Report** on a card. Selecting the card itself does nothing.
 4. The report opens on screen:
    - **CSV** downloads it for a spreadsheet;
@@ -953,7 +984,10 @@ report shows **Open Work Orders**.
      a header row on every page, ready to print or attach;
    - both are built by the server and recorded in the audit log, and both
      cover the report on screen even if you have since changed the dates;
-   - **Compare** shows the previous period of the same length beside it.
+   - **Compare** shows the previous period of the same length beside it. It
+     is not offered on a report opened with **Run** from Saved reports
+     _(2026-11-28)_: there it compared against the page's own dates, not the
+     saved report's period.
 
 **The downloads** _(2026-11-15)_. The **CSV** has the same columns as before,
 so a spreadsheet built on it keeps working. The **PDF**:
@@ -1075,7 +1109,9 @@ schedule, edit or delete them.
 
 Open **Reports > Saved reports**. Each saved report shows its report, its
 reporting period, its schedule, the date of the next email and when it last
-ran.
+ran. If the list cannot be loaded, the page says _"Could not load saved
+reports: ..."_ with **Retry** _(2026-11-28)_; it used to read "No saved
+reports yet", as if they were gone.
 
 - **Run** opens the report on the Reports page with the saved settings, like
   **Generate Report**. A saved report of a type your permissions do not cover is
@@ -1267,7 +1303,15 @@ event only. It shows:
 - **Activity by Hour** — scans by hour of the day;
 - **Check-In Trends (Last 24 Hours)**.
 
-**Export Data** downloads the figures as a file.
+**Export Data** downloads the figures as a file, named with the department's
+date. If the export fails, a message says so and nothing is saved
+_(2026-11-28)_; before, a stand-in file with no data was saved.
+
+_(2026-11-28)_ If the figures cannot be loaded, or you do not hold
+**analytics.view**, the page says _"Could not load analytics."_ with
+**Retry**. It used to show zeros, which read as "no scans". An officer who
+manages events but lacks **analytics.view** still sees the **QR Code
+Analytics** tab in Events administration, and gets this message there.
 
 It does not show member, training or event attendance figures. For those, use
 [Reports](#reports) and Department pulse.
@@ -3056,7 +3100,8 @@ The report opens on screen.
 
 At the top are four totals: **Total Hours**, **Avg Hours/Member**,
 **Completions** and **Calls Responded**. Below them is one row per active
-member:
+member. Training hours count completed training records only, and the shift
+columns count approved shift reports only _(2026-11-28)_:
 
 | Member        | Rank         | Training Hours | Courses Completed | Shift Hours | Shifts Completed | Calls Responded | Leave                               | Avg Rating |
 | ------------- | ------------ | -------------- | ----------------- | ----------- | ---------------- | --------------- | ----------------------------------- | ---------- |

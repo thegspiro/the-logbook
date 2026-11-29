@@ -102,9 +102,21 @@ The **Finance** menu shows what you can use:
 | **Check Requests**     | Everyone. Members who only raise requests see **My Check Requests**    |
 | **Approvals**          | Approvers                                                              |
 
-**Budgets**, **Settings** (fiscal years, categories and approval chains),
-**Reports**, **Dues** and **QuickBooks Export** open from the dashboard's
-**Quick Links**.
+**Budgets**, **Settings** (fiscal years and budget categories), **Approval
+Chains**, **Reports**, **Dues** and **QuickBooks Export** open from the
+dashboard's **Quick Links**. _(2026-11-27)_ The dashboard shows **Settings**
+and **QuickBooks Export** only to a finance manager, and **Approval Chains**
+only to an approvals administrator. Before, every viewer saw all three and met
+**Access Denied** on opening one.
+
+_(2026-11-27)_ **When a finance page cannot load.** A purchase request,
+expense report or check request that fails to load now shows the reason with a
+**Retry** button. "... not found" is shown only when the record really is
+missing; before, every failure read that way. A list or the dashboard that
+fails to load shows the error alone, without the "create your first" prompt.
+The dues, request and budget lists now show up to 1,000 rows; they used to
+stop at 100 without saying so, and searching the requests searched only
+those.
 
 > **When a setting cannot be saved** _(2026-11-16)_. The cards on **Finance >
 > Settings**, the fiscal-year and category dialogs, the approval step dialog,
@@ -173,7 +185,8 @@ The new fiscal year is created in **Draft** status.
 _(2026-11-16)_ A missing name or date is named under its box before anything
 is sent, and so is an **End Date** before the **Start Date** ("The end date
 cannot be before the start date."). That order used to be accepted and stored
-as typed.
+as typed. _(2026-11-27)_ The server now refuses it too, on create and on edit:
+"A fiscal year's end date cannot be before its start date."
 
 ![Fiscal year settings listing fiscal years with status badges](./images/11-02-fiscal-year-settings.png)
 
@@ -1565,15 +1578,23 @@ _(2026-11-06)_ Four more fields decide who is billed and what lateness costs:
 
 | Field                   | Description                                                                                                                 |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Grace period (days)** | How long after the due date a member may still pay before the late fee is added. Default 30                                 |
+| **Grace period (days)** | How long a member may still pay before the late fee is added, counted from the start of the due date. Default 30            |
 | **Late fee**            | Added once to dues still owing when the grace period ends. Blank charges no fee                                             |
 | **Fiscal year**         | Optional. The due date must fall inside it, and dues cannot be generated once the year is closing or locked                 |
 | **Applies to**          | The membership types (the department's membership tiers) billed by **Generate dues**. Tick none to bill every active member |
 
-Dues with nothing paid show as Overdue the day after the due date; part-paid
-dues stay Partial. The late fee is added by a daily check: the member's amount
-due grows by the fee, the dues record notes it, and it is never added twice.
-Changing the fee later does not change a fee already added.
+Dues with nothing paid show as Overdue **on the due date itself**, from the
+start of that day (the department's time zone), not the day after; part-paid
+dues stay Partial. The overdue email can go out that day. The grace period is
+counted from the same moment, so a 30-day grace period ends at the start of
+the 30th day after the due date, and a grace period of 0 adds the late fee on
+the due date. If members may pay through a given day without being late, set
+the due date to the day after it. _(Corrected 2026-11-27: this guide used to
+say "the day after the due date".)_
+
+The late fee is added by a daily check: the member's amount due grows by the
+fee, the dues record notes it, and it is never added twice. Changing the fee
+later does not change a fee already added.
 
 > **Schedules set up before 2026-11-06** keep working as they did — billing
 > every active member, with no late fee — until you save them. **Edit
@@ -1617,14 +1638,14 @@ After creating a schedule, you need to generate individual dues records for each
 
 ### Member Dues Statuses
 
-| Status      | Description                                                                                               |
-| ----------- | --------------------------------------------------------------------------------------------------------- |
-| **Pending** | Payment is expected but not yet received                                                                  |
-| **Paid**    | The full amount has been received                                                                         |
-| **Partial** | Some, but not all, of the amount has been received. The rest is tracked                                   |
-| **Overdue** | The due date has passed with nothing paid (a daily check moves Pending to Overdue; Partial stays Partial) |
-| **Waived**  | The dues have been waived by an officer (e.g., financial hardship, service credit)                        |
-| **Exempt**  | The member is exempt from this dues schedule (e.g., Life members exempt from annual dues)                 |
+| Status      | Description                                                                                                |
+| ----------- | ---------------------------------------------------------------------------------------------------------- |
+| **Pending** | Payment is expected but not yet received                                                                   |
+| **Paid**    | The full amount has been received                                                                          |
+| **Partial** | Some, but not all, of the amount has been received. The rest is tracked                                    |
+| **Overdue** | The due date has arrived with nothing paid (a daily check moves Pending to Overdue; Partial stays Partial) |
+| **Waived**  | The dues have been waived by an officer (e.g., financial hardship, service credit)                         |
+| **Exempt**  | The member is exempt from this dues schedule (e.g., Life members exempt from annual dues)                  |
 
 _(2026-10-19)_ The **overdue dues** number on the dashboard's finance tile uses
 the same rule as this page: Overdue records, plus Pending records past their due
@@ -1760,18 +1781,32 @@ and must stay removable for privacy, which the permanent audit log is not.
 
 The dues summary provides an overview of collection status across all members:
 
-| Metric                | Description                                                              |
-| --------------------- | ------------------------------------------------------------------------ |
-| **Total Expected**    | What every member's dues add up to                                       |
-| **Total Collected**   | What has been paid                                                       |
-| **Total Outstanding** | Total Expected less Total Collected and Total Waived                     |
-| **Total Waived**      | The amount of all waived dues                                            |
-| **Collection Rate**   | Total Collected as a percentage of Total Expected, to two decimal places |
-| **Members Paid**      | Count of members with Paid status                                        |
-| **Members Overdue**   | Count of members with Overdue status                                     |
-| **Members Waived**    | Count of members with Waived status                                      |
+| Metric                | Description                                                               |
+| --------------------- | ------------------------------------------------------------------------- |
+| **Total Expected**    | What every member's dues add up to                                        |
+| **Total Collected**   | What has been paid                                                        |
+| **Total Outstanding** | Total Expected less Total Collected and Total Waived                      |
+| **Total Waived**      | The unpaid part of every waived record: its amount due less what was paid |
+| **Collection Rate**   | Total Collected as a percentage of Total Expected, to two decimal places  |
+| **Members Paid**      | Count of members with Paid status                                         |
+| **Members Overdue**   | Count of members with Overdue status                                      |
+| **Members Waived**    | Count of members with Waived status                                       |
 
 Selecting a schedule narrows the summary to that schedule.
+
+_(2026-11-27)_ **Total Waived** counts only what a waiver forgave. A member who
+paid $40 of $100 and was then waived adds $40 to Total Collected and $60 to
+Total Waived. Before, the whole $100 counted as waived, so the $40 was counted
+twice and **Total Outstanding** read $40 too low (below zero, if nothing else
+was owing). The **Dues delinquency** report uses the same figure.
+
+**Collection Rate** divides by everything expected, waived dues included. A
+schedule where every member has either paid or been waived therefore reads
+below 100%; the dashboard's dues collection figure is the same number.
+
+The summary cards are department-wide for everyone who can open the page. A
+finance viewer who is not a finance manager sees the department's totals above
+a list of only their own dues.
 
 ![Dues management page with collection summary cards and the member dues table](./images/11-15-dues-management.png)
 
@@ -1782,13 +1817,15 @@ Selecting a schedule narrows the summary to that schedule.
 | Generating dues when records already exist                         | Only members without dues for that schedule are billed                                                                                                    |
 | Member joins mid-period                                            | Their dues are not automatically generated. Run Generate Dues again -- the system will only create records for members who do not already have one        |
 | Partial payment followed by additional payment                     | Both are kept as separate entries in the payment history. The amount paid is the sum of them. If the total reaches the amount due, status changes to Paid |
-| The same payment entered twice with the same transaction reference | The second submission is ignored and the record returned unchanged -- the member is not charged twice                                                     |
+| The same payment entered twice with the same transaction reference | The second submission is ignored and the record returned unchanged -- the member is not charged twice, and the audit log shows one payment                |
 | Two cash payments of the same amount, neither with a reference     | Both are recorded. Without a reference there is nothing to tell a duplicate from a genuine second payment, and dropping one would lose money              |
 | A later payment entered without a method or notes                  | Recorded as-is. Earlier payments keep their own detail                                                                                                    |
 | Payment recorded against waived or exempt dues                     | Refused with an explanatory error. Reverse the waiver first (see Reversing a Waiver)                                                                      |
 | Waiver reversed                                                    | Status returns to whatever the payment history says -- Pending, Partial or Paid. The original waive reason is erased and not copied to the audit log      |
 | Waiving dues that are already waived                               | Refused: "These dues are already waived." The first waiver's officer, date and reason stay. Reverse it first to record a new one                          |
-| Partial payment followed by waiver                                 | The waiver sets the status to Waived. The amount already paid is not refunded -- this is an administrative decision                                       |
+| Partial payment followed by waiver                                 | The waiver sets the status to Waived. The amount already paid is not refunded and stays in Total Collected; only the unpaid rest counts as waived         |
+| Waiving dues already paid in full                                  | Accepted. The record reads Waived, nothing is added to Total Waived, and the payment stays in Total Collected                                             |
+| Two officers select Generate dues at the same moment               | The second run waits for the first and skips the members it billed. Before 2026-11-27 both could bill every member                                        |
 | Which members Generate Dues bills                                  | Active members of the membership types the schedule applies to; every active member when none is ticked, or for a schedule not saved since 2026-11-06     |
 | Changing the dues amount on a schedule                             | Only affects dues generated afterwards. Existing dues keep their original amount                                                                          |
 | Member status changes to inactive                                  | Existing dues records are not automatically waived or cancelled. An officer should manually waive them if appropriate                                     |
@@ -1841,7 +1878,8 @@ dashboard). You need to be a finance viewer. The reports sit on tabs across the 
   added up by member, so the two always agree; a reimbursement check voided in
   the period comes off.
 - **Dues delinquency** -- for the dues falling due in a period: what was
-  expected, collected, waived and is still outstanding, and each member who is
+  expected, collected, waived (the unpaid part of each waived record, as on
+  the Dues page) and is still outstanding, and each member who is
   overdue today, with the oldest due date, late fees charged and the amount
   overdue. "Overdue" is exactly what the Dues screen calls overdue; a member
   who has paid part is not listed.
@@ -2209,7 +2247,7 @@ At the June board meeting the board adopts FY 2027, and the Treasurer clicks **R
 
 1. The Treasurer monitors the dues collection on **Finance > Dues**, filtering by the annual dues schedule.
 2. As members pay, the Treasurer records each payment with the amount, payment method (cash, check, online), and transaction reference.
-3. The day after August 1, unpaid dues turn **Overdue**. The Treasurer contacts those members.
+3. On August 1, the due date, unpaid dues turn **Overdue**. The Treasurer contacts those members.
 4. For a member experiencing financial hardship, the Treasurer clicks **Waive** and enters "Financial hardship - board approved" as the reason.
 
 ### Phase 4: Monitoring (Throughout the Year)
@@ -2242,7 +2280,7 @@ The Treasurer regularly:
 | "I submitted a request but no one received the approval notification" | Only **Email** approver steps send anything. Position, Permission and Specific member steps notify nobody — the request appears on **Finance > Approvals** for the approvers the step names. If the department expects an email, use an Email step, and check that email sending is set up.                                                                     |
 | "Insufficient available budget"                                       | The approval, payment or check would take the budget's spent plus encumbered past its amount budgeted, and the cap has no override. Raise the budget amount, or cancel or deny other requests against it.                                                                                                                                                       |
 | "Cannot edit my purchase request"                                     | Purchase requests can only be edited in **Draft** or **Submitted** status. Once in Pending Approval or later, they cannot be modified. Cancel and re-create if changes are needed.                                                                                                                                                                              |
-| "Dues show as Overdue immediately"                                    | Check the schedule's **due date**. Dues with nothing paid turn Overdue the day after the due date; the **Grace period (days)** only delays the late fee. If the due date had passed when you generated them, edit the schedule's due date before generating.                                                                                                    |
+| "Dues show as Overdue immediately"                                    | Check the schedule's **due date**. Dues with nothing paid turn Overdue on the due date itself; the **Grace period (days)** only delays the late fee. If the due date had passed when you generated them, edit the schedule's due date before generating.                                                                                                        |
 | "QuickBooks export is missing some transactions"                      | The export only includes Purchase Requests with Paid status, Check Requests with Issued status, and Expense Reports with Paid status within the selected date range. Verify the transactions have reached the correct terminal status. Also check that account mappings are configured for all categories.                                                      |
 | "Approval chain not matching the expected chain"                      | The most specific match wins -- see [Chain Resolution](#chain-resolution-specificity) for the scoring rules. Start a request with that amount and budget line and read **Who will approve this** on its form; nothing is sent until it is submitted.                                                                                                            |
 | "Cannot void an issued check"                                         | Voiding is only permitted for checks with **Issued** status. If the check has already been voided, it cannot be voided again.                                                                                                                                                                                                                                   |

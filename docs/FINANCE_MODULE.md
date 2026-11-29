@@ -1394,7 +1394,8 @@ with a CSV:
   counted again.
 - **Dues delinquency** takes the dues falling due in the period (the
   department's calendar) and reports `get_dues_summary`'s expected, collected,
-  waived and outstanding over them, then each member with a record there that
+  waived and outstanding over them (waived is `waived_portion`, the unpaid
+  part of each waived record, in both _(2026-11-27)_), then each member with a record there that
   is overdue **today** by `dues_overdue_clause` — the rule the dues screen, its
   summary and the daily task use, grace periods and late fees included as the
   dues code applies them. A partly paid record is not overdue under that rule
@@ -1457,7 +1458,7 @@ Budget categories are the department's own; none are seeded.
 **New endpoint file:** `backend/app/api/v1/endpoints/finance.py`
 
 - `GET/POST /finance/fiscal-years`
-- `GET/PUT /finance/fiscal-years/{id}`
+- `GET/PUT /finance/fiscal-years/{id}` — create and update refuse (400) an end date before the start date, "A fiscal year's end date cannot be before its start date." _(2026-11-27)_. Overlapping years are accepted
 - `POST /finance/fiscal-years/{id}/adopt`, `/activate`, `/begin-close`, `/lock`
   and `GET /finance/fiscal-years/{id}/open-items` — see "Starting, closing and
   locking a year"
@@ -1488,7 +1489,7 @@ Budget categories are the department's own; none are seeded.
 - `routes.tsx` — `getFinanceRoutes()`
 - `types/index.ts` — TypeScript interfaces and enums
 - `services/api.ts` — module axios instance (with auth interceptors per CLAUDE.md)
-- `store/financeStore.ts` — Zustand store
+- `store/financeStore.ts` — Zustand store. _(2026-11-27)_ It empties itself when the signed-in user changes (it subscribes to the auth store), each list keeps only its newest answer and is emptied on a failed load, a detail fetch drops another record's copy at once and ignores a stale answer, and the purchase, expense and check submits rethrow so a refused submit no longer shows the success toast. The list services ask for `limit: 1000` (the API maximum; it was the default 100). There is still no paging
 
 Pages (Phase 1):
 
@@ -1920,14 +1921,14 @@ Enums:
 
 - `GET/POST /finance/dues-schedules`
 - `PUT /finance/dues-schedules/{id}`
-- `POST /finance/dues-schedules/{id}/generate` (bulk-create member_dues for all eligible members — see "Schedule terms" below)
+- `POST /finance/dues-schedules/{id}/generate` (bulk-create member_dues for all eligible members — see "Schedule terms" below). _(2026-11-27)_ It locks the schedule row and reads the already-billed members with a locking read, so two runs at once no longer bill every member twice. `member_dues` still has no unique key on schedule and member (KNOWN_LIMITATIONS, FIN2-4)
 - `GET /finance/dues-schedules/membership-type-options` _(2026-11-06)_ — the department's membership tiers (`id`, `name`), for the schedule form's "Applies to". `finance.manage`
 - `GET /finance/dues` (list with member/status filters). Each row carries `memberName` _(2026-10-11)_ — the member's display name, joined in the query, because the Treasurer reading the Dues page holds `finance.manage` but not necessarily `users.view`. The single-record write responses (payment, waive, unwaive) do not carry it; the page re-reads the list after every write
-- `PUT /finance/dues/{id}` (record payment — appends to the ledger; idempotent on `transaction_reference`; refuses `WAIVED`/`EXEMPT`)
+- `PUT /finance/dues/{id}` (record payment — appends to the ledger; idempotent on `transaction_reference`; refuses `WAIVED`/`EXEMPT`). A resubmitted reference records nothing and, _(2026-11-27)_, writes no audit event; it used to be audited as a second payment
 - `GET /finance/dues/{id}/payments` _(2026-08-02)_ — the payment ledger, oldest first. Each row carries `recordedByName` _(2026-11-06)_, the display name of whoever recorded it (null when that account is gone or nobody did, as for a Zeffy payment credited before 2026-11-21; one a treasurer confirmed since then carries the treasurer). `finance.view` or `finance.manage`; a `finance.view` holder sees only their own, because the handler narrows to the caller for anyone without `finance.manage`. The only place earlier payments can be read back, since the dues record itself carries only the derived total and the newest payment's detail
 - `POST /finance/dues/{id}/waive` — locks the row; refuses (400) dues already `WAIVED` ("These dues are already waived.") so a repeat cannot overwrite who waived, when and why. Reverse with `unwaive` to re-record
 - `POST /finance/dues/{id}/unwaive` _(2026-08-02; reason handling reversed 2026-08-13)_ — reverse a waiver. `finance.manage`, reason required. Restores whatever the ledger says (PENDING / PARTIAL / PAID) and writes a `finance.dues_waiver_reversed` audit event. **Free-text reasons are kept out of the immutable audit log**: the original waive reason is erased from the record and _not_ copied into the event (it may carry personal information that must remain eligible for privacy scrubbing) — the event records only the dues id and restored status
-- `GET /finance/dues/summary` (collection rates, outstanding totals)
+- `GET /finance/dues/summary` (collection rates, outstanding totals). `total_waived` is `waived_portion` summed: amount due less amount paid for each `WAIVED` record, never below zero _(2026-11-27; it was the whole amount due, which double-counted money paid before the waiver and could take `total_outstanding` negative)_. `total_outstanding = expected − collected − waived`; `collection_rate = collected ÷ expected`, waived dues still in the denominator. Needs only `finance.view` and is department-wide, while `GET /finance/dues` narrows a non-manager to their own rows (KNOWN_LIMITATIONS, FIN2-9)
 - `GET /finance/my-dues` _(2026-11-06)_ — the caller's own dues, any signed-in member, no permission: schedule name, `amountDue` (including any late fee charged), `amountPaid`, `balance`, effective `status`, `dueDate`, `lateFeeApplied`, a late fee still to come (`lateFeeAmount`, `lateFeeAfter`) and the payments. Status and fee come from `effective_dues_status` and `late_fee_deadline`, the rules the Treasurer's list and the late-fee task use (`app/services/my_dues.py`)
 
 **Schedule terms** _(owner decision 2026-11-01, built 2026-11-06; `app/services/dues_terms.py`)_. A schedule's grace period, late fee, fiscal year and membership types apply once `dues_schedules.terms_effective_at` is set — on create, and on the first save of a schedule that existed at upgrade (migration `ba80cc574948` leaves those NULL, so they keep billing every active member and charging nothing until saved):
