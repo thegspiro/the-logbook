@@ -1,6 +1,114 @@
 # Security Review — Documents & Legal
 
-**Prefix:** `DOC` · **Iteration:** 10 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-18 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17) · **PR:** #1821 (original), fixes landed in #1826 (pass 1 follow-up), (this PR) (pass 2), #2187 (pass 3), #2411 (pass 4), #2559 (pass 5), #2611 (pass 6), #2962 (pass 7), #3160 (pass 8), #3262 (pass 9), #3431 (pass 10), #3579 (pass 11), #3734 (pass 12), #3816 (pass 13), #3913 (pass 14), #4103 (pass 15), #4440 (pass 16), (this PR) (pass 17)
+**Prefix:** `DOC` · **Iteration:** 10 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-18 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17, PR [#4670](https://github.com/thegspiro/the-logbook/pull/4670) — corrected here from "(this PR)"), 2026-11-29 (pass 18) · **PR:** #1821 (original), fixes landed in #1826 (pass 1 follow-up), (this PR) (pass 2), #2187 (pass 3), #2411 (pass 4), #2559 (pass 5), #2611 (pass 6), #2962 (pass 7), #3160 (pass 8), #3262 (pass 9), #3431 (pass 10), #3579 (pass 11), #3734 (pass 12), #3816 (pass 13), #3913 (pass 14), #4103 (pass 15), #4440 (pass 16), [#4670](https://github.com/thegspiro/the-logbook/pull/4670) (pass 17), #PR-pending (pass 18, this PR)
+
+---
+
+## Pass 18 (2026-11-29, watchdog pickup) — real delta, two of it security-relevant: app-review pass 6's DOC2-11 (folder-delete locking closes an access-control race) and DOC2-12 (digest settings race) re-verified sound, both already FIXED; three frontend UX fixes (DOC2-8/9/10) re-verified cosmetic; 0 new findings
+
+**Step 0.** `ListAgents` returned "No reachable agents" — the dedicated
+`/loop 30m /security-review` session remains unreachable; this is a
+watchdog pickup. A fresh `list_pull_requests` (state `open`) returned zero
+results. PR #4766 (Feature 09, Medical screening, pass 18) was confirmed
+merged (merge commit `947fc51d6`) immediately beforehand by this same
+session, so row 09 was `✅` and row 10 (Documents & legal) confirmed next
+per `PROGRESS.md`'s **Open PR** note.
+
+**Baseline.** This file's own pass 17 section named its PR only as "(this
+PR)", never filled in after merge — found instead via `PROGRESS.md`'s log
+(PR #4670) and corrected in the header above. Head `923cd92b33` is not an
+ancestor of current `origin/main` (history simplification, as this file's
+own earlier passes have repeatedly observed) but a content diff does not
+need ancestry: `git diff --stat 923cd92b33..origin/main` was run directly
+against the fourteen declared backend files, the frontend tree
+(`DocumentsPage.tsx`, `legal/LegalPage.tsx`, `modules/documents/`), the two
+files pass 17 swept in from outside its declared list
+(`member_documents.py`, `document_provenance.py`), every migration
+filename matching `document`/`legal`/`folder`, and a sweep for any new file
+anywhere in the tree matching those names — across 367 commits since
+baseline.
+
+**Real delta, all of it already identified, reviewed and fixed by
+app-review's pass 6 (2026-11-26, `docs/app-review/documents.md`), landing
+inside this window:**
+
+- **`documents_service.py` (+17, `_delete_folder_subtree`) — DOC2-11, MED,
+  security-relevant, read in full rather than taken on app-review's word.**
+  The subtree walk that decides what a folder delete cascades onto used to
+  run as plain (non-locking) `SELECT`s, answering from the transaction's
+  first snapshot. A folder moved under the target folder after that
+  snapshot was missed by the walk, but the database's own `parent_id`
+  `ON DELETE CASCADE` deleted it anyway — orphaning its documents'
+  `folder_id` to `NULL`, which `can_access_document` treats as readable by
+  every `documents.view` holder: a document that had sat under a
+  restricted folder became readable department-wide, with its file left on
+  disk. The fix makes the walk a locking read (`.with_for_update()` on both
+  the target folder via `_lock_subtree_folders` and every subsequent
+  frontier query), locking the target _before_ the walk starts and folders
+  before any `Document` row, matching the established FAC-34/35 lock
+  order. Read `_lock_subtree_folders` and the full walk directly (not
+  summarized from the diff): the lock order and the next-key-lock
+  reasoning both hold up. `test_documents_folder_delete_snapshot.py`
+  (new, `pytest.mark.integration`, two real committing sessions) exercises
+  exactly this race. **Already FIXED — re-verified, not re-reported.**
+- **`admin_only_folder_digest.py` (+17) — DOC2-12, LOW-MED, security-adjacent
+  (a data-integrity race, not an access-control one).** The scheduled
+  digest task loads every organization once at start and keeps that
+  in-session copy past each email batch's commit; `_record_digest` used to
+  deep-copy that stale `settings` dict and write the _whole column_ back,
+  silently reverting any change an administrator saved in the interim
+  (e.g. toggling a module). The fix re-reads the organization row under
+  `.with_for_update()` + `populate_existing=True` immediately before the
+  deep copy, so the write starts from what has actually committed. Noted,
+  not re-raised as a new finding here: `docs/app-review/documents.md`
+  itself already flags the identical shape as still open in three
+  _other_-feature digests (`security_weekly_report`,
+  `google_workspace_attention_digest`, `minutes_reminder_service`) — out of
+  this feature's declared scope, already tracked where it belongs.
+  **Already FIXED — re-verified, not re-reported.**
+- **`DocumentsPage.tsx` (+51/−13) — DOC2-8/DOC2-9/DOC2-10, frontend-only,
+  no security implication.** A search-box generation bump that could strand
+  the document list in "Loading..." forever (DOC2-8); a delete-refusal
+  reason rendered behind the confirmation dialog's scrim instead of inside
+  it (DOC2-9); an emptied, offset-stuck folder page with no way back
+  (DOC2-10). All three are rendering/state-management corrections with no
+  new fetch, no new permission check, no new endpoint. **Already FIXED —
+  re-verified, not re-reported.**
+
+**Routes: 26 + 1, unchanged.** Re-enumerated fresh by AST against the
+current files (not assumed from the zero route-file diff):
+`documents.py` 17, `station_documents.py` 2, `legal_documents.py` 7 (26
+total, this file's running convention), plus the intentionally-public,
+separately-tracked `api/public/legal.py` route (1) — 27 together, matching
+pass 17's own stated breakdown exactly (26 + 1, not 26 flat).
+`check_route_permissions.py --strict`: 345 routes app-wide, 0 errors, 0
+warnings. No migration in this window touches `document_folders`,
+`documents`, `legal_documents`, or `legal_document_revisions` (confirmed
+both by the scope-file diff and a dedicated migration-filename sweep).
+
+**No OPEN or FLAGGED security-review finding exists for this feature,**
+re-confirmed against `docs/KNOWN_LIMITATIONS.md` directly: DOC-9 (fixed
+pass 7), DOC-31 (resolved 2026-11-05) both still closed. DOC2-13 through
+DOC2-16 (app-review's own owner-decision items from this same pass 6) are
+present in `KNOWN_LIMITATIONS.md` as expected, out of this review's own
+open-findings list since they are app-review's, not security-review's.
+
+**0 application-code defects found, 0 fixes needed, 0 new findings.**
+
+### Completion gate (pass 18)
+
+| Check                                                                                                                          | Result                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin)                                                                      | ✅ 0 violations                                                  |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`, CI's pin)                                                              | ✅ 3586 files unchanged                                          |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, CI's pin)                                                           | ✅ clean                                                         |
+| `python3 scripts/validate_migrations.py --strict`                                                                              | ✅ 847 revisions, single head `7c3e9a51b2d4`                     |
+| `python3 scripts/check_route_permissions.py --strict`                                                                          | ✅ 345 routes, 0 errors/warnings                                 |
+| `docs/DATABASE_SCHEMA.md` vs generator                                                                                         | ✅ already current                                               |
+| Scoped backend pytest (document/legal/station_document/facility_folder/folder/admin_only/minutes_attachment/published_minutes) | ✅ 860 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                             | ✅ 0 errors                                                      |
+| `npx eslint src/pages/DocumentsPage.tsx src/pages/legal/LegalPage.tsx src/modules/documents`                                   | ✅ 0 errors, 0 warnings                                          |
+| `npx vitest run` (Documents/Legal)                                                                                             | ✅ 92 passed (9 files, up from 85/6 at pass 17)                  |
 
 ---
 

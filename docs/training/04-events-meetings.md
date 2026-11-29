@@ -3686,9 +3686,15 @@ car seat event. **When** starts at the event's start time, since most are
 recorded afterwards. No members are listed, because the event's attendance
 already credits their time.
 
-An activity cannot be edited once recorded. To correct one, **Delete** it —
-which also removes the Admin Hours it credited — and record it again. You can
-delete activities you recorded; anyone who manages events can delete any.
+**Edit** changes an activity's counts, tags and place, and — if you can see
+resident details — its resident details and notes. Empty every resident-detail
+box to remove them. The type, the time, the event and who took part are shown
+but cannot be changed, because the Admin Hours it credited were worked out
+from them: to change one of those, **Delete** the activity — which also
+removes those hours — and record it again. A retired count is kept as recorded,
+and a retired tag still on the activity can be unticked but not added back.
+You can edit or delete activities you recorded; anyone who manages events can
+edit or delete any.
 
 ### Signing up to volunteer at an outreach event _(2026-11-22)_
 

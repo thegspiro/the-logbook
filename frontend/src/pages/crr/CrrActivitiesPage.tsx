@@ -13,7 +13,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
-import { MapPin, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { MapPin, Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { crrService } from '../../services/crrServices';
 import type { CrrActivity, CrrFormOptions } from '../../types/crr';
 import { EventsPageHeader } from '../../components/events/EventsPageHeader';
@@ -25,6 +25,8 @@ import { addCalendarDays, formatDateTime, getTodayLocalDate, localToUTC } from '
 import { getErrorMessage } from '../../utils/errorHandling';
 import { asArray } from '../../utils/asArray';
 import CrrActivityDialog from './CrrActivityDialog';
+import { minutesText } from './crrActivityForm';
+import CrrActivityEditDialog from './CrrActivityEditDialog';
 
 const PAGE_SIZE = 50;
 
@@ -45,16 +47,15 @@ const periodStart = (period: Period, timezone: string): string | undefined => {
 const place = (activity: CrrActivity): string =>
   [activity.city, [activity.state, activity.zip_code].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 
-const minutesText = (minutes: number): string =>
-  minutes >= 60 ? `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`;
-
 const ActivityCard: React.FC<{
   activity: CrrActivity;
   timezone: string;
   /** One level below the page's own title: h2 standalone, h3 inside the hub's tab. */
   headingLevel: 'h2' | 'h3';
+  /** Undefined while the form options are not loaded: nothing to edit with. */
+  onEdit: ((activity: CrrActivity) => void) | undefined;
   onDelete: (activity: CrrActivity) => void;
-}> = ({ activity, timezone, headingLevel: Heading, onDelete }) => {
+}> = ({ activity, timezone, headingLevel: Heading, onEdit, onDelete }) => {
   const details = [
     activity.street_address,
     activity.resident_name,
@@ -88,15 +89,27 @@ const ActivityCard: React.FC<{
           )}
         </div>
         {activity.can_edit && (
-          <button
-            type="button"
-            className="btn-secondary touch:min-h-11 inline-flex items-center gap-1.5 px-2.5 py-1 text-sm"
-            aria-label={`Delete this ${activity.activity_type_name} activity`}
-            onClick={() => onDelete(activity)}
-          >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Delete
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn-secondary touch:min-h-11 inline-flex items-center gap-1.5 px-2.5 py-1 text-sm"
+              aria-label={`Edit this ${activity.activity_type_name} activity`}
+              disabled={!onEdit}
+              onClick={() => onEdit?.(activity)}
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              Edit
+            </button>
+            <button
+              type="button"
+              className="btn-secondary touch:min-h-11 inline-flex items-center gap-1.5 px-2.5 py-1 text-sm"
+              aria-label={`Delete this ${activity.activity_type_name} activity`}
+              onClick={() => onDelete(activity)}
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Delete
+            </button>
+          </div>
         )}
       </div>
 
@@ -173,6 +186,7 @@ const CrrActivitiesPage: React.FC<CrrActivitiesPageProps> = ({ embedded = false 
   const [period, setPeriod] = useState<Period>('90');
   // The Overview's "Log a CRR activity" arrives with ?new=1.
   const [dialogOpen, setDialogOpen] = useState(() => searchParams.get('new') === '1');
+  const [editing, setEditing] = useState<CrrActivity | null>(null);
 
   useEffect(() => {
     if (searchParams.get('new') !== '1') return;
@@ -356,6 +370,7 @@ const CrrActivitiesPage: React.FC<CrrActivitiesPageProps> = ({ embedded = false 
               activity={activity}
               timezone={tz}
               headingLevel={embedded ? 'h3' : 'h2'}
+              onEdit={options ? setEditing : undefined}
               onDelete={(a) => void remove(a)}
             />
           ))}
@@ -384,6 +399,20 @@ const CrrActivitiesPage: React.FC<CrrActivitiesPageProps> = ({ embedded = false 
           options={options}
           timezone={tz}
           currentUserId={currentUserId}
+        />
+      )}
+      {options && (
+        <CrrActivityEditDialog
+          activity={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(saved) => {
+            setEditing(null);
+            // The server's own record of the change, in place, so the list
+            // keeps its position and any pages already shown.
+            setActivities((current) => current.map((a) => (a.id === saved.id ? saved : a)));
+          }}
+          options={options}
+          timezone={tz}
         />
       )}
     </div>

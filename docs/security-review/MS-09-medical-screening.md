@@ -1,6 +1,106 @@
 # Security Review — Medical Screening
 
-**Prefix:** `MS` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9, PR [#3256](https://github.com/thegspiro/the-logbook/pull/3256) — corrected here from "(this PR)", which pass 9's own section never filled in after merge), 2026-10-18 (pass 10, PR [#3427](https://github.com/thegspiro/the-logbook/pull/3427)), 2026-10-23 (pass 11, PR [#3577](https://github.com/thegspiro/the-logbook/pull/3577)), 2026-10-25 (pass 12, PR [#3711](https://github.com/thegspiro/the-logbook/pull/3711)), 2026-10-28 (pass 13, PR [#3813](https://github.com/thegspiro/the-logbook/pull/3813)), 2026-11-01 (pass 14, PR [#3911](https://github.com/thegspiro/the-logbook/pull/3911) — corrected here from "(this PR)"), 2026-11-06 (pass 15, PR [#4098](https://github.com/thegspiro/the-logbook/pull/4098)), 2026-11-19 (pass 16, PR [#4439](https://github.com/thegspiro/the-logbook/pull/4439) — corrected here from "(this PR)", which pass 16's own section never filled in after merge), 2026-11-24 (pass 17) · **PR:** [#1816](https://github.com/thegspiro/the-logbook/pull/1816) (pass 1), [#1952](https://github.com/thegspiro/the-logbook/pull/1952) (pass 2), [#2180](https://github.com/thegspiro/the-logbook/pull/2180) (pass 3), [#2409](https://github.com/thegspiro/the-logbook/pull/2409) (pass 4), [#2557](https://github.com/thegspiro/the-logbook/pull/2557) (pass 5), [#2608](https://github.com/thegspiro/the-logbook/pull/2608) (pass 6) — corrected here from "(this PR)", which pass 6's own section never filled in after merge, [#2957](https://github.com/thegspiro/the-logbook/pull/2957) (pass 7) — likewise never filled in after merge, corrected here, [#2978](https://github.com/thegspiro/the-logbook/pull/2978) (pass 8) — also never filled in after merge; found via its own PR title ("security(medical-screening): 0 fixes, 1 flagged (MS-15)") rather than assumed, [#3256](https://github.com/thegspiro/the-logbook/pull/3256) (pass 9), [#3427](https://github.com/thegspiro/the-logbook/pull/3427) (pass 10), [#3577](https://github.com/thegspiro/the-logbook/pull/3577) (pass 11), [#3711](https://github.com/thegspiro/the-logbook/pull/3711) (pass 12), [#3813](https://github.com/thegspiro/the-logbook/pull/3813) (pass 13), [#3911](https://github.com/thegspiro/the-logbook/pull/3911) (pass 14), [#4098](https://github.com/thegspiro/the-logbook/pull/4098) (pass 15), [#4439](https://github.com/thegspiro/the-logbook/pull/4439) (pass 16), [#4666](https://github.com/thegspiro/the-logbook/pull/4666) (pass 17)
+**Prefix:** `MS` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9, PR [#3256](https://github.com/thegspiro/the-logbook/pull/3256) — corrected here from "(this PR)", which pass 9's own section never filled in after merge), 2026-10-18 (pass 10, PR [#3427](https://github.com/thegspiro/the-logbook/pull/3427)), 2026-10-23 (pass 11, PR [#3577](https://github.com/thegspiro/the-logbook/pull/3577)), 2026-10-25 (pass 12, PR [#3711](https://github.com/thegspiro/the-logbook/pull/3711)), 2026-10-28 (pass 13, PR [#3813](https://github.com/thegspiro/the-logbook/pull/3813)), 2026-11-01 (pass 14, PR [#3911](https://github.com/thegspiro/the-logbook/pull/3911) — corrected here from "(this PR)"), 2026-11-06 (pass 15, PR [#4098](https://github.com/thegspiro/the-logbook/pull/4098)), 2026-11-19 (pass 16, PR [#4439](https://github.com/thegspiro/the-logbook/pull/4439) — corrected here from "(this PR)", which pass 16's own section never filled in after merge), 2026-11-24 (pass 17, PR [#4666](https://github.com/thegspiro/the-logbook/pull/4666)), 2026-11-29 (pass 18) · **PR:** [#1816](https://github.com/thegspiro/the-logbook/pull/1816) (pass 1), [#1952](https://github.com/thegspiro/the-logbook/pull/1952) (pass 2), [#2180](https://github.com/thegspiro/the-logbook/pull/2180) (pass 3), [#2409](https://github.com/thegspiro/the-logbook/pull/2409) (pass 4), [#2557](https://github.com/thegspiro/the-logbook/pull/2557) (pass 5), [#2608](https://github.com/thegspiro/the-logbook/pull/2608) (pass 6) — corrected here from "(this PR)", which pass 6's own section never filled in after merge, [#2957](https://github.com/thegspiro/the-logbook/pull/2957) (pass 7) — likewise never filled in after merge, corrected here, [#2978](https://github.com/thegspiro/the-logbook/pull/2978) (pass 8) — also never filled in after merge; found via its own PR title ("security(medical-screening): 0 fixes, 1 flagged (MS-15)") rather than assumed, [#3256](https://github.com/thegspiro/the-logbook/pull/3256) (pass 9), [#3427](https://github.com/thegspiro/the-logbook/pull/3427) (pass 10), [#3577](https://github.com/thegspiro/the-logbook/pull/3577) (pass 11), [#3711](https://github.com/thegspiro/the-logbook/pull/3711) (pass 12), [#3813](https://github.com/thegspiro/the-logbook/pull/3813) (pass 13), [#3911](https://github.com/thegspiro/the-logbook/pull/3911) (pass 14), [#4098](https://github.com/thegspiro/the-logbook/pull/4098) (pass 15), [#4439](https://github.com/thegspiro/the-logbook/pull/4439) (pass 16), [#4666](https://github.com/thegspiro/the-logbook/pull/4666) (pass 17), #PR-pending (pass 18, this PR)
+
+---
+
+## Pass 18 (2026-11-29) — watchdog pickup: true zero delta since pass 17's merge across all five declared backend files, `screening_reminder_service.py`, every touched migration name, and the full frontend module; 0 new findings; MS-15 (roster) re-confirmed OPEN, unchanged
+
+**Step 0.** A fresh `list_pull_requests` (state `open`) against
+`thegspiro/the-logbook` returned 0 results — no open PR at all, not merely
+none with a `claude/security-review-*` head. `ListAgents` returned "No
+reachable agents", confirming the dedicated `/loop 30m /security-review`
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) remains unreachable; this is a
+watchdog pickup. PR #4754 (Feature 08, Membership pipeline, pass 19 — the
+rotation's own per-feature pass counter and its "lap" pass counter had
+already diverged by that point, see `PROGRESS.md`) was confirmed merged
+(merge commit `2119294df`, `merged_by: thegspiro`, confirming the repository
+owner — not an automated agent — made the merge decision, per that PR's own
+stated rule) via a fresh `git fetch origin --prune` and a direct GitHub
+`pull_request_read`, rather than trusting a stale local checkout (this
+session's local `main` ref had independently diverged from `origin/main` by
+1770 commits — a stale ref from container setup, not a real divergence — so
+`origin/main` was read directly rather than through local `main`).
+`PROGRESS.md`'s rotation table (the 00–34 list) still showed rows 07/08 as
+`⬜`, but that table is a rarely-touched static snapshot, not the per-pass
+source of truth; the **Open PR** section (the actual per-iteration record)
+stated "next is Feature 09" after Feature 08 pass 19, which matches the
+rotation's declared order (`CHECKLIST.md`/`PROGRESS.md`'s own numbered list:
+09 = Medical screening, PHI). Row 09 confirmed as the next feature by this
+cross-check rather than by the stale table alone.
+
+**Baseline.** `docs/security-review/MS-09-medical-screening.md`'s own header
+names pass 17's PR as [#4666](https://github.com/thegspiro/the-logbook/pull/4666),
+head `a341cd9a4`. That head (and even PR #4098's pass-15 head, per this
+file's own pass-16 note) is **not** an ancestor of current `origin/main` —
+confirmed with `git merge-base --is-ancestor`, matching this file's
+recurring "history simplification" observation (squash/orphan-merge
+artifacts rewrite `main`'s history periodically, so a merged PR's recorded
+SHA stops being reachable from `main` even though its content landed).
+Ancestry is not required for a content diff, though: `git diff <shaA>
+<shaB> -- <path>` compares tree content at two arbitrary commits regardless
+of whether either is an ancestor of the other, so the pass-17 head commit
+was diffed directly against `origin/main`'s current tip rather than
+discarded as unusable.
+
+**True zero delta.** `git diff --stat a341cd9a4..origin/main` across all
+five declared backend files (`endpoints/medical_screening.py`,
+`services/medical_screening_service.py`, `models/medical_screening.py`,
+`schemas/medical_screening.py`, `mcp/tools/medical.py`),
+`services/screening_reminder_service.py`, and the full
+`frontend/src/modules/medical-screening/` tree produced **no output at
+all** — byte-identical across 365 commits in the window. A broader sweep
+(not trusting the declared scope list alone) for any
+`backend/alembic/versions/*screening*` or `*medical*` migration touched in
+that window, and for any new file anywhere in the tree whose path matches
+`screening`/`medical` (`git diff --diff-filter=A --name-only`), both came
+back empty: no migration moved and no new file was added that this
+feature's scope list might be missing.
+
+**All 16 routes re-enumerated by AST** (`ast.walk` over every
+`@router.{get,post,put,delete,patch}` decorator against the current file,
+not assumed from the zero-diff): 16, unchanged from every pass back through
+pass 12. Confirmed by name rather than count alone: `list_requirements`,
+`get_requirement`, `create_requirement`, `update_requirement`,
+`delete_requirement`, `list_records`, `list_subjects`, `get_record`,
+`create_record`, `update_record`, `delete_record`, `get_compliance_roster`,
+`get_my_compliance`, `get_user_compliance`, `get_prospect_compliance`,
+`get_expiring_screenings`. 15 of 16 carry `require_permission("medical_screening.view"
+| ".manage")`; the one exception, `get_my_compliance` (`GET
+/compliance/me`), is self-scoped by construction — it takes no id, reads
+only `current_user.id`/`current_user.organization_id`, and its own
+docstring states the boundary explicitly ("the subject is taken from the
+authenticated session... there is nothing for a caller to substitute").
+Unchanged from every prior pass; re-read directly rather than cited.
+`check_route_permissions.py --strict`: 345 routes app-wide, 0 errors, 0
+warnings.
+
+**MS-15 re-confirmed OPEN, read directly.** `get_compliance_roster`
+(`medical_screening_service.py:908`) still calls `list_requirements(...)`
+and `list_records(...)` with no `limit`, and both methods still default
+`limit: Optional[int] = None` — unbounded, same class as
+MS-6/FIN-9/ELEC-12/USR-5/MP-10/DOC-9 across the rest of this rotation,
+LOW severity, owner-accepted pattern, FLAGGED not FIXED. MS-14 (narrative
+tier gating) and MS-18 (PHI encryption at rest) re-confirmed RESOLVED,
+unchanged — both read directly against current code since there is no
+diff to re-check against.
+
+**0 application-code defects found, 0 fixes needed, 0 new findings.**
+
+### Completion gate (pass 18)
+
+| Check                                                                    | Result                                                  |
+| ------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin)                | ✅ 0 violations                                         |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`, CI's pin)        | ✅ 3586 files unchanged                                 |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, CI's pin)     | ✅ clean                                                |
+| `python3 scripts/validate_migrations.py --strict`                        | ✅ 847 revisions, single head `7c3e9a51b2d4`            |
+| `python3 scripts/check_route_permissions.py --strict`                    | ✅ 345 routes, 0 errors/warnings                        |
+| `docs/DATABASE_SCHEMA.md` vs generator                                   | ✅ already current                                      |
+| `pytest tests/ -q -k "medical_screening or medical_screen or screening"` | ✅ 265 passed, 1 skipped (environment-only, `py_vapid`) |
+| `cd frontend && npm run typecheck`                                       | ✅ clean (`tsc-native.mjs --noEmit`)                    |
+| `cd frontend && npm run lint`                                            | ✅ clean, 0 warnings                                    |
+| `npx vitest run src/modules/medical-screening`                           | ✅ 88 passed (16 files)                                 |
 
 ---
 
