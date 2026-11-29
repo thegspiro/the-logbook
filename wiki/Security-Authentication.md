@@ -353,6 +353,15 @@ honored, so `*` clears anyone); a violation returns 403
 and files a privilege-escalation report. Equal-privilege peers remain
 resettable, and both endpoints stay rate-limited and org-scoped.
 
+**Blocked privilege-escalation attempts now reach the audit log**
+_(2026-11-27)_, as `privilege_escalation_attempt` (category `security`).
+Before, the alert carried a datetime and enums that could not be written as
+JSON, so the audit entry was rolled back and only an application log line
+remained. The same serialization is now used at the monitor's other alert
+writes (`security_alert`, `brute_force_detected`, `session_hijack_suspected`,
+`data_exfiltration_alert`). Attempts blocked before the upgrade are in the
+application log only and cannot be recovered into the audit trail.
+
 ---
 
 ## Public Portal API Keys

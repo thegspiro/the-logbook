@@ -124,6 +124,15 @@ The builder offers thirteen types in all. The other five — Enable Status Page,
 Reference Check, Checklist, Interview Requirement and Medical Screening — are
 described in [Membership → Pipeline Stage Types](./01-membership.md#pipeline-stage-types).
 
+> **Two of these do not work as their screens suggest** _(found 2026-11-28)_.
+> A **Reference Check** stage cannot be completed, because nothing records a
+> reference; the way round it is in
+> [Membership → Pipeline Stage Types](./01-membership.md#pipeline-stage-types).
+> On a **Medical Screening** stage the drawer's **Medical Screenings** panel
+> always reads "No screening data recorded yet." Ignore it: **Advance** checks
+> the applicant's real records in the Medical Screening module, and tells you
+> what is missing if it refuses.
+
 > **What a form submission does to a Form Submission stage.** Submitting the
 > stage's linked form completes the stage and advances the applicant. Untick
 > **Auto-advance when form is submitted** to hold them there instead. The
@@ -372,6 +381,12 @@ are saved with the advance, for that applicant and stage, so refreshing the
 page does not lose them. Dragging the card on the board does not send the
 ticks, so advance a checklist stage from the drawer. **Skip** works as usual.
 
+Each tick is matched to an item on the stage's current list _(2026-11-28)_. If
+someone renames an item in the stage's settings after you ticked it, the old
+tick no longer counts and **Advance** is refused, for example _"All 3 checklist
+items must be completed; only 2 done."_ Tick the renamed item and advance
+again.
+
 ![The applicant drawer's Checklist block on a two-item stage, one item ticked: 1 of 2 items done — tick every item to advance](./images/15-22-checklist-stage-drawer.png)
 
 ### Moving Back (Regression)
@@ -548,6 +563,12 @@ needs, with one upload button for each — for example "Background Check" or
 named type is on file, and the button files it under exactly that name. A
 filed type shows a tick, and its button replaces the document.
 
+Only a document filed **at this stage** earns the tick _(2026-11-28)_. A
+"Photo ID" uploaded while the applicant was on an earlier stage stays in the
+list but does not count here, so upload it again with the stage's button.
+Before, the tick showed green for it and **Advance** then refused with
+"Missing required documents".
+
 To remove a document, select its delete button and confirm with **Remove
 document**.
 
@@ -600,11 +621,12 @@ The interview is stamped with the time you submit it, so there is no date field.
 
 ### Edge Cases
 
-| Situation                         | What happens                                                                                                                                         |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Editing an interview              | Only the person who filed it can edit it                                                                                                             |
-| Several interviews                | Supported. Each interviewer files their own                                                                                                          |
-| The interviewer's account is gone | The interview stays on the applicant's record under the interviewer's name. Only a permanently deleted account makes it read **Unknown Interviewer** |
+| Situation                         | What happens                                                                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Editing an interview              | Only the person who filed it can edit it                                                                                                                                        |
+| Several interviews                | Supported. Each interviewer files their own                                                                                                                                     |
+| The applicant cannot be loaded    | The page shows the reason, for example when you are no longer assigned to them. It never shows, or files an interview against, the applicant you had open before _(2026-11-28)_ |
+| The interviewer's account is gone | The interview stays on the applicant's record under the interviewer's name. Only a permanently deleted account makes it read **Unknown Interviewer**                            |
 
 ---
 
@@ -818,17 +840,18 @@ already been transferred_.
 
 ### Edge Cases
 
-| Situation                                             | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The email already belongs to a member                 | Conversion is blocked and shows that member's details. An email or username held by a **deactivated** member gets a plain explanation                                                                                                                                                                                                                                                                                                                                |
-| A **Required** stage is unfinished or skipped         | Conversion refused, naming the stage                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| The Target Role grants more than you hold             | Refused: "This applicant's target position grants permissions beyond your own. Choose positions you can grant, or ask someone who holds them to convert this applicant."                                                                                                                                                                                                                                                                                             |
-| A typed membership number belonged to a former member | Refused — it is kept for them. See [Membership → Numbers Are Never Reissued](./01-membership.md#numbers-are-never-reissued)                                                                                                                                                                                                                                                                                                                                          |
-| Automatic Transfer to Membership is on                | The applicant converts automatically at the final stage — **unless the ballot or a Required stage holds it**. The welcome email goes out when email can send. When none goes out, the activity log says so and the approver gets an in-app notice. The Target Role is applied only if whoever chose it is still active and holds every permission it grants. Otherwise the member gets the default position, and the activity log says a leader must assign the role |
-| The pipeline has no election stage                    | Conversion is allowed without a vote                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| The election package reads **Added to Ballot**        | Conversion refused until the election closes and the result is recorded                                                                                                                                                                                                                                                                                                                                                                                              |
-| The election package reads **Not Elected**            | Conversion refused outright — reject or withdraw, or hold a new vote                                                                                                                                                                                                                                                                                                                                                                                                 |
-| The ballot closed but the result was never recorded   | The applicant stays put. Record the result, or untick **Required** on the stage and **Skip** it, which is recorded                                                                                                                                                                                                                                                                                                                                                   |
+| Situation                                                                  | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The email already belongs to a member                                      | Conversion is blocked and shows that member's details. An email or username held by a **deactivated** member gets a plain explanation                                                                                                                                                                                                                                                                                                                                |
+| The application is on hold, rejected, withdrawn or inactive _(2026-11-28)_ | Conversion refused, for example "This applicant is on hold and cannot be converted to a member. Reactivate the application first." Resume or reactivate it, then convert. Before, only an applicant who was already a member was refused                                                                                                                                                                                                                             |
+| A **Required** stage is unfinished or skipped                              | Conversion refused, naming the stage                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| The Target Role grants more than you hold                                  | Refused: "This applicant's target position grants permissions beyond your own. Choose positions you can grant, or ask someone who holds them to convert this applicant."                                                                                                                                                                                                                                                                                             |
+| A typed membership number belonged to a former member                      | Refused — it is kept for them. See [Membership → Numbers Are Never Reissued](./01-membership.md#numbers-are-never-reissued)                                                                                                                                                                                                                                                                                                                                          |
+| Automatic Transfer to Membership is on                                     | The applicant converts automatically at the final stage — **unless the ballot or a Required stage holds it**. The welcome email goes out when email can send. When none goes out, the activity log says so and the approver gets an in-app notice. The Target Role is applied only if whoever chose it is still active and holds every permission it grants. Otherwise the member gets the default position, and the activity log says a leader must assign the role |
+| The pipeline has no election stage                                         | Conversion is allowed without a vote                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| The election package reads **Added to Ballot**                             | Conversion refused until the election closes and the result is recorded                                                                                                                                                                                                                                                                                                                                                                                              |
+| The election package reads **Not Elected**                                 | Conversion refused outright — reject or withdraw, or hold a new vote                                                                                                                                                                                                                                                                                                                                                                                                 |
+| The ballot closed but the result was never recorded                        | The applicant stays put. Record the result, or untick **Required** on the stage and **Skip** it, which is recorded                                                                                                                                                                                                                                                                                                                                                   |
 
 ### After Conversion, the File Stays Confidential
 
@@ -901,7 +924,10 @@ activity:
 
 1. Past the warning threshold, the applicant is flagged with a warning.
 2. Past the full period, the applicant is marked **Inactive** and moves to the
-   **Inactive Applications** tab.
+   **Inactive Applications** tab. An application you **reactivated** is marked
+   again if it then sits quiet for the full period _(2026-11-28; before, an
+   application was marked only once, so a reactivated one stayed Active
+   however long it sat)_.
 3. If **Auto-Purge** is on and an application has been **Inactive** for the
    grace period, the application and its uploaded documents are permanently
    deleted. This is checked once a day.
@@ -947,6 +973,13 @@ once:
    - On the **Inactive Applications** tab, the bar offers **Reactivate** and
      **Purge Selected** instead.
 3. Confirm the action.
+
+**The selection only holds applicants you can see** _(2026-11-28)_. Switching
+pipeline, searching or filtering, changing page, or rejecting or converting
+one applicant from the drawer drops any ticked applicant who is no longer in
+the list, and "N selected" falls to match. Before, they stayed selected out of
+sight, and a bulk **Reject**, **Hold** or **Advance** reached them too. The
+**Inactive Applications** tab's selection works the same way.
 
 > **There is no bulk delete of active applicants.** They are withdrawn or
 > rejected, not deleted.
@@ -1043,7 +1076,12 @@ Applicants get a private link to check their application without signing in.
   they have completed, with progress read as "N completed" rather than "N / M".
 - The link is created when the applicant is added, and it goes out in the
   pipeline's emails.
-- The link stays the same each time they open it.
+- The link stays the same each time they open it. It stops working if it is
+  not opened for 30 days; each visit starts the 30 days again.
+- An automated email that includes the **Application Tracker Link** renews the
+  link as it goes out _(2026-11-28)_. Before, an applicant who had not looked
+  for over a month could be emailed a link that opened **Application Not
+  Found**. An **Enable Status Page** stage's link email already did this.
 - If the page cannot reach the department — an outage, a dropped connection —
   it reads **Status Unavailable** with **Try again**. Only a link that really
   matches no application reads **Application Not Found**.

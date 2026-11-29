@@ -1466,7 +1466,11 @@ for officers who can manage everyone's hours. It has:
   member's profile. Each category shows its required hours for its own period
   ("this quarter" or "this year"), marked **On track**, **At risk** or
   **Behind**, with the hours still needed and the date the period ends. Only
-  approved hours count.
+  approved hours count. _(2026-11-28)_ **Requirement met** appears only when
+  the status says so; before, 7 hours 53 minutes of 8 was rounded up and read
+  **Requirement met** beside a badge that said behind. **period ends** is the
+  last day of the period (December 31 for a year), where it used to show the
+  day after.
 - **A ranked list of categories** with bars showing each one's share, and one
   line naming the categories with nothing logged in the period.
 - **A message that says what to do** when nothing is logged yet.
@@ -1517,6 +1521,12 @@ days.
 > capped times, and whether the regular check or an officer's **Close Stale
 > Sessions** (Categories tab) closed it — so a disputed session can be looked
 > up.
+>
+> _(2026-11-28)_ The same happens when the member clocks out late themselves:
+> the entry is credited the limit, carries the same note and goes to **Pending
+> Review**, and the audit log says the member's clock-out closed it. Before,
+> clocking out ahead of the 30-minute check kept every hour, and on a category
+> that needs no approval the hours were approved outright.
 
 ![Admin Hours Categories: Administrative Work reading Approval: Required, Auto-approved under 4h and Manual entries: always reviewed, beside categories reading Approval: Not required and Manual entries: always reviewed](./images/08-95-admin-hours-categories.png)
 
@@ -1549,13 +1559,15 @@ a check on the very people who review admin hours.
 
 > **What if a clock-in or entry is refused?**
 >
-> | Message or problem                       | What it means / what to do                                                                                                                                                                                                                                                                 |
-> | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-> | "Already clocked in"                     | You have an open session in this category. Clock out first                                                                                                                                                                                                                                 |
-> | Clock-in refused for an "active session" | You have an open session in another category. Only one clock-in at a time is allowed. _(2026-11-06)_ The clock-in page names the running session (category, start time, elapsed) and offers **Clock out of _category_**; use it, then **Clock In**. A scan never switches sessions for you |
-> | Category "no longer active"              | An administrator turned the category off. You cannot clock in to it. Ask your administrator                                                                                                                                                                                                |
-> | Manual entry refused                     | The clock-out must be after the clock-in, the clock-in cannot be in the future, and the session must be at least one minute                                                                                                                                                                |
-> | Rejecting an entry                       | A reason is required                                                                                                                                                                                                                                                                       |
+> | Message or problem                                                          | What it means / what to do                                                                                                                                                                                                                                                                 |
+> | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+> | "Already clocked in"                                                        | You have an open session in this category. Clock out first                                                                                                                                                                                                                                 |
+> | Clock-in refused for an "active session"                                    | You have an open session in another category. Only one clock-in at a time is allowed. _(2026-11-06)_ The clock-in page names the running session (category, start time, elapsed) and offers **Clock out of _category_**; use it, then **Clock In**. A scan never switches sessions for you |
+> | Category "no longer active"                                                 | An administrator turned the category off. You cannot clock in to it. Ask your administrator                                                                                                                                                                                                |
+> | Manual entry refused                                                        | The clock-out must be after the clock-in, the clock-in cannot be in the future, and the session must be at least one minute                                                                                                                                                                |
+> | Rejecting an entry                                                          | A reason is required                                                                                                                                                                                                                                                                       |
+> | "This time range overlaps with an existing entry. Please adjust the times." | The hours overlap another of your entries. _(2026-11-28)_ A session you are still clocked in to counts from its start, so clock out first, or log time outside it                                                                                                                          |
+> | **Clock Out** fails and the clocked-in card goes away                       | _(2026-11-28)_ The session had already been ended by an officer, the 30-minute check or another device. The card clears itself and your entry is in the list                                                                                                                               |
 
 ---
 
