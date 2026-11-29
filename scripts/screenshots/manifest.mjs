@@ -14843,7 +14843,7 @@ export const SHOTS = [
     prepare: async (page, helpers) => {
       await openFirstFromApi(
         "/events?limit=500",
-        (id) => `/events/${id}`,
+        (id) => `/events/${id}?tab=staffing`,
         "events",
         (event) => event.title === "Pre-K station tour",
       )(page, helpers);
@@ -14884,7 +14884,7 @@ export const SHOTS = [
     selector: "section[aria-labelledby='event-staffing-heading']",
     prepare: openFirstFromApi(
       "/events?limit=500",
-      (id) => `/events/${id}`,
+      (id) => `/events/${id}?tab=staffing`,
       "events",
       (event) => event.title === "Library fire safety story hour",
     ),
@@ -14986,7 +14986,7 @@ export const SHOTS = [
     route: "/events",
     prepare: openFirstFromApi(
       "/events?limit=500",
-      (id) => `/events/${id}`,
+      (id) => `/events/${id}?tab=staffing`,
       "events",
       (event) => event.title === "Pre-K station tour",
     ),
@@ -20427,7 +20427,7 @@ export const SHOTS = [
     route: "/events",
     prepare: openFirstFromApi(
       "/events?limit=100",
-      (id) => `/events/${id}`,
+      (id) => `/events/${id}?tab=attendance`,
       "events",
       isRsvpOpen,
     ),
@@ -20582,7 +20582,7 @@ export const SHOTS = [
     route: "/events",
     prepare: openFirstFromApi(
       "/events?limit=100",
-      (id) => `/events/${id}`,
+      (id) => `/events/${id}?tab=messages`,
       "events",
       isRsvpOpen,
     ),
@@ -21266,7 +21266,7 @@ export const SHOTS = [
     route: "/events",
     prepare: openFirstFromApi(
       "/events?limit=100",
-      (id) => `/events/${id}`,
+      (id) => `/events/${id}?tab=staffing`,
       "events",
       (event) => event.title === "Fall Recruitment Open House",
     ),
@@ -21587,7 +21587,7 @@ export const SHOTS = [
     prepare: async (page, helpers) => {
       await openFirstFromApi(
         "/events?limit=200",
-        (id) => `/events/${id}`,
+        (id) => `/events/${id}?tab=attendance`,
         "events",
         (e) => e.title === "Company Drill — In Progress",
       )(page, helpers);
@@ -21657,7 +21657,7 @@ export const SHOTS = [
     prepare: async (page) => {
       await openFirstFromApi(
         "/events?limit=200",
-        (id) => `/events/${id}`,
+        (id) => `/events/${id}?tab=staffing`,
         "events",
         (event) => event.title === "Volunteer Interest Night",
       )(page);
@@ -21685,7 +21685,7 @@ export const SHOTS = [
     prepare: async (page) => {
       await openFirstFromApi(
         "/events?limit=200",
-        (id) => `/events/${id}`,
+        (id) => `/events/${id}?tab=staffing`,
         "events",
         (event) => event.title === "Community CPR Night",
       )(page);
@@ -21737,7 +21737,7 @@ export const SHOTS = [
     prepare: async (page) => {
       await openFirstFromApi(
         "/events?limit=200",
-        (id) => `/events/${id}`,
+        (id) => `/events/${id}?tab=staffing`,
         "events",
         (event) => event.title === "Fall Recruitment Open House",
       )(page);
