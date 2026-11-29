@@ -2,8 +2,8 @@
 
 **Prefix:** `TR` · **Iteration:** 17 · **Reviewed:** 2026-10-19 (pass 9),
 2026-10-24 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12), 2026-11-02
-(pass 13), 2026-11-08 (pass 14), 2026-11-21 (pass 15), 2026-11-25 (pass 16) ·
-**PR:** see `PROGRESS.md`'s **Open PR** row
+(pass 13), 2026-11-08 (pass 14), 2026-11-21 (pass 15), 2026-11-25 (pass 16),
+2026-11-29 (pass 17) · **PR:** see `PROGRESS.md`'s **Open PR** row
 
 **Backend:** `api/v1/endpoints/training.py`,
 `api/v1/endpoints/training_programs.py`,
@@ -26,6 +26,8 @@ no-login surface; see pass 15's own scope note),
 `training.py`'s three override routes),
 `services/shift_evaluation_link_service.py` (added pass 15 — preceptor links),
 `services/training_course_links.py` (added pass 15 — Course Links + undo),
+`services/requirement_seat.py` (added pass 17 — credited-seat business rule,
+serves only `training.py`'s three requirement write routes),
 `mcp/tools/training.py`,
 `models/training.py`, `models/knowledge_test.py` (pass 12),
 `models/shift_evaluation.py` (pass 13),
@@ -50,7 +52,8 @@ shift evaluation templates), `5781476f2012` (pass 13, shift evaluations),
 `e059227da2c0` (pass 13, the three shift-evaluation requirement types),
 `89cfef37cca8` (pass 14, session-attendance requirements), `9446e373c7a3`
 (pass 14, Chief requirement overrides), `400ce5009f5e` (pass 14, outside-shift
-evaluations), `bd8fc0c4a941` (pass 14, training-record match keys and backfill)
+evaluations), `bd8fc0c4a941` (pass 14, training-record match keys and backfill),
+`103bffdb9528` (pass 17, `training_requirements.credited_seat`)
 
 ---
 
@@ -2658,6 +2661,366 @@ install, not training-core's code, was what the first run hit.**
 
 ---
 
+## Pass 17 (2026-11-29) — 0 fixed, 0 new findings; real delta (4 commits, all app-review correctness fixes plus one new feature), none a new security surface; TR7-1 re-confirmed resolved, TR14-2 re-confirmed accepted, TR2-8 cross-referenced
+
+**Watchdog pickup.** No `claude/security-review-*` head was open
+(`list_pull_requests`, state=open). PR #4778 (Feature 16, Events & requests,
+pass 17) had already merged, confirmed via its `pull_request.closed`
+webhook event with CI green on the final head SHA. Row 17 (Training core)
+was the next `⬜`/`🔄` row against the feature table on current `main`. This
+session's assigned branch, `claude/friendly-babbage-ngodrj`, had its remote
+ref deleted by that merge (the recurring pattern this rotation documents
+after every merge) and was restarted fresh from `origin/main` with a plain
+push before this pass began.
+
+### Window and method
+
+Baseline `d9d89215` (pass 16's merge, PR #4691) — confirmed an ancestor of
+current `main` via `git merge-base --is-ancestor` (full, non-shallow
+history; no compare-API fallback needed this pass) — to `a6d14c9a` (current
+`main`, PR #4778's merge). **4 non-merge commits** touch this feature's
+26 declared files: `170f1693e9` (new — "count shift time in one seat
+only"), `be66b5cd9c` (app-review B18 pass 6 — grading/stats correctness),
+`d38a2467e3` (app-review B12 pass 6 — its training-side half, INT2-12), and
+`57db7e2eec` (app-review B11 pass 6 — its training-side half, NOTIF2-8/
+NOTIF2-10). `git diff --stat` across the 26 files: **5 touched**
+(`training.py`, `models/training.py`, `cert_alert_service.py`,
+`training_compliance.py`, `training_service.py`), 133 insertions / 43
+deletions; the other 21 declared files — including both knowledge-tests
+files, both shift-evaluation-template files, `shift_evaluations.py`,
+`api/public/shift_evaluations.py` and `shift_evaluation_link_service.py` —
+carry **zero** diff (`git diff --stat` on each confirmed empty, not
+inferred from the 5-file list). One new migration
+(`103bffdb9528_credited_seat_on_training_requirements.py`) and one new
+service (`app/services/requirement_seat.py`) back the new feature below;
+neither was previously declared, both read in full.
+
+**Route inventory, re-enumerated by grep over every `@router.<verb>(` in
+each declared endpoint file, not trusted from the diff:**
+
+| File                              | Routes (pass 16) | Routes (pass 17)   | Auth-gated                        |
+| --------------------------------- | ---------------- | ------------------ | --------------------------------- |
+| `training.py`                     | 46               | **46**             | 46/46                             |
+| `training_programs.py`            | 48               | 48                 | 48/48                             |
+| `training_sessions.py`            | 13               | 13                 | 13/13                             |
+| `knowledge_tests.py`              | 13               | 13                 | 13/13                             |
+| `shift_evaluation_templates.py`   | 8                | 8                  | 8/8                               |
+| `shift_evaluations.py`            | 14               | 14                 | 14/14                             |
+| `api/public/shift_evaluations.py` | 2                | 2                  | n/a (public by design, see below) |
+| **Total**                         | 142 + 2 public   | **142 + 2 public** | unchanged                         |
+
+No route gained or lost a decorator this window — the 4 commits above touch
+only handler bodies, a model column and two service functions. **No
+difference to explain**, which is itself confirmed by re-reading every
+decorator line (not merely diffing counts): every one of the 142 still
+resolves to `get_current_user`, `require_permission(...)` or
+`require_all_permissions(...)`.
+
+`python3 scripts/check_route_permissions.py --strict` reports **345** total
+app-wide routes (up from pass 16's 344) — that +1 belongs to an unrelated
+feature elsewhere in the tree (the script checks the whole app, not this
+feature alone); confirmed by the AST-adjacent count above showing zero net
+change inside this feature's own files.
+
+### Real delta, read in full
+
+- **New: `TrainingRequirement.credited_seat`** (owner decisions, 2026-11-26)
+  — a shift-credited HOURS or SHIFTS requirement may be limited to one seat
+  ("24 hours a year as Driver/Operator"); `NULL` (the default, and every
+  existing row after the migration) keeps counting every shift, so this is
+  a pure narrowing of what already-passing members' hours count, never a
+  widening.
+  - **Migration `103bffdb9528`**: `training_requirements.credited_seat`,
+    `String(100)`, `nullable=True`, added only if the table and column do
+    not already exist (`create_all`-tolerant, Pitfall #26); existing rows
+    get `NULL` and keep their prior grading exactly (checklist §7). Single
+    head confirmed below.
+  - **`app/services/requirement_seat.py`** (new, whole file, 61 lines): pure
+    business-rule helper operating on an already-fetched, already-org-scoped
+    `TrainingRequirement` ORM instance — it takes no id and issues no query,
+    so it carries no tenancy surface of its own. `settle_credited_seat`
+    refuses (`ValueError` → the endpoint's existing 400 handler, with
+    `safe_error_detail`) a client-sent seat on a requirement type that
+    cannot take one, and silently clears a stored seat an edit made
+    ineligible — same shape as the existing `due_date` clearing logic two
+    lines above each of its three call sites in `training.py`
+    (`create_requirement:2093`, two `update_requirement` call sites at
+    `2268` and `2307`). Called from three sites, none newly exposed: all
+    three were already `training.manage`-gated before this change.
+  - **`app/utils/shift_seats.py`** (new, whole file, 87 lines) — a shared
+    derived-table helper (`member_seat_on_shift`) also consumed by
+    `scheduling_service.py` (Feature 15, Scheduling, already ✅ and out of
+    this pass's scope to re-review) and documented as serving three readers
+    across features by design (its own docstring: Hours by Position, shift
+    requirement grading, Shift Compliance). It carries **no org filter of
+    its own** — callers must supply one via `*filters`. In this feature's
+    one call site (`training_compliance.py:2049`, below) that contract is
+    honoured: the subquery is outer-joined on `shift_id`/`user_id` against
+    a `Shift` row already filtered to `Shift.organization_id == str(org_id)`
+    two lines above, so a cross-org row cannot reach the join even though
+    the helper itself does not enforce it. **Noted, not a finding**: a
+    future caller of `member_seat_on_shift` that forgets to constrain its
+    `*filters` or join through an org-scoped parent would have no org check
+    to catch it — the contract lives in the docstring and in each caller's
+    own query shape, not in the function. Worth a comment pointing future
+    callers at this review if a third consumer is added; not changed here
+    since it would be guessing at an interface no new caller has shown a
+    need to broaden.
+  - **`training_compliance.py:_require_shift_dates` (705-709,
+    `training_compliance.py:2049-2097`)**: `load_credited_shift_dates` now
+    tags each returned date with the seat held that shift
+    (`SeatedDate`), carrying `None` for a shift with no seat recorded and
+    for an external (another-agency) shift — exactly the owner-decided
+    "these never count toward a seat" rule, confirmed in both branches of
+    the function (the in-house `attendance` query joins `seats`; the
+    `external` query never does). `_require_shift_dates` is the single
+    chokepoint every requirement-grading reader goes through for shift
+    dates (per its own docstring), so `dates_in_seat()` filtering there
+    applies the seat limit uniformly rather than per-caller — the same
+    "one definition" discipline Pitfall #29 asks for.
+  - **`training.py`**: three call sites wrap `settle_credited_seat` in
+    `try/except ValueError` → 400 with `safe_error_detail`
+    (`create_requirement`, `update_requirement` ×2); the second
+    `update_requirement` call site additionally `db.rollback()`s before
+    raising, matching the pattern immediately above it in the same
+    function. No new route, no new permission string — `training.manage`
+    already gated `create_requirement`/`update_requirement` before this
+    change.
+  - **Frontend** (`RequirementModal.tsx`, +47/−0, with its own 63-line
+    test file): sends `credited_seat` as `blankToNull(...)` when the type
+    supports it, explicit `null` otherwise — on **every** save, not
+    omitted — matching Pitfall #1's update-path corollary ("send every
+    field the form owns on every save" / explicit `null` to clear, never
+    an omitted key). A seat the department has since renamed or removed is
+    still offered in the dropdown so opening an old requirement does not
+    silently change what it counts. No `dangerouslySetInnerHTML`, no
+    `window.confirm`/`alert`/`prompt`.
+- **`cert_alert_service.py` (NOTIF2-8, NOTIF2-10 — app-review B11 pass 6,
+  not re-litigated as new findings here, confirmed fixed)**: certificate
+  expiry/expired alerts now filter the recipient to
+  `User.status.in_(ACTIVE_ACCOUNT_STATUSES)` (the Pitfall #32 hybrid, not a
+  literal `== ACTIVE` — correctly includes probationary members, excludes
+  everyone else) and `User.deleted_at.is_(None)`, at both call sites
+  (`:370-376`, `:528-534`). Before this fix a departed or soft-deleted
+  member's still-dated certification record could generate an in-app
+  notification and an email addressed to an account nobody should be
+  messaging — this is a genuine, now-closed gap in the "current member"
+  invariant the checklist's authorization section asks for, caught by
+  app-review rather than this rotation, and I re-verified it by reading
+  both call sites directly rather than trusting the commit message. The
+  `action_url` change (`/training/records?user_id=...` → the fixed
+  `/training/my-training` path with no query string) is a correctness fix
+  (the old link 404'd) with a privacy side-benefit: the member id no longer
+  rides along in a URL a mail client or link-preview service might log.
+- **`training.py:create_record` (INT2-12 — app-review B12 pass 6)**: the
+  chat-integration notification on a new training record now fires only
+  when `new_record.status == "completed"`, gated before the
+  `background_tasks.add_task(...)` call rather than after. Previously a
+  record created as `scheduled` (the default), or one that was
+  `cancelled`/`failed`, posted a false "member completed this course"
+  message to the org's chat integrations. Not itself a tenant-isolation or
+  auth defect — the record, member and org were already correctly
+  resolved before this fix — but a data-integrity/notification-correctness
+  issue in the same family as Pitfall #19 (a feature announcing something
+  that did not happen). Re-verified by reading the diff directly: the
+  `db.get(User, ...)` lookup and the `notify_entity_created` call are
+  unchanged other than being moved inside the new `if` guard.
+- **`training_compliance.py` / `training_service.py` (app-review B18 pass
+  6, TR2-10/TR2-11 fixed, TR2-5..TR2-9 flagged)**: a requirement period
+  whose configured day a given month/year does not have (June 31, Feb 29
+  outside a leap year) used to raise `ValueError` in the shared window
+  helper — every grader goes through it, so one badly-configured
+  requirement took every member's compliance figure in the department down
+  with a 500, not just that requirement's. Now clamped
+  (`_clamped_date`) to the month's actual last day. And a certification
+  now reads "active" through its expiration day on the member stats card,
+  matching the grader and every other screen (previously the card alone
+  called it expired a day early — a cross-screen disagreement in the
+  Pitfall #29 family, now closed). Neither is a tenant-isolation or
+  auth-gate defect; both are grading-correctness fixes with their own new
+  test (`test_training_pass6_integration.py`, read — asserts the clamp on
+  both the Nov–Feb-crossing and same-year branches, and the `>=`/`<` stats
+  boundary).
+
+### Cross-referenced OPEN item (app-review, not duplicated here)
+
+**TR2-8** — "An officer can create or edit their own completed training" —
+app-review's pass 6 (`docs/app-review/training.md`) found that
+`create_record`, bulk-create, import and the record edit path do not
+refuse the acting officer's own record, while waivers, leave approval and
+submission approval all refuse the self case. This is squarely checklist
+dimension 2's "separation of duties: the approver cannot be the requester"
+test, and genuinely open — not fixed here, and not re-implemented as a
+duplicate finding. It is already filed as an owner decision in
+`docs/KNOWN_LIMITATIONS.md` → "Training — Decisions From App Review B18
+Pass 6" (TR2-8), the same cross-reference pattern pass 17 of Events used
+for EV2-10 rather than duplicating app-review's own tracking.
+
+### Re-verified standing items
+
+- **TR7-1 — re-confirmed resolved, read fresh rather than trusted from
+  pass 16's note.** `POST /training/enrollments` lives in
+  `training_programs.py::enroll_member_in_program` (`training.py` has no
+  enrollment-creation route at all, confirmed by grep across both files).
+  Read `TrainingProgramService.enroll_member` in full
+  (`training_program_service.py:2883-2973`): the client-supplied
+  `user_id` is validated in-org before use (`:2904-2912`, XC-1), the
+  duplicate-active-enrollment race is closed by
+  `lock_organization_scope(...)` followed by a `.with_for_update()` locking
+  read of any existing `ACTIVE` row for that member+program
+  (`:2931-2942`, Pitfall #27's both halves — the serializing lock and the
+  locking read, not merely the lock), and a missing-prerequisite check now
+  runs on every enrollment path through this one function rather than
+  being skippable via the single-member endpoint. Zero diff on this
+  function in this window, so the fix pass 14 shipped and passes 15/16
+  re-confirmed is unchanged.
+- **TR14-2 — re-confirmed, still ACCEPTED (owner decision 2026-11-10).**
+  Zero diff this window on every file the finding cites
+  (`training_sessions.py`'s requirement-counting path,
+  `training_compliance.py`'s session-attendance grader).
+- **TR3-2, TR4-2 (certification-residual) — unchanged (owner-accepted
+  pagination/scan ceilings).** No code in either cited path changed this
+  window.
+
+### Knowledge tests — re-read against "could this leak correct answers",
+
+per this pass's explicit scope note (zero diff since pass 12, re-verified
+by reading the code rather than trusting the prior verdict)
+
+- `QuestionDelivered` (the schema a member sitting a test receives) has no
+  field capable of carrying an answer at all — `QuestionAdmin`/
+  `OptionAdmin` (which do) are a structurally separate pair of classes, and
+  the schema module's own docstring states the split
+  (`schemas/knowledge_test.py:7-10`).
+- `get_knowledge_test` (`knowledge_tests.py:772-787`) is gated on
+  `get_current_user` alone (any signed-in member) but branches internally:
+  `_is_officer(current_user)` (→ `user_has_permission(user,
+"training.manage")`) decides between `_detail()` (admin schema, answers
+  included) and the member-facing `_test_responses(..., officer=False)` —
+  confirmed by reading both branches, not assuming the permission check
+  from the route's docstring.
+- `_attempt_response` (`:404-453`) withholds `correct_option_ids`/
+  `explanation`/`correct` from the delivered questions until **both**
+  `submitted` is true **and** (`attempt.show_correct_answers` **or**
+  `_is_officer(viewer)`) — so a member sitting an open attempt, or one who
+  submitted a test the department configured not to reveal answers, never
+  receives them. `_build_snapshot` (`:371-401`) does embed
+  `correct_option_ids` in the server-side `questions_snapshot` at draw
+  time, but that snapshot is read only inside `grade_snapshot`/
+  `_attempt_response` on the server — never returned as-is to a client;
+  `save_answers` and `get_attempt`/`submit_attempt` all route the same
+  attempt through `_attempt_response`'s gate.
+- `get_attempt`/`save_answers`/`submit_attempt` all load the attempt
+  through `_load_attempt` (`:542-564`), which org-scopes by
+  `KnowledgeTestAttempt.organization_id == str(user.organization_id)` and
+  then requires `str(attempt.user_id) == str(user.id)` unless the caller
+  is an officer and the route allows officers (`owner_only` parameter) —
+  so one member cannot read or mutate another's attempt, and grading is
+  computed server-side from `attempt.answers` (never a client-sent score).
+- **No new finding.** This matches pass 12's original verdict; re-derived
+  from the code this pass rather than cited from that pass's prose, per
+  this session's brief.
+
+### Public `shift_evaluations.py` path — re-read in full against the public-surface
+
+checklist items, per this pass's explicit scope note (zero diff since pass
+15, re-verified by reading the code rather than trusting the prior verdict)
+
+- **Fails closed on a malformed token before any DB work**:
+  `ShiftEvaluationLinkService.resolve` (`shift_evaluation_link_service.py:
+318-345`) checks `_TOKEN_SHAPE.fullmatch(token)` (32-64 base64url chars)
+  first and returns `None` (→ the route's 404) on a mismatch, before the
+  `token_hash` lookup. The route itself (`api/public/shift_evaluations.py:
+75-95`) checks `validate_ip_rate_limit` before calling into the service
+  at all — rate limiting precedes the expensive work (checklist §6).
+- **Org never comes from the client**: the only input is `token`
+  (resolved via a `SHA-256` hash equality lookup, `resolve:325-327`); every
+  downstream read (`get_entry`, `entry_requirements`, `entry_form`,
+  `db.get(User, link.member_id)`, and inside `submit()`,
+  `save_for_entry`) is scoped through `link.organization_id` — a value
+  that comes from the row the token hash resolved to, never from the
+  request. This is "resolves through an already-org-scoped parent"
+  (checklist §3) by construction: there is no client-supplied org or
+  member id anywhere on this surface for Pitfall #14 to apply to.
+  `with_for_update()` is used on the lock-then-submit path
+  (`submit(token, ..., lock=True)`), consistent with Pitfall #27.
+- **One-time use is enforced at the database, not merely in application
+  logic**: `submit()` resolves the link under its own row lock, sets
+  `used_at` _before_ calling `save_for_entry`, and a second concurrent
+  submission blocks on that lock and then finds `used_at` already set —
+  `LinkAlreadyUsed` → 409, not a second evaluation (Pitfall #36). A refused
+  submission (a `ValueError` from validation) rolls back, so a preceptor
+  who mistypes an answer gets to retry on the same link rather than
+  burning it.
+- **Caching/leakage headers**: every response (success and every error
+  path via `_refuse()`) carries `Cache-Control: no-store, private`,
+  `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex` — `_refuse()`
+  exists specifically because FastAPI drops headers set on the injected
+  `Response` once an `HTTPException` is raised, so the 404/409/400 paths
+  re-assert them rather than silently losing them on exactly the
+  responses where it would matter most (a 404 for a dead/guessed token is
+  the one you least want cached or indexed).
+- **No new finding.** This matches pass 15's original verdict and pass
+  16's zero-diff re-confirmation; re-derived from the code this pass
+  rather than cited from either pass's prose, per this session's brief.
+
+### Verdict
+
+**Zero new findings.** The real delta is a correctly-built new feature
+(shift-seat-limited credit, org-scoping and input-validation confirmed
+throughout, `create_all`-tolerant migration, nullable-by-default and
+non-widening for existing rows) plus three app-review correctness fixes
+already shipped with their own tests, one of which (TR2-8) is a genuine
+checklist-dimension-2 finding already tracked by app-review and
+cross-referenced rather than duplicated. The two public/sensitive surfaces
+this pass was asked to give extra scrutiny — `api/public/shift_evaluations.py`
+and `knowledge_tests.py`'s answer-leak surface — were each re-read fresh
+end to end rather than taken on trust from prior passes' prose, and both
+remain sound for the mechanisms cited above.
+
+## Schema & migration notes (pass 17)
+
+One migration touches this feature's tables: `103bffdb9528`
+(`training_requirements.credited_seat`, new nullable column,
+`create_all`-tolerant, no backfill needed since `NULL` preserves every
+existing requirement's prior grading exactly). `validate_migrations.py
+--strict` confirms a single current head, `7c3e9a51b2d4`, 847 revisions
+(three ahead of pass 16's 844: `7c3a91e5b2d4` public-site-settings —
+out of scope — `103bffdb9528` above, and `7c3e9a51b2d4`
+outreach-feedback-reminder — out of scope). No existing column was
+altered or tightened; no `ondelete` added; no seeded-grant change.
+
+## Guard tests added (pass 17)
+
+None new from this pass — no new finding to guard. The one new feature
+(credited-seat grading) already shipped with `test_requirement_credited_
+seat.py` (406 lines) and `test_seat_hours.py` (127 lines), both read and
+both included in the scoped test run below; the three correctness fixes
+shipped with their own tests in `test_training_pass6_integration.py`
+(read in full above).
+
+## Completion gate (pass 17)
+
+| Check                                                                                                                                                                                                                                     | Result                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI's pin, 7.4.1)                                                                                                                                                                                           | ✅ 0 violations                                                   |
+| `black --check app/ tests/ alembic/` (CI's pin, 26.10.1)                                                                                                                                                                                  | ✅ 3588 files unchanged                                           |
+| `isort --check-only app/ tests/ alembic/` (CI's pin, 9.0.2)                                                                                                                                                                               | ✅ clean                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                         | ✅ 847 revisions, single head `7c3e9a51b2d4`                      |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                                                     | ✅ 345 routes, 0 errors, 0 warnings                               |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                                                      | ✅ up to date                                                     |
+| `pytest tests/ -q -k "training or compliance or knowledge_test or shift_evaluation or requirement_override or session_attendance or course_link or program_milestone or evaluated_calls or double_credit or seat_hours or credited_seat"` | ✅ 3468 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| Standing guard suites (org-scoping ratchet, capacity locking, LIKE escaping, CSV sweep, migration `create_all` tolerance, account-status gates, log-call shape, baseline member grants)                                                   | ✅ 188 passed                                                     |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                        | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                                                                                                       | ✅ 0 errors, 0 warnings                                           |
+| `npx vitest run` (`modules/training`, `components/training`, `TrainingAdminPage`, `TrainingProgramsPage`, `TrainingRequirementsPage`, `MyTrainingPage`, `MemberTrainingHistoryPage.expiry`, `SubmitTrainingPage.editDraft`)               | ✅ 614 passed (53 files)                                          |
+
+Rotation row 17 → ✅ (pending this PR's merge). Next: Feature 18 (Training
+extended) — re-check `list_pull_requests` fresh rather than trusting this
+note.
+
+---
+
 ## Pass 16 (2026-11-25) — 0 fixed, 0 new findings; real delta (31 commits), all of it grading-correctness fixes and one retirement, none a new security surface
 
 **Watchdog pickup.** The dedicated `/loop 30m /security-review` session
@@ -2684,15 +3047,15 @@ reference, read and confirmed non-functional).
 **Route inventory, re-enumerated by AST-adjacent regex over every
 `@router.<verb>(` and its full signature, not trusted from the diff:**
 
-| File | Routes (pass 15) | Routes (pass 16) | Auth-gated |
-| --- | --- | --- | --- |
-| `training.py` | 45 | **46** | 46/46 |
-| `training_programs.py` | 48 | 48 | 48/48 |
-| `training_sessions.py` | 13 | 13 | 13/13 |
-| `knowledge_tests.py` | 13 | 13 | 13/13 |
-| `shift_evaluation_templates.py` | 8 | 8 | 8/8 |
-| `shift_evaluations.py` | 14 | 14 | 14/14 |
-| **Total** | 141 | **142** | **142/142** |
+| File                            | Routes (pass 15) | Routes (pass 16) | Auth-gated  |
+| ------------------------------- | ---------------- | ---------------- | ----------- |
+| `training.py`                   | 45               | **46**           | 46/46       |
+| `training_programs.py`          | 48               | 48               | 48/48       |
+| `training_sessions.py`          | 13               | 13               | 13/13       |
+| `knowledge_tests.py`            | 13               | 13               | 13/13       |
+| `shift_evaluation_templates.py` | 8                | 8                | 8/8         |
+| `shift_evaluations.py`          | 14               | 14               | 14/14       |
+| **Total**                       | 141              | **142**          | **142/142** |
 
 Net +1 in `training.py` is +2/−1, confirmed by diffing only the
 `@router.` lines: added `GET /double-credit` and
@@ -2739,7 +3102,7 @@ resolving to `get_current_user`, `require_permission(...)` or
   `Event.organization_id` all to the iterated org. Idempotent by
   construction (pitfall #36, cited in its own docstring): `_claim()` is a
   conditional `UPDATE ... WHERE reminder_sent_at IS NULL [OR ...] ` committed
-  *before* the email send, so a second run or a crash mid-send cannot double-
+  _before_ the email send, so a second run or a crash mid-send cannot double-
   send. `_training_officers` filters role, org and
   `User.status.in_(ACTIVE_ACCOUNT_STATUSES)` — the pitfall #32 hybrid, not a
   literal `== ACTIVE`. The one `logger.error` call in `_send` passes every
@@ -2816,7 +3179,7 @@ resolving to `get_current_user`, `require_permission(...)` or
 **Zero new findings.** The real delta is dominated by grading-correctness
 fixes (each already shipped with its own guard test, several explicitly
 "review finding" or "owner decision" in their commit message) and one
-attack-surface *reduction* (the competency-matrix retirement). The two new
+attack-surface _reduction_ (the competency-matrix retirement). The two new
 routes and the one new scheduled task are each built to the checklist's
 standard before this pass read them: org-scoped throughout, idempotent
 where repetition is possible, and with no new client-supplied FK stored
@@ -2843,19 +3206,19 @@ per-query org-scope reads.
 
 ## Completion gate (pass 16)
 
-| Check | Result |
-| --- | --- |
-| `flake8 app/ tests/ alembic/` (CI's pin) | ✅ 0 violations |
-| `black --check app/ tests/ alembic/` (CI's pin) | ✅ 3541 files unchanged |
-| `isort --check-only app/ tests/ alembic/` (CI's pin) | ✅ clean |
-| `python3 scripts/validate_migrations.py --strict` | ✅ 844 revisions, single head `e9cf8ab7e4e4` |
-| `python3 scripts/check_route_permissions.py --strict` | ✅ 344 routes, 0 errors, 0 warnings |
-| `python3.13 scripts/generate_schema_docs.py --check` | ✅ up to date |
+| Check                                                                                                                                                                                                      | Result                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI's pin)                                                                                                                                                                   | ✅ 0 violations                                                   |
+| `black --check app/ tests/ alembic/` (CI's pin)                                                                                                                                                            | ✅ 3541 files unchanged                                           |
+| `isort --check-only app/ tests/ alembic/` (CI's pin)                                                                                                                                                       | ✅ clean                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                          | ✅ 844 revisions, single head `e9cf8ab7e4e4`                      |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                      | ✅ 344 routes, 0 errors, 0 warnings                               |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                       | ✅ up to date                                                     |
 | `pytest tests/ -q -k "training or compliance or knowledge_test or shift_evaluation or requirement_override or session_attendance or course_link or program_milestone or evaluated_calls or double_credit"` | ✅ 3427 passed, 1 pre-existing environment-only skip (`py_vapid`) |
-| Standing guard suites (org-scoping ratchet, capacity locking, LIKE escaping, CSV sweep, migration `create_all` tolerance, account-status gates, log-call shape, baseline member grants) | ✅ 188 passed |
-| `cd frontend && npm run typecheck` | ✅ 0 errors |
-| `cd frontend && npm run lint` (`--max-warnings 10`) | ✅ 0 errors, 0 warnings |
-| `npx vitest run` (this feature's pages — `training/`, `TrainingAdminPage`, `TrainingProgramsPage`, `TrainingRequirementsPage`) | ✅ 392 passed (38 files) |
+| Standing guard suites (org-scoping ratchet, capacity locking, LIKE escaping, CSV sweep, migration `create_all` tolerance, account-status gates, log-call shape, baseline member grants)                    | ✅ 188 passed                                                     |
+| `cd frontend && npm run typecheck`                                                                                                                                                                         | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                                                                        | ✅ 0 errors, 0 warnings                                           |
+| `npx vitest run` (this feature's pages — `training/`, `TrainingAdminPage`, `TrainingProgramsPage`, `TrainingRequirementsPage`)                                                                             | ✅ 392 passed (38 files)                                          |
 
 Rotation row 17 → ✅ (pending this PR's merge). Next: Feature 18 (Training
 extended) — re-check `list_pull_requests` fresh rather than trusting this
