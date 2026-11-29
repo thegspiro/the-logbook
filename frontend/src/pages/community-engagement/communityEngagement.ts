@@ -176,6 +176,8 @@ export const CSV_HEADER = [
   'Materials handed out',
   'Photos',
   'Outcome',
+  'Requester rating',
+  'Requester feedback',
 ] as const;
 
 const PHOTO_LABELS: Record<string, string> = {
@@ -184,7 +186,13 @@ const PHOTO_LABELS: Record<string, string> = {
   not_consented: 'Without consent',
 };
 
-export const csvRows = (rows: CommunityEventReach[], timezone: string): CsvValue[][] => [
+/**
+ * The export's rows. `appOrigin` is where the reader opened the report
+ * (`window.location.origin` at the call site), so a feedback link in the file
+ * opens the request in the same install rather than a configured URL that may
+ * name another host.
+ */
+export const csvRows = (rows: CommunityEventReach[], timezone: string, appOrigin = ''): CsvValue[][] => [
   [...CSV_HEADER],
   ...rows.map((r) => [
     formatDateCustom(r.start_datetime, { year: 'numeric', month: '2-digit', day: '2-digit' }, timezone),
@@ -202,6 +210,9 @@ export const csvRows = (rows: CommunityEventReach[], timezone: string): CsvValue
     (r.materials ?? []).map((m) => `${m.quantity} ${m.item}`).join('; '),
     r.photos ? (PHOTO_LABELS[r.photos] ?? r.photos) : '',
     r.outcome_note ?? '',
+    // A bare number, so a spreadsheet can average it; blank when there is none.
+    r.feedback_rating ?? '',
+    r.feedback_sent && r.request_id ? `${appOrigin}/events/admin/requests/${r.request_id}` : '',
   ]),
 ];
 

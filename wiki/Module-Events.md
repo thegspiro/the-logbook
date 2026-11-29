@@ -1308,7 +1308,12 @@ opt-out applies. `GET /member-audience/options` and `POST
   (`outreach_feedback_reminder`, public footer), three days after the
   request's move to Completed and within 14 days of it, while a form is set and
   no feedback has arrived; `event_requests.feedback_reminder_sent_at` is
-  stamped after each send (send, then stamp).
+  stamped after each send (send, then stamp). _(2026-11-29)_ The export's
+  rows (`GET /dashboard/community-engagement/events`) carry `feedback_sent`
+  and `feedback_rating`, read in one department-scoped query over the
+  period's requests, and the CSV adds **Requester rating** and **Requester
+  feedback** (a link to `/events/admin/requests/{id}` on the reader's own
+  origin).
 
 ---
 

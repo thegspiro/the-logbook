@@ -3975,7 +3975,11 @@ once, and cannot change the answer afterwards. Their answers appear on the
 request under **Requester feedback**. An answer to a question marked
 **Sensitive** stays with the submission in **Forms**, and the request only says
 how many there are. **Outreach Impact** adds a **Requester feedback** line: the average rating and how many responded in the period. The
-printed summary adds the same row once anyone has answered.
+printed summary adds the same row once anyone has answered. **Export CSV**
+adds two columns per event: **Requester rating**, a bare number a spreadsheet
+can average, and **Requester feedback**, a link to the request page where the
+answers are. Both are blank for an event whose requester has not answered, or
+that no request asked for.
 
 The link is added to the built-in status email. A request email template your
 department attached to the **Completed** trigger is sent as written, so add the

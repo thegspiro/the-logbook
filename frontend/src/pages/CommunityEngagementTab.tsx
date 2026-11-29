@@ -166,7 +166,10 @@ const CommunityEngagementTab: React.FC = () => {
     setExporting(true);
     try {
       const all = await dashboardService.getCommunityEngagementEvents(period);
-      downloadCsv(buildCsv(csvRows(all, tz)), `community-engagement-${period}-${getTodayLocalDate(tz)}.csv`);
+      downloadCsv(
+        buildCsv(csvRows(all, tz, window.location.origin)),
+        `community-engagement-${period}-${getTodayLocalDate(tz)}.csv`
+      );
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not export the outreach events'));
     } finally {
