@@ -16,6 +16,72 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR (this commit's branch, `claude/friendly-babbage-ngodrj`)**: Feature 12
+(Facilities), pass 18 — watchdog pickup. PR number to be recorded by this
+same pass's second commit, per this file's own convention.
+**Branch-name deviation**, same as every prior watchdog-run pass recorded
+here: this session's environment restricts pushes to its own pre-assigned
+branch rather than a freely-chosen `claude/security-review-facilities` name.
+
+PR #4772 (Feature 11, Inventory, pass 18) had already merged before this
+iteration started, confirmed via `pull_request.closed`/`outcome: merged`.
+A fresh `list_pull_requests` (state=open, head `claude/security-review-`)
+returned none, so this iteration proceeded to Feature 12 (Facilities), the
+next `⬜` row.
+
+**The local clone is shallow and does not contain pass 17's own merge
+commit** (`fe753a06c`, PR #4683) in its history — `git merge-base
+--is-ancestor` returns false, and `.git/shallow` bottoms out at 27 grafted
+boundaries. This is a fetch-depth artifact, not evidence pass 17 didn't
+land: this file's own log confirms #4683 merged, and the findings file's
+content at `HEAD` already carries the Pass 17 write-up. Used the GitHub
+compare API instead (`gh api .../compare/fe753a06c...main`), which is
+authoritative regardless of local fetch depth: 484 commits, 300 files
+changed since that baseline, **zero** of which match `facilit`
+(case-insensitive) except `backend/app/services/documents_service.py`
+(shared with Documents & legal). That file's only change is **DOC2-11**, a
+locking fix to `_delete_folder_subtree`'s subtree walk (closes a stale-read
+TOCTOU where a folder reparented into the subtree mid-delete was missed by
+the walk but still cascade-deleted, orphaning its documents) — verified
+against this feature's own FAC-34/35 canonical lock-order block
+(`documents_service.py:87-170`) and found consistent: the new lock is a
+level-1 (DocumentFolder) lock taken before any level-2 (Document) query in
+the same method, same order FAC-34/35/36 already established.
+
+All 102 routes in `facilities.py` re-enumerated fresh by AST (unchanged from
+pass 17), each confirmed programmatically to carry both a `Depends(...)` and
+a `require_permission`/`require_all_permissions` call — 0 gaps.
+`check_route_permissions.py --strict`: 345 routes app-wide (up from 339 at
+pass 17), 0 errors, 0 warnings. FAC-30 (P2, owner-accepted "leave as is")
+re-confirmed the only standing item; `core/permissions.py` did not change in
+this window. **0 fixed, 0 new findings.** Full write-up:
+`docs/security-review/FAC-12-facilities.md`'s **Pass 18** section.
+
+Row 12 → ✅ (pending this PR's merge); next is Feature 13 (Apparatus & NFC).
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 11, Inventory, pass 18, PR #4772, merged), preserved for history</summary>
+
+**None.** PR [#4772](https://github.com/thegspiro/the-logbook/pull/4772)
+(Feature 11, Inventory, pass 18) merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this watchdog
+session received while subscribed to it (CI was green: all required jobs,
+including the "CI Success" gate, succeeded on the final head SHA; the one
+earlier `check_run.completed` failure was on a since-superseded commit,
+cancelled by the PR's own second push, not a real failure). Row 11 is
+already `✅` in the table above. The session's assigned branch
+(`claude/friendly-babbage-ngodrj`) had its remote ref deleted by the merge
+(confirmed via `git ls-remote`), so it was restarted fresh from
+`origin/main` and re-pushed as a plain (non-force) push, per this repo's
+own branch-restart convention for a merged branch.
+
+A fresh `list_pull_requests` (state=open) for head branches starting with
+`claude/security-review-` returned none, so no security-review PR is open
+and this iteration proceeds to the next feature.
+
+Next feature: **12 (Facilities)** — `⬜` in the table above, confirmed
+against `docs/security-review/CHECKLIST.md`.
+
 **PR [#4772](https://github.com/thegspiro/the-logbook/pull/4772) (branch
 `claude/friendly-babbage-ngodrj`)**: Feature 11
 (Inventory), pass 18 — watchdog pickup. **Branch-name deviation**, same as
@@ -54,8 +120,7 @@ not duplicated as a new security-review finding. **0 fixed, 0 new
 findings.** Full write-up: `docs/security-review/INV-11-inventory.md`'s
 **Pass 18** section.
 
-Row 11 → ✅ (pending this PR's merge); next is Feature 12 (Facilities) —
-re-check `list_pull_requests` fresh rather than trusting this note.
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 10, Documents & legal, pass 18, PR #4768, merged), preserved for history</summary>
@@ -29547,7 +29612,7 @@ commit" rule.
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                               | ✅     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17)                                                                                                                                                         | ✅     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                    | ✅     |
-| 12  | Facilities                | FAC    | `endpoints/facilities.py` (4394 L), `facilities_service.py`                                                                                                                                                                                                                           | ⬜     |
+| 12  | Facilities                | FAC    | `endpoints/facilities.py` (4401 L, 102 routes), `facilities_service.py` (3780 L)                                                                                                                                                                                                      | ✅     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py`, `nfc_tags.py`, `apparatus_events.py` (new, pass 24)                                                                                                                                                                                                                   | ⬜     |
 | 14  | Equipment check & shifts  | EC     | `equipment_check.py`, `shift_completion.py`                                                                                                                                                                                                                                           | ⬜     |
 | 15  | Scheduling                | SCH    | `scheduling.py`, `scheduling_module_config.py`, `calcom_sync.py`                                                                                                                                                                                                                      | ⬜     |
