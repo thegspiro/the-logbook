@@ -5,6 +5,32 @@ section at the top of the current month's file, and a new month starts a
 new file. The plain-language handoff for each pass is in
 [`wiki/Recent-Changes-2026-11.md`](../wiki/Recent-Changes-2026-11.md).
 
+## Change audit: November 28 – 29, 2026
+
+The four first-parent merges after `3636d3b9` through `ac87af32` (2026-11-29
+13:20 UTC), #4765 to #4768. #4765 is the November 26 – 28 documentation pass,
+and #4766 and #4768 are security-review passes (medical screening and
+documents-legal, pass 18) that found nothing and changed no code. One merge
+changes the application. `CHANGELOG.md` stays closed.
+
+| Change                                                                                                                                                                                                                                                                     | Guide | Disposition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CRR activities can be edited: **Edit** on an activity changes its counts, tags and place, and for a `crr.view_contact` holder its resident details and notes, through the existing `PATCH /crr/activities/{id}`; type, time, event and members are shown but fixed (#4767) | 04    | The PR rewrote guide 04, wiki `Module-Events` and its `KNOWN_LIMITATIONS.md` boundary. All three checked against `CrrActivityEditDialog.tsx`, `CrrActivitiesPage.tsx` and the endpoint: who may edit (`can_edit`: the recorder, or `events.manage`), the `crr.view_contact` gate on notes (the server refuses notes from anyone else with a 403), the retired count and tag rules, and the cleared-details notice all match. Added to guide 04: the date, a note that **Edit** stays greyed out when the activity form fails to load (the error names logging only), and the `04-124` placeholder. Wiki `Module-Events-Developer` already listed the `PATCH` with the right gate |
+| Security reviews (#4766, #4768); the previous documentation pass (#4765)                                                                                                                                                                                                   | none  | Internal                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+
+**Checked, unchanged:** YouTube script 04 names **CRR Activities** only in the
+Events section row and says nothing about correcting an activity; no other
+script mentions CRR. No migration in this range: `main` at `ac87af32` still
+has the one head `7c3e9a51b2d4`, so `UPGRADING.md` needs nothing.
+
+**Escalated, not fixed:** nothing new. The November 26 – 28 pass's escalations
+are still open.
+
+**Screenshots:** one to create, `04-124-crr-activity-edit`; see "Queued by the
+November 28 – 29 documentation pass" in
+[`training/SCREENSHOT_CURRENCY.md`](training/SCREENSHOT_CURRENCY.md). No
+existing image shows a CRR activity card, so none needs replacing.
+
 ## Change audit: November 26 – 28, 2026
 
 The 35 first-parent merges after `2bb885a9` through `3636d3b9` (2026-11-28

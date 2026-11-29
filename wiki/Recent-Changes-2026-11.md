@@ -5,6 +5,22 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-11.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-11.md).
 
+## Recent changes: November 28 – 29, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-11.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-11.md#change-audit-november-28--29-2026).
+
+- **CRR activities can now be corrected.** **Edit** on an activity under
+  **Events → CRR Activities** (or on an outreach event's **CRR activities**
+  card) changes its counts, risk and population tags, and ZIP code, city and
+  state. Members who can see resident details can also change or remove the
+  resident's details and the notes. The activity type, when it happened, the
+  event and who took part cannot be changed, because the members' Admin Hours
+  were credited from them: to change one of those, delete the activity and
+  record it again. You can edit what you recorded; events managers can edit
+  any. See [Events](Module-Events).
+- **Before upgrading:** nothing new. No database change in this range.
+
 ## Recent changes: November 26 – 28, 2026
 
 The engineering audit is

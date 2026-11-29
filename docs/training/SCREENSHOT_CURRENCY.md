@@ -1,5 +1,16 @@
 # Screenshot currency
 
+## Queued by the November 28 – 29 documentation pass
+
+Source: [CHANGE_AUDIT_2026-11](../CHANGE_AUDIT_2026-11.md#change-audit-november-28--29-2026).
+Nothing was captured by this pass. The new id continues after `04-123`; check
+it against `images/` before saving.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | **Events → CRR Activities**, **Edit** on a Smoke alarm install: the fixed type, time and members at the top, **Alarms installed** changed to 4, **Fire** ticked, the **Where** fields, **Save changes**. As a member without `crr.view_contact`, so no resident details are in frame (#4767) | Create `04-124-crr-activity-edit` (needs a manifest entry and one seeded CRR activity recorded by the capturing member) |
+| 04 | Any shot of the CRR Activities list or an event's **CRR activities** card: each activity you may change now carries **Edit** beside **Delete**. None is captured yet; `04-112` (the Log dialog) is unaffected | Check when taken |
+
 ## Captured 2026-11-29 by the November 26 – 28 documentation pass
 
 Source: [CHANGE_AUDIT_2026-11](../CHANGE_AUDIT_2026-11.md#change-audit-november-26--28-2026).
