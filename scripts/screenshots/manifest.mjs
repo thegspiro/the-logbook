@@ -6818,6 +6818,36 @@ export const SHOTS = [
     selector: "div.space-y-3:has(> h4:text-is('Shift Credit'))",
   },
   {
+    // Ticked and set in the open form, never saved (#4735).
+    id: "02-181-requirement-seat-limit",
+    doc: "02-training.md",
+    line: 2088,
+    anchor: "02-181-requirement-seat-limit.png",
+    alt: "Shift Credit on an Hours requirement with Shift attendance satisfies this requirement ticked: Only time in this seat set to Driver/Operator, with its help text",
+    route: "/training/admin?page=setup&tab=requirements",
+    prepare: async (page) => {
+      await openRequirementEditor(page, "Annual Minimum Training Hours");
+      await centre(page.locator("h4:text-is('Shift Credit')"));
+      await page
+        .getByLabel("Shift attendance satisfies this requirement")
+        .check({ timeout: 10_000 });
+      const seat = page.locator("#requirement-credited-seat");
+      await seat.waitFor({ timeout: 10_000 });
+      const value = await seat.evaluate((el) => {
+        const option = Array.from(el.options).find((o) =>
+          /driver/i.test(o.textContent || ""),
+        );
+        return option ? option.value : null;
+      });
+      if (!value) throw new Error("no Driver/Operator seat in the seat list");
+      await seat.selectOption(value);
+      await centre(seat);
+      await page.waitForTimeout(500);
+    },
+    expect: "Only time in this seat",
+    selector: "div.space-y-3:has(> h4:text-is('Shift Credit'))",
+  },
+  {
     id: "02-116-officer-review-prompts",
     doc: "02-training.md",
     line: 1638,
@@ -8667,6 +8697,32 @@ export const SHOTS = [
     // the table.
     viewport: { width: 1920, height: 1080 },
     expect: { selector: "table.rwd-table thead th" },
+  },
+  {
+    // The seat filter shows to holders of scheduling.report (#4739). Chosen,
+    // never saved: the filter is page state only.
+    id: "01-79-roster-time-in-seat",
+    doc: "01-membership.md",
+    line: 163,
+    anchor: "01-79-roster-time-in-seat.png",
+    alt: "The Members roster with Time as Driver/Operator and This year chosen: the roster narrowed to members with time in that seat, and an Hours in seat column giving each one's hours and shifts",
+    route: "/members",
+    viewport: { width: 1920, height: 1080 },
+    expect: "Hours in seat",
+    prepare: async (page) => {
+      const seat = page.locator("select[id$='-seat']").first();
+      await seat.waitFor({ timeout: 20_000 });
+      const value = await seat.evaluate((el) => {
+        const option = Array.from(el.options).find((o) =>
+          /driver/i.test(o.textContent || ""),
+        );
+        return option ? option.value : null;
+      });
+      if (!value) throw new Error("no Driver/Operator seat in the seat filter");
+      await seat.selectOption(value);
+      await page.getByText("Hours in seat").first().waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(800);
+    },
   },
   {
     id: "01-02-member-profile",
@@ -16760,6 +16816,32 @@ export const SHOTS = [
     selector: "table.rwd-table >> nth=0",
   },
   {
+    // Tablet width: the item tables are cards up to a 78rem card, and since
+    // #4760 the page's own Sort select shows exactly while they are.
+    id: "05-158-inventory-items-tablet-sort",
+    doc: "05-inventory.md",
+    line: 146,
+    anchor: "05-158-inventory-items-tablet-sort.png",
+    alt: "The inventory item list on a tablet: the Sort list and its direction button above the items, which are shown as cards",
+    route: "/inventory/items",
+    viewport: { width: 820, height: 1180 },
+    expect: { selector: ".rwd-card-sort" },
+    allowEmptyState:
+      '"No location" is the Location value of an item with none set, not an ' +
+      "empty list: the cards under the Sort row are the seeded items.",
+    prepare: async (page) => {
+      const sort = page.locator(".rwd-card-sort").first();
+      await sort.waitFor({ state: "visible", timeout: 20_000 });
+      await page.locator("table.rwd-table").first().waitFor({ timeout: 15_000 });
+      await sort.evaluate((el) => {
+        window.scrollTo(0, 0);
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo(0, Math.max(0, top - 120));
+      });
+      await page.waitForTimeout(500);
+    },
+  },
+  {
     id: "05-69-label-print-page",
     doc: "05-inventory.md",
     line: 1761,
@@ -17255,6 +17337,28 @@ export const SHOTS = [
       await page.locator("#msg-target").selectOption("roles");
     },
     fullPage: true,
+  },
+  {
+    // The dialog is opened and left open: nothing is cleared (MSG2-9).
+    id: "07-52-clear-message-for-everyone",
+    doc: "07-documents-forms.md",
+    line: 1002,
+    anchor: "07-52-clear-message-for-everyone.png",
+    alt: "The dashboard's My Updates card with the Clear this message for everyone? dialog over it, offering Keep it and Clear for everyone",
+    route: "/dashboard",
+    expect: "Clear this message for everyone?",
+    prepare: async (page) => {
+      const clear = page
+        .getByRole("button", { name: /^Clear persistent message:/ })
+        .first();
+      await clear.waitFor({ timeout: 30_000 });
+      await clear.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await clear.click();
+      await page
+        .getByText("Clear this message for everyone?")
+        .waitFor({ timeout: 10_000 });
+      await page.waitForTimeout(400);
+    },
   },
   {
     id: "07-12-acknowledgment-report",
@@ -21281,6 +21385,54 @@ export const SHOTS = [
       "Members card lower on the page carries the three named applicants.",
   },
   {
+    // The officer's view of the page since it went into tabs (#4759): what
+    // sits beside the title, the summary strip and the tab bar.
+    id: "04-122-event-detail-tabs",
+    doc: "04-events-meetings.md",
+    line: 170,
+    anchor: "04-122-event-detail-tabs.png",
+    alt: "A capped event's page as an officer who manages events: Edit and More beside the title, the summary strip with Responses and Capacity reading 3 / 3 spots filled, and the tab bar with Overview selected beside Attendance, Staffing & outreach and Messages",
+    route: "/events",
+    expect: "spots filled",
+    prepare: async (page, helpers) => {
+      await openFirstFromApi(
+        "/events?limit=200",
+        (id) => `/events/${id}`,
+        "events",
+        (event) => event.title === "Station Open House — Setup Crew",
+      )(page, helpers);
+      await page
+        .getByRole("tablist", { name: "Event sections" })
+        .waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(500);
+    },
+  },
+  {
+    // Opened, never used: every item in the menu either navigates or asks
+    // first, and the shot stops at the open menu.
+    id: "04-123-event-more-menu",
+    doc: "04-events-meetings.md",
+    line: 213,
+    anchor: "04-123-event-more-menu.png",
+    alt: "The same event with More open: Share, Manage and Change status groups, with View QR Code, Add to Calendar and the two reminders under Share",
+    route: "/events",
+    expect: "Change status",
+    prepare: async (page, helpers) => {
+      await openFirstFromApi(
+        "/events?limit=200",
+        (id) => `/events/${id}`,
+        "events",
+        (event) => event.title === "Station Open House — Setup Crew",
+      )(page, helpers);
+      await page
+        .getByRole("button", { name: "More", exact: true })
+        .first()
+        .click({ timeout: 20_000 });
+      await page.getByText("Change status").waitFor({ timeout: 10_000 });
+      await page.waitForTimeout(300);
+    },
+  },
+  {
     id: "04-50-event-attendees-member",
     doc: "04-events-meetings.md",
     line: 1798,
@@ -23429,6 +23581,73 @@ export const SHOTS = [
     },
     selector:
       "#create-shift-apparatus >> xpath=ancestor::div[contains(@class,'modal-panel')]",
+  },
+  {
+    // Opened and filled, never created (SCH2-20: the end date and the
+    // preview follow Custom Times).
+    id: "03-158-create-shift-custom-times",
+    doc: "03-scheduling.md",
+    line: 4805,
+    anchor: "03-158-create-shift-custom-times.png",
+    alt: "Create Shift on a night template with Additional Options open: Custom Times set to 8:00 AM and 4:00 PM with Reset to template times, and the times line reading same day",
+    route: "/scheduling",
+    expect: "Reset to template times",
+    allowEmptyState:
+      '"No shift officer" is the unset choice of the Shift Officer picker, not an ' +
+      "empty list.",
+    prepare: async (page) => {
+      await page
+        .getByRole("button", { name: "Create Shift" })
+        .first()
+        .click({ timeout: 15_000 });
+      const template = page.locator("#create-shift-template");
+      await template.waitFor({ timeout: 10_000 });
+      const value = await template.evaluate((el) => {
+        const option = Array.from(el.options).find((o) =>
+          /night/i.test(o.textContent || ""),
+        );
+        return option ? option.value : null;
+      });
+      if (!value) throw new Error("no night template in the template list");
+      await template.selectOption(value);
+      const start = page.getByLabel("Start Time hour", { exact: true }).first();
+      if (!(await start.isVisible())) {
+        await page
+          .getByRole("button", { name: /Additional Options/ })
+          .click({ timeout: 10_000 });
+      }
+      // TimeQuarterHour is three selects, addressed by the names it gives
+      // them. The hour first: it sets the time, and AM/PM then moves it.
+      const pick = async (name, option) =>
+        page
+          .getByLabel(name, { exact: true })
+          .first()
+          .selectOption({ label: option });
+      // A start date a week out, so the end date and the times line under
+      // the dates are filled in: they are what SCH2-20 corrected.
+      const inAWeek = new Date(Date.now() + 7 * 86_400_000);
+      const iso = [
+        inAWeek.getFullYear(),
+        String(inAWeek.getMonth() + 1).padStart(2, "0"),
+        String(inAWeek.getDate()).padStart(2, "0"),
+      ].join("-");
+      await page
+        .locator("#create-shift-start-date, #create-shift-start-date input")
+        .locator("visible=true")
+        .first()
+        .fill(iso);
+      await pick("Start Time hour", "8");
+      await pick("Start Time AM/PM", "AM");
+      await pick("End Time hour", "4");
+      await pick("End Time AM/PM", "PM");
+      await page
+        .getByText("Reset to template times")
+        .waitFor({ timeout: 10_000 });
+      await page.getByText("(same day)").waitFor({ timeout: 10_000 });
+      await page.waitForTimeout(400);
+    },
+    selector:
+      "#create-shift-template >> xpath=ancestor::div[contains(@class,'modal-panel')]",
   },
   {
     id: "06-32-room-checkin-chooser",
