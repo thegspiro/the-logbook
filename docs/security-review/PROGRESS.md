@@ -16,14 +16,14 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Opening now.** Feature 16 (Events & requests), pass 17 is complete — 0
-fixed, 1 cross-referenced OPEN item (EV2-10, already filed in
-`docs/KNOWN_LIMITATIONS.md` by app-review, not duplicated here), 0 new
-findings; full write-up in `docs/security-review/EV-16-events-requests.md`'s
-**Pass 17** section. This commit, its branch push and the PR open happen
-together; the PR number and link are recorded here in a follow-up commit
-on this same branch once `gh`/the GitHub API returns it. Row 16 is marked
-`✅ (pending PR merge)` in the table above.
+**Open.** PR [#4778](https://github.com/thegspiro/the-logbook/pull/4778)
+(branch `claude/friendly-babbage-ngodrj`): Feature 16 (Events &
+requests), pass 17 — watchdog pickup. 0 fixed, 1 cross-referenced OPEN
+item (EV2-10, already filed in `docs/KNOWN_LIMITATIONS.md` by
+app-review, not duplicated here), 0 new findings; full write-up in
+`docs/security-review/EV-16-events-requests.md`'s **Pass 17** section.
+Row 16 is marked `✅ (pending PR merge)` in the table above. Subscribed
+to PR #4778's activity.
 
 <details>
 <summary>Superseded — prior Open PR note (no PR open, Feature 15 merged, Feature 16 picked up next), preserved for history</summary>
