@@ -5973,7 +5973,7 @@ the members on duty know they are expected at both.
 ### Part 2: Scheduling & Equipment (1 Week Before)
 
 **RSVPs:** Members are notified and reply in the app. Over the week, 28 of the
-30 places fill. Lt. Santos sees the RSVP list on the event page, including
+30 places fill. Lt. Santos sees the RSVP list on the event page's **Attendance** tab, including
 dietary notes (3 vegetarian, 1 gluten-free) and one accessibility request (a
 ground-level staging area).
 
