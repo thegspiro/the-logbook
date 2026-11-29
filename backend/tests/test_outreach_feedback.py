@@ -18,6 +18,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
+from app.api.dependencies import PermissionChecker
 from app.api.v1.endpoints.events import update_event_settings
 from app.models.event_request import (
     EventRequest,
@@ -377,6 +378,115 @@ class TestTheOfficersRead:
             {"question": "What went well?", "answer": "The truck"},
         ]
         assert await service.for_request(str(other.id), str(req.id)) is None
+
+
+async def _answered(db_session, org, *, rating, days_ago=1, name="Pat Requester"):
+    """A completed request and a response to it, received days_ago."""
+    req = EventRequest(
+        organization_id=org.id,
+        contact_name=name,
+        contact_email="pat@example.test",
+        organization_name="Troop 12",
+        outreach_type="station_tour",
+        description="A station tour for a scout troop",
+        status=EventRequestStatus.COMPLETED,
+        status_token=generate_status_token(),
+    )
+    db_session.add(req)
+    await db_session.flush()
+    db_session.add(
+        EventRequestFeedback(
+            organization_id=org.id,
+            request_id=req.id,
+            rating=rating,
+            submitted_at=datetime.now(timezone.utc).replace(microsecond=0)
+            - timedelta(days=days_ago, minutes=5),
+        )
+    )
+    await db_session.flush()
+    return req
+
+
+class TestTheList:
+    async def test_low_ratings_first_then_newest_in_the_department(
+        self, db_session, dept
+    ):
+        org, officer = dept
+        await _starter(db_session, org, officer)
+        good_new = await _answered(db_session, org, rating=5, days_ago=1)
+        low_old = await _answered(db_session, org, rating=2, days_ago=9)
+        good_old = await _answered(db_session, org, rating=4, days_ago=5)
+        low_new = await _answered(db_session, org, rating=3, days_ago=2)
+        other, _ = await _org(db_session, "Other")
+        await _answered(db_session, other, rating=1)
+
+        listed = await OutreachFeedbackService(db_session).list_responses(org, "all")
+
+        assert listed["rating_scale_max"] == 5
+        assert [r["request_id"] for r in listed["responses"]] == [
+            str(low_new.id),
+            str(low_old.id),
+            str(good_new.id),
+            str(good_old.id),
+        ]
+        assert [r["low_rating"] for r in listed["responses"]] == [
+            True,
+            True,
+            False,
+            False,
+        ]
+        first = listed["responses"][0]
+        assert first["contact_name"] == "Pat Requester"
+        assert first["organization_name"] == "Troop 12"
+        assert first["outreach_type"] == "Station Tour"
+        assert first["rating"] == 3
+
+    async def test_only_the_period_asked_for(self, db_session, dept):
+        org, officer = dept
+        await _starter(db_session, org, officer)
+        recent = await _answered(db_session, org, rating=5, days_ago=0)
+        await _answered(db_session, org, rating=5, days_ago=400)
+
+        listed = await OutreachFeedbackService(db_session).list_responses(
+            org, "rolling_12"
+        )
+
+        assert [r["request_id"] for r in listed["responses"]] == [str(recent.id)]
+
+    async def test_without_a_rating_question_nothing_is_flagged(self, db_session, dept):
+        org, _officer = dept
+        form, _rating, _why, _note = await _own_form(db_session, org)
+        await _use(db_session, org, form, None)
+        await _answered(db_session, org, rating=None)
+
+        listed = await OutreachFeedbackService(db_session).list_responses(org, "all")
+
+        assert listed["rating_scale_max"] is None
+        assert [r["low_rating"] for r in listed["responses"]] == [False]
+
+    async def test_an_unknown_period_is_refused(self, db_session, dept):
+        org, _officer = dept
+        with pytest.raises(ValueError, match="Unknown period"):
+            await OutreachFeedbackService(db_session).list_responses(org, "decade")
+
+    async def test_the_endpoint_needs_events_manage_and_precedes_the_id_route(self):
+        from app.api.v1.endpoints import event_requests
+
+        paths = [getattr(r, "path", "") for r in event_requests.router.routes]
+        assert paths.index("/event-requests/feedback") < paths.index(
+            "/event-requests/{request_id}"
+        )
+        (route,) = [
+            r
+            for r in event_requests.router.routes
+            if getattr(r, "path", "") == "/event-requests/feedback"
+        ]
+        assert "GET" in route.methods
+        assert [
+            d.call.required_permissions
+            for d in route.dependant.dependencies
+            if isinstance(d.call, PermissionChecker)
+        ] == [["events.manage"]]
 
 
 class TestTheSetting:

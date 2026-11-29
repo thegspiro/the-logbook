@@ -635,6 +635,28 @@ class FeedbackAnswer(BaseModel):
     answer: str
 
 
+class FeedbackListItem(UTCResponseBase):
+    """One requester's response, as a row of the officers' feedback list."""
+
+    request_id: str
+    contact_name: str
+    organization_name: Optional[str] = None
+    outreach_type: str
+    event_date: Optional[datetime] = None
+    submitted_at: datetime
+    rating: Optional[int] = None
+    # The bottom three-fifths of the rating's scale, as the coordinator notice
+    # flags it; False when there is no rating or no scale to judge it by.
+    low_rating: bool = False
+
+
+class FeedbackList(UTCResponseBase):
+    """The responses received in a period, low ratings first, then newest."""
+
+    rating_scale_max: Optional[int] = None
+    responses: List[FeedbackListItem]
+
+
 class EventRequestFeedbackResponse(UTCResponseBase):
     """A request's feedback, as officers read it on the request."""
 
