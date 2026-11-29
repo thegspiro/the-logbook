@@ -16,6 +16,48 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR pending — recorded in the next commit on this branch once opened.**
+Feature 15 (Scheduling), pass 17 — watchdog pickup. No
+`claude/security-review-` PR was open (fresh `list_pull_requests`,
+state=open, 0 results) after PR #4776 (Feature 14, Equipment check &
+shifts, pass 18) merged, so this iteration continued to Step 1: row 15 was
+the next pending row (the caller had already marked it `🔄`). Full
+write-up: `docs/security-review/SCH-15-scheduling.md`'s **Pass 17** section.
+0 fixed, 0 new findings — real delta was a new member-roster report route
+(`GET /scheduling/seat-hours`), an app-review pass's own locking/guard
+fixes to five swap/decline/time-off/check-out/pattern-generation paths
+(re-read and confirmed to narrow rather than widen), and a Training
+feature's extraction of the seat-lookup helper into a shared utility
+(re-read, same body, same filters). Routes re-enumerated by AST:
+119 (115 + 3 + 1), up from 118, matching exactly the one new route. SCH-20
+(the time-off supervisor TOCTOU) re-verified unchanged, still accepted.
+Row 15's scope cell above corrected with current route counts.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 14, Equipment check & shifts, pass 18, PR #4776, merged), preserved for history</summary>
+
+**None.** PR [#4776](https://github.com/thegspiro/the-logbook/pull/4776)
+(Feature 14, Equipment check & shifts, pass 18) merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this watchdog
+session received while subscribed to it (CI was green: all required jobs,
+including the "CI Success" gate, succeeded on the final head SHA; the one
+earlier `check_run.completed` failure was on a since-superseded commit,
+cancelled by the PR's own second push, not a real failure — same recurring
+pattern as every merge this rotation). Row 14 is already `✅` in the table
+above. The session's assigned branch (`claude/friendly-babbage-ngodrj`)
+had its remote ref deleted by the merge again (confirmed via
+`git ls-remote`), so it was restarted fresh from `origin/main` and
+re-pushed as a plain (non-force) push, same as after every prior merge.
+
+A fresh `list_pull_requests` (state=open) for head branches starting with
+`claude/security-review-` returned none, so no security-review PR is open
+and this iteration proceeds to the next feature.
+
+Next feature: **15 (Scheduling)** — `⬜` in the table above, confirmed
+against `docs/security-review/CHECKLIST.md`.
+
+</details>
+
 **PR [#4776](https://github.com/thegspiro/the-logbook/pull/4776) (branch
 `claude/friendly-babbage-ngodrj`)**: Feature 14 (Equipment check & shifts),
 pass 18 — watchdog pickup. No `claude/security-review-` PR was open (fresh
@@ -29707,7 +29749,7 @@ commit" rule.
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4401 L, 102 routes), `facilities_service.py` (3780 L)                                                                                                                                                                                                      | ✅     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2151 L, new pass 24)                                       | ✅     |
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,209 L), `shift_completion_service.py` (2,626 L)                                                                                              | ✅     |
-| 15  | Scheduling                | SCH    | `scheduling.py`, `scheduling_module_config.py`, `calcom_sync.py`                                                                                                                                                                                                                      | ⬜     |
+| 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 17; `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)        | ✅     |
 | 16  | Events & requests         | EV     | `events.py`, `event_requests.py` (public submission path)                                                                                                                                                                                                                             | ⬜     |
 | 17  | Training core             | TR     | `training.py`, `training_programs.py`, `training_sessions.py`, `knowledge_tests.py` (added pass 12), `shift_evaluation_templates.py`/`shift_evaluations.py` (added pass 13), `api/public/shift_evaluations.py` (added pass 15)                                                        | ⬜     |
 | 18  | Training extended         | TRX    | `training_submissions.py`, `training_enhancements.py`, `training_waivers.py`, `external_training.py`, `course_cohorts.py`, `course_syllabus.py`, `training_module_config.py` (added pass 14), `attendance_waiver_requests.py` (21 routes, corrected pass 16; added pass 15)           | ⬜     |

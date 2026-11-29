@@ -4,7 +4,7 @@
 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-15 (pass 8), 2026-10-19
 (pass 9), 2026-10-23 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12),
 2026-11-02 (pass 13), 2026-11-08 (pass 14), 2026-11-20 (pass 15), 2026-11-25
-(pass 16) ·
+(pass 16), 2026-11-29 (pass 17) ·
 **PR:**
 [#1846](https://github.com/thegspiro/the-logbook/pull/1846) (pass 1),
 [#2628](https://github.com/thegspiro/the-logbook/pull/2628) (pass 6),
@@ -36,48 +36,320 @@ current-member-aware helper, and evaluation-credit resync on seat changes),
 pass 16 (0 fixed, 0 new findings; real delta — the community-outreach-sheet
 hours credit, its officer-run catch-up, an outreach-specific open-shifts
 lookahead window, a leave-request surfacing on the unassignable-members
-lookup, a per-position hours breakdown, and a driver-eligibility refactor)
+lookup, a per-position hours breakdown, and a driver-eligibility refactor),
+pass 17 (0 fixed, 0 new findings; real delta — a new member roster "Time in
+seat" report route, an app-review pass's own locking/guard fixes to five
+swap/decline/time-off/check-out/pattern-generation paths, and a Training
+feature's refactor of the seat-lookup helper into a shared utility)
 
-**Backend:** `api/v1/endpoints/scheduling.py` (114 routes, up from 112 — new
-`GET /outreach-credit` and `POST /outreach-credit`),
-`api/v1/endpoints/scheduling_module_config.py` (3 routes, unchanged),
-`api/v1/endpoints/calcom_sync.py` (1 route, unchanged),
-`services/scheduling_service.py` (+596/−167 this pass — `_sync_outreach_credit`
-called from every attendance writer, the outreach-lookahead window on the
-open-shifts queries, `get_leave_requested_user_ids`, the per-position hours
-breakdown (`get_member_position_totals`/`_position_rows`) on
-`get_my_hours_history`/`get_member_hours_history`, and outreach titles on
-shift-list/assignment enrichment),
+**Backend:** `api/v1/endpoints/scheduling.py` (115 routes, up from 114 — new
+`GET /seat-hours`), `api/v1/endpoints/scheduling_module_config.py` (3 routes,
+unchanged), `api/v1/endpoints/calcom_sync.py` (1 route, unchanged) — 119
+routes across the three files, re-confirmed by AST walk, +1 from pass 16's
+118, matching exactly the one new route,
+`services/scheduling_service.py` (+245/−50 this pass —
+`get_seat_hours`/`_clear_inactive_assignment` call sites on five
+swap/decline paths, `for_update=True` added to member check-out and the
+swap-expiry sweep, `review_time_off`'s conflict-cancellation now excludes
+finalized shifts, and `member_seat_on_shift` extracted to
+`app/utils/shift_seats.py` for a Training requirement's seat filter to reuse),
 `services/scheduling_module_config_service.py` (zero diff this pass),
 `services/standing_shift_service.py` (zero diff this pass),
 `services/call_tracking_service.py` (zero diff this pass),
-`services/shift_eligibility_service.py` (+35/−9 this pass — the driver-EVOC
-rule extracted into `evaluate_driver_for_apparatus`, reused rather than
-re-implemented for a non-shift seat; pure refactor, same checks),
-`services/shift_completion_service.py` (zero diff this pass),
-`services/integration_services/calcom_service.py` (zero diff since pass 6),
-`services/scheduling_widget_service.py` (zero diff this pass),
-`services/pre_shift_work_service.py` (+6/−1 this pass — `approved_pre_work_minutes`
-takes optional extra outer joins, used by the new position breakdown),
-`mcp/tools/scheduling.py` (zero diff), `schemas/scheduling.py` (+47/−0 this
-pass — `OutreachCreditSummary`, `MemberPositionTotals`, `outreach_title` on
-`ShiftResponse`/`EmbeddedShiftInfo`, `own_hours_locked_user_id` on
-`CloseoutStateResponse`, `essential` on `OutreachRoleSlot`),
+`services/shift_eligibility_service.py` (zero diff this pass),
+`services/shift_completion_service.py` (+4/−0 this pass — a `rated_reports`
+count added for the Shift Evaluations feature's own figure breakdown; no new
+query shape), `services/integration_services/calcom_service.py` (zero diff
+since pass 6), `services/scheduling_widget_service.py` (zero diff this pass),
+`services/pre_shift_work_service.py` (zero diff this pass),
+`mcp/tools/scheduling.py` (zero diff), `schemas/scheduling.py` (+27/−4 this
+pass — `SeatHoursMember`/`SeatHoursResponse`, and `days_on`/`days_off` on
+`ShiftPatternCreate`/`ShiftPatternUpdate` floored at `ge=0`),
 `schemas/scheduling_module_config.py` (zero diff this pass),
 `models/call_tracking.py`, `models/scheduling_module_config.py` (zero diff
-this pass), `utils/scheduling_dates.py` (zero diff).
-**New file, Scheduling's own:** `services/outreach_sheet_credit.py` (the
-sheet-to-event attendance mirror; see below).
-**Out of declared scope, seen and not reviewed here:** `models/training.py`
-(+111/−0 this pass) adds `TrainingCreditDuplicateFlag` and
-`RollingRequirementLastMet` — both belong to Training core (Feature 17) or
-Compliance (Feature 20) per `PROGRESS.md`'s rotation table, not Scheduling;
-flagged here only so the next reviewer of either row knows to pick them up.
-**Frontend:** `modules/scheduling`, `pages/scheduling`
-**Migrations:** none in Scheduling's own declared scope this pass (234
-non-merge commits touch `backend/alembic/versions` in the window, dominated
-by the merge revision that resolves the alembic fork found and fixed while
-tending this iteration — see below — and other features' own tables).
+this pass), `utils/scheduling_dates.py` (zero diff), `services/
+outreach_sheet_credit.py` (zero diff since pass 16).
+**New file, outside Scheduling's own services but read by it this pass:**
+`app/utils/shift_seats.py` (the `member_seat_on_shift`/`seat_matches`/
+`SeatedDate` helper extracted out of `scheduling_service.py`'s own
+previously-inline subquery — same body, same filters applied by every
+caller, reviewed below).
+**Out of declared scope, seen and not reviewed here:** `models/training.py`'s
+`credited_seat` column and `services/requirement_seat.py` (a Training
+requirement's own "only this seat counts" setting) and
+`services/evaluation_data_service.py` (the Shift Evaluations feature's figure
+breakdowns) — both belong to other rows of `PROGRESS.md`'s rotation table, not
+Scheduling; flagged here only so each row's own reviewer picks them up.
+**Frontend:** `modules/scheduling`, `pages/scheduling`, plus the member
+roster's new seat filter (`pages/Members.tsx`, `pages/members/
+RosterSeatFilter.tsx`, `pages/members/rosterSeatPeriod.ts`,
+`services/seatHoursService.ts` — outside `modules/scheduling` proper, but the
+only caller of `GET /scheduling/seat-hours`, so reviewed here with it).
+**Migrations:** none in Scheduling's own declared scope this pass.
+
+---
+
+## Pass 17 (2026-11-29) — real delta (a new report route, five app-review locking/guard fixes, and a Training refactor reusing a Scheduling helper), 0 fixed, 0 new findings
+
+**Watchdog pickup.** Step 0: a fresh `list_pull_requests` (state `open`) with
+head branch prefix `claude/security-review-` returned zero results; PR #4776
+(Feature 14, Equipment check & shifts, pass 18) had already merged
+(`df3210e35`), confirmed via its `pull_request.closed`/`outcome: merged`
+webhook per the briefing — nothing further to record, since that PR touched
+only `docs/security-review/PROGRESS.md` and its own findings file (no
+Scheduling file in its diff). Row 15 (Scheduling) was confirmed the next `🔄`
+row by reading `PROGRESS.md` directly on the current `main`.
+
+**Baseline** `78cb87c22d` (PR #4689's merge, pass 16's own head) to head
+`df3210e35` (PR #4776's merge, current `main` — `git merge-base
+--is-ancestor` confirms it is a genuine ancestor). 163 non-merge commits touch
+the repo in the window; of those, 4 touch a file in Scheduling's declared
+backend scope (`git log --no-merges <baseline>..<head> -- <declared files>`):
+one app-review commit, one Training-feature commit, one Members-roster
+feature commit (all three landed 2026-11-26, before this pass started), and
+one Shift Evaluations commit touching only `shift_completion_service.py`'s
+4-line addition reviewed below. `git diff --numstat` against every declared
+backend file: `scheduling.py` (+34/−0), `schemas/scheduling.py` (+27/−4),
+`scheduling_service.py` (+245/−50), `shift_completion_service.py` (+4/−0);
+every other declared file is byte-identical to pass 16's head (`git diff
+--stat` empty). The frontend's `modules/scheduling`/`pages/scheduling` trees
+carry 13 changed files (+251/−17), plus 5 files outside those two trees for
+the new roster seat filter (+267/−8 — `Members.tsx`,
+`Members.seatFilter.test.tsx`, `members/RosterSeatFilter.tsx`,
+`members/rosterSeatPeriod.ts`, `services/seatHoursService.ts`).
+
+### Route re-enumeration (AST walk, not a diff read)
+
+Walked every `@router.<verb>()` decorator in all three declared endpoint
+files by AST (matching `check_route_permissions.py`'s own method) rather than
+trusting the diff table: **119 routes** (115 in `scheduling.py`, 3 in
+`scheduling_module_config.py`, 1 in `calcom_sync.py`) — **+1** from pass 16's
+118, matching exactly the diff's one new decorator (`GET /seat-hours`); no
+route removed, no route's decorator path or HTTP verb changed. Every route's
+dependency was read directly off the function signature (not assumed from
+its name) and cross-checked against `check_route_permissions.py --strict`
+(345 routes app-wide, 0 errors/0 warnings — below).
+
+### New route: `GET /scheduling/seat-hours` — the member roster's "Time in seat" filter
+
+`c874dc5b02` adds a roster report for officers who already hold
+`scheduling.report`: every member's credited hours/shifts/calls in one named
+seat over a period, projected from the same `get_department_position_totals`
+query that backs Reports → Hours by Position (Pitfall #29 — one definition,
+not a second one that can drift).
+
+- **Authentication/authorization:** `Depends(require_permission("scheduling.report"))`
+  — the correct gate, since the response is every member's hours by name, the
+  same sensitivity as the existing Member Hours report on the same
+  permission. The frontend's own gate (`checkPermission('scheduling.report')`
+  in `pages/Members.tsx:88`, hiding `RosterSeatFilter`) is a UX nicety only;
+  the server enforces the permission independently of it.
+- **Tenant isolation (XC-3):** `get_seat_hours` (`scheduling_service.py:10208`)
+  takes `organization_id` from `current_user.organization_id` (never a
+  client-supplied value), and after projecting the shared totals, re-filters
+  the candidate user ids through `select(User.id).where(User.organization_id
+== str(organization_id))` before including a row — a department's own
+  roster report cannot surface another org's member even if the shared
+  totals dict somehow carried one (it cannot, since
+  `get_department_position_totals` is itself org-scoped, but the extra
+  re-check is the same belt-and-suspenders pattern `get_seat_hours`'s own
+  docstring cites as deliberate).
+- **Input validation:** `position` is a required, bounded
+  (`min_length=1, max_length=100`) query string compared only after
+  `seat_key()` canonicalizes and case-folds it — an unrecognized seat name
+  returns an empty list (`get_seat_hours` returns `[]` when `seat_key()`
+  returns `None`), never a 500 or a full-table scan. `start_date`/`end_date`
+  are optional dates with an explicit 400 when `start_date > end_date`
+  (`scheduling.py:3731`).
+- **Data exposure:** the response carries `user_id`/`shifts`/`hours`/`calls`
+  only — no name, no free text, matching `SeatHoursMember`
+  (`schemas/scheduling.py`). `/scheduling/` as a whole is already in
+  `UNCACHEABLE_PREFIXES`.
+- **Abuse resistance:** bounded by the organization's own roster size (no
+  pagination needed — same shape as the existing, unbounded-by-design Hours
+  by Position report this projects).
+
+### App-review B19 pass 6 fixes (`7c38d49e19`) — locking and guard corrections, re-read for new authorization surface
+
+Five of this commit's backend fixes touch paths already fully reviewed in
+prior Scheduling passes; each was re-read in full to confirm it narrows a gap
+rather than opening one:
+
+- **Check-out locking (SCH2-15):** `member_check_out` now takes the shift row
+  `for_update=True` and the `ShiftAttendance` row `.with_for_update()` before
+  reading or writing either (`scheduling_service.py:3592`,`:3602`) — the same
+  Pitfall #27 shape check-in already had; no change to who may call it or
+  what org it is scoped to.
+- **Decline guards (SCH2-17):** `decline_assignment_internal` now refuses a
+  decline on an assignment that is not `ASSIGNED`/`PENDING`/`CONFIRMED`, and
+  on a shift that is cancelled or finalized (`scheduling_service.py:6292`) —
+  a correctness tightening (fewer states accept the action), not a widening;
+  the actor/org checks below it are unchanged.
+- **Swap/pick-up seat-clearing (SCH2-14):** five call sites (`review_swap_request`,
+  `respond_to_swap_offer`, `pick_up_open_swap`, and both branches of the
+  exchange path) now call `_clear_inactive_assignment(shift_id, user_id,
+organization_id)` before rewriting a seat to a member who holds a declined
+  or cancelled row on it. Read `_clear_inactive_assignment` directly
+  (`scheduling_service.py:5716`): every one of its three `WHERE` clauses
+  includes `ShiftAssignment.organization_id == str(organization_id)` (the
+  caller's own org, never a value taken from the request body), and the
+  `DELETE` is scoped additionally to `shift_id`/`user_id` and to the
+  inactive-status set — it cannot remove an active seat, another member's
+  row, or a row in another org.
+- **Swap-expiry locking (SCH2-19):** the scheduled sweep's own query gains
+  `.with_for_update()` + `populate_existing=True` (`scheduling_service.py:8681`)
+  before it expires pending offers — Pitfall #27 again, now also covering a
+  background task racing a pick-up, not only two requests racing each other.
+- **Time-off approval leaves finalized shifts alone (SCH2-16):**
+  `_cancel_conflicting_assignments`'s query gained `.where(Shift.is_finalized
+.is_(False))` (`scheduling_service.py:9149`) — narrows which assignments an
+  approval auto-cancels; the query's existing `organization_id`/`user_id`/
+  date-range filters are unchanged.
+
+A sixth fix, `ShiftPatternCreate`/`ShiftPatternUpdate`'s `days_on`/`days_off`
+floored at `ge=0` (SCH2-18, `schemas/scheduling.py`), closes a
+negative-cycle-length division rather than an authorization gap; re-read and
+confirmed the comment names the exact failure (a `-2` days_off made the cycle
+zero days long).
+
+None of the six widens a route's authentication, its permission string, or
+its tenant scope — each is a stricter guard on an already-reviewed path. The
+app-review pass's own 9 flagged items (SCH2-5 through SCH2-13) are
+correctness/UX findings tracked under `docs/app-review/scheduling.md`, not
+this feature's own rotation; none describes a cross-tenant, authorization or
+injection gap on re-read (the closest, SCH2-12, is a frontend gate stricter
+than its backend — `scheduling.manage` where the endpoint needs only
+`scheduling.report`/`scheduling.assign` — which is fail-safe, not a finding
+for this checklist).
+
+### Training requirement seat filter (`170f1693e9`) — shared-helper extraction, re-read for the shared surface
+
+Training's own `credited_seat` feature (out of this feature's scope, noted
+above) extracted Scheduling's previously-inline "seat a member held on a
+shift" subquery out of `scheduling_service.py` into `app/utils/shift_seats.py`
+(`member_seat_on_shift`). Read the extraction directly rather than trusting
+the commit message: the function body, its `GROUP BY`/outer-join shape, and
+every filter it is called with are unchanged — it is the same subquery,
+moved, now imported by both `scheduling_service.py` and Training's own
+`training_compliance.py`/`scheduling_service.py` seat-filtered hours query.
+`member_seat_on_shift` itself takes `*filters` from its caller and applies no
+scoping of its own; every call site in `scheduling_service.py` still supplies
+its own `organization_id`/date-range filters exactly as before the
+extraction, so no new unscoped query is introduced by sharing the helper.
+
+### Frontend — grep sweep, no risky pattern found
+
+Swept the full diff (13 files under `modules/scheduling`/`pages/scheduling`,
++251/−17, plus the 5 roster-seat-filter files, +267/−8) for
+`window.confirm`/`alert`/`prompt`, `dangerouslySetInnerHTML`, a bare
+`toHaveBeenCalledWith()`, the banned locale-method/`date-fns` imports, a raw
+`localStorage.setItem`, and `?? undefined` on a form value — zero hits on
+added lines. `seatHoursService.ts` uses `createApiClient()` (the shared
+factory with cookie credentials/CSRF/refresh, Pitfall #7), not a hand-rolled
+axios instance. `RosterSeatFilter` and `Members.tsx`'s `canSeeSeatHours` gate
+are read-only UI; the gate is reviewed above as a client-side nicety, not the
+control.
+
+### Settings-as-routes pattern re-confirmed unchanged
+
+CLAUDE.md's "Scheduling's sections are routes" pattern: re-read all seven
+`/scheduling/admin/settings*` routes in `modules/scheduling/routes.tsx`
+(lines 236–342) — the bare path and all six section paths each carry
+`requiredPermission="scheduling.manage"` on `ProtectedRoute`, matching the
+backend's `scheduling_module_config.py` (`PUT`/`DELETE` both
+`scheduling.manage`) and `scheduling.py`'s own `/settings`,
+`/eligibility/settings` (both `GET` open to any signed-in member, `PUT`
+`scheduling.manage`) — consistent, byte-identical to prior passes' findings;
+`SchedulingSettingsRedirect` itself renders nothing and performs no fetch, so
+it carries no auth surface of its own beyond the route's own `ProtectedRoute`.
+
+### Cal.com integration re-confirmed unchanged, webhook confirmed reviewed elsewhere
+
+`calcom_sync.py` (1 route, `GET /bookings`, `integrations.manage`) and
+`services/integration_services/calcom_service.py` are both byte-identical to
+pass 6 (`git diff --stat` empty), now eleven passes running. The inbound
+webhook this feature's task briefing flagged
+(`POST /api/public/v1/webhooks/calcom/{integration_id}`) does **not** live in
+either declared file — it is in `app/api/public/integrations_webhook.py`,
+which is Feature 03's own declared scope
+(`docs/security-review/PUB-03-public-surface-webhooks.md`), confirmed current
+there as of its own pass 18 (2026-11-26): HMAC-SHA256 signature verification
+(fail closed if unconfigured), 30/min rate limit, a replay guard, and the org
+resolved from `integration.organization_id` — not a client-supplied value.
+Noted here, not re-reviewed, so the next Scheduling pass does not re-derive
+what PUB-03 already owns.
+
+### SCH-20 re-verified, unchanged
+
+`member_supervisor_service.py` carries zero diff since pass 14 (`git diff
+--stat` empty against this pass's whole window). Re-read
+`is_current_supervisor` (`member_supervisor_service.py:182`) directly: still
+a plain `SELECT` with no row lock, called from `review_time_off`
+(`scheduling_service.py:9070`) after the time-off row's own `for_update=True`
+read — the same bounded, single-HTTP-request TOCTOU pass 14 described and
+pass 16 re-confirmed. Accepted; no code change this pass, consistent with
+every prior re-verification.
+
+### No new application-code defects
+
+Worked the pass's full delta against all seven `CHECKLIST.md` dimensions:
+authentication (the one new route carries `require_permission`, confirmed
+above; every other route's auth dependency is byte-identical to pass 16's own
+enumeration), authorization (the new route's permission matches its
+sensitivity; the app-review fixes narrow rather than widen; the training-seat
+refactor adds no new permission surface), tenant isolation (the new route's
+service method is org-scoped on every path, confirmed above;
+`_clear_inactive_assignment`'s three fixes and the swap-expiry lock are all
+scoped to the caller's org; the shared `member_seat_on_shift` helper carries
+no scoping of its own and every call site supplies its own), injection (no
+new `.like()`/`.ilike()`; no raw SQL), data exposure (the new route's
+response is ids/counts only, confirmed above), abuse resistance (the new
+route is bounded by roster size; the pattern-generation `ge=0` floor closes a
+divide-by-zero, not a resource-exhaustion path, but is noted for
+completeness), schema/migration integrity (no new model or migration in this
+feature's own declared scope this pass; `validate_migrations.py --strict`
+below is clean against the whole chain).
+
+### Re-verified standing items
+
+- **SCH-9, SCH-10, SCH-13, SCH-16, SCH-18 (fixed/accepted, unchanged)** —
+  every named file shows zero diff this window (`git diff --stat` empty for
+  each), now confirmed across the pass count given in each item's own
+  section below.
+- **SCH-15, SCH-17 (scope-boundary, unchanged)** — the External Shift Hours
+  quartet and `shift_history_import_*` group show zero diff this window.
+- **SCH-19 (fixed, unchanged)** — `schemas/scheduling.py`'s `max_length`
+  caps on `ShiftFinalizeRequest`/`CloseoutCallsRequest` are untouched by this
+  pass's diff (confirmed by reading the hunk locations against the finding's
+  own fields).
+- **SCH-20 (accepted, unchanged)** — see above.
+
+### Guard tests
+
+None added by this security pass — every fix landed in this window
+(`7c38d49e19`, `c874dc5b02`, `170f1693e9`) already carries its own regression
+tests (`test_scheduling_pass6_integration.py`, `test_seat_hours.py`,
+`test_requirement_credited_seat.py`), confirmed present and passing in the
+completion gate below.
+
+### Completion gate
+
+| Check                                                                                                                                                                                                                                                                         | Result                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (pinned 7.4.1, matching CI)                                                                                                                                                                                                                     | 0 errors                                                      |
+| `black --check app/ tests/ alembic/` (pinned 26.10.1, matching CI)                                                                                                                                                                                                            | clean (3588 files unchanged)                                  |
+| `isort --check-only app/ tests/ alembic/` (pinned 9.0.2, matching CI)                                                                                                                                                                                                         | clean                                                         |
+| `validate_migrations.py --strict`                                                                                                                                                                                                                                             | PASSED — 847 revisions, single head `7c3e9a51b2d4`            |
+| `check_route_permissions.py --strict`                                                                                                                                                                                                                                         | 345 routes, 0 errors/0 warnings                               |
+| Scoped backend suite (`-k "scheduling or time_off or supervisor or seat_override or widget or eligibility or member_hours or on_call or shift_history or standing_shift or call_tracking or outreach or seat_hours or requirement_credited_seat"`, unit-marked, `python3.13`) | 877 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| Standing guard suites (capacity locking, org-scoping ratchet, LIKE escaping, CSV sweep, migration chain, `create_all`-table tolerance, account-status gates, log-call shape, baseline member grants)                                                                          | 209 passed                                                    |
+| `npm run typecheck`                                                                                                                                                                                                                                                           | 0 errors                                                      |
+| `npm run lint`                                                                                                                                                                                                                                                                | 0 errors/warnings (`--max-warnings 10`)                       |
+| `npx vitest run src/modules/scheduling src/pages/scheduling`                                                                                                                                                                                                                  | 1308 passed (80 files)                                        |
+| `npx vitest run src/pages/Members.seatFilter.test.tsx`                                                                                                                                                                                                                        | 3 passed                                                      |
+
+Row 15 → ✅ (pending this PR's merge); next is Feature 16 (Events & requests)
+— re-check `list_pull_requests` fresh rather than trusting this note.
 
 ---
 
@@ -134,7 +406,7 @@ module's RSVP/finalize path rather than as shift hours. Read
   wanted field to the RSVP's current value and only writes on a real
   change (`_mirror`), and a `dry_run` preview runs the identical code inside
   a savepoint it then rolls back — the preview cannot drift from what a real
-  run would do, because it *is* the real run, uncommitted.
+  run would do, because it _is_ the real run, uncommitted.
 - **New routes correctly admin-gated.** `GET /outreach-credit` (preview) and
   `POST /outreach-credit` (apply) both require `scheduling.manage` — right,
   since a run writes admin-hours ledger entries org-wide, not merely for the
@@ -170,7 +442,7 @@ these two new routes; no route removed).
   `GET /scheduling/shifts/{id}/unavailable-members` response) is org-scoped
   (`LeaveRequest.organization_id`) and resolves the shift through the
   existing org-scoped `get_shift_by_id` before querying. It surfaces only
-  user ids with a *pending* leave request covering the shift date — no leave
+  user ids with a _pending_ leave request covering the shift date — no leave
   reason, note or category reaches the response — to a caller who already
   holds `scheduling.assign` (unchanged permission on this endpoint).
 - **Per-position hours breakdown** (`positions`/`all_time_positions` on
