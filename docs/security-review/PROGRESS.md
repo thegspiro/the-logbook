@@ -16,9 +16,9 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR (pending — branch pushed, PR not yet opened as of this commit; a
-follow-up commit on this same branch records its number).** Feature 13
-(Apparatus & NFC), pass 25 — watchdog pickup. **Branch-name deviation**, same
+**PR [#4775](https://github.com/thegspiro/the-logbook/pull/4775) (branch
+`claude/friendly-babbage-ngodrj`)**: Feature 13 (Apparatus & NFC), pass 25 —
+watchdog pickup. **Branch-name deviation**, same
 as every prior watchdog pass recorded here: this session's environment only
 allows pushing to its own pre-assigned branch (`claude/friendly-babbage-ngodrj`),
 not a freely-chosen `claude/security-review-apparatus-nfc` name.
