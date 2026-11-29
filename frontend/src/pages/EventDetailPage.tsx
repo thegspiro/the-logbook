@@ -318,9 +318,18 @@ export const EventDetailPage: React.FC = () => {
   // Refreshes the shared roster alongside the event after the member responds.
   // fetchAttendees otherwise runs only on mount, so a member who joined stayed
   // absent from the list they were looking at until a reload.
+  // A member who declines a training session that counts against them is
+  // taken straight to the request to be excused (owner decision, 2026-11-29).
+  // Held here rather than in the card: the event reloads after the RSVP saves,
+  // which unmounts the card behind the loading state.
+  const [declinePrompt, setDeclinePrompt] = useState<{ note: string } | null>(null);
+  const clearDeclinePrompt = useCallback(() => setDeclinePrompt(null), []);
   const rsvpForm = useRSVPForm({
     eventId,
     event,
+    onDeclined: (note) => {
+      if (event?.event_type === EventTypeEnum.TRAINING) setDeclinePrompt({ note });
+    },
     onSuccess: async () => {
       await fetchEvent();
       if (canManageAttendance) {
@@ -1877,7 +1886,13 @@ export const EventDetailPage: React.FC = () => {
                   {/* Whether the session counts against this member is the server's
                       answer; the card renders nothing when it does not. */}
                   {isTrainingEvent && (
-                    <AttendanceWaiverCard eventId={event.id} eventTitle={event.title} timezone={tz} />
+                    <AttendanceWaiverCard
+                      eventId={event.id}
+                      eventTitle={event.title}
+                      timezone={tz}
+                      declinePrompt={declinePrompt}
+                      onDeclinePromptHandled={clearDeclinePrompt}
+                    />
                   )}
                   {event.event_type === EventTypeEnum.BUSINESS_MEETING && (
                     <AttendanceWaiverCard

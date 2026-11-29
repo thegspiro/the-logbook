@@ -1,0 +1,110 @@
+/**
+ * The card opens the request dialog itself after the member declines the
+ * session on the RSVP form, with their note as the explanation (owner
+ * decision, 2026-11-29), but only when the server says they may ask.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderWithRouter } from '../../test/utils';
+import type { AttendanceWaiverEligibility } from '../../types/attendanceWaiver';
+
+const mockEligibility = vi.fn();
+const mockGet = vi.fn();
+vi.mock('../../services/attendanceWaiverService', () => ({
+  attendanceWaiverService: {
+    getEligibility: (...args: unknown[]) => mockEligibility(...args) as unknown,
+    get: (...args: unknown[]) => mockGet(...args) as unknown,
+    submit: vi.fn(),
+    withdraw: vi.fn(),
+  },
+}));
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+
+import AttendanceWaiverCard from './AttendanceWaiverCard';
+
+const eligibility = (over: Partial<AttendanceWaiverEligibility> = {}): AttendanceWaiverEligibility => ({
+  event_id: 'evt-1',
+  allowed: true,
+  refusal_code: null,
+  refusal: null,
+  deadline: '2026-11-20T23:00:00Z',
+  deadline_preset: 'before_start',
+  session_date: '2026-11-20',
+  cap: null,
+  cap_period: 'calendar_year',
+  cap_used: null,
+  cap_remaining: null,
+  categories: [],
+  category_required: false,
+  reason_text: 'optional',
+  existing_request_id: null,
+  existing_request_status: null,
+  ...over,
+});
+
+const renderCard = (prompt: { note: string } | null, onHandled = vi.fn()) =>
+  renderWithRouter(
+    <AttendanceWaiverCard
+      eventId="evt-1"
+      eventTitle="Ladder Drill"
+      timezone="UTC"
+      declinePrompt={prompt}
+      onDeclinePromptHandled={onHandled}
+    />
+  );
+
+describe('AttendanceWaiverCard after a decline', () => {
+  beforeEach(() => {
+    mockEligibility.mockReset();
+    mockGet.mockReset();
+    mockEligibility.mockResolvedValue(eligibility());
+  });
+
+  it('opens the dialog with the RSVP note as the explanation', async () => {
+    const onHandled = vi.fn();
+    renderCard({ note: 'Working a double that night.' }, onHandled);
+    const dialog = await screen.findByRole('dialog', { name: 'Ask to be excused' });
+    expect(within(dialog).getByText(/Your RSVP is saved as Not going/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Explanation/)).toHaveValue('Working a double that night.');
+    expect(onHandled).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens nothing, but still reports the prompt used, when the session does not count', async () => {
+    mockEligibility.mockResolvedValue(
+      eligibility({ allowed: false, refusal_code: 'not_counted', refusal: 'This session does not count.' })
+    );
+    const onHandled = vi.fn();
+    renderCard({ note: 'Away' }, onHandled);
+    await vi.waitFor(() => expect(onHandled).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('dialog', { name: 'Ask to be excused' })).not.toBeInTheDocument();
+  });
+
+  it('opens nothing without a prompt', async () => {
+    const onHandled = vi.fn();
+    renderCard(null, onHandled);
+    expect(await screen.findByRole('button', { name: /Request to be excused/ })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Ask to be excused' })).not.toBeInTheDocument();
+    expect(onHandled).not.toHaveBeenCalled();
+  });
+
+  it('closes an untouched prefilled dialog without asking to discard', async () => {
+    const user = userEvent.setup();
+    renderCard({ note: 'Family wedding' });
+    const dialog = await screen.findByRole('dialog', { name: 'Ask to be excused' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'Ask to be excused' })).not.toBeInTheDocument();
+  });
+
+  it('does not carry the note into a dialog opened later from the button', async () => {
+    const user = userEvent.setup();
+    renderCard({ note: 'Family wedding' });
+    const first = await screen.findByRole('dialog', { name: 'Ask to be excused' });
+    await user.click(within(first).getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: /Request to be excused/ }));
+    const second = screen.getByRole('dialog', { name: 'Ask to be excused' });
+    expect(within(second).getByLabelText(/Explanation/)).toHaveValue('');
+    expect(within(second).queryByText(/Your RSVP is saved as Not going/)).not.toBeInTheDocument();
+  });
+});

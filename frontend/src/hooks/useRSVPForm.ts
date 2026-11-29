@@ -23,6 +23,12 @@ interface UseRSVPFormOptions {
   eventId: string | undefined;
   event: Event | null;
   onSuccess: () => Promise<void>;
+  /**
+   * Called after a save that turns the member's answer into Not going, with
+   * the note they wrote. Only on the change: editing the note of an RSVP that
+   * already said Not going does not call it again.
+   */
+  onDeclined?: ((note: string) => void) | undefined;
 }
 
 /**
@@ -49,7 +55,7 @@ const seriesPhaseGateMessage = (summary: string, occurrences: PhaseGateOccurrenc
     React.createElement('p', { className: 'mt-2' }, 'RSVP to the whole series anyway?')
   );
 
-export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) => {
+export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined }: UseRSVPFormOptions) => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const [showRSVPModal, setShowRSVPModal] = useState(false);
@@ -216,8 +222,12 @@ export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) =
           toast.success('RSVP submitted successfully');
         }
 
+        const declined =
+          rsvpStatus === RSVPStatusEnum.NOT_GOING && event?.user_rsvp?.status !== RSVPStatusEnum.NOT_GOING;
+        const declineNote = rsvpNotes.trim();
         setShowRSVPModal(false);
         resetForm();
+        if (declined) onDeclined?.(declineNote);
         await onSuccess();
       } catch (err) {
         setSubmitError(getErrorDetail(err) || 'Failed to submit RSVP');
@@ -239,6 +249,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) =
       accessibilityTouched,
       rsvpApplyToSeries,
       onSuccess,
+      onDeclined,
       resetForm,
     ]
   );

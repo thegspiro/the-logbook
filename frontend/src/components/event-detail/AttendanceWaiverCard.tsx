@@ -53,6 +53,16 @@ interface AttendanceWaiverCardProps {
   timezone: string;
   /** Training sessions when omitted. */
   workflow?: AttendanceWaiverWorkflow;
+  /**
+   * The member has just answered Not going. Once the server's answer is in,
+   * the request dialog opens with their RSVP note as the explanation, but only
+   * when they may ask: a session that does not count against them, a deadline
+   * passed or a request already made open nothing. Read once either way:
+   * `onDeclinePromptHandled` tells the page to drop it, so the card remounting
+   * after the event reloads cannot open the dialog a second time.
+   */
+  declinePrompt?: { note: string } | null | undefined;
+  onDeclinePromptHandled?: (() => void) | undefined;
 }
 
 export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
@@ -60,11 +70,15 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
   eventTitle,
   timezone,
   workflow = TRAINING_WAIVER_WORKFLOW,
+  declinePrompt,
+  onDeclinePromptHandled,
 }) => {
   const { service, sessionWord, attendanceMeasure } = workflow;
   const [eligibility, setEligibility] = useState<AttendanceWaiverEligibility | null>(null);
   const [request, setRequest] = useState<AttendanceWaiverRequest | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
+  const [declinedNote, setDeclinedNote] = useState<string | undefined>(undefined);
   const [withdrawing, setWithdrawing] = useState(false);
   const { confirm } = useConfirm();
 
@@ -76,12 +90,14 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
         if (isCancelled()) return;
         setEligibility(answer);
         setRequest(existing);
+        setLoaded(true);
       } catch {
         // Non-critical: with no answer the page offers nothing rather than a
         // button the server may refuse.
         if (isCancelled()) return;
         setEligibility(null);
         setRequest(null);
+        setLoaded(true);
       }
     },
     [eventId, service]
@@ -94,6 +110,20 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
       cancelled = true;
     };
   }, [load]);
+
+  useEffect(() => {
+    if (!declinePrompt || !loaded) return;
+    if (eligibility?.allowed && !request) {
+      setDeclinedNote(declinePrompt.note);
+      setShowDialog(true);
+    }
+    onDeclinePromptHandled?.();
+  }, [declinePrompt, loaded, eligibility, request, onDeclinePromptHandled]);
+
+  const openDialog = () => {
+    setDeclinedNote(undefined);
+    setShowDialog(true);
+  };
 
   const handleSubmitted = (created: AttendanceWaiverRequest) => {
     setRequest(created);
@@ -261,7 +291,7 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
         </div>
         <button
           type="button"
-          onClick={() => setShowDialog(true)}
+          onClick={openDialog}
           className="split-row-aside btn-secondary inline-flex shrink-0 items-center gap-2 text-sm font-medium"
         >
           <CalendarX className="h-4 w-4" aria-hidden="true" />
@@ -277,6 +307,7 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
           onClose={() => setShowDialog(false)}
           onSubmitted={handleSubmitted}
           workflow={workflow}
+          declinedNote={declinedNote}
         />
       )}
     </>

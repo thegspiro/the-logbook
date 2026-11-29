@@ -41,6 +41,12 @@ interface AttendanceWaiverRequestDialogProps {
   onSubmitted: (request: AttendanceWaiverRequest) => void;
   /** Training sessions when omitted. */
   workflow?: AttendanceWaiverWorkflow;
+  /**
+   * Opened because the member just answered Not going: says so, and starts
+   * the explanation from the note they wrote on the RSVP (owner decision,
+   * 2026-11-29), which they can edit before sending.
+   */
+  declinedNote?: string | undefined;
 }
 
 export const AttendanceWaiverRequestDialog: React.FC<AttendanceWaiverRequestDialogProps> = ({
@@ -50,9 +56,12 @@ export const AttendanceWaiverRequestDialog: React.FC<AttendanceWaiverRequestDial
   onClose,
   onSubmitted,
   workflow = TRAINING_WAIVER_WORKFLOW,
+  declinedNote,
 }) => {
+  const showReason = eligibility.reason_text !== AttendanceWaiverReasonText.OFF;
+  const initialReason = showReason ? (declinedNote ?? '').slice(0, WAIVER_TEXT_MAX_LENGTH) : '';
   const [category, setCategory] = useState('');
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(initialReason);
   const [submitting, setSubmitting] = useState(false);
   const [documents, setDocuments] = useState<WaiverAttachmentSelection>({ files: [], valid: true });
   const [documentMissing, setDocumentMissing] = useState(false);
@@ -60,7 +69,6 @@ export const AttendanceWaiverRequestDialog: React.FC<AttendanceWaiverRequestDial
   const { errors, formError, setErrors, setFromApiError, summary, clear } = useFieldErrors(FIELDS);
 
   const showCategory = eligibility.categories.length > 0;
-  const showReason = eligibility.reason_text !== AttendanceWaiverReasonText.OFF;
   const reasonRequired = eligibility.reason_text === AttendanceWaiverReasonText.REQUIRED;
   const cap = useMemo(() => capSummary(eligibility), [eligibility]);
   const attachmentMode = workflow.takesDocuments
@@ -126,7 +134,7 @@ export const AttendanceWaiverRequestDialog: React.FC<AttendanceWaiverRequestDial
       aria-describedby="attendance-waiver-description"
       onSubmit={(e) => void handleSubmit(e)}
       noValidate
-      isDirty={Boolean(category || reason.trim() || documents.files.length > 0)}
+      isDirty={Boolean(category || reason.trim() !== initialReason.trim() || documents.files.length > 0)}
       footer={
         <>
           <button
@@ -148,6 +156,12 @@ export const AttendanceWaiverRequestDialog: React.FC<AttendanceWaiverRequestDial
     >
       <div className="space-y-4">
         <div id="attendance-waiver-description" className="text-theme-text-secondary space-y-2 text-sm">
+          {declinedNote !== undefined && (
+            <p className="text-theme-text-primary font-medium">
+              Your RSVP is saved as Not going. That does not excuse you: this {workflow.sessionWord} still counts
+              against you unless an officer approves a request.
+            </p>
+          )}
           <p>
             Ask to be excused from <span className="text-theme-text-primary font-medium">{eventTitle}</span>. If it is
             approved, this {workflow.sessionWord} no longer counts toward {workflow.attendanceMeasure}. You can withdraw
