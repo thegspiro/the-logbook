@@ -96,6 +96,7 @@ import EventCrrActivitiesCard from '../components/event-detail/EventCrrActivitie
 import { GuestCheckInQRCard } from '../components/events/GuestCheckInQRCard';
 import EventAttendancePetitionPrompt from '../components/event-detail/EventAttendancePetitionPrompt';
 import EventAttendancePetitionsCard from '../components/event-detail/EventAttendancePetitionsCard';
+import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
 import AttendanceWaiverCard from '../components/event-detail/AttendanceWaiverCard';
 import { MEETING_WAIVER_WORKFLOW } from '../utils/attendanceWaiverWorkflows';
 import EventTransferModal from '../components/event-detail/EventTransferModal';
@@ -318,9 +319,26 @@ export const EventDetailPage: React.FC = () => {
   // Refreshes the shared roster alongside the event after the member responds.
   // fetchAttendees otherwise runs only on mount, so a member who joined stayed
   // absent from the list they were looking at until a reload.
+  // A member who declines a training session that counts against them is
+  // taken straight to the request to be excused (owner decision, 2026-11-29).
+  // Held here rather than in the card: the event reloads after the RSVP saves,
+  // which unmounts the card behind the loading state.
+  const [declinePrompt, setDeclinePrompt] = useState<{ note: string } | null>(null);
+  const clearDeclinePrompt = useCallback(() => setDeclinePrompt(null), []);
+  // What the training card last heard from the server. A decline from a
+  // session the member may ask to be excused from needs a note, which becomes
+  // the request's explanation (owner decision, 2026-11-29).
+  const [waiverEligibility, setWaiverEligibility] = useState<AttendanceWaiverEligibility | null>(null);
   const rsvpForm = useRSVPForm({
     eventId,
     event,
+    requireNoteOnDecline:
+      event?.event_type === EventTypeEnum.TRAINING &&
+      waiverEligibility?.event_id === event.id &&
+      waiverEligibility.allowed,
+    onDeclined: (note) => {
+      if (event?.event_type === EventTypeEnum.TRAINING) setDeclinePrompt({ note });
+    },
     onSuccess: async () => {
       await fetchEvent();
       if (canManageAttendance) {
@@ -1877,7 +1895,14 @@ export const EventDetailPage: React.FC = () => {
                   {/* Whether the session counts against this member is the server's
                       answer; the card renders nothing when it does not. */}
                   {isTrainingEvent && (
-                    <AttendanceWaiverCard eventId={event.id} eventTitle={event.title} timezone={tz} />
+                    <AttendanceWaiverCard
+                      eventId={event.id}
+                      eventTitle={event.title}
+                      timezone={tz}
+                      declinePrompt={declinePrompt}
+                      onDeclinePromptHandled={clearDeclinePrompt}
+                      onEligibility={setWaiverEligibility}
+                    />
                   )}
                   {event.event_type === EventTypeEnum.BUSINESS_MEETING && (
                     <AttendanceWaiverCard
@@ -2217,6 +2242,8 @@ export const EventDetailPage: React.FC = () => {
             onGuestCountChange={rsvpForm.setGuestCount}
             rsvpNotes={rsvpForm.rsvpNotes}
             onRsvpNotesChange={rsvpForm.setRsvpNotes}
+            notesRequired={rsvpForm.notesRequired}
+            notesError={rsvpForm.notesError}
             rsvpDietaryRestrictions={rsvpForm.rsvpDietaryRestrictions}
             onRsvpDietaryRestrictionsChange={rsvpForm.setRsvpDietaryRestrictions}
             rsvpAccessibilityNeeds={rsvpForm.rsvpAccessibilityNeeds}

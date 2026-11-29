@@ -23,6 +23,19 @@ interface UseRSVPFormOptions {
   eventId: string | undefined;
   event: Event | null;
   onSuccess: () => Promise<void>;
+  /**
+   * Called after a save that turns the member's answer into Not going, with
+   * the note they wrote. Only on the change: editing the note of an RSVP that
+   * already said Not going does not call it again.
+   */
+  onDeclined?: ((note: string) => void) | undefined;
+  /**
+   * Not going needs a note: the session counts against the member and the
+   * note becomes the explanation on their request to be excused (owner
+   * decision, 2026-11-29). The page decides this from the server's
+   * eligibility answer; the form only enforces it.
+   */
+  requireNoteOnDecline?: boolean | undefined;
 }
 
 /**
@@ -49,7 +62,7 @@ const seriesPhaseGateMessage = (summary: string, occurrences: PhaseGateOccurrenc
     React.createElement('p', { className: 'mt-2' }, 'RSVP to the whole series anyway?')
   );
 
-export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) => {
+export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined, requireNoteOnDecline }: UseRSVPFormOptions) => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const [showRSVPModal, setShowRSVPModal] = useState(false);
@@ -68,6 +81,18 @@ export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) =
   const [rsvpApplyToSeries, setRsvpApplyToSeries] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [notesError, setNotesError] = useState<string | null>(null);
+  const notesRequired = Boolean(requireNoteOnDecline) && rsvpStatus === RSVPStatusEnum.NOT_GOING;
+
+  const changeRsvpStatus = useCallback((status: RSVPStatus) => {
+    setRsvpStatus(status);
+    setNotesError(null);
+  }, []);
+
+  const changeRsvpNotes = useCallback((value: string) => {
+    setRsvpNotes(value);
+    setNotesError(null);
+  }, []);
 
   const setRsvpDietaryRestrictions = useCallback((value: string) => {
     setRsvpDietaryRestrictionsRaw(value);
@@ -89,6 +114,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) =
     setAccessibilityTouched(false);
     setRsvpApplyToSeries(false);
     setSubmitError(null);
+    setNotesError(null);
   }, []);
 
   /**
@@ -123,6 +149,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) =
       setAccessibilityTouched(false);
       setRsvpApplyToSeries(false);
       setSubmitError(null);
+      setNotesError(null);
     } else {
       resetForm();
     }
@@ -138,6 +165,10 @@ export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) =
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!eventId) return;
+      if (notesRequired && !rsvpNotes.trim()) {
+        setNotesError('Say briefly why you cannot attend.');
+        return;
+      }
 
       try {
         setSubmitting(true);
@@ -216,8 +247,12 @@ export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) =
           toast.success('RSVP submitted successfully');
         }
 
+        const declined =
+          rsvpStatus === RSVPStatusEnum.NOT_GOING && event?.user_rsvp?.status !== RSVPStatusEnum.NOT_GOING;
+        const declineNote = rsvpNotes.trim();
         setShowRSVPModal(false);
         resetForm();
+        if (declined) onDeclined?.(declineNote);
         await onSuccess();
       } catch (err) {
         setSubmitError(getErrorDetail(err) || 'Failed to submit RSVP');
@@ -229,6 +264,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) =
       confirm,
       tz,
       eventId,
+      notesRequired,
       event,
       rsvpStatus,
       guestCount,
@@ -239,6 +275,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) =
       accessibilityTouched,
       rsvpApplyToSeries,
       onSuccess,
+      onDeclined,
       resetForm,
     ]
   );
@@ -247,11 +284,13 @@ export const useRSVPForm = ({ eventId, event, onSuccess }: UseRSVPFormOptions) =
     showRSVPModal,
     setShowRSVPModal,
     rsvpStatus,
-    setRsvpStatus,
+    setRsvpStatus: changeRsvpStatus,
     guestCount,
     setGuestCount,
     rsvpNotes,
-    setRsvpNotes,
+    setRsvpNotes: changeRsvpNotes,
+    notesRequired,
+    notesError,
     rsvpDietaryRestrictions,
     setRsvpDietaryRestrictions,
     rsvpAccessibilityNeeds,

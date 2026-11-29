@@ -3232,7 +3232,8 @@ Requests".
 5. Under **What a request asks for**, add **Reason categories** (such as
    Work, Illness or Family) with **Add a category**, tick **A member must
    choose a category** if one is needed, and set **Written explanation** to
-   **Not asked**, **Optional** or **Required**.
+   **Not asked**, **Optional** or **Required**. It starts at **Required**
+   _(2026-11-29)_; a department that saved another choice keeps it.
 6. Set **Supporting documents** to **Not taken**, **Optional** or
    **Required**, and how long to **Keep documents for** (365 days unless you
    change it).
@@ -3252,6 +3253,15 @@ Requests".
    **Explanation** and **Supporting document**. Only you and the officers who
    decide can see them.
 3. Select **Send request**.
+
+**Declining a session that counts** _(2026-11-29)_. Answering **Not going**
+on the session's RSVP does not excuse you. When you could ask to be excused,
+the RSVP form asks **Why can't you attend?** and will not save without an
+answer. The event organizers see that note. Once the RSVP saves, the **Ask to
+be excused** dialog opens with your note as the **Explanation**; edit it if
+it says more than the officers who decide need, then **Send request**, or
+**Cancel** and use the card later. Declining a whole series opens the dialog
+for the session you are on; ask about the others from their own pages.
 
 The card then shows the request as waiting, approved or not approved, with
 who decided and their note. While it is waiting you can **Withdraw request**

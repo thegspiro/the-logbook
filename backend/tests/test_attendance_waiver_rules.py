@@ -153,13 +153,23 @@ class TestPolicySchema:
             "cap_period": "calendar_year",
             "categories": [],
             "category_required": False,
-            "reason_text": "optional",
+            "reason_text": "required",
             "attachment": "off",
             "attachment_retention_days": 365,
             "approver_position_ids": [],
             "cc_position_ids": [],
             "chief_alternate_user_id": None,
         }
+
+    def test_a_saved_explanation_choice_survives_the_new_default(self):
+        """The default became required on 2026-11-29; a department that saved
+        optional or off keeps what it chose."""
+        for choice in ("optional", "off"):
+            stored = AttendanceWaiverPolicy(enabled=True, reason_text=choice)
+            assert (
+                policy_from_settings(stored.model_dump(mode="json")).reason_text
+                == choice
+            )
 
     def test_a_policy_stored_before_cc_and_alternate_reads_them_empty(self):
         stored = {"enabled": True, "approver_position_ids": ["pos-1"]}
@@ -243,6 +253,9 @@ class TestAnswers:
     """How the policy's reason settings judge what a member typed."""
 
     def _answers(self, category=None, reason=None, **policy):
+        # Judged against an optional explanation unless a test says otherwise,
+        # so a blank reason here is allowed; required has its own refusal case.
+        policy.setdefault("reason_text", "optional")
         return AttendanceWaiverService._answers(
             AttendanceWaiverPolicy(**policy), category, reason
         )

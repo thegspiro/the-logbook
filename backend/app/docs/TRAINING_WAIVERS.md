@@ -218,7 +218,7 @@ changes. The policy chooses:
 | `deadline`                  | before the session starts; 24 hours after it ends; 7 days after it ends |
 | `cap` / `cap_period`        | no cap, or 1–365 approved requests per calendar year or any 12 months   |
 | `categories`                | up to 20 labels a member picks from, optionally required                |
-| `reason_text`               | off, optional or required                                               |
+| `reason_text`               | off, optional or required (default required since 2026-11-29)           |
 | `attachment`                | supporting documents off, optional or required (default off)            |
 | `attachment_retention_days` | days a request's documents are kept once it is closed (default 365)     |
 | `approver_position_ids`     | the positions whose holders decide                                      |

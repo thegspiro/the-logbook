@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal } from '../Modal';
+import { FormField } from '../ux';
 import type { Event } from '../../types/event';
 import type { RSVPStatus } from '../../constants/enums';
 import { RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
@@ -13,6 +14,9 @@ interface EventRSVPModalProps {
   onGuestCountChange: (count: number) => void;
   rsvpNotes: string;
   onRsvpNotesChange: (notes: string) => void;
+  /** Not going on a session that counts: the note is required. */
+  notesRequired?: boolean | undefined;
+  notesError?: string | null | undefined;
   rsvpDietaryRestrictions: string;
   onRsvpDietaryRestrictionsChange: (value: string) => void;
   rsvpAccessibilityNeeds: string;
@@ -33,6 +37,8 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
   onGuestCountChange,
   rsvpNotes,
   onRsvpNotesChange,
+  notesRequired = false,
+  notesError,
   rsvpDietaryRestrictions,
   onRsvpDietaryRestrictionsChange,
   rsvpAccessibilityNeeds,
@@ -51,6 +57,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
       title={`RSVP for ${event.title}`}
       titleId="rsvp-modal-title"
       onSubmit={onSubmit}
+      noValidate
       footer={
         <>
           <button
@@ -118,19 +125,30 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
           </div>
         )}
 
-        <div>
-          <label htmlFor="notes" className="text-theme-text-secondary block text-sm font-medium">
-            Notes (optional)
-          </label>
-          <textarea
-            id="notes"
-            rows={3}
-            value={rsvpNotes}
-            onChange={(e) => onRsvpNotesChange(e.target.value)}
-            className="form-input mt-1 shadow-xs sm:text-sm"
-            placeholder="Any special requests or comments"
-          />
-        </div>
+        <FormField
+          id="notes"
+          label={notesRequired ? "Why can't you attend?" : 'Notes'}
+          required={notesRequired}
+          optional={!notesRequired}
+          error={notesError}
+          hint={
+            notesRequired
+              ? 'This session counts toward your attendance requirement. Your note is seen by the event organizers and starts your request to be excused, where you can edit it before sending.'
+              : undefined
+          }
+          labelClassName="text-theme-text-secondary block text-sm font-medium"
+        >
+          {(field) => (
+            <textarea
+              {...field}
+              rows={3}
+              value={rsvpNotes}
+              onChange={(e) => onRsvpNotesChange(e.target.value)}
+              className="form-input mt-1 shadow-xs sm:text-sm"
+              placeholder={notesRequired ? undefined : 'Any special requests or comments'}
+            />
+          )}
+        </FormField>
 
         <div>
           <label htmlFor="dietary_restrictions" className="text-theme-text-secondary block text-sm font-medium">
