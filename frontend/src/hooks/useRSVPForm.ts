@@ -29,6 +29,13 @@ interface UseRSVPFormOptions {
    * already said Not going does not call it again.
    */
   onDeclined?: ((note: string) => void) | undefined;
+  /**
+   * Not going needs a note: the session counts against the member and the
+   * note becomes the explanation on their request to be excused (owner
+   * decision, 2026-11-29). The page decides this from the server's
+   * eligibility answer; the form only enforces it.
+   */
+  requireNoteOnDecline?: boolean | undefined;
 }
 
 /**
@@ -55,7 +62,7 @@ const seriesPhaseGateMessage = (summary: string, occurrences: PhaseGateOccurrenc
     React.createElement('p', { className: 'mt-2' }, 'RSVP to the whole series anyway?')
   );
 
-export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined }: UseRSVPFormOptions) => {
+export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined, requireNoteOnDecline }: UseRSVPFormOptions) => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const [showRSVPModal, setShowRSVPModal] = useState(false);
@@ -74,6 +81,18 @@ export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined }: UseRSVPFo
   const [rsvpApplyToSeries, setRsvpApplyToSeries] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [notesError, setNotesError] = useState<string | null>(null);
+  const notesRequired = Boolean(requireNoteOnDecline) && rsvpStatus === RSVPStatusEnum.NOT_GOING;
+
+  const changeRsvpStatus = useCallback((status: RSVPStatus) => {
+    setRsvpStatus(status);
+    setNotesError(null);
+  }, []);
+
+  const changeRsvpNotes = useCallback((value: string) => {
+    setRsvpNotes(value);
+    setNotesError(null);
+  }, []);
 
   const setRsvpDietaryRestrictions = useCallback((value: string) => {
     setRsvpDietaryRestrictionsRaw(value);
@@ -95,6 +114,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined }: UseRSVPFo
     setAccessibilityTouched(false);
     setRsvpApplyToSeries(false);
     setSubmitError(null);
+    setNotesError(null);
   }, []);
 
   /**
@@ -129,6 +149,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined }: UseRSVPFo
       setAccessibilityTouched(false);
       setRsvpApplyToSeries(false);
       setSubmitError(null);
+      setNotesError(null);
     } else {
       resetForm();
     }
@@ -144,6 +165,10 @@ export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined }: UseRSVPFo
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!eventId) return;
+      if (notesRequired && !rsvpNotes.trim()) {
+        setNotesError('Say briefly why you cannot attend.');
+        return;
+      }
 
       try {
         setSubmitting(true);
@@ -239,6 +264,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined }: UseRSVPFo
       confirm,
       tz,
       eventId,
+      notesRequired,
       event,
       rsvpStatus,
       guestCount,
@@ -258,11 +284,13 @@ export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined }: UseRSVPFo
     showRSVPModal,
     setShowRSVPModal,
     rsvpStatus,
-    setRsvpStatus,
+    setRsvpStatus: changeRsvpStatus,
     guestCount,
     setGuestCount,
     rsvpNotes,
-    setRsvpNotes,
+    setRsvpNotes: changeRsvpNotes,
+    notesRequired,
+    notesError,
     rsvpDietaryRestrictions,
     setRsvpDietaryRestrictions,
     rsvpAccessibilityNeeds,

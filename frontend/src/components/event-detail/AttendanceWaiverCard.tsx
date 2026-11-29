@@ -63,6 +63,12 @@ interface AttendanceWaiverCardProps {
    */
   declinePrompt?: { note: string } | null | undefined;
   onDeclinePromptHandled?: (() => void) | undefined;
+  /**
+   * The server's answer, each time the card reads it (null when it could not
+   * be read), so the page's RSVP form can require a note on a decline from a
+   * session this card would let the member ask about.
+   */
+  onEligibility?: ((answer: AttendanceWaiverEligibility | null) => void) | undefined;
 }
 
 export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
@@ -72,6 +78,7 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
   workflow = TRAINING_WAIVER_WORKFLOW,
   declinePrompt,
   onDeclinePromptHandled,
+  onEligibility,
 }) => {
   const { service, sessionWord, attendanceMeasure } = workflow;
   const [eligibility, setEligibility] = useState<AttendanceWaiverEligibility | null>(null);
@@ -91,6 +98,7 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
         setEligibility(answer);
         setRequest(existing);
         setLoaded(true);
+        onEligibility?.(answer);
       } catch {
         // Non-critical: with no answer the page offers nothing rather than a
         // button the server may refuse.
@@ -98,9 +106,10 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
         setEligibility(null);
         setRequest(null);
         setLoaded(true);
+        onEligibility?.(null);
       }
     },
-    [eventId, service]
+    [eventId, service, onEligibility]
   );
 
   useEffect(() => {

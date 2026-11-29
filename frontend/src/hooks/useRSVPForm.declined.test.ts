@@ -27,10 +27,12 @@ import type { Event } from '../types/event';
 
 const submitEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
 
-const setup = (event: Event) => {
+const setup = (event: Event, requireNoteOnDecline = false) => {
   const onSuccess = vi.fn().mockResolvedValue(undefined);
   const onDeclined = vi.fn();
-  const { result } = renderHook(() => useRSVPForm({ eventId: 'e1', event, onSuccess, onDeclined }));
+  const { result } = renderHook(() =>
+    useRSVPForm({ eventId: 'e1', event, onSuccess, onDeclined, requireNoteOnDecline })
+  );
   return { result, onSuccess, onDeclined };
 };
 
@@ -94,5 +96,65 @@ describe('useRSVPForm onDeclined', () => {
       await result.current.handleSubmit(submitEvent);
     });
     expect(onDeclined).not.toHaveBeenCalled();
+  });
+});
+
+describe('useRSVPForm requireNoteOnDecline', () => {
+  beforeEach(() => {
+    mockCreateOrUpdateRSVP.mockReset();
+    mockCreateOrUpdateRSVP.mockResolvedValue({ id: 'r1' });
+  });
+
+  it('refuses a decline with no note, sending nothing', async () => {
+    const { result, onDeclined } = setup({ id: 'e1' } as unknown as Event, true);
+    act(() => {
+      result.current.setRsvpStatus('not_going');
+      result.current.setRsvpNotes('   ');
+    });
+    expect(result.current.notesRequired).toBe(true);
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+    expect(result.current.notesError).toBe('Say briefly why you cannot attend.');
+    expect(mockCreateOrUpdateRSVP).not.toHaveBeenCalled();
+    expect(onDeclined).not.toHaveBeenCalled();
+    expect(result.current.showRSVPModal).toBe(false);
+  });
+
+  it('clears the refusal once the member types, then saves', async () => {
+    const { result, onDeclined } = setup({ id: 'e1' } as unknown as Event, true);
+    act(() => result.current.setRsvpStatus('not_going'));
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+    act(() => result.current.setRsvpNotes('Working that night'));
+    expect(result.current.notesError).toBeNull();
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+    expect(mockCreateOrUpdateRSVP).toHaveBeenCalledWith(
+      'e1',
+      expect.objectContaining({ status: 'not_going', notes: 'Working that night' })
+    );
+    expect(onDeclined).toHaveBeenCalledWith('Working that night');
+  });
+
+  it('does not require a note for Going', async () => {
+    const { result } = setup({ id: 'e1' } as unknown as Event, true);
+    expect(result.current.notesRequired).toBe(false);
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+    expect(mockCreateOrUpdateRSVP).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not require a note when the page does not ask for one', async () => {
+    const { result } = setup({ id: 'e1' } as unknown as Event, false);
+    act(() => result.current.setRsvpStatus('not_going'));
+    expect(result.current.notesRequired).toBe(false);
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+    expect(mockCreateOrUpdateRSVP).toHaveBeenCalledTimes(1);
   });
 });

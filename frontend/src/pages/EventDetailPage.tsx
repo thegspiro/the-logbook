@@ -96,6 +96,7 @@ import EventCrrActivitiesCard from '../components/event-detail/EventCrrActivitie
 import { GuestCheckInQRCard } from '../components/events/GuestCheckInQRCard';
 import EventAttendancePetitionPrompt from '../components/event-detail/EventAttendancePetitionPrompt';
 import EventAttendancePetitionsCard from '../components/event-detail/EventAttendancePetitionsCard';
+import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
 import AttendanceWaiverCard from '../components/event-detail/AttendanceWaiverCard';
 import { MEETING_WAIVER_WORKFLOW } from '../utils/attendanceWaiverWorkflows';
 import EventTransferModal from '../components/event-detail/EventTransferModal';
@@ -324,9 +325,17 @@ export const EventDetailPage: React.FC = () => {
   // which unmounts the card behind the loading state.
   const [declinePrompt, setDeclinePrompt] = useState<{ note: string } | null>(null);
   const clearDeclinePrompt = useCallback(() => setDeclinePrompt(null), []);
+  // What the training card last heard from the server. A decline from a
+  // session the member may ask to be excused from needs a note, which becomes
+  // the request's explanation (owner decision, 2026-11-29).
+  const [waiverEligibility, setWaiverEligibility] = useState<AttendanceWaiverEligibility | null>(null);
   const rsvpForm = useRSVPForm({
     eventId,
     event,
+    requireNoteOnDecline:
+      event?.event_type === EventTypeEnum.TRAINING &&
+      waiverEligibility?.event_id === event.id &&
+      waiverEligibility.allowed,
     onDeclined: (note) => {
       if (event?.event_type === EventTypeEnum.TRAINING) setDeclinePrompt({ note });
     },
@@ -1892,6 +1901,7 @@ export const EventDetailPage: React.FC = () => {
                       timezone={tz}
                       declinePrompt={declinePrompt}
                       onDeclinePromptHandled={clearDeclinePrompt}
+                      onEligibility={setWaiverEligibility}
                     />
                   )}
                   {event.event_type === EventTypeEnum.BUSINESS_MEETING && (
@@ -2232,6 +2242,8 @@ export const EventDetailPage: React.FC = () => {
             onGuestCountChange={rsvpForm.setGuestCount}
             rsvpNotes={rsvpForm.rsvpNotes}
             onRsvpNotesChange={rsvpForm.setRsvpNotes}
+            notesRequired={rsvpForm.notesRequired}
+            notesError={rsvpForm.notesError}
             rsvpDietaryRestrictions={rsvpForm.rsvpDietaryRestrictions}
             onRsvpDietaryRestrictionsChange={rsvpForm.setRsvpDietaryRestrictions}
             rsvpAccessibilityNeeds={rsvpForm.rsvpAccessibilityNeeds}

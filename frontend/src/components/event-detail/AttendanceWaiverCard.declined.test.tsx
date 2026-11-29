@@ -108,3 +108,29 @@ describe('AttendanceWaiverCard after a decline', () => {
     expect(within(second).queryByText(/Your RSVP is saved as Not going/)).not.toBeInTheDocument();
   });
 });
+
+describe('AttendanceWaiverCard eligibility report', () => {
+  beforeEach(() => {
+    mockEligibility.mockReset();
+    mockGet.mockReset();
+  });
+
+  it('hands the page the server answer', async () => {
+    const answer = eligibility({ allowed: true });
+    mockEligibility.mockResolvedValue(answer);
+    const onEligibility = vi.fn();
+    renderWithRouter(
+      <AttendanceWaiverCard eventId="evt-1" eventTitle="Ladder Drill" timezone="UTC" onEligibility={onEligibility} />
+    );
+    await vi.waitFor(() => expect(onEligibility).toHaveBeenCalledWith(answer));
+  });
+
+  it('reports null when the answer cannot be read', async () => {
+    mockEligibility.mockRejectedValue(new Error('offline'));
+    const onEligibility = vi.fn();
+    renderWithRouter(
+      <AttendanceWaiverCard eventId="evt-1" eventTitle="Ladder Drill" timezone="UTC" onEligibility={onEligibility} />
+    );
+    await vi.waitFor(() => expect(onEligibility).toHaveBeenCalledWith(null));
+  });
+});
