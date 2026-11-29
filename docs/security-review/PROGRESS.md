@@ -16,7 +16,7 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR [#PLACEHOLDER](https://github.com/thegspiro/the-logbook/pull/PLACEHOLDER)**
+**Open.** PR [#4780](https://github.com/thegspiro/the-logbook/pull/4780)
 (branch `claude/friendly-babbage-ngodrj`): Feature 18 (Training extended),
 pass 17 — 0 fixed, 0 new findings. This cloud session's assigned branch is
 pinned to `claude/friendly-babbage-ngodrj` (an environment constraint, not
@@ -33,8 +33,8 @@ JPEG/PNG attachments) — read end to end against all seven checklist
 dimensions rather than accepted from the module's own docstrings; both new
 utility modules' own test suites re-run (101 passed). Full write-up in
 `docs/security-review/TRX-18-training-extended.md`'s **Pass 17** section.
-Row 18 is marked `✅ (pending PR merge)` in the table above. This note will
-be updated with the PR number once opened.
+Row 18 is marked `✅ (pending PR merge)` in the table above. Subscribed to
+PR #4780's activity.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 17, Training core, pass 17, PR #4779, merged), preserved for history</summary>
