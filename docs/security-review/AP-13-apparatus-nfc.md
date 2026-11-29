@@ -1,6 +1,6 @@
 # Security Review 13 — Apparatus & NFC
 
-**Prefix:** `AP` · **Iteration:** 13 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-28 (pass 2), 2026-09-03 (pass 3), 2026-09-03 (pass 4), 2026-09-03 (pass 5), 2026-09-03 (pass 6), 2026-09-03 (pass 7), 2026-09-03 (pass 8), 2026-09-03 (pass 9), 2026-09-03 (pass 10), 2026-09-09 (pass 11), 2026-09-15 (pass 12), 2026-09-17 (pass 13), 2026-10-06 (pass 14), 2026-10-13 (pass 15), 2026-10-15 (pass 16), 2026-10-19 (pass 17), 2026-10-23 (pass 18), 2026-10-26 (pass 19), 2026-10-29 (pass 20), 2026-11-02 (pass 21), 2026-11-06 (pass 22), 2026-11-20 (pass 23), 2026-11-25 (pass 24) · **PR:** [#1838](https://github.com/thegspiro/the-logbook/pull/1838) (pass 1), [#2199](https://github.com/thegspiro/the-logbook/pull/2199) (passes 3–8, merged), [#2200](https://github.com/thegspiro/the-logbook/pull/2200) (passes 9–10, merged), [#2428](https://github.com/thegspiro/the-logbook/pull/2428) (pass 11 — rotation pass 4, merged), [#2565](https://github.com/thegspiro/the-logbook/pull/2565) (pass 12 — rotation pass 5, merged), [#2623](https://github.com/thegspiro/the-logbook/pull/2623) (pass 13 — rotation pass 6, merged), [#2969](https://github.com/thegspiro/the-logbook/pull/2969) (pass 14 — rotation pass 7, 0 fixed, 0 new findings), [#3185](https://github.com/thegspiro/the-logbook/pull/3185) (pass 15 — watchdog pickup, 1 fixed, 0 new findings), [#3289](https://github.com/thegspiro/the-logbook/pull/3289) (pass 16 — watchdog pickup, 0 fixed, 0 new findings), [#3434](https://github.com/thegspiro/the-logbook/pull/3434) (pass 17 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3589](https://github.com/thegspiro/the-logbook/pull/3589) (pass 18 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3740](https://github.com/thegspiro/the-logbook/pull/3740) (pass 19 — watchdog pickup, 0 fixed, 0 new findings, merged), pass 20 (no PR — committed directly to `main` as `b6a86b4d4`, bypassing the branch/PR flow; its "Open PR" row said "PR (pending)" and the rotation table's row 13 was never flipped to ✅, which this pass corrects), [#3924](https://github.com/thegspiro/the-logbook/pull/3924) (pass 21, merged), [#4109](https://github.com/thegspiro/the-logbook/pull/4109) (pass 22, merged), [#4452](https://github.com/thegspiro/the-logbook/pull/4452) (pass 23, merged; #4450 was an earlier, duplicate attempt of the same pass, closed in #4452's favor), pass 24 (this PR — watchdog pickup, 0 fixed, 0 new findings)
+**Prefix:** `AP` · **Iteration:** 13 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-28 (pass 2), 2026-09-03 (pass 3), 2026-09-03 (pass 4), 2026-09-03 (pass 5), 2026-09-03 (pass 6), 2026-09-03 (pass 7), 2026-09-03 (pass 8), 2026-09-03 (pass 9), 2026-09-03 (pass 10), 2026-09-09 (pass 11), 2026-09-15 (pass 12), 2026-09-17 (pass 13), 2026-10-06 (pass 14), 2026-10-13 (pass 15), 2026-10-15 (pass 16), 2026-10-19 (pass 17), 2026-10-23 (pass 18), 2026-10-26 (pass 19), 2026-10-29 (pass 20), 2026-11-02 (pass 21), 2026-11-06 (pass 22), 2026-11-20 (pass 23), 2026-11-25 (pass 24), 2026-11-29 (pass 25) · **PR:** [#1838](https://github.com/thegspiro/the-logbook/pull/1838) (pass 1), [#2199](https://github.com/thegspiro/the-logbook/pull/2199) (passes 3–8, merged), [#2200](https://github.com/thegspiro/the-logbook/pull/2200) (passes 9–10, merged), [#2428](https://github.com/thegspiro/the-logbook/pull/2428) (pass 11 — rotation pass 4, merged), [#2565](https://github.com/thegspiro/the-logbook/pull/2565) (pass 12 — rotation pass 5, merged), [#2623](https://github.com/thegspiro/the-logbook/pull/2623) (pass 13 — rotation pass 6, merged), [#2969](https://github.com/thegspiro/the-logbook/pull/2969) (pass 14 — rotation pass 7, 0 fixed, 0 new findings), [#3185](https://github.com/thegspiro/the-logbook/pull/3185) (pass 15 — watchdog pickup, 1 fixed, 0 new findings), [#3289](https://github.com/thegspiro/the-logbook/pull/3289) (pass 16 — watchdog pickup, 0 fixed, 0 new findings), [#3434](https://github.com/thegspiro/the-logbook/pull/3434) (pass 17 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3589](https://github.com/thegspiro/the-logbook/pull/3589) (pass 18 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3740](https://github.com/thegspiro/the-logbook/pull/3740) (pass 19 — watchdog pickup, 0 fixed, 0 new findings, merged), pass 20 (no PR — committed directly to `main` as `b6a86b4d4`, bypassing the branch/PR flow; its "Open PR" row said "PR (pending)" and the rotation table's row 13 was never flipped to ✅, which this pass corrects), [#3924](https://github.com/thegspiro/the-logbook/pull/3924) (pass 21, merged), [#4109](https://github.com/thegspiro/the-logbook/pull/4109) (pass 22, merged), [#4452](https://github.com/thegspiro/the-logbook/pull/4452) (pass 23, merged; #4450 was an earlier, duplicate attempt of the same pass, closed in #4452's favor), [#4684](https://github.com/thegspiro/the-logbook/pull/4684) (pass 24, merged), pass 25 (this PR — watchdog pickup, 0 fixed, 0 new findings)
 
 **Backend:** `api/v1/endpoints/apparatus.py` (94 routes), `services/apparatus_service.py`,
 `evoc_level_service.py`, `services/driver_exception_service.py`,
@@ -27,6 +27,161 @@ outside `modules/apparatus/` too — not found by diff as of pass 23)
 `a8c3b50b6d9b_nfc_card_taps_and_auto_suspend`; pass 24 reviews
 `3f8a1c6e2b94` (tables + grants), `3daf47506e9e` (seat calls),
 `5c8e1f3a9d27` (signup approval), `bbb6eac6ae34` (essential seats)
+
+---
+
+## Pass 25 (2026-11-29, watchdog pickup) — zero backend/frontend delta since pass 24's merge, re-verified directly rather than by trusting the prior write-up; 0 fixed, 0 new findings
+
+**Watchdog pickup.** A fresh GitHub PR list for head branches starting with
+`claude/security-review-` returned zero open results, and PR #4774 (Feature
+12, Facilities, pass 18) had already merged. `PROGRESS.md`'s rotation table
+had rows 00–12 `✅` and row 13 (this feature) as the next `⬜`, now `🔄`.
+
+**Branch-name deviation**, same as every prior watchdog pass recorded here:
+this cloud session's environment only allows pushing to its own
+pre-assigned branch (`claude/friendly-babbage-ngodrj`), not a freely-chosen
+`claude/security-review-apparatus-nfc` name.
+
+### Prior art loaded (not re-derived)
+
+`CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`, `docs/module-audit/apparatus.md`
+and `docs/app-review/apparatus.md` (re-grepped for `🚩`/`OPEN`/`FLAGGED`): the
+module audit's one item (AP-1/FK validation) is `✅ FIXED`; the app-review
+doc's three owner-flagged items (AP2-13 odometer/engine-hours regression,
+AP2-14 operator re-activation, AP2-15 unread custom-field definitions) are
+product/data-integrity decisions already mirrored into `KNOWN_LIMITATIONS.md`
+(confirmed present there this pass), not security findings, and this file's
+own pass 1–24 history: every finding carries `✅ FIXED`, and AP2-4 (the EVOC
+fail-open gate) was resolved by its own feature commit at pass 21. No open
+finding exists for this feature entering this pass.
+
+### Scope and delta
+
+Baseline: pass 24's merge commit (PR #4684,
+`4ad542a49d95128c8a96b4302084243564af172`) to current `main` (`134f6f5de8`).
+Because this clone can be shallow (documented repeatedly in this rotation's
+history), the delta was taken authoritatively from
+`gh api repos/thegspiro/the-logbook/compare/<pass-24-merge-sha>...main`
+rather than from local `git diff`/`git log`: **458 commits, 300 files
+changed, 0 of them matching this feature's file globs**
+(`apparatus*`, `nfc*`, `evoc*`, `driver_exception*`, `external_apparatus*`/
+`external_agency*`, under `api/v1/endpoints/`, `services/`, `models/`,
+`schemas/`, `mcp/tools/`, plus the frontend paths this file's own header
+declares). The 300 changed files were also read in full and checked against
+every one of those globs directly (not re-run through the narrower
+`git diff --stat` command pass 4's doc-correction warned against), confirming
+the feature's backend and frontend scope is byte-identical to pass 24's.
+Nothing in this feature's shared dependencies (`app/utils/positions.py`,
+`app/utils/shift_seats.py`, both touched by this window's unrelated changes)
+is imported by `apparatus_event_service.py` or `apparatus_service.py` either
+— grepped directly, zero hits — so there is no transitive delta to review.
+
+Given a genuinely empty diff, this pass's effort went into **re-verifying the
+checklist invariants against the live code** rather than re-reading the prior
+write-up as a substitute, per the skill's "a diff table shows which files
+changed, not that the invariants still hold" instruction:
+
+- **Route enumeration (re-run by AST, not compared by eye):** `apparatus.py`
+  **94** routes, `nfc_tags.py` **11**, `apparatus_events.py` **23** — all three
+  counts unchanged from pass 24's AST count. Every route decorator was walked
+  and its body scanned for a `Depends(...)` call naming `require_permission`,
+  `require_all_permissions` or `get_current_user`; zero routes have none. The
+  one route with no `require_permission` call,
+  `GET /driver-exceptions/approvers` (`apparatus.py:3575`), is `get_current_user`-
+  only by design — "readable by any member... returns only names and ranks" per
+  its own docstring — and is correctly listed in
+  `tests/permissionless_route_baseline.txt:42`, re-confirmed this pass.
+- **`nfc_tags.py` + `nfc_tag_service.py` read start to finish** (not sampled):
+  every admin route (`list_nfc_tags`, `register_tag`, `update_tag`,
+  `delete_tag`, bulk-status, settings, the tap log and its CSV export) passes
+  only `current_user.organization_id` into the service, never a client-
+  supplied org id, and `get_tag`'s own docstring states the XC-3 rationale
+  explicitly. The scan surface this feature exists for —
+  `POST /check-in` → `NfcTagService.check_in` → `resolve_tag` — resolves the
+  tapped card to `(tag, user)` by `organization_id` on both the `NfcTag` and
+  `User` queries before any dispatch, and the three dispatch targets
+  (`_check_in_shift`, `_check_in_event`, `_check_in_admin_hours`) each
+  re-resolve the client-supplied `target_id` (a shift, event or admin-hours
+  category id) through an org-scoped service lookup
+  (`SchedulingService.get_shift_by_id`, an org-filtered `Event` query,
+  `AdminHoursService.get_category`) before acting on it — satisfying XC-1/XC-3
+  for exactly the "scan trusts a client-supplied id" shape this feature's scope
+  note calls out. The room kiosk path (`kiosk_check_in`, unattended, public
+  room hardware) never returns a member's id, full name or membership number
+  to the screen (`_kiosk_result` strips them), and an ambiguous multi-event
+  room refuses rather than guessing, resolving the tap's own member first so
+  the refusal cannot be used to probe who else is checked in.
+- **`apparatus_events.py` read start to finish; the four sensitive service
+  methods behind it read directly** (`_get_event`, `_locked_seat`,
+  `_locked_request`, `claim_seat`, `release_seat`, `assign_seat`,
+  `withdraw_request`): every one takes `organization_id` as an explicit
+  parameter and filters on it in the same `select()` that filters on the
+  client-supplied `event_id`/`seat_id`/`request_id` — there is no bare
+  `WHERE id = :id` anywhere in this chain. `release_seat` raises
+  `PermissionError` (→ 403) when a non-manager targets a seat that is not
+  their own; `withdraw_request` returns `None` (→ 404) for a request that
+  is not the caller's own, so a guessed request id reveals nothing. `assign_seat`
+  re-validates its client-supplied `target_user_id` with
+  `organization_id` + `deleted_at IS NULL` + `status IN
+ACTIVE_ACCOUNT_STATUSES` (`apparatus_event_service.py:1270-1279` — Pitfall
+  #32's correct mechanism, not a literal `== ACTIVE`) before writing it into a
+  seat. The driver-exception separation-of-duties rule
+  (`review_driver_exception`'s docstring and service call) was re-read and
+  still refuses a reviewer who is the requester or the subject.
+- **Permission-string sensitivity, re-tabulated for all 94 `apparatus.py`
+  routes** (AST-extracted `require_permission(...)` argument lists, not a
+  sample): every mutating route requires `apparatus.manage` or a narrower
+  `apparatus.edit`/`apparatus.create`/`apparatus.maintenance` OR-gated with
+  `apparatus.manage`; the two most sensitive actions
+  (`review_driver_exception`, `revoke_driver_exception`) are gated on the
+  single, non-OR-gated `apparatus.approve_driver_exception` — no broadly-seeded
+  permission opens either. No route's permission string reads as a `.view`
+  gate on `.manage`-sensitivity data.
+
+### Route inventory
+
+Unchanged from pass 24 and re-confirmed by AST, not by trusting the prior
+count: `apparatus.py` **94**, `nfc_tags.py` **11**, `apparatus_events.py`
+**23**. `check_route_permissions.py --strict` (repo-wide, so it reflects the
+458 merged commits' routes too): **345** routes, 0 errors, 0 warnings — up
+from pass 24's 339, entirely from other features' rows this delta touched,
+none of them this one's.
+
+### Standing findings re-verified
+
+No open finding exists for this feature. This file's own pass 1–24 history
+(re-grepped for `OPEN`/`FLAGGED` with no `✅ FIXED` following) returns nothing;
+`docs/module-audit/apparatus.md` and `docs/app-review/apparatus.md` were
+re-read directly (not just re-grepped) this pass — see "Prior art loaded"
+above for what their remaining open items actually are and why they are out
+of this review's scope. AP2-4 remains resolved at pass 21; nothing in this
+window touches the files it concerned.
+
+### Findings (pass 25)
+
+**0 fixed, 0 new findings.** A genuinely empty code delta since pass 24, and
+a direct re-read of the feature's most sensitive paths — the NFC check-in
+station's scan-to-target resolution, the apparatus-events crew board's seat
+claim/release/assign/withdraw chain, and the driver-exception
+separation-of-duties gate — confirms every one still resolves a
+client-supplied id through an org-scoped (and, where contested, locked)
+lookup before acting on it, and still self-scopes a member's own write in the
+service layer rather than relying on the endpoint's OR-permission alone.
+
+## Completion gate (pass 25)
+
+| Check                                                                                                                                                                                                | Result                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                                                                                                                                        | ✅ 0 violations                                               |
+| `black --check app/ tests/ alembic/`                                                                                                                                                                 | ✅ 3588 files unchanged                                       |
+| `isort --check-only app/ tests/ alembic/`                                                                                                                                                            | ✅ clean                                                      |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                    | ✅ 847 revisions, single head (`7c3e9a51b2d4`)                |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                | ✅ 345 routes, 0 errors/0 warnings                            |
+| Scoped backend pytest (`-k "apparatus or nfc or evoc or driver_exception or external_agency"`)                                                                                                       | ✅ 1648 passed, 1 pre-existing skip (`py_vapid`)              |
+| Standing guard suites (capacity locking, org-scoping ratchet, LIKE escaping, CSV sweep, migration chain, `create_all`-table tolerance, account-status gates, log-call shape, baseline member grants) | ✅ 209 passed                                                 |
+| `cd frontend && npm run typecheck`                                                                                                                                                                   | ✅ 0 errors                                                   |
+| `cd frontend && npm run lint`                                                                                                                                                                        | ✅ 0 errors, 0 warnings (`eslint-heap.mjs --max-warnings 10`) |
+| `npx vitest run` (apparatus-events + apparatus-crew + `modules/apparatus` + the three boundary-touch test files)                                                                                     | ✅ 221 passed (25 files)                                      |
 
 ---
 

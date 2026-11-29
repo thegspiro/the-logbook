@@ -16,6 +16,63 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR (pending — branch pushed, PR not yet opened as of this commit; a
+follow-up commit on this same branch records its number).** Feature 13
+(Apparatus & NFC), pass 25 — watchdog pickup. **Branch-name deviation**, same
+as every prior watchdog pass recorded here: this session's environment only
+allows pushing to its own pre-assigned branch (`claude/friendly-babbage-ngodrj`),
+not a freely-chosen `claude/security-review-apparatus-nfc` name.
+
+A fresh GitHub PR list for head branches starting with
+`claude/security-review-` returned zero open results, and PR #4774 (Feature
+12, Facilities, pass 18) had already merged, so this iteration continued to
+Step 1: row 13 (Apparatus & NFC) was the next `⬜`.
+
+Pass 25 found a **genuinely empty backend/frontend delta** since pass 24's
+merge (PR #4684): `gh api .../compare/<pass-24-merge-sha>...main` showed 458
+commits and 300 changed files, none matching this feature's globs (confirmed
+directly against the full file list, not just the narrower `git diff --stat`
+pass 4's own doc-correction warned against trusting). Effort went into
+re-verifying the checklist invariants directly against the live code —
+AST-re-enumerating all 94 + 11 + 23 routes, reading `nfc_tags.py` /
+`nfc_tag_service.py` and `apparatus_events.py` start to finish, and tracing
+the org-scoping/locking/self-scoping chain through `apparatus_event_service.py`'s
+seat claim/release/assign/withdraw methods and the NFC check-in station's
+scan-to-target resolution — rather than by trusting the prior pass's write-up.
+**0 fixed, 0 new findings.** Full write-up:
+`docs/security-review/AP-13-apparatus-nfc.md`'s **Pass 25** section.
+
+Row 13 → ✅ (pending this PR's merge); next is Feature 14 (Equipment check &
+shifts).
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 12, Facilities, pass 18, PR #4774, merged), preserved for history</summary>
+
+**None.** PR [#4774](https://github.com/thegspiro/the-logbook/pull/4774)
+(Feature 12, Facilities, pass 18) merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this watchdog
+session received while subscribed to it (CI was green: all required jobs,
+including the "CI Success" gate, succeeded on the final head SHA; the one
+earlier `check_run.completed` failure was on a since-superseded commit,
+cancelled by the PR's own second push, not a real failure — same pattern
+as PR #4772). Row 12 is already `✅` in the table above. The session's
+assigned branch (`claude/friendly-babbage-ngodrj`) had its remote ref
+deleted by the merge again (confirmed via `git ls-remote`), so it was
+restarted fresh from `origin/main` and re-pushed as a plain (non-force)
+push, same as after every prior merge in this rotation.
+
+A fresh `list_pull_requests` (state=open) for head branches starting with
+`claude/security-review-` returned none, so no security-review PR is open
+and this iteration proceeds to the next feature.
+
+Next feature: **13 (Apparatus & NFC)** — `⬜` in the table above, confirmed
+against `docs/security-review/CHECKLIST.md`.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 12, Facilities, pass 18, PR #4774, merged), preserved for history</summary>
+
 **PR [#4774](https://github.com/thegspiro/the-logbook/pull/4774) (branch
 `claude/friendly-babbage-ngodrj`)**: Feature 12 (Facilities), pass 18 —
 watchdog pickup. **Branch-name deviation**, same as every prior
@@ -57,7 +114,7 @@ re-confirmed the only standing item; `core/permissions.py` did not change in
 this window. **0 fixed, 0 new findings.** Full write-up:
 `docs/security-review/FAC-12-facilities.md`'s **Pass 18** section.
 
-Row 12 → ✅ (pending this PR's merge); next is Feature 13 (Apparatus & NFC).
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 11, Inventory, pass 18, PR #4772, merged), preserved for history</summary>
@@ -29613,7 +29670,7 @@ commit" rule.
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17)                                                                                                                                                         | ✅     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                    | ✅     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4401 L, 102 routes), `facilities_service.py` (3780 L)                                                                                                                                                                                                      | ✅     |
-| 13  | Apparatus & NFC           | AP     | `apparatus.py`, `nfc_tags.py`, `apparatus_events.py` (new, pass 24)                                                                                                                                                                                                                   | ⬜     |
+| 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2151 L, new pass 24)                                       | ✅     |
 | 14  | Equipment check & shifts  | EC     | `equipment_check.py`, `shift_completion.py`                                                                                                                                                                                                                                           | ⬜     |
 | 15  | Scheduling                | SCH    | `scheduling.py`, `scheduling_module_config.py`, `calcom_sync.py`                                                                                                                                                                                                                      | ⬜     |
 | 16  | Events & requests         | EV     | `events.py`, `event_requests.py` (public submission path)                                                                                                                                                                                                                             | ⬜     |
