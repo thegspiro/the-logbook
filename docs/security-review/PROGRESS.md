@@ -16,10 +16,58 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR (this commit's branch, `claude/security-review-membership-pipeline-p19`)**:
-Feature 08 (Membership pipeline), pass 19 — watchdog pickup (the dedicated
-`/loop 30m /security-review` session remains unreachable). PR number to be
-recorded by the next pass's commit, per this file's own convention.
+**PR (this commit's branch, `claude/friendly-babbage-y6hh4a`)**: Feature 09
+(Medical screening, PHI), pass 18 — watchdog pickup (the dedicated `/loop 30m
+/security-review` session remains unreachable). PR number to be recorded by
+the next pass's commit, per this file's own convention.
+**Branch-name deviation note:** this cloud session's environment only
+allows pushing to its own pre-assigned branch (`claude/friendly-babbage-y6hh4a`),
+not a freely-chosen `claude/security-review-medical-screening` name — same
+deviation pass 17 recorded for its own session.
+
+A fresh `list_pull_requests` (state=open) against `thegspiro/the-logbook`
+returned **zero** open PRs — not merely none with a `claude/security-review-`
+head — confirming PR #4754 (Feature 08, Membership pipeline, pass 19) had
+already merged (merge commit `2119294df`, `merged_by: thegspiro`) with
+nothing left open behind it. The rotation had been stalled since that merge
+(2026-11-26T21:20:57Z) with no further activity until this pickup
+(2026-11-29) — three days during which unrelated work kept landing on
+`main`. Row 08 was `✅` and row 09 (Medical screening, PHI) was confirmed
+the next feature via this file's own **Open PR** note (which named Feature
+09 explicitly), since `PROGRESS.md`'s static 00–34 rotation table is a
+rarely-touched snapshot and still read `⬜` for rows 07 and 08 at the time
+of this check. The baseline commit was re-derived from this feature's own
+findings file (`MS-09-medical-screening.md`'s header): pass 17's PR #4666,
+head `a341cd9a4`.
+
+`git diff --stat a341cd9a4..origin/main` across all five declared backend
+files, `screening_reminder_service.py`, and the full
+`frontend/src/modules/medical-screening/` tree produced no output at
+all — a true zero-delta window across 365 commits, confirmed also for every
+migration filename touched anywhere in that window and for any new
+`screening`/`medical`-named file (`git diff --diff-filter=A --name-only`,
+empty). All 16 routes in `medical_screening.py` re-enumerated fresh by AST
+and matched by name against the prior pass's table, unchanged.
+`check_route_permissions.py --strict`: 345 routes app-wide, 0 errors, 0
+warnings. Standing finding MS-15 (compliance roster, unbounded, LOW,
+same class as MS-6/FIN-9/ELEC-12/USR-5/MP-10/DOC-9) re-confirmed unchanged,
+read directly against `get_compliance_roster`. **0 fixed, 0 new findings.**
+Full write-up: `docs/security-review/MS-09-medical-screening.md`'s **Pass
+18** section.
+
+Row 09 → ✅ (pending this PR's merge); next is Feature 10 (Documents &
+legal) — re-check `list_pull_requests` fresh rather than trusting this
+note, and confirm Feature 10's identity against
+`docs/security-review/CHECKLIST.md`/the prior pass's own findings-file
+naming before starting it.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 08, Membership pipeline, pass 19, PR #4754, merged), preserved for history</summary>
+
+**PR [#4754](https://github.com/thegspiro/the-logbook/pull/4754) (branch
+`claude/security-review-membership-pipeline-p19`)**: Feature 08 (Membership
+pipeline), pass 19 — watchdog pickup (the dedicated `/loop 30m
+/security-review` session remains unreachable).
 **Branch-name deviation note:** a stale, never-merged
 `claude/security-review-membership-pipeline` branch (no pass suffix) exists
 from an earlier pass; this pass uses `-p19` rather than reuse it, per
@@ -53,6 +101,8 @@ Row 08 → ✅ (pending this PR's merge); next is Feature 09 — re-check
 `list_pull_requests` fresh rather than trusting this note, and confirm
 Feature 09's identity against `docs/security-review/CHECKLIST.md`/the prior
 pass's own findings-file naming before starting it.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 07, Users & organizations, pass 18, PR #4744, merged), preserved for history</summary>
@@ -29375,9 +29425,9 @@ commit" rule.
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                    | ✅     |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16) | ✅     |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                               | ✅     |
-| 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17)                                                                                      | ⬜     |
-| 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                            | ⬜     |
-| 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                               | ⬜     |
+| 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17)                                                                                      | ✅     |
+| 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                            | ✅     |
+| 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                               | ✅     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17)                                                                                                                                                         | ⬜     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7089 L), `inventory_service.py`                                                                                                                                                                                                                             | ⬜     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4394 L), `facilities_service.py`                                                                                                                                                                                                                           | ⬜     |
@@ -29558,6 +29608,72 @@ whole.
 ---
 
 ## Log
+
+### 2026-11-29 — Feature 08 (Membership pipeline, pass 19) merged (PR #4754); Feature 09 (Medical screening PHI, pass 18): watchdog pickup after a 3-day rotation stall, true zero delta across all declared backend files and the frontend module, 0 fixed, 0 new findings
+
+Watchdog pickup (the dedicated `/loop 30m /security-review` session,
+`session_011T1ZyyLrD5HagusgK9uDw2`, remains unreachable — confirmed via
+`ListAgents`: "No reachable agents"). The rotation had gone quiet for about
+three days: PR #4754 (Feature 08, pass 19) merged 2026-11-26T21:20:57Z and
+nothing advanced the rotation after that, even though 365 unrelated commits
+landed on `main` in the interim. A fresh `list_pull_requests` (state=open)
+confirmed zero open PRs — not merely none with a `claude/security-review-`
+head — so nothing was blocking; the stall was simply inactivity, not a
+stuck PR.
+
+`PROGRESS.md`'s own 00–34 rotation table still read rows 07 and 08 as `⬜`
+at the start of this pass despite both having merged PRs recorded in this
+file's own **Open PR** history — that table is a rarely-updated snapshot,
+not the per-pass source of truth, and has been corrected here (rows 07–09
+→ ✅) rather than trusted. The actual next feature was read from the **Open
+PR** section's own narrative ("next is Feature 09"), cross-checked against
+the rotation's declared numbered order.
+
+Baseline for Feature 09 (Medical screening, PHI) was taken from the
+feature's own findings file header: pass 17's PR #4666, head `a341cd9a4`.
+That head is not an ancestor of current `origin/main` (confirmed via `git
+merge-base --is-ancestor`) — this repository periodically rewrites `main`'s
+history (squash/orphan-merge artifacts, per this file's own recurring
+observation), which this watchdog also hit independently: this session's
+local `main` ref had diverged from `origin/main` by 1770 commits, a stale
+container-setup artifact rather than real local work, so `origin/main` was
+read directly rather than through a stale local branch. Ancestry does not
+gate a content diff, though — `git diff a341cd9a4..origin/main` across all
+five declared backend files, `screening_reminder_service.py`, and the full
+`frontend/src/modules/medical-screening/` tree produced no output at all:
+byte-identical across 365 commits. A broader sweep (every touched migration
+filename matching `screening`/`medical`, and any new file anywhere in the
+tree matching those names) also came back empty.
+
+All 16 routes in `medical_screening.py` re-enumerated fresh by AST, matched
+by name against the prior pass's table: unchanged. 15 of 16 carry
+`require_permission("medical_screening.view"|".manage")`; `get_my_compliance`
+(`GET /compliance/me`) remains the one intentional exception, self-scoped by
+construction (no id parameter; reads only the authenticated caller's own
+`user_id`/`organization_id`). `check_route_permissions.py --strict`: 345
+routes app-wide, 0 errors, 0 warnings. MS-15 (the compliance roster loads
+every active requirement and every screening record in the organization
+with no `limit`, LOW, same class as MS-6/FIN-9/ELEC-12/USR-5/MP-10/DOC-9)
+re-confirmed OPEN by reading `get_compliance_roster` directly. MS-14 and
+MS-18 re-confirmed RESOLVED, unchanged.
+
+**0 fixed, 0 new findings.** Full write-up:
+`docs/security-review/MS-09-medical-screening.md`'s **Pass 18** section.
+
+**Completion gate:** `flake8`/`black --check`/`isort --check-only` on `app/
+tests/ alembic/` (CI's pins: `flake8==7.4.1`, `black==26.10.1`,
+`isort==9.0.2`) — all clean. `validate_migrations.py --strict` — single head
+`7c3e9a51b2d4`, 847 revisions. `check_route_permissions.py --strict` — 345
+routes, 0 errors/warnings. `docs/DATABASE_SCHEMA.md` vs its generator —
+already current. Scoped backend pytest (`-k "medical_screening or
+medical_screen or screening"`) — 265 passed, 1 pre-existing environment-only
+skip (`py_vapid`). `npm run typecheck` — 0 errors. `npm run lint` — 0
+errors/warnings. `npx vitest run src/modules/medical-screening` — 88
+passed (16 files).
+
+Row 09 → ✅ (pending this PR's merge). Next is Feature 10 (Documents &
+legal) — re-check `list_pull_requests` fresh rather than trusting this
+note.
 
 ### 2026-11-26 — Feature 01 (Auth & session lifecycle, pass 18) — watchdog pickup, 0 fixed, 0 new findings
 
