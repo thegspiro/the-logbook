@@ -291,6 +291,27 @@ counts beside its value (`met` / `total`, `attended` / `held`, `responses` /
 attended"); change both together. Older snapshots that hold the counts show
 them on screen; stored PDFs stay as signed.
 
+**What a total is made of** _(2026-11-27)_. The scored sources that stored a
+bare total now store a `breakdown` sentence too: `training.hours` (record
+count and hours by training type, largest first, records with no hours left
+out), `events.attended_count` (count by event type, in `EventType` order,
+named by `event_type_label`), `shifts.hours` (shifts worked), `shifts.count`
+(their hours), `calls.responses` ("Across N shifts"),
+`shifts.performance_rating_avg` (`rated_reports`, a count
+`ShiftCompletionService`'s member stats now return), `admin_hours.hours`
+(approved entries) and `skills.tests_passed` (the tests by template name,
+with a count when passed more than once). A zero stores no breakdown. For
+`shifts.hours` and `shifts.count` both wording functions join the breakdown
+and the existing "Not included: … for other agencies" note with ". " rather
+than returning the note alone. A snapshot taken earlier has no breakdown until
+its figures are updated.
+
+**The grade selector** _(2026-11-27)_. `GradePanel` shows the calculated level
+in the **Your grade** list as "<label> (calculated)" and selects it until the
+evaluator picks another; picking it sends `null`, as before, so nothing stored
+changed. The "Use the calculated grade" option is rendered only when
+`calculated_level` is null.
+
 **In the builder** _(2026-11-14)_:
 
 - **Data shown with this item** groups sources by their catalogue `module`

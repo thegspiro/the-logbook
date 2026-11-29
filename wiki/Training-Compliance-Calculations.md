@@ -156,6 +156,11 @@ certificate **"expiring soon" look-ahead always uses the real date**.
 | **Certification**                                | The latest matching record, from any date                                                                                                     | Its expiry date is not before the as-of date |
 | **Skills evaluation, checklist, knowledge test** | A record in the window of the requirement's training type, or else a legacy record with the requirement's name (by match key, see below)      | A matching record exists and has not expired |
 
+_(2026-11-26)_ A shift-credited Hours or Shifts requirement can be limited to
+one seat (**Only time in this seat**). It then counts only the shifts the
+member held that seat on. Shifts with no seat recorded and external shifts
+carry no seat and do not count toward one.
+
 A certification record matches when its course is linked on the requirement,
 its training type matches, or its certificate number begins with the
 requirement's registry code. Matching on the course **name** applies only to

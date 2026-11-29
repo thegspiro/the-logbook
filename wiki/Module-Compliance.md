@@ -244,6 +244,11 @@ Taken".
   applied. Hours on a shift not yet finalized stop counting until it is.
   Before, the report used its own period and a leave-only adjustment for
   rolling requirements.
+- **A requirement can count one seat only** _(2026-11-26, #4735)_. A
+  shift-credited Hours or Shifts requirement with **Only time in this seat**
+  set counts only the shifts the member held that seat on, on Shift
+  Compliance and, for a Shifts requirement, on every compliance screen.
+  Shifts with no seat recorded and outside shifts never count toward a seat.
 - **The monthly average counts a partly excused month for its unexcused
   share** (#4606): half excused is half a month, with all its hours. A wholly
   excused month is still left out. The officer's monthly breakdown uses the
