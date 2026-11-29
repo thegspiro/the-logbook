@@ -23,13 +23,13 @@ report), be scheduled for later, expire, be pinned, or be persistent.
 
 ### Backend
 
-| Layer                                        | File                                                                                                                        |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Model                                        | `backend/app/models/notification.py` (`DepartmentMessage`, `DepartmentMessageRead`, `MessagePriority`, `MessageTargetType`) |
-| Endpoints                                    | `backend/app/api/v1/endpoints/messages.py` (mounted at `/api/v1/messages`)                                                  |
-| Service (CRUD, targeting, read/ack, reports) | `backend/app/services/messaging_service.py`                                                                                 |
-| Delivery / escalation                        | `backend/app/services/message_delivery_service.py`                                                                          |
-| Scheduled publish task                       | `backend/app/services/scheduled_tasks.py` (`run_publish_scheduled_messages`)                                                |
+| Layer                                        | File                                                                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Model                                        | `backend/app/models/notification.py` (`DepartmentMessage`, `DepartmentMessageRecipient`, `DepartmentMessageDelivery`, `MessagePriority`, `MessageTargetType`) |
+| Endpoints                                    | `backend/app/api/v1/endpoints/messages.py` (mounted at `/api/v1/messages`)                                                                                    |
+| Service (CRUD, targeting, read/ack, reports) | `backend/app/services/messaging_service.py`                                                                                                                   |
+| Delivery / escalation                        | `backend/app/services/message_delivery_service.py`                                                                                                            |
+| Scheduled publish task                       | `backend/app/services/scheduled_tasks.py` (`run_publish_scheduled_messages`)                                                                                  |
 
 ### Frontend (`frontend/src/modules/communications/`)
 
@@ -62,20 +62,40 @@ Message bodies render through `components/ux/LinkifiedText.tsx`, which turns
 | `scheduled_at`                                          | Future value = not yet published; cleared to NULL on publish. Indexed via `idx_dept_msg_scheduled_at`. |
 | `posted_by`                                             | Author (FK users, SET NULL).                                                                           |
 
-### `DepartmentMessageRead` (`department_message_reads`)
+### `DepartmentMessageRecipient` (`department_message_recipients`)
 
-One row per (message, user): `read_at`, `acknowledged_at`. Unique on
-`(message_id, user_id)`. Preserved on soft delete — this is the compliance
-evidence of who acknowledged a mandatory notice.
+One row per (message, member), written when the message publishes
+(`materialize_recipients`). It carries `read_at`, `acknowledged_at`,
+`created_at` and `revoked_at`, and is what the service reads and writes: the
+inbox, the unread count and the acknowledgment report all read these rows
+_(corrected 2026-11-28; this section used to describe
+`department_message_reads` as the evidence table. That table still exists,
+but `MessagingService` no longer uses it)_. A row with a read or
+acknowledgment receipt is kept, with `revoked_at` set, when its member is
+removed from the audience; rows are preserved on soft delete.
+
+### `DepartmentMessageDelivery` (`department_message_deliveries`)
+
+One row per recipient and channel: the claim, the result and, for a send that
+failed or was held back, `retrying` with `next_attempt_at`.
 
 ## Targeting
 
-`MessagingService._is_targeted` decides visibility: `all` → everyone; `roles` →
-the user holds a targeted role (matched by **id**, with a name fallback for
-un-backfilled legacy entries); `statuses` → the user's status is targeted;
-`members` → the user id is listed. The same logic drives the inbox, the unread
-count, escalation recipients, and the acknowledgment report, so they never
-disagree about the audience.
+`MessagingService._is_targeted` decides who is **in the audience** when the
+recipient rows are written: `all` → everyone; `roles` → the user holds a
+targeted role (matched by **id**, with a name fallback for un-backfilled legacy
+entries); `statuses` → the account status is targeted, or the
+membership-ladder status for probationary and retired; `members` → the user id
+is listed. Only accounts with `User.is_active` (active or probationary, not
+deleted) are considered, so a `statuses` target of `leave` or `inactive`
+matches nobody (MSG2-13, open).
+
+The audience is resolved at publish and again only when an edit changes the
+**stored** audience (`_stored_audience` compared before and after,
+2026-11-28). The edit form sends every targeting field on every save, and key
+presence used to count as a change, so a text fix re-resolved the audience
+against the current roster. Whether a published audience should follow the
+roster is MSG2-14 (open).
 
 ## Delivery & escalation
 
@@ -117,10 +137,37 @@ go out). The in-app notification is never rate-limited or opt-out-able.
 `create_message` stores `scheduled_at` only if it's in the future; otherwise the
 message is immediate and escalated at once. The inbox/unread queries hide
 messages whose `scheduled_at` is still in the future. `run_publish_scheduled_messages`
-(every ~15 min) selects due, active, non-deleted messages, clears `scheduled_at`
-(before delivery, to avoid re-escalation on retry), and delivers them.
+(every ~15 min) selects due, active, non-deleted messages. For each, it clears
+`scheduled_at` and writes the recipient rows together in one savepoint, commits
+the batch, and only then delivers _(2026-11-28)_. A failure writing one
+message's recipients rolls back that message alone and leaves it scheduled for
+the next run; before, the claim was committed for the whole batch first, so
+such a message was live with no recipients and never retried. A delivery
+failure leaves the message live in its members' inboxes.
 `update_message` refuses to move an already-published message (`scheduled_at`
-NULL) back to a future time.
+NULL) back to a future time, and the edit form hides the schedule field for
+one. The edit form sends `expires_at` and `scheduled_at` only when changed
+(null when cleared), because the server validates an expiry whenever the key
+is present.
+
+## Delivery retries
+
+- `run_retry_message_deliveries` (every 5 minutes) re-delivers rows whose
+  backoff has run out: 5, 10, 20, 40 then 80 minutes, then `failed`.
+- `run_recover_stranded_message_deliveries` (every 30 minutes) re-delivers
+  claims a worker never resolved.
+- Open defect MSG2-12: a retry whose channel no longer applies (Twilio off,
+  consent withdrawn, phone or address removed) is never retired, and each pass
+  counts against the hourly email limit before skipping the member. See
+  `docs/KNOWN_LIMITATIONS.md`.
+
+## Dashboard clear
+
+The Dashboard's ✕ on a persistent message sends `PATCH /messages/{id}` with
+`is_active=false`, which takes the message down for every member. It is
+offered on `notifications.manage` only (the endpoint's own permission; it was
+also offered on `settings.manage`, which got a 403) and asks first through
+`useConfirm` _(2026-11-28)_.
 
 ## API Endpoints
 

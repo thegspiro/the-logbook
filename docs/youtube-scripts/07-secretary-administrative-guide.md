@@ -253,7 +253,7 @@ department without a feedback form.]**
 > "For an open house or any event outside a room with a kiosk, the event has its
 > own guest code. Open the event's QR page and the **Guest Check-In** card shows
 > it once check-in opens; **Reset code** issues a new one and stops every
-> printed copy. On the event page, the **Guests** card has **Add guest** for the
+> printed copy. On the event page's **Staffing & outreach** tab, the **Guests** card has **Add guest** for the
 > walk-in who has no phone to scan with. At a recruitment event, applicants
 > sign in by typing their email and confirming it's them; anyone else is sent
 > to you at the door."
@@ -288,8 +288,8 @@ seconds.]**
 > and check-ins automatically, but you may need to add late arrivals or correct
 > errors."
 
-**[SCREEN: Open an event's attendance list. Show editing attendance — adding a
-member who arrived late, excusing an absence.]**
+**[SCREEN: Open an event and its **Attendance** tab. Show editing attendance —
+adding a member who arrived late, excusing an absence.]**
 
 > "You can mark members as Present, Absent, or Excused. Add notes if needed —
 > 'arrived 20 minutes late,' 'excused for work conflict.'"

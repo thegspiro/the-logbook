@@ -21,7 +21,9 @@ _rules_ and the member notification inbox are covered under
   report of who has and has not acknowledged (with an audience denominator).
 - **Scheduled send** — schedule a message to publish (and escalate) at a future
   time; it stays hidden until then.
-- **Persistent messages** — stay visible until an admin clears them.
+- **Persistent messages** — stay visible until an officer with
+  `notifications.manage` clears them. The Dashboard's clear takes the message
+  down for every member and asks first _(2026-11-28)_.
 - **Editing & soft delete** — edit a message in place; deleting hides it from
   members but preserves read/acknowledgment records as compliance evidence.
 - **Rename-safe role targeting** — role-targeted messages follow the role's
@@ -170,6 +172,16 @@ A message with a future `scheduled_at` is created hidden and published by the
 `publish_scheduled_messages` scheduled task (runs every ~15 minutes), which marks
 it live and escalates it. An already-published message cannot be moved back to a
 future time (that would re-send it); pending messages remain reschedulable.
+
+_(2026-11-28)_ The task clears `scheduled_at` and writes a message's recipient
+rows in one savepoint, so a message that fails to publish stays scheduled and
+is tried on the next run instead of going live for nobody. The edit form hides
+the schedule field on a published message, sends the expiry and schedule only
+when changed (an expired message can now be edited), and a published message's
+audience is re-resolved only when its stored audience changes. Open items from
+that review (MSG2-12 to MSG2-16) are in `docs/KNOWN_LIMITATIONS.md`; the one
+officers meet first is that a **Leave** or **Inactive** status target reaches
+nobody.
 
 ## Recent Changes (2026-07-17)
 

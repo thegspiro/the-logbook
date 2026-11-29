@@ -135,6 +135,16 @@ reorder requests list switch to these cards below about 1280 pixels wide, not
 only on a phone, so a tablet or a laptop with the sidebar open no longer scrolls
 them sideways.
 
+**Sorting the cards** _(2026-11-26)_. Cards hide the column headings, which is
+where sorting lives, so a **Sort:** list and an arrow button appear above the
+item cards. Pick **Name**, **Status**, **Condition** or **Date Added**, and use
+the arrow to switch between ascending and descending. It sorts the whole list,
+not only the rows loaded. It shows whenever the items are cards. Before, it
+showed only on a phone, so on a tablet, or a laptop with the side navigation
+open, the items could not be sorted at all.
+
+> **Screenshot needed** (`05-158-inventory-items-tablet-sort.png`): the inventory item list at tablet width (820px), items shown as cards, with the **Sort:** list and its arrow button above the first card.
+
 ![The inventory items table on a phone — each row stacked into a card with the field name on the left and its value on the right](./images/05-70-inventory-table-mobile.png)
 
 ---
@@ -3144,6 +3154,12 @@ under the control it came from.
 
 ![Checklist Settings after 99 was typed into Opens before the start: the box holds 24, and under it "24 is the most allowed. 24 was saved."](./images/05-156-checklist-hours-clamped.png)
 
+**If the settings cannot be loaded** _(2026-11-26)_, the page shows no
+switches or boxes. It reads "The checklist settings could not be loaded, so
+they cannot be changed here until they are." with **Try again**. Before, a
+failed load showed the defaults, and changing any one of them saved the
+defaults over all four of your department's values.
+
 On a phone each setting is one row with its switch or number box at the right,
 under a compact page top.
 
@@ -3308,6 +3324,30 @@ item picker and **Catalog Links** allow for this:
   carry both. An expected check is one per shift per checklist that applies to
   the unit, the same count the fleet board and check log use. A day the rig was
   out of service, or a check not yet due, is not expected.
+- **An unfinished check reads Incomplete, not Fail** _(2026-11-26)_. Under
+  **Apparatus Compliance** a unit whose last check was filed part-way shows a
+  grey **Incomplete** label; it used to show a red **Fail**. The printed check
+  report says **INCOMPLETE** as well. In **My Checklists** history, opening such
+  a check is titled **Checklist in progress** instead of **Completed
+  checklist**.
+- **Finishing a check that was filed part-way alerts like any other**
+  _(2026-11-26)_. If the finished check fails, the failure notice goes out and
+  the rig gets its **Deficiency** badge; if it passes, the badge clears. Before,
+  a check that was ever filed part-way did neither when it was finished. A
+  check still left incomplete does neither, whatever it found, so ask crews to
+  finish a check that found a problem.
+- **A check filed part-way still gets the end-of-shift reminder**
+  _(2026-11-26)_. The reminder used to stop as soon as anything was filed for
+  that checklist.
+- **A count nobody took is not saved** _(2026-11-26)_. A count item opens with
+  the truck's running total or the last check's number in its box. If the crew
+  files the check without answering that item, the number is no longer recorded
+  as a count, so it cannot reset the truck's stock.
+- **A dated item is judged on the earliest expiry date aboard**
+  _(2026-11-26)_. After a
+  top-up that left an expired lot on the truck, the item fails as expired until
+  that lot is removed, including on a check sent late from a phone that was
+  offline.
 - **Per-truck reports work for units set up in onboarding** as well as units in
   the Apparatus module. The report reads the unit from the check's shift.
 - **A check filed ahead of its shift shows at once.** A crew that checks the rig

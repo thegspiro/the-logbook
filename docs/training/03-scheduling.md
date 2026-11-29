@@ -3067,6 +3067,13 @@ percentage. To finish it:
    already filled in.
 3. Answer what is left and submit.
 
+_(2026-11-26)_ Answers you gave after the check was last filed are kept when
+you select **Continue checklist**; before, the filed copy replaced them. A
+count you have not answered is not recorded, even though its box shows a
+number. Finishing the check sends the failure notice and sets or clears the
+rig's **Deficiency** badge like any other check, and until you finish it you
+still get the end-of-shift reminder.
+
 ![My Equipment Checklists — a part-answered check with its progress and Continue checklist button, a finished one reading Passed, and the untouched ones offering Open checklist](./images/03-99-checklists-resume.png)
 
 > **What if the checklist changed while I was part-way through?** Answers to

@@ -265,15 +265,20 @@ department has a Session Attendance requirement and the session is linked to it.
 
 > "That's it. Your officers can now see you're coming. Done in five seconds."
 
-**[SCREEN: A full event — the Event Information card reading "3 / 3 spots
-filled" with the Event Full badge, and Your RSVP reading Waitlisted, "You're #1
-of 1 on the waitlist"]**
+**[SCREEN: A full event — the summary strip under the title, **Capacity**
+reading "3 / 3 spots filled" with the Event Full badge, and Your RSVP reading
+Waitlisted, "You're #1 of 1 on the waitlist"]**
+
+> **PRODUCTION NOTE (2026-11-29):** Re-shoot. The **Event Information** card
+> is gone (#4755); capacity is in the strip under the event's title. The
+> narration also said "There's no email for this one", which was wrong: an
+> Off the Waitlist email is sent unless the member turned it off.
 
 > "If an event has a limit and it's already full, a Yes puts you on the waitlist
-> instead. The Event Information card shows how full it is, your RSVP shows your
+> instead. The strip under the title shows how full it is, your RSVP shows your
 > place in line, and if a spot opens you're moved to Going automatically. You'll
-> see that in your notifications in the app — 'You're off the waitlist' — so
-> keep an eye on the bell. There's no email for this one."
+> see that in your notifications in the app — 'You're off the waitlist' — and
+> you get an email too, unless you've turned that one off."
 
 **[CALLOUT: "RSVP in 5 seconds — no more group text chains"]**
 

@@ -1879,12 +1879,17 @@ card visibly does not move at sign-in and does move at End Event.
 > "Event already full? Your Yes puts you on the waitlist, and the page tells you
 > your place in line."
 
-**[0:22 — SCREEN: Pan to the **Event Information** card — **Capacity 3 / 3**,
-"3 / 3 spots filled", **Event Full**.]**
+**[0:22 — SCREEN: Pan to the summary strip under the event's title —
+**Capacity**, "3 / 3 spots filled", **Event Full**.]**
 
-> "The Event Information card shows how full it is. If someone drops out, the
+> **PRODUCTION NOTE (2026-11-29):** Re-shoot. The **Event Information** card
+> is gone (#4755); capacity is in the strip under the title. The old line
+> "There's no email for this one" was wrong: an Off the Waitlist email goes
+> out unless the member turned it off.
+
+> "The strip under the title shows how full it is. If someone drops out, the
 > first person waiting moves to Going automatically, and gets a notification in
-> the app — keep an eye on the bell. There's no email for this one."
+> the app and an email."
 
 **[0:34 — SCREEN: As an officer, **Manage Events → Settings → Attendance**:
 **Who can see who's going** — **Only event managers** or **Everyone in the

@@ -1601,8 +1601,10 @@ Pinning and persistence do different jobs:
 - **Persistence** keeps a message in the list after it has been read. It stays
   until a manager clears it with the ✕ beside it, which takes it down for
   everyone. The ✕ appears only on persistent messages, and only for officers
-  who manage notification rules or hold **settings.manage**. Ordinary members
-  cannot clear a persistent message.
+  who manage notification rules. It asks **Clear this message for everyone?**
+  first _(2026-11-28)_. Before, officers with only **settings.manage** also
+  saw the ✕, and it failed for them. Ordinary members cannot clear a
+  persistent message.
 
 A message that needs acknowledging is not in this list while it waits. It sits
 in the dashboard's **Needs you** panel with an **Acknowledge** button.

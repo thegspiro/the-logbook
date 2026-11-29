@@ -727,9 +727,11 @@ Enter the secret's **Expires** date as **Client secret expires on**. From 30 day
 
 ![The Microsoft 365 card connected, with Client secret expires in 12 days, 3 need attention, Link existing members, Settings and Details](./images/16-20-microsoft-365-card.png)
 
-**To change these later**, or to replace the client secret before it expires, an organization administrator selects **Settings** on that card. The form opens with every saved value except the secret. Leave **Client secret value** blank to keep the saved one. To replace it, enter the new secret and its new **Client secret expires on** date in the same save; clearing the date stops the expiry warnings. Clearing **License SKU ID** leaves licensing to your groups for accounts created after the save. As with Google Workspace, a save applies to the next member converted, existing accounts are not changed, and the domain must still match **Department Email**.
+**To change these later**, or to replace the client secret before it expires, an organization administrator selects **Settings** on that card. The form opens with the saved values except two: the secret, and the **Application (client) ID**, which is stored encrypted and is not shown again. **Enter the Application (client) ID again on every save.** If it is left blank the save is refused, because the client ID is required (open; INT2-16 in `docs/KNOWN_LIMITATIONS.md`). Leave **Client secret value** blank to keep the saved one. To replace it, enter the new secret and its new **Client secret expires on** date in the same save; clearing the date stops the expiry warnings. Clearing **License SKU ID** leaves licensing to your groups for accounts created after the save. As with Google Workspace, a save applies to the next member converted, existing accounts are not changed, and the domain must still match **Department Email**.
 
 ![Microsoft 365 settings on a connected card: the saved tenant and client IDs, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted](./images/16-31-microsoft-365-settings.png)
+
+_(2026-11-26)_ Two faults in this integration were fixed. A directory connected through this screen failed **Test** and every account creation with a message that it was "missing its tenant ID, client ID or client secret"; it now works without reconnecting. And **Settings** could not be saved at all, because the **Client secret expires on** date came back hidden as dots; the date now shows as you entered it.
 
 Conversion, the member's profile, **N need attention** and **Link existing members** work as for Google Workspace. Two differences: an account whose license could not be assigned is kept and its profile offers **Retry**; and an account synced from on-premises Active Directory is never blocked from here — the profile says to disable it in Active Directory.
 
@@ -789,10 +791,20 @@ notes meant only for members. Turn it on from the card to publish
 descriptions too.
 
 **When something goes wrong.** The card shows the last error and how many runs
-in a row have failed. **Reconnect required** means Google no longer accepts
-the sign-in — the password changed, access was removed in the Google account,
-or the grant expired. Select **Reconnect with Google**; publishing continues
-into the same calendar if it still exists.
+in a row have failed.
+
+> **Known problems after an outage** _(recorded 2026-11-26, open)_. If Google
+> or Microsoft cannot be reached for a few hours, the events due soonest use
+> up their attempts and stay off the calendar. They are not published when the
+> service comes back, when you reconnect, or with **Retry**. The health page
+> can also read **Healthy** with no errors while those events are missing.
+> After an outage, compare the calendar with the next few days' events. This
+> applies to Microsoft Outlook too. (INT2-13 and INT2-14 in
+> `docs/KNOWN_LIMITATIONS.md`.)
+> **Reconnect required** means Google no longer accepts
+> the sign-in — the password changed, access was removed in the Google account,
+> or the grant expired. Select **Reconnect with Google**; publishing continues
+> into the same calendar if it still exists.
 
 **Disconnecting** stops publishing and hands the access back to Google. The
 calendar stays in the Google account with the events already on it; delete it
@@ -934,9 +946,18 @@ one, including an officer, can see another member's link.
 
 A connected chat integration posts when someone:
 
-- creates an event
+- creates an event, or publishes one saved as a draft. A draft is not posted
+  until it is published _(2026-11-26; before, the draft was posted when it was
+  created and nothing was posted when it was published)_
 - creates a shift (making shifts from a pattern posts one summary)
-- adds a training record (adding several at once posts one summary)
+- adds a **completed** training record (adding several at once posts one
+  summary). The post reads "_member_ completed _course_", so a record added as
+  scheduled, cancelled or failed is not posted _(2026-11-26; before, every new
+  record was posted as a completion)_
+
+The training post names a member and a course in a service outside The
+Logbook. Whether training should be posted at all is open for the owner
+(INT2-15 in `docs/KNOWN_LIMITATIONS.md`).
 
 **You cannot choose which of these post.** A chat integration has one setting,
 the webhook address. Nothing else is posted: not new members, not equipment
@@ -1002,6 +1023,13 @@ the hours already imported** shows how many seats pair, how many have no hours
 entry (written as scheduled seats), and how many hours entries have no seat
 (they keep their hours and calls). Open **Seats with no hours** or **Hours with
 no seat** to see the first few of each.
+
+_(2026-11-26)_ **Review every unpaired seat and hours entry** lists all of
+them, filtered by **Member** and date. On a seat, **Pair with their hours…**
+offers the same member's unpaired hours within a day of it and pairs them by
+hand. **Mark reviewed** accepts a seat or an hours entry as unpaired. **Show
+paired and reviewed** brings those back, with **Unpair** or **Mark open
+again**. Nothing is written until you write the roster.
 
 Running the same file twice is safe. Full detail is in the wiki page
 [Historical Data Import](../../wiki/Integration-Historical-Data-Import.md).
@@ -1202,11 +1230,11 @@ A generic webhook sends signed messages to a web address that you choose.
 The Logbook sends a message when one of these happens. They are the same
 events Slack, Discord and Teams are told about:
 
-| Event                      | Event name          | Sent when                        |
-| -------------------------- | ------------------- | -------------------------------- |
-| An event is created        | `event.created`     | Someone creates a calendar event |
-| A shift is created         | `shift.created`     | Someone creates a shift          |
-| A training record is added | `training.recorded` | A training record is added       |
+| Event                      | Event name          | Sent when                                                                          |
+| -------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
+| An event is created        | `event.created`     | Someone creates a calendar event, or publishes a draft _(2026-11-26)_              |
+| A shift is created         | `shift.created`     | Someone creates a shift                                                            |
+| A training record is added | `training.recorded` | A completed training record is added _(2026-11-26; scheduled ones no longer send)_ |
 
 **Test** sends one `test.ping` message, so you can check your system receives
 it before anything real happens. A webhook connected before 2026-10-29 has no
@@ -1758,7 +1786,10 @@ switches as usual, and tick **Let members connect with their own account**.
 
 **Already connected?** Select **Settings** on the connected Claude (MCP) card,
 tick the switch and select **Save settings**. The form opens with what is
-already stored, so nothing else changes. The service key and every member
+already stored, so nothing else changes. _(2026-11-26: before, the form opened
+with this switch unticked even when it was on, so any settings save turned
+member sign-in off. If members' connections stopped after a save, open
+**Settings** and check the switch.)_ The service key and every member
 connection are kept, and the change applies to the next request a client makes.
 Until the switch is on, the panel in step 2 shows a blue notice saying so, and a
 member who tries to connect is sent straight back to claude.ai with the sign-in

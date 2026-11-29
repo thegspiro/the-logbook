@@ -471,7 +471,12 @@ What matters on the Apparatus side:
 - **Deficiency.** When any item on a check fails, the vehicle gets a
   **Deficiency** badge. See [Why a Rig Shows Deficiency](#why-a-rig-shows-deficiency).
 - **Clearing it.** The badge clears only when a later check on the vehicle
-  passes. A check left incomplete neither sets nor clears it.
+  passes. A check left incomplete neither sets nor clears it, even if one of
+  its answered items failed.
+- **Finishing a check started earlier** _(2026-11-26)_ now counts like any
+  other check: a fail sets the badge and sends the notice, a pass clears the
+  badge. Before, a check that had been filed part-way and finished later did
+  neither.
 - **Who hears about a failure.** Failed items send an in-app notice to the
   shift officer and to any positions your department chose. Email can be
   turned on as well. The member who did the check is not notified.
@@ -744,7 +749,7 @@ ways in: Room QR Codes, the Locations page and the command palette.
 - Whose card it was is hidden unless you also hold **Issue and revoke member
   ID card (NFC) credentials**. Without it you see the room, the time and the
   outcome.
-- Events show the same taps: an event's page has a **Card taps** section (for
+- Events show the same taps: an event's page has a **Card taps** section on its **Attendance** tab (for
   people who manage events), and **Events → Card Check-ins** lists every event's
   card taps, filterable by outcome, reader and date.
 

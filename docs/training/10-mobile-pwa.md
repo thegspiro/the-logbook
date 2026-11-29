@@ -384,7 +384,9 @@ screens adapt:
   members pipeline table and report results show a **Sort by** list above their cards instead. Pick a
   column, or **Default order**, and use the arrow button beside it to switch
   between ascending and descending. It appears only while the headings are
-  hidden.
+  hidden. The inventory item list has its own **Sort:** list for the same
+  job; since 2026-11-26 it also shows on a tablet, where the items are cards
+  too.
 
   ![Expiring Certifications on a 390px phone: each certification is a card led by the member's name, with its certification, expiry date and days left labelled beneath](./images/10-30-expiring-certs-phone.png)
 
