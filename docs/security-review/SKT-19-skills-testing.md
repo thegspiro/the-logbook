@@ -3300,21 +3300,21 @@ screen or the device's own drain actually produced.
 are the forms-review rollout already documented repo-wide (CLAUDE.md's
 `FormField`/`useFieldErrors`/`ErrorSummary` pattern) plus accessibility fixes
 (heading-level correction `h3`→`h2`, `touch:min-h-11` targets, a nested-
-interactive fix replacing a clickable `role="button"` card with a `role="group"`
-
-- inner `<button>`, AAA-contrast shade bumps `-600`/`-700`→`-900`/`-700`,
-  `type="search"` + an explicit `aria-label` since the placeholder disappears as
-  the member types). Confirmed by reading the diffs directly: no new API call,
-  no new field sent to or read from the backend, no `window.confirm`/`alert`/
-  `prompt`, no `dangerouslySetInnerHTML`, no direct `fetch(`, no `.toLocale*`/
-  `date-fns`/raw-ISO-slice date handling, no `localStorage`/`sessionStorage` use
-  beyond the already-reviewed `apiCache`/offline-store machinery. All API calls
-  still route through `skillsTestingService` → the shared `api` client
-  (`withCredentials`, CSRF interceptor) — no bespoke module axios instance
-  introduced (Pitfall #7 n/a). `utils/apiCache.ts`'s `UNCACHEABLE_PREFIXES` is
-  unchanged for this feature (`git diff c0baae039..HEAD -- frontend/src/utils/apiCache.ts`
-  has no `skill` hit) — the existing `/training/skills-testing/tests` entry
-  still covers every full-detail route.
+interactive fix replacing a clickable `role="button"` card with a
+`role="group"` plus an inner `<button>`, AAA-contrast shade bumps
+`-600`/`-700`→`-900`/`-700`, `type="search"` plus an explicit `aria-label`
+since the placeholder disappears as the member types). Confirmed by reading
+the diffs directly: no new API call, no new field sent to or read from the
+backend, no `window.confirm`/`alert`/`prompt`, no `dangerouslySetInnerHTML`,
+no direct `fetch(`, no `.toLocale*`/`date-fns`/raw-ISO-slice date handling,
+no `localStorage`/`sessionStorage` use beyond the already-reviewed
+`apiCache`/offline-store machinery. All API calls still route through
+`skillsTestingService` → the shared `api` client (`withCredentials`, CSRF
+interceptor) — no bespoke module axios instance introduced (Pitfall #7 n/a).
+`utils/apiCache.ts`'s `UNCACHEABLE_PREFIXES` is unchanged for this feature
+(`git diff c0baae039..HEAD -- frontend/src/utils/apiCache.ts` has no `skill`
+hit) — the existing `/training/skills-testing/tests` entry still covers
+every full-detail route.
 
 ### Re-verification, by direct grep/read against current code
 
