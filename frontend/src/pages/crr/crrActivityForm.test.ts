@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import type { CrrActivityType, CrrFormOptions } from '../../types/crr';
-import { buildCreatePayload, initialValues, withType, type CrrActivityFormValues } from './crrActivityForm';
+import type { CrrActivity, CrrActivityType, CrrFormOptions } from '../../types/crr';
+import {
+  buildCreatePayload,
+  buildUpdatePayload,
+  editValues,
+  initialValues,
+  withType,
+  type CrrActivityFormValues,
+} from './crrActivityForm';
 
 const TZ = 'America/New_York';
 
@@ -137,6 +144,89 @@ describe('buildCreatePayload', () => {
   it('refuses more than a day of minutes', () => {
     expect(buildCreatePayload(filled({ members: [{ userId: 'me', minutes: '2000' }] }), TZ).error).toBe(
       'Time spent must be between 0 and 1440 minutes.'
+    );
+  });
+});
+
+describe('editing a recorded activity', () => {
+  const recorded: CrrActivity = {
+    id: 'a1',
+    activity_type_id: 't-smoke',
+    activity_type_name: 'Smoke alarm install',
+    event_id: null,
+    event_title: null,
+    occurred_at: '2026-11-20T15:00:00Z',
+    zip_code: '22046',
+    city: 'Falls Church',
+    state: 'VA',
+    county: null,
+    counts: [
+      { measure_id: 'm-alarms', label: 'Alarms installed', quantity: 3 },
+      { measure_id: 'm-old', label: 'Retired count', quantity: 2 },
+    ],
+    tags: [{ id: 'tag-fire', label: 'Fire' }],
+    members: [],
+    recorded_by_name: 'Alex Rivera',
+    has_resident_details: true,
+    resident_details_cleared: false,
+    street_address: '12 Oak St',
+    resident_name: null,
+    resident_phone: null,
+    resident_email: null,
+    notes: 'Back door',
+    can_edit: true,
+  };
+  const active = new Set(['m-alarms']);
+
+  it('starts from what was recorded, leaving a retired count out of the editable counts', () => {
+    const values = editValues(recorded, active);
+    expect(values.counts).toEqual({ 'm-alarms': '3' });
+    expect(values.tagIds).toEqual(['tag-fire']);
+    expect([values.zipCode, values.city, values.streetAddress, values.notes]).toEqual([
+      '22046',
+      'Falls Church',
+      '12 Oak St',
+      'Back door',
+    ]);
+  });
+
+  it('sends a cleared field as null so the clear persists, and every field it owns', () => {
+    const { payload } = buildUpdatePayload(
+      { ...editValues(recorded, active), city: '', streetAddress: '  ', counts: { 'm-alarms': '' } },
+      { canEditDetails: true, detailsCleared: false }
+    );
+    expect(payload).toEqual({
+      counts: {},
+      tag_ids: ['tag-fire'],
+      zip_code: '22046',
+      city: null,
+      state: 'VA',
+      street_address: null,
+      resident_name: null,
+      resident_phone: null,
+      resident_email: null,
+      notes: 'Back door',
+    });
+  });
+
+  it('sends no resident details or notes without the right to see them, or once they were cleared', () => {
+    for (const flags of [
+      { canEditDetails: false, detailsCleared: false },
+      { canEditDetails: true, detailsCleared: true },
+    ]) {
+      const { payload } = buildUpdatePayload(editValues(recorded, active), flags);
+      expect(payload).not.toHaveProperty('street_address');
+      expect(payload).not.toHaveProperty('notes');
+    }
+  });
+
+  it('refuses a bad ZIP code or count', () => {
+    const flags = { canEditDetails: true, detailsCleared: false };
+    expect(buildUpdatePayload({ ...editValues(recorded, active), zipCode: '123' }, flags).error).toBe(
+      'Enter a five-digit ZIP code.'
+    );
+    expect(buildUpdatePayload({ ...editValues(recorded, active), counts: { 'm-alarms': '-1' } }, flags).error).toBe(
+      'Counts must be whole numbers, zero or more.'
     );
   });
 });

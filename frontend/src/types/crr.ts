@@ -122,6 +122,24 @@ export interface CrrActivityCreate {
   members: Record<string, number>;
 }
 
+/**
+ * A change to a recorded activity (PATCH): an omitted key is left alone and
+ * null clears it. The type, event, time and members are not here: Admin Hours
+ * were credited from them.
+ */
+export interface CrrActivityUpdate {
+  counts?: Record<string, number> | undefined;
+  tag_ids?: string[] | undefined;
+  zip_code?: string | null | undefined;
+  city?: string | null | undefined;
+  state?: string | null | undefined;
+  street_address?: string | null | undefined;
+  resident_name?: string | null | undefined;
+  resident_phone?: string | null | undefined;
+  resident_email?: string | null | undefined;
+  notes?: string | null | undefined;
+}
+
 export interface CrrZipPlace {
   zip_code: string;
   city: string;

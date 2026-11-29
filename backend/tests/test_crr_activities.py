@@ -474,6 +474,59 @@ class TestResidentDetails:
         assert len(after_update) == before + 2
         assert all("Oak" not in d and "Elm" not in d for d in after_update)
 
+    async def test_the_edit_forms_payloads_are_accepted(self, db_session, dept, grants):
+        # The edit form sends every field it owns, a blank one as null, and
+        # resident details only from someone who can see them.
+        _, (recorder, manager, *_rest) = dept
+        grants[str(manager.id)] = {"crr.view_contact", "events.manage"}
+        catalogue = await _catalogue(db_session, recorder)
+        survey = _type(catalogue, "home_safety_survey")
+        row = await _record(
+            db_session,
+            recorder,
+            activity_type_id=survey.id,
+            zip_code="22046",
+            has_resident_details=True,
+            street_address="12 Oak St",
+            notes="Back door",
+        )
+
+        without_details = await update_activity(
+            activity_id=row.id,
+            body=CrrActivityUpdate(
+                counts={},
+                tag_ids=[],
+                zip_code="22046",
+                city="Falls Church",
+                state=None,
+            ),
+            db=db_session,
+            current_user=recorder,
+        )
+        assert (without_details.city, without_details.state) == ("Falls Church", "VA")
+
+        cleared = await update_activity(
+            activity_id=row.id,
+            body=CrrActivityUpdate(
+                counts={},
+                tag_ids=[],
+                zip_code=None,
+                city=None,
+                state=None,
+                street_address=None,
+                resident_name=None,
+                resident_phone=None,
+                resident_email=None,
+                notes="Back door",
+            ),
+            db=db_session,
+            current_user=manager,
+        )
+        assert cleared.street_address is None
+        assert cleared.has_resident_details is False
+        assert cleared.notes == "Back door"
+        assert (cleared.zip_code, cleared.city) == (None, None)
+
     async def test_details_are_stored_encrypted(self, db_session, dept, grants):
         _, (recorder, *_rest) = dept
         catalogue = await _catalogue(db_session, recorder)

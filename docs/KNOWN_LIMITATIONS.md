@@ -2380,12 +2380,14 @@ Team position and alongside every seeded `events.manage`, and
 (`public_outreach`), the chief ranks and the president. The migration grants both to stored positions (pitfall #23).
 Boundaries drawn without a ruling:
 
-- **The screen records and deletes; it does not edit.** An activity's type,
-  event, time and members are fixed once recorded, because the members' Admin
-  Hours entries are written from them. `PATCH /crr/activities/{id}` changes
-  counts, tags, place, notes and resident details, but no screen calls it yet;
-  to correct an activity, delete it (which removes the hours it credited) and
-  record it again.
+- **Edit changes what the Admin Hours did not come from** _(edit screen built
+  2026-11-29; owner decision of that day: what the API allows)_. **Edit** on an
+  activity changes its counts, tags and place, and for a `crr.view_contact`
+  holder its resident details and notes, through `PATCH /crr/activities/{id}`.
+  Its type, event, time and members are shown but fixed, because the members'
+  Admin Hours entries are written from them; to change one, delete the activity
+  (which removes the hours it credited) and record it again. A retired count is
+  shown as recorded and kept; a retired tag still on it can be removed.
 - **Notes are treated as resident details.** They are encrypted, shown only
   with `crr.view_contact`, and cleared with the details, because free text is
   where a resident's name or condition turns up.

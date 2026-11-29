@@ -1517,9 +1517,12 @@ resident's address, name, phone, email and the activity's notes are kept.
 - An outreach event's page has a **CRR activities** card with **Record an
   activity**; no members are listed there, because the event's attendance
   already credits their time.
-- No screen edits an activity (the API's `PATCH` is unused by the UI);
-  **Delete** it, which removes the Admin Hours it credited, and record it
-  again. A member deletes their own; an events manager any.
+- **Edit** changes an activity's counts, tags and place, and for a
+  `crr.view_contact` holder its resident details and notes
+  (`PATCH /crr/activities/{id}`). Its type, time, event and members are fixed,
+  because Admin Hours were credited from them: **Delete** it, which removes
+  those hours, and record it again. A member edits or deletes their own; an
+  events manager any.
 - Resident details are encrypted, shown only to holders of `crr.view_contact`
   (the Community Outreach Manager, the chiefs, the president and system
   administrators), and cleared
