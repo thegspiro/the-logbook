@@ -16,6 +16,30 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4780](https://github.com/thegspiro/the-logbook/pull/4780)
+(Feature 18, Training extended, pass 17) merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this watchdog
+session received while subscribed to it (CI was green: `mergeable_state:
+clean`, and the final head SHA's check suite completed with no failures;
+the one earlier `check_run.completed` failure was on a since-superseded
+commit, cancelled by the PR's own second push, not a real failure — same
+recurring pattern as every merge this rotation). Row 18 is already `✅`
+in the table above. The session's assigned branch
+(`claude/friendly-babbage-ngodrj`) had its remote ref deleted by the
+merge again (confirmed via `git ls-remote`), so it was restarted fresh
+from `origin/main` and re-pushed as a plain (non-force) push, same as
+after every prior merge.
+
+A fresh `list_pull_requests` (state=open) for head branches starting with
+`claude/security-review-` returned none, so no security-review PR is open
+and this iteration proceeds to the next feature.
+
+Next feature: **19 (Skills testing)** — `⬜` in the table above, confirmed
+against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 18, Training extended, pass 17, PR #4780, merged), preserved for history</summary>
+
 **Open.** PR [#4780](https://github.com/thegspiro/the-logbook/pull/4780)
 (branch `claude/friendly-babbage-ngodrj`): Feature 18 (Training extended),
 pass 17 — 0 fixed, 0 new findings. This cloud session's assigned branch is
@@ -35,6 +59,8 @@ utility modules' own test suites re-run (101 passed). Full write-up in
 `docs/security-review/TRX-18-training-extended.md`'s **Pass 17** section.
 Row 18 is marked `✅ (pending PR merge)` in the table above. Subscribed to
 PR #4780's activity.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 17, Training core, pass 17, PR #4779, merged), preserved for history</summary>
@@ -29863,7 +29889,7 @@ commit" rule.
 | 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (28 routes, public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 110 total; `event_service.py`, `event_request_service.py`, `outreach_feedback_reminder_service.py` (added pass 17)                                                                                     | ✅     |
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated pass 17; `services/requirement_seat.py` (added pass 17, credited-seat rule) | ✅     |
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (21, corrected pass 16; added pass 15) — 130 total, re-enumerated by AST pass 17                        | ✅     |
-| 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (3855 L)                                                                                                                                                                                                                                                                                                                                      | ⬜     |
+| 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,234 L, re-enumerated pass 17), `services/skills_testing_service.py` (1,607 L)                                                                                                                                                                                                                                                   | ✅     |
 | 20  | Compliance                | CMP    | `compliance_config.py`, `compliance_officer.py`, `training_compliance.py` (declared scope since pass ≤11)                                                                                                                                                                                                                                                                   | ⬜     |
 | 21  | Admin hours               | AH     | `admin_hours.py`                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
 | 22  | Grants & fundraising      | GF     | `grants.py`, `grant_service.py`, `fundraising_service.py`, `zeffy.py`/`zeffy_service.py`/`zeffy_sync_service.py` (added pass 13)                                                                                                                                                                                                                                            | ⬜     |
