@@ -16,7 +16,8 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR [TBD] (branch `claude/friendly-babbage-ngodrj`)**: Feature 11
+**PR [#4772](https://github.com/thegspiro/the-logbook/pull/4772) (branch
+`claude/friendly-babbage-ngodrj`)**: Feature 11
 (Inventory), pass 18 — watchdog pickup. **Branch-name deviation**, same as
 every prior watchdog-run pass recorded here: this session's environment
 restricts pushes to its own pre-assigned branch rather than a
