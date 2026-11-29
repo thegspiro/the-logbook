@@ -15,6 +15,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import select, text
 
+from app.api.dependencies import PermissionChecker
 from app.api.v1.endpoints import crr as crr_endpoints
 from app.api.v1.endpoints import events as events_endpoints
 from app.api.v1.endpoints.crr import (
@@ -45,6 +46,7 @@ from app.schemas.crr import (
     CrrActivityTypeUpdate,
     CrrActivityUpdate,
     CrrMeasureUpdate,
+    CrrRepeatVisitQuery,
     CrrSettingsUpdate,
     CrrTagUpdate,
 )
@@ -1084,3 +1086,132 @@ class TestFormOptions:
         assert await db_session.scalar(
             select(CrrActivityType.id).where(CrrActivityType.id == smoke.id)
         )
+
+
+class TestRepeatVisits:
+    """Owner decisions, 2026-11-29: the same street address in the same ZIP,
+    tidied for spelling; shown in the form and on the cards; only to those who
+    can see resident details."""
+
+    async def _visit(self, db_session, user, catalogue, street, zip_code, days_ago):
+        return await _record(
+            db_session,
+            user,
+            activity_type_id=_type(catalogue, "home_safety_survey").id,
+            occurred_at=NOW - timedelta(days=days_ago),
+            zip_code=zip_code,
+            has_resident_details=True,
+            street_address=street,
+        )
+
+    async def test_an_address_typed_differently_in_the_same_zip_is_a_repeat(
+        self, db_session, dept, grants
+    ):
+        org, (recorder, *_rest) = dept
+        catalogue = await _catalogue(db_session, recorder)
+        first = await self._visit(
+            db_session, recorder, catalogue, "12 Oak Street", "22046", 40
+        )
+        second = await self._visit(
+            db_session, recorder, catalogue, "12 oak st.", "22046", 10
+        )
+        await self._visit(db_session, recorder, catalogue, "14 Oak St", "22046", 5)
+        await self._visit(db_session, recorder, catalogue, "12 Oak St", "22044", 5)
+
+        found = await crr_endpoints.find_repeat_visits(
+            body=CrrRepeatVisitQuery(street_address="12 OAK ST", zip_code="22046"),
+            db=db_session,
+            current_user=recorder,
+        )
+
+        assert found.earlier_visits == 2
+        assert found.last_occurred_at == second.occurred_at
+        assert found.last_activity_type_name == "Home safety survey"
+        audit = (
+            await db_session.execute(
+                text(
+                    "SELECT event_data FROM audit_logs WHERE event_type = "
+                    "'crr.repeat_visit_lookup' ORDER BY timestamp DESC LIMIT 1"
+                )
+            )
+        ).scalar_one()
+        assert first.id in str(audit)
+        assert second.id in str(audit)
+        assert "Oak" not in str(audit)
+
+    async def test_another_departments_visit_and_a_cleared_one_do_not_count(
+        self, db_session, dept, grants
+    ):
+        org, (recorder, *_rest) = dept
+        catalogue = await _catalogue(db_session, recorder)
+        _, (theirs, *_others) = await _org(db_session, "Elsewhere")
+        await self._visit(
+            db_session,
+            theirs,
+            await _catalogue(db_session, theirs),
+            "12 Oak St",
+            "22046",
+            30,
+        )
+        old = await self._visit(
+            db_session, recorder, catalogue, "12 Oak St", "22046", 900
+        )
+        await CrrActivityService(db_session).clear_expired_resident_details(
+            org, now=NOW
+        )
+
+        found = await crr_endpoints.find_repeat_visits(
+            body=CrrRepeatVisitQuery(street_address="12 Oak St", zip_code="22046"),
+            db=db_session,
+            current_user=recorder,
+        )
+
+        assert found.earlier_visits == 0
+        assert found.last_occurred_at is None
+        row = await db_session.get(CrrActivity, old.id)
+        assert row.street_address is None
+
+    async def test_the_cards_count_earlier_visits_only_for_view_contact(
+        self, db_session, dept, grants
+    ):
+        _, (recorder, manager, *_rest) = dept
+        catalogue = await _catalogue(db_session, recorder)
+        first = await self._visit(
+            db_session, recorder, catalogue, "9 Pine Road Apt 2", "22046", 60
+        )
+        second = await self._visit(
+            db_session, recorder, catalogue, "9 Pine Rd #2", "22046", 20
+        )
+        lone = await self._visit(
+            db_session, recorder, catalogue, "1 Elm St", "22046", 10
+        )
+        grants[str(manager.id)] = {"crr.view_contact"}
+
+        async def listed(user):
+            result = await list_activities(
+                start=None,
+                end=None,
+                activity_type_id=None,
+                event_id=None,
+                limit=50,
+                offset=0,
+                db=db_session,
+                current_user=user,
+            )
+            return {item.id: item.earlier_visits for item in result.items}
+
+        assert await listed(manager) == {first.id: 0, second.id: 1, lone.id: 0}
+        assert set((await listed(recorder)).values()) == {None}
+
+    def test_the_lookup_needs_view_contact(self):
+        route = next(
+            r
+            for r in crr_endpoints.router.routes
+            if getattr(r, "path", None) == "/repeat-visits"
+        )
+        [checker] = [
+            d.call
+            for d in route.dependant.dependencies
+            if isinstance(d.call, PermissionChecker)
+        ]
+        assert checker.required_permissions == ["crr.view_contact"]

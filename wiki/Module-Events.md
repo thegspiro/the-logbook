@@ -1542,6 +1542,11 @@ resident's address, name, phone, email and the activity's notes are kept.
   whose measure has since been retired. Deleting a custom type that has
   activities, and a goal save that races the duplicate check, are a 400 with a
   sentence rather than a 500.
+- **Repeat visits** _(2026-11-29)_: for a `crr.view_contact` holder, the log
+  form says when a street address and ZIP code match a home visited before
+  (how many times, and when last), and each activity's card says **Repeat
+  visit**. Addresses match after tidying case, punctuation and the common
+  abbreviations, within one ZIP; the lookup is audited by activity id.
 
 **Reporting.** **Outreach Impact** adds a **Community risk reduction** section for the
 period: counts **By activity** (with the change since the same point last

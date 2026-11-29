@@ -185,6 +185,7 @@ PATCH  /crr/measures/{id}                        # Rename, retire, restore a cou
 POST   /crr/tags                                 # Add a risk or a priority population (manage)
 PATCH  /crr/tags/{id}                            # Rename, retire, restore a tag (manage)
 GET    /crr/zip-lookup/{zip}                     # City, state, county from the bundled GeoNames data; 404 when unknown (record or manage)
+POST   /crr/repeat-visits                        # Earlier visits to a street address + ZIP; body, not query string (view_contact)
 PUT    /crr/settings                             # How many months resident details are kept, 1-120, default 24 (manage)
 GET    /crr/form-options                         # Active types, tags, members, the department's city and state, can_view_contact (record or manage)
 GET    /crr/activities                           # Newest first; start, end, activity_type_id, event_id, limit, offset (record or manage)

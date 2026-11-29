@@ -35,6 +35,8 @@ from app.schemas.crr import (
     CrrFormOptionsResponse,
     CrrMeasureCreate,
     CrrMeasureUpdate,
+    CrrRepeatVisitQuery,
+    CrrRepeatVisitsResponse,
     CrrSettingsResponse,
     CrrSettingsUpdate,
     CrrTagCreate,
@@ -368,7 +370,9 @@ def _can_edit(user: User, activity: Any) -> bool:
     )
 
 
-def _row(activity: Any, names: dict, user: User) -> CrrActivityResponse:
+def _row(
+    activity: Any, names: dict, user: User, earlier: Optional[int] = None
+) -> CrrActivityResponse:
     show = _can_view_contact(user)
     has_details = any(getattr(activity, f) for f in RESIDENT_FIELDS)
     return CrrActivityResponse(
@@ -411,7 +415,22 @@ def _row(activity: Any, names: dict, user: User) -> CrrActivityResponse:
         resident_email=activity.resident_email if show else None,
         notes=activity.notes if show else None,
         can_edit=_can_edit(user, activity),
+        earlier_visits=earlier if show else None,
     )
+
+
+async def _rows(
+    service: CrrActivityService, org_id: str, activities: list, user: User
+) -> list[CrrActivityResponse]:
+    """The response rows, with each one's earlier visits for those who may
+    know an address is in the records (owner decision, 2026-11-29)."""
+    names = await service.names(org_id, activities)
+    earlier = (
+        await service.earlier_visit_counts(org_id, activities)
+        if _can_view_contact(user)
+        else {}
+    )
+    return [_row(a, names, user, earlier.get(a.id)) for a in activities]
 
 
 async def _audit_details_read(db: AsyncSession, user: User, activities: list) -> None:
@@ -488,11 +507,9 @@ async def list_activities(
         limit=limit,
         offset=offset,
     )
-    names = await service.names(org_id, activities)
+    items = await _rows(service, org_id, activities, current_user)
     await _audit_details_read(db, current_user, activities)
-    return CrrActivityListResponse(
-        items=[_row(a, names, current_user) for a in activities], total=total
-    )
+    return CrrActivityListResponse(items=items, total=total)
 
 
 @router.get("/activities/{activity_id}", response_model=CrrActivityResponse)
@@ -512,9 +529,44 @@ async def get_activity(
         activity = await service.get(org_id, activity_id)
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e))
-    names = await service.names(org_id, [activity])
     await _audit_details_read(db, current_user, [activity])
-    return _row(activity, names, current_user)
+    [row] = await _rows(service, org_id, [activity], current_user)
+    return row
+
+
+@router.post("/repeat-visits", response_model=CrrRepeatVisitsResponse)
+async def find_repeat_visits(
+    body: CrrRepeatVisitQuery,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("crr.view_contact")),
+):
+    """
+    How often the department has already visited the home at this street
+    address and ZIP code, for the activity form. Only for those who can see
+    resident details, because that an address is in the records is itself
+    resident information (owner decision, 2026-11-29). A match is audited by
+    activity id, never the address.
+
+    **Requires permission: crr.view_contact**
+    """
+    found = await CrrActivityService(db).repeat_visits(
+        str(current_user.organization_id), body.street_address, body.zip_code
+    )
+    if found["activity_ids"]:
+        await log_audit_event(
+            db=db,
+            event_type="crr.repeat_visit_lookup",
+            event_category="events",
+            severity="info",
+            event_data={"activity_ids": found["activity_ids"]},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+    return CrrRepeatVisitsResponse(
+        earlier_visits=len(found["activity_ids"]),
+        last_occurred_at=found["last_occurred_at"],
+        last_activity_type_name=found["last_activity_type_name"],
+    )
 
 
 @router.post("/activities", response_model=CrrActivityResponse)
@@ -539,10 +591,10 @@ async def create_activity(
         activity_type_id=body.activity_type_id,
         event_id=body.event_id,
     )
-    names = await service.names(org_id, [activity])
     # The response carries the details back: a disclosure like any read.
     await _audit_details_read(db, current_user, [activity])
-    return _row(activity, names, current_user)
+    [row] = await _rows(service, org_id, [activity], current_user)
+    return row
 
 
 async def _editable(db: AsyncSession, user: User, activity_id: str):
@@ -598,9 +650,9 @@ async def update_activity(
         )
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
-    names = await service.names(org_id, [activity])
     await _audit_details_read(db, current_user, [activity])
-    return _row(activity, names, current_user)
+    [row] = await _rows(service, org_id, [activity], current_user)
+    return row
 
 
 @router.delete("/activities/{activity_id}", status_code=204)

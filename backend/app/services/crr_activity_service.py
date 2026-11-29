@@ -54,6 +54,7 @@ from app.services.crr_catalogue_service import (
 )
 from app.services.dashboard_widget_service import is_outreach_event
 from app.services.zip_lookup import lookup_zip, normalize_zip
+from app.utils.address_match import address_key
 
 #: Fields only crr.view_contact holders see or change.
 RESIDENT_FIELDS = (
@@ -195,6 +196,110 @@ class CrrActivityService:
         if found is None:
             raise LookupError("Activity not found")
         return found
+
+    # ------------------------------------------------------------------
+    # Repeat visits (owner decisions, 2026-11-29)
+
+    async def _visits_at(
+        self, org_id: str, zips: set[str]
+    ) -> list[tuple[str, datetime, str, tuple[str, str]]]:
+        """(id, when, type id, address key) of every activity in these ZIPs that
+        still holds a street address.
+
+        The street address is encrypted, so it cannot be compared in SQL: the
+        ZIP narrows the rows there, and only those addresses are decrypted and
+        keyed here. A cleared activity holds no address and so never matches.
+        """
+        if not zips:
+            return []
+        rows = await self.db.execute(
+            select(
+                CrrActivity.id,
+                CrrActivity.occurred_at,
+                CrrActivity.activity_type_id,
+                CrrActivity.street_address,
+                CrrActivity.zip_code,
+            ).where(
+                CrrActivity.organization_id == org_id,
+                CrrActivity.zip_code.in_(sorted(zips)),
+                CrrActivity.street_address.isnot(None),
+            )
+        )
+        visits = []
+        for activity_id, occurred_at, type_id, street, zip_code in rows.all():
+            key = address_key(street, zip_code)
+            if key is not None:
+                visits.append((str(activity_id), as_utc(occurred_at), type_id, key))
+        return visits
+
+    async def repeat_visits(
+        self,
+        organization_id: str,
+        street_address: str,
+        zip_code: str,
+        exclude_activity_id: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """The department's earlier activities at this address, for the form.
+
+        The caller checks crr.view_contact: that an address is in the records
+        is itself resident information.
+        """
+        org_id = str(organization_id)
+        key = address_key(street_address, zip_code)
+        if key is None:
+            return {
+                "activity_ids": [],
+                "last_occurred_at": None,
+                "last_activity_type_name": None,
+            }
+        matches = [
+            v
+            for v in await self._visits_at(org_id, {key[0]})
+            if v[3] == key and v[0] != exclude_activity_id
+        ]
+        matches.sort(key=lambda v: (v[1], v[0]))
+        last = matches[-1] if matches else None
+        last_type_name = (
+            await self.db.scalar(
+                select(CrrActivityType.name).where(
+                    CrrActivityType.id == last[2],
+                    CrrActivityType.organization_id == org_id,
+                )
+            )
+            if last
+            else None
+        )
+        return {
+            "activity_ids": [v[0] for v in matches],
+            "last_occurred_at": last[1] if last else None,
+            "last_activity_type_name": last_type_name,
+        }
+
+    async def earlier_visit_counts(
+        self, organization_id: str, activities: list[CrrActivity]
+    ) -> dict[str, int]:
+        """For each activity with an address, how many visits to the same home
+        came before it. One query for the whole page of rows."""
+        keyed = {
+            a.id: (key, as_utc(a.occurred_at))
+            for a in activities
+            if (key := address_key(a.street_address, a.zip_code)) is not None
+        }
+        if not keyed:
+            return {}
+        visits = await self._visits_at(
+            str(organization_id), {key[0] for key, _ in keyed.values()}
+        )
+        return {
+            activity_id: sum(
+                1
+                for other_id, when, _, other_key in visits
+                if other_key == key
+                and other_id != activity_id
+                and (when, other_id) < (occurred_at, activity_id)
+            )
+            for activity_id, (key, occurred_at) in keyed.items()
+        }
 
     async def names(self, organization_id: str, activities: list[CrrActivity]) -> dict:
         """Labels the rows need: type, measure, tag, member and event names."""

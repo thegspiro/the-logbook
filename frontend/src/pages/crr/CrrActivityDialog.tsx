@@ -9,13 +9,14 @@
  * so beside them.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Plus, Trash2 } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { crrService } from '../../services/crrServices';
-import type { CrrActivity, CrrFormOptions } from '../../types/crr';
+import type { CrrActivity, CrrFormOptions, CrrRepeatVisits } from '../../types/crr';
 import { CrrTagKind } from '../../types/crr';
+import { formatDate } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import {
   buildCreatePayload,
@@ -59,6 +60,10 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Earlier visits to the home typed in (owner decisions, 2026-11-29): only
+  // for those who can see resident details, and only the latest check counts.
+  const [repeat, setRepeat] = useState<CrrRepeatVisits | 'failed' | null>(null);
+  const latestCheck = useRef(0);
 
   // A fresh form each time it opens, so one activity's details never carry
   // into the next.
@@ -66,6 +71,8 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
     if (isOpen) {
       setValues(initialValues(options, timezone, currentUserId, startAt()));
       setError(null);
+      setRepeat(null);
+      latestCheck.current += 1;
     }
   }, [isOpen, options, timezone, currentUserId, startAt]);
 
@@ -91,6 +98,22 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
       }));
     } catch {
       // Not in the data: the recorder types the city.
+    }
+  };
+
+  const checkRepeat = async (street: string, zip: string) => {
+    const ticket = ++latestCheck.current;
+    if (!options.can_view_contact || !street.trim() || !/^\d{5}(-\d{4})?$/.test(zip.trim())) {
+      setRepeat(null);
+      return;
+    }
+    try {
+      const found = await crrService.findRepeatVisits(street.trim(), zip.trim());
+      if (ticket === latestCheck.current) setRepeat(found.earlier_visits > 0 ? found : null);
+    } catch {
+      // Advisory only: say the check could not be made rather than imply
+      // the address is new.
+      if (ticket === latestCheck.current) setRepeat('failed');
     }
   };
 
@@ -259,7 +282,10 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
                 maxLength={10}
                 value={values.zipCode}
                 onChange={(e) => set('zipCode', e.target.value)}
-                onBlur={() => void lookUpZip()}
+                onBlur={() => {
+                  void lookUpZip();
+                  if (values.hasResidentDetails) void checkRepeat(values.streetAddress, values.zipCode);
+                }}
                 aria-describedby={options.zip_lookup_enabled ? 'crr-zip-credit' : undefined}
               />
             </div>
@@ -330,11 +356,30 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
                     maxLength={key === 'residentPhone' ? 40 : 255}
                     value={values[key]}
                     onChange={(e) => set(key, e.target.value)}
+                    onBlur={
+                      key === 'streetAddress' ? () => void checkRepeat(values.streetAddress, values.zipCode) : undefined
+                    }
                     aria-describedby="crr-details-hint"
                   />
                 </div>
               ))}
             </div>
+          )}
+          {values.hasResidentDetails && repeat === 'failed' && (
+            <p className="text-theme-text-muted mt-2 text-sm" role="status">
+              Earlier visits to this address could not be checked.
+            </p>
+          )}
+          {values.hasResidentDetails && repeat && repeat !== 'failed' && (
+            <p className="alert-info mt-2 text-sm" role="status">
+              This address was visited {repeat.earlier_visits} {repeat.earlier_visits === 1 ? 'time' : 'times'} before
+              {repeat.last_occurred_at
+                ? `, most recently on ${formatDate(repeat.last_occurred_at, timezone)}${
+                    repeat.last_activity_type_name ? ` (${repeat.last_activity_type_name})` : ''
+                  }`
+                : ''}
+              .
+            </p>
           )}
         </div>
 
