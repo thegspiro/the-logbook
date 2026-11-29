@@ -16,6 +16,7 @@ import type {
   CrrActivityTypeUpdate,
   CrrCatalogue,
   CrrFormOptions,
+  CrrRepeatVisits,
   CrrTag,
   CrrTagKind,
   CrrZipPlace,
@@ -103,6 +104,17 @@ export const crrService = {
   /** City, state and county for a US ZIP; rejects with 404 when it is not in the data. */
   async lookupZip(zipCode: string): Promise<CrrZipPlace> {
     const response = await api.get<CrrZipPlace>(`/crr/zip-lookup/${encodeURIComponent(zipCode)}`);
+    return response.data;
+  },
+  /**
+   * Earlier visits to a home (crr.view_contact). A POST so the address stays
+   * out of URLs and access logs.
+   */
+  async findRepeatVisits(streetAddress: string, zipCode: string): Promise<CrrRepeatVisits> {
+    const response = await api.post<CrrRepeatVisits>('/crr/repeat-visits', {
+      street_address: streetAddress,
+      zip_code: zipCode,
+    });
     return response.data;
   },
 };

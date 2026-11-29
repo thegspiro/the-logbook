@@ -97,6 +97,11 @@ export interface CrrActivity {
   resident_email: string | null;
   notes: string | null;
   can_edit: boolean;
+  /**
+   * Visits to the same home (street address and ZIP) before this one; sent
+   * only to crr.view_contact holders, null otherwise or without an address.
+   */
+  earlier_visits?: number | null | undefined;
 }
 
 export interface CrrActivityList {
@@ -120,6 +125,13 @@ export interface CrrActivityCreate {
   resident_email?: string | undefined;
   notes?: string | undefined;
   members: Record<string, number>;
+}
+
+/** What the activity form is told about an address already in the records. */
+export interface CrrRepeatVisits {
+  earlier_visits: number;
+  last_occurred_at: string | null;
+  last_activity_type_name: string | null;
 }
 
 export interface CrrZipPlace {

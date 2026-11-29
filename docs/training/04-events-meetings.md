@@ -3667,7 +3667,11 @@ at a resident's home, a home safety survey:
 4. Tick **Add resident details** only when you need to record the address,
    name, phone or email. They are encrypted, shown only to the Community
    Outreach Manager and above, and cleared after your department's retention
-   period.
+   period. If you can see resident details, the form tells you when the
+   street address and ZIP code match a home your department has visited
+   before — how many times, and when last — and that activity's card says
+   **Repeat visit**. "12 Oak Street" and "12 oak st" count as the same home;
+   a different ZIP code does not.
 5. Under **Who took part**, list the members and their minutes. You are listed
    with 60 minutes to start with. Each member's time is credited to Admin
    Hours, in the category the activity type names. A member can be listed

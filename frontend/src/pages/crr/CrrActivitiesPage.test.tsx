@@ -9,6 +9,7 @@ const listActivities = vi.fn();
 const createActivity = vi.fn();
 const deleteActivity = vi.fn();
 const lookupZip = vi.fn();
+const findRepeatVisits = vi.fn();
 vi.mock('../../services/crrServices', () => ({
   crrService: {
     getFormOptions: (...args: unknown[]) => getFormOptions(...args) as unknown,
@@ -16,6 +17,7 @@ vi.mock('../../services/crrServices', () => ({
     createActivity: (...args: unknown[]) => createActivity(...args) as unknown,
     deleteActivity: (...args: unknown[]) => deleteActivity(...args) as unknown,
     lookupZip: (...args: unknown[]) => lookupZip(...args) as unknown,
+    findRepeatVisits: (...args: unknown[]) => findRepeatVisits(...args) as unknown,
   },
 }));
 vi.mock('../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
@@ -29,6 +31,7 @@ vi.mock('../../components/events/EventsPageHeader', () => ({
 }));
 
 import { ConfirmProvider } from '../../contexts/ConfirmContext';
+import { formatDate } from '../../utils/dateFormatting';
 import { useAuthStore } from '../../stores/authStore';
 import type { CurrentUser } from '../../types/auth';
 import CrrActivitiesPage from './CrrActivitiesPage';
@@ -108,7 +111,8 @@ const renderPage = (path = '/events/crr-activities') =>
 
 describe('CrrActivitiesPage', () => {
   beforeEach(() => {
-    for (const mock of [getFormOptions, listActivities, createActivity, deleteActivity, lookupZip]) mock.mockReset();
+    for (const mock of [getFormOptions, listActivities, createActivity, deleteActivity, lookupZip, findRepeatVisits])
+      mock.mockReset();
     getFormOptions.mockResolvedValue(structuredClone(options));
     listActivities.mockResolvedValue({ items: [activity({})], total: 1 });
     useAuthStore.setState({ user: { id: 'me' } as CurrentUser });
@@ -269,5 +273,94 @@ describe('CrrActivitiesPage', () => {
     expect(await within(dialog).findByDisplayValue('Beverly Hills')).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue('CA')).toBeInTheDocument();
     expect(within(dialog).getByText(/GeoNames ZIP code data/)).toBeInTheDocument();
+  });
+
+  describe('repeat visits', () => {
+    beforeEach(() => {
+      lookupZip.mockReset();
+      lookupZip.mockResolvedValue({ zip_code: '22046', city: 'Falls Church', state: 'VA', county: 'Falls Church' });
+    });
+
+    const openLog = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(await screen.findByRole('button', { name: 'Log a CRR activity' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Log a CRR activity' });
+      await user.click(within(dialog).getByRole('checkbox', { name: 'Add resident details' }));
+      return dialog;
+    };
+
+    it('marks a card that is a repeat visit, and no other', async () => {
+      listActivities.mockResolvedValue({
+        items: [
+          activity({ id: 'again', earlier_visits: 2 }),
+          activity({ id: 'first', activity_type_name: 'Home safety survey', earlier_visits: 0 }),
+        ],
+        total: 2,
+      });
+      renderPage();
+
+      const again = await screen.findByRole('listitem', { name: 'Smoke alarm install' });
+      expect(within(again).getByText('Repeat visit')).toBeInTheDocument();
+      expect(within(again).getByText(/2 earlier visits to this address/)).toBeInTheDocument();
+      const first = screen.getByRole('listitem', { name: 'Home safety survey' });
+      expect(within(first).queryByText('Repeat visit')).not.toBeInTheDocument();
+    });
+
+    it('tells someone who can see addresses that one was visited before', async () => {
+      const user = userEvent.setup();
+      getFormOptions.mockResolvedValue({ ...structuredClone(options), can_view_contact: true });
+      findRepeatVisits.mockResolvedValue({
+        earlier_visits: 2,
+        last_occurred_at: '2026-10-14T15:00:00Z',
+        last_activity_type_name: 'Smoke alarm install',
+      });
+      renderPage();
+
+      const dialog = await openLog(user);
+      await user.type(within(dialog).getByLabelText('ZIP code'), '22046');
+      await user.type(within(dialog).getByLabelText('Street address'), '12 Oak St');
+      await user.tab();
+
+      expect(findRepeatVisits).toHaveBeenLastCalledWith('12 Oak St', '22046');
+      const expected = `This address was visited 2 times before, most recently on ${formatDate(
+        '2026-10-14T15:00:00Z',
+        'America/New_York'
+      )} (Smoke alarm install).`;
+      await vi.waitFor(() =>
+        expect(
+          within(dialog)
+            .getAllByRole('status')
+            .map((el) => el.textContent)
+        ).toContain(expected)
+      );
+    });
+
+    it('does not look an address up for someone who cannot see resident details', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      const dialog = await openLog(user);
+      await user.type(within(dialog).getByLabelText('ZIP code'), '22046');
+      await user.type(within(dialog).getByLabelText('Street address'), '12 Oak St');
+      await user.tab();
+
+      expect(findRepeatVisits).not.toHaveBeenCalled();
+    });
+
+    it('says when the check could not be made, rather than implying the address is new', async () => {
+      const user = userEvent.setup();
+      getFormOptions.mockResolvedValue({ ...structuredClone(options), can_view_contact: true });
+      findRepeatVisits.mockRejectedValue(new Error('down'));
+      renderPage();
+
+      const dialog = await openLog(user);
+      await user.type(within(dialog).getByLabelText('ZIP code'), '22046');
+      await user.type(within(dialog).getByLabelText('Street address'), '12 Oak St');
+      await user.tab();
+
+      expect(await within(dialog).findByText('Earlier visits to this address could not be checked.')).toHaveAttribute(
+        'role',
+        'status'
+      );
+    });
   });
 });

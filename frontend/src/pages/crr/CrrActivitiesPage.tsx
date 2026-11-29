@@ -78,6 +78,13 @@ const ActivityCard: React.FC<{
               {place(activity)}
             </p>
           )}
+          {(activity.earlier_visits ?? 0) > 0 && (
+            <p className="text-theme-text-secondary mt-1 text-sm">
+              <span className="badge bg-theme-surface-secondary text-theme-text-primary">Repeat visit</span>{' '}
+              {activity.earlier_visits === 1 ? '1 earlier visit' : `${activity.earlier_visits} earlier visits`} to this
+              address
+            </p>
+          )}
           {activity.event_id && (
             <Link
               to={`/events/${activity.event_id}`}

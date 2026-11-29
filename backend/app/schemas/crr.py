@@ -205,6 +205,10 @@ class CrrActivityResponse(UTCResponseBase):
     resident_email: Optional[str] = None
     notes: Optional[str] = None
     can_edit: bool
+    # How many visits to the same home (street address and ZIP) came before
+    # this one; for crr.view_contact holders only, null for everyone else and
+    # for an activity without both an address and a ZIP.
+    earlier_visits: Optional[int] = None
 
 
 class CrrActivityListResponse(UTCResponseBase):
@@ -226,3 +230,17 @@ class CrrFormOptionsResponse(UTCResponseBase):
     members: List[CrrMemberOption]
     retention_months: int
     can_view_contact: bool
+
+
+class CrrRepeatVisitQuery(BaseModel):
+    """An address typed into the activity form. Sent in a body, not a query
+    string, so it stays out of URLs and access logs."""
+
+    street_address: str = Field(min_length=1, max_length=255)
+    zip_code: str = Field(min_length=1, max_length=10)
+
+
+class CrrRepeatVisitsResponse(UTCResponseBase):
+    earlier_visits: int
+    last_occurred_at: Optional[datetime] = None
+    last_activity_type_name: Optional[str] = None

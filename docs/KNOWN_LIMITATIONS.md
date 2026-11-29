@@ -2359,7 +2359,7 @@ Answers to the Phase 3 plan's questions, as built:
 | How long resident details are kept        | Cleared automatically after a period the department sets, 24 months by default; the ZIP code is kept for audit                                                                                              |
 | Default counts                            | As listed in `app/services/crr_catalogue_defaults.py`                                                                                                                                                       |
 | Admin Hours                               | Each activity type credits a category the department chooses; with none chosen it follows the Public Education mapping. An activity attached to an event does not credit again, its attendance already does |
-| Repeat-visit lookup                       | Later                                                                                                                                                                                                       |
+| Repeat-visit lookup                       | Built 2026-11-29: see "Repeat visits" below                                                                                                                                                                 |
 | ZIP lookup                                | On when the department's own address is in the US; new entries start with the department's city and state                                                                                                   |
 | ZIP data                                  | GeoNames' US postal codes (CC BY 4.0), bundled; credit with a link in the app footer                                                                                                                        |
 
@@ -2409,6 +2409,29 @@ Boundaries drawn without a ruling:
   event that is not cancelled — the same rule a save is checked against.
 - **A member credited 0 minutes is recorded as taking part** but credits no
   time.
+
+**Repeat visits (built 2026-11-29).** Owner decisions of 2026-11-29: a
+repeat visit is the **same street address in the same ZIP code**, compared
+after tidying case, punctuation, spacing and the common abbreviations
+(Street/St, Apartment/Apt/#; `app/utils/address_match.py`); it shows **in the
+logging form and on each activity's card**; and only **`crr.view_contact`
+holders** see it, because that an address is in the records is itself resident
+information. Boundaries drawn without a ruling:
+
+- **Matched by decrypting, not by a stored hash.** Street addresses are
+  encrypted, so the ZIP narrows the rows in SQL and only that ZIP's addresses
+  are decrypted and compared in memory (owner decision of the same day, over a
+  searchable hash column). Fine at one department's volume; no schema change.
+- **An exact match after tidying, not a fuzzy one.** A mistyped house number is
+  a different home, the safer mistake for a count of visits to a home.
+- **Both halves are needed.** An activity without a street address or a ZIP is
+  never a repeat and never counted as one, and a cleared activity holds no
+  address, so the count looks back only as far as the retention period.
+- **The lookup is audited** (`crr.repeat_visit_lookup`, with the matched
+  activity ids and never the address), and only when something matched.
+- **The form checks the address when it leaves the street-address or ZIP box**,
+  and says so when the check could not be made rather than implying the
+  address is new.
 
 **Part 3 — Outreach Impact breakdowns (built 2026-11-23).** A Community risk
 reduction section on Outreach Impact, and on its print page. Owner decisions
