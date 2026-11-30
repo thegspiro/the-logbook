@@ -83,6 +83,23 @@ describe('FleetBoardPage', () => {
     mockGetMyChecklists.mockResolvedValue([]);
   });
 
+  // App review B7 pass 7, EC2-31: a failed load left the board empty, and it
+  // read "No apparatus found" with a link to set up templates.
+  it('says readiness could not be loaded instead of that there is no apparatus', async () => {
+    mockGetFleetReadiness.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<FleetBoardPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Fleet readiness could not be loaded');
+    expect(screen.queryByText(/No apparatus found/)).not.toBeInTheDocument();
+  });
+
+  it("still shows the fleet when only the member's own checklists fail", async () => {
+    mockGetMyChecklists.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<FleetBoardPage />);
+
+    expect(await screen.findByRole('link', { name: /E-1/ })).toBeInTheDocument();
+  });
+
   it('renders an apparatus card keyed by its unit number', async () => {
     renderWithRouter(<FleetBoardPage />);
     // Scoped to the card: "In service" is also a summary-tile label above it.

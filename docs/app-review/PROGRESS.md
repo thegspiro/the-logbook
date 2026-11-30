@@ -45,7 +45,7 @@ from its open list.
 | B4  | facilities                 | FAC2   | ⬜     |
 | B5  | elections                  | ELEC2  | ⬜     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
-| B7  | equipment-check            | EC2    | ⬜     |
+| B7  | equipment-check            | EC2    | ✅     |
 | B8  | documents                  | DOC2   | ⬜     |
 | B9  | membership pipeline        | MP2    | ⬜     |
 | B10 | messaging & communications | MSG2   | ⬜     |
@@ -3884,6 +3884,32 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B7 equipment-check ✅ (pass 7).** Read what pass 6 left unread on both
+  sides (supply views, catalog linking, cloning, the reminders, the readiness
+  board, NFC and clone components), plus three findings handed on by B3.
+  **7 fixes**, each test red first.
+  - EC2-29 (MED): a retried unscheduled check could be filed twice.
+  - EC2-30 (MED): My Checklists read "Nothing to check" after a failed load.
+  - EC2-31 (MED): the fleet board read "No apparatus found" after a failed
+    load.
+  - EC2-32 (MED): the reports read "no failures" after a failed load.
+  - EC2-33 (MED): a failed template load read "No check templates
+    configured".
+  - EC2-34 (MED): the apparatus Findings tab gave an expiry all-clear after a
+    failed load.
+  - EC2-35 (MED): shift reminders named checklists the crew is never offered.
+
+  **6 flagged** to KNOWN_LIMITATIONS:
+  - EC2-36 (MED): the fleet board admits `scheduling.manage`, which its
+    endpoints refuse;
+  - EC2-37 (MED): a clone copies the source truck's serial, lot and expiry;
+  - EC2-38: a phantom expiry date after a lot is used up or corrected;
+  - EC2-39 (MED): re-linking or unlinking hides lots from recall;
+  - EC2-40: pending assignees are reminded;
+  - EC2-41 (MED): an edit hides the truck's stock from the supply officer.
+
+  Gate clean. See equipment-check.md → Pass 7. Next: B8 documents.
 
 - **B3 inventory ✅ (pass 7).** Read what pass 6 left unread:
   - on the backend: transfer, write-offs, retire, the summary, the medical

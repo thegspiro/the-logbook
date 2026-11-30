@@ -196,12 +196,18 @@ export const MyChecklistsPage: React.FC = () => {
   // Data fetching
   // ------------------------------------------------------------------
 
+  // A failed load is not an empty one: "Nothing to check right now" reads as
+  // "no check is due", and the crew skips the shift check.
+  const [activeLoadFailed, setActiveLoadFailed] = useState(false);
+
   const fetchActiveChecklists = useCallback(async () => {
     setLoading(true);
     try {
       const data = await equipmentCheckService.getMyChecklists();
       setActiveChecklists(data);
+      setActiveLoadFailed(false);
     } catch (err: unknown) {
+      setActiveLoadFailed(true);
       toast.error(getErrorMessage(err, 'Failed to load active checklists'));
     } finally {
       setLoading(false);
@@ -569,6 +575,13 @@ export const MyChecklistsPage: React.FC = () => {
           <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
             <span className="text-theme-text-muted ml-2 text-sm">Loading checklists...</span>
+          </div>
+        ) : activeLoadFailed && activeChecklists.length === 0 ? (
+          <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+            <p>Your checklists could not be loaded, so a check may be due that is not shown here.</p>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void fetchActiveChecklists()}>
+              Try again
+            </button>
           </div>
         ) : activeChecklists.length === 0 ? (
           <div className="card p-8 text-center">

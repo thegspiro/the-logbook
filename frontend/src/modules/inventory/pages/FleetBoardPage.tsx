@@ -97,19 +97,27 @@ export const FleetBoardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<BoardFilter>('all');
   const [legendOpen, setLegendOpen] = useState(false);
+  // A failed load is not an empty fleet: "No apparatus found" with a link to
+  // set up templates read as a fleet with nothing on it.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
       // The member's own checklists come from the endpoint that already
-      // resolves them by position; the board does not re-derive that.
-      const [readiness, checklists] = await Promise.all([
+      // resolves them by position; the board does not re-derive that. They
+      // load apart, so their failure cannot blank the readiness board.
+      const [readiness, checklists] = await Promise.allSettled([
         equipmentCheckService.getFleetReadiness(),
         equipmentCheckService.getMyChecklists(),
       ]);
-      setFleet(readiness);
-      setMine(checklists);
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load fleet readiness'));
+      if (readiness.status === 'fulfilled') {
+        setFleet(readiness.value);
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
+        toast.error(getErrorMessage(readiness.reason, 'Failed to load fleet readiness'));
+      }
+      if (checklists.status === 'fulfilled') setMine(checklists.value);
     } finally {
       setLoading(false);
     }
@@ -279,7 +287,14 @@ export const FleetBoardPage: React.FC = () => {
       )}
 
       {/* The board */}
-      {apparatus.length === 0 ? (
+      {loadFailed && !fleet ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>Fleet readiness could not be loaded, so no apparatus is shown.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+            Try again
+          </button>
+        </div>
+      ) : apparatus.length === 0 ? (
         <div className="border-theme-surface-border bg-theme-surface rounded-lg border p-8 text-center">
           <Truck className="text-theme-text-muted mx-auto h-10 w-10" aria-hidden="true" />
           <p className="text-theme-text-muted mt-3 text-sm">

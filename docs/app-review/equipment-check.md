@@ -2,7 +2,176 @@
 
 **Prefix:** `EC2` · **Iteration:** B7 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-14 (pass 5), 2026-11-26 (pass 6)
+2026-10-14 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7)
+
+---
+
+## Pass 7 (2026-11-30) — supply, linking, reminders and the board: 7 fixed, 6 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it.
+
+**Backend:**
+
+- the supply overview and expiring-stock views;
+- catalog linking;
+- checklist editing and cloning;
+- `get_last_check_results`;
+- the start-of-shift reminder and `supply_expiration_alerts`.
+
+It also confirmed exactly how the replay guard (EC2-17) matches a repeated
+submission.
+
+**Frontend:**
+
+- `ChecklistsAdminPage` and the fleet readiness board;
+- the NFC, strip, contents and clone components.
+
+**From B3:** three equipment-check findings recorded by app review B3 pass 7.
+
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### EC2-29 — MED — A retried unscheduled check could be filed twice — ✅ FIXED
+
+Each submit minted a new `client_submission_id`. A standalone check that
+timed out after the server filed it was answered "Could not submit the check.
+Try again." The retry carried a new key, so the replay guard never matched and
+a second check was filed. The key is now kept across retries of the same
+answers until the server has the check or the offline queue holds it.
+
+The guard answers a repeated key with the check it stored. A retry whose
+answers changed therefore gets a new key, so the crew's edits are not dropped.
+That rule comes from the backend read of the guard.
+
+Tests: `EquipmentCheckFormCounts.test.tsx` → "retries an unscheduled check
+under the same submission key" (red first). Its companion, "sends a changed
+check under a new submission key", passes on the old code too and guards
+against overcorrecting.
+
+#### EC2-30 — MED — My Checklists showed a failed load as "Nothing to check right now" — ✅ FIXED
+
+A crew read the empty state as no check due, and skipped the shift check. A
+failed load now says a check may be due that is not shown, with Try again.
+Test: `MyChecklistsPage.complete.test.tsx` → "says the checklists could not be
+loaded instead of that nothing is due".
+
+#### EC2-31 — MED — The fleet board showed a failed load as an empty fleet — ✅ FIXED
+
+- A failed load left the board reading "No apparatus found", with a link to
+  set up templates.
+- The member's own checklists loaded in the same `Promise.all`, so their
+  failure alone blanked the board.
+
+The two now load apart, and a failed readiness load says so. Tests:
+`FleetBoardPage.test.tsx` → "says readiness could not be loaded…" and "still
+shows the fleet when only the member's own checklists fail".
+
+#### EC2-32 — MED — The reports showed a failed load as nothing to report — ✅ FIXED
+
+- The Failures tab caught a failure and did nothing, so it read "No failed
+  items found for this period". After a failed date change it kept the
+  previous range's list.
+- The Compliance tab showed its toolbar alone.
+
+Both now clear the old data and show an error with Try again. Tests:
+`EquipmentCheckReportsPage.test.tsx` and `.compliance.test.tsx`.
+
+#### EC2-33 — MED — A failed template load read "No check templates configured" — ✅ FIXED
+
+The empty state offered "Create First Template", which led admins to
+re-create checklists that already exist. Test:
+`EquipmentCheckTemplateList.test.tsx` (new).
+
+#### EC2-34 — MED — The apparatus Findings tab gave an all-clear when supply failed to load — ✅ FIXED
+
+It said "Nothing aboard this apparatus is expiring within 30 days or reported
+short" about stock nobody had checked. It now says the list could not be
+loaded. Test: `ApparatusDetailPage.findings.test.tsx` (new).
+
+#### EC2-35 — MED — Shift reminders named checklists the crew is never offered — ✅ FIXED
+
+`resolve_check_templates` read an apparatus's type from the full `Apparatus`
+table only. A BasicApparatus id found no type, so no type filter was added,
+and the reminder named every type-level checklist with that timing, such as
+the Ladder's on an Engine shift. The end-of-shift reminder then reported those
+as outstanding, though the crew could never do them. The type is now read
+through `resolve_apparatus_ref`, as the service reads it, and no type means no
+type-level checklist. Tests:
+`test_shift_template_equipment_checks.py` → `test_a_basic_apparatus_names_only_its_own_type`
+and `test_an_unknown_apparatus_names_nothing`.
+
+Three tests in `test_shift_scheduled_tasks.py` set up a type-less checklist on
+an apparatus id that resolves to nothing, which only the old, wider fallback
+named. Their fixture now builds a real engine and an engine checklist; their
+assertions are unchanged.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **EC2-36 — MED —** The fleet board and the apparatus page admit
+  `scheduling.manage`, but their endpoints require `inventory.check_view`. A
+  President, for example, sees the card and gets a 403.
+- **EC2-37 — MED —** Cloning a checklist copies the source truck's serial,
+  lot and expiry dates.
+- **EC2-38 — LOW —** A lot used up or corrected leaves the item's own expiry
+  date as a fallback, so a phantom date shows.
+- **EC2-39 — MED —** Re-linking or unlinking a catalog item with lots aboard
+  hides those lots from recall.
+- **EC2-40 — LOW —** Pending and no-show assignees get the reminder and appear
+  on its roster.
+- **EC2-41 — MED —** Any edit takes a checklist inactive (EC2-22), and that
+  hides the truck's stock from the supply overview and the weekly email.
+
+### Open (LOW, not fixed this pass)
+
+- The start-of-shift reminder has no apparatus line for departments on the
+  full Apparatus module, and its name lookup is not org-scoped.
+- The "last check" prefill:
+  - reads any truck's check for a type-level checklist;
+  - orders by when a check was started, not finished;
+  - takes a partial standalone check as the last one.
+- The start reminder's stamps are committed per organization, so one shift's
+  error resends the others' reminders.
+- The template list uses `<a href>` for in-app routes, and its active switch
+  is hand-built without a 44px target.
+- `NfcTagsCard` shows "No NFC tags are linked" above a load error. The
+  move-tag dialog keeps a choice across a new search.
+
+### Verified good ✅
+
+- **Replay guard:** keyed on the organization and the client key, then
+  checked against the stored shift and template. A unique constraint catches
+  two deliveries racing past the lookup.
+- **Supply views:** every lookup is org-scoped, and expiry uses the
+  department's date.
+- **Linking:** both sides are validated in-org (#14c), and the cross-template
+  link and unlink lock their rows.
+- **Supply alert:** recipients use `User.is_active` (#32), the in-app copy is
+  deduplicated, and logging is well-formed (#33).
+- **Frontend:**
+  - the clone dialog resets on open and guards double submit;
+  - NFC taps resolve in order;
+  - the contents check refuses scans while loading;
+  - no `??` reaches an outgoing value, and every dialog goes through `Modal`.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - `pytest -k "equipment_check or shift_template or scheduled_task or
+reminder or supply or readiness"`: 1,666 passed, 1 skipped (the optional
+    `py_vapid`).
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run src/modules/inventory`: 2,032 passed in 135 files.
+- Docs link check: 0 broken links.
 
 ---
 

@@ -103,3 +103,21 @@ describe('EquipmentCheckReportsPage failure pagination', () => {
     expect(screen.getByRole('region', { name: 'Failure log' })).toHaveAttribute('aria-busy', 'false');
   });
 });
+
+// App review B7 pass 7, EC2-32: the failure log caught a failed load and did
+// nothing, so it read "No failed items found for this period".
+describe('EquipmentCheckReportsPage failures that could not load', () => {
+  beforeEach(() => {
+    mockGetFailureLog.mockReset();
+    mockGetFailureLog.mockRejectedValue(new Error('Server error'));
+    mockGetCompliance.mockReset();
+    mockGetCompliance.mockResolvedValue({ apparatus: [], members: [], summary: {} });
+  });
+
+  it('says the failure log could not be loaded instead of that there were no failures', async () => {
+    renderAt('/inventory/admin/checklists/reports?tab=failures');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server error');
+    expect(screen.queryByText('No failed items found for this period.')).not.toBeInTheDocument();
+  });
+});

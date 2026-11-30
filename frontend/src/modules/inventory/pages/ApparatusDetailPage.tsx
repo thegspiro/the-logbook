@@ -68,6 +68,8 @@ export const ApparatusDetailPage: React.FC = () => {
   const [unit, setUnit] = useState<FleetApparatusReadiness | null>(null);
   const [recent, setRecent] = useState<CheckLogEntry[]>([]);
   const [supply, setSupply] = useState<SupplyExpiringItem[]>([]);
+  // A failed supply load is not an all-clear about expiring stock.
+  const [supplyFailed, setSupplyFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -101,7 +103,9 @@ export const ApparatusDetailPage: React.FC = () => {
       try {
         const overview = await equipmentCheckService.getSupplyExpiringItems(30);
         setSupply(overview.items.filter((item: SupplyExpiringItem) => item.apparatusId === apparatusId));
+        setSupplyFailed(false);
       } catch (err: unknown) {
+        setSupplyFailed(true);
         toast.error(getErrorMessage(err, 'Failed to load supply items'));
       }
     })();
@@ -339,7 +343,11 @@ export const ApparatusDetailPage: React.FC = () => {
 
             <section>
               <h2 className="text-theme-text-primary mb-2 text-sm font-semibold">Expiring or short</h2>
-              {supply.length === 0 ? (
+              {supplyFailed && supply.length === 0 ? (
+                <p className="alert-danger text-sm" role="alert">
+                  The supply list could not be loaded, so expiring or short items are not shown.
+                </p>
+              ) : supply.length === 0 ? (
                 <p className="text-theme-text-muted card p-4 text-sm">
                   Nothing aboard this apparatus is expiring within 30 days or reported short.
                 </p>

@@ -81,6 +81,16 @@ describe('MyChecklistsPage — finishing a check', () => {
     expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 
+  // App review B7 pass 7, EC2-30: a failed load left the list empty, and the
+  // page said "Nothing to check right now", so a crew skipped the shift check.
+  it('says the checklists could not be loaded instead of that nothing is due', async () => {
+    mockGetMyChecklists.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<MyChecklistsPage />);
+
+    expect(await screen.findByText(/Your checklists could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing to check right now/)).not.toBeInTheDocument();
+  });
+
   it('returns to the refreshed list after the form completes', async () => {
     const user = userEvent.setup();
     renderWithRouter(<MyChecklistsPage />);

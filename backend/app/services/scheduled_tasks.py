@@ -1154,8 +1154,9 @@ async def resolve_check_templates(
     no timing, ``EquipmentCheckTemplate`` does, so an end-of-shift reminder
     names only the linked checklists that are end-of-shift ones.
     """
-    from app.models.apparatus import Apparatus, ApparatusType, EquipmentCheckTemplate
+    from app.models.apparatus import EquipmentCheckTemplate
     from app.models.training import ShiftTemplateEquipmentCheck
+    from app.utils.apparatus_ref import resolve_apparatus_ref
 
     if shift_template_id:
         linked_result = await db.execute(
@@ -1208,31 +1209,24 @@ async def resolve_check_templates(
     if templates:
         return templates
 
-    # Fall back to apparatus-type templates
-    app_result = await db.execute(
-        select(Apparatus.apparatus_type_id).where(Apparatus.id == str(apparatus_id))
-    )
-    app_type_id = app_result.scalar_one_or_none()
-
-    type_query = (
+    # Fall back to apparatus-type templates. The type is read the way
+    # EquipmentCheckService._resolve_templates reads it, through
+    # resolve_apparatus_ref, which knows both apparatus tables. Looking in the
+    # full Apparatus table alone found no type for a BasicApparatus id, added
+    # no type filter, and named every type-level checklist with this timing.
+    # No type means no type-level checklist, as in the service.
+    ref = await resolve_apparatus_ref(db, apparatus_id, organization_id)
+    type_slug = ref.type_slug
+    if not type_slug:
+        return []
+    type_result = await db.execute(
         select(EquipmentCheckTemplate)
         .where(EquipmentCheckTemplate.organization_id == str(organization_id))
         .where(EquipmentCheckTemplate.apparatus_id.is_(None))
+        .where(EquipmentCheckTemplate.apparatus_type == type_slug)
         .where(EquipmentCheckTemplate.check_timing == check_timing)
         .where(EquipmentCheckTemplate.is_active.is_(True))
-    )
-    if app_type_id:
-        at_result = await db.execute(
-            select(ApparatusType.code).where(ApparatusType.id == str(app_type_id))
-        )
-        at_code = at_result.scalar_one_or_none()
-        if at_code:
-            type_query = type_query.where(
-                EquipmentCheckTemplate.apparatus_type == at_code
-            )
-
-    type_result = await db.execute(
-        type_query.order_by(EquipmentCheckTemplate.sort_order)
+        .order_by(EquipmentCheckTemplate.sort_order)
     )
     return list(type_result.scalars().all())
 
