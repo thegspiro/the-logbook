@@ -16,9 +16,8 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Branch `claude/friendly-babbage-ngodrj`** (PR number recorded in a
-follow-up commit on this same branch once opened): Feature 32 (Locations &
-kiosk), pass 16.
+**PR [#4831](https://github.com/thegspiro/the-logbook/pull/4831) (branch
+`claude/friendly-babbage-ngodrj`)**: Feature 32 (Locations & kiosk), pass 16.
 
 PR #4827 (Feature 31, Scheduled tasks, pass 16) was confirmed merged on a
 freshly fetched `main` before this iteration started, and `list_pull_requests`
