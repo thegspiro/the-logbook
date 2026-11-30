@@ -18,7 +18,7 @@ import EventRSVPModal from './EventRSVPModal';
 import AttendanceWaiverRequestDialog from './AttendanceWaiverRequestDialog';
 import { useRSVPForm } from '../../hooks/useRSVPForm';
 import { RSVPStatus } from '../../constants/enums';
-import type { AttendanceWaiverWorkflow } from '../../utils/attendanceWaiverWorkflows';
+import { TRAINING_WAIVER_WORKFLOW } from '../../utils/attendanceWaiverWorkflows';
 import { declineNeedsNote } from '../../utils/attendanceWaivers';
 import type { AttendanceWaiverEligibility } from '../../types/attendanceWaiver';
 import type { Event } from '../../types/event';
@@ -26,7 +26,6 @@ import type { Event } from '../../types/event';
 export interface DeclineWithWaiverFlowProps {
   event: Event;
   eligibility: AttendanceWaiverEligibility;
-  workflow: AttendanceWaiverWorkflow;
   timezone: string;
   onSaved: () => void | Promise<void>;
   onDone: () => void;
@@ -35,11 +34,11 @@ export interface DeclineWithWaiverFlowProps {
 export const DeclineWithWaiverFlow: React.FC<DeclineWithWaiverFlowProps> = ({
   event,
   eligibility,
-  workflow,
   timezone,
   onSaved,
   onDone,
 }) => {
+  const workflow = TRAINING_WAIVER_WORKFLOW;
   const [declinedNote, setDeclinedNote] = useState<string | null>(null);
   const rsvp = useRSVPForm({
     eventId: event.id,

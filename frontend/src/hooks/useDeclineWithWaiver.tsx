@@ -8,17 +8,22 @@
  * the request, which the event page still offers.
  */
 
-import { useCallback, useState } from 'react';
-import DeclineWithWaiverFlow from '../components/event-detail/DeclineWithWaiverFlow';
+import { Suspense, useCallback, useState } from 'react';
 import { eventService } from '../services/api';
+import { attendanceWaiverService, type AttendanceWaiverService } from '../services/attendanceWaiverService';
 import { EventType } from '../constants/enums';
-import { TRAINING_WAIVER_WORKFLOW, type AttendanceWaiverWorkflow } from '../utils/attendanceWaiverWorkflows';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
 import type { Event } from '../types/event';
 
-/** The waiver workflow a quick decline of this event type goes through, if any. */
-const workflowFor = (eventType: string): AttendanceWaiverWorkflow | null =>
-  eventType === EventType.TRAINING ? TRAINING_WAIVER_WORKFLOW : null;
+// Loaded on the first decline that needs it, not with the page: the Dashboard
+// is in the first load, and the RSVP form, the request dialog and what they
+// import cost it about 19 KB gzipped (check-initial-bundle.mjs's budget).
+const DeclineWithWaiverFlow = lazyWithRetry(() => import('../components/event-detail/DeclineWithWaiverFlow'));
+
+/** The eligibility service a quick decline of this event type asks, if any. */
+const serviceFor = (eventType: string): AttendanceWaiverService | null =>
+  eventType === EventType.TRAINING ? attendanceWaiverService : null;
 
 export interface DeclineTarget {
   id: string;
@@ -28,7 +33,6 @@ export interface DeclineTarget {
 interface Flow {
   event: Event;
   eligibility: AttendanceWaiverEligibility;
-  workflow: AttendanceWaiverWorkflow;
 }
 
 /**
@@ -40,13 +44,13 @@ export const useDeclineWithWaiver = (timezone: string, onSaved: () => void | Pro
   const [flow, setFlow] = useState<Flow | null>(null);
 
   const start = useCallback(async (target: DeclineTarget): Promise<boolean> => {
-    const workflow = workflowFor(target.event_type);
-    if (!workflow) return false;
+    const service = serviceFor(target.event_type);
+    if (!service) return false;
     try {
-      const eligibility = await workflow.service.getEligibility(target.id);
+      const eligibility = await service.getEligibility(target.id);
       if (!eligibility.allowed) return false;
       const event = await eventService.getEvent(target.id);
-      setFlow({ event, eligibility, workflow });
+      setFlow({ event, eligibility });
       return true;
     } catch {
       return false;
@@ -56,15 +60,16 @@ export const useDeclineWithWaiver = (timezone: string, onSaved: () => void | Pro
   const finish = useCallback(() => setFlow(null), []);
 
   const element = flow ? (
-    <DeclineWithWaiverFlow
-      key={flow.event.id}
-      event={flow.event}
-      eligibility={flow.eligibility}
-      workflow={flow.workflow}
-      timezone={timezone}
-      onSaved={onSaved}
-      onDone={finish}
-    />
+    <Suspense fallback={null}>
+      <DeclineWithWaiverFlow
+        key={flow.event.id}
+        event={flow.event}
+        eligibility={flow.eligibility}
+        timezone={timezone}
+        onSaved={onSaved}
+        onDone={finish}
+      />
+    </Suspense>
   ) : null;
 
   return { start, element };
