@@ -728,3 +728,90 @@ class TestTheRoutes:
         assert confirmed.json()["can_confirm"] is False
         assert confirmed.json()["reconfirm_requested_at"] is None
         assert again.status_code == 400
+
+
+class TestTheDepartmentTrail:
+    """A move or a cancellation is in the department's own audit trail.
+
+    The audit log takes the department from the acting user, and no user
+    reaches these paths, so both entries used to be stored with no
+    department and were missing from the department's audit screen
+    (waiver review 2026-11-30, reproduced on a live install).
+    """
+
+    async def _trail(self, db, request_id, event_type):
+        from app.models.audit import AuditLog
+
+        rows = await db.execute(
+            select(AuditLog).where(AuditLog.event_type == event_type)
+        )
+        return [
+            r
+            for r in rows.scalars().all()
+            if (r.event_data or {}).get("request_id") == str(request_id)
+        ]
+
+    async def test_a_moved_request(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await _move(db_session, dept, dept.drill)
+
+        (entry,) = await self._trail(
+            db_session, request.id, "attendance_waiver_request_rescheduled"
+        )
+        assert entry.organization_id == dept.org
+
+    async def test_a_voided_request(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await EventService(db_session).cancel_event(dept.drill, dept.org, "Snow")
+
+        (entry,) = await self._trail(
+            db_session, request.id, "attendance_waiver_request_voided"
+        )
+        assert entry.organization_id == dept.org
+
+
+class TestTheExpiryNotice:
+    """A request that closes waiting on the member says so.
+
+    Nobody can decide a request while it waits for the member to confirm a
+    moved date, so "was not decided within seven days" blamed the deciders
+    for the member's silence (waiver review 2026-11-30).
+    """
+
+    async def test_an_unconfirmed_move_is_the_members(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await _move(db_session, dept, dept.drill)
+        outbox.clear()
+
+        await AttendanceWaiverExpiry(db_session).sweep(
+            now=MOVED + timedelta(days=30), organization_ids=[dept.org]
+        )
+
+        assert (await _row(db_session, request.id)).status == (
+            AttendanceWaiverStatus.EXPIRED
+        )
+        (closed,) = [
+            n
+            for n in await _notices(db_session, request.id, MEMBER_UPDATE_CATEGORY)
+            if n.subject.startswith("Waiver request closed")
+        ]
+        assert "waiting for you to confirm" in closed.message
+        assert "was not decided" not in closed.message
+        (email,) = [e for e in outbox if e.subject.startswith("Waiver request closed")]
+        assert "waiting for you to confirm" in email.text_body
+
+    async def test_an_undecided_request_is_still_the_deciders(
+        self, db_session, dept, outbox
+    ):
+        request = await _submit(db_session, dept)
+
+        await AttendanceWaiverExpiry(db_session).sweep(
+            now=DRILL + timedelta(days=30), organization_ids=[dept.org]
+        )
+
+        (closed,) = [
+            n
+            for n in await _notices(db_session, request.id, MEMBER_UPDATE_CATEGORY)
+            if n.subject.startswith("Waiver request closed")
+        ]
+        assert "was not decided" in closed.message

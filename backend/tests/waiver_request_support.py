@@ -9,7 +9,7 @@ commit on their own connections) build the same department.
 import copy
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Iterable, Optional
 
 from sqlalchemy import select, text
@@ -79,9 +79,10 @@ async def make_member(
     await db.execute(
         text(
             "INSERT INTO users (id, organization_id, username, first_name, last_name, "
-            "email, password_hash, status, membership_type, compliance_exempt) "
+            "email, password_hash, status, membership_type, compliance_exempt, "
+            "hire_date) "
             "VALUES (:id, :org, :un, :fn, 'Member', :em, 'hashed', :st, 'active', "
-            ":ex)"
+            ":ex, :hired)"
         ),
         {
             "id": user_id,
@@ -91,6 +92,11 @@ async def make_member(
             "em": f"{first.lower()}-{user_id[:8]}@waiver.test",
             "st": status,
             "ex": exempt,
+            # Joined well before any session these tests hold. Without a
+            # hire date the join date is the account's creation, today by
+            # the real clock, and a session dated before it is one the
+            # grader never charges, so eligibility refuses it too.
+            "hired": date(2020, 1, 1),
         },
     )
     return user_id

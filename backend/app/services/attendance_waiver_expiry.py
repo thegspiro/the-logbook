@@ -50,11 +50,26 @@ from app.services.notifications_service import NotificationsService
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 
 
-def expiry_notice(request: AttendanceWaiverRequest) -> tuple[str, str]:
+def expiry_notice(
+    request: AttendanceWaiverRequest, *, waiting_on_member: bool = False
+) -> tuple[str, str]:
     """The member's subject and sentence. Ids and the snapshot title only:
-    never the reason, the category or a note (they may be medical)."""
+    never the reason, the category or a note (they may be medical).
+
+    ``waiting_on_member``: the session moved and the member never confirmed
+    the new date still needed a waiver. Nobody could decide it meanwhile
+    (``_refuse_while_reconfirming``), so saying it "was not decided" would
+    blame the deciders for a request that was waiting on the member.
+    """
     title = request.event_title_snapshot
     day = engine._day_label(request.session_date)
+    if waiting_on_member:
+        return (
+            f"Waiver request closed — {title}",
+            f'Your request to be excused from "{title}" on {day} was waiting '
+            f"for you to confirm the session's new date, and was not confirmed "
+            f"within seven days. It has closed; the session counts as missed.",
+        )
     return (
         f"Waiver request closed — {title}",
         f'Your request to be excused from "{title}" on {day} was not decided '
@@ -68,6 +83,10 @@ class AttendanceWaiverExpiry:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        # Each expired request's wording, chosen while _expire still knew
+        # whether it was waiting on the member, so the email says what the
+        # in-app row said.
+        self._notices: Dict[str, tuple[str, str]] = {}
 
     async def sweep(
         self,
@@ -248,6 +267,10 @@ class AttendanceWaiverExpiry:
             return None
 
         spec = SPECS[request.workflow]
+        subject, sentence = expiry_notice(
+            request, waiting_on_member=request.reconfirm_requested_at is not None
+        )
+        self._notices[str(request.id)] = (subject, sentence)
         request.status = AttendanceWaiverStatus.EXPIRED
         request.live_key = None
         request.info_requested_at = None
@@ -257,7 +280,6 @@ class AttendanceWaiverExpiry:
                 request, AttendanceWaiverAction.EXPIRED, None
             )
         )
-        subject, sentence = expiry_notice(request)
         self.db.add(
             NotificationLog(
                 id=generate_uuid(),
@@ -305,7 +327,7 @@ class AttendanceWaiverExpiry:
         ).scalar_one_or_none()
         if member is None:
             return
-        subject, sentence = expiry_notice(request)
+        subject, sentence = self._notices.get(str(request.id)) or expiry_notice(request)
         await AttendanceWaiverService(self.db, request.workflow)._email_notice(
             org_id,
             request,
