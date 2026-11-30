@@ -16,6 +16,57 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**Open.** PR [#4787](https://github.com/thegspiro/the-logbook/pull/4787)
+(branch `claude/friendly-babbage-ngodrj`): Feature 21 (Admin hours), pass
+17 — watchdog pickup. 1 fixed (AH-19, LOW: `AdminHoursBulkApproveRequest.
+entry_ids` had no `max_length`, unlike every sibling bulk-id request
+schema in this codebase; capped at 200 with a guard test). Real backend
+delta since pass 16 (baseline `0dd346ebb1`, PR #4696) was a single
+App Review (Tier B) commit — 12 fixes to clock-out capping, row locking,
+overlap detection, event-credit cleanup ordering, and two new audit
+events — re-verified against this rotation's own seven dimensions rather
+than re-trusted from that writeup: separation of duties on approve/
+bulk-approve still enforced server-side, every touched query still
+org-scoped, the admin-hours → compliance boundary (APPROVED-only)
+unaffected. Three pre-existing owner-decision items (AH2-2/AH2-3/AH2-4,
+already recorded in `docs/KNOWN_LIMITATIONS.md` by App Review)
+reconfirmed still reproducible, not re-derived. Route re-enumeration 30/30
+(17+13), unchanged. Full write-up:
+`docs/security-review/AH-21-admin-hours.md` → "Pass 17". Row 21 is marked
+`✅ (pending PR merge)` in the table above, with its scope cell corrected
+(it was stale, listing only `admin_hours.py`). Subscribed to PR #4787's
+activity.
+
+<details>
+<summary>Superseded — prior Open PR note ("None" after PR #4784's merge, Feature 21 pass 17 pickup), preserved for history</summary>
+
+**None.** PR [#4784](https://github.com/thegspiro/the-logbook/pull/4784)
+(Feature 20, Compliance, pass 17) merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this watchdog
+session received while subscribed to it (CI was green: `mergeable_state:
+clean`, and the final head SHA's check suite completed with no failures;
+the one earlier `check_run.completed` event was on a since-superseded
+commit, cancelled by the PR's own second push, not a real failure — same
+recurring pattern as every merge this rotation). Row 20 is already `✅`
+in the table above. The session's assigned branch
+(`claude/friendly-babbage-ngodrj`) had its remote ref deleted by the
+merge again (confirmed via `git ls-remote`), so it was restarted fresh
+from `origin/main` and re-pushed as a plain (non-force) push, same as
+after every prior merge.
+
+A fresh `list_pull_requests` (state=open) for head branches starting with
+`claude/security-review-` returned none (one unrelated feature PR — #4783
+— is open; #4782 merged separately), so no security-review PR is open and
+this iteration proceeds to the next feature.
+
+Next feature: **21 (Admin hours)** — `⬜` in the table above, confirmed
+against `docs/security-review/CHECKLIST.md`.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 20, Compliance, pass 17, PR #4784, merged), preserved for history</summary>
+
 **Open.** PR [#4784](https://github.com/thegspiro/the-logbook/pull/4784)
 (branch `claude/friendly-babbage-ngodrj`): Feature 20 (Compliance), pass 17
 — watchdog pickup. 0 fixes (none needed), 0 flagged. Real delta since pass
@@ -32,6 +83,8 @@ re-enumeration 21/21 (13+8), unchanged. The two standing by-design items
 `✅ (pending PR merge)` in the table above, with its scope cell corrected to
 the re-enumerated route counts and current service-file list. Subscribed to
 PR #4784's activity.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass 17, PR #4781, merged), preserved for history</summary>
@@ -29964,7 +30017,7 @@ commit" rule.
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (21, corrected pass 16; added pass 15) — 130 total, re-enumerated by AST pass 17                        | ✅                    |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,234 L, re-enumerated pass 17), `services/skills_testing_service.py` (1,607 L)                                                                                                                                                                                                                                                   | ✅                    |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 17; `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                           | ✅ (pending PR merge) |
-| 21  | Admin hours               | AH     | `admin_hours.py`                                                                                                                                                                                                                                                                                                                                                            | ⬜                    |
+| 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 17), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                     | ✅ (pending PR merge) |
 | 22  | Grants & fundraising      | GF     | `grants.py`, `grant_service.py`, `fundraising_service.py`, `zeffy.py`/`zeffy_service.py`/`zeffy_sync_service.py` (added pass 13)                                                                                                                                                                                                                                            | ⬜                    |
 | 23  | Medical supplies          | MSUP   | `medical_supplies.py`                                                                                                                                                                                                                                                                                                                                                       | ⬜                    |
 | 24  | Meetings & minutes        | MM     | `meetings.py`, `minutes.py`, `meeting_waiver_requests.py` (added pass 14)                                                                                                                                                                                                                                                                                                   | ⬜                    |
