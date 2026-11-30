@@ -60,7 +60,7 @@ from its open list.
 | B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ✅     |
 | B21 | orgs, roles & users        | ORU2   | ✅     |
-| B22 | compliance & skills        | CS2    | ⬜     |
+| B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
@@ -3903,6 +3903,35 @@ secrets redacted for non-admins. See
 
   Gate clean; 2,190 backend and 4,580 frontend tests pass. See
   security-audit-ip.md → Pass 6. Next: B24 core infra.
+
+- **B22 compliance & skills ✅ (pass 6).** Read grading, the test
+  lifecycle, the records filter, threshold writes and the daily member notices,
+  then My Results, the template builder and both scorecard views. **9 fixes**,
+  each test red first.
+  - Backend:
+    - CS6-1 (HIGH): a step sharing a label was graded from its namesake's mark.
+    - CS6-2: a completed test's marks could be rewritten.
+    - CS6-5: the records date filter used UTC days.
+    - CS6-6: Complete read the test unlocked.
+    - CS6-7: an inverted threshold pair could be stored.
+    - CS6-10: one failed notice re-sent earlier members' notices.
+  - Frontend:
+    - CS6-F1: My Results opened the examiner scorecard.
+    - CS6-F5: a failed template load drew a blank form that Save would write.
+    - CS6-F11: the scorecards matched results by label.
+
+  **8 flagged** to KNOWN_LIMITATIONS:
+  - CS6-3: a pass mark with no point pool passes every-step-failed.
+  - CS6-4: allowed evaluators are not enforced.
+  - CS6-8: a missed monthly report is never generated.
+  - CS6-9: voiding one of two passes clears the requirement.
+  - CS6-F3: opening a live test writes to it.
+  - CS6-F4: leaving loses up to 30s of scoring.
+  - CS6-F9: the annual report's colours are re-derived.
+  - CS6-F14: page permissions disagree with the endpoints.
+
+  Gate clean; 1,398 backend and 4,372 frontend tests pass. See
+  compliance-skills.md → Pass 6. Next: B23 security, audit & IP.
 
 - **B21 orgs, roles & users ✅ (pass 6).** Read the member lifecycle,
   leaves, the tier ladder, the last-administrator guards, settings writes and

@@ -117,10 +117,16 @@ def _find_section_result(
     """The recorded result for one template section, matched by id or by name."""
     section_id = f"section-{section_idx}"
     section_name = section.get("name")
-    for sr in section_results:
-        if not isinstance(sr, dict):
-            continue
-        if sr.get("section_id") == section_id or sr.get("section_name") == section_name:
+    entries = [sr for sr in section_results if isinstance(sr, dict)]
+    # The id first, and the name only for an entry that carries no id: nothing
+    # makes names unique, and with two sections called "Part" the second read
+    # the first one's results, leaving its own critical step unmarked
+    # (app-review CS6-1).
+    for sr in entries:
+        if sr.get("section_id") == section_id:
+            return sr
+    for sr in entries:
+        if not sr.get("section_id") and sr.get("section_name") == section_name:
             return sr
     return None
 
@@ -141,13 +147,18 @@ def _find_criterion_result(
         return None
     criterion_id = f"criterion-{section_idx}-{criterion_idx}"
     criterion_label = criterion.get("label")
-    for cr in section_result.get("criteria_results", []) or []:
-        if not isinstance(cr, dict):
-            continue
-        if (
-            cr.get("criterion_id") == criterion_id
-            or cr.get("criterion_label") == criterion_label
-        ):
+    entries = [
+        cr
+        for cr in section_result.get("criteria_results", []) or []
+        if isinstance(cr, dict)
+    ]
+    # As for sections: two steps labelled "Check seal" read the first one's
+    # mark, so a failed critical step behind a passed namesake scored a pass.
+    for cr in entries:
+        if cr.get("criterion_id") == criterion_id:
+            return cr
+    for cr in entries:
+        if not cr.get("criterion_id") and cr.get("criterion_label") == criterion_label:
             return cr
     return None
 

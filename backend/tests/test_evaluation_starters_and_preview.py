@@ -606,6 +606,17 @@ def _workflow(position_id: str) -> dict:
     }
 
 
+def _pdf_request(position_id: str, **choices) -> dict:
+    """The builder's request for a preview PDF, with any choices made on the
+    Preview tab."""
+    return {
+        "definition": PDF_DEFINITION,
+        "workflow": _workflow(position_id),
+        "name": "Operational Annual",
+        **choices,
+    }
+
+
 async def _position(db, org_id: str, name: str) -> Position:
     position = Position(
         organization_id=org_id,
@@ -645,11 +656,7 @@ class TestPreviewPdf:
 
         response = await (await make_client(builder)).post(
             PDF_URL,
-            json={
-                "definition": PDF_DEFINITION,
-                "workflow": _workflow(chief.id),
-                "name": "Operational Annual",
-            },
+            json=_pdf_request(chief.id),
         )
 
         text = _pdf_text(response)
@@ -694,13 +701,7 @@ class TestPreviewPdf:
 
         response = await (await make_client(chief)).post(
             PDF_URL,
-            json={
-                "definition": PDF_DEFINITION,
-                "workflow": _workflow(position.id),
-                "name": "Operational Annual",
-                "member_id": member.id,
-                "period_id": period.id,
-            },
+            json=_pdf_request(position.id, member_id=member.id, period_id=period.id),
         )
 
         text = _pdf_text(response)
@@ -725,12 +726,7 @@ class TestPreviewPdf:
 
         response = await (await make_client(builder)).post(
             PDF_URL,
-            json={
-                "definition": PDF_DEFINITION,
-                "workflow": _workflow(position.id),
-                "name": "Operational Annual",
-                "part": "self_evaluation",
-            },
+            json=_pdf_request(position.id, part="self_evaluation"),
         )
 
         text = _pdf_text(response)
@@ -752,12 +748,7 @@ class TestPreviewPdf:
 
         response = await (await make_client(builder)).post(
             PDF_URL,
-            json={
-                "definition": PDF_DEFINITION,
-                "workflow": _workflow(position.id),
-                "name": "Operational Annual",
-                "member_id": member.id,
-            },
+            json=_pdf_request(position.id, member_id=member.id),
         )
 
         assert response.status_code == 403
@@ -770,11 +761,7 @@ class TestPreviewPdf:
 
         response = await (await make_client(reader)).post(
             PDF_URL,
-            json={
-                "definition": PDF_DEFINITION,
-                "workflow": _workflow(position.id),
-                "name": "Operational Annual",
-            },
+            json=_pdf_request(position.id),
         )
 
         assert response.status_code == 403
@@ -790,11 +777,7 @@ class TestPreviewPdf:
         their_period = await _period(db_session, other)
         their_position = await _position(db_session, other, "Their Commissioner")
         client = await make_client(chief)
-        body = {
-            "definition": PDF_DEFINITION,
-            "workflow": _workflow(their_position.id),
-            "name": "Operational Annual",
-        }
+        body = _pdf_request(their_position.id)
 
         by_member = await client.post(PDF_URL, json={**body, "member_id": outsider.id})
         by_period = await client.post(

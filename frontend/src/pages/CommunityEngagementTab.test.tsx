@@ -313,6 +313,31 @@ describe('CommunityEngagementTab', () => {
     );
   });
 
+  it('shows requester feedback by type, and nothing before anyone answers', async () => {
+    getCommunityEngagement.mockResolvedValue(
+      report({
+        feedback_by_type: [
+          { label: 'Station Tour', responses: 3, average_rating: 3.5 },
+          { label: 'Fire Safety Talk', responses: 1, average_rating: null },
+        ],
+        rating_scale_max: 5,
+      })
+    );
+    renderTab();
+
+    const table = await screen.findByRole('table', { name: 'Requester feedback by type' });
+    const tour = within(table).getByRole('row', { name: /Station Tour/ });
+    expect(within(tour).getByText('3.5 out of 5')).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /Fire Safety Talk/ })).toHaveTextContent('No rating');
+  });
+
+  it('leaves feedback by type out of a report with no responses', async () => {
+    renderTab();
+
+    await screen.findByText(/Requests completed/);
+    expect(screen.queryByRole('table', { name: 'Requester feedback by type' })).not.toBeInTheDocument();
+  });
+
   it('leaves the CRR section out of a report that carries none', async () => {
     renderTab();
 

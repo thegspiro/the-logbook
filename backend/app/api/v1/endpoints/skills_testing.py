@@ -7,8 +7,10 @@ and tracking pass/fail results for fire department skills assessments.
 """
 
 import html
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
@@ -91,6 +93,7 @@ from app.services.skills_testing_service import (
 )
 from app.services.training_module_config_service import get_practical_skills_method
 from app.utils.model_updates import apply_updates
+from app.utils.org_timezone import local_range_utc, resolve_scheduling_timezone
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 router = APIRouter()
@@ -374,6 +377,41 @@ async def _result_view_for(
         named_viewer_ids=named,
         user_position_slugs=positions,
     )
+
+
+_CRITERION_MARK_FIELDS = (
+    "passed",
+    "score",
+    "waived",
+    "checklist_completed",
+    "time_seconds",
+)
+_SECTION_MARK_FIELDS = ("section_score", "section_passed")
+
+
+def _recorded_marks(section_results: Any) -> dict[tuple[Any, Any], tuple[Any, ...]]:
+    """Every mark in a set of section results, keyed by section and step.
+
+    Notes are left out, and so is an entry that carries no mark at all (the
+    review-notes rows added after completion), so two result sets compare equal
+    exactly when they score the same.
+    """
+    marks: dict[tuple[Any, Any], tuple[Any, ...]] = {}
+    for sr in section_results or []:
+        if not isinstance(sr, dict):
+            continue
+        section_key = sr.get("section_id") or sr.get("section_name")
+        section_marks = tuple(sr.get(field) for field in _SECTION_MARK_FIELDS)
+        if any(value is not None for value in section_marks):
+            marks[(section_key, None)] = section_marks
+        for cr in sr.get("criteria_results") or []:
+            if not isinstance(cr, dict):
+                continue
+            criterion_marks = tuple(cr.get(field) for field in _CRITERION_MARK_FIELDS)
+            if any(value is not None for value in criterion_marks):
+                key = (section_key, cr.get("criterion_id") or cr.get("criterion_label"))
+                marks[key] = criterion_marks
+    return marks
 
 
 @router.get("/templates", response_model=list[SkillTemplateListResponse])
@@ -1098,6 +1136,7 @@ def _apply_test_filters(
     search: str | None,
     date_from: date | None,
     date_to: date | None,
+    tz: ZoneInfo | None,
 ):
     """The filters ``GET /tests`` and its CSV export share.
 
@@ -1164,14 +1203,15 @@ def _apply_test_filters(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="date_from must be on or before date_to",
         )
-    if date_from:
-        query = query.where(
-            _test_activity_date() >= datetime.combine(date_from, time.min)
-        )
-    if date_to:
-        query = query.where(
-            _test_activity_date() <= datetime.combine(date_to, time.max)
-        )
+    # The department's days, not UTC's: a test finished at 20:00 in New York
+    # on the 30th is stored on the 1st, and a month's filter or export left
+    # it out while the list itself showed it on the 30th (app-review CS6-5).
+    if date_from or date_to:
+        start, end = local_range_utc(date_from, date_to, tz or ZoneInfo("UTC"))
+        if start is not None:
+            query = query.where(_test_activity_date() >= start)
+        if end is not None:
+            query = query.where(_test_activity_date() < end)
 
     return query
 
@@ -1319,6 +1359,11 @@ async def list_tests(
 
     query = _apply_test_filters(
         query,
+        tz=(
+            await resolve_scheduling_timezone(db, org_id)
+            if date_from or date_to
+            else None
+        ),
         organization_id=org_id,
         status_filter=status_filter,
         candidate_id=candidate_id,
@@ -1902,6 +1947,19 @@ async def update_test(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Cannot update {', '.join(sorted(disallowed))} on a completed test",
             )
+        # Notes only, as the comment says: section_results also carries the
+        # marks, and replacing them rewrote a validated pass's scorecard while
+        # its stored result stood, with no audit entry (app-review CS6-2).
+        if "section_results" in update_data and _recorded_marks(
+            update_data["section_results"]
+        ) != _recorded_marks(test.section_results):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "A completed test's marks cannot be changed. Only notes can be "
+                    "added; return the test to the examiner to re-score it."
+                ),
+            )
 
     if expected_version is not None and expected_version != test.version:
         raise HTTPException(
@@ -2048,12 +2106,21 @@ async def complete_test(
 
     **Authentication required**
     """
-    result = await db.execute(
-        select(SkillTest)
-        .where(SkillTest.id == str(test_id))
-        .where(SkillTest.organization_id == current_user.organization_id)
-    )
-    test = result.scalar_one_or_none()
+    # Locked, in validate's order (attempt cap, then the row): an unlocked read
+    # let a double tap or an offline replay pass the "already completed" check
+    # twice, re-stamping the completion and sending the candidate's notice and
+    # the audit entry twice (app-review CS6-6).
+    requirement_peek = (
+        await db.execute(
+            select(SkillTest.requirement_id).where(
+                SkillTest.id == str(test_id),
+                SkillTest.organization_id == current_user.organization_id,
+            )
+        )
+    ).first()
+    if requirement_peek and requirement_peek.requirement_id:
+        await lock_attempt_capacity(db, requirement_peek.requirement_id)
+    test = await _lock_test_for_transition(db, test_id, current_user.organization_id)
 
     if not test:
         raise HTTPException(
@@ -3742,6 +3809,11 @@ async def export_tests_csv(
     query = _apply_test_filters(
         select(SkillTest).where(
             SkillTest.organization_id == current_user.organization_id
+        ),
+        tz=(
+            await resolve_scheduling_timezone(db, current_user.organization_id)
+            if date_from or date_to
+            else None
         ),
         organization_id=current_user.organization_id,
         status_filter=status_filter,

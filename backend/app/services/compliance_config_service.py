@@ -31,6 +31,39 @@ from app.services.email_theme import ACCENT_AMBER, fact, facts
 from app.utils.external_recipients import audit_external_recipients, dedupe_addresses
 from app.utils.model_updates import apply_updates
 
+_OVERRIDE_KEYS = {"compliant_threshold_override", "at_risk_threshold_override"}
+
+_THRESHOLD_ORDER_MESSAGE = (
+    "at_risk_threshold must be less than or equal to compliant_threshold"
+)
+
+
+def _check_effective_thresholds(compliant: Any, at_risk: Any) -> None:
+    """Refuse an at-risk threshold above the compliant one, as the grader sees it.
+
+    The schemas check the pair only when both halves arrive in one payload.
+    A partial update naming one half, or a profile overriding one half and
+    inheriting the other from the org, slipped past that check and stored an
+    inverted pair, under which the at-risk band is empty: a member below
+    compliant drops straight to non-compliant with no warning period.
+    """
+    if compliant is None or at_risk is None:
+        return
+    if float(at_risk) > float(compliant):
+        raise ValueError(_THRESHOLD_ORDER_MESSAGE)
+
+
+def _effective(data: Dict[str, Any], key: str, stored: Any, org_default: Any) -> Any:
+    """A profile override as the grader will read it after this write.
+
+    A key in the payload replaces the stored override, an explicit null
+    clears it, and a cleared or absent override falls back to the org's
+    threshold, as ``training_compliance`` resolves it (``is not None``, so
+    an override of 0 stands).
+    """
+    value = data[key] if key in data else stored
+    return value if value is not None else org_default
+
 
 def _drop_required_from_optional(
     data: Dict[str, Any],
@@ -88,6 +121,16 @@ class ComplianceConfigService:
         """Create or update the compliance config for an organization."""
         config = await self.get_config(organization_id)
 
+        _check_effective_thresholds(
+            data.get(
+                "compliant_threshold",
+                config.compliant_threshold if config is not None else None,
+            ),
+            data.get(
+                "at_risk_threshold",
+                config.at_risk_threshold if config is not None else None,
+            ),
+        )
         if config is None:
             config = ComplianceConfig(
                 organization_id=organization_id,
@@ -163,6 +206,25 @@ class ComplianceConfigService:
             ]
             await _all_in_org(AdminHoursCategory, cat_ids)
 
+    async def _check_profile_thresholds(
+        self, organization_id: str, profile: ComplianceProfile, data: Dict[str, Any]
+    ) -> None:
+        config = await self.get_config(organization_id)
+        _check_effective_thresholds(
+            _effective(
+                data,
+                "compliant_threshold_override",
+                profile.compliant_threshold_override,
+                config.compliant_threshold if config is not None else None,
+            ),
+            _effective(
+                data,
+                "at_risk_threshold_override",
+                profile.at_risk_threshold_override,
+                config.at_risk_threshold if config is not None else None,
+            ),
+        )
+
     async def create_profile(
         self,
         organization_id: str,
@@ -176,6 +238,18 @@ class ComplianceConfigService:
             )
 
         await self._validate_profile_fks(organization_id, data)
+        if _OVERRIDE_KEYS & data.keys():
+            _check_effective_thresholds(
+                _effective(
+                    data,
+                    "compliant_threshold_override",
+                    None,
+                    config.compliant_threshold,
+                ),
+                _effective(
+                    data, "at_risk_threshold_override", None, config.at_risk_threshold
+                ),
+            )
         _drop_required_from_optional(data, None, None)
         profile = ComplianceProfile(config_id=config.id, **data)
         self.db.add(profile)
@@ -203,6 +277,8 @@ class ComplianceConfigService:
             raise ValueError("Profile not found")
 
         await self._validate_profile_fks(organization_id, data)
+        if _OVERRIDE_KEYS & data.keys():
+            await self._check_profile_thresholds(organization_id, profile, data)
         if "required_requirement_ids" in data or "optional_requirement_ids" in data:
             _drop_required_from_optional(
                 data,

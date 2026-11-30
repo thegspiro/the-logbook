@@ -196,4 +196,14 @@ describe('SkillsTestingPage', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/training/skills-testing/test/new?template=tpl-1&from=member');
     });
   });
+
+  describe('My Results', () => {
+    it('opens a filed result on the member result page, not the examiner scorecard', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<SkillsTestingPage />);
+      await user.click(screen.getByText('My Results'));
+      await user.click(await screen.findByRole('button', { name: /captain jones/i }));
+      expect(mockNavigate).toHaveBeenCalledWith('/training/my-skill-tests/test-1');
+    });
+  });
 });

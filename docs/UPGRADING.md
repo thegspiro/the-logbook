@@ -135,6 +135,15 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### A low outreach feedback rating can be marked as followed up (2026-11-30)
+
+Nothing blocks a restart. Migration `88464fe57186` adds three nullable columns
+to `event_request_feedback`: `followed_up_at`, `followed_up_by` (a foreign key
+to `users`, `ON DELETE SET NULL`) and `follow_up_note`. Existing responses stay
+NULL, which reads as not yet followed up. It builds on `7e4b1c9d2a63`. A
+downgrade drops the columns, losing which low ratings were followed up and the
+notes on them.
+
 ### Juvenile firesetter intervention cases (2026-11-29)
 
 Nothing blocks a restart. Migration `7e4b1c9d2a63` creates

@@ -197,6 +197,25 @@ def figure_detail(key: str, entry: Optional[Dict[str, Any]]) -> Optional[str]:
     return ". ".join(part for part in (made_of, left_out) if part) or None
 
 
+def figure_text(key: str, entry: Optional[Dict[str, Any]], unit: str) -> str:
+    """A figure as a document prints it: its value and, where the source
+    stores them, the counts behind it. The record and a builder's preview
+    both print this, so a figure reads the same in each."""
+    text = format_figure(entry, unit)
+    detail = figure_detail(key, entry)
+    return f"{text} · {detail}" if detail else text
+
+
+def _rating_labels(item: TemplateItem) -> Dict[int, str]:
+    """The label of each rating a rated item can be given, by its stored
+    value; empty for an item that is not rated."""
+    if item.tool == EvaluationTool.MEETS:
+        return {1: "Meets", 0: "Does not meet"}
+    if item.tool in (EvaluationTool.LABELED_SCALE, EvaluationTool.NUMERIC_SCALE):
+        return {level.value: level.label for level in item.levels}
+    return {}
+
+
 _GOAL_RESULTS = {
     GoalResult.MET.value: "Met",
     GoalResult.PARTLY_MET.value: "Partly met",
@@ -263,13 +282,8 @@ def _answer(
     elif answer.na:
         text = "Not applicable"
     else:
-        levels = (
-            {1: "Meets", 0: "Does not meet"}
-            if item.tool == EvaluationTool.MEETS
-            else {level.value: level.label for level in item.levels}
-        )
         text = (
-            levels.get(answer.rating, "Not rated")
+            _rating_labels(item).get(answer.rating, "Not rated")
             if answer.rating is not None
             else "Not rated"
         )
@@ -301,11 +315,7 @@ def _preview_answer(
     notes: List[Tuple[str, str]] = []
     if item.help_text:
         notes.append(("Guidance", item.help_text))
-    levels: Dict[int, str] = {}
-    if item.tool == EvaluationTool.MEETS:
-        levels = {1: "Meets", 0: "Does not meet"}
-    elif item.tool in (EvaluationTool.LABELED_SCALE, EvaluationTool.NUMERIC_SCALE):
-        levels = {level.value: level.label for level in item.levels}
+    levels = _rating_labels(item)
     if levels:
         choices = list(levels.values())
         if item.allow_na:
@@ -554,9 +564,7 @@ class EvaluationDocumentService:
         suggested = preview["suggested_scores"] if evaluator else {}
 
         def figure(key: str) -> str:
-            text = format_figure(values.get(key), units[key]["unit"])
-            detail = figure_detail(key, values.get(key))
-            return f"{text} · {detail}" if detail else text
+            return figure_text(key, values.get(key), units[key]["unit"])
 
         sections = []
         used: List[str] = []
@@ -835,9 +843,12 @@ class EvaluationDocumentService:
         for source in DATA_SOURCES:
             if source.key not in values:
                 continue
-            text = format_figure(values.get(source.key), source.unit)
-            detail = figure_detail(source.key, values.get(source.key))
-            figures.append((source.label, f"{text} · {detail}" if detail else text))
+            figures.append(
+                (
+                    source.label,
+                    figure_text(source.key, values.get(source.key), source.unit),
+                )
+            )
         signatures = (
             (
                 await self.db.execute(

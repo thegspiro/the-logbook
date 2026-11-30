@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { CommunityEventReach, CommunityReachTotals } from '../../services/api';
 import {
   allTypesIn,
+  averageRatingText,
   bucketLabel,
   changeFor,
   csvRows,
@@ -259,6 +260,17 @@ describe('allTypesIn', () => {
       'Fundraiser',
     ]);
     expect(allTypesIn(types, 'department').map((t) => t.label)).toEqual(['Public Education']);
+  });
+});
+
+describe('averageRatingText', () => {
+  it("words one type's average against the rating scale", () => {
+    expect(averageRatingText(4.5, 5)).toBe('4.5 out of 5');
+    expect(averageRatingText(3, null)).toBe('3');
+  });
+
+  it('says so when no response of the type carried a rating', () => {
+    expect(averageRatingText(null, 5)).toBe('No rating');
   });
 });
 
