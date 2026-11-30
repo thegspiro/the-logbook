@@ -167,7 +167,7 @@ on an ordinary event. The page opens on **Overview**. The address keeps the
 open tab, so a link or a refresh returns to it. A form you have started on one
 tab is still there when you come back from another.
 
-![A capped event's page as an officer who manages events: Edit and More beside the title, the summary strip with Responses and Capacity reading 3 / 3 spots filled, and the tab bar with Overview selected beside Attendance, Staffing & outreach and Messages](./images/04-122-event-detail-tabs.png)
+![A capped event's page as an officer who manages events: Going, Edit and More beside the title, the summary strip with Responses and Capacity reading 3 / 3 spots filled, and the tab bar with Overview selected beside Attendance, Staffing & outreach and Messages](./images/04-122-event-detail-tabs.png)
 
 **Folded cards** _(2026-11-27)_. Three cards an officer can fill in are one
 line until they hold something: **Attachments · None yet** with **Attach
@@ -185,7 +185,8 @@ going** list, if the department shares it (see
 **The buttons beside the title** _(2026-11-26)_. A member sees **RSVP Now**,
 **Check In** while check-in is open, and **Add to Calendar**. An officer who
 manages events sees only what the event calls for at that moment, and finds
-the rest under **More**:
+the rest under **More**. Their own **RSVP Now**, **Going** or **Update RSVP**
+button is there as well while responses are open:
 
 | When                                    | Beside the title                                        |
 | --------------------------------------- | ------------------------------------------------------- |
@@ -333,7 +334,8 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
   Logbook** for the rest.
 - **More → Remind Non-respondents** sends a reminder to everyone who has not
   answered, and **More → Remind All Members** to the whole membership. Each
-  member gets a notification and an email, and the toast says how many, for
+  member gets a notification, and an email unless they turned that kind of
+  event email off, and the toast says how many, for
   example "12 reminder(s) queued". _(2026-11-27)_ Before this date the button
   answered that reminders were sent and sent nothing. A draft is refused:
   "Cannot send reminders for an unpublished event". Publish it first.
@@ -349,8 +351,10 @@ who does not manage events, finds them beside the title:
 
 - **Add to Calendar** is hidden once the event has ended — its scheduled end
   has passed, or an officer recorded an actual end. _(2026-11-27)_ The
-  calendar file now carries a location chosen from the department's list; it
-  used to leave it blank.
+  calendar file from the button beside the title now carries a location
+  chosen from the department's list; it used to leave it blank. The copy an
+  officer downloads from **More**, and the one from an event's card on the
+  Events list, still leave it blank.
 - **View QR Code** is hidden once self check-in can no longer succeed: the
   check-in window has closed, the event is cancelled, or attendance is
   finalized. A **Window** event keeps taking check-ins for its "minutes after
@@ -489,7 +493,7 @@ your department shares it.
 
 ![A member's event detail page while check-in is open: the Check In button beside the event's details](./images/04-79-event-check-in-open.png)
 
-![The same event page after check-in: You're checked in in place of the Check In button, and Your RSVP reading Going](./images/04-80-event-checked-in.png)
+![An event's page after the member has checked in: You're checked in in place of the Check In button, and Your RSVP reading Going](./images/04-80-event-checked-in.png)
 
 1. Scan the QR code with your phone's camera.
 2. Sign in if you are not already. The self check-in page opens.
@@ -1633,8 +1637,8 @@ To create a series of repeating events:
 
 A series can have at most 365 occurrences. A longer one is refused with "Too
 many occurrences (max 365). Please narrow the date range." _(2026-11-27)_
-Dates you skip do not count toward the 365, and the series' end must be after
-its start, as on a single event.
+Dates you skip do not count toward the 365, and each occurrence's end time
+must be after its start time, as on a single event.
 
 ![The event form with recurrence switched on, showing the pattern and series end date](./images/04-35-recurring-event-form.png)
 
@@ -4114,7 +4118,7 @@ Programs departments commonly set up:
 For program descriptions, suggested pipeline tasks and sample email
 templates, see [Public Programs How-To](../../wiki/Public-Programs.md).
 
-![Event requests tab listing incoming requests with status badges](./images/04-20-event-requests.png)
+![The Outreach Requests page: requests grouped under status headings such as Needs a reply, In progress and Scheduled](./images/04-20-event-requests.png)
 
 ---
 

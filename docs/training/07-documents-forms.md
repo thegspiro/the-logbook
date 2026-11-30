@@ -669,7 +669,7 @@ Choose the target and type, match each form field to the field it fills, then
 select **Add Integration**. The window shows how many submissions
 **Succeeded** and **Failed**.
 
-The window opens empty for each form, and a problem shows inside it, for
+The window opens with no fields chosen for each form, and a problem shows inside it, for
 example "Choose a form field for: …" _(2026-11-27; before, the message was on
 the page behind the window, and the last form's choices were carried into the
 next form's window)_.
@@ -1433,8 +1433,9 @@ The full list, with what each one does, is in
 
 > **Important — you cannot choose what posts.** A messaging integration posts
 > three things: a new event (a draft is posted when it is published, not
-> before), a new shift, and a completed training record _(2026-11-26)_. It
-> posts no other notification. There is no setting to pick events or
+> before), a new shift, and a completed training record _(2026-11-26)_.
+> Adding several training records at once posts one line counting them all,
+> whatever their status. It posts no other notification. There is no setting to pick events or
 > triggers.
 
 See [Integrations → Connecting an Integration](./16-integrations.md#connecting-an-integration)

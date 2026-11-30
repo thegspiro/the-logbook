@@ -1075,10 +1075,12 @@ restore the old behaviour. They come from the application reviews merged
   is set or cleared, as for a check filed in one go. A crew with an
   unfinished check still gets the end-of-shift reminder. Expect alerts that
   were missing before.
-- **Chat channels and generic webhooks** (#4741): `event.created` fires when
-  an event is published, not when a draft is saved, and `training.recorded`
-  fires only for a completed record. A receiving system that counted every
-  record will see fewer.
+- **Chat channels and generic webhooks** (#4741): `event.created` no longer
+  fires for a draft; it fires when the draft is published (an event created
+  already published fires at once, as before). `training.recorded` fires only
+  for a completed record, so a receiving system that counted every record
+  will see fewer. The one-line chat summary of a bulk add still counts every
+  record.
 - **A scheduled department message that fails to publish stays scheduled**
   and is retried on the next 15-minute run (#4736). Editing a published
   message no longer re-sends it or changes who has it.

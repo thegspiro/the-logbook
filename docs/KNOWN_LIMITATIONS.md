@@ -303,6 +303,24 @@ wrong (listed in `docs/CHANGE_AUDIT_2026-11.md`) and changed no code.
   Submit** tab by someone who manages forms. FORM2-13 fixed the link refusing
   such a form; the question itself is still unreachable there.
 
+- **Add to Calendar still leaves the location out in two places** (found by
+  the 2026-11-30 re-check). EV2-28 fixed the button beside an event's title
+  (`EventDetailPage.tsx` passes `location_name`). **More → Add to Calendar**,
+  which is where an officer who manages events finds it, and the event card
+  on the Events list (`EventListCard.tsx`) still call `downloadICSFile(event)`
+  with `event.location`, which is empty for a location chosen from the
+  department's list.
+- **The Training & Program Progress Summary's per-course Total Hours counts
+  every record** (found by the 2026-11-30 re-check). RPT2-38 limited the
+  per-member hours to completed records; the course table's `total_hours`
+  in `reports_service.py` still adds `hours_completed` whatever the status,
+  so the two columns of one report can disagree.
+- **A bulk add of training records is announced to chat whatever their
+  status** (found by the 2026-11-30 re-check). INT2-12 gated the single-record
+  announcement on a completed record; the bulk path in `training.py` still
+  posts "_N_ training record(s) were added." for any records created.
+- **The Opportunities search box still says "Search by name or agency..."**
+  although the search also matches the description (GF2-16).
 - **A department message's email step failed five times on the screenshot
   demo stack** (2026-11-29, seeding and capture). The backend logged
   "Department message email escalation failed: greenlet_spawn has not been

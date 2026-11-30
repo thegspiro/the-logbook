@@ -16,9 +16,8 @@
 - **04 Fire Chief, "monitor it in real time".** The direction showed the RSVP
   list and a yes/no/maybe breakdown on the event page. The counts are now in
   the summary strip and the names are on the **Attendance** tab (#4759).
-  Narration and directions rewritten, with a production note that **QR
-  Code**, reminders, **Duplicate**, **Cancel** and **Delete** are under
-  **More** (#4733).
+  Narration and directions rewritten, with a production note that **View QR
+  Code**, **Add to Calendar** and the reminders moved under **More** (#4733).
 - **04 Fire Chief and 07 Secretary, the Guests card.** Both placed it "on the
   event page". It is on the **Staffing & outreach** tab.
 - **07 Secretary, "Open an event's attendance list".** Now opens the

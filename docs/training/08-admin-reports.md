@@ -943,7 +943,10 @@ report shows **Open Work Orders**.
 run again for an earlier period can read differently from a copy you kept.
 
 - **Annual Training Report** and **Training & Program Progress Summary**:
-  training hours are the hours of **completed** training records only. Hours
+  each member's training hours are the hours of **completed** training
+  records only. The summary's per-course **Total Hours** column is the
+  exception: it still adds the hours on every record for the course, whatever
+  its status, so it can read higher than the members' hours beside it. Hours
   on failed, cancelled and scheduled records used to be added in, so totals
   read high (in one test, 4 completed hours read as 14). The figures now agree
   with the Department Overview and each member's training stats.
@@ -1095,7 +1098,7 @@ way: "June 1 to June 15" means from midnight on June 1 to the end of June 15 on
 the department's clock, in every report and in the grant and fundraising
 reports. A department with no timezone set reads its ranges in UTC.
 
-![Reports page with category filters and date range presets](./images/08-06-reports.png)
+![The Reports page: category filters and the grid of report cards, Hours by Position among them](./images/08-06-reports.png)
 
 > **Tip.** Run important reports, such as the annual training report, at the
 > end of each year and keep a copy for your records. Use
@@ -1475,7 +1478,7 @@ for officers who can manage everyone's hours. It has:
   line naming the categories with nothing logged in the period.
 - **A message that says what to do** when nothing is logged yet.
 
-![My Admin Hours over all time: the category breakdown with share bars, the requirement-progress section, and the muted line naming the categories with nothing logged](./images/19-41-my-admin-hours.png)
+![My Admin Hours for this month: the category breakdown with share bars, the requirement-progress section, and the muted line naming the categories with nothing logged](./images/19-41-my-admin-hours.png)
 
 **NFC tags.** A category's QR code page (from the QR link on the
 **Categories** tab) can also write that link to a blank NFC tag or sticker. A

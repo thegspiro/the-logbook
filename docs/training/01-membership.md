@@ -145,8 +145,8 @@ On a desktop, select a column heading as before.
 current platoon, taken from their member record.
 
 **Time in seat** _(2026-11-26)_. Officers who can see other members' hours
-(**scheduling.report**: the chiefs, captains, lieutenants, president and
-scheduling officer by default) get one more filter beside the status filters.
+(**scheduling.report**: the chiefs, captains, lieutenants, president, IT
+manager and scheduling officer by default) get one more filter beside the status filters.
 It starts at **Any time in seat**. Choose a seat, such as **Time as
 Driver/Operator**, and a second box offers the period: **This year** (the
 calendar year, and the starting choice), **Last year** or **All time**. The
@@ -1654,8 +1654,9 @@ settings shown below it.
 
 > **Do not rely on a Reference Check stage yet** _(found 2026-11-28)_. No
 > screen records a reference, so the drawer's **Reference Checks** panel always
-> reads "0 of ? references received" and **Advance** is refused: _"This step
-> requires at least 1 reference(s); only 0 received."_ **Skip** is refused too
+> reads "0 of ? references received" and **Advance** is refused, for example _"This step
+> requires at least 3 reference(s); only 0 received."_ (the number is the
+> stage's required count, 3 unless you changed it). **Skip** is refused too
 > while the stage is **Required**. To move applicants past one, edit the stage
 > and untick **Require all references verified before advancing** (Advance then
 > works), or untick **Required** and **Skip** it. Track the references
