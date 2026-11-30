@@ -16,7 +16,7 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Open.** PR [#PENDING_PR_NUMBER](https://github.com/thegspiro/the-logbook/pull/PENDING_PR_NUMBER)
+**Open.** PR [#4803](https://github.com/thegspiro/the-logbook/pull/4803)
 (branch `claude/friendly-babbage-ngodrj`): Feature 24 (Meetings & minutes),
 pass 17. Baseline `b443baa7d6` (PR #4700, pass 16's own merge); the real
 delta in this window was entirely an app-review pass's own commit
