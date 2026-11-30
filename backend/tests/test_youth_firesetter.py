@@ -349,6 +349,29 @@ class TestRetention:
             )
         assert caught.value.status_code == 400
 
+    async def test_a_cleared_cases_sessions_cannot_be_deleted(self, db_session, dept):
+        org, (worker, _other) = dept
+        old = await self._closed(db_session, worker, 800)
+        with_session = await add_session(
+            case_id=old.id,
+            body=YouthFiresetterSessionCreate(held_on=TODAY - timedelta(days=810)),
+            db=db_session,
+            current_user=worker,
+        )
+        session_id = with_session.sessions[0].id
+        await YouthFiresetterService(db_session).clear_expired_details(org)
+
+        with pytest.raises(HTTPException) as caught:
+            await delete_session(
+                case_id=old.id,
+                session_id=session_id,
+                db=db_session,
+                current_user=worker,
+            )
+        assert caught.value.status_code == 400
+        case = await YouthFiresetterService(db_session).get(org.id, old.id)
+        assert [s.id for s in case.sessions] == [session_id]
+
     async def test_the_departments_period_is_honoured(self, db_session, dept):
         org, (worker, _other) = dept
         await self._closed(db_session, worker, 60)
