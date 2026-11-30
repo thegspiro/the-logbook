@@ -33,6 +33,7 @@ class PublicSiteTheme(str, Enum):
 TAGLINE_MAX_LENGTH = 200
 EMERGENCY_NOTICE_MAX_LENGTH = 200
 THEME_MAX_LENGTH = 20
+PUBLIC_URL_MAX_LENGTH = 255
 
 
 class PublicSiteSettings(Base):
@@ -95,6 +96,29 @@ class PublicSiteSettings(Base):
     )
     show_member_login: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
+    )
+    show_events: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    show_join: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    join_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # The public forms the website links to: one to join the department, one
+    # to ask it for a visit or a program. A form that is deleted, unpublished
+    # or made private simply stops being linked; nothing here is tightened.
+    join_form_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("forms.id", ondelete="SET NULL"), nullable=True
+    )
+    program_request_form_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("forms.id", ondelete="SET NULL"), nullable=True
+    )
+    # Where the public reaches the website, e.g. https://www.example-fd.org.
+    # The application cannot learn this from a request (the proxy in front
+    # may rewrite the host), so the canonical link and the sitemap are
+    # written only once somebody has stated it.
+    public_url: Mapped[Optional[str]] = mapped_column(
+        String(PUBLIC_URL_MAX_LENGTH), nullable=True
     )
 
     updated_by: Mapped[Optional[str]] = mapped_column(

@@ -93,11 +93,19 @@ An installation can now publish a website for its department's community
 
 ### Accepted
 
-- **Events, Join us, News, History, minutes and donations are not on the
-  website yet.** Each is planned as its own change.
+- **News, History, minutes and donations are not on the website yet.** Each
+  is planned as its own change. Events and Join us were added on 2026-11-30.
+- **An event is public by its type, with no per-event switch** (owner
+  decision, 2026-11-30): public education, fundraiser, ceremony and social
+  events are listed, as on the existing public calendar endpoint. A department
+  cannot hold back one event of those types except by leaving it a draft.
+- **Forms are linked, not shown on the website** (2026-11-30). The Join and
+  Events pages link to a public form at the members' address, which makes that
+  address public.
 - **Text is plain text.** Paragraphs only; no headings, links or emphasis.
-- **No canonical URL, sitemap or `og:url`.** The application is not told the
-  website's public address, so it cannot write one into a page.
+- **The canonical link, `og:url` and sitemap need the website's address typed
+  in** (2026-11-30). The application cannot learn it from a request, so they
+  are written only once Website address is set on the settings screen.
 - **No preview inside the members' application.** The pages are served only on
   the public website port, so an administrator checks them there.
 - **The bundled TLS proxy does not serve the website by itself.** A

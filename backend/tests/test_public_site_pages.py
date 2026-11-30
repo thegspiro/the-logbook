@@ -11,13 +11,18 @@ Pinned:
   request to its own root.
 """
 
+import re
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from starlette.requests import Request
 
 from app.api.public import site
+from app.models.event import Event, EventType
+from app.models.forms import Form, FormStatus
 from app.models.public_site import PublicSiteSettings
 from app.models.user import Organization
-from app.services import branding_service
+from app.services import branding_service, public_site_service
 
 pytestmark = pytest.mark.integration
 
@@ -309,7 +314,9 @@ class TestTheMemberSignInLink:
 
     async def test_points_at_the_members_address(self, db_session, monkeypatch):
         monkeypatch.setattr(
-            site.settings, "FRONTEND_URL", "https://logbook.fcvfd.example/"
+            public_site_service.app_settings,
+            "FRONTEND_URL",
+            "https://logbook.fcvfd.example/",
         )
         org = await _org(db_session)
         await _settings(db_session, org, show_member_login=True)
@@ -323,3 +330,290 @@ class TestTheStylesheet:
         assert response.headers["content-type"] == "text/css; charset=utf-8"
         assert "immutable" in response.headers["cache-control"]
         assert b".theme-classic" in response.body
+
+
+async def _event(db, org, title, **fields) -> Event:
+    start = fields.pop("start", datetime.now(timezone.utc) + timedelta(days=7))
+    values = {
+        "event_type": EventType.PUBLIC_EDUCATION,
+        "start_datetime": start,
+        "end_datetime": start + timedelta(hours=2),
+        **fields,
+    }
+    event = Event(organization_id=str(org.id), title=title, **values)
+    db.add(event)
+    await db.flush()
+    return event
+
+
+async def _form(db, org, name="Join us", **fields) -> Form:
+    values = {"status": FormStatus.PUBLISHED, "is_public": True, **fields}
+    form = Form(organization_id=str(org.id), name=name, **values)
+    db.add(form)
+    await db.flush()
+    return form
+
+
+@pytest.fixture
+def _members_address(monkeypatch):
+    monkeypatch.setattr(
+        public_site_service.app_settings,
+        "FRONTEND_URL",
+        "https://logbook.fcvfd.example",
+    )
+
+
+class TestTheEventsPage:
+    async def test_switched_off_is_not_found_and_not_linked(self, db_session):
+        org = await _org(db_session)
+        await _settings(db_session, org)
+        await _event(db_session, org, "Open house")
+        assert (await site.events(_request(), db_session)).status_code == 404
+        home = _text(await site.home(_request(), db_session))
+        assert "Open house" not in home
+        assert "/events" not in home
+
+    async def test_lists_public_events_soonest_first(self, db_session):
+        org = await _org(db_session)
+        await _settings(db_session, org, show_events=True)
+        soon = datetime.now(timezone.utc) + timedelta(days=2)
+        await _event(
+            db_session,
+            org,
+            "Pancake breakfast",
+            start=soon + timedelta(days=5),
+            event_type=EventType.FUNDRAISER,
+        )
+        await _event(
+            db_session,
+            org,
+            "Open house",
+            start=soon,
+            location="Station 1",
+            location_details="Use the side door",
+            description="Meet the crew.\n\nTour the engine.",
+        )
+        body = _text(await site.events(_request(), db_session))
+        assert body.index("Open house") < body.index("Pancake breakfast")
+        assert "Station 1" in body
+        assert "Use the side door" in body
+        assert "<p>Meet the crew.</p>" in body
+        assert "<dd>Fundraiser</dd>" in body
+        assert "<title>Events | Falls Church VFD</title>" in body
+
+    async def test_what_is_not_public_is_never_listed(self, db_session):
+        org = await _org(db_session)
+        await _settings(db_session, org, show_events=True)
+        await _event(
+            db_session, org, "Business meeting", event_type=EventType.BUSINESS_MEETING
+        )
+        await _event(db_session, org, "Drill night", event_type=EventType.TRAINING)
+        await _event(db_session, org, "Draft open house", is_draft=True)
+        await _event(db_session, org, "Cancelled parade", is_cancelled=True)
+        await _event(
+            db_session,
+            org,
+            "Last year's open house",
+            start=datetime.now(timezone.utc) - timedelta(days=1),
+        )
+        body = _text(await site.events(_request(), db_session))
+        for title in (
+            "Business meeting",
+            "Drill night",
+            "Draft open house",
+            "Cancelled parade",
+            "Last year",
+        ):
+            assert title not in body
+        assert "No public events are scheduled right now." in body
+
+    async def test_times_are_the_departments_own(self, db_session):
+        org = await _org(db_session, timezone="America/New_York")
+        await _settings(db_session, org, show_events=True)
+        # 23:30 UTC on a far-off January 15 is 6:30 PM the same day in New
+        # York; rendered in UTC it would read 11:30 PM.
+        start = datetime(
+            datetime.now(timezone.utc).year + 2, 1, 15, 23, 30, tzinfo=timezone.utc
+        )
+        await _event(db_session, org, "Open house", start=start)
+        body = _text(await site.events(_request(), db_session))
+        assert f"January 15, {start.year}, 6:30 PM to 8:30 PM" in body
+        assert f'datetime="{start.year}-01-15T18:30:00-05:00"' in body
+
+    async def test_event_text_is_escaped(self, db_session):
+        org = await _org(db_session)
+        await _settings(db_session, org, show_events=True)
+        await _event(
+            db_session,
+            org,
+            "<script>alert(1)</script>",
+            description="<img src=x onerror=alert(2)>",
+            location="<b>Station</b>",
+        )
+        for handler in (site.events, site.home):
+            body = _text(await handler(_request(), db_session))
+            assert "<script" not in body
+            assert "<img src=x" not in body
+            assert "<b>Station" not in body
+
+    async def test_the_home_page_previews_the_next_three(self, db_session):
+        org = await _org(db_session)
+        await _settings(db_session, org, show_events=True)
+        base = datetime.now(timezone.utc) + timedelta(days=1)
+        for number in range(1, 5):
+            await _event(
+                db_session, org, f"Event {number}", start=base + timedelta(days=number)
+            )
+        body = _text(await site.home(_request(), db_session))
+        assert "Event 1" in body
+        assert "Event 3" in body
+        assert "Event 4" not in body
+        assert 'href="/public-site/events"' in body
+
+    @pytest.mark.usefixtures("_members_address")
+    async def test_links_the_program_request_form(self, db_session):
+        org = await _org(db_session)
+        form = await _form(db_session, org, "Request a visit")
+        await _settings(
+            db_session, org, show_events=True, program_request_form_id=str(form.id)
+        )
+        body = _text(await site.events(_request(), db_session))
+        assert f'href="https://logbook.fcvfd.example/f/{form.public_slug}"' in body
+
+
+class TestTheJoinPage:
+    async def test_switched_off_is_not_found(self, db_session):
+        org = await _org(db_session)
+        await _settings(db_session, org, join_text="We need you.")
+        response = await site.join(_request(), db_session)
+        assert response.status_code == 404
+        assert "We need you." not in _text(response)
+
+    @pytest.mark.usefixtures("_members_address")
+    async def test_shows_the_text_and_links_the_form(self, db_session):
+        org = await _org(db_session)
+        form = await _form(db_session, org)
+        await _settings(
+            db_session,
+            org,
+            show_join=True,
+            join_text="We need you.\n\nNo experience required.",
+            join_form_id=str(form.id),
+        )
+        body = _text(await site.join(_request(), db_session))
+        assert "<p>We need you.</p>" in body
+        assert "<p>No experience required.</p>" in body
+        assert f'href="https://logbook.fcvfd.example/f/{form.public_slug}"' in body
+        assert "Tell us you are interested" in body
+
+    @pytest.mark.usefixtures("_members_address")
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"status": FormStatus.DRAFT},
+            {"status": FormStatus.ARCHIVED},
+            {"is_public": False},
+            {"is_template": True},
+        ],
+    )
+    async def test_a_form_no_longer_public_stops_being_linked(self, db_session, change):
+        org = await _org(db_session)
+        form = await _form(db_session, org, **change)
+        await _settings(db_session, org, show_join=True, join_form_id=str(form.id))
+        body = _text(await site.join(_request(), db_session))
+        assert "/f/" not in body
+        assert "Details about joining will be posted here soon." in body
+
+    @pytest.mark.usefixtures("_members_address")
+    async def test_no_link_while_the_forms_module_is_off(self, db_session):
+        org = await _org(
+            db_session,
+            settings={"modules": {"forms": False, "_user_configured": True}},
+        )
+        form = await _form(db_session, org)
+        await _settings(db_session, org, show_join=True, join_form_id=str(form.id))
+        assert "/f/" not in _text(await site.join(_request(), db_session))
+
+    async def test_no_link_while_the_members_address_is_not_a_web_address(
+        self, db_session, monkeypatch
+    ):
+        monkeypatch.setattr(public_site_service.app_settings, "FRONTEND_URL", "")
+        org = await _org(db_session)
+        form = await _form(db_session, org)
+        await _settings(db_session, org, show_join=True, join_form_id=str(form.id))
+        assert "/f/" not in _text(await site.join(_request(), db_session))
+
+
+class TestThePublicAddress:
+    async def test_no_canonical_link_or_sitemap_until_it_is_stated(self, db_session):
+        org = await _org(db_session)
+        await _settings(db_session, org, show_about=True)
+        assert 'rel="canonical"' not in _text(await site.about(_request(), db_session))
+        assert (await site.sitemap(db_session)).status_code == 404
+        assert "Sitemap:" not in _text(await site.robots(db_session))
+
+    async def test_each_page_names_its_own_address(self, db_session):
+        org = await _org(db_session)
+        await _settings(
+            db_session, org, show_about=True, public_url="https://www.fcvfd.example"
+        )
+        home = _text(await site.home(_request(), db_session))
+        about = _text(await site.about(_request(), db_session))
+        assert '<link rel="canonical" href="https://www.fcvfd.example/">' in home
+        assert '<link rel="canonical" href="https://www.fcvfd.example/about">' in about
+        assert 'property="og:url" content="https://www.fcvfd.example/about"' in about
+
+    async def test_a_page_that_is_not_found_names_no_address(self, db_session):
+        org = await _org(db_session)
+        await _settings(db_session, org, public_url="https://www.fcvfd.example")
+        body = _text(await site.unknown("nope", _request(), db_session))
+        assert 'rel="canonical"' not in body
+
+    async def test_the_sitemap_lists_the_pages_switched_on(self, db_session):
+        org = await _org(db_session)
+        await _settings(
+            db_session,
+            org,
+            show_about=True,
+            show_join=True,
+            public_url="https://www.fcvfd.example",
+        )
+        response = await site.sitemap(db_session)
+        body = _text(response)
+        assert response.headers["content-type"].startswith("application/xml")
+        assert re.findall(r"<loc>([^<]+)</loc>", body) == [
+            "https://www.fcvfd.example/",
+            "https://www.fcvfd.example/about",
+            "https://www.fcvfd.example/join",
+        ]
+        robots = _text(await site.robots(db_session))
+        assert "Sitemap: https://www.fcvfd.example/sitemap.xml" in robots
+
+    async def test_no_sitemap_while_the_website_is_off(self, db_session):
+        org = await _org(db_session)
+        await _settings(
+            db_session, org, enabled=False, public_url="https://www.fcvfd.example"
+        )
+        assert (await site.sitemap(db_session)).status_code == 404
+
+
+class TestTheMenu:
+    async def test_lists_the_pages_switched_on_in_order(self, db_session):
+        org = await _org(db_session)
+        await _settings(
+            db_session,
+            org,
+            show_about=True,
+            show_events=True,
+            show_join=True,
+            show_contact=True,
+        )
+        body = _text(await site.home(_request(mapped=True), db_session))
+        menu = body[body.index('<ul class="nav">') : body.index("</nav>")]
+        assert re.findall(r'href="([^"]+)"', menu) == [
+            "/",
+            "/about",
+            "/events",
+            "/join",
+            "/contact",
+        ]

@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**435 tables · 6671 columns · 1438 foreign keys**
+**435 tables · 6677 columns · 1440 foreign keys**
 
 ---
 
@@ -743,7 +743,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 17 | What a department's public website shows, one row per department. |
+| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 23 | What a department's public website shows, one row per department. |
 
 ### Qualification
 
@@ -10831,6 +10831,12 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `show_email` | BOOL | no |  | `0` |  |
 | `show_address` | BOOL | no |  | `0` |  |
 | `show_member_login` | BOOL | no |  | `0` |  |
+| `show_events` | BOOL | no |  | `0` |  |
+| `show_join` | BOOL | no |  | `0` |  |
+| `join_text` | TEXT | yes |  |  |  |
+| `join_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
+| `program_request_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
+| `public_url` | VARCHAR(255) | yes |  |  |  |
 | `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
@@ -15781,6 +15787,18 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_records` | `external_provider_id` | SET NULL | yes |
 | `xapi_statements` | `source_provider_id` | SET NULL | yes |
 
+### → `forms` (7 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `event_request_feedback` | `form_id` | SET NULL | yes |
+| `form_fields` | `form_id` | CASCADE | no |
+| `form_integrations` | `form_id` | CASCADE | no |
+| `form_submissions` | `form_id` | CASCADE | no |
+| `prospect_form_requests` | `form_id` | SET NULL | yes |
+| `public_site_settings` | `join_form_id` | SET NULL | yes |
+| `public_site_settings` | `program_request_form_id` | SET NULL | yes |
+
 ### → `inventory_categories` (7 references)
 
 | From table | Column | On delete | Nullable |
@@ -15942,16 +15960,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `evaluation_parts` | `evaluation_id` | CASCADE | no |
 | `evaluation_signatures` | `evaluation_id` | CASCADE | no |
 | `evaluation_steps` | `evaluation_id` | CASCADE | no |
-
-### → `forms` (5 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `event_request_feedback` | `form_id` | SET NULL | yes |
-| `form_fields` | `form_id` | CASCADE | no |
-| `form_integrations` | `form_id` | CASCADE | no |
-| `form_submissions` | `form_id` | CASCADE | no |
-| `prospect_form_requests` | `form_id` | SET NULL | yes |
 
 ### → `history_apparatus` (5 references)
 

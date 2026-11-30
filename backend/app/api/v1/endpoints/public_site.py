@@ -20,16 +20,21 @@ from app.models.public_site import PublicSiteSettings
 from app.models.user import Organization, User
 from app.schemas.public_site import (
     PublicSiteContactOnRecord,
+    PublicSiteFormOption,
     PublicSiteSettingsUpdate,
     PublicSiteSettingsView,
     PublicSiteThemeOption,
 )
+from app.services.organization_service import OrganizationService
 from app.services.public_site_service import (
+    FORM_LINKS,
+    FORMS_MODULE,
     SWITCHES,
     TEXT_FIELDS,
     THEMES,
     PublicSiteService,
     contact_on_record,
+    members_address,
     theme_of,
 )
 
@@ -45,9 +50,20 @@ async def _view(
     if org is None:
         raise HTTPException(status_code=404, detail="Organization not found")
     record = contact_on_record(org)
+    service = PublicSiteService(db)
+    enabled_modules = (
+        await OrganizationService(db).get_enabled_modules(organization_id)
+    ).enabled_modules
     return PublicSiteSettingsView(
         **{name: bool(getattr(row, name)) for name in SWITCHES},
-        **{name: getattr(row, name) for name in TEXT_FIELDS},
+        **{name: getattr(row, name) for name in (*TEXT_FIELDS, *FORM_LINKS)},
+        form_options=[
+            PublicSiteFormOption(id=str(form.id), name=form.name)
+            for form in await service.linkable_forms(organization_id)
+        ],
+        form_links_available=(
+            FORMS_MODULE in enabled_modules and members_address() is not None
+        ),
         theme=theme_of(row),
         themes=[PublicSiteThemeOption(**theme) for theme in THEMES],
         contact_on_record=PublicSiteContactOnRecord(
@@ -55,7 +71,7 @@ async def _view(
             email=record.email,
             address_lines=record.address_lines,
         ),
-        servable=await PublicSiteService(db).is_servable(),
+        servable=await service.is_servable(),
     )
 
 
