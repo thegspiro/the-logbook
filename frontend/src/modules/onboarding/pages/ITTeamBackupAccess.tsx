@@ -248,6 +248,10 @@ const ITTeamBackupAccess: React.FC = () => {
         if (response.error) {
           throw new Error(response.error);
         }
+        // The form prefills the owner as the primary contact; left in the
+        // store, the send-off summary counted that contact although none was
+        // saved.
+        setItTeam([{ id: '1', name: '', email: '', phone: '', role: 'Primary IT Contact' }]);
         void navigate(nextStepPath('it_team'));
         return response;
       },

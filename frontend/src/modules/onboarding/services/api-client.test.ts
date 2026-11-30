@@ -211,4 +211,53 @@ describe('onboarding API client session cleanup', () => {
     expect(sessionStorage.getItem('onboarding_session_id')).toBeNull();
     expect(sessionStorage.getItem('onboarding_csrf_token')).toBeNull();
   });
+
+  // App review B25 pass 6, ONB2-7: the 401 recovery cleared the sign-in hint
+  // and never put it back, so an owner whose setup session timed out was sent
+  // to /login from the final screen.
+  it('keeps the sign-in hint when a timed-out setup session restarts', async () => {
+    sessionStorage.setItem('onboarding_session_id', 'session-old');
+    sessionStorage.setItem('onboarding_csrf_token', 'csrf-old');
+    localStorage.setItem('has_session', '1');
+
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ detail: 'Session expired' }, 401))
+      .mockResolvedValueOnce(
+        json({ session_id: 'session-new', expires_at: '2099-01-01T00:00:00Z', csrf_token: 'csrf-new' })
+      )
+      .mockResolvedValueOnce(json({ ok: true }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { apiClient } = await import('./api-client');
+    const response = await apiClient.saveAuthPlatform('local');
+
+    expect(response.statusCode).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(sessionStorage.getItem('onboarding_session_id')).toBe('session-new');
+    expect(localStorage.getItem('has_session')).toBe('1');
+  });
+
+  it('drops the sign-in hint when the setup session cannot be restarted', async () => {
+    sessionStorage.setItem('onboarding_session_id', 'session-old');
+    localStorage.setItem('has_session', '1');
+
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json({ detail: 'Session expired' }, 401))
+        .mockResolvedValueOnce(json({ detail: 'Sign in as the System Owner' }, 403))
+        .mockResolvedValue(json({ detail: 'Session expired' }, 401))
+    );
+
+    const { apiClient } = await import('./api-client');
+    await apiClient.saveAuthPlatform('local');
+
+    expect(localStorage.getItem('has_session')).toBeNull();
+  });
 });

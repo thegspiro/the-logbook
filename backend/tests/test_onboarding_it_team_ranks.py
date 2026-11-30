@@ -257,3 +257,23 @@ class TestThePrimaryContactIsTheSystemOwner:
         )
 
         assert await _rank_of(db_session, email) is None
+
+
+class TestItContactPhone:
+    async def test_a_contact_with_no_phone_is_stored_as_null(self, db_session):
+        """App review B25 pass 6, ONB2-5: the schema defaults phone to "", and
+        it was stored as an encrypted empty string (Pitfall #1)."""
+        service, org = await _org(db_session)
+        contact = _contact()
+        contact["phone"] = ""
+        await service.create_it_team_users(str(org.id), [contact])
+        await db_session.flush()
+
+        user = (
+            await db_session.execute(
+                select(User).where(
+                    User.email_hash == email_fingerprint(contact["email"])
+                )
+            )
+        ).scalar_one()
+        assert user.phone is None

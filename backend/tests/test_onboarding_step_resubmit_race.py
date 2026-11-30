@@ -65,11 +65,28 @@ class TestTheLockIsDeclared:
         assert "_lock_session_for_step(" in source
         assert source.index("_lock_session_for_step(") < source.index("previous_ids")
 
+    @pytest.mark.parametrize(
+        "handler",
+        [onboarding_api.complete_onboarding, onboarding_api.save_session_roles],
+    )
+    def test_completion_and_positions_lock_before_their_completion_check(self, handler):
+        """App review B25 pass 6, ONB2-6: completion and the positions step
+        checked ``needs_onboarding`` unlocked, so two submissions at once both
+        passed it. Completion then seeded its default rows twice, and the
+        positions step failed on the slug index (a 500)."""
+        source = inspect.getsource(handler)
+        assert "_lock_onboarding_status(" in source
+        assert source.index("_lock_onboarding_status(") < source.index(
+            "needs_onboarding()"
+        )
+
     def test_the_lock_is_a_locking_read_of_the_session_row(self):
         source = inspect.getsource(onboarding_api._lock_session_for_step)
-        assert "OnboardingStatus" in source
-        assert "with_for_update" in source
+        assert "_lock_onboarding_status(" in source
         assert "refresh(" in source
+        status_lock = inspect.getsource(onboarding_api._lock_onboarding_status)
+        assert "OnboardingStatus" in status_lock
+        assert "with_for_update" in status_lock
 
 
 @pytest.mark.integration

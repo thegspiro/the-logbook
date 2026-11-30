@@ -96,4 +96,23 @@ describe('skipping the IT team step', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(nextStepPath('it_team')));
     expect(saveITTeam).toHaveBeenLastCalledWith({ it_team: [], backup_access: {} });
   });
+
+  // App review B25 pass 6, ONB2-8: the owner prefilled as the primary contact
+  // stayed in the store after Skip, and the send-off summary reported
+  // "IT contacts: 1" when none was saved.
+  it('leaves no contact behind for the summary to count', async () => {
+    useOnboardingStore.setState({
+      itTeamMembers: [
+        { id: '1', name: 'Dana Reyes', email: 'dana@example.com', phone: '', role: 'Primary IT Contact' },
+      ],
+    });
+    const user = userEvent.setup();
+    renderStep();
+
+    await user.click(screen.getByRole('button', { name: 'Skip for now' }));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(nextStepPath('it_team')));
+    const left = useOnboardingStore.getState().itTeamMembers.filter((m) => m.name.trim() && m.email.trim());
+    expect(left).toHaveLength(0);
+  });
 });

@@ -1400,6 +1400,19 @@ def _membership_id_settings(data: OrganizationSetupCreate) -> dict:
     return {"membership_id": data.membership_id.model_dump(mode="json")}
 
 
+def _slug_from_name(name: str) -> str:
+    """The organization slug the wizard derives, since it never sends one.
+
+    Bounded to the column's 100 characters: the name may be up to 255, and a
+    longer slug failed at flush as "Failed to create organization", so step 1
+    could not be completed with a legal name. A name with no ASCII letter or
+    digit (wholly non-Latin, or punctuation) derived an empty slug, refused
+    with a message about a field the administrator never sees.
+    """
+    slug = re.sub(r"[^a-z0-9-]", "", name.lower().replace(" ", "-"))
+    return slug[:100].strip("-") or "department"
+
+
 @router.post("/organization", response_model=OrganizationSetupResponse)
 async def create_organization(
     request: Request,
@@ -1429,11 +1442,7 @@ async def create_organization(
             error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
         )
 
-    # Generate slug if not provided
-    slug = org_data.slug
-    if not slug:
-        slug = org_data.name.lower().replace(" ", "-")
-        slug = re.sub(r"[^a-z0-9-]", "", slug)
+    slug = org_data.slug or _slug_from_name(org_data.name)
 
     try:
         # Extract address fields
@@ -1709,6 +1718,11 @@ async def complete_onboarding(
     """
     # Validate session
     session = await validate_session(request, db)
+    # Serialized before the completion check, or two submissions (a retry of a
+    # slow POST) both pass it, and the second re-seeds the default rows and
+    # rewrites the settings from its own snapshot. The status row was locked
+    # only by the UPDATE at the end, after the check had already passed.
+    await _lock_onboarding_status(db)
 
     service = OnboardingService(db)
 
@@ -2179,8 +2193,20 @@ async def _lock_session_for_step(
     locking read so the waiter sees the ids the winner committed; the snapshot
     ``validate_session`` took before its commit would still show the old ones.
     """
-    await db.execute(select(OnboardingStatus).limit(1).with_for_update())
+    await _lock_onboarding_status(db)
     await db.refresh(session, with_for_update=True)
+
+
+async def _lock_onboarding_status(db: AsyncSession) -> None:
+    """Serialize a step on the onboarding status row, before its checks.
+
+    The positions step and completion read nothing back from the session, so
+    they need only this half of ``_lock_session_for_step``. Taken before
+    ``needs_onboarding()``: a plain read after a locking one sees what the
+    lock holder committed, so a second submission finds setup complete
+    rather than re-seeding defaults or re-inserting positions.
+    """
+    await db.execute(select(OnboardingStatus).limit(1).with_for_update())
 
 
 @router.post("/session/stations", response_model=SessionDataResponse)
@@ -2485,11 +2511,7 @@ async def save_session_organization(
             error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
         )
 
-    # Generate slug if not provided
-    slug = data.slug
-    if not slug:
-        slug = data.name.lower().replace(" ", "-")
-        slug = re.sub(r"[^a-z0-9-]", "", slug)
+    slug = data.slug or _slug_from_name(data.name)
 
     try:
         # Extract address fields
@@ -2797,6 +2819,9 @@ async def save_session_roles(
     """
     # Validate session
     session = await validate_session(request, db)
+    # Two saves at once both delete and re-insert the custom positions, and
+    # the second fails on the slug index or a row already deleted: a 500.
+    await _lock_onboarding_status(db)
 
     # Reject once onboarding is complete — the sibling mutations guard on this,
     # but roles/positions did not, so a still-valid session could rewrite org
