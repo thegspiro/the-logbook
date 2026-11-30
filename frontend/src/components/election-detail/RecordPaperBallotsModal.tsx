@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import type { BallotItem, Candidate } from '../../types/election';
 import { ballotItemTitlesById, candidateContestLabel, isRankedContest } from '../../utils/electionHelpers';
@@ -35,6 +35,17 @@ interface RecordPaperBallotsModalProps {
   onClose: () => void;
 }
 
+/**
+ * A tally count: blank is no entry, a whole number is the count, anything else
+ * is refused. parseInt read "2.5" as 2 and recorded it without a word.
+ */
+const parseCount = (raw: string): number | null | 'invalid' => {
+  const text = raw.trim();
+  if (!text) return null;
+  const n = Number(text);
+  return Number.isInteger(n) && n >= 0 ? n : 'invalid';
+};
+
 const ordinal = (n: number): string => {
   const tens = n % 100;
   if (tens >= 11 && tens <= 13) return `${n}th`;
@@ -58,21 +69,15 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
   onSubmit,
   onClose,
 }) => {
-  const dialogRef = useDialog<HTMLDivElement>({ onClose });
+  // Escape is held while the batch is recording: closing then dropped the
+  // outcome, so a failure landed in a closed dialog and the officer could
+  // record the batch again.
+  const dialogRef = useDialog<HTMLDivElement>({ onClose, closeOnEscape: !recording });
 
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState('');
   const [allowOverCount, setAllowOverCount] = useState(false);
   const [ballotsCastInput, setBallotsCastInput] = useState('');
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    },
-    [onClose]
-  );
 
   // Per ranked contest: the choices picked so far for the ballot being
   // entered, and its copy count.
@@ -86,9 +91,11 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
   const rankedContests = [...new Set(candidates.filter(isRanked).map((c) => c.position ?? ''))];
   const candidateName = (id: string): string => candidates.find((c) => c.id === id)?.name ?? id;
 
-  const entries = totalsCandidates
-    .map((c) => ({ candidate_id: c.id, count: parseInt(counts[c.id] ?? '', 10) }))
-    .filter((e) => Number.isFinite(e.count) && e.count > 0);
+  const parsedCounts = totalsCandidates.map((c) => ({ candidate_id: c.id, count: parseCount(counts[c.id] ?? '') }));
+  const hasInvalidCount = parsedCounts.some((e) => e.count === 'invalid');
+  const entries = parsedCounts.flatMap((e) =>
+    typeof e.count === 'number' && e.count > 0 ? [{ candidate_id: e.candidate_id, count: e.count }] : []
+  );
   const total = entries.reduce((sum, e) => sum + e.count, 0) + rankedLines.reduce((sum, line) => sum + line.count, 0);
 
   const chooseRank = (position: string, slot: number, candidateId: string) => {
@@ -123,7 +130,6 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="paper-ballots-title"
-      onKeyDown={handleKeyDown}
     >
       <div ref={dialogRef} className="modal-panel modal-panel-scroll w-full max-w-md">
         <div className="border-theme-surface-border border-b px-6 py-4">
@@ -326,6 +332,12 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
             </label>
           )}
 
+          {hasInvalidCount && (
+            <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">
+              Each count must be a whole number of ballots.
+            </p>
+          )}
+
           <div className="mt-6 flex items-center justify-between">
             <span className="text-theme-text-muted text-sm" aria-live="polite">
               Total: {total} ballot{total !== 1 ? 's' : ''}
@@ -350,7 +362,7 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
                     ballotsCast
                   )
                 }
-                disabled={recording || total === 0}
+                disabled={recording || total === 0 || hasInvalidCount}
                 className="btn-primary rounded-md disabled:opacity-50"
               >
                 {recording ? 'Recording…' : `Record ${total} Ballot${total !== 1 ? 's' : ''}`}

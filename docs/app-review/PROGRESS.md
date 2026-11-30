@@ -43,7 +43,7 @@ from its open list.
 | B2  | apparatus                  | AP2    | ⬜     |
 | B3  | inventory                  | INV2   | ⬜     |
 | B4  | facilities                 | FAC2   | ⬜     |
-| B5  | elections                  | ELEC2  | ⬜     |
+| B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
 | B7  | equipment-check            | EC2    | ⬜     |
 | B8  | documents                  | DOC2   | ⬜     |
@@ -3884,6 +3884,29 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B5 elections ✅ (pass 7; the module's pass 8).** Read the paths the tally
+  pass left to the security review: casting a vote, the emailed links, proxies
+  and eligibility, plus the voting screens. **7 fixes**, each test red first.
+  - ELEC2-26 (HIGH): one emailed link could vote both Approve and Deny on a
+    motion.
+  - ELEC2-27 (MED): concurrent changes to attendance, proxy and override lists
+    could silently lose one.
+  - ELEC2-28 (MED): the link routes checked earlier votes against a stale
+    snapshot.
+  - ELEC2-23 (MED): the token ballot reported a recorded vote as a failure.
+  - ELEC2-24 (MED): the in-app ballot lost the receipt when the reload after
+    voting failed.
+  - ELEC2-25: the paper-ballot tally truncated counts and closed mid-record.
+  - ELEC2-29: the result bars had no accessible name.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - ELEC2-30: links use the eligibility frozen at send time;
+  - ELEC2-31: a retried paper batch records twice;
+  - ELEC2-32: an older election's quorum count ignores tier attendance.
+
+  The proxy form's raw user IDs (MED) stay open. Gate clean. See
+  elections.md → Pass 8. Next: B6 meetings & minutes.
 
 - **B1 medical-screening ✅ (pass 7).** Pass 7 opened (all 27 read ✅ for
   pass 6 on `main`). The delta since pass 6 was one page change, so the pass

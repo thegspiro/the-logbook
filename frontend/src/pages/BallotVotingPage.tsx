@@ -88,7 +88,12 @@ const REOPENED_PREFIX = 'This election was closed and reopened';
 const BALLOT_CHANGED_PREFIX = 'The ballot changed after this link was sent';
 
 const describeLoadError = (detail: string): LoadError => {
-  if (detail === 'This ballot has already been fully submitted') {
+  // The lookup says "fully submitted"; a submit that finds the ballot already
+  // cast says "already been submitted". Both mean the vote is recorded.
+  if (
+    detail === 'This ballot has already been fully submitted' ||
+    detail === 'This ballot has already been submitted'
+  ) {
     return {
       title: "You've already voted",
       message:
@@ -152,6 +157,9 @@ export const BallotVotingPage: React.FC = () => {
   const [loadErrorHint, setLoadErrorHint] = useState<string | null>(CONTACT_SECRETARY_HINT);
   const [loadErrorTitle, setLoadErrorTitle] = useState<string | undefined>(undefined);
   const [loadErrorTone, setLoadErrorTone] = useState<LoadErrorTone>('error');
+  // Set when a submit learns the ballot can no longer be cast (already cast,
+  // or voting closed), so the page shows that card instead of the form.
+  const [ballotFinished, setBallotFinished] = useState(false);
   const { choices, resetChoices, updateChoice, updateWriteInName, toggleCandidate, setCandidateRank } =
     useBallotChoices();
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -244,7 +252,20 @@ export const BallotVotingPage: React.FC = () => {
       setSubmitted(true);
       setShowConfirmation(false);
     } catch (err: unknown) {
-      setError(publicErrorText(err, 'Failed to submit ballot. Try again.'));
+      // A submit whose response was lost and is then repeated finds the
+      // ballot already cast. That vote is recorded, so say so rather than
+      // leave the voter on the form with an error and Submit still enabled.
+      const detail = publicErrorText(err, 'Failed to submit ballot. Try again.');
+      const outcome = describeLoadError(detail);
+      if (outcome.tone === 'done' || outcome.tone === 'closed') {
+        setError(outcome.message);
+        setLoadErrorHint(outcome.hint);
+        setLoadErrorTitle(outcome.title);
+        setLoadErrorTone(outcome.tone);
+        setBallotFinished(true);
+      } else {
+        setError(detail);
+      }
       setShowConfirmation(false);
     } finally {
       setSubmitting(false);
@@ -270,7 +291,7 @@ export const BallotVotingPage: React.FC = () => {
     );
   }
 
-  if (error && !election) {
+  if (error && (!election || ballotFinished)) {
     return (
       <main
         id="main-content"
@@ -390,7 +411,10 @@ export const BallotVotingPage: React.FC = () => {
       <main id="main-content" className="mx-auto max-w-2xl px-4 py-8">
         {isTest && <TestBallotBanner />}
         {error && (
-          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
+          <div
+            role="alert"
+            className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10"
+          >
             <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
           </div>
         )}

@@ -150,6 +150,39 @@ describe('BallotVotingPage public error states (W50-44, W50-52)', () => {
     expect(window.location.href).not.toContain('late-token');
   });
 
+  // App review B5 pass 8, ELEC2-23: a submit whose response was lost, repeated,
+  // finds the ballot already cast. The vote is recorded, but the voter was
+  // left on the open form under a red error with Submit still enabled.
+  it('treats a repeated submit that finds the ballot cast as a recorded vote', async () => {
+    mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
+    mockSubmitBallot.mockRejectedValue(apiError('This ballot has already been submitted'));
+    const user = userEvent.setup();
+
+    render(<BallotVotingPage />);
+
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+
+    expect(await screen.findByRole('heading', { name: "You've already voted" })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit Ballot' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the voter on the form, with the error announced, for any other refusal', async () => {
+    mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
+    mockSubmitBallot.mockRejectedValue(apiError('Something else went wrong'));
+    const user = userEvent.setup();
+
+    render(<BallotVotingPage />);
+
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something else went wrong');
+    expect(screen.getByRole('button', { name: 'Submit Ballot' })).toBeInTheDocument();
+  });
+
   it('makes the bordered write-in card the label and gives the confirm buttons a 44px target', async () => {
     // A write-in belongs to a candidate race; an Approve/Deny item never offers one.
     mockLookupBallot.mockResolvedValue({
