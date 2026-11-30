@@ -583,6 +583,14 @@ describe('apiCache', () => {
       expect(isCacheable('/minutes-records/123')).toBe(false);
     });
 
+    it("returns false for the bare /minutes-records list, not just a record's detail", () => {
+      // MM-24-p17: the prefix used to carry a trailing slash, which excluded
+      // every detail/sub-path but not the list endpoint itself
+      // (listAllMinutes() calls GET /minutes-records with no suffix) — a
+      // minutes title can name a member in a disciplinary matter.
+      expect(isCacheable('/minutes-records')).toBe(false);
+    });
+
     it('returns false for /facilities/emergency-contacts', () => {
       expect(isCacheable('/facilities/emergency-contacts')).toBe(false);
     });
