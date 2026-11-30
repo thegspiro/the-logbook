@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
@@ -277,5 +277,26 @@ describe('ErrorMonitoringPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(mockGetErrors).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('No errors found')).toBeInTheDocument();
+  });
+
+  describe('without audit.export', () => {
+    const checkPermission = mockAuthState.checkPermission as ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      checkPermission.mockReset();
+      checkPermission.mockImplementation((permission: string) => permission !== 'audit.export');
+      mockGetErrors.mockResolvedValue([]);
+    });
+    afterEach(() => {
+      checkPermission.mockReset();
+      checkPermission.mockReturnValue(true);
+    });
+
+    // The export endpoint requires audit.export; the button was offered to
+    // anyone on the page and only ever answered "Could not export errors".
+    it('does not offer Export', async () => {
+      renderWithRouter(<ErrorMonitoringPage />);
+      expect(await screen.findByText('No errors found')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Export Errors' })).not.toBeInTheDocument();
+    });
   });
 });

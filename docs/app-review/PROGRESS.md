@@ -61,7 +61,7 @@ from its open list.
 | B20 | finance                    | FIN2   | ✅     |
 | B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ✅     |
-| B23 | security, audit & IP       | SEC2   | ⬜     |
+| B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ✅     |
 | B26 | public-portal              | PP2    | ✅     |
@@ -3951,6 +3951,32 @@ secrets redacted for non-admins. See
 
   Also corrected the B21 entry's claim that it ended pass 6. Gate clean. See
   core-infra.md → Pass 6. Next: B25 onboarding.
+
+- **B23 security, audit & IP ✅ (pass 6).** Read alert and audit
+  serialization, download activity, exception requests, the status checks and
+  audit-log paging, then the IP Security admin page, the weekly report card,
+  the Error Monitor and the alert and audit screens. **8 fixes**, each test red
+  first.
+  - Backend:
+    - SEC2-3: alert and download times had no UTC offset, and the download
+      Member column was empty.
+    - SEC2-4: a lapsed approval blocked a renewal until the daily sweep.
+  - Frontend:
+    - SEC2-5: a failed IP list load read as an empty queue.
+    - SEC2-6: dialogs kept a cancelled record's text.
+    - SEC2-7: IP lists stopped at 50.
+    - SEC2-8: failed actions toasted twice.
+    - SEC2-9: the weekly report card showed invented settings.
+    - SEC2-10: Export offered without `audit.export`.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - SEC2-11: status reads re-verify the chain and repeat critical alerts.
+  - SEC2-12: audit-log paging repeats a row.
+  - SEC2-13: the Error Monitor route permission.
+  - SEC2-14: the weekly report sends right after re-enabling.
+
+  Gate clean; 2,190 backend and 4,580 frontend tests pass. See
+  security-audit-ip.md → Pass 6. Next: B24 core infra.
 
 - **B22 compliance & skills ✅ (pass 6).** Read grading, the test
   lifecycle, the records filter, threshold writes and the daily member notices,

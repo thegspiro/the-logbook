@@ -5,7 +5,7 @@
  * Tabbed interface for IT administrators.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Shield, RefreshCw, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useIPSecurityStore } from '../store/ipSecurityStore';
@@ -13,6 +13,7 @@ import { IPExceptionTable } from '../components/IPExceptionTable';
 import { BlockedAttemptsTable } from '../components/BlockedAttemptsTable';
 import { BlockedCountriesTable } from '../components/BlockedCountriesTable';
 import { Modal } from '../../../components/Modal';
+import { Pagination } from '../../../components/ux';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { IPExceptionApprovalStatus, IP_EXCEPTION_USE_CASE_LABELS } from '../../../constants/enums';
 import type { CountryBlockRuleCreate } from '../types';
@@ -28,6 +29,7 @@ const tabClass = (active: boolean) =>
   }`;
 
 const inputClass = 'form-input';
+const IP_LIST_PAGE_SIZE = 50;
 const labelClass = 'form-label';
 
 type Tab = 'pending' | 'all' | 'blocked-attempts' | 'blocked-countries';
@@ -37,7 +39,9 @@ const IPSecurityAdminPage: React.FC = () => {
   const {
     pendingExceptions,
     allExceptions,
+    allExceptionsTotal,
     blockedAttempts,
+    blockedAttemptsTotal,
     blockedCountries,
     isLoading,
     isSaving,
@@ -56,6 +60,11 @@ const IPSecurityAdminPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<Tab>('pending');
   const [statusFilter, setStatusFilter] = useState('');
+  // The All Exceptions and Blocked Attempts lists are paged by the server; the
+  // page showed the newest 50 of each with no way past them, so an older
+  // approved exception could not be revoked from here.
+  const [allPage, setAllPage] = useState(1);
+  const [attemptsPage, setAttemptsPage] = useState(1);
 
   // Action modals
   const [approveModal, setApproveModal] = useState<{ open: boolean; id: string }>({ open: false, id: '' });
@@ -112,14 +121,18 @@ const IPSecurityAdminPage: React.FC = () => {
     riskLevel: 'high',
   });
 
-  useEffect(() => {
+  const loadTab = useCallback(() => {
     if (activeTab === 'pending') void fetchPendingExceptions();
-    if (activeTab === 'all') void fetchAllExceptions(statusFilter || undefined);
-    if (activeTab === 'blocked-attempts') void fetchBlockedAttempts();
+    if (activeTab === 'all')
+      void fetchAllExceptions(statusFilter || undefined, IP_LIST_PAGE_SIZE, (allPage - 1) * IP_LIST_PAGE_SIZE);
+    if (activeTab === 'blocked-attempts')
+      void fetchBlockedAttempts(IP_LIST_PAGE_SIZE, (attemptsPage - 1) * IP_LIST_PAGE_SIZE);
     if (activeTab === 'blocked-countries') void fetchBlockedCountries();
   }, [
     activeTab,
     statusFilter,
+    allPage,
+    attemptsPage,
     fetchPendingExceptions,
     fetchAllExceptions,
     fetchBlockedAttempts,
@@ -127,11 +140,32 @@ const IPSecurityAdminPage: React.FC = () => {
   ]);
 
   useEffect(() => {
-    if (error) {
-      toast.error(error);
-      clearError();
-    }
-  }, [error, clearError]);
+    loadTab();
+  }, [loadTab]);
+
+  // The store's `error` is the list's load failure, shown in the card in
+  // place of the table until a retry succeeds. It used to be toasted and
+  // cleared at once, which left "No requests are waiting for review" on
+  // screen while requests were waiting. A failed action clears it in its own
+  // handler, after toasting the reason once.
+  const failAction = (err: unknown, fallback: string) => {
+    toast.error(getErrorMessage(err, fallback));
+    clearError();
+  };
+
+  const openApprove = (id: string) => {
+    setApprovalNotes('');
+    setApprovedDays('');
+    setApproveModal({ open: true, id });
+  };
+  const openReject = (id: string) => {
+    setRejectionReason('');
+    setRejectModal({ open: true, id });
+  };
+  const openRevoke = (id: string) => {
+    setRevokeReason('');
+    setRevokeModal({ open: true, id });
+  };
 
   const handleApprove = async () => {
     try {
@@ -145,7 +179,7 @@ const IPSecurityAdminPage: React.FC = () => {
       setApprovalNotes('');
       setApprovedDays('');
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to approve'));
+      failAction(err, 'Failed to approve');
     }
   };
 
@@ -157,7 +191,7 @@ const IPSecurityAdminPage: React.FC = () => {
       setRejectModal({ open: false, id: '' });
       setRejectionReason('');
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to reject'));
+      failAction(err, 'Failed to reject');
     }
   };
 
@@ -169,7 +203,7 @@ const IPSecurityAdminPage: React.FC = () => {
       setRevokeModal({ open: false, id: '' });
       setRevokeReason('');
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to revoke'));
+      failAction(err, 'Failed to revoke');
     }
   };
 
@@ -187,7 +221,7 @@ const IPSecurityAdminPage: React.FC = () => {
       setCountryModal(false);
       setNewCountry({ countryCode: '', reason: '', riskLevel: 'high' });
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to add country'));
+      failAction(err, 'Failed to add country');
     }
   };
 
@@ -205,16 +239,11 @@ const IPSecurityAdminPage: React.FC = () => {
       await removeBlockedCountry(code);
       toast.success(`${code} unblocked`);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to remove country'));
+      failAction(err, 'Failed to remove country');
     }
   };
 
-  const refresh = () => {
-    if (activeTab === 'pending') void fetchPendingExceptions();
-    if (activeTab === 'all') void fetchAllExceptions(statusFilter || undefined);
-    if (activeTab === 'blocked-attempts') void fetchBlockedAttempts();
-    if (activeTab === 'blocked-countries') void fetchBlockedCountries();
-  };
+  const refresh = loadTab;
 
   return (
     <div className="min-h-screen">
@@ -272,66 +301,103 @@ const IPSecurityAdminPage: React.FC = () => {
 
         {/* Content */}
         <div className="card overflow-hidden">
-          {activeTab === 'pending' && (
-            <IPExceptionTable
-              exceptions={pendingExceptions}
-              showActions
-              emptyMessage="No requests are waiting for review."
-              onApprove={(id) => setApproveModal({ open: true, id })}
-              onReject={(id) => setRejectModal({ open: true, id })}
-            />
-          )}
-
-          {activeTab === 'all' && (
+          {error ? (
+            <div role="alert" className="px-4 py-10 text-center">
+              <p className="text-theme-text-primary font-medium">This list could not be loaded.</p>
+              <p className="text-theme-text-muted mt-1 text-sm">{error}</p>
+              <button type="button" onClick={refresh} className="btn-secondary mt-4">
+                Try again
+              </button>
+            </div>
+          ) : (
             <>
-              <div className="border-theme-surface-border flex items-center gap-3 border-b px-4 py-3">
-                <label htmlFor="all-status-filter" className="sr-only">
-                  Filter by status
-                </label>
-                <select
-                  id="all-status-filter"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="form-input px-3 py-1.5 text-sm"
-                >
-                  <option value="">All statuses</option>
-                  {Object.values(IPExceptionApprovalStatus).map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <IPExceptionTable
-                exceptions={allExceptions}
-                showActions
-                emptyMessage={statusFilter ? `No ${statusFilter} IP exceptions.` : 'No IP exceptions yet.'}
-                onApprove={(id) => setApproveModal({ open: true, id })}
-                onReject={(id) => setRejectModal({ open: true, id })}
-                onRevoke={(id) => setRevokeModal({ open: true, id })}
-              />
-            </>
-          )}
+              {activeTab === 'pending' && (
+                <IPExceptionTable
+                  exceptions={pendingExceptions}
+                  showActions
+                  emptyMessage="No requests are waiting for review."
+                  onApprove={openApprove}
+                  onReject={openReject}
+                />
+              )}
 
-          {activeTab === 'blocked-attempts' && <BlockedAttemptsTable attempts={blockedAttempts} />}
+              {activeTab === 'all' && (
+                <>
+                  <div className="border-theme-surface-border flex items-center gap-3 border-b px-4 py-3">
+                    <label htmlFor="all-status-filter" className="sr-only">
+                      Filter by status
+                    </label>
+                    <select
+                      id="all-status-filter"
+                      value={statusFilter}
+                      onChange={(e) => {
+                        setStatusFilter(e.target.value);
+                        setAllPage(1);
+                      }}
+                      className="form-input px-3 py-1.5 text-sm"
+                    >
+                      <option value="">All statuses</option>
+                      {Object.values(IPExceptionApprovalStatus).map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <IPExceptionTable
+                    exceptions={allExceptions}
+                    showActions
+                    emptyMessage={statusFilter ? `No ${statusFilter} IP exceptions.` : 'No IP exceptions yet.'}
+                    onApprove={openApprove}
+                    onReject={openReject}
+                    onRevoke={openRevoke}
+                  />
+                  {allExceptionsTotal > IP_LIST_PAGE_SIZE && (
+                    <Pagination
+                      currentPage={allPage}
+                      totalItems={allExceptionsTotal}
+                      pageSize={IP_LIST_PAGE_SIZE}
+                      onPageChange={setAllPage}
+                      className="border-theme-surface-border border-t px-4 py-3"
+                    />
+                  )}
+                </>
+              )}
 
-          {activeTab === 'blocked-countries' && (
-            <>
-              <div className="border-theme-surface-border flex items-center justify-end border-b px-4 py-3">
-                <button
-                  onClick={() => setCountryModal(true)}
-                  className="flex items-center gap-2 rounded-lg bg-red-800 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-900"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Country
-                </button>
-              </div>
-              <BlockedCountriesTable
-                countries={blockedCountries}
-                onRemove={(code) => {
-                  void handleRemoveCountry(code);
-                }}
-              />
+              {activeTab === 'blocked-attempts' && (
+                <>
+                  <BlockedAttemptsTable attempts={blockedAttempts} />
+                  {blockedAttemptsTotal > IP_LIST_PAGE_SIZE && (
+                    <Pagination
+                      currentPage={attemptsPage}
+                      totalItems={blockedAttemptsTotal}
+                      pageSize={IP_LIST_PAGE_SIZE}
+                      onPageChange={setAttemptsPage}
+                      className="border-theme-surface-border border-t px-4 py-3"
+                    />
+                  )}
+                </>
+              )}
+
+              {activeTab === 'blocked-countries' && (
+                <>
+                  <div className="border-theme-surface-border flex items-center justify-end border-b px-4 py-3">
+                    <button
+                      onClick={() => setCountryModal(true)}
+                      className="flex items-center gap-2 rounded-lg bg-red-800 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-900"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Country
+                    </button>
+                  </div>
+                  <BlockedCountriesTable
+                    countries={blockedCountries}
+                    onRemove={(code) => {
+                      void handleRemoveCountry(code);
+                    }}
+                  />
+                </>
+              )}
             </>
           )}
         </div>

@@ -63,6 +63,9 @@ const ErrorMonitoringPage: React.FC = () => {
   const tz = useTimezone();
   const { checkPermission } = useAuthStore();
   const canClearErrors = checkPermission('audit.manage');
+  // The export endpoint requires audit.export; offered without it, the button
+  // only ever answered "Could not export errors".
+  const canExportErrors = checkPermission('audit.export');
   const [errors, setErrors] = useState<ErrorLog[]>([]);
   const [filter, setFilter] = useState<string>('all');
   const [stats, setStats] = useState<{
@@ -219,14 +222,16 @@ const ErrorMonitoringPage: React.FC = () => {
         </div>
 
         <div className="flex gap-2">
-          <button
-            onClick={() => {
-              void exportErrors();
-            }}
-            className="btn-secondary text-sm font-medium text-blue-900 dark:text-blue-300"
-          >
-            Export Errors
-          </button>
+          {canExportErrors && (
+            <button
+              onClick={() => {
+                void exportErrors();
+              }}
+              className="btn-secondary text-sm font-medium text-blue-900 dark:text-blue-300"
+            >
+              Export Errors
+            </button>
+          )}
           {canClearErrors && (
             <button
               onClick={() => {

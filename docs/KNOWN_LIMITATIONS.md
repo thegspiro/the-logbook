@@ -14002,6 +14002,53 @@ The choice page was changed earlier to stop exactly this overwrite.
 platform matches (`GET /session/data` already says whether storage is
 configured), or keep the current behaviour.
 
+## Security & Audit — Decisions From App Review B23 Pass 6 (2026-11-30)
+
+Details in `docs/app-review/security-audit-ip.md` → Pass 6.
+
+### SEC2-11 — Security-status reads re-verify the audit chain and repeat alerts
+
+`/security/status`, the two detector status routes and `/security/manual-check`
+each verify the whole audit chain, with no row cap (the weekly report caps the
+same check at 200,000 rows). Manual check verifies it twice. While the chain is
+broken, every read files another CRITICAL tampering alert. Brute-force
+detection also files a new HIGH alert for every attempt past the threshold. No
+screen calls these routes today; anyone holding `audit.view` can.
+
+**The decision:** whether a read should raise alerts at all. If it should, it
+should skip a new alert while an unresolved one of the same kind is open, and
+the status check should be capped or cached.
+
+### SEC2-12 — Audit-log paging repeats a row
+
+Viewing the audit log records that read (a HIPAA requirement), and that row is
+the newest. Page 2 therefore starts one row later in a list that has grown, so
+the last row of page 1 appears again and the total rises on every view.
+
+**The decision:** page behind a fixed anchor taken from the first load, or
+leave the viewer's own reads out of the default list. The read is recorded
+either way.
+
+### SEC2-13 — Error Monitor route permission
+
+The Error Monitor route needs `settings.manage`. Its endpoints need
+`audit.view` to read, `audit.export` to export and `audit.manage` to clear. A
+custom position with `settings.manage` but not `audit.view` sees only "Could
+not load error data". Seeded positions holding `audit.view` without
+`settings.manage` (vice president, treasurer, board) cannot open a screen the
+API would serve them.
+
+**The decision:** which permission owns the screen. Moving it to `audit.view`
+changes who can see members' error context.
+
+### SEC2-14 — The weekly security report sends right after it is re-enabled
+
+The report is due when the last send is older than this week's slot. Turning it
+back on after a pause, or moving the slot earlier in the week, therefore sends
+on the next hourly tick, not at the next slot.
+
+**The decision:** whether a settings change should wait for the next slot.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

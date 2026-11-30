@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event, verify_audit_log_integrity
 from app.core.constants import AUDIT_EVENT_LOGIN_FAILED
+from app.core.utils import utc_isoformat
 from app.models.audit import AuditLog
 from app.models.security_alert import SecurityAlertRecord
 from app.models.user import User
@@ -1406,7 +1407,10 @@ class SecurityMonitoringService:
 
 
 def _iso(value: Optional[datetime]) -> Optional[str]:
-    return value.isoformat() if value else None
+    # The driver returns these columns naive; a bare isoformat() carries no
+    # offset and the browser reads it as local time, so every alert showed at
+    # the UTC wall-clock in the viewer's zone.
+    return utc_isoformat(value)
 
 
 def _alert_record_to_dict(r: SecurityAlertRecord) -> Dict[str, Any]:
