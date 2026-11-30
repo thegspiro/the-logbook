@@ -11,7 +11,7 @@ import type { FacilitySystem } from '../types';
 import { enumLabel, SYSTEM_TYPES } from '../types';
 import { inputCls, labelCls, CONDITION_OPTIONS, CONDITION_COLORS } from '../constants';
 import { useTimezone } from '../../../hooks/useTimezone';
-import { formatDate, isPastDate } from '../../../utils/dateFormatting';
+import { calendarDaysFromToday, formatDate } from '../../../utils/dateFormatting';
 import { formCoercions } from '../../../utils/formValues';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
@@ -455,7 +455,9 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
                       )}
                       {sys.manufacturer && <span>{sys.manufacturer}</span>}
                       {sys.warrantyExpiration && (
-                        <span className={isPastDate(sys.warrantyExpiration) ? 'text-red-500' : ''}>
+                        <span
+                          className={(calendarDaysFromToday(sys.warrantyExpiration, tz) ?? 0) < 0 ? 'text-red-500' : ''}
+                        >
                           Warranty: {formatDate(sys.warrantyExpiration, tz)}
                         </span>
                       )}

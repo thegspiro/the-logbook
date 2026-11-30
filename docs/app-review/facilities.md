@@ -2,13 +2,192 @@
 
 **Prefix:** `FAC2` · **Iteration:** B4 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-11 (pass 5)
+2026-10-11 (pass 5), 2026-11-23 (pass 6), 2026-11-30 (pass 7)
 
 **Correction (security-review 12, 2026-08-26):** FAC-4 ("search wired but
 not exposed"), flagged as still-open in every pass below, is closed as of
 this correction: `GET /facilities` and `GET /facilities/page` both accept
 and forward a `search` query parameter, and `FacilitiesDashboard.tsx` calls
 it. See `docs/security-review/FAC-12-facilities.md`.
+
+---
+
+## Pass 7 (2026-11-30) — pass 6's open list, the files, and the store
+
+**Backend:** `endpoints/facilities.py`, `services/facilities_service.py`,
+`schemas/facilities.py`
+**Frontend:** `modules/facilities/`
+
+### Scope
+
+Only one commit (test-only) touched facilities since pass 6. This pass read
+what pass 6 left unread:
+
+- the photo and document endpoints;
+- the whole of `facilitiesStore`;
+- every item on pass 6's "Open (LOW)" list, confirmed against the code.
+
+Both reads were delegated, and each finding was re-checked before it was
+recorded. Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### FAC2-14 — MED — A failed dashboard read as "All caught up" — ✅ FIXED
+
+When the dashboard failed to load, its tiles stayed at zero: "All caught up"
+in green, and "No inspections in the next 30 days". The only sign of the
+failure was a toast. The load also never cleared the store's `error`, which
+the dashboard toasts on mount, so an earlier failure was toasted again on
+every visit. The store now clears `error` when the load starts and records a
+`dashboardError`. With nothing to show, the page says the counts could not be
+loaded and offers Try again. Tests: `facilitiesStore.test.ts` → "clears an
+earlier error when the dashboard loads", and `FacilitiesDashboard.test.tsx` →
+"says the counts could not be loaded instead of showing zeros".
+
+#### FAC2-15 — LOW — Deleting the last row on the last page stranded the list — ✅ FIXED
+
+The maintenance and inspection lists kept their page number when its last row
+was deleted or completed. The pager hides once everything fits on one page,
+so the list read empty with no way back. A page that comes back empty while
+rows remain now moves to the new last page. Tests: `useMaintenanceForm.test.ts`
+and `useInspectionForm.test.ts` → "moves back to the new last page…".
+
+#### FAC2-16 — LOW — A checklist due tomorrow read as overdue from the evening before — ✅ FIXED
+
+`isPastDate` compared a calendar date with the clock as UTC midnight. From 7 PM
+Eastern, a compliance checklist due tomorrow turned red, and so did a system's
+warranty. Both now use `calendarDaysFromToday` in the department's zone.
+Tests: `ComplianceSection.test.tsx` → "does not mark a checklist due tomorrow
+as overdue" (8:30 PM in New York), with a control for one due yesterday.
+
+#### FAC2-17 — LOW — A hidden corrective-action deadline was still saved — ✅ FIXED
+
+The deadline field shows only while there are corrective actions, but the
+payload sent the deadline whatever the actions held. Clearing the actions
+therefore saved a deadline for nothing, out of sight. It is now sent only with
+actions, and on edit a cleared one is sent as null. Test:
+`useInspectionForm.test.ts` → "drops the deadline when the corrective actions
+are cleared".
+
+#### FAC2-18 — LOW — A delete-only role was offered no Delete on the maintenance list — ✅ FIXED
+
+Delete sat inside the maintenance-grant block. `DELETE /maintenance/{id}`
+accepts `facilities.delete`, and the detail page's `MaintenanceSection`
+already offers it. The list now shows the row's actions to either grant, with
+Edit and Mark completed for maintenance and Delete for delete. Tests:
+`MaintenanceListPage.test.tsx` → "offers Delete, and only Delete, to a
+delete-only role", with a control for the maintenance grant.
+
+#### FAC2-19 — LOW — Reopened work kept its completion, and redone work kept the first date — ✅ FIXED
+
+Reopening a maintenance record left `completed_date` and `completed_by`, so it
+still read as done by whoever finished it before. Completing it again kept
+the first completion date, because the date was set only when empty. Each
+transition is now stamped:
+
+- completing records today and who did it, unless the caller sends a date;
+- reopening clears both, unless a date is sent with it.
+
+Tests: `test_facilities_service.py::TestMaintenanceCompletionDates`.
+
+#### FAC2-20 — LOW — An update could take a historic entry's date away — ✅ FIXED
+
+Create refuses a historic maintenance entry without `occurred_date`, but an
+update accepted `occurred_date: null`. The update now refuses it with the same
+message (a 400), before anything is written. Test:
+`test_a_historic_entry_keeps_its_date`.
+
+#### FAC2-21 — LOW — A restored system kept its archive date — ✅ FIXED
+
+`delete_system` archives by stamping `archived_at` and `archived_by`.
+Restoring through an update (`is_active: true`) left both, so an active system
+carried an archive date. A restore now clears them; an ordinary edit of an
+archived system leaves them alone. Tests:
+`test_facilities_service.py::TestSystemRestore`.
+
+#### FAC2-22 — LOW — Rooms, photos and documents paged on a timestamp alone — ✅ FIXED
+
+Rows created in the same second, such as an onboarding batch or a multi-file
+upload, had no defined order between them. One could therefore appear on two
+pages and another on none. Each ordering now ends on the id. Tests:
+`TestListPagingTieBreak`, which reads the compiled ORDER BY.
+
+#### FAC2-23 — LOW — The maintenance `due_within_days` description was wrong — ✅ FIXED
+
+It said "due after today". The filter, shared with the dashboard tile,
+includes work due today and past-due work not yet flagged overdue, and leaves
+out archived facilities. The OpenAPI text now says so. Prose only; no test.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **FAC2-24 — MED —** Deleting a facility photo or document removes the link
+  only. The file stays in Documents → Facility Files and stays downloadable.
+  Apparatus deletes its own uploads, but a `facilities.delete`-only role fails
+  the documents folder check (FAC-30), so the delete path is a decision.
+- **FAC2-25 — LOW —** A file cannot be opened from the facility page. The
+  responses carry neither `file_path` (FAC-8, deliberately) nor `document_id`.
+- **FAC2-26 — LOW —** No date pair is checked anywhere; 13 pairs are listed.
+  Checking them would refuse an unrelated edit of a legacy row with inverted
+  dates unless the check is limited to the fields sent.
+- **FAC2-27 — LOW —** An inactive facility type, status or maintenance type is
+  accepted on create.
+- **FAC2-28 — LOW —** A maintenance record created already complete stamps no
+  completer. For a historic entry, the person entering it is not the person who
+  did the work.
+
+### Open (LOW unless marked, not fixed this pass)
+
+- **MED:** Systems, Contacts, Compliance, Rooms and every extended section show
+  a failed load as an empty section with "(0)" and a toast. "No utility
+  shutoffs are documented" can show during an outage. `MaintenanceSection` and
+  `InspectionsSection` already have the error state to copy.
+- **MED:** a failed facility detail load reads "Facility not found", whatever
+  the error.
+- Contacts has no discard guard at all. In Systems, Add and Edit on another row
+  bypass the guard.
+- A record under a deactivated maintenance type shows a blank type, and a
+  failed types load reads as "No maintenance types are set up yet".
+- Mark completed has no in-flight guard, so a double tap sends two PATCHes.
+- New Inspection is gated on edit, though create accepts `facilities.create`.
+- The older two-step photo and document creates take `file_name` and
+  `mime_type` from the client and never check the type.
+- Two photos can both become primary under concurrent requests (no lock).
+- `FileDropzone` caps at 25 MB, while the server allows 20 MB for images and
+  50 MB for documents.
+- Only uploads are audited.
+- `cost` is typed as a number but arrives as a string; the detail header paints
+  status text in the status colour.
+- The store has three loaders nothing calls, and a list reload in
+  `createFacility` that overwrites the dashboard's slice.
+- The `filePath` type field is never sent.
+
+### Verified good ✅
+
+- **Photos and documents:**
+  - every id query is org-scoped, and creates go through `assert_in_org`;
+  - references parse as `document:<UUID>`, and stored paths are generated, so
+    there is no traversal;
+  - a failed create discards the stored file;
+  - camelCase on both sides.
+- **Store:** detail and update drop stale responses by sequence (pass 6). No
+  `??` reaches an outgoing form value.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - `pytest -k facilit`: 337 passed, 1 skipped (the optional `py_vapid`).
+  - Marker routing (#30b): `test_facilities_service.py` is fully mocked, and
+    all 48 tests collect in the no-database job.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest` on the facilities module, `FacilitiesPage` and the date
+    utilities: 355 passed across 28 files.
+- Docs link check: 0 broken links.
 
 ---
 

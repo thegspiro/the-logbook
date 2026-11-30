@@ -156,8 +156,6 @@ app/services/member_archive_service.py::reactivate_member::User::reactivated_by
 #     caller passes leave.linked_training_waiver_id off an org-scoped leave row
 #   - _update_linked_waiver::TrainingWaiver::waiver_id
 #     caller passes leave.linked_training_waiver_id off an org-scoped leave row
-app/services/member_leave_service.py::_deactivate_linked_waiver::TrainingWaiver::waiver_id
-app/services/member_leave_service.py::_update_linked_waiver::TrainingWaiver::waiver_id
 
 # Reviewed 2026-09-06: safe unless noted.
 #   - link_event::User::linked_by

@@ -174,8 +174,8 @@ export const AttendanceWaiverDecisionPage: React.FC<AttendanceWaiverDecisionPage
     const confirmed = await confirm({
       title: approving ? 'Approve this request?' : 'Deny this request?',
       message: approving
-        ? `${who} will be excused from ${request.event_title}, and it will no longer count toward their attendance requirement. The first decision is final.`
-        : `${request.event_title} will still count toward ${who}'s attendance requirement, and they cannot ask again for it. The first decision is final.`,
+        ? `${who} will be excused from ${request.event_title}, and it will no longer count toward their attendance requirement. No other decider can change this; if the session moves, ${who} is asked to confirm and it is decided again.`
+        : `${request.event_title} will still count toward ${who}'s attendance requirement, and they cannot ask again for it. Only the Chief can overturn a denial.`,
       confirmLabel: approving ? 'Approve' : 'Deny',
       cancelLabel: 'Go back',
       variant: approving ? 'info' : 'danger',
