@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import { COMPLIANCE_TYPE_OPTIONS } from '../constants';
 
@@ -14,6 +14,9 @@ vi.mock('../../../services/api', () => ({
     deleteComplianceChecklist: (...args: unknown[]) => deleteComplianceChecklist(...args) as unknown,
   },
 }));
+
+const mockTimezone = vi.fn(() => 'UTC');
+vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => mockTimezone() }));
 
 import ComplianceSection from './ComplianceSection';
 
@@ -161,5 +164,41 @@ describe('ComplianceSection refusals and discarding', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
     expect(screen.getByPlaceholderText('e.g., NFPA 1500 Annual Review')).toHaveValue('OSHA');
+  });
+});
+
+// App review B4 pass 7, FAC2-16: the due date, a calendar date, was compared
+// with the clock as UTC midnight, so from 7 PM Eastern a checklist due
+// tomorrow already read as overdue.
+describe('ComplianceSection due dates in the department zone', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 8:30 PM on 30 November in New York; already 1 December in UTC.
+    vi.setSystemTime(new Date('2026-12-01T01:30:00Z'));
+    mockTimezone.mockReset();
+    mockTimezone.mockReturnValue('America/New_York');
+    getComplianceChecklists.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    mockTimezone.mockReset();
+    mockTimezone.mockReturnValue('UTC');
+  });
+
+  it('does not mark a checklist due tomorrow as overdue', async () => {
+    getComplianceChecklists.mockResolvedValue([{ ...storedChecklist, dueDate: '2026-12-01' }]);
+    renderSection();
+
+    const due = await screen.findByText(/^Due:/);
+    expect(due).not.toHaveClass('text-red-500');
+  });
+
+  it('marks one due yesterday as overdue', async () => {
+    getComplianceChecklists.mockResolvedValue([{ ...storedChecklist, dueDate: '2026-11-29' }]);
+    renderSection();
+
+    const due = await screen.findByText(/^Due:/);
+    expect(due).toHaveClass('text-red-500');
   });
 });

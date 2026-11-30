@@ -14142,6 +14142,60 @@ still stored and silently means "never due".
 a grace period of at most 3,650 days, dates before 2200). That refuses input the
 API accepts today.
 
+## Facilities — Decisions From App Review B4 Pass 7 (2026-11-30)
+
+Details in `docs/app-review/facilities.md` → Pass 7.
+
+### FAC2-24 — Deleting a facility file leaves the file readable
+
+The one-step upload stores a photo or document as a `Document` in the
+facility's folder. Delete removes only the facility's link to it. A photo
+removed after the "Remove … from this facility?" confirmation therefore stays
+listed and downloadable under Documents → Facility Files, and its storage is
+never reclaimed. Apparatus deletes the backing document when it was the
+record's own upload and nothing else links it. Copying that here would send
+the delete through the documents folder check, which a `facilities.delete`-only
+role fails (FAC-30).
+
+**The decision:** delete the backing file through a facility-authorized path,
+or accept the 403 for those roles.
+
+### FAC2-25 — A facility file cannot be opened from the facility page
+
+The photo and document responses omit `file_path` deliberately (FAC-8), but
+they also omit `document_id`, and there is no facilities download route. An
+uploaded blueprint can be reached only through the Documents module.
+
+**The decision:** expose `document_id` and link through the documents
+download, or add a facilities file route.
+
+### FAC2-26 — No date pair is validated
+
+Thirteen pairs go unchecked: maintenance scheduled and due dates, an
+inspection and its next inspection, a utility reading's period, a project's
+start and completion, a policy's effective and expiry dates, and others.
+Checking them on update would refuse an unrelated edit of a legacy row whose
+dates are already inverted, unless the check covers only the fields sent.
+
+**The decision:** whether to validate them, and how to treat existing rows.
+
+### FAC2-27 — Inactive types and statuses are accepted on create
+
+`get_facility_type`, `get_facility_status` and `get_maintenance_type` do not
+filter `is_active`, so a create can use a retired value.
+
+**The decision:** refuse an inactive id on create, and on update only when the
+id changes, so records that keep a retired type stay editable.
+
+### FAC2-28 — A record created already complete stamps no completer
+
+`create_maintenance_record` sets neither `completed_by` nor a default
+`completed_date` when `is_completed` is true. For a historic entry, the person
+entering the record is not the person who did the work.
+
+**The decision:** what `completed_by` means for an entry recorded after the
+fact.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

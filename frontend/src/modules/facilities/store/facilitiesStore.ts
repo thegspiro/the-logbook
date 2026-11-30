@@ -43,6 +43,8 @@ interface FacilitiesState {
 
   // Dashboard stats
   dashboardStats: DashboardStats | null;
+  /** Set when the dashboard failed to load, so the page can say so rather than show zeros. */
+  dashboardError: string | null;
 
   // UI state
   isLoading: boolean;
@@ -95,6 +97,7 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
     selectedFacilitySystems: [],
     selectedFacilityContacts: [],
     dashboardStats: null,
+    dashboardError: null,
     isLoading: false,
     isLoadingDetail: false,
     isLoadingDashboard: false,
@@ -145,7 +148,9 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
     // Load dashboard stats (overdue maintenance, upcoming inspections, etc.)
     loadDashboardStats: async () => {
       const listRequest = ++latestListRequest;
-      set({ isLoadingDashboard: true });
+      // Cleared here too: the dashboard toasts `error` on mount, so a failure
+      // left over from an earlier load was toasted again on every visit.
+      set({ isLoadingDashboard: true, error: null, dashboardError: null });
       try {
         const [facilityPage, dashboard] = await Promise.all([
           facilitiesService.getFacilitiesPage({ is_archived: false, skip: 0, limit: 24 }),
@@ -168,10 +173,8 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
           isLoadingDashboard: false,
         });
       } catch (err: unknown) {
-        set({
-          isLoadingDashboard: false,
-          error: getErrorMessage(err, 'Failed to load dashboard'),
-        });
+        const message = getErrorMessage(err, 'Failed to load dashboard');
+        set({ isLoadingDashboard: false, error: message, dashboardError: message });
       }
     },
 
