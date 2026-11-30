@@ -4015,6 +4015,14 @@ was completed gets one reminder email with the link, and never another. It
 goes only while a feedback form is chosen and only for requests completed in
 the last two weeks. To reword it or switch it off, edit **Requester Feedback
 Reminder** under **Communications → Email Templates → Events & Scheduling**.
+The reminder is listed in the request's **Comments & Activity**, sent by
+**System**.
+
+_(2026-11-30)_ To read every response at once, open **Outreach Requests** and
+select **Feedback** above the list. It shows the responses received in the
+period you choose, low ratings first and marked **Low rating**, then the newest.
+Each row opens its request, where the answers are. **Requests** goes back to the
+list of requests.
 
 When a requester sends feedback, the request's coordinator gets an email and a
 bell notification linking to the request. If the request has no coordinator,
