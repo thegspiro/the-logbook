@@ -83,7 +83,9 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
   const { service, sessionWord, attendanceMeasure } = workflow;
   const [eligibility, setEligibility] = useState<AttendanceWaiverEligibility | null>(null);
   const [request, setRequest] = useState<AttendanceWaiverRequest | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  // The event the answer below is for: a prompt is read only against its own
+  // event's answer, never one still on screen from the previous event.
+  const [answeredFor, setAnsweredFor] = useState<string | null>(null);
   const [showDialog, setShowDialog] = useState(false);
   const [declinedNote, setDeclinedNote] = useState<string | undefined>(undefined);
   const [withdrawing, setWithdrawing] = useState(false);
@@ -97,7 +99,7 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
         if (isCancelled()) return;
         setEligibility(answer);
         setRequest(existing);
-        setLoaded(true);
+        setAnsweredFor(eventId);
         onEligibility?.(answer);
       } catch {
         // Non-critical: with no answer the page offers nothing rather than a
@@ -105,7 +107,7 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
         if (isCancelled()) return;
         setEligibility(null);
         setRequest(null);
-        setLoaded(true);
+        setAnsweredFor(eventId);
         onEligibility?.(null);
       }
     },
@@ -121,13 +123,13 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
   }, [load]);
 
   useEffect(() => {
-    if (!declinePrompt || !loaded) return;
+    if (!declinePrompt || answeredFor !== eventId) return;
     if (eligibility?.allowed && !request) {
       setDeclinedNote(declinePrompt.note);
       setShowDialog(true);
     }
     onDeclinePromptHandled?.();
-  }, [declinePrompt, loaded, eligibility, request, onDeclinePromptHandled]);
+  }, [declinePrompt, answeredFor, eventId, eligibility, request, onDeclinePromptHandled]);
 
   const openDialog = () => {
     setDeclinedNote(undefined);

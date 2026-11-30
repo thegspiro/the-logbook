@@ -9,8 +9,25 @@ import type {
   AttendanceWaiverEligibility,
   AttendanceWaiverRequest,
 } from '../types/attendanceWaiver';
-import { AttendanceWaiverCapPeriod, AttendanceWaiverStatus } from '../constants/enums';
+import { AttendanceWaiverCapPeriod, AttendanceWaiverReasonText, AttendanceWaiverStatus } from '../constants/enums';
 import { formatDateTime } from './dateFormatting';
+
+/**
+ * Whether answering Not going to this event needs a note (owner decision,
+ * 2026-11-29). Read off the server's eligibility answer, never worked out
+ * here: only a session the member may ask to be excused from, and only where
+ * the department asks for an explanation, since the note becomes the
+ * request's explanation and would otherwise reach only the organizers. An
+ * answer for another event, or none yet, needs nothing.
+ */
+export const declineNeedsNote = (
+  eventId: string | undefined,
+  eligibility: Pick<AttendanceWaiverEligibility, 'event_id' | 'allowed' | 'reason_text'> | null
+): boolean =>
+  eventId !== undefined &&
+  eligibility?.event_id === eventId &&
+  eligibility.allowed &&
+  eligibility.reason_text !== AttendanceWaiverReasonText.OFF;
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 

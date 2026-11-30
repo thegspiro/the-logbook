@@ -9,6 +9,14 @@ import { getTodayLocalDate, addCalendarDays, toLocalISODate } from '../utils/dat
 // Capture the pull-to-refresh handler the page registers, so a test can drive
 // the gesture without mounting the layout provider.
 let registeredPullToRefresh: (() => Promise<void>) | undefined;
+// The quick decline's own behaviour is tested in useDeclineWithWaiver.test;
+// here only whether the page hands it a decline. Off by default (the one-tap
+// decline goes through), so every other test sees the page as it was.
+const { mockStartDecline } = vi.hoisted(() => ({ mockStartDecline: vi.fn() }));
+vi.mock('../hooks/useDeclineWithWaiver', () => ({
+  useDeclineWithWaiver: () => ({ start: mockStartDecline, element: null }),
+}));
+
 vi.mock('../hooks/useRegisterPullToRefresh', () => ({
   useRegisterPullToRefresh: (onRefresh: () => Promise<void>) => {
     registeredPullToRefresh = onRefresh;
@@ -2119,6 +2127,8 @@ describe('Dashboard', () => {
     beforeEach(() => {
       mockCreateOrUpdateRSVP.mockReset();
       mockCreateOrUpdateRSVP.mockResolvedValue({ status: 'going' });
+      mockStartDecline.mockReset();
+      mockStartDecline.mockResolvedValue(false);
       mockGetEvents.mockReset();
       mockGetEvents.mockResolvedValue([
         {
@@ -2237,6 +2247,44 @@ describe('Dashboard', () => {
       await user.click(await screen.findByRole('button', { name: /going/i }));
 
       expect(await screen.findByText(/waitlisted/i)).toBeInTheDocument();
+    });
+
+    it('hands a decline to the waiver flow, which saves nothing itself here', async () => {
+      const user = userEvent.setup();
+      mockStartDecline.mockReset();
+      mockStartDecline.mockResolvedValue(true);
+      renderWithRouter(<Dashboard />);
+
+      await user.click(await screen.findByRole('button', { name: /can.t/i }));
+
+      await waitFor(() =>
+        expect(mockStartDecline).toHaveBeenCalledWith(expect.objectContaining({ id: 'evt-1', event_type: 'training' }))
+      );
+      expect(mockCreateOrUpdateRSVP).not.toHaveBeenCalled();
+    });
+
+    it('saves a one-tap decline when the waiver flow does not take it', async () => {
+      const user = userEvent.setup();
+      mockStartDecline.mockReset();
+      mockStartDecline.mockResolvedValue(false);
+      renderWithRouter(<Dashboard />);
+
+      await user.click(await screen.findByRole('button', { name: /can.t/i }));
+
+      await waitFor(() =>
+        expect(mockCreateOrUpdateRSVP).toHaveBeenCalledWith('evt-1', { status: 'not_going', guest_count: 0 })
+      );
+    });
+
+    it('never asks the waiver flow about Going', async () => {
+      const user = userEvent.setup();
+      mockStartDecline.mockReset();
+      renderWithRouter(<Dashboard />);
+
+      await user.click(await screen.findByRole('button', { name: /going/i }));
+
+      await waitFor(() => expect(mockCreateOrUpdateRSVP).toHaveBeenCalled());
+      expect(mockStartDecline).not.toHaveBeenCalled();
     });
 
     it('leaves the row alone when the response is refused', async () => {

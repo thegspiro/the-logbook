@@ -5,6 +5,8 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type React from 'react';
 import { renderWithRouter } from '../../test/utils';
 import Modal from './EventRSVPModal';
 import type { Event } from '../../types/event';
@@ -25,13 +27,19 @@ const event = {
   updated_at: '2026-01-20T10:00:00Z',
 } as unknown as Event;
 
-const renderModal = (props: { notesRequired?: boolean; notesError?: string | null }) =>
+const renderModal = (props: {
+  notesRequired?: boolean;
+  notesError?: string | null;
+  allowGuests?: boolean;
+  guestCount?: number;
+  onSubmit?: (e: React.FormEvent) => void;
+}) =>
   renderWithRouter(
     <Modal
-      event={event}
-      rsvpStatus="not_going"
+      event={{ ...event, allow_guests: props.allowGuests ?? false }}
+      rsvpStatus={props.allowGuests ? 'going' : 'not_going'}
       onRsvpStatusChange={vi.fn()}
-      guestCount={0}
+      guestCount={props.guestCount ?? 0}
       onGuestCountChange={vi.fn()}
       rsvpNotes=""
       onRsvpNotesChange={vi.fn()}
@@ -43,9 +51,10 @@ const renderModal = (props: { notesRequired?: boolean; notesError?: string | nul
       onRsvpApplyToSeriesChange={vi.fn()}
       submitting={false}
       submitError={null}
-      onSubmit={vi.fn()}
+      onSubmit={props.onSubmit ?? vi.fn()}
       onClose={vi.fn()}
-      {...props}
+      notesRequired={props.notesRequired}
+      notesError={props.notesError}
     />
   );
 
@@ -69,5 +78,21 @@ describe('EventRSVPModal notes', () => {
     const notes = screen.getByRole('textbox', { name: /Why can't you attend\?/ });
     expect(notes).toHaveAttribute('aria-invalid', 'true');
     expect(notes).toHaveAccessibleDescription(/Say briefly why you cannot attend\./);
+  });
+});
+
+describe('EventRSVPModal limits', () => {
+  it('caps the note at the 500 characters the server accepts', () => {
+    renderModal({ notesRequired: true });
+    expect(screen.getByRole('textbox', { name: /Why can't you attend\?/ })).toHaveAttribute('maxlength', '500');
+  });
+
+  it('lets the browser stop a guest count over 10 before anything is sent', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+    renderModal({ allowGuests: true, guestCount: 15, onSubmit });
+    expect(screen.getByLabelText('Number of Guests')).toBeInvalid();
+    await user.click(screen.getByRole('button', { name: 'Submit RSVP' }));
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
