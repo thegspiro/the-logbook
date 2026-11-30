@@ -16,7 +16,8 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Open.** PR TBD (branch `claude/friendly-babbage-ngodrj`): Feature 26
+**Open.** PR [#4806](https://github.com/thegspiro/the-logbook/pull/4806)
+(branch `claude/friendly-babbage-ngodrj`): Feature 26
 (Forms), pass 16. Baseline `46428e9257` (PR #4703, pass 15's own merge).
 The real delta in this window was one app-review commit (`8fa41cb41b`,
 "app-review B13 pass 6 — submission pipeline, integrations and screens (17
