@@ -16,6 +16,30 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**Open.** PR [#4787](https://github.com/thegspiro/the-logbook/pull/4787)
+(branch `claude/friendly-babbage-ngodrj`): Feature 21 (Admin hours), pass
+17 — watchdog pickup. 1 fixed (AH-19, LOW: `AdminHoursBulkApproveRequest.
+entry_ids` had no `max_length`, unlike every sibling bulk-id request
+schema in this codebase; capped at 200 with a guard test). Real backend
+delta since pass 16 (baseline `0dd346ebb1`, PR #4696) was a single
+App Review (Tier B) commit — 12 fixes to clock-out capping, row locking,
+overlap detection, event-credit cleanup ordering, and two new audit
+events — re-verified against this rotation's own seven dimensions rather
+than re-trusted from that writeup: separation of duties on approve/
+bulk-approve still enforced server-side, every touched query still
+org-scoped, the admin-hours → compliance boundary (APPROVED-only)
+unaffected. Three pre-existing owner-decision items (AH2-2/AH2-3/AH2-4,
+already recorded in `docs/KNOWN_LIMITATIONS.md` by App Review)
+reconfirmed still reproducible, not re-derived. Route re-enumeration 30/30
+(17+13), unchanged. Full write-up:
+`docs/security-review/AH-21-admin-hours.md` → "Pass 17". Row 21 is marked
+`✅ (pending PR merge)` in the table above, with its scope cell corrected
+(it was stale, listing only `admin_hours.py`). Subscribed to PR #4787's
+activity.
+
+<details>
+<summary>Superseded — prior Open PR note ("None" after PR #4784's merge, Feature 21 pass 17 pickup), preserved for history</summary>
+
 **None.** PR [#4784](https://github.com/thegspiro/the-logbook/pull/4784)
 (Feature 20, Compliance, pass 17) merged — confirmed via the
 `pull_request.closed` / `outcome: merged` webhook event this watchdog
@@ -37,6 +61,8 @@ this iteration proceeds to the next feature.
 
 Next feature: **21 (Admin hours)** — `⬜` in the table above, confirmed
 against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 20, Compliance, pass 17, PR #4784, merged), preserved for history</summary>
