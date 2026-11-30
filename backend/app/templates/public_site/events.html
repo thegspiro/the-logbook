@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Events | {{ name }}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <h1>Upcoming events</h1>
+  {% if events %}
+  <ul class="events">
+    {% for event in events %}
+    <li class="card event">
+      <h2>{{ event.title }}</h2>
+      <dl class="event-facts">
+        <div>
+          <dt>When</dt>
+          <dd><time datetime="{{ event.starts_iso }}">{{ event.when }}</time></dd>
+        </div>
+        {% if event.location %}
+        <div>
+          <dt>Where</dt>
+          <dd>
+            {{ event.location }}
+            {% if event.location_details %}
+            <span class="event-where-details">{{ event.location_details }}</span>
+            {% endif %}
+          </dd>
+        </div>
+        {% endif %}
+        {% if event.kind %}
+        <div>
+          <dt>Type</dt>
+          <dd>{{ event.kind }}</dd>
+        </div>
+        {% endif %}
+      </dl>
+      {% if event.description %}
+      <div class="prose">
+        {% for paragraph in event.description %}
+        <p>{{ paragraph }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No public events are scheduled right now. Please check back soon.</p>
+  {% endif %}
+  {% if program_request_url %}
+  <section class="callout" aria-labelledby="request-heading">
+    <h2 id="request-heading">Ask us to visit</h2>
+    <p>Would you like {{ name }} at your school, business or community event?</p>
+    <p><a class="button" href="{{ program_request_url }}">Request a visit or program</a></p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

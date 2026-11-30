@@ -25,7 +25,7 @@ from fastapi import (
 )
 from loguru import logger
 from pydantic import BaseModel
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -174,6 +174,7 @@ from app.services.outreach_feedback_service import (
     OutreachFeedbackService,
     is_rating_field,
 )
+from app.services.public_events import upcoming_public_events
 from app.services.qr_check_in_analytics import (
     device_type_from_user_agent,
     record_check_in_outcome,
@@ -1649,27 +1650,7 @@ async def get_public_calendar(
     Public-facing event calendar. Returns upcoming public events.
     No authentication required — intended for community-facing portals.
     """
-    public_types = [
-        EventType.PUBLIC_EDUCATION.value,
-        EventType.FUNDRAISER.value,
-        EventType.CEREMONY.value,
-        EventType.SOCIAL.value,
-    ]
-
-    result = await db.execute(
-        select(Event)
-        .where(
-            Event.organization_id == organization_id,
-            Event.event_type.in_(public_types),
-            Event.start_datetime >= datetime.now(dt_timezone.utc),
-            Event.is_cancelled.is_(False),
-            # Never surface unpublished drafts on the public calendar.
-            or_(Event.is_draft.is_(False), Event.is_draft.is_(None)),
-        )
-        .order_by(Event.start_datetime.asc())
-        .limit(50)
-    )
-    events = result.scalars().all()
+    events = await upcoming_public_events(db, organization_id)
 
     return [
         PublicEventItem(
