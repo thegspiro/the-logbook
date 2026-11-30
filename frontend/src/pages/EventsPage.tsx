@@ -41,6 +41,7 @@ import { EventListCard } from '../components/events/EventListCard';
 import { NeedsYouBand } from '../components/events/NeedsYouBand';
 import { useAuthStore } from '../stores/authStore';
 import { useTimezone } from '../hooks/useTimezone';
+import { useDeclineWithWaiver } from '../hooks/useDeclineWithWaiver';
 import { addCalendarDays, formatShortDateTime, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
 import { getErrorMessage } from '../utils/errorHandling';
 import { errorTracker } from '../services/errorTracking';
@@ -435,10 +436,20 @@ export const EventsPage: React.FC = () => {
   // Pull-to-refresh is a deliberate reload, so it keeps the full-load UI.
   useRegisterPullToRefresh(() => fetchEvents());
 
+  const declineWithWaiver = useDeclineWithWaiver(tz, () => fetchEvents(true));
+  const startDeclineWithWaiver = declineWithWaiver.start;
+
   const handleQuickRSVP = useCallback(
     async (eventId: string, status: 'going' | 'not_going') => {
       try {
         setRsvpLoading((prev) => ({ ...prev, [eventId]: true }));
+        // A decline from a session that counts goes through the RSVP form, so
+        // the member gives a reason and is offered the request to be excused.
+        const target = events.find((e) => e.id === eventId) ?? pastMandatoryEvents.find((e) => e.id === eventId);
+        if (status === 'not_going' && target && (await startDeclineWithWaiver(target))) {
+          setRsvpChanging((prev) => ({ ...prev, [eventId]: false }));
+          return;
+        }
         // No guest_count: the server keeps the stored one when the key is
         // left out, and an explicit 0 released a member's guests' seats to
         // the waitlist when they tapped Going again.
@@ -472,7 +483,7 @@ export const EventsPage: React.FC = () => {
         setRsvpLoading((prev) => ({ ...prev, [eventId]: false }));
       }
     },
-    [fetchEvents]
+    [fetchEvents, events, pastMandatoryEvents, startDeclineWithWaiver]
   );
 
   const handleStartChangeRsvp = useCallback((eventId: string) => {
@@ -845,6 +856,7 @@ export const EventsPage: React.FC = () => {
   return (
     <div className="min-h-screen">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {declineWithWaiver.element}
         <EventsPageHeader
           icon={Calendar}
           title="Events"

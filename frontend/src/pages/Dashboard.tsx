@@ -74,6 +74,7 @@ import { requirementTarget } from '../utils/pipelineProgress';
 import { formatHours } from '../utils/hoursFormatting';
 import { givenName } from '../utils/memberName';
 import { useTimezone } from '../hooks/useTimezone';
+import { useDeclineWithWaiver } from '../hooks/useDeclineWithWaiver';
 import { useEnabledModules } from '../hooks/useEnabledModules';
 import {
   addCalendarDays,
@@ -932,9 +933,17 @@ const Dashboard: React.FC = () => {
    * page and back. Simpler than the shift case — there is no position to
    * choose, so there is no expand step.
    */
+  const declineWithWaiver = useDeclineWithWaiver(tz, () => {
+    void runFresh('events', () => loadUpcomingEvents(true));
+  });
+
   const handleEventRSVP = async (eventId: string, status: 'going' | 'not_going') => {
     setRsvpingEventId(eventId);
     try {
+      // A decline from a session that counts goes through the RSVP form, so
+      // the member gives a reason and is offered the request to be excused.
+      const target = upcomingEvents.find((e) => e.id === eventId);
+      if (status === 'not_going' && target && (await declineWithWaiver.start(target))) return;
       const saved = await eventService.createOrUpdateRSVP(eventId, { status, guest_count: 0 });
       // The server's status, not the requested one: a full event returns
       // `waitlisted`, and showing "Going" for a seat they did not get is worse
@@ -1884,6 +1893,7 @@ const Dashboard: React.FC = () => {
       </div>
       <div data-page-main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
         <WeatherAlertBanner />
+        {declineWithWaiver.element}
         {/* Header — who and when. The month's hours are stated once, by the
             hours card, which carries the same total plus the split behind it
             and its own failure state; a second copy up here restated the
