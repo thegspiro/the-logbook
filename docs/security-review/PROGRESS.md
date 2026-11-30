@@ -16,6 +16,26 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**Open.** PR [#4784](https://github.com/thegspiro/the-logbook/pull/4784)
+(branch `claude/friendly-babbage-ngodrj`): Feature 20 (Compliance), pass 17
+— watchdog pickup. 0 fixes (none needed), 0 flagged. Real delta since pass
+16 traced through `training_compliance.py`'s own grading angle: a
+date-clamping fix to custom annual windows (from an app-review pass on
+Training) and a new seat-limited shift-credit path
+(`dates_in_seat`/`member_seat_on_shift`, an owner-decision feature already
+reviewed from Scheduling/Training's own angles) — both pure or already
+org-scoped, no tenancy/authorization/injection/exposure gap found. Route
+re-enumeration 21/21 (13+8), unchanged. The two standing by-design items
+(CS-8 attestation immutability, `ComplianceConfig`'s unwired
+`grace_period_days`) re-verified unchanged. Full write-up:
+`docs/security-review/CMP-20-compliance.md` → "Pass 17". Row 20 is marked
+`✅ (pending PR merge)` in the table above, with its scope cell corrected to
+the re-enumerated route counts and current service-file list. Subscribed to
+PR #4784's activity.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass 17, PR #4781, merged), preserved for history</summary>
+
 **None.** PR [#4781](https://github.com/thegspiro/the-logbook/pull/4781)
 (Feature 19, Skills testing, pass 17) merged — confirmed via the
 `pull_request.closed` / `outcome: merged` webhook event this watchdog
@@ -37,6 +57,8 @@ security-review PR is open and this iteration proceeds to the next feature.
 
 Next feature: **20 (Compliance)** — `⬜` in the table above, confirmed
 against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass 17, PR #4781, merged), preserved for history</summary>
