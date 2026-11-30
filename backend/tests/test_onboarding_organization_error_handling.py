@@ -89,3 +89,35 @@ class TestOrganizationStepErrors:
             await _create(route, _payload(), service)
 
         assert caught.value.status_code == 400
+
+
+@pytest.mark.parametrize("route", ["organization", "session"])
+class TestDerivedSlug:
+    """App review B25 pass 6, ONB2-4: the wizard sends no slug, so one is
+    derived from the name. A name of 101–255 characters derived a slug past
+    the column's 100 and failed at flush as a 500; a name with no ASCII letter
+    or digit derived an empty slug, refused about a field nobody sees."""
+
+    async def test_a_long_name_derives_a_slug_that_fits(self, route):
+        service = _service()
+        service.create_organization.side_effect = RuntimeError("stop after the call")
+        with pytest.raises(HTTPException):
+            await _create(
+                route,
+                _payload().model_copy(update={"name": "Volunteer Fire " * 15}),
+                service,
+            )
+
+        slug = service.create_organization.await_args.kwargs["slug"]
+        assert 0 < len(slug) <= 100
+        assert not slug.endswith("-")
+
+    async def test_a_name_without_ascii_letters_still_derives_one(self, route):
+        service = _service()
+        service.create_organization.side_effect = RuntimeError("stop after the call")
+        with pytest.raises(HTTPException):
+            await _create(
+                route, _payload().model_copy(update={"name": "消防署"}), service
+            )
+
+        assert service.create_organization.await_args.kwargs["slug"] == "department"

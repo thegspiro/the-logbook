@@ -13742,6 +13742,37 @@ officers can open screens whose data or actions are then refused.
 **The decision:** which permission owns this page, and aligning the endpoints
 and the route to it.
 
+## Onboarding — Decisions From App Review B25 Pass 6 (2026-11-30)
+
+Details in `docs/app-review/onboarding.md` → Pass 6.
+
+### ONB2-9 — Setup read routes still answer after setup is complete
+
+Every setup write route refuses once setup is complete, but five read routes
+still answer a valid setup session: `/system-info`, `/security-check`,
+`/database-check`, `GET /session/key-custody` and `GET /session/data`.
+Completion does not delete the session row, so a session id stays usable for up
+to 24 hours. `/security-check` reports whether `SECRET_KEY`, `ENCRYPTION_KEY`
+or the database password are still defaults. `/database-check` returns the
+database host, port and name, and writes `database_verified` to the completed
+status row.
+
+**The decision:** refuse these after completion as the writes do, or end the
+setup session (delete it, or have `validate_session` refuse) once setup
+completes. The second also closes any route added later.
+
+### ONB2-10 — Going back to File Storage can discard saved credentials
+
+After storage credentials are saved, going Back and Continue on the choice page
+reopens the configuration form empty, with nothing saying credentials are
+already stored. Continue makes the administrator type every secret again, and
+"I'll add these later" overwrites the stored configuration with an empty one.
+The choice page was changed earlier to stop exactly this overwrite.
+
+**The decision:** show "Credentials already saved" with a Keep option when the
+platform matches (`GET /session/data` already says whether storage is
+configured), or keep the current behaviour.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

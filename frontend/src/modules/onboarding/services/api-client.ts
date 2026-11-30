@@ -335,9 +335,15 @@ class SecureApiClient {
         // database reset).  Clear the stale credentials, create a fresh
         // session, and retry the original request exactly once.
         if (response.status === 401 && this.sessionId && !_isRetry) {
+          const authHint = localStorage.getItem('has_session');
           this.clearSession();
           const startResp = await this.startSession();
           if (startResp.data) {
+            // Once the System Owner exists, /onboarding/start succeeds only for
+            // their signed-in cookie, so a restart that worked proves it is
+            // still valid. Dropping the hint here signed the owner out at the
+            // end of setup: loadUser() skips the call without it.
+            if (authHint) localStorage.setItem('has_session', authHint);
             return this.request<T>(method, endpoint, body, requiresCSRF, true);
           }
         }

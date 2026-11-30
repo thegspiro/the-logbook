@@ -1412,7 +1412,8 @@ class OnboardingService:
 
             # Force password change on first login
             user.must_change_password = True
-            user.phone = phone
+            # A contact with no phone is NULL, not an encrypted empty string.
+            user.phone = phone or None
 
             # The rank the wizard collected for this contact, if any.
             #

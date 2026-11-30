@@ -1,5 +1,70 @@
 # Application Review — Onboarding (Tier B)
 
+## Pass 6 (2026-11-30) — completion and positions unlocked, and the owner signed out by a session restart (5 fixed, 2 flagged)
+
+Lens for this pass: the delta since 2026-10-31 (15 commits), then the rest of the route
+file in sections, the service methods it calls, and the wizard pages against the routes
+they call. Each fix has a test that went red on the unfixed code first.
+
+### Fixed
+
+- **ONB2-4 — LOW — a long department name could not get past step 1.** The wizard
+  sends no slug, and the one derived from the name had no length bound. A name of
+  101–255 characters (legal, since the field allows 255) failed at flush as "Failed
+  to create organization". A name with no ASCII letter or digit derived an empty
+  slug, refused with a message about a field the administrator never sees. The
+  derived slug is now capped at 100 and falls back to `department`
+  (`test_onboarding_organization_error_handling.py`).
+- **ONB2-5 — LOW — an IT contact with no phone was stored as an encrypted empty
+  string** (Pitfall #1). It is now NULL (`test_onboarding_it_team_ranks.py`).
+- **ONB2-6 — LOW/MED — completion and the positions step checked
+  `needs_onboarding()` unlocked.** Pass 5 left the positions step for later.
+  - Two completions at once, such as a retried slow POST, both passed the check. The
+    second then seeded every admin-hours category and mapping again, with no unique
+    index to stop it, and rewrote the settings from its own snapshot.
+  - Two position saves at once both deleted and re-inserted, and the second failed
+    with a 500 on the slug index.
+  - Both now take the onboarding status-row lock before the check
+    (`_lock_onboarding_status`, which `_lock_session_for_step` now also uses), so
+    the second submission sees the first's commit.
+- **ONB2-7 — MED — a setup session that timed out after the System Owner existed
+  signed the owner out by the end of setup.** The 401 recovery cleared the sign-in
+  hint along with the session and never put it back. `loadUser()` then skipped the
+  call, and the send-off links sent the owner to the login page. A restart can only
+  succeed for the owner's own cookie, so the hint is now restored when it does
+  (`api-client.test.ts`).
+- **ONB2-8 — LOW — the send-off summary counted an IT contact after Skip.** The form
+  prefills the owner as the primary contact, and Skip saved nothing but left that
+  contact in the store, so the summary read "IT contacts: 1". Skip now clears it
+  (`ITTeamBackupAccess.skip.test.tsx`).
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **ONB2-9 — LOW.** Five read routes still answer a valid setup session after
+  completion: `/system-info`, `/security-check`, `/database-check`,
+  `GET /session/key-custody` and `GET /session/data`. The session row outlives
+  completion by up to 24 hours. `/security-check` says whether the secrets are still
+  defaults, and `/database-check` also writes to the completed status row.
+- **ONB2-10 — LOW.** Going Back to File Storage shows an empty form, and "I'll add
+  these later" there overwrites credentials already saved with `{}`.
+
+### Not done
+
+- `_seed_default_data` credits the seeded categories to an arbitrary user
+  (`select(User).limit(1)`), possibly an IT contact. A test needs the install's only
+  organization, which the shared test database does not have, so this was left open.
+- `_deferred_rank` logs a contact's email where a row index would do (Pitfall #33's
+  second half).
+- The custom-position name is not trimmed before it becomes a slug, and has no
+  `maxLength` (the backend allows 100). `NavigationChoice` toasts a stale `error`
+  value; its inline alert still shows the message.
+- `_require_owner_authority` guards minting a session, not using one minted before
+  the owner existed. This is ONB-7's accepted in-progress window.
+
+**Completion gate (pass 6):** see the PR. No existing test's assertions changed. The
+`_lock_session_for_step` source guard in `test_onboarding_step_resubmit_race.py` now
+reads the status-row lock from the new helper it calls.
+
 ## Pass 5 (2026-10-31) — a step submitted twice at once stacks its own rows (ONB2-3)
 
 Lens: pitfalls #27 and #36 — the steps that "replace what the previous pass
@@ -48,7 +113,8 @@ onboarding tests (`-k onboarding`) green; `tsc` / `npm run lint` n/a (no fronten
 change).
 
 **Prefix:** `ONB2` · **Iteration:** B25 · **Reviewed:** 2026-08-06 (pass 1),
-2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4)
+2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4), 2026-10-31
+(pass 5), 2026-11-30 (pass 6)
 
 ---
 
