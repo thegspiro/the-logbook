@@ -3143,6 +3143,15 @@ many were waived, for example "Attended 4 of 11 meetings counted (the last
 
 The percentage rule, and this dashboard, are unchanged.
 
+### A reminder when you declined a meeting and have not asked _(2026-11-30)_
+
+A member whose RSVP to a business meeting says **Not going**, and who could
+still ask to be excused, is reminded 24 hours before requests for that meeting
+close, or within 15 minutes of a later decline: in the app and by email, once
+per meeting. The email is an **Event reminders** email, which members can turn
+off unless the department requires it. Nothing is sent while the department's
+meeting waiver policy is off.
+
 ### Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
 
 A member's request to be excused from a business meeting that nobody has

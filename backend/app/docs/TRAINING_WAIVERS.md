@@ -231,6 +231,17 @@ compliance, who checked in (or was recorded as attending), or who has no
 waivers left under the cap. Withdrawing a pending request frees the session to
 ask again; a denied request does not.
 
+**Reminder after a decline** _(owner decisions, 2026-11-29 and 2026-11-30)_. A
+member whose RSVP says Not going, and whom the eligibility answer above allows
+to ask, is reminded 24 hours before the deadline, or on the next 15-minute
+sweep after a later decline: an in-app row in the
+`attendance_waiver_decline_reminder` category and an email under
+`training_reminders` (`event_reminders` for business meetings). Once per member, session and workflow, enforced by the
+unique key on `attendance_waiver_decline_reminders`; claimed before sending, so
+a crash loses a reminder rather than repeating one. Members who never answered
+are not reminded. `app/services/attendance_waiver_decline_reminders.py`,
+scheduled task `attendance_waiver_decline_reminders`.
+
 **Who decides.** The current holders of the chosen positions are asked. If
 that leaves nobody (no positions chosen, the positions are vacant, or the only
 holder is the member asking), the Chief is asked, and failing a Chief, every
