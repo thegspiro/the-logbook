@@ -85,18 +85,34 @@ _COMMITTEES = (
     "membership_committee",
 )
 
+# The Youth Firesetter Interventionist office (2026-11-29) is seeded to every
+# agency type, as migration 7e4b1c9d2a63 inserts it for every department: it
+# is not a discipline, an EMS service may still run the programme, and an
+# office nobody holds grants nothing.
+_PROGRAMMES = ("youth_firesetter_interventionist",)
+
 # EMT is a discipline of every agency type — an EMS service has no fire line,
 # but a fire department does run EMTs, and the rank registry has always said so.
 # The position mirroring it was missing until 2026-09-05, which is what sent the
 # setup wizard's EMT through the create-from-checkboxes path.
 GOLDEN_POSITIONS = {
     "fire_department": set(
-        _OFFICERS + _ADMINISTRATIVE + _COMMITTEES + ("engineer", "firefighter", "emt")
+        _OFFICERS
+        + _ADMINISTRATIVE
+        + _COMMITTEES
+        + _PROGRAMMES
+        + ("engineer", "firefighter", "emt")
     ),
     "fire_ems_combined": set(
-        _OFFICERS + _ADMINISTRATIVE + _COMMITTEES + ("engineer", "firefighter", "emt")
+        _OFFICERS
+        + _ADMINISTRATIVE
+        + _COMMITTEES
+        + _PROGRAMMES
+        + ("engineer", "firefighter", "emt")
     ),
-    "ems_only": set(_OFFICERS + _ADMINISTRATIVE + _COMMITTEES + ("engineer", "emt")),
+    "ems_only": set(
+        _OFFICERS + _ADMINISTRATIVE + _COMMITTEES + _PROGRAMMES + ("engineer", "emt")
+    ),
 }
 
 

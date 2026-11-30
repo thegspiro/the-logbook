@@ -169,6 +169,17 @@ _PLAIN_COLUMNS = [
             "notes",
         ],
     ),
+    (
+        "youth_firesetter_cases",
+        "id",
+        [
+            "child_first_name",
+            "guardian_name",
+            "guardian_phone",
+            "guardian_email",
+            "notes",
+        ],
+    ),
     ("form_submissions", "id", ["sensitive_data"]),
     ("prospect_form_requests", "id", ["token", "draft_data", "changes"]),
     (

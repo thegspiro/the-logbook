@@ -2517,6 +2517,46 @@ Boundaries drawn without a ruling:
 on every page's footer would be a tap target under 44px on every route. The
 ZIP field carries a plain-text credit that a phone shows.
 
+### Juvenile Firesetter Intervention — Owner Decisions (2026-11-29)
+
+The option the CRR catalogue showed as "Coming soon", built as its own record
+because it concerns children. Owner decisions of 2026-11-29:
+
+| Question          | Decision                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| What a case holds | A minimal case: referral date and source, the child's **first name and age** (never a surname or birth date), a guardian's name and contact, the sessions held, where the child was referred on to, the close date and outcome |
+| Who sees it       | A new permission, `youth_firesetter.manage`, held by a new seeded **Youth Firesetter Interventionist** office and the **Chief**. `*` holders have it too, as with every permission; every read and write is audited by case id |
+| Retention         | The identifying details are cleared a department-set period **after the case closes**, 24 months by default; open cases are never cleared                                                                                      |
+| Reporting         | Outreach Impact and its print summary show **counts only**: referrals, sessions and cases closed for the period                                                                                                                |
+| Where             | Its own page under Community Outreach, apart from CRR Activities                                                                                                                                                               |
+
+**Backend built 2026-11-29** (the screen follows in a separate change; until
+then the catalogue still shows the option as "Coming soon"). Boundaries drawn
+without a ruling:
+
+- **Its own module.** `youth_firesetter.manage` is not under `events.` or
+  `crr.`, so `events.*` and the CRR grants do not reach it; only `*` does. An
+  events manager who is not an interventionist or the Chief sees the counts on
+  Outreach Impact and nothing else.
+- **The interventionist office is seeded to every agency type**, EMS-only
+  included, and to every existing department by migration `7e4b1c9d2a63`. It is
+  assigned to nobody: the department chooses who holds it.
+- **Where a child was referred on to and how the case ended are codes**, not
+  free text, so they can be counted and carry nothing identifying. The notes
+  field is free text, encrypted, and cleared with the rest.
+- **A cleared case is read-only.** After clearing, neither the case nor its
+  sessions can be changed, so nothing identifying can be written back past the
+  retention period. It can still be deleted.
+- **Sessions credit no Admin Hours.** Unlike a CRR log entry, a session records
+  who delivered it and for how long, but writes nothing to Hour Tracking.
+- **Small counts can still point at a child** in a small department ("one
+  referral this month"). The counts are shown to events managers as decided;
+  the department should bear that in mind when sharing the print summary.
+- **The clearing task** (`youth_firesetter_retention`, 04:05 UTC from cron; every
+  24 hours from startup under the built-in scheduler) commits each department's
+  clearing with its audit row, and one department's failure does not stop the
+  others.
+
 ## Outreach Events — Edges Left by the 2026-11-20 Changes (All Closed)
 
 The owner decisions of 2026-11-20 (staff-entered requests, calendar-date

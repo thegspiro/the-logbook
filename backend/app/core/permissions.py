@@ -501,6 +501,17 @@ CRR_VIEW_CONTACT = Permission(
     "View the resident address and contact details on CRR activities",
     PermissionCategory.EVENTS,
 )
+# Juvenile firesetter intervention (owner decisions, 2026-11-29). Its records
+# concern minors, so it is a module of its own -- `events.*` does not reach it,
+# only `*` does -- held by the seeded Youth Firesetter Interventionist position
+# and the Chief, and by nobody else unless a department grants it.
+# tests/test_youth_firesetter_grants.py holds the set, and migration
+# 7e4b1c9d2a63 applies it to stored rows.
+YOUTH_FIRESETTER_MANAGE = Permission(
+    "youth_firesetter.manage",
+    "Record and view juvenile firesetter intervention cases",
+    PermissionCategory.EVENTS,
+)
 
 # Locations
 LOCATIONS_VIEW = Permission(
@@ -968,6 +979,7 @@ ALL_PERMISSIONS: list[Permission] = [
     APPARATUS_EVENTS_MANAGE,
     CRR_RECORD,
     CRR_VIEW_CONTACT,
+    YOUTH_FIRESETTER_MANAGE,
     # Locations
     LOCATIONS_VIEW,
     LOCATIONS_CREATE,
@@ -1656,6 +1668,7 @@ OPERATIONAL_RANKS: dict[str, dict] = {
             APPARATUS_EVENTS_MANAGE.name,
             CRR_RECORD.name,
             CRR_VIEW_CONTACT.name,
+            YOUTH_FIRESETTER_MANAGE.name,
             EVENTS_REOPEN_ATTENDANCE.name,
             LOCATIONS_CREATE.name,
             LOCATIONS_EDIT.name,
@@ -3102,6 +3115,21 @@ for _slug in COMMITTEE_POSITION_SLUGS:
 # The one committee grant beyond the baseline: the Community Outreach Team
 # records the CRR activities its members deliver (owner decision, 2026-11-22).
 DEFAULT_POSITIONS["community_outreach_team"]["permissions"].append(CRR_RECORD.name)
+
+# The trained members who run juvenile firesetter intervention (owner decision,
+# 2026-11-29): the baseline, as its own copy (pitfall #23), plus the cases.
+DEFAULT_POSITIONS["youth_firesetter_interventionist"] = {
+    "name": "Youth Firesetter Interventionist",
+    "slug": "youth_firesetter_interventionist",
+    "description": (
+        "Trained members who work juvenile firesetter intervention referrals"
+    ),
+    "is_system": True,
+    "priority": 55,
+    "kind": POSITION_KIND_OFFICE,
+    "permissions": list(DEFAULT_POSITIONS["member"]["permissions"])
+    + [YOUTH_FIRESETTER_MANAGE.name],
+}
 
 
 def position_mirrors_rank(slug: str | None, is_system: bool | None) -> bool:
