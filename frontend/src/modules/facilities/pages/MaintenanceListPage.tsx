@@ -215,9 +215,12 @@ export default function MaintenanceListPage() {
                   {record.workOrderNumber && <span>WO# {record.workOrderNumber}</span>}
                 </div>
               </div>
-              {canMaintenance && (
+              {/* Delete is its own grant: DELETE /maintenance/{id} accepts
+                  facilities.delete, so a delete-only role gets the row's
+                  actions with Delete alone, as MaintenanceSection does. */}
+              {(canMaintenance || canDelete) && (
                 <div className="flex items-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
-                  {!record.isCompleted && (
+                  {canMaintenance && !record.isCompleted && (
                     <button
                       onClick={() => {
                         void handleComplete(record);
@@ -229,14 +232,16 @@ export default function MaintenanceListPage() {
                       <CheckCircle2 className="h-4 w-4" />
                     </button>
                   )}
-                  <button
-                    onClick={() => openEdit(record)}
-                    title="Edit"
-                    aria-label="Edit record"
-                    className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch-target-phone rounded-lg p-1.5 transition-colors"
-                  >
-                    <Wrench className="h-4 w-4" />
-                  </button>
+                  {canMaintenance && (
+                    <button
+                      onClick={() => openEdit(record)}
+                      title="Edit"
+                      aria-label="Edit record"
+                      className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch-target-phone rounded-lg p-1.5 transition-colors"
+                    >
+                      <Wrench className="h-4 w-4" />
+                    </button>
+                  )}
                   {canDelete && (
                     <button
                       onClick={() => {
