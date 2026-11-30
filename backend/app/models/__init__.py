@@ -614,6 +614,7 @@ from app.models.user import (
     UserStatus,
     user_roles,
 )
+from app.models.youth_firesetter import YouthFiresetterCase, YouthFiresetterSession
 from app.models.zeffy import (
     ZeffyCampaignLink,
     ZeffyLinkTarget,
@@ -856,6 +857,8 @@ __all__ = [
     "CrrActivityTypeTag",
     "CrrTag",
     "OutreachGoal",
+    "YouthFiresetterCase",
+    "YouthFiresetterSession",
     "ApparatusEventTemplateSeat",
     "ApparatusEventTemplateUnit",
     "EventApparatusPlan",

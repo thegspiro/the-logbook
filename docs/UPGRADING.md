@@ -135,6 +135,20 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Juvenile firesetter intervention cases (2026-11-29)
+
+Nothing blocks a restart. Migration `7e4b1c9d2a63` creates
+`youth_firesetter_cases` and `youth_firesetter_sessions` and alters no existing
+table. It also inserts a **Youth Firesetter Interventionist** position for every
+department that has none under that slug (assigned to nobody), and grants the
+new `youth_firesetter.manage` permission to each stored system Chief position.
+A Chief position the department created itself is left alone. The downgrade
+revokes the permission, removes the inserted position where nobody holds it,
+and drops both tables with every case in them.
+
+The case details are encrypted with the application key: the two key-rotation
+scripts now include them.
+
 ### Outreach requesters are reminded once to share feedback (2026-11-26)
 
 Nothing blocks a restart. Migration `7c3e9a51b2d4` adds the

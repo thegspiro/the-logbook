@@ -774,6 +774,20 @@ class CommunityFeedbackType(BaseModel):
     average_rating: float | None = None
 
 
+class YouthFiresetterCounts(BaseModel):
+    referrals: int
+    sessions: int
+    closed: int
+
+
+class YouthFiresetterImpact(BaseModel):
+    """Juvenile firesetter intervention for the period: counts only (owner
+    decision, 2026-11-29), with the same span of the previous period."""
+
+    current: YouthFiresetterCounts
+    previous: Optional[YouthFiresetterCounts] = None
+
+
 class CommunityEngagement(BaseModel):
     """Outreach Impact metrics for the Community Outreach Manager.
 
@@ -807,6 +821,7 @@ class CommunityEngagement(BaseModel):
     crr: CrrImpact
     # This calendar year's outreach goals, whatever the period.
     goals: OutreachGoalYear
+    youth_firesetter: Optional[YouthFiresetterImpact] = None
 
 
 class OperationsItem(BaseModel):

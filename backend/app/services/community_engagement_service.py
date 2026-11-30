@@ -44,6 +44,11 @@ from app.services.dashboard_widget_service import (
 )
 from app.services.event_request_service import outreach_type_label
 from app.services.event_service import EventService
+from app.services.youth_firesetter_service import (
+    YouthFiresetterService,
+    local_date,
+    next_local_date,
+)
 from app.utils.hours import hours_from_minutes, sum_hours_to_quarter
 from app.utils.org_timezone import scheduling_timezone
 
@@ -639,7 +644,38 @@ class CommunityEngagementService:
                 organization_id, start, end, previous
             ),
             "goals": await self._goals(organization_id),
+            "youth_firesetter": await self._youth_firesetter(
+                organization_id, org, start, end, previous
+            ),
         }
+
+    async def _youth_firesetter(
+        self,
+        organization_id: str,
+        org: Optional[Organization],
+        start: Optional[datetime],
+        end: datetime,
+        previous: Optional[tuple[datetime, datetime]],
+    ) -> dict:
+        """Juvenile firesetter referrals, sessions and closed cases for the
+        period, on the department's calendar. Counts only (owner decision,
+        2026-11-29): nothing about a child reaches this report."""
+        service = YouthFiresetterService(self.db)
+        current = await service.counts(
+            organization_id,
+            local_date(start, org) if start is not None else None,
+            next_local_date(end, org),
+        )
+        before = (
+            await service.counts(
+                organization_id,
+                local_date(previous[0], org),
+                next_local_date(previous[1], org),
+            )
+            if previous is not None
+            else None
+        )
+        return {"current": current, "previous": before}
 
     async def load_event(self, organization_id: str, event_id: str) -> Optional[Event]:
         """This department's event, with the location the response names."""
