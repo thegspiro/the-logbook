@@ -1,19 +1,24 @@
-# Security Review — Feature 29: Reports & Analytics (pass 8; see later `## Pass N` sections for subsequent passes, most recently pass 17)
+# Security Review — Feature 29: Reports & Analytics (pass 8; see later `## Pass N` sections for subsequent passes, most recently pass 18)
 
-**Prefix:** `RPT6` · **Rotation pass:** 17 (this file also carries passes 8–16) · **Reviewed:** 2026-11-25 · **PR:** (this PR)
+**Prefix:** `RPT6` · **Rotation pass:** 18 (this file also carries passes 8–17) · **Reviewed:** 2026-11-30 · **PR:** (this PR)
 
 **Backend:** `api/v1/endpoints/reports.py` (8 routes), `analytics.py` (3),
-`platform_analytics.py` (1), `dashboard.py` (14), `labels.py` (12) — 38 routes
-total; services `reports_service.py`, `dashboard_widget_service.py`,
-`attendance_dashboard_service.py`, `label_service.py`,
-`label_printer_service.py`, `community_engagement_service.py`;
-`schemas/reports.py`.
-**Frontend:** `modules/reports` (real delta this pass — server-side export
-wiring, Evaluations surface growth), `pages/Dashboard.tsx`,
-`pages/AnalyticsDashboardPage.tsx`, `pages/PlatformAnalyticsPage.tsx`,
-`components/labels` (unchanged since pass 15).
-**Migrations:** none touching this feature's own tables this pass (the new
-`Event.outreach_*`/`guest_headcount` columns belong to Feature 16).
+`platform_analytics.py` (1), `dashboard.py` (14), `labels.py` (12),
+`crr.py` (18), `outreach_goals.py` (4), `youth_firesetter.py` (10, new as of
+pass 18) — 70 routes total; services `reports_service.py`,
+`dashboard_widget_service.py`, `attendance_dashboard_service.py`,
+`label_service.py`, `label_printer_service.py`,
+`community_engagement_service.py`, `crr_activity_service.py`,
+`crr_catalogue_service.py`, `crr_impact_service.py`,
+`outreach_goal_service.py`, `youth_firesetter_service.py` (new as of pass 18);
+`schemas/reports.py`, `schemas/crr.py`, `schemas/youth_firesetter.py` (new).
+**Frontend:** `modules/reports` (Evaluations growth, real delta this pass),
+`pages/Dashboard.tsx`, `pages/AnalyticsDashboardPage.tsx`,
+`pages/PlatformAnalyticsPage.tsx`, `components/labels` (unchanged since pass
+15), `pages/crr/` (repeat-visit lookup UI, real delta), `pages/events-settings`
+CRR/goals sections. No frontend yet for Youth Firesetter.
+**Migrations:** `20261129_1500_7e4b1c9d2a63` (youth_firesetter_cases/
+_sessions, a seeded position, a seeded grant) — reviewed in full this pass.
 
 ---
 
@@ -2068,6 +2073,199 @@ analytics or position_hours"` — 1259 passed, 1 pre-existing skip
 (reports module, dashboard/analytics/platform-analytics/labels pages,
 community-engagement, crr, events-settings CRR/goals sections,
 outreach-overview, `EventCrrActivitiesCard`) — 595 passed (50 files).
+
+## Pass 18 (2026-11-30) — watchdog pickup, real delta (CRR repeat-visit lookup, a new standalone Youth Firesetter module feeding this feature's own dashboard), 0 fixed, 0 new findings
+
+**Step 0/1.** No `claude/security-review-*` PR was open. PR #4819 (Feature 28,
+Security/audit/IP, pass 16) had already merged; row 29 (Reports & analytics)
+was confirmed the next `⬜` row on a freshly fetched `main`.
+
+**Baseline:** pass 17's own squash merge, `fd57d95fb`. Every file this pass
+diffs against that commit, not against the working tree's starting point.
+
+**Route inventory — re-enumerated by AST from source, not trusted from the
+header:** 8 (`reports.py`) + 3 (`analytics.py`) + 1 (`platform_analytics.py`)
+
+- 14 (`dashboard.py`) + 12 (`labels.py`) + 18 (`crr.py`, +1) + 4
+  (`outreach_goals.py`) + 10 (`youth_firesetter.py`, new file) = **70**, up
+  from pass 17's 59. The two deltas below account for all 11 new routes.
+
+**Real delta, diffed file by file against that baseline:**
+
+- **`crr.py`/`crr_activity_service.py` (+81/+195) — `POST /repeat-visits`.**
+  A new route, gated `crr.view_contact` (not the weaker `crr.record OR
+events.manage` the other activity routes carry), because the docstring's
+  own reasoning holds: that an address is already in the records is itself
+  resident information. Read `CrrActivityService.repeat_visits`/
+  `_visits_at`/`earlier_visit_counts` in full: every address lookup filters
+  `CrrActivity.organization_id == org_id` before any address comparison, and
+  the comparison itself (`address_key`, `app/utils/address_match.py`) is
+  pure Python matching on a ZIP+street tuple after the stored field is
+  decrypted in-process — never pushed into SQL as a `LIKE`, so Pitfall #25
+  does not apply here. A match is audited by activity id only
+  (`crr.repeat_visit_lookup`), never the address, consistent with
+  `_audit_details_read`'s existing shape. The query is sent as a POST body
+  (`CrrRepeatVisitQuery`) specifically so the address stays out of URLs and
+  access logs — stated in both the schema's and the frontend service's own
+  comments. The existing `_row`/`_rows` builders were reworked so
+  `earlier_visits` is attached only when `_can_view_contact(user)` is true,
+  matching every other resident field's gating. The frontend
+  (`CrrActivityDialog.tsx`) calls it on blur, not per keystroke, gates the
+  call client-side on `can_view_contact` too (defense in depth, not the
+  control), and uses a ticket counter to drop a stale response rather than
+  letting a slow request overwrite a since-changed field. **No finding.**
+- **A new standalone module, `youth_firesetter.py`/`youth_firesetter_service.py`/
+  `models/youth_firesetter.py` (new files, 11 commits since the baseline,
+  first `9eb3b7c66f`), not named in this feature's declared scope but feeding
+  this feature's own dashboard directly** (`community_engagement_service.py`'s
+  `_youth_firesetter` method, below) **— reviewed in full for the same reason
+  pass 17 folded in `crr.py`/`outreach_goals.py`.** Owner decisions,
+  2026-11-29: a minimal juvenile-firesetter-intervention case (child's first
+  name and age only, never a surname or birth date, a guardian's contact,
+  sessions, where referred on, and an outcome code), gated end-to-end on its
+  own permission rather than reusing CRR's, because the records concern
+  minors.
+  - **All 10 routes** carry `Depends(require_permission("youth_firesetter.manage"))`
+    with no OR-alternative — confirmed by reading every decorator, not by
+    the route count alone. No route takes a client-supplied organization id;
+    every one resolves `org_id = str(current_user.organization_id)` from the
+    dependency.
+  - **XC-3, by method:** `_base_query`, `get`, `list_cases`'s count and page
+    query, `member_names`, `form_options`'s member list, `counts`'s three
+    aggregate queries, and `add_session`'s `delivered_by` lookup all filter
+    `organization_id` in the same query as the id or the aggregate. `update`/
+    `delete`/`add_session`/`delete_session` all resolve the case through
+    `self.get(org_id, case_id)` first, inheriting that scoping rather than a
+    second unscoped query.
+  - **XC-1:** the only client-supplied FK is `add_session`'s `delivered_by`,
+    validated against `User.organization_id == org_id` and
+    `ACTIVE_ACCOUNT_STATUSES`/`deleted_at.is_(None)` before being stored.
+  - **Pitfall #1/retention correctness:** `update`/`add_session`/
+    `delete_session` all refuse a write once `details_cleared_at` is set,
+    so a case the retention sweep already cleared cannot have identifying
+    text written back into it — the same shape `crr_activity_service.py`'s
+    `update` enforces for the same reason, added in this same commit window.
+  - **Encryption (Pitfall-adjacent):** `child_first_name`, `guardian_name`,
+    `guardian_phone`, `guardian_email` and `notes` are all `EncryptedText`
+    (`models/youth_firesetter.py:93-100`) — checked against the model, not
+    assumed from the module docstring.
+  - **Pitfall #2:** both `ondelete="SET NULL"` columns
+    (`YouthFiresetterCase.created_by`, `YouthFiresetterSession.delivered_by`)
+    are `nullable=True`, in both the model and the migration.
+  - **Pitfall #26:** the migration guards both `create_table`s on
+    `_has_table`.
+  - **Pitfall #23 (seeded grant):** `20261129_1500_7e4b1c9d2a63` grants
+    `youth_firesetter.manage` only to stored `fire_chief` positions (frozen
+    slug set, not read from the live registry) and seeds a new
+    `youth_firesetter_interventionist` office, unassigned, for every
+    organization lacking the slug — a department's own custom positions are
+    untouched either way. Downgrade revokes from every stored position
+    (none could hold a permission that did not exist before this revision)
+    and deletes the seeded position only where nobody holds it.
+  - **Pitfall #19/#36 (the retention promise is wired, not merely stored):**
+    `YouthFiresetterService.clear_expired_details` is registered in
+    `scheduled_tasks.py`'s `TASK_RUNNERS`/`TASK_INTERVALS_SECONDS` as
+    `youth_firesetter_retention` (daily), commits per organization, and
+    clears only cases that still hold an identifying field and have not
+    already been stamped — a second run clears nothing further.
+    `retention_months()` degrades a missing/malformed stored value to the
+    24-month default rather than "keep forever," and `set_retention_months`
+    uses `copy.deepcopy(org.settings)` (Pitfall #12).
+  - **Reporting is counts only, and reaches this feature's own dashboard
+    without a second, narrower permission gate — confirmed as the stated
+    design, not an oversight.** `community_engagement_service.py`'s
+    `_youth_firesetter` (new method, feeding `CommunityEngagement.youth_firesetter`
+    in the `GET /dashboard/community-engagement` response, gated only
+    `events.manage`) calls `YouthFiresetterService.counts`, which returns
+    three integers (referrals, sessions, closed) for a date window and
+    touches none of the five encrypted/identifying columns — read in full to
+    confirm no identifying field is selected. So a caller who holds
+    `events.manage` but not `youth_firesetter.manage` can see that, say, two
+    referrals happened this month, but nothing about which child. The
+    commit message states this as the owner's own decision ("Outreach
+    Impact gains youth_firesetter counts") and the module's own docstring
+    repeats it ("Reporting is counts only"), so this is the documented
+    design rather than a finding — recorded here, as `LBL-29-2`-style
+    deliberate-exposure items are, so a later pass does not have to
+    re-derive whether it was intentional.
+  - **No frontend yet** ("The screen follows in a separate change," per the
+    commit message) — no new route to check against Pitfall #30a, and
+    nothing to sweep for banned frontend patterns this pass.
+  - **0 findings.** `youth_firesetter.py`/`youth_firesetter_service.py`/
+    `models/youth_firesetter.py`/`schemas/youth_firesetter.py` are added to
+    this feature's declared scope in `PROGRESS.md` going forward, the same
+    way pass 17 added `crr.py`/`outreach_goals.py`, so the next pass re-diffs
+    them rather than rediscovering them as unclaimed.
+- **`dashboard.py`/`community_engagement_service.py`, remainder of the
+  +136/+91 (outreach-feedback-by-type, the export's per-row feedback columns,
+  the outreach request-linking tie-break, the public-event query refactor
+  through `outreach_event_clause`) and `reports_service.py` (+60, inventory
+  available-quantity fix, status/soft-delete filters, filter-shape
+  hardening), `crr_catalogue_service.py` (+38), `crr_impact_service.py`
+  (+12, `load_only` so a resident field is never even decrypted for the
+  impact report) and `outreach_goal_service.py` (+19) — all correctness
+  fixes from a sibling review track (app-review B16 pass 6,
+  `17e7f87d46`) and small CRR/outreach-goals refinements (retired-tag/
+  -measure handling, a duplicate-goal race guarded with a savepoint). Read
+  each diff in full against the checklist rather than assumed clean because
+  another track touched it: every query already named above still filters
+  `organization_id`, nothing weakens a permission gate, and
+  `crr_impact_service.py`'s own change _narrows_ what a report decrypts.
+  **No finding.**
+
+### Verified good ✅ (no findings; this pass's own checks)
+
+- **The dashboard's unconditional inclusion of youth-firesetter counts behind
+  `events.manage` matches the owner's own stated decision** (see above) —
+  not re-flagged as a gap, since the design is documented and the data
+  disclosed is a count, never an identifying field.
+- **`platform_analytics.py` re-confirmed, byte-identical to pass 17**: all 16
+  aggregate queries still filter `organization_id` under `settings.manage`;
+  despite its name, it is a single-organization report (consistent with
+  CLAUDE.md's one-department-per-installation policy), not a cross-tenant
+  superadmin view, so an org-level permission is the correct gate rather
+  than a missing superadmin check.
+- **CSV export still routes through `SafeCsvWriter`**
+  (`report_export.py:28,69`) — re-grepped for a bare `csv.writer` across
+  `reports.py`/`labels.py`/`reports_service.py`/`report_export.py`, zero hits.
+- **No new banned frontend pattern** (`window.confirm`/`alert`/`prompt`,
+  `dangerouslySetInnerHTML`, `document.write`, `eval(`, the banned locale
+  methods/`date-fns` imports, a bare `toHaveBeenCalledWith()`) across every
+  file this pass's `git diff --name-only` against the baseline touched —
+  grepped directly, zero hits.
+- **`check_route_permissions.py --strict`**: 347 routes (up from 344 at pass
+  17 — +1 CRR route, the frontend-less `youth_firesetter.py` routes do not
+  register in `APPLICATION_PAGES.md` since there is no page yet), 0 errors,
+  0 warnings.
+
+### Still flagged, re-confirmed unchanged (no new information, not re-applied)
+
+Same five standing items as pass 17 — `RPT2-29-2`, `LBL-29-2`, `LBL-29-4`,
+`RPT-5c`/`RPT-6`/`RPT-7`, `DASH-2`, `RPT5-29-1`/`RPT5-29-5` — re-checked
+against this pass's byte-identical (where not named in the real-delta list
+above) `labels.py`/`analytics.py`/`reports_service.py`'s untouched
+generators. Unchanged; not re-quoted here, see pass 17's own section above.
+
+### Completion gate (Pass 18)
+
+| Check                                                                                                                                                                                                                                                                                                       | Result                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`)                                                                                                                                                                                                                                                             | ✅ 0 violations                                  |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`)                                                                                                                                                                                                                                                     | ✅ clean (3614 files unchanged)                  |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`)                                                                                                                                                                                                                                                  | ✅ clean                                         |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                        | ✅ 852 revisions, single head `d2f6a8c4e1b7`     |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                                                                                                                        | ✅ up to date                                    |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                                                                                           | ✅ 347 routes, 0 errors, 0 warnings              |
+| `python3.13 -m pytest tests/ -q -k "reports or label or analytics or dashboard or attendance_dashboard or pipeline or prospect_privacy or membership_pipeline or dues_overdue or saved_report or evaluation or meeting or minutes or outreach or community_engagement or leave or crr or youth_firesetter"` | ✅ 5403 passed, 1 pre-existing skip (`py_vapid`) |
+| `python3.13 -m pytest tests/test_youth_firesetter.py tests/test_youth_firesetter_grants.py tests/test_crr_activities.py` (direct, new-module focus)                                                                                                                                                         | ✅ 73 passed                                     |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                                                                                          | ✅ 0 errors                                      |
+| `cd frontend && npm run lint`                                                                                                                                                                                                                                                                               | ✅ 0 errors/warnings                             |
+| `npx vitest run src/modules/reports src/pages/AnalyticsDashboardPage.test.tsx src/pages/Dashboard.test.tsx src/components/labels/LabelPrintPage.test.tsx src/components/labels/barcodeGeometry.test.ts src/components/labels/printerDpi.test.ts src/pages/PlatformAnalyticsPage.test.tsx src/pages/crr`     | ✅ 534 passed (43 files)                         |
+
+**0 fixed, 0 new findings.** The two real deltas (CRR repeat-visit lookup,
+and the new Youth Firesetter module folded into scope) were both reviewed in
+full and are clean. All six previously-standing flagged items remain open,
+unchanged, carried into the next pass.
 
 Next in rotation: Feature 30 (Onboarding — `api/v1/onboarding.py`, 26 unauth
 bootstrap routes).
