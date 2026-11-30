@@ -128,6 +128,8 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   },
   '/scheduling': {},
   '/settings': { permissions: ['settings.manage'] },
+  // The news posts screen sits beneath it, so it appears mid-trail.
+  '/admin/public-website': { permissions: ['settings.manage'] },
   '/store': { permissions: ['storefront.view'] },
   '/testing': {},
   '/training': {},
