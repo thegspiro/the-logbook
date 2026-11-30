@@ -1,19 +1,21 @@
-# Security Review — Feature 30: Onboarding (passes 7–15)
+# Security Review — Feature 30: Onboarding (passes 7–16)
 
-**Prefix:** `ONB5` · **Rotation pass:** 15 (prior: module-audit iteration 25,
-app-review B25 (4 passes), security-review pass 1 — PR #1913 + follow-up
-(`docs/security-review/ONB2-30-onboarding.md`), pass 2 — PR #2093
-(`docs/security-review/ONB-30-onboarding.md`), passes 3–5 — PRs #2358, #2521,
-#2898 (`docs/security-review/ONB3-30-onboarding.md`), pass 6 — PR #2996,
-pass 7 — PR #3381, pass 8 — PR #3517 (both `docs/security-review/ONB4-30-onboarding.md`
-and this file), pass 9 — PR #3658 + recovery PR #3686 (ONB6-30-1/2/3, both this
-file), pass 10 — PR #3785, pass 11 — PR #3856, pass 12 — PR #4003, pass 13 —
-PR #4240, pass 14 — PR #4558) ·
-**Reviewed:** 2026-10-17 (pass 7), 2026-10-21 (pass 8), 2026-10-24 (pass 9,
-watchdog pickup), 2026-10-25 (pass 9 recovery), 2026-10-27 (pass 10, watchdog
-pickup), 2026-10-30 (pass 11, watchdog pickup), 2026-11-04 (pass 12, watchdog
-pickup), 2026-11-11 (pass 13), 2026-11-22 (pass 14, watchdog pickup), 2026-11-25
-(pass 15, watchdog pickup)
+**Prefix:** `ONB5` · **Rotation pass:** 16 (prior: module-audit iteration 25,
+app-review B25 (now 6 passes — pass 6 landed real fixes in this feature's own
+files between passes 15 and 16, see below), security-review pass 1 — PR #1913
+
+- follow-up (`docs/security-review/ONB2-30-onboarding.md`), pass 2 — PR #2093
+  (`docs/security-review/ONB-30-onboarding.md`), passes 3–5 — PRs #2358, #2521,
+  #2898 (`docs/security-review/ONB3-30-onboarding.md`), pass 6 — PR #2996,
+  pass 7 — PR #3381, pass 8 — PR #3517 (both `docs/security-review/ONB4-30-onboarding.md`
+  and this file), pass 9 — PR #3658 + recovery PR #3686 (ONB6-30-1/2/3, both this
+  file), pass 10 — PR #3785, pass 11 — PR #3856, pass 12 — PR #4003, pass 13 —
+  PR #4240, pass 14 — PR #4558, pass 15 — PR #4707) ·
+  **Reviewed:** 2026-10-17 (pass 7), 2026-10-21 (pass 8), 2026-10-24 (pass 9,
+  watchdog pickup), 2026-10-25 (pass 9 recovery), 2026-10-27 (pass 10, watchdog
+  pickup), 2026-10-30 (pass 11, watchdog pickup), 2026-11-04 (pass 12, watchdog
+  pickup), 2026-11-11 (pass 13), 2026-11-22 (pass 14, watchdog pickup), 2026-11-25
+  (pass 15, watchdog pickup), 2026-11-30 (pass 16)
 
 **Backend (pass 13):** `backend/app/api/v1/onboarding.py` (3,295 L, **26**
 unauthenticated bootstrap routes — unchanged count and auth posture from
@@ -56,6 +58,238 @@ one real backend change is `org_template_registry.py` (+7/−1), read in full
 with its `TableSpec`/`null_columns` mechanism. **Frontend (pass 14):**
 `frontend/src/modules/onboarding/pages/positionTemplates.ts` (+4/−4, read in
 full) is the only frontend change under the feature's declared tree.
+
+**Backend (pass 16):** `onboarding.py` (+37/−12 since pass 15's merge, in two
+hunks — a shared `_slug_from_name` helper plus a status-row lock ahead of
+`/complete` and `/session/roles`), `services/onboarding.py` (one line —
+`user.phone = phone or None`). **Frontend (pass 16):** new file
+`pages/ITTeamBackupAccess.skip.test.tsx` (test only, +19, no app code),
+`pages/ITTeamBackupAccess.tsx` (+4), `services/api-client.ts` (+6),
+`services/api-client.test.ts` (new tests, +49), `config/seededPositionGrants.ts`
+(+15, one new entry), `pages/positionTemplates.ts` (+11, one new template). All
+landed by **app-review B25 pass 6** (`67fc3af5c0`, merged to `main` between
+this feature's pass 15 and pass 16 pickup, not by this rotation) — reviewed in
+full below because they sit inside this feature's declared scope.
+
+---
+
+## Pass 16 (2026-11-30) — 0 fixed by this rotation, 0 new findings; six independently-landed fixes (app-review B25 pass 6) reviewed in full and verified good; one documentation correction (mislabeled `ONB-7` carried since pass 11)
+
+**Step 0.** No open PR with a `claude/security-review-` head (this session's
+own branch assignment, `claude/friendly-babbage-ngodrj`, already carries the
+confirmed-merged state of PR #4822 and the advance to row 30, per this
+session's own prior turn). PR #4707 (pass 15) merged clean
+(`2aa03ecdc`), confirming row 30 (Onboarding) as the next `⬜` row.
+
+**Scope check.** `git diff --stat 2aa03ecdc..HEAD`, restricted to this
+feature's full declared file list (backend + frontend, as passes 7–15 defined
+it), found a real diff in six files — listed above — rather than the
+near-zero deltas of passes 14–15. `git log 2aa03ecdc..HEAD -- <that file
+list>` attributes every line to exactly one commit, `67fc3af5c0`
+("docs(app-review): B25 onboarding pass 6 — 5 fixes, 2 flagged"), landed by
+the **application-review** rotation, not this one. Reviewed end to end below
+rather than taken on the commit message, per this rotation's own rule that a
+file in scope is read regardless of which rotation touched it.
+
+- **`_slug_from_name` (`onboarding.py:1403-1413`) — extracted from the two
+  duplicated inline slugifiers in `create_organization` and
+  `save_session_organization`, now capped to the `slug` column's 100
+  characters and falling back to `"department"` for a name with no ASCII
+  letter or digit.** Before: `slug = re.sub(r"[^a-z0-9-]", "", name.lower()...)`
+  with no length bound, so a `name` up to its own 255-character cap could
+  derive a slug past the column's 100 and fail the whole step-1 submission at
+  flush with a generic 500 (`create_organization`'s `except Exception`
+  branch, confirmed present at `:1513-1518` — this is itself a correctness fix
+  of a self-inflicted DoS-on-legitimate-input, not a new exposure: the longer
+  slug was never attacker-chosen beyond what the org name already was, and
+  `except Exception` already kept the failure from leaking a traceback).
+  Confirmed both call sites (`:1445` and `:2512`) now share the one helper,
+  so a future change to the slugification rule cannot drift between the two
+  routes the way the two inline copies could have. No injection surface: the
+  regex is an allow-list (`[a-z0-9-]` only) applied after lower-casing, so the
+  output is still safe for a URL path segment and a unique-slug column
+  either way. **Verified good, no finding.**
+- **`_lock_onboarding_status` applied to `/complete` (`:1725`) and
+  `/session/roles` (`:2824`), closing the same class of race `ONBOARD-7` and
+  `ONB3-30-3` already closed elsewhere in this file.** Before this commit,
+  `complete_onboarding` and `save_session_roles` each read
+  `needs_onboarding()` and then wrote, with the only lock taken by the final
+  `UPDATE` — exactly the read-then-write shape Pitfall #27 and this feature's
+  own `ONB3-30-3`/`ONB4-30-1` findings (System-Owner and Organization
+  singletons) already fixed for their own tables. Two concurrent retries of a
+  slow `/complete` POST (a real client behavior: a double-tap, or a browser
+  retrying a request it believes timed out) both pass the stale
+  `needs_onboarding()` read before either commits; the second then re-seeds
+  default rows and overwrites `Organization.settings` from its own session
+  snapshot, silently discarding whatever the first request's snapshot held.
+  `_lock_onboarding_status` (`:2200-2210`, unchanged helper, now called from
+  three sites instead of one) takes `SELECT ... FOR UPDATE` on the singleton
+  `OnboardingStatus` row **before** the completion/need check runs in each of
+  the three callers (`_lock_session_for_step`, `/complete`, `/session/roles`),
+  so the second concurrent caller blocks until the first's transaction
+  commits and then reads post-commit state — the same ordering this file's
+  own docstring on `_lock_session_for_step` already explains for the
+  positions/stations/apparatus steps. Traced the full call order in both
+  modified handlers: the lock acquisition precedes every subsequent read in
+  both (`complete_onboarding:1719-1729`, `save_session_roles:2820-2836`).
+  This closes a genuine, reproducible double-submission data-integrity bug;
+  it is a strict hardening of dimension 6 (idempotency of a client-retriable
+  write, Pitfall #36's shape) with no new attack surface — the lock is taken
+  on a row every other step in this file already locks the same way, and
+  acquiring it earlier cannot make a legitimate single caller behave
+  differently. **Verified good, no finding.**
+- **`services/onboarding.py:1416` — `user.phone = phone or None` in place of
+  `user.phone = phone`, for the IT-team-contact's optional phone field.**
+  Before: an IT contact submitted with no phone stored an **encrypted empty
+  string** rather than `NULL` (the column is one of this feature's
+  `EncryptedType` fields). Cosmetic/data-hygiene, not a security exposure —
+  an encrypted `""` discloses nothing an encrypted `NULL` wouldn't already
+  leak (ciphertext length on a fixed-size cipher is not a meaningful oracle
+  here, and this column is never compared or searched), but it is the
+  correct instance of Pitfall #1's `|| undefined` rule applied on the backend
+  side to an optional contact field. **Verified good, no finding.**
+- **`ITTeamBackupAccess.tsx:248-254` — Skip now clears the owner-prefilled
+  primary-IT-contact row from the onboarding store.** Before: the step
+  prefills the signed-in owner as a convenience default; clicking "Skip for
+  now" saved `{ it_team: [], backup_access: {} }` to the backend (correct)
+  but left the prefilled row sitting in client-side Zustand state, so the
+  final send-off summary (a different step, reading the same store) reported
+  "IT contacts: 1" for a department that saved zero. Purely a client-side
+  display miscount — the backend-persisted `it_team` was always `[]`,
+  confirmed unaffected by this change (the fix touches only
+  `setItTeam(...)`, never the save call) — not a data-exposure or
+  tenant-isolation issue; no server round-trip is involved. **Verified good,
+  no finding.**
+- **`api-client.ts:337-349` — the 401-triggered session-restart retry now
+  preserves the `has_session` localStorage hint when the restart succeeds,
+  verified against the server-side authority check that makes this safe.**
+  Traced end to end per the frontend's own code comment's claim rather than
+  taking it on faith: once a System Owner exists, `POST /onboarding/start`
+  calls `_require_owner_authority` (`onboarding.py:785-816`), which 403s any
+  caller whose `current_user` (from the auth cookie, via
+  `get_optional_current_user`) is not the owner — confirmed by direct read,
+  unchanged since this pass's scope-check. So a successful `startSession()`
+  after the owner exists is proof the browser still carries the owner's
+  valid auth cookie, and restoring the **hint** (not a credential — per
+  CLAUDE.md, `has_session` only tells `loadUser()` whether to attempt an
+  API call on refresh; it grants nothing by itself) under that proof cannot
+  let an unauthenticated browser appear signed in. Before the fix, every
+  automatic session-restart (triggered by the IT-team step's own 401 — a
+  stale `onboarding_session_id` surviving a server-side session wipe) wiped
+  the hint unconditionally, which signed the real owner out of the app
+  proper at the very end of a successful setup. The failure path was also
+  checked: when the restart itself fails (`startResp.data` absent — e.g. the
+  403 from `_require_owner_authority` once an owner exists and the caller
+  isn't them), the hint is left cleared by the preceding `clearSession()`
+  call, confirmed at `:339` — so an unauthenticated caller who cannot pass
+  `_require_owner_authority` never gets the hint restored. Covered by two new
+  tests (`api-client.test.ts`) exercising both branches. **Verified good, no
+  finding.**
+- **`seededPositionGrants.ts` + `positionTemplates.ts` — a new
+  `youth_firesetter_interventionist` wizard template, offering the position
+  the Events/Community-Engagement feature's own migration
+  (`20261129_1500_7e4b1c9d2a63_youth_firesetter_cases.py`, not owned by this
+  rotation) already seeds into every existing organization.** This is a new
+  _option_ in the onboarding wizard's position picker, not a new write path:
+  checked that a fresh organization offered this template and ticking it
+  reaches the same `save_session_roles` merge logic every other registry
+  slug already goes through (confirmed `DEFAULT_ROLES is DEFAULT_POSITIONS`,
+  `permissions.py:3170`, so `DEFAULT_ROLES.get('youth_firesetter_interventionist')`
+  resolves to the registry entry carrying `youth_firesetter.manage`). That
+  means the UI checkbox editor — which can only express `{module}.view` /
+  `{module}.manage` for the modules in
+  `ONBOARDING_POSITION_EDITOR_MODULE_IDS` (`services/onboarding.py:141-143`,
+  built from `ONBOARDING_CORE_MODULES` + `ONBOARDING_OFFERED_MODULES` +
+  `positions` + `settings`), confirmed that set excludes `youth_firesetter`
+  — cannot strip the
+  `manage` grant: `save_session_roles`'s case-2 branch (`onboarding.py:2954-2966`, new-role
+  creation) takes `registry_defaults` from `DEFAULT_ROLES` whenever
+  `role_data.is_custom` is false and merges it with
+  `_merge_default_permissions`, the same mechanism `ONB-7`'s original fix
+  (role/position editor allowlisting, resolved 2026-10-11) already put in
+  place for `it_manager`'s wildcard and every other registry grant the
+  checkboxes cannot represent. No Pitfall #23 gap: the already-existing
+  organizations' seeded grant is the separate migration's job (confirmed
+  that migration exists, is registered, and is outside this feature's
+  scope); onboarding's own job is only to not let a _new_ organization's
+  wizard submission strip a grant the registry says the position should
+  carry, and it doesn't. **Verified good, no finding.**
+
+**Documentation correction — a mislabeled `ONB-7`, carried since pass 11
+(2026-10-30), is corrected here rather than carried forward again.** The
+original `ONB-7` (this file's own pass-9 "Verified good" section above,
+`:1380-1407`) is the role/position-editor privilege-escalation finding —
+client-controlled `permissions`/`priority`/`is_system` on a new role — marked
+**✅ Resolved** in `KNOWN_LIMITATIONS.md` (owner decision 2026-10-11: clamp and
+allowlist) and re-confirmed fixed by this file's own pass 9 text. Starting at
+pass 11 (`:709-711` above) and repeated at every pass since (12 through 15),
+this file's "Still OPEN" summaries re-used the same `ONB-7` label for a
+_different_, minor, by-design observation — "no documented numeric rate cap
+specifically on `/session/roles` beyond the [200-item] count cap" — which is
+not the privilege-escalation finding at all and was never actually open as a
+vulnerability: pass 11's own paragraph (`:700-711`) explains why in the same
+breath, namely that every `/session/*` route is reachable only through a
+session minted by the heavily-rate-limited `/start`, and per-field size caps
+(not a request-rate limiter) bound the cost of each step — a shape re-verified
+unchanged by this pass (see Route inventory below) and never flagged as a
+defect on its own terms by any pass. Re-using a closed finding's id for an
+unrelated, already-explained-as-acceptable observation risks a future reader
+skipping past the real `ONB-7` resolution on the assumption it reopened. No
+code changed by this correction; it is a label fix only, made because
+CLAUDE.md's error-handling rule applies to a documentation drift once found,
+not only to code. Going forward this observation is referred to as the
+**"`/session/roles` rate-cap note"** rather than `ONB-7`.
+
+**Route inventory re-enumerated by AST from source** (not carried forward):
+walked every `@router.{get,post,put,patch,delete}` decorator in
+`onboarding.py` directly — **26 routes**, identical method/path/function set
+and auth-dependency shape to passes 7–15 (the two new call sites inside
+`complete_onboarding` and `save_session_roles` are additional statements
+inside existing handler bodies, not new routes or a changed decorator).
+`check_route_permissions.py --strict`: 347 routes repo-wide, 0
+errors/warnings (grew from 344 at pass 15 — other features' new routes).
+
+**Still OPEN (by design), unchanged:** the "`/session/roles` rate-cap note"
+(above, formerly mislabeled `ONB-7`) — no numeric request-rate limiter on
+`/session/roles` beyond the 200-item/50-key size caps, accepted because the
+route is reachable only via a rate-limited `/start`-minted session.
+`ITTeamMemberRequest.email` (`onboarding.py:511`) is still `str`, not
+`EmailStr` (intentionally loose, matching `create_it_team_users`'s
+skip-if-invalid behavior). `/test/email`'s self-hosted-SMTP path still makes
+no private-address distinction (`ONB-30-3`, resolved 2026-10-11 to a
+uniform-error-message mitigation only — on-premises relays must keep
+working; re-confirmed unchanged by direct read of `email_test_helper.py`,
+byte-identical since pass 3). `POST /organization`'s exception handling is
+now confirmed to carry the same `except Exception` fallback its twin
+`/session/organization` has (`:1513-1518`) — the gap this file's passes 4–9
+tracked as open is resolved as of the current code; dropped from the open
+list rather than re-flagged, since no prior pass's text claimed credit for
+fixing it and a reader should not be left thinking it is still missing.
+
+**0 new findings.**
+
+### Completion gate (pass 16)
+
+| Check                                                                                                                                                                                                                            | Result                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `python3.13 -m flake8 app/ tests/ alembic/` (CI-pinned)                                                                                                                                                                          | ✅ 0 violations                                |
+| `python3.13 -m black --check app/ tests/ alembic/` (CI-pinned)                                                                                                                                                                   | ✅ clean, 3,614 files unchanged                |
+| `python3.13 -m isort --check-only app/ tests/ alembic/` (CI-pinned)                                                                                                                                                              | ✅ clean                                       |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                | ✅ 852 revisions, single head `d2f6a8c4e1b7`   |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                                            | ✅ 347 routes, 0 errors/warnings               |
+| `pytest tests/ -q -k "onboard or org_template or template_service or key_custody or system_notices or gmail_service_account or email_provider or encrypt_email or position_kind or position_seeding or drive_restore or relink"` | ✅ 759 passed, 1 skipped (pywebpush, env-only) |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                               | ✅ 0 errors                                    |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                                                                                              | ✅ 0 errors/warnings                           |
+| `npx vitest run src/modules/onboarding`                                                                                                                                                                                          | ✅ 512 passed (44 files)                       |
+
+No code fix needed this pass — every real change in this pass's window was
+landed, and already verified correct, by app-review B25 pass 6; this pass's
+own contribution is the full independent re-verification above plus the
+`ONB-7` label correction. No `KNOWN_LIMITATIONS.md` change needed (nothing
+here reopens or changes the status of any resolved item there). Rotation row
+30 → ✅ (pending this PR's merge). Next: Feature 31 (Scheduled tasks) — unless
+a later watchdog pass already advanced further; check fresh via `gh api`
+rather than trusting this note.
 
 ---
 
