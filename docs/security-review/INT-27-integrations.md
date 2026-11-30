@@ -1,6 +1,245 @@
 # Security Review — Integrations
 
-**Prefix:** `INT` · **Iteration:** 27 · **Reviewed:** 2026-11-25 (pass 15, this PR), 2026-11-22 (pass 14, PR #4543, merged), 2026-11-11 (pass 13, PR #4235, merged), 2026-11-03 (pass 12, PR #3996, merged), 2026-10-30 (pass 11, PR merged as `9ae9e594`), 2026-10-27 (pass 10, PR #3782), 2026-10-24 (pass 9, PR #3641), 2026-10-20 (pass 8, PR #3467), 2026-10-17 (pass 7, rotation pass 7), 2026-10-07 (pass 6, rotation pass 7), 2026-10-04 (pass 5, rotation pass 5), 2026-09-13 (pass 4, rotation pass 4), 2026-09-06 (pass 3, rotation pass 3), 2026-08-31 (pass 2, rotation pass 2) · **PR:** this PR (pass 15); #4543 (pass 14, merged, head `b554d86d0`); #4235 (pass 13, merged, head `7d1fe151`); #3996 (pass 12, merged `3bd09ed02`); pass 11 (merged, `9ae9e594`); #3782 (pass 10, merged); #3641 (pass 9, merged); #3467 (pass 8, merged); #3375 (pass 7); #2988 (pass 6); #2892 (pass 5); #2508 (pass 4); #2307 (pass 3); #2087 (pass 2, merged); #1910 (pass 1, merged)
+**Prefix:** `INT` · **Iteration:** 27 · **Reviewed:** 2026-11-30 (pass 16, this PR), 2026-11-25 (pass 15, PR #4704, merged), 2026-11-22 (pass 14, PR #4543, merged), 2026-11-11 (pass 13, PR #4235, merged), 2026-11-03 (pass 12, PR #3996, merged), 2026-10-30 (pass 11, PR merged as `9ae9e594`), 2026-10-27 (pass 10, PR #3782), 2026-10-24 (pass 9, PR #3641), 2026-10-20 (pass 8, PR #3467), 2026-10-17 (pass 7, rotation pass 7), 2026-10-07 (pass 6, rotation pass 7), 2026-10-04 (pass 5, rotation pass 5), 2026-09-13 (pass 4, rotation pass 4), 2026-09-06 (pass 3, rotation pass 3), 2026-08-31 (pass 2, rotation pass 2) · **PR:** this PR (pass 16); #4704 (pass 15, merged, head `1bb6c27b8`); #4543 (pass 14, merged, head `b554d86d0`); #4235 (pass 13, merged, head `7d1fe151`); #3996 (pass 12, merged `3bd09ed02`); pass 11 (merged, `9ae9e594`); #3782 (pass 10, merged); #3641 (pass 9, merged); #3467 (pass 8, merged); #3375 (pass 7); #2988 (pass 6); #2892 (pass 5); #2508 (pass 4); #2307 (pass 3); #2087 (pass 2, merged); #1910 (pass 1, merged)
+
+---
+
+## Pass 16 (2026-11-30) — hand-pairing for leftover seats and hours, two secret-redaction correctness fixes; 0 fixed, 0 new findings (watchdog pickup)
+
+**Watchdog pickup.** Picking the rotation up per the task's own stated
+state: PR #4806 (Feature 26, Forms, pass 16) had already merged clean via
+the repo's auto-merge; a fresh `gh api .../pulls?state=open` found no open
+PRs at all, and row 27 (Integrations) was the next pending feature on a
+freshly fetched `main` (`40726985db`).
+
+**Baseline `1bb6c27b8`** (pass 15's own merge, PR #4704, confirmed an
+ancestor of `origin/main` via `git merge-base --is-ancestor`). A per-file
+content diff across this feature's full declared scope (all ten route
+files, `historical_import.py`, every `historical_staffing_*.py`/
+`historical_hours_match.py`/`historical_import_*.py` service file,
+`services/integration_services/`, both models/schemas directories, and the
+frontend module) found real content in 13 files, all read in full below;
+every other declared-scope file (`salesforce_sync.py`, `calcom_sync.py`,
+`mcp_keys.py`, `google_workspace.py`, `google_calendar_oauth.py`,
+`outlook_calendar_oauth.py`, `api/public/calendar.py`,
+`api/public/integrations_webhook.py`, `api/public/salesforce_webhook.py`,
+`historical_import_undo.py`, `models/integration.py`,
+`models/historical_import.py`, `schemas/integration.py`) is byte-identical
+to pass 15.
+
+**Route surface re-enumerated by AST across all eleven scope files, not
+trusted from the diff: 74 routes** (was 72) — 12 `integrations.py` + 9
+`salesforce_sync.py` + 1 `calcom_sync.py` + 4 `mcp_keys.py` + 4
+`google_workspace.py` + 2 `google_calendar_oauth.py` + 2
+`outlook_calendar_oauth.py` + 2 `api/public/calendar.py` + 2
+`api/public/integrations_webhook.py` + 1 `api/public/salesforce_webhook.py`
+
+- **35** `historical_import.py` (was 33, +2 new). Every one of the 35
+  decorators in `historical_import.py` was checked individually (not
+  sampled) for `Depends(require_permission("integrations.historical_import"))`
+  — `grep -c` for the exact dependency string returns 35, matching the
+  decorator count exactly, so none of the 33 unchanged routes regressed and
+  both new ones carry it. `check_route_permissions.py --strict` (347
+  app-wide routes, 0 errors/warnings — the +3 over pass 15's 344 is this
+  feature's own +2 plus one unrelated route from an out-of-scope feature
+  landed in the same window) and `check_endpoint_permissions.py --strict`
+  (2,392 documented handlers, 0 errors/warnings) both agree.
+
+### `historical_import.py` (+55) / `schemas/historical_import.py` (+68/-1) — two new routes: hand-pairing for leftover seats and hours
+
+**Historical Staffing's overlap rule now has a manual fallback** (owner
+decision 2026-11-26): `GET /{import_id}/staffing/leftovers` (every roster
+seat that pairs with no hours entry, or every hours entry on the roster's
+days that pairs with no seat, filterable and paginated) and
+`PATCH /{import_id}/staffing/leftovers` (pair a seat with an hours entry by
+hand, unpair it, or mark a leftover reviewed). Both carry the same
+`Depends(require_permission("integrations.historical_import"))` gate as
+every other route in the file.
+
+- **Checklist §3 (tenant isolation).** Both new service methods
+  (`HistoricalStaffingCommitService.leftovers_view` /
+  `.update_leftovers`, in `historical_staffing_commit.py`) resolve the
+  import through `HistoricalImportService.get(organization_id, import_id,
+…)` before doing anything else — read directly: that method's query
+  filters **both** `HistoricalImport.id` and `HistoricalImport.organization_id`
+  in one `select`, unchanged since pass 13. The hours side
+  (`_hours_entries`) joins `ShiftAttendance` to `Shift` and filters
+  `Shift.organization_id == str(organization_id)`, also unchanged and
+  re-confirmed by direct read, so a client-supplied `attendance_id` in the
+  `PATCH` body can only ever name an hours row already known to belong to
+  this organization — there is no query in either new method that resolves
+  a client-supplied id without first passing through one of these two
+  already-org-scoped reads.
+- **A seat can only be paired with its own member's hours — enforced twice,
+  independently.** `update_leftovers` raises `ValueError("A seat pairs only
+with its own member's hours.")` if `entry.user_id != signup.user_id`
+  (`historical_staffing_commit.py`), and the pure pairing function itself
+  (`historical_hours_match.match()`) separately discards any pin where
+  `entry.user_id != signup.user_id` before ever weighing it — so even a
+  future caller of `match()` that skipped the service-layer check could not
+  seat a member on someone else's hours. Guarded by
+  `test_a_seat_cannot_take_another_members_hours`
+  (`backend/tests/test_historical_staffing_commit.py:741`), read in full:
+  it asserts the `ValueError` message, not just that one was raised.
+- **Checklist §6 (abuse resistance).** `StaffingLeftoversUpdate`
+  (`schemas/historical_import.py`) bounds the `PATCH` payload to 2,000
+  combined `pairs`/`reviewed` entries, each key at most 200 characters and
+  each hours-entry id at most 36 (a UUID's length) via a
+  `model_validator`, so the endpoint cannot be used to force an unbounded
+  server-side loop from a single request. The `GET` route bounds `limit` to
+  `le=200` and the view itself is computed only over one import's own
+  roster and hours window (already size-bounded by the feature's existing
+  40MB upload cap), not an org-wide scan.
+- **Checklist §7 (schema/migration integrity) — n/a.** The reviewer's
+  pairings and reviewed marks are stored inside the existing
+  `HistoricalImport.staffing_settings` JSON column (no new table or
+  column); every write re-reads with `Decisions.from_stored` (defensive —
+  rejects non-`Mapping`/non-`str` values rather than raising, Pitfall #19's
+  established pattern in this file) and reassigns
+  `record.staffing_settings = decisions.to_stored()` with a **freshly
+  built** dict from `to_stored()`, never a mutated reference to the
+  existing column value — confirmed by reading `to_stored()`: it is a new
+  `dict` literal, so Pitfall #12 does not apply here (there is nothing
+  shared to deep-copy).
+- **No migration in this window touches this feature.** The nine new
+  migrations landed in the same window (`public_site_news`,
+  `attendance_waiver_decline_reminders`, `outreach_feedback_follow_up`, …)
+  all belong to other features — confirmed by reading each filename and
+  cross-checking none references `historical_import`, `integration`, or
+  `staffing_settings`.
+
+### `integrations.py` (+13/-1) — `_sanitize_config` no longer redacts a boolean or a non-secret date field
+
+`_sanitize_config`'s name-pattern redaction (`_SECRET_KEY_PATTERN`) was
+masking two settings that are not secrets: any boolean config value (a
+toggle such as member sign-in), and `client_secret_expires_on` (a date the
+administrator typed, not a credential) — which made the settings form echo
+back a masked bullet string and then reject it on save (documented inline
+as INT2-9). The fix adds an `isinstance(v, bool)` short-circuit and a named
+`_NOT_SECRET_CONFIG_KEYS` allowlist before the pattern match, both checked
+**before** the existing secret-pattern branch rather than replacing it, so
+every genuinely secret string field (`api_key`, `client_secret`,
+`refresh_token`, …) is still redacted exactly as before — read the new
+`if`/`elif` chain directly, not inferred from the diff summary. This is a
+narrower exposure surface than before (fewer false-positive redactions),
+not a new one: a boolean can't carry a credential, and the allowlisted key
+name was re-checked against `_SECRET_KEY_PATTERN` by hand and does not
+match any live secret-bearing field in any integration type's schema.
+**No finding — correctness fix, security-neutral to security-positive.**
+
+### `integration_services/microsoft_365_service.py` (+5/-2) — `client_id` now also reads from the encrypted secret store
+
+`directory_for()` previously read `client_id` only from `integration.config`
+(public JSON); a row connected before the field was moved to the encrypted
+secret store (`SECRET_CONFIG_KEYS`) had it there instead, so the directory
+sync for Microsoft 365 silently failed for rows connected before this
+change (INT2-10). The fix reads
+`integration.get_secret("client_id") or config.get("client_id")` — tries
+the encrypted store first, falls back to the legacy plaintext location.
+This does not weaken anything: `get_secret` still decrypts through the
+same existing, already-reviewed mechanism, and a `client_id` is not itself
+a secret value (it is paired with `client_secret`, which this function
+already reads via `get_secret` exclusively, unchanged). **No finding.**
+
+### `historical_hours_match.py` (+43/-7) / `historical_staffing_mapping.py` (+24) — pure-function and storage-shape support for the hand pairing
+
+`match()` gained an optional `pinned: Mapping[str, str]` parameter (seat key
+→ attendance id) applied before the overlap-based greedy pairing, with the
+same-member and not-already-taken guards described above;
+`Decisions` gained `hours_pairs: Dict[str, str]` and `reviewed: List[str]`
+fields, both read defensively through the existing `from_stored`/
+`to_stored` round trip. Neither file performs I/O or org-scoping of its
+own — both are pure data transforms fed only org-scoped inputs by their one
+caller (`historical_staffing_commit.py`, reviewed above). **No finding.**
+
+### Frontend — `StaffingLeftovers.tsx` (new), `StaffingCommitPanel.tsx` (+30/-6), `historicalImportApi.ts` (+17), `types/historicalImport.ts` (+74)
+
+New UI for the above: a two-tab panel (seats / hours) with member and date
+filters, a "show resolved" toggle, a `<select>` to pair a seat with one of
+its member's candidate hours entries, and buttons to unpair or toggle
+reviewed, wired into `StaffingCommitPanel` behind an existing `Collapsible`
+that only renders when there is something unpaired to review. Read in full
+against the frontend checklist items this rotation always checks: no
+`window.confirm`/`alert`/`prompt`, no `dangerouslySetInnerHTML`, every date/
+time rendered through `formatDate`/`formatTime`/`formatNumber` with the
+`tz` from `useTimezone()` (never a raw `toLocaleString`/`toLocaleDateString`
+or an unconverted UTC value), all text rendered as JSX (React-escaped). The
+service methods (`getStaffingLeftovers`/`updateStaffingLeftovers`) call the
+shared, already-`withCredentials`/CSRF-interceptor-equipped module axios
+instance — no new instance created. Its own test file
+(`StaffingLeftovers.test.tsx`, new, 118 lines) scopes its own mock
+implementations per the file's `vi.mock` factory (Pitfall #28 n/a — no
+`describe`-level mock state is shared across blocks in a way that could
+leak). No new top-level route: this is a sub-panel on an existing page, so
+Pitfall #30a's three registries do not apply. **No finding.**
+
+## Verified good ✅ (re-confirmed, not re-derived)
+
+Every item under this heading in pass 15 — INT-1 through INT-5, the
+Salesforce OAuth flow, SOQL injection defense, instance-URL domain pinning,
+tenant isolation across all eleven route files, no secret exposure, the
+Historical Data Import org-scoping/idempotency and its undo service's
+per-query org-scoping pass 14 traced — re-checked against the current tree.
+Thirteen of the declared-scope files carry real content this pass (above);
+every other file is byte-identical to the pass-15 baseline, so the
+mechanisms pass 14/15 credited there are unregressed, not re-derived.
+
+## Confirmed still open — nothing needing a product decision
+
+- **INT-5** (uninvoked `KNOWN_WEBHOOK_DOMAINS` chat-webhook allowlist) —
+  re-verified unchanged (`backend/app/utils/url_validator.py` byte-identical
+  to pass 15; `allow_known_only` still has zero callers anywhere under
+  `backend/app/`), still an explicit owner behavior decision.
+- **INT-28** (LOW, test coverage — `test_historical_import_undo.py` has no
+  explicit cross-organization case) — unchanged from pass 15.
+  `historical_import_undo.py` is byte-identical to pass 15, so there is
+  still no known unscoped query for such a test to catch today. The same
+  class of gap now also applies to the two new leftovers routes: no test
+  in `test_historical_staffing_commit.py` exercises `leftovers_view`/
+  `update_leftovers` against a second organization's import, the style
+  `test_capacity_locking.py` uses elsewhere. This pass traced the query
+  chain both routes go through by hand (above) and found it already
+  org-scoped at its only two by-id resolution points
+  (`HistoricalImportService.get`, `_hours_entries`), so — as with
+  INT-28 — this would guard the invariant against a future edit rather
+  than fix a present gap, and is left unopened as its own finding rather
+  than implemented here, per this rotation's "flag, don't guess" rule.
+
+## Findings
+
+**0 fixed, 0 new findings.** The pass's substantive work was two new
+routes (a hand-pairing feature for the Historical Staffing roster's
+"leftover" seats and hours entries), traced end to end: both resolve
+through the same already-org-scoped `get()`/`_hours_entries` reads this
+feature's earlier passes established, the same-member pairing rule is
+enforced independently at both the service layer and the pure pairing
+function, the update payload is explicitly bounded against abuse, and the
+new JSON-column writes use a freshly built dict rather than a mutated
+reference. Two small, independent, security-neutral-to-positive
+correctness fixes (a secret-redaction false positive on booleans and a
+non-secret date field; a `client_id` fallback read for rows connected
+before it moved to encrypted storage) were read and found to narrow rather
+than widen any exposure. Full re-enumeration found 74 routes app-wide for
+this feature (two new, in `historical_import.py`), with every decorator
+checked individually against its required dependency string.
+
+## Completion gate
+
+| Check                                                                                                                                                                                                                                                                                                     | Result                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8==7.4.1 app/ tests/ alembic/`                                                                                                                                                                                                                                                                      | ✅ 0 violations                                                                                                                                                                                 |
+| `black==26.10.1 --check app/ tests/ alembic/`                                                                                                                                                                                                                                                             | ✅ 3613 files unchanged                                                                                                                                                                         |
+| `isort==9.0.2 --check-only app/ tests/ alembic/`                                                                                                                                                                                                                                                          | ✅ clean                                                                                                                                                                                        |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                      | ✅ 852 revisions, single head `d2f6a8c4e1b7`                                                                                                                                                    |
+| `python3.13 scripts/check_route_permissions.py --strict`                                                                                                                                                                                                                                                  | ✅ 347 routes, 0 errors/warnings                                                                                                                                                                |
+| `python3.13 scripts/check_endpoint_permissions.py --strict`                                                                                                                                                                                                                                               | ✅ 2,392 documented handlers, 0 errors/warnings                                                                                                                                                 |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                                                                                                                      | ✅ up to date                                                                                                                                                                                   |
+| backend scoped suite (`-k "integration or salesforce or calcom or documenso or paypal or webhook or connector or mcp_key or google_calendar or google_workspace or ical or calendar or outlook or directory_account or microsoft_365 or directory or zeffy or historical_import or historical_staffing"`) | ✅ 13,954 passed, 24 environment-only skips, 0 failed (up from pass 15's 13,560), 1661s                                                                                                         |
+| `npm run typecheck`                                                                                                                                                                                                                                                                                       | ✅ 0 errors                                                                                                                                                                                     |
+| `npm run lint`                                                                                                                                                                                                                                                                                            | ✅ exit 0, under max-warnings                                                                                                                                                                   |
+| `npx vitest run src/pages/IntegrationsPage.test.tsx src/pages/integrations/historicalImport src/pages/scheduling/admin/historyImport`                                                                                                                                                                     | ✅ 212 passed (15 files, up from pass 15's 157/4 — the directory is `src/pages/integrations/historicalImport`, not `src/pages/historicalImport` as pass 15's table cell had it; corrected here) |
+
+Next in rotation: Feature 28 (Security, audit & IP).
 
 ---
 
@@ -93,12 +332,13 @@ last pages render the right entries. **No finding.**
 
 Route surface re-enumerated by AST across all eleven scope files: **72
 routes** (12 `integrations.py` + 9 `salesforce_sync.py` + 1 `calcom_sync.py`
-+ 4 `mcp_keys.py` + 4 `google_workspace.py` + 2 `google_calendar_oauth.py` +
-2 `outlook_calendar_oauth.py` + 2 `api/public/calendar.py` + 2
-`api/public/integrations_webhook.py` + 1 `api/public/salesforce_webhook.py`
-+ 33 `historical_import.py`), unchanged from pass 14; ten of the eleven
-files are byte-identical to pass 14 so every auth/permission dependency
-pass 14 already enumerated is unregressed.
+
+- 4 `mcp_keys.py` + 4 `google_workspace.py` + 2 `google_calendar_oauth.py` +
+  2 `outlook_calendar_oauth.py` + 2 `api/public/calendar.py` + 2
+  `api/public/integrations_webhook.py` + 1 `api/public/salesforce_webhook.py`
+- 33 `historical_import.py`), unchanged from pass 14; ten of the eleven
+  files are byte-identical to pass 14 so every auth/permission dependency
+  pass 14 already enumerated is unregressed.
 
 ## Verified good ✅ (re-confirmed, not re-derived)
 
@@ -134,18 +374,18 @@ the feature's declared scope is byte-identical to pass 14.
 
 ## Completion gate
 
-| Check                                                                                                                                                                                                                                                                                                     | Result                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `flake8==7.4.1 app/ tests/ alembic/`                                                                                                                                                                                                                                                                      | ✅ 0 violations                                                |
-| `black==26.10.1 --check app/ tests/ alembic/`                                                                                                                                                                                                                                                             | ✅ clean                                                       |
-| `isort==9.0.2 --check-only app/ tests/ alembic/`                                                                                                                                                                                                                                                          | ✅ clean                                                       |
-| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                      | ✅ 844 revisions, single head `e9cf8ab7e4e4`                   |
-| `python3.13 scripts/check_route_permissions.py --strict`                                                                                                                                                                                                                                                  | ✅ 344 routes, 0 errors/warnings                               |
-| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                                                                                                                      | ✅ up to date                                                  |
+| Check                                                                                                                                                                                                                                                                                                     | Result                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `flake8==7.4.1 app/ tests/ alembic/`                                                                                                                                                                                                                                                                      | ✅ 0 violations                                                                     |
+| `black==26.10.1 --check app/ tests/ alembic/`                                                                                                                                                                                                                                                             | ✅ clean                                                                            |
+| `isort==9.0.2 --check-only app/ tests/ alembic/`                                                                                                                                                                                                                                                          | ✅ clean                                                                            |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                      | ✅ 844 revisions, single head `e9cf8ab7e4e4`                                        |
+| `python3.13 scripts/check_route_permissions.py --strict`                                                                                                                                                                                                                                                  | ✅ 344 routes, 0 errors/warnings                                                    |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                                                                                                                      | ✅ up to date                                                                       |
 | backend scoped suite (`-k "integration or salesforce or calcom or documenso or paypal or webhook or connector or mcp_key or google_calendar or google_workspace or ical or calendar or outlook or directory_account or microsoft_365 or directory or zeffy or historical_import or historical_staffing"`) | ✅ 13,560 passed, 24 environment-only skips, 0 failed (up from pass 14's 12,923/24) |
-| `npm run typecheck`                                                                                                                                                                                                                                                                                       | ✅ 0 errors                                                    |
-| `npm run lint`                                                                                                                                                                                                                                                                                            | ✅ exit 0, under max-warnings                                  |
-| `npx vitest run src/pages/IntegrationsPage.test.tsx src/pages/historicalImport src/pages/scheduling/admin/historyImport`                                                                                                                                                                                  | ✅ 157 passed (4 files, up from pass 14's 156)                 |
+| `npm run typecheck`                                                                                                                                                                                                                                                                                       | ✅ 0 errors                                                                         |
+| `npm run lint`                                                                                                                                                                                                                                                                                            | ✅ exit 0, under max-warnings                                                       |
+| `npx vitest run src/pages/IntegrationsPage.test.tsx src/pages/historicalImport src/pages/scheduling/admin/historyImport`                                                                                                                                                                                  | ✅ 157 passed (4 files, up from pass 14's 156)                                      |
 
 Next in rotation: Feature 28 (Security, audit & IP).
 

@@ -5,6 +5,46 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-11.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-11.md).
 
+## Recent changes: November 29 – 30, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-11.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-11.md#change-audit-november-29--30-2026).
+
+- **Youth Firesetter Cases.** A new page under **Events** for juvenile
+  firesetter intervention: a case for each referral, its sessions, and how it
+  ended. Only the Chief, the new **Youth Firesetter Interventionist** office
+  (which starts with nobody in it: assign it in **Manage Positions**) and the
+  IT Manager can open it. The child's name, the guardian's contact details and
+  the notes are encrypted, and are cleared automatically a set time after a
+  case closes. Outreach Impact shows counts only. See [Events](Module-Events).
+- **Declining a training session or business meeting that counts now asks
+  why.** Choosing **Not Going** asks **Why can't you attend?** and then opens
+  the request to be excused, with your answer filled in. **Can't** on the
+  Dashboard and **Not Going** on the Events list open the same form. A member
+  who declined and has not asked to be excused is reminded the day before the
+  deadline to ask, in the app and by email. See [Training](Module-Training)
+  and [Events](Module-Events).
+- **Outreach feedback.** Outreach Requests has a **Feedback** list with low
+  ratings first; a low rating can be marked as followed up with a note of what
+  was done. Outreach Impact shows feedback by type of outreach, and its CSV
+  carries each request's rating. See [Events](Module-Events).
+- **CRR repeat visits.** Logging an activity at an address visited before
+  says so, and the activity reads **Repeat visit**, for members who can see
+  resident details.
+- **The public website** can now show **Events** (public events coming up),
+  **Join us** (linking your membership interest form, which feeds Prospective
+  Members) and **News** posts, and you can give it its own address. Each page
+  is off until you turn it on. See [Public Website](Public-Website).
+- **Smaller fixes you may notice:** IP Security lists page 50 at a time;
+  **Export Errors** needs the audit export permission; the phone menu closes
+  with **More** or Escape; push notifications stop for members who have left;
+  a skills test voided before validation still reads **Awaiting validation**
+  to the candidate, so tell them yourself.
+- **Before upgrading:** nothing blocks a restart. Five database changes, each
+  in [`UPGRADING.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
+  Two new scheduled tasks need a cron line if you run tasks from cron. Members
+  who already declined a counting session will be reminded on the first run.
+
 ## Recent changes: November 28 – 29, 2026
 
 The engineering audit is

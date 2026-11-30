@@ -85,8 +85,14 @@ program enrollments, external training integrations, and compliance reporting.
   Requests**). Policy at **Training Admin > Settings & Data > Session
   Waivers**; deciders use **Training Admin > Records > Waiver Requests** or
   `/attendance-waivers/{id}`, which never decides on load. Optional supporting
-  documents, emails at each step, a seven-day expiry. See
-  `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver Requests"
+  documents, emails at each step, a seven-day expiry. Answering Not going to
+  a session the member could ask about requires a reason (unless **Written
+  explanation** is **Not asked**) and opens the request with it, from the
+  event page, the dashboard's **Can't** or the events list _(2026-11-29,
+  2026-11-30)_; a decliner who has not asked is reminded once, 24 hours
+  before the deadline, in the app and by email (Training and certification
+  reminders). See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
+  Requests"
 - **Bulk Record Creation** — Up to 500 records per request with duplicate
   detection (same member + course name + completion date within ±1 day)
 - **Rank & Station Snapshots** — `rank_at_completion` and
@@ -1596,11 +1602,17 @@ switch and the officer's duty-email setting).
   shown to segfault the decoder. `store_bytes` then checks, scans and
   records the JPEG under `STORED_FILE_RULES`, which do not admit HEIC. No
   EXIF or XMP is written; every failure in the child is a 400 (a missing
-  decoder a 503); a 25 MP cap applies before decode; one conversion at a
-  time, a 15-second wait for the slot (then a 503 with `Retry-After`), a
+  decoder a 503); a 25 MP cap applies before decode, on the size libheif
+  reports (the size after any `clap` crop); one conversion at a time per
+  uvicorn worker, not per container (KNOWN_LIMITATIONS CI2-5), a 15-second
+  wait for the slot (then a 503 with `Retry-After`), a
   10-second timeout, no core dumps, and the child runs in the temp
   directory. Native installs need `OOMPolicy=continue` on the backend unit.
-  Files stored earlier stay as filed.
+  Files stored earlier would stay as filed; none exist, since no installation
+  predates the conversion (owner decision 2026-11-30). **Open before the first
+  release:** pi-heif 1.4.0 is discontinued and bundles a libheif with a
+  published heap overflow (CVE-2026-84383); the replacement decoder is with
+  the owner (KNOWN_LIMITATIONS, the HEIC entry).
 - **JPEG and PNG stored without metadata** _(owner decision 2026-11-26)_.
   `_as_stored` malware-scans the member's original JPEG or PNG, then
   `strip_photo_metadata` (`app/utils/photo_metadata.py`) rewrites it from its

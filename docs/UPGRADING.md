@@ -135,6 +135,47 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### The public website gains Events, Join us and News pages (2026-11-30)
+
+Nothing blocks a restart. Migration `b8e4d2a6c1f3` (building on
+`88464fe57186`) adds columns to `public_site_settings`: page switches that
+default to off (`server_default` 0), the nullable `join_text`, the nullable
+form-link ids and the nullable `public_url`. Migration `d2f6a8c4e1b7` (building
+on `5d2e8a17c4b9`, and the head after this date) adds `show_news`, also off by
+default, and creates the empty table `public_site_posts`. Both skip a step whose
+column or table already exists. Every new page is off until an administrator
+turns it on, so a published website looks the same after the upgrade. The new
+paths (`/events`, `/join`, `/news/…`, `/sitemap.xml`) go through the public
+listener's existing `location /`; no proxy change is needed, and **Website
+address** is optional (left empty, the canonical link and the sitemap are
+omitted). A downgrade drops the posts and the new settings.
+
+### Members who declined a session that counts are reminded to ask to be excused (2026-11-30)
+
+Nothing blocks a restart. Migration `5d2e8a17c4b9` creates the empty table
+`attendance_waiver_decline_reminders` (unique on event, member and workflow)
+and alters no existing table. It is skipped when the table already exists. It
+builds on `b8e4d2a6c1f3`. The downgrade drops the table, losing the record of
+which reminders went out, so upgrading again can remind a member a second time
+about a session still inside its window.
+
+- **A new task, `attendance_waiver_decline_reminders` (every 15 minutes).** It
+  reminds a member whose RSVP says Not going to a training session or business
+  meeting that counts against them, and who has not asked to be excused, in
+  the app and by email (Training and certification reminders, or Event
+  reminders for a meeting), 24 hours before the request deadline. Only
+  departments that turned on session or meeting waiver requests are affected.
+  **Declines made before the upgrade count**: on the first run, every such
+  member whose session's deadline falls in the next 24 hours is reminded at
+  once, and the rest as their sessions come within 24 hours of the deadline.
+  Each member is reminded once per session. A host that runs the tasks from
+  cron rather than the built-in scheduler needs the new line from
+  `app/services/scheduled_tasks.py`.
+- **Declining from the dashboard or the events list changed.** On a session
+  or meeting a member could ask to be excused from, **Can't** and **Not
+  Going** now open the RSVP form, which requires a reason unless the policy's
+  **Written explanation** is **Not asked**, instead of saving at once.
+
 ### A migration that existing rows break now stops startup again (2026-11-30)
 
 Since 2026-11-23 the backend skips a migration whose change is already in the
@@ -177,6 +218,15 @@ and drops both tables with every case in them.
 
 The case details are encrypted with the application key: the two key-rotation
 scripts now include them.
+
+**New scheduled task** `youth_firesetter_retention`, daily, which clears the
+identifying details of cases closed longer ago than the department's retention
+period (24 months by default). The built-in scheduler runs it every 24 hours
+from startup; a deployment that drives tasks from an external cron needs the
+line
+`5 4 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=youth_firesetter_retention`.
+Until it runs, nothing is cleared; as no case exists before the upgrade, there
+is nothing to catch up.
 
 ### Outreach requesters are reminded once to share feedback (2026-11-26)
 

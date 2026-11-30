@@ -331,6 +331,10 @@ class YouthFiresetterService:
     ) -> YouthFiresetterCase:
         org_id = str(organization_id)
         case = await self.get(org_id, case_id)
+        # A cleared case is closed for good, as update and add_session hold;
+        # removing a session would still rewrite the counts it reports.
+        if case.details_cleared_at is not None:
+            raise ValueError("This case's details were cleared; it is closed for good")
         session = next((s for s in case.sessions if s.id == str(session_id)), None)
         if session is None:
             raise LookupError("Session not found")

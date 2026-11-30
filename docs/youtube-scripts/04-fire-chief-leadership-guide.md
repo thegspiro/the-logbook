@@ -332,6 +332,14 @@ open **Check-ins → Card Check-ins**.]**
 Activities**) sits above the Events Administration title. Footage recorded
 before then lacks it; re-shoot the opening pan. Narration unchanged.]**
 
+**[PRODUCTION NOTE (2026-11-30): since #4793 a Chief's section row also ends
+with **Youth Firesetter Cases**, and the **Community Outreach** card's strip
+gains a **Youth Firesetter Cases** page between **CRR Activities** and
+**Outreach Impact**. Both are shown only to holders of
+`youth_firesetter.manage` (by default the Chief, the Youth Firesetter
+Interventionist and the IT Manager). Record the pan in a test department with no
+real child's details on screen. Narration unchanged.]**
+
 > "Events Administration is laid out as area cards over a strip of pages, the
 > same as Training and Inventory: Events, Community Outreach, Check-ins and
 > Settings. A red count on a card means the Needs attention list has something
