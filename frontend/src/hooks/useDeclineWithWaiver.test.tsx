@@ -11,13 +11,18 @@ import { renderWithRouter } from '../test/utils';
 import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
 
 const mockEligibility = vi.fn();
+const mockMeetingEligibility = vi.fn();
 vi.mock('../services/attendanceWaiverService', () => ({
   attendanceWaiverService: {
     getEligibility: (...a: unknown[]) => mockEligibility(...a) as unknown,
     get: vi.fn(),
     submit: vi.fn(),
   },
-  meetingWaiverService: { getEligibility: vi.fn(), get: vi.fn(), submit: vi.fn() },
+  meetingWaiverService: {
+    getEligibility: (...a: unknown[]) => mockMeetingEligibility(...a) as unknown,
+    get: vi.fn(),
+    submit: vi.fn(),
+  },
 }));
 
 const mockGetEvent = vi.fn();
@@ -85,6 +90,7 @@ const training: DeclineTarget = { id: 'evt-1', event_type: 'training' };
 describe('useDeclineWithWaiver', () => {
   beforeEach(() => {
     mockEligibility.mockReset();
+    mockMeetingEligibility.mockReset();
     mockGetEvent.mockReset();
     mockCreateOrUpdateRSVP.mockReset();
     onSaved.mockReset();
@@ -137,6 +143,32 @@ describe('useDeclineWithWaiver', () => {
       expect.objectContaining({ status: 'not_going', notes: 'Working that night' })
     );
     expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks the meeting policy about a business meeting and opens its request', async () => {
+    const user = userEvent.setup();
+    mockMeetingEligibility.mockResolvedValue(eligibility({ event_id: 'mtg-1' }));
+    mockGetEvent.mockResolvedValue({
+      ...fullEvent,
+      id: 'mtg-1',
+      title: 'December Business Meeting',
+      event_type: 'business_meeting',
+    });
+    renderWithRouter(<Harness />);
+    let taken = false;
+    await act(async () => {
+      taken = await startDecline({ id: 'mtg-1', event_type: 'business_meeting' });
+    });
+    expect(taken).toBe(true);
+    expect(mockMeetingEligibility).toHaveBeenCalledWith('mtg-1');
+    expect(mockEligibility).not.toHaveBeenCalled();
+
+    const form = await screen.findByRole('dialog', { name: 'RSVP for December Business Meeting' });
+    await user.type(within(form).getByRole('textbox', { name: /Why can't you attend\?/ }), 'Out of town');
+    await user.click(within(form).getByRole('button', { name: 'Submit RSVP' }));
+
+    const request = await screen.findByRole('dialog', { name: 'Ask to be excused' });
+    expect(within(request).getByText(/this meeting still counts against you/i)).toBeInTheDocument();
   });
 
   it('closes everything when the member cancels the form', async () => {

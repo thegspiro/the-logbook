@@ -3143,6 +3143,16 @@ many were waived, for example "Attended 4 of 11 meetings counted (the last
 
 The percentage rule, and this dashboard, are unchanged.
 
+### Declining a business meeting that counts _(2026-11-30)_
+
+Business meetings now work the way training sessions do. Answering **Not
+going** to a meeting you could ask to be excused from asks **Why can't you
+attend?** (when your department asks for an explanation) and will not save
+without an answer; the organizers see that note. Once the RSVP saves, the
+**Ask to be excused** dialog opens with your note as the explanation. The
+**Can't** button on the Dashboard and **Not going** on the Events list open the
+same form for such a meeting instead of saving at once.
+
 ### A reminder when you declined a meeting and have not asked _(2026-11-30)_
 
 A member whose RSVP to a business meeting says **Not going**, and who could
