@@ -328,6 +328,23 @@ class TestAMeetingRequestLinksToTheMeetingPage:
             f"/meetings/waiver-requests/{request.id}"
         )
 
+    async def test_a_denial_reaches_a_member_who_turned_event_changes_off(
+        self, db_session, dept, outbox
+    ):
+        """A meeting denial can end in a charged absence, so it is sent
+        whatever the member's event-change setting (2026-11-30)."""
+        dept.member.notification_preferences = {"email_kinds": {"event_changes": False}}
+        await db_session.flush()
+        request = await self._meeting_request(db_session, dept)
+        outbox.sent.clear()
+
+        await AttendanceWaiverService(db_session, MEETING_WORKFLOW).deny(
+            dept.org, dept.secretary, request.id, "Quorum needed"
+        )
+
+        (message,) = outbox.to(dept.member.email)
+        assert message.type == EmailTemplateType.MEETING_WAIVER_DECIDED
+
     async def test_a_training_request_keeps_the_training_page(
         self, db_session, dept, outbox
     ):
@@ -723,10 +740,12 @@ class TestBothWorkflowsSend:
             "withdrawn": EmailTemplateType.MEETING_WAIVER_WITHDRAWN,
         }
 
-    def test_a_meeting_follows_the_event_email_kinds(self):
+    def test_a_meeting_decision_is_a_required_email(self):
+        """Approvers follow the event duties kind; the member's decision is
+        the required record-changes kind, as training's (2026-11-30)."""
         assert email_engine._KINDS[MEETING_WORKFLOW] == (
             EmailKind.EVENT_DUTIES,
-            EmailKind.EVENT_CHANGES,
+            EmailKind.TRAINING_RECORD_CHANGES,
         )
         assert email_engine._KINDS[AttendanceWaiverWorkflow.TRAINING_SESSION] == (
             EmailKind.TRAINING_DUTIES,

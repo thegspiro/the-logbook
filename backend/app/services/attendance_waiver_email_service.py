@@ -82,15 +82,16 @@ APPROVER_KIND = EmailKind.TRAINING_DUTIES
 MEMBER_KIND = EmailKind.TRAINING_RECORD_CHANGES
 
 # (approvers, member) preference kinds per workflow. A meeting request is the
-# secretary's and the President's event business, and its outcome changes how
-# the member's attendance at that meeting reads, so it follows the event kinds
-# the meeting workflow's in-app notices already use.
+# secretary's and the President's event business, so its approvers are
+# emailed under the event duties kind. The member's decision email, a denial
+# above all, can end in a charged absence on the minutes, so it goes under the
+# required record-changes kind, as training's does and as the meeting's
+# question, reschedule and expiry notices already did (owner decisions
+# 2026-11-23 and 2026-11-30): a member who turned event changes off was told
+# a question had been asked but not that the request was denied.
 _KINDS: Dict[AttendanceWaiverWorkflow, Tuple[EmailKind, EmailKind]] = {
     AttendanceWaiverWorkflow.TRAINING_SESSION: (APPROVER_KIND, MEMBER_KIND),
-    AttendanceWaiverWorkflow.BUSINESS_MEETING: (
-        EmailKind.EVENT_DUTIES,
-        EmailKind.EVENT_CHANGES,
-    ),
+    AttendanceWaiverWorkflow.BUSINESS_MEETING: (EmailKind.EVENT_DUTIES, MEMBER_KIND),
 }
 
 _REQUESTED = "requested"
