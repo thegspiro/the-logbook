@@ -41,8 +41,16 @@ vi.mock('../../hooks/usePullToRefresh', () => ({
 }));
 vi.mock('../../contexts/PullToRefreshContext', () => ({ usePullToRefreshContext: () => ({ handler: null }) }));
 
-vi.mock('./TopNavigation', () => ({ TopNavigation: () => <nav data-testid="top-nav" /> }));
-vi.mock('./SideNavigation', () => ({ SideNavigation: () => <nav data-testid="side-nav" /> }));
+vi.mock('./TopNavigation', () => ({
+  TopNavigation: ({ logoPreview }: { logoPreview: string | null }) => (
+    <nav data-testid="top-nav" data-logo={logoPreview ?? ''} />
+  ),
+}));
+vi.mock('./SideNavigation', () => ({
+  SideNavigation: ({ logoPreview }: { logoPreview: string | null }) => (
+    <nav data-testid="side-nav" data-logo={logoPreview ?? ''} />
+  ),
+}));
 vi.mock('./BottomNavigation', () => ({ BottomNavigation: () => null }));
 vi.mock('../PullToRefreshIndicator', () => ({ PullToRefreshIndicator: () => null }));
 vi.mock('../ux/ConfirmDialog', () => ({ ConfirmDialog: () => null }));
@@ -133,6 +141,20 @@ describe('the shell arrangement', () => {
 
     expect(await screen.findByTestId('top-nav')).toBeInTheDocument();
     expect(screen.queryByTestId('side-nav')).not.toBeInTheDocument();
+  });
+
+  // App review B27 pass 6, FE2-2: the layout switch sends { navigationLayout }
+  // alone, and the shell read the missing logo as "no logo", replacing the
+  // department's logo with the stock one until a reload.
+  it('keeps the logo when Settings announces only a layout change', async () => {
+    const logo = 'data:image/png;base64,iVBORw0KGgo=';
+    getBranding.mockResolvedValue({ name: 'Engine Co.', logo, navigation_layout: 'left' });
+    renderShell();
+    await waitFor(() => expect(screen.getByTestId('side-nav')).toHaveAttribute('data-logo', logo));
+
+    window.dispatchEvent(new CustomEvent('branding-updated', { detail: { navigationLayout: 'top' } }));
+
+    expect(await screen.findByTestId('top-nav')).toHaveAttribute('data-logo', logo);
   });
 
   it('ignores a layout value it does not recognise', async () => {

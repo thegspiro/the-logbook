@@ -1,0 +1,71 @@
+/**
+ * FileDropzone — app review B27 pass 6, FE2-3 and FE2-4.
+ *
+ * `accept` reached only the hidden input, which the browser applies in the
+ * file picker and never to a drop, so a PDF dropped on a photo zone went to
+ * the photo upload. A single-file zone kept every dropped file, though its
+ * consumers take the first. And the input's value was never cleared, so the
+ * same file could not be chosen twice.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { FileDropzone } from './FileDropzone';
+
+const file = (name: string, type: string) => new File(['x'], name, { type });
+
+const drop = (files: File[]) =>
+  fireEvent.drop(screen.getByRole('button', { name: /drop files here/i }), { dataTransfer: { files } });
+
+describe('FileDropzone', () => {
+  const onFilesSelected = vi.fn();
+  beforeEach(() => {
+    onFilesSelected.mockReset();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview');
+  });
+
+  it('refuses a dropped file the zone does not accept', () => {
+    render(<FileDropzone onFilesSelected={onFilesSelected} accept="image/*" />);
+
+    drop([file('minutes.pdf', 'application/pdf')]);
+
+    expect(onFilesSelected).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('minutes.pdf is not a file type this accepts');
+  });
+
+  it('accepts a dropped file matching a type or an extension', () => {
+    render(<FileDropzone onFilesSelected={onFilesSelected} accept="image/*,.csv" />);
+
+    drop([file('roster.csv', '')]);
+
+    expect(onFilesSelected).toHaveBeenLastCalledWith([expect.objectContaining({ name: 'roster.csv' })]);
+  });
+
+  it('keeps one file in a single-file zone, and says so', () => {
+    render(<FileDropzone onFilesSelected={onFilesSelected} accept="image/*" />);
+
+    drop([file('a.png', 'image/png'), file('b.png', 'image/png'), file('c.png', 'image/png')]);
+
+    expect(onFilesSelected).toHaveBeenLastCalledWith([expect.objectContaining({ name: 'a.png' })]);
+    expect(screen.getByRole('alert')).toHaveTextContent('Only one file can be added here');
+  });
+
+  it('clears the picker so the same file can be chosen again', () => {
+    render(<FileDropzone onFilesSelected={onFilesSelected} />);
+    const input = screen.getByTestId('file-dropzone-input');
+    // jsdom reports an empty value for a file input whatever happens, so the
+    // value a browser would hold after a pick is modelled here.
+    let picked = 'C:\\fakepath\\photo.png';
+    Object.defineProperty(input, 'value', {
+      configurable: true,
+      get: () => picked,
+      set: (next: string) => {
+        picked = next;
+      },
+    });
+
+    fireEvent.change(input, { target: { files: [file('photo.png', 'image/png')] } });
+
+    expect(onFilesSelected).toHaveBeenCalledTimes(1);
+    expect(picked).toBe('');
+  });
+});

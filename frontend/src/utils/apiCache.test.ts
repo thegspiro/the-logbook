@@ -583,6 +583,14 @@ describe('apiCache', () => {
       expect(isCacheable('/minutes-records/123')).toBe(false);
     });
 
+    it("returns false for the bare /minutes-records list, not just a record's detail", () => {
+      // MM-24-p17: the prefix used to carry a trailing slash, which excluded
+      // every detail/sub-path but not the list endpoint itself
+      // (listAllMinutes() calls GET /minutes-records with no suffix) — a
+      // minutes title can name a member in a disciplinary matter.
+      expect(isCacheable('/minutes-records')).toBe(false);
+    });
+
     it('returns false for /facilities/emergency-contacts', () => {
       expect(isCacheable('/facilities/emergency-contacts')).toBe(false);
     });
@@ -903,6 +911,18 @@ describe('invalidateAfterMutation', () => {
     invalidateAfterMutation('/outreach-goals/g-1');
 
     expect(getCached(getCacheKey('/dashboard/community-engagement', { period: 'year' }))).toBeNull();
+  });
+
+  // App review B27 pass 6, FE2-7: a seat claim marks the member going on the
+  // event and scheduling nights creates events.
+  it('clears the event and the dashboard after an apparatus-event seat change', () => {
+    setCache(getCacheKey('/events/ev-1'), { id: 'ev-1', going_count: 3 });
+    setCache(getCacheKey('/dashboard/operations'), { shifts: 1 });
+
+    invalidateAfterMutation('/apparatus-events/ae-1/seats/s-1/claim');
+
+    expect(getCached(getCacheKey('/events/ev-1'))).toBeNull();
+    expect(getCached(getCacheKey('/dashboard/operations'))).toBeNull();
   });
 
   it('clears only its own resource when nothing else is listed', () => {

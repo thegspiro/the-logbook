@@ -53,6 +53,11 @@ test.describe('Navigation', () => {
     });
 
     test('should display the main navigation destinations', async ({ page }) => {
+      // On a phone the destinations are in the drawer behind "More". A closed
+      // drawer is invisible there (app review B27 pass 6, FE2-5); before that
+      // it was only moved off-screen, which Playwright still counts as
+      // visible, so this passed on links no phone user could see.
+      await openNavigation(page);
       for (const label of ['Dashboard', 'Members', 'Events', 'Documents', 'Training']) {
         await expect(navItem(page, label)).toBeVisible({ timeout: 10000 });
       }

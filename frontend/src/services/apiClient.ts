@@ -365,6 +365,9 @@ api.interceptors.response.use(
     const isAuthEndpoint = [
       '/auth/login',
       '/auth/mfa/login',
+      // The challenge answers 401 for an expired temp token, mid-MFA, when no
+      // session exists to refresh; see the /auth/mfa/login test.
+      '/auth/mfa/challenge',
       '/auth/register',
       '/auth/forgot-password',
       '/auth/reset-password',

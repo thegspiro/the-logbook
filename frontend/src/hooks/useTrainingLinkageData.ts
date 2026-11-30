@@ -38,12 +38,15 @@ export function useTrainingLinkageData(programId?: string): TrainingLinkageData 
   const [phases, setPhases] = useState<ProgramPhase[]>([]);
   const [requirementsLoaded, setRequirementsLoaded] = useState(false);
   const [loaded, setLoaded] = useState({ categories: false, requirements: false, programs: false });
-  const [pending, setPending] = useState(3);
+  // Which loads have answered, as flags rather than a countdown: StrictMode
+  // runs the effect twice in development and the E2E server, and a counter
+  // started at 3 then reached -3 and never read settled.
+  const [answered, setAnswered] = useState({ categories: false, requirements: false, programs: false });
   const [phasesFor, setPhasesFor] = useState<string | null>(null);
   const [phasesSettledFor, setPhasesSettledFor] = useState<string | null>(null);
 
   useEffect(() => {
-    const answered = () => setPending((n) => n - 1);
+    const answer = (key: keyof typeof answered) => () => setAnswered((prev) => ({ ...prev, [key]: true }));
     trainingService
       .getCategories()
       .then((data) => {
@@ -53,7 +56,7 @@ export function useTrainingLinkageData(programId?: string): TrainingLinkageData 
       .catch(() => {
         /* non-critical */
       })
-      .finally(answered);
+      .finally(answer('categories'));
     trainingService
       .getRequirements({ active_only: true })
       .then((data) => {
@@ -65,7 +68,7 @@ export function useTrainingLinkageData(programId?: string): TrainingLinkageData 
       })
       .finally(() => {
         setRequirementsLoaded(true);
-        answered();
+        answer('requirements')();
       });
     trainingProgramService
       .getPrograms({ is_template: false })
@@ -76,7 +79,7 @@ export function useTrainingLinkageData(programId?: string): TrainingLinkageData 
       .catch(() => {
         /* non-critical */
       })
-      .finally(answered);
+      .finally(answer('programs'));
   }, []);
 
   useEffect(() => {
@@ -113,6 +116,10 @@ export function useTrainingLinkageData(programId?: string): TrainingLinkageData 
     phases,
     requirementsLoaded,
     loaded: { ...loaded, phasesFor },
-    settled: pending === 0 && (!programId || phasesSettledFor === programId),
+    settled:
+      answered.categories &&
+      answered.requirements &&
+      answered.programs &&
+      (!programId || phasesSettledFor === programId),
   };
 }

@@ -1,6 +1,6 @@
 # Security Review — Meetings & Minutes
 
-**Prefix:** `MM` · **Iteration:** 24 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14) · **PR:** #1906 (pass 1), [#2079](https://github.com/thegspiro/the-logbook/pull/2079) (pass 2), #2303 (pass 3), [#2502](https://github.com/thegspiro/the-logbook/pull/2502) (pass 4), [#2881](https://github.com/thegspiro/the-logbook/pull/2881) (pass 5), pass 6 PR recorded in `PROGRESS.md`, pass 7 PR recorded in `PROGRESS.md`, [#3456](https://github.com/thegspiro/the-logbook/pull/3456) (pass 8), [#3636](https://github.com/thegspiro/the-logbook/pull/3636) (pass 9), [#3767](https://github.com/thegspiro/the-logbook/pull/3767) (pass 10), #3849 (pass 11), [#3978](https://github.com/thegspiro/the-logbook/pull/3978) (pass 12), [#4232](https://github.com/thegspiro/the-logbook/pull/4232) (pass 13), pass 14 (this PR)
+**Prefix:** `MM` · **Iteration:** 24 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-25 (pass 16), 2026-11-30 (pass 17) · **PR:** #1906 (pass 1), [#2079](https://github.com/thegspiro/the-logbook/pull/2079) (pass 2), #2303 (pass 3), [#2502](https://github.com/thegspiro/the-logbook/pull/2502) (pass 4), [#2881](https://github.com/thegspiro/the-logbook/pull/2881) (pass 5), pass 6 PR recorded in `PROGRESS.md`, pass 7 PR recorded in `PROGRESS.md`, [#3456](https://github.com/thegspiro/the-logbook/pull/3456) (pass 8), [#3636](https://github.com/thegspiro/the-logbook/pull/3636) (pass 9), [#3767](https://github.com/thegspiro/the-logbook/pull/3767) (pass 10), #3849 (pass 11), [#3978](https://github.com/thegspiro/the-logbook/pull/3978) (pass 12), [#4232](https://github.com/thegspiro/the-logbook/pull/4232) (pass 13), [#4507](https://github.com/thegspiro/the-logbook/pull/4507) (pass 14), [#4699](https://github.com/thegspiro/the-logbook/pull/4699) (pass 15), [#4700](https://github.com/thegspiro/the-logbook/pull/4700) (pass 16), pass 17 (this PR)
 
 ## Pass 1 (2026-08-26)
 
@@ -3498,18 +3498,18 @@ to pass 14): all five still accurate. No edit needed.
 
 ### Completion gate (pass 15)
 
-| Check                                                                                                                                        | Result                                                       |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                 | clean (0 violations)                                          |
-| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                        | clean (3,541 files unchanged)                                  |
-| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                      | clean                                                          |
-| `python3 scripts/validate_migrations.py --strict`                                                                                              | PASSED — 844 revisions, single head `e9cf8ab7e4e4`             |
-| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                               | 344 routes, 0 errors, 0 warnings                               |
-| `python3 scripts/generate_schema_docs.py --check`                                                                                               | `DATABASE_SCHEMA.md` up to date                                |
-| backend tests, scope (`-k "meeting or minutes or minute or quorum or attendance_dashboard or motion or action_item or attendance_waiver"`)      | 2,192 passed, 1 skipped (pre-existing, `py_vapid`), up from 2,144/1 at pass 14 |
-| `cd frontend && npm run typecheck`                                                                                                              | 0 errors                                                       |
-| `cd frontend && npm run lint`                                                                                                                   | 0 errors, 0 warnings (`--max-warnings 10`)                     |
-| `npx vitest run src/modules/minutes src/pages/ActionItemsPage.test.tsx src/pages/training/AttendanceWaiver*.tsx src/pages/training/SessionWaiverSettingsPanel.test.tsx` | 561 passed (70 files), up from 545/66 at pass 14 |
+| Check                                                                                                                                                                   | Result                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                                         | clean (0 violations)                                                           |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                                | clean (3,541 files unchanged)                                                  |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                             | clean                                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                       | PASSED — 844 revisions, single head `e9cf8ab7e4e4`                             |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                       | 344 routes, 0 errors, 0 warnings                                               |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                       | `DATABASE_SCHEMA.md` up to date                                                |
+| backend tests, scope (`-k "meeting or minutes or minute or quorum or attendance_dashboard or motion or action_item or attendance_waiver"`)                              | 2,192 passed, 1 skipped (pre-existing, `py_vapid`), up from 2,144/1 at pass 14 |
+| `cd frontend && npm run typecheck`                                                                                                                                      | 0 errors                                                                       |
+| `cd frontend && npm run lint`                                                                                                                                           | 0 errors, 0 warnings (`--max-warnings 10`)                                     |
+| `npx vitest run src/modules/minutes src/pages/ActionItemsPage.test.tsx src/pages/training/AttendanceWaiver*.tsx src/pages/training/SessionWaiverSettingsPanel.test.tsx` | 561 passed (70 files), up from 545/66 at pass 14                               |
 
 No other source file under this feature's scope changed behavior this pass
 beyond what is traced above. Everything above was landed by other
@@ -3517,6 +3517,7 @@ beyond what is traced above. Everything above was landed by other
 `CHECKLIST.md` dimensions for the meeting side specifically.
 
 ## Pass 16 (2026-11-25) — watchdog pickup, raced with #4699 (same baseline,
+
 already merged); 1 fixed (test coverage, no code defect), 0 newly flagged
 
 Watchdog pickup of `/loop 30m /security-review`: the dedicated loop session
@@ -3539,7 +3540,7 @@ other. This section does not repeat pass 15's analysis of those items;
 see the **Pass 15** section above for each one's own trace.
 
 **One real difference: this pass additionally traced
-`void_pending_for_events`'s new handling of an *approved* request**, which
+`void_pending_for_events`'s new handling of an _approved_ request**, which
 pass 15's write-up lists `attendance_waiver_service.py`'s diff size but
 does not describe this specific change. Owner decision (2026-11-23): when
 a meeting is cancelled or deleted, an **approved** waiver request is now
@@ -3612,18 +3613,18 @@ unchanged since pass 15's re-read. No edit needed.
 
 ### Completion gate (pass 16)
 
-| Check                                                                                                                                       | Result                                                                        |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `flake8 app/ tests/ alembic/`                                                                                                                | clean (0 violations)                                                          |
-| `black --check app/ tests/ alembic/`                                                                                                        | clean                                                                          |
-| `isort --check-only app/ tests/ alembic/`                                                                                                    | clean                                                                          |
-| `python3 scripts/validate_migrations.py --strict`                                                                                           | PASSED — 844 revisions, single head `e9cf8ab7e4e4`                            |
-| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                           | 344 routes, 0 errors, 0 warnings                                              |
-| `python3 scripts/generate_schema_docs.py --check`                                                                                           | up to date                                                                    |
-| backend tests, scope (`-k "meeting or minutes or minute or quorum or attendance_dashboard or motion or action_item or attendance_waiver"`)  | 2,193 passed, 1 skipped (pre-existing, `py_vapid`); +1 over pass 15's 2,192   |
-| `cd frontend && npm run typecheck`                                                                                                           | 0 errors                                                                      |
-| `cd frontend && npm run lint`                                                                                                                | 0 errors, 0 warnings (`--max-warnings 10`)                                    |
-| `npx vitest run src/modules/minutes`                                                                                                        | 497 passed (61 files)                                                         |
+| Check                                                                                                                                      | Result                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                                                                              | clean (0 violations)                                                        |
+| `black --check app/ tests/ alembic/`                                                                                                       | clean                                                                       |
+| `isort --check-only app/ tests/ alembic/`                                                                                                  | clean                                                                       |
+| `python3 scripts/validate_migrations.py --strict`                                                                                          | PASSED — 844 revisions, single head `e9cf8ab7e4e4`                          |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                          | 344 routes, 0 errors, 0 warnings                                            |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                          | up to date                                                                  |
+| backend tests, scope (`-k "meeting or minutes or minute or quorum or attendance_dashboard or motion or action_item or attendance_waiver"`) | 2,193 passed, 1 skipped (pre-existing, `py_vapid`); +1 over pass 15's 2,192 |
+| `cd frontend && npm run typecheck`                                                                                                         | 0 errors                                                                    |
+| `cd frontend && npm run lint`                                                                                                              | 0 errors, 0 warnings (`--max-warnings 10`)                                  |
+| `npx vitest run src/modules/minutes`                                                                                                       | 497 passed (61 files)                                                       |
 
 The new regression test was additionally run on its own, twice: once
 against the service code with `_unapply_meeting_waiver`'s call site
@@ -3632,3 +3633,296 @@ once restored (`git diff` on the service file empty, confirming an exact
 revert; passed), before the full scope suite above was run once more
 against the final tree. No other source file under this feature's scope
 changed behavior beyond what pass 15 and this section both trace.
+
+## Pass 17 (2026-11-30) — a 17-fix app-review pass landed between the two sessions' reviews, independently re-verified good; 1 new finding (MM-22, LOW-MED), fixed
+
+Picked up at the next `⬜` row on a freshly fetched `main`: `list_pull_requests`
+(state=open, head prefix `claude/security-review-`) returned none, and the
+one `pull_request.closed`/`outcome: merged` event this session's assigned
+branch had been watching (PR #4799, Feature 23, Medical supplies, pass 23)
+confirmed row 23 already `✅`, leaving row 24 next.
+
+**Baseline:** `b443baa7d6` (PR #4700, pass 16's own merge). **Backend, diffed
+in full against the baseline (`git diff --stat` and `git log --no-merges`
+over this feature's full declared file list — both endpoint files,
+`minutes_records.py`, `meeting_waiver_requests.py`, `api/public/minutes.py`,
+`app/mcp/tools/meetings.py`, every `meetings`/`minute`/`quorum`/
+`attendance_dashboard`/`attendance_waiver` model, schema and service file):**
+exactly **2 non-merge commits** touched this feature's scope —
+`231adaf08a` ("fix(minutes): app-review B6 pass 6 — 17 fixed, 5 flagged") and
+`4cdaf400d5` ("Make the waiver explanation required by default", shared with
+Training). Real diff: `minutes.py` (+2/−5), `meetings_service.py` (+17),
+`minute_service.py` (+64/−3), `minutes_record_service.py` (+5),
+`quorum_service.py` (+3/−1), `schemas/attendance_waiver.py` (+5/−1 — the
+shared policy model's default, read by both `MEETING_SPEC` and training's
+spec). `meeting_waiver_requests.py`, `meetings.py`, `minutes_records.py`,
+`api/public/minutes.py`, `app/mcp/tools/meetings.py`,
+`attendance_dashboard_service.py`, `attendance_waiver_service.py`,
+`models/meeting.py`, `models/minute.py`, `schemas/meetings.py`,
+`schemas/minute.py` are all byte-identical to pass 16 (confirmed by `git
+diff --stat`, not assumed from the commit message's own file list).
+**Frontend:** `AttendanceDashboardPage.tsx`, `MinutesDetailPage.tsx`,
+`MinutesPage.tsx`, `meetingsServices.ts`, plus four new/extended test files
+the same commit added. No migration landed in this window.
+
+### The real delta is entirely app-review B6 pass 6's own fixes — re-verified against the security checklist, not re-trusted from its write-up
+
+`docs/app-review/meetings-minutes.md`'s own Pass 6 section (17 fixed, 5
+flagged) already documents every one of these as a correctness fix, each
+with a test that failed first. This review's job was to check them against
+`CHECKLIST.md`'s seven dimensions specifically — a correctness bug is not
+automatically a security non-issue — by reading the actual diff, not the
+prose summary:
+
+- **MM6-9 (section-rewrite `edit_version` bumps)** — `update_outline`
+  (agenda sync), `apply_outline` and `suggestion.apply` each now bump
+  `minutes.edit_version` SQL-side (`MeetingMinutes.edit_version + 1`) on
+  every section rewrite. This closes a real bypass of MM5-4's own
+  optimistic-concurrency guard (an editor holding a stale version could
+  silently overwrite a section rewrite one of these three paths had just
+  made) without introducing a new query or weakening `_locked_minutes`'s own
+  locking read in `update_minutes`. **Verified good.**
+- **MM6-12 (lock before status check)** — `submit_for_approval`,
+  `reject_minutes` and `update_minutes` now resolve their target through the
+  new `_locked_minutes` helper instead of the plain `get_minutes`.
+  `_locked_minutes` calls `MinutesRecordService.lock_minutes`, which filters
+  **both** `MeetingMinutes.id` and `MeetingMinutes.organization_id` (XC-3,
+  unchanged) before `.with_for_update().execution_options(populate_
+existing=True)` — read directly, not assumed from the method's own
+  docstring. Read all three call sites: the lock is taken **before** the
+  status check in every one (e.g. `update_minutes` locks, then checks
+  `status not in (DRAFT, REJECTED)`), closing the exact TOCTOU this file's
+  own Pitfall #27 convention exists for — two racing requests could
+  previously each pass a status check the other was about to falsify (a save
+  landing in minutes already circulated, or a reject overwriting an
+  approval and keeping its stamps). `approve_minutes`/`reopen_minutes`
+  already used this shape before this pass; the fix only extends it to the
+  three siblings that didn't. **Verified good, closes a real class.**
+- **MM6-15 (PATCH cannot move a meeting out of approved)** — new guard in
+  `MeetingsService.update_meeting`: once `meeting.status == APPROVED`, a
+  `status` key in the update payload that is not `"approved"` is refused
+  (400) before `apply_updates` runs. This is the missing half of MM-9's
+  resolution (which blocked a PATCH **into** `approved`, not **out of** it)
+  and closes a real escalation path: `delete_meeting`'s own guard refuses to
+  delete an approved meeting because its attendance is the settled
+  membership-tier-credit record, and before this fix a `PATCH
+{"status": "draft"}` followed by `DELETE` bypassed that guard entirely
+  while keeping the stale `approved_by`/`approved_at` stamps. Same
+  permission (`meetings.manage`) gates both routes, so this closes a gap
+  rather than widening who can reach it. **Verified good.**
+- **MM6-1/MM6-2 (waiver list typing; meeting-controls permission)** — the
+  meetings waivers list is now typed (`MeetingAttendanceWaiver`, matching
+  `AttendanceDashboardService.list_waivers`'s actual snake_case field names)
+  and `MinutesPage.tsx`'s Record Minutes / agenda-edit / delete / waivers-list
+  controls now check `meetings.manage` (what their backing `/meetings`
+  routes actually require) instead of `minutes.manage`. Confirmed this is a
+  **UI-gating correctness fix, not a vulnerability fix**: the backend routes
+  were always correctly gated on `meetings.manage` (re-confirmed in this
+  pass's own AST route enumeration below), so the prior mismatch could only
+  ever produce a 403 for a custom position holding one permission but not
+  the other, or hide a control from someone who could have used it — never
+  grant access the backend didn't already require. **Verified n/a to the
+  backend security surface; a real UX/correctness bug, correctly scoped as
+  such by the app-review pass.**
+- **MM6-16 (reopen endpoint log line)** — `minutes.py`'s `reopen_minutes`
+  route now logs `logger.info("Minutes reopened | id={} by={}", minutes_id,
+current_user.id)` instead of an f-string that spliced the free-text reason
+  into the message ahead of Loguru's own positional-argument formatting pass
+  — exactly CLAUDE.md Pitfall #33's rule (an id instead of free text that may
+  name a member, and never an f-string combined with logger arguments, which
+  this fix also incidentally avoids). The reason is still recorded, in the
+  `minutes_reopened` audit event. **Verified good against checklist §5.**
+- **MM6-10/MM6-11/MM6-13/MM6-14/MM6-17** (quorum rounding, vote-total/roll-call
+  consistency, re-approval email scope, action-item reminder bell scope,
+  reopened-item `completed_at` clearing) and the five frontend race-condition
+  fixes (MM6-3/4/5/6/7/8) are pure business-logic/UX correctness, confirmed
+  by reading each diff: none adds a new query, loosens an existing
+  org/permission filter, or changes what a client can read or write beyond
+  its own already-granted permission. **n/a to the security checklist,
+  confirmed by reading the diff rather than assumed from the fix's own
+  one-line summary.**
+- **The shared `reason_text` default (`4cdaf400d5`)** changes
+  `AttendanceWaiverPolicy`'s class-level default from `"optional"` to
+  `"required"` for a department that has never saved a policy. `MEETING_SPEC`
+  reads the same model, so a business-meeting waiver policy that was never
+  explicitly saved now also defaults to requiring a written explanation.
+  Pure notification/business-rule default, not an access-control change — a
+  saved choice (`"optional"`/`"off"`) is untouched (`test_a_saved_
+explanation_choice_survives_the_new_default`, read directly). **n/a to the
+  security checklist.**
+
+### MM-22 — LOW-MED — the frontend response cache excluded a minutes record's detail but not the list itself — ✅ FIXED
+
+**What:** `UNCACHEABLE_PREFIXES` in `frontend/src/utils/apiCache.ts` carried
+`'/minutes-records/'` **with a trailing slash**. Every sibling entry in the
+same array that needs to cover both a resource's list and its detail omits
+the trailing slash on purpose and says so in its own comment (`'/meetings'`
+two lines below it: _"no trailing slash covers both"_; `'/elections'` and
+`'/users'` the same). `isCacheable(url)` matches with `url.startsWith(prefix)`
+— `'/minutes-records'.startsWith('/minutes-records/')` is `false`, so the
+trailing slash silently opted the bare list endpoint back into the
+stale-while-revalidate cache this array exists to exclude it from, while
+every other sub-path (`/minutes-records/{id}`, `/minutes-records/stats`,
+`/minutes-records/templates`, …) stayed correctly excluded.
+**Where:** `frontend/src/utils/apiCache.ts:108` (pre-fix).
+**Failure scenario:** `minutesService.listAllMinutes()`
+(`frontend/src/modules/minutes/services/api.ts:61`) calls `api.get('/minutes-records', ...)`
+— exactly the bare path, no trailing segment. `MinutesPage.tsx` renders this
+list for every `minutes.view` holder. `MinutesListItem.title` is a free-text
+field a secretary types (this file's own pass 16 and the `UNCACHEABLE_
+SUBSTRINGS` comments elsewhere in the same array already treat a free-text
+title/description as carrying potential PII — e.g. a minutes record titled
+"Disciplinary hearing — J. Smith" or a special/executive session named after
+the member it concerns). On a shared station terminal, this list response
+(and any title newly visible, or no longer visible, since a status change)
+could be served from the 30s-fresh / 90s-stale cache window to the **next**
+member who signs in on the same tab before `clearCache()` on logout would
+otherwise guarantee freshness — this array's own module docstring states that
+exact threat model for every other entry in it. Confirmed the affected
+response is not already excluded some other way: no `UNCACHEABLE_SUBSTRINGS`
+entry matches `/minutes-records` (the substring list only matches a resource
+reached through a mid-path id, not a bare list route), and
+`minutes_records.py`'s module docstring independently names this file's
+feature code as the reason (`'/minutes-records', // meeting minutes with
+potentially sensitive discussions`) — the comment's own intent already
+covered the list, the trailing slash just failed to implement it.
+**Impact:** LOW-MED — a disclosure window (stale-for-90s, same-browser-tab
+only, and only of a title/status/count summary rather than full minutes
+content, which stays correctly excluded via its own more-specific path) rather
+than a cross-tenant or cross-session leak; worth fixing because the array's
+own established convention (no trailing slash when both list and detail must
+be excluded) exists specifically to prevent this shape of gap, and three
+other entries in the same file carry an explicit comment calling that
+convention out by name.
+**Fix:** dropped the trailing slash (`'/minutes-records'`, matching the
+`'/meetings'` entry two lines below), with a comment stating why (the list
+route, and that a title can name a member). `check_endpoint_permissions.py`
+and the backend's own `tests/test_api_cache_pii_exclusions.py` ratchet
+(response-model field sweep) were re-run and stayed green — the fix only
+widens an existing _exclusion_, never narrows one, so nothing that was
+already protected lost protection. **Guard test:** new
+`src/utils/apiCache.test.ts` case,
+`returns false for the bare /minutes-records list, not just a record's detail`
+— confirmed to fail against the reverted (trailing-slash) prefix
+(`expected true to be false`) and pass after the fix, per CLAUDE.md Pitfall
+#37. Full suite re-run: 101/101 passing.
+
+### Flagged items (MM6-18 through MM6-22) — already mirrored, re-confirmed accurate
+
+Note the `MM6-` prefix (app-review pass 6's own numbering) versus this
+file's `MM-` series (this pass's new finding above is `MM-22`, unrelated to
+`MM6-22` below) — same number, two different id spaces, each already
+established before this pass.
+
+All five are owner-decision items the app-review commit itself filed in
+`docs/KNOWN_LIMITATIONS.md` (action items on approved minutes; no correction
+path for an approved meeting's attendance; the stored quorum result's staleness;
+carried-forward items hidden from their assignee for a month; reminder bells
+with no re-run guard, Pitfall #36). Read all five entries directly: each
+correctly describes the current code (none is an access-control gap — they
+are data-integrity/UX decisions for the owner), and none duplicates an item
+this rotation's own findings already track. Not re-filed here.
+
+### Route inventory, re-enumerated by AST (not trusted from pass 16's count)
+
+Walked all five endpoint files' decorators with `ast.walk` from scratch,
+independent of any prior pass's table: **98 routes total** (17 `meetings.py`
+
+- 32 `minutes.py` + 30 `minutes_records.py` + 17 `meeting_waiver_requests.py`
+- 2 `api/public/minutes.py`) — identical to pass 14/15/16's count. Every
+  route still carries a `Depends(...)` auth dependency (checked by source
+  inspection, not merely presence of the word "Depends"); every permission
+  string matches its pass-14 table entry with no change. The permission-less
+  routes match the documented baseline exactly: `minutes_records.py`'s `GET
+/action-items/mine` and `minutes.py`'s `PUT /{minutes_id}/action-items/{item_id}`
+  (both sign-in-only, assignee self-service — W52-7) and
+  `meeting_waiver_requests.py`'s 14 non-`policy*` routes (by design, the
+  module's authorization boundary is inside the service, not a decorator —
+  re-traced in pass 14's own write-up, unchanged). Re-read
+  `MinuteService.update_action_item`'s `as_assignee` branch directly for this
+  pass rather than citing the route table: the minutes fetch is org-scoped
+  first, the item is then filtered by `minutes_id`, the caller must match
+  `item.assignee_id` exactly or get a 404 (never a 403 — no id-existence
+  oracle), and a non-manager caller's payload is restricted to
+  `{status, completion_notes}` before being applied. **XC-3 and
+  self-scoping, verified good.** `check_route_permissions.py --strict`: 346
+  routes repo-wide, 0 errors/warnings (up from pass 16's 344, reflecting other
+  features' own growth in this window, not this feature's).
+
+Also re-read the two `api/public/minutes.py` routes end to end rather than
+trusting their "unchanged" byte-diff alone, since a public, unauthenticated
+surface warrants a direct look every pass regardless of whether its own file
+moved: both are rate-limited (60/min per IP, `_rate_limit_minutes`), resolve
+through `_the_organization()` (single-organization-deployment guard plus a
+`minutes` module-enabled check, 404 otherwise), set `Cache-Control: no-store`,
+and `get_public`/`list_public` (`minutes_publishing_service.py`) both filter
+`organization_id` on every query and re-check the department's `public_posting`
+setting and the copy's `withdrawn_at`/servability on **every** request — a
+withdrawal or a settings flip takes effect immediately, not merely the
+"should" this file's own module doc claims; re-confirmed by reading
+`_servable()` directly. **Checklist §1/§3, verified good.**
+
+### Confirmed still open / still flagged, unchanged
+
+- **`minutes.view_executive` tier** — still a product/role decision, not
+  touched this pass. **FLAGGED**, unchanged.
+- **MM2-3** (app-review) — still out of this rotation's scope. Not
+  re-derived.
+- **`reports_service.py`'s department-overview `open_meeting_items` count**
+  (MM-21's sibling gap, flagged for Feature 29/Reports & analytics) —
+  confirmed `reports_service.py` is unchanged since pass 16 (not in this
+  window's 2-commit delta at all). Still **FLAGGED** for that rotation slot.
+- **MM6-18 through MM6-22** (above) — owner-decision items from app-review
+  B6 pass 6, already in `KNOWN_LIMITATIONS.md`, re-confirmed accurate.
+
+`docs/KNOWN_LIMITATIONS.md`'s MM-9, MM-17, MM-19, MM-20 and MM5-4 entries
+re-read against current code directly (not cited from a prior pass): all
+five still accurate — MM-9 and MM-17 read as `✅ Resolved`, with MM-17's own
+corrected text now noting MM6-18 as the reason `add_action_item` was removed
+from its "every other mutating route rejects once approved" list (a
+correction the app-review commit itself made, re-verified against the
+current `add_action_item` body: it indeed has no status guard). MM-19,
+MM-20 and MM5-4 (`✅ Resolved`) are kept only as named history, confirmed
+unchanged. No edit needed from this pass.
+
+**1 fixed (MM-22), 0 flagged.** Every other real change in this window was
+already landed, tested, and documented by its own app-review commit before
+this pass began; this pass's own contribution is the independent
+re-verification above against all seven `CHECKLIST.md` dimensions, the two
+public-route and route-permission re-enumerations, and the one new finding
+(MM-22) that re-verification surfaced in a file none of the two app-review
+commits touched.
+
+### Guard tests added
+
+- `frontend/src/utils/apiCache.test.ts` — `returns false for the bare
+/minutes-records list, not just a record's detail` (MM-22). Confirmed to
+  fail against the reverted prefix and pass after the fix.
+
+The app-review commit's own 15 backend + 10 frontend new/extended tests
+(each seen to fail first, per that pass's write-up) already cover every
+other class this pass traced; no other new gap found to backstop.
+
+### Completion gate (pass 17)
+
+| Check                                                                                                                                                                                              | Result                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                                                                    | clean (0 violations)                               |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                                                           | clean (3,603 files unchanged)                      |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                                                        | clean                                              |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                  | PASSED — 850 revisions, single head `b8e4d2a6c1f3` |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                  | 346 routes, 0 errors, 0 warnings                   |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                               | 2,387 documented handlers, 0 errors, 0 warnings    |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                  | `DATABASE_SCHEMA.md` up to date                    |
+| backend tests, scope (`-k "meeting or minutes or minute or quorum or attendance_dashboard or motion or action_item or attendance_waiver"`, no DB)                                                  | 1,090 passed, 1 skipped (pre-existing, `py_vapid`) |
+| backend tests, same scope, full run incl. integration (DB)                                                                                                                                         | 2,224 passed, 1 skipped (pre-existing, `py_vapid`) |
+| `tests/test_api_cache_pii_exclusions.py` (the backend-side cache ratchet MM-22's fix touches)                                                                                                      | 4 passed                                           |
+| `cd frontend && npm run typecheck`                                                                                                                                                                 | 0 errors                                           |
+| `cd frontend && npm run lint`                                                                                                                                                                      | 0 errors, 0 warnings (`--max-warnings 10`)         |
+| `npx eslint src/utils/apiCache.ts src/utils/apiCache.test.ts` + `npx prettier --check` (the two MM-22 files)                                                                                       | clean after one `prettier --write`                 |
+| `npx vitest run src/modules/minutes src/pages/ActionItemsPage.test.tsx src/pages/training/AttendanceWaiver*.tsx src/pages/training/SessionWaiverSettingsPanel.test.tsx src/utils/apiCache.test.ts` | 672 passed (74 files)                              |
+
+No other source file under this feature's scope changed behavior this pass
+beyond what app-review's own `231adaf08a` and `4cdaf400d5` commits already
+landed, this section independently re-verifies, and MM-22's own fix to
+`frontend/src/utils/apiCache.ts` (+ its test).
