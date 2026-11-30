@@ -2156,8 +2156,14 @@ async def send_suggestion_notice(
             if not users:
                 return
             await _record_in_app(session, str(organization_id), users, notice)
-            await _push(session, str(organization_id), users, notice)
+            # Email first: it is the channel of record (pitfall #18). Push ran
+            # first and awaited each device in turn, so a failing or stalled
+            # push service took the email with it.
             await _email(session, org, users, notice)
+            try:
+                await _push(session, str(organization_id), users, notice)
+            except Exception as exc:  # pragma: no cover - defensive
+                logger.warning("Suggestion box push failed: {}", type(exc).__name__)
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning("Suggestion box notification failed: {}", exc)
 

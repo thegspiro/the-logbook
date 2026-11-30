@@ -456,7 +456,20 @@ const FootersPanel: React.FC = () => {
     setCardErrors((prev) => prev.filter((_, i) => i !== index));
   };
 
-  if (isLoading && !hasLoaded) {
+  if (!hasLoaded) {
+    // Until the library has loaded there is nothing to edit. After a failed
+    // load the editor used to open empty, and saving it replaced the whole
+    // library: every footer but the one just added was deleted.
+    if (error && !isLoading) {
+      return (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The footers could not be loaded, so they cannot be edited yet.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void fetchFooters()}>
+            Try again
+          </button>
+        </div>
+      );
+    }
     return <SkeletonPage rows={4} />;
   }
 

@@ -48,7 +48,7 @@ from its open list.
 | B7  | equipment-check            | EC2    | ⬜     |
 | B8  | documents                  | DOC2   | ⬜     |
 | B9  | membership pipeline        | MP2    | ⬜     |
-| B10 | messaging & communications | MSG2   | ⬜     |
+| B10 | messaging & communications | MSG2   | ✅     |
 | B11 | notifications              | NOTIF2 | ⬜     |
 | B12 | integrations               | INT2   | ⬜     |
 | B13 | forms                      | FORM2  | ⬜     |
@@ -3884,6 +3884,27 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B10 messaging & communications ✅ (pass 7).** Read what pass 6 left
+  unread: web push, message history and the test email, hard-delete recipient
+  rows, and suggestions, templates, footers, officers and scheduled emails.
+  **6 fixes**, each test red first.
+  - MSG2-17 (MED): a failed footer load opened an editor whose Save wiped the
+    library.
+  - MSG2-21 (MED-LOW): the signature directory kept naming a member who had
+    left.
+  - MSG2-22: a suggestion-box push failure took the email with it.
+  - MSG2-18: Delete could fire twice.
+  - MSG2-19: the acknowledgment report could show another message's figures.
+  - MSG2-20: a failed scheduled-email load read "No scheduled emails yet".
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - MSG2-23: template test emails send real records to any address;
+  - MSG2-24: the scheduled send order is unstated;
+  - MSG2-25: the footer library is saved whole;
+  - MSG2-26: the email-templates screen asks for less than its routes allow.
+
+  Gate clean. See messaging.md → Pass 7. Next: B11 notifications.
 
 - **B4 facilities ✅ (pass 7).** Read what pass 6 left unread: the photo and
   document endpoints, the whole store, and pass 6's open list. **10 fixes**,

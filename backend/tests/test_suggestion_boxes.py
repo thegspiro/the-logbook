@@ -1318,6 +1318,34 @@ def delivered(db_session, monkeypatch):
 
 @pytest.mark.integration
 class TestDelivery:
+    async def test_the_email_goes_out_even_when_the_push_fails(
+        self, db_session, dept, upload_dir, delivered, monkeypatch
+    ):
+        """App review B10 pass 7, MSG2-22: push ran before email, so a push
+        that failed (or stalled past a deploy restart) took the email, the
+        channel of record, with it (pitfall #18)."""
+        from app.services import suggestion_service
+
+        async def _failing_push(*_args, **_kwargs):
+            raise RuntimeError("push service unreachable")
+
+        monkeypatch.setattr(suggestion_service, "_push", _failing_push)
+        box = await _box(
+            db_session, dept, reviewer_member_ids=[dept["direct_reviewer"]]
+        )
+        suggestion, _ = await _submit(db_session, box, dept["member"], anonymous=True)
+        recipients = await SuggestionService(db_session).reviewer_recipient_ids(
+            dept["org"], box.id
+        )
+
+        await send_suggestion_notice(
+            dept["org"],
+            recipients,
+            reviewer_notice(box.name, suggestion.id, reply=False),
+        )
+
+        assert len(delivered) == len(recipients)
+
     async def test_each_recipient_gets_a_bell_entry_and_their_own_email(
         self, db_session, dept, upload_dir, delivered
     ):

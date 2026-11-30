@@ -55,6 +55,16 @@ describe('ScheduledEmailList cancelling an email', () => {
     mockToastError.mockReset();
   });
 
+  // App review B10 pass 7, MSG2-20: a failed load read "No scheduled emails
+  // yet", so an admin could schedule a duplicate or miss one still queued.
+  it('says the scheduled emails could not be loaded instead of that there are none', async () => {
+    mockList.mockRejectedValue(new Error('Server error'));
+    render(<ScheduledEmailList />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByText('No scheduled emails yet')).not.toBeInTheDocument();
+  });
+
   it('reports success and shows the email as cancelled', async () => {
     mockCancel.mockResolvedValue(undefined);
 

@@ -4,7 +4,7 @@
  * Displays a list of scheduled emails with status and actions.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, CheckCircle2, Clock, Trash2, XCircle, AlertTriangle, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '../../../components/ux';
@@ -25,10 +25,19 @@ const ScheduledEmailList: React.FC = () => {
   const { scheduledEmails, isLoading, fetchScheduledEmails, cancelScheduledEmail, isSaving } =
     useScheduledEmailsStore();
   const [cancelTarget, setCancelTarget] = useState<string | null>(null);
+  // Read from the load itself rather than the store's shared `error`, which a
+  // failed cancel also sets. A failed load read "No scheduled emails yet", so
+  // an admin scheduled a duplicate or left a queued one uncancelled.
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    await fetchScheduledEmails();
+    setLoadFailed(useScheduledEmailsStore.getState().error !== null);
+  }, [fetchScheduledEmails]);
 
   useEffect(() => {
-    void fetchScheduledEmails();
-  }, [fetchScheduledEmails]);
+    void load();
+  }, [load]);
 
   const handleCancel = async () => {
     if (!cancelTarget) return;
@@ -47,6 +56,17 @@ const ScheduledEmailList: React.FC = () => {
       <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
         <RefreshCw className="text-theme-text-secondary h-5 w-5 animate-spin" />
         <span className="text-theme-text-secondary ml-2 text-sm">Loading scheduled emails...</span>
+      </div>
+    );
+  }
+
+  if (loadFailed && scheduledEmails.length === 0) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p>The scheduled emails could not be loaded, so any still queued are not shown.</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+          Try again
+        </button>
       </div>
     );
   }
