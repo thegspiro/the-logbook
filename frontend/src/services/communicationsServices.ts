@@ -364,6 +364,19 @@ export interface CrrImpactZip {
  * Community risk reduction work in the report's period. `by_tag` counts an
  * activity under every tag it carries, so its rows do not sum to `activities`.
  */
+/** Juvenile firesetter intervention for a span: counts only (owner decision, 2026-11-29). */
+export interface YouthFiresetterCounts {
+  referrals: number;
+  sessions: number;
+  closed: number;
+}
+
+export interface YouthFiresetterImpact {
+  current: YouthFiresetterCounts;
+  /** The same span of the previous period; null for all time. */
+  previous: YouthFiresetterCounts | null;
+}
+
 export interface CrrImpact {
   activities: number;
   previous_activities: number | null;
@@ -398,6 +411,7 @@ export interface CommunityEngagement {
   crr?: CrrImpact;
   /** This calendar year's outreach goals, whatever `period` is. */
   goals?: OutreachGoalYear;
+  youth_firesetter?: YouthFiresetterImpact | null;
 }
 
 export type WidgetPeriod = 'month' | 'quarter' | 'year' | 'rolling_30';

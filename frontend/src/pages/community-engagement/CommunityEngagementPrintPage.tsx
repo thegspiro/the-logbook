@@ -18,7 +18,8 @@ import { useSearchParams } from 'react-router';
 import PrintPageStyles from '../../components/print/PrintPageStyles';
 import { dashboardService } from '../../services/api';
 import type { CommunityEngagement, CommunityEventReach } from '../../services/api';
-import type { CrrImpact, CrrImpactCount } from '../../services/communicationsServices';
+import type { CrrImpact, CrrImpactCount, YouthFiresetterImpact } from '../../services/communicationsServices';
+import { YOUTH_FIRESETTER_ROWS, hasYouthFiresetterWork } from './youthFiresetterImpact';
 import type { OutreachGoalYear } from '../../services/outreachGoalServices';
 import { GOAL_STATUS_LABELS, goalStatus } from './goalProgress';
 import { useTimezone } from '../../hooks/useTimezone';
@@ -148,6 +149,44 @@ const countsText = (counts: CrrImpactCount[]): string =>
  * The CRR breakdowns as tables, without the screen's map: a street map does
  * not print reliably, and the ZIP table carries the same figures.
  */
+/** Juvenile firesetter intervention: counts only (owner decision, 2026-11-29). */
+const YouthFiresetterPrintSection: React.FC<{ impact: YouthFiresetterImpact }> = ({ impact }) => (
+  <>
+    <h2 style={SECTION}>Juvenile firesetter intervention</h2>
+    <TableScroll label="Juvenile firesetter intervention">
+      <table style={{ ...TABLE, marginBottom: '8pt' }}>
+        <thead>
+          <tr>
+            <th scope="col" style={HEAD}>
+              Figure
+            </th>
+            <th scope="col" style={HEAD_NUM}>
+              This period
+            </th>
+            {impact.previous && (
+              <th scope="col" style={HEAD_NUM}>
+                Same span before
+              </th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {YOUTH_FIRESETTER_ROWS.map(({ key, label }) => (
+            <tr key={key}>
+              <th scope="row" style={{ ...CELL, fontWeight: 'normal' }}>
+                {label}
+              </th>
+              <td style={NUM}>{formatNumber(impact.current[key])}</td>
+              {impact.previous && <td style={NUM}>{formatNumber(impact.previous[key])}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
+    <p style={NOTE}>Counts only: the cases concern children.</p>
+  </>
+);
+
 const CrrPrintSection: React.FC<{ crr: CrrImpact }> = ({ crr }) => (
   <>
     <h2 style={SECTION}>Community risk reduction</h2>
@@ -580,6 +619,9 @@ const CommunityEngagementPrintPage: React.FC = () => {
 
           {report.goals && <GoalsPrintSection goals={report.goals} />}
           {report.crr && <CrrPrintSection crr={report.crr} />}
+          {report.youth_firesetter && hasYouthFiresetterWork(report.youth_firesetter) && (
+            <YouthFiresetterPrintSection impact={report.youth_firesetter} />
+          )}
 
           <h2 style={SECTION}>Outreach events</h2>
           {events.length === 0 ? (

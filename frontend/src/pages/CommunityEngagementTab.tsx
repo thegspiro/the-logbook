@@ -36,6 +36,8 @@ import { ReachByPeriodChart, ReachByTypeBars, ReachLegend } from './community-en
 import { ChangeBadge } from './community-engagement/ChangeBadge';
 import CrrImpactSection from './community-engagement/CrrImpactSection';
 import OutreachGoalsSection from './community-engagement/OutreachGoalsSection';
+import YouthFiresetterImpactSection from './community-engagement/YouthFiresetterImpactSection';
+import { hasYouthFiresetterWork } from './community-engagement/youthFiresetterImpact';
 
 const Kpi: React.FC<{
   icon: React.ElementType;
@@ -294,6 +296,10 @@ const CommunityEngagementTab: React.FC = () => {
 
       {data.crr && (
         <CrrImpactSection crr={data.crr} periodLabel={(option?.label ?? '').toLowerCase()} against={against} />
+      )}
+
+      {data.youth_firesetter && hasYouthFiresetterWork(data.youth_firesetter) && (
+        <YouthFiresetterImpactSection impact={data.youth_firesetter} against={against} />
       )}
 
       <section className="card rwd-table-container overflow-hidden p-0" aria-labelledby="ce-events-heading">

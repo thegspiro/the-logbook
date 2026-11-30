@@ -28,13 +28,14 @@ import {
   ClipboardList,
   Home,
   X,
+  Flame,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useEnabledModules } from '../../hooks/useEnabledModules';
 import { FACILITY_ENTRY_PERMISSIONS } from '../../modules/facilities/routes';
 import { TRAINING_ADMIN_AREAS, isHiddenByPracticalSkills } from '../training/trainingAdminAreas';
 import { usePracticalSkillsMethod } from '../../stores/practicalSkillsStore';
-import { EVENTS_ADMIN_TABS } from '../../pages/eventsAdminTabs';
+import { EVENTS_ADMIN_TAB_PERMISSIONS, EVENTS_ADMIN_TABS } from '../../pages/eventsAdminTabs';
 import { MEMBERS_ADMIN_TABS } from '../../pages/membersAdminTabs';
 import { STORE_ADMIN_TABS } from '../../modules/storefront/pages/storeAdminTabs';
 
@@ -331,7 +332,9 @@ const HUB_DESTINATIONS: CommandItem[] = [
       trainingDestination: destination.id,
     }))
   ),
-  ...EVENTS_ADMIN_TABS.map((tab): CommandItem => ({
+  // A hub page needing more than events.manage is offered as its standalone
+  // route below instead, which its own permission alone opens.
+  ...EVENTS_ADMIN_TABS.filter((tab) => EVENTS_ADMIN_TAB_PERMISSIONS[tab.id] === undefined).map((tab): CommandItem => ({
     id: `events-admin-${tab.id}`,
     label: tab.label,
     description: tab.description,
@@ -341,6 +344,16 @@ const HUB_DESTINATIONS: CommandItem[] = [
     permission: 'events.manage',
     searchOnly: true,
   })),
+  {
+    id: 'youth-firesetter-cases',
+    label: 'Youth Firesetter Cases',
+    description: 'Juvenile firesetter intervention referrals and sessions',
+    path: '/events/youth-firesetter',
+    icon: Flame,
+    section: 'Events Admin',
+    permission: 'youth_firesetter.manage',
+    searchOnly: true,
+  },
   ...MEMBERS_ADMIN_TABS.map((tab): CommandItem => ({
     id: `members-admin-${tab.id}`,
     label: tab.label,
