@@ -115,6 +115,7 @@ from app.models.training import (
     TrainingSession,
     TrainingSessionRequirement,
     TrainingStatus,
+    TrainingWaiver,
 )
 from app.models.user import (
     MemberLeaveOfAbsence,
@@ -460,6 +461,12 @@ class Eligibility:
     cap_used: Optional[int] = None
     cap_remaining: Optional[int] = None
     existing: Optional[AttendanceWaiverRequest] = None
+    # Training only: a leave of absence or a training waiver already covers
+    # the session. The member may still ask (owner decision, 2026-11-30), so
+    # this is a warning, not a refusal; a declined RSVP then needs no note and
+    # opens no request, and no decline reminder is sent.
+    on_leave: bool = False
+    leave_notice: Optional[str] = None
 
     def as_response(self) -> dict:
         return {
@@ -473,6 +480,8 @@ class Eligibility:
             "cap": self.policy.cap,
             "cap_period": self.policy.cap_period,
             "cap_used": self.cap_used,
+            "on_leave": self.on_leave,
+            "leave_notice": self.leave_notice,
             "cap_remaining": self.cap_remaining,
             "categories": list(self.policy.categories),
             "category_required": self.policy.category_required,
@@ -790,7 +799,71 @@ class AttendanceWaiverService:
         if undecidable is not None:
             return refuse("no_decider", undecidable)
         result.allowed = True
+        covered_by = (
+            await self._training_leave_covers(org_id, member, event, session_day)
+            if self.workflow == TRAINING_WORKFLOW
+            else None
+        )
+        if covered_by is not None:
+            result.on_leave = True
+            result.leave_notice = (
+                "You are already on an approved leave of absence for this " f"{noun}."
+                if covered_by == "leave"
+                else f"A training waiver already covers this {noun}."
+            ) + (
+                " Asking to be excused may count against your limit of "
+                f"{policy.cap} waivers "
+                f"{_cap_period_label(policy.cap_period, session_day, noun)}."
+                if policy.cap is not None
+                else ""
+            )
         return result
+
+    async def _training_leave_covers(
+        self, org_id: str, member: User, event: Event, session_day: date
+    ) -> Optional[str]:
+        """``"leave"`` when a leave of absence covers the session's day,
+        ``"waiver"`` when a training waiver covering every requirement this
+        session counts toward does, else None.
+
+        Unlike a meeting, a training session on leave is not refused: the
+        grader reduces a period's target by the months on leave rather than
+        excluding the session, so whether a request still matters depends on
+        the department's month rule. The member is warned instead (owner
+        decision, 2026-11-30).
+        """
+        if await self._on_leave(org_id, member.id, session_day):
+            return "leave"
+        counting = {
+            str(r.id)
+            for r in await self._counting_requirements(
+                org_id, member, event, session_day
+            )
+        }
+        if not counting:
+            return None
+        waivers = (
+            (
+                await self.db.execute(
+                    select(TrainingWaiver.requirement_ids).where(
+                        TrainingWaiver.organization_id == org_id,
+                        TrainingWaiver.user_id == str(member.id),
+                        TrainingWaiver.active.is_(True),
+                        TrainingWaiver.start_date <= session_day,
+                        or_(
+                            TrainingWaiver.end_date.is_(None),
+                            TrainingWaiver.end_date >= session_day,
+                        ),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        covered = any(
+            ids is None or counting <= {str(i) for i in ids} for ids in waivers
+        )
+        return "waiver" if covered else None
 
     async def _not_counted_refusal(
         self, org_id: str, member: User, event: Event, session_day: date
@@ -2659,9 +2732,10 @@ class AttendanceWaiverService:
         """Tell the holders of the policy's CC positions how a request ended.
 
         Only a final decision reaches here (approve, deny, the Chief's
-        override); a withdrawal, a void or an expiry is not one and is not
-        copied. The holders are informed only: they cannot open the request,
-        so the notice carries who, which session, when and the outcome, and
+        override); a withdrawal, an expiry or a void of an undecided request
+        is not one and is not copied. An approval that stops standing is
+        copied separately, by ``_copy_reversal``. The holders are informed
+        only: they cannot open the request, so the notice carries who, which session, when and the outcome, and
         never the member's reason, category or the decider's note. It leads to
         the session while the event exists, and nowhere once it is gone.
         After the commit, and never allowed to fail the decision.
@@ -3199,6 +3273,55 @@ def _correction_keeps_decision(
     return local_date(event.start_datetime, tz) == request.session_date
 
 
+async def _copy_reversal(
+    db: AsyncSession,
+    org_id: str,
+    request: AttendanceWaiverRequest,
+    subject_word: str,
+    sentence: str,
+    path: Optional[str],
+) -> None:
+    """Tell the holders of the policy's CC positions that an approval they
+    were copied on no longer stands (owner decision 2026-11-30): its session
+    was cancelled or deleted, or moved and reopened the request. In-app
+    only, like the decision copy (``_copy_decision``), and informed only:
+    who, which session and what happened, never the reason, category or
+    note. Inside the caller's transaction, which commits it with the change.
+    """
+    service = AttendanceWaiverService(db, request.workflow)
+    policy = await service.get_policy(org_id)
+    if not policy.cc_position_ids:
+        return
+    ids = await service._holder_ids(
+        org_id, Position.id.in_(list(policy.cc_position_ids))
+    ) - {str(request.user_id)}
+    if not ids:
+        return
+    name = (await service._names(org_id, [request.user_id])).get(
+        str(request.user_id), "A member"
+    )
+    subject = f"Waiver approval {subject_word} — {name}, {request.event_title_snapshot}"
+    message = f"{name}'s {sentence}"
+    for recipient_id in sorted(ids):
+        db.add(
+            NotificationLog(
+                id=generate_uuid(),
+                organization_id=org_id,
+                recipient_id=recipient_id,
+                channel=NotificationChannel.IN_APP,
+                category=CC_NOTICE_CATEGORY,
+                subject=subject,
+                message=message,
+                action_url=path,
+                notification_metadata={
+                    PROMPT_METADATA_KEY: str(request.id),
+                    "event_id": str(request.event_id) if request.event_id else None,
+                },
+                delivered=True,
+            )
+        )
+
+
 async def _supersede_denial(
     db: AsyncSession,
     org_id: str,
@@ -3396,6 +3519,17 @@ async def reconfirm_for_rescheduled_events(
             request.workflow == MEETING_WORKFLOW
         ):
             await _unapply_meeting_waiver(db, org_id, request)
+        if was == AttendanceWaiverStatus.APPROVED:
+            await _copy_reversal(
+                db,
+                org_id,
+                request,
+                "reopened",
+                f'approved request to be excused from "{request.event_title_snapshot}"'
+                f" on {_day_label(old_date)} was reopened: the {noun} moved to "
+                f"{new_when}, so it will be decided again.",
+                f"/events/{request.event_id}",
+            )
         request.event_title_snapshot = (event.title or spec.default_title)[:255]
         request.event_start_snapshot = _utc(event.start_datetime)
         request.session_date = local_date(event.start_datetime, tz)
@@ -3667,6 +3801,18 @@ async def void_pending_for_events(
                 "longer applies."
             )
         sentence = " ".join(sentences)
+        if was_approved:
+            await _copy_reversal(
+                db,
+                org_id,
+                request,
+                "withdrawn",
+                f'approved request to be excused from "{request.event_title_snapshot}"'
+                f" on {_day_label(request.session_date)} no longer stands: the "
+                f"{spec.session_noun} was {cause}.",
+                # Not the event: it may be about to be deleted.
+                None,
+            )
         logged = AttendanceWaiverService._action(
             request,
             AttendanceWaiverAction.VOIDED,

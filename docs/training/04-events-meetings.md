@@ -2244,11 +2244,17 @@ about the old date, and may not need to be excused from the new one.
 - An approved business-meeting request's waiver comes off the minutes record
   until the request is approved again. Whether the member was marked present
   is not changed.
-- **A denied request stays denied.** The first decision is final.
+- _(2026-11-30, replacing "a denied request stays denied")_ **A denied
+  request is closed when its session moves**, unless the move keeps decisions (below).
+  It is marked **Voided** and the member is told they may ask again about the
+  new date. The denial was about the old date.
 - _(2026-11-23)_ **Some moves keep an approval.** An **approved** request
   stays approved when the event had already started before its start was
   changed (you are correcting the record of a session that was held), or when
-  the new start is on the same day in your department's timezone. The request
+  the new start is on the same day in your department's timezone. The same
+  moves keep a denial _(2026-11-30)_. **Postpone** never keeps a decision
+  _(2026-11-30)_: even a same-day or late postponement sends the request back
+  to the member. The request
   just takes the new title and time; the member is not asked anything and is
   not emailed, and a business meeting's waiver stays on the minutes. A
   **pending** request still goes back to the member on any move.
@@ -2260,8 +2266,16 @@ about the old date, and may not need to be excused from the new one.
   counts toward any limit on how many waivers the member may have, and for a
   business meeting its excused row comes off the minutes roll call. Before,
   only pending requests were closed, and an approval kept counting against the
-  member for a session that never happened. A denied request is kept as it
-  is.
+  member for a session that never happened. _(2026-11-30)_ A denied request
+  is closed as **Voided** too, and the
+  Chief can no longer override a denial for a session that was cancelled or
+  deleted: the request's page stops offering **Chief override**, and an
+  override sent anyway is refused.
+- _(2026-11-30)_ **Copied officers hear when an approval is undone.** When a
+  cancelled, deleted or moved session withdraws or reopens an approved
+  request, the holders of the positions under **Copy decisions to** get a
+  notice in the app, without the member's reason. A pending or denied request
+  closed the same way is not copied.
 
 **What if Confirm is refused?** The message says why: the member already
 checked in to the event, or (for a business meeting) a leave of absence now
