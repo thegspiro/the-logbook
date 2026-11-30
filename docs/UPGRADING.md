@@ -135,6 +135,21 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### The public website gains Events, Join us and News pages (2026-11-30)
+
+Nothing blocks a restart. Migration `b8e4d2a6c1f3` (building on
+`88464fe57186`) adds columns to `public_site_settings`: page switches that
+default to off (`server_default` 0), the nullable `join_text`, the nullable
+form-link ids and the nullable `public_url`. Migration `d2f6a8c4e1b7` (building
+on `5d2e8a17c4b9`, and the head after this date) adds `show_news`, also off by
+default, and creates the empty table `public_site_posts`. Both skip a step whose
+column or table already exists. Every new page is off until an administrator
+turns it on, so a published website looks the same after the upgrade. The new
+paths (`/events`, `/join`, `/news/…`, `/sitemap.xml`) go through the public
+listener's existing `location /`; no proxy change is needed, and **Website
+address** is optional (left empty, the canonical link and the sitemap are
+omitted). A downgrade drops the posts and the new settings.
+
 ### Members who declined a session that counts are reminded to ask to be excused (2026-11-30)
 
 Nothing blocks a restart. Migration `5d2e8a17c4b9` creates the empty table

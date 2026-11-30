@@ -306,6 +306,46 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the November 29 – 30 Documentation Pass (2026-11-30)
+
+None of these is a regression from the range. Each is a gap the pass found
+while checking the guides against the code; the guides describe the behaviour
+as it stands. The Website News limit is under the Public Website section above.
+
+- **The reason for declining a counting session or meeting is required only
+  in the browser.** The RSVP form will not save **Not going** without an
+  answer to **Why can't you attend?** (#4771, #4801), but
+  `POST /events/{id}/rsvp` accepts a decline with no note, so the offline
+  queue, an older client, the API, and the Dashboard's quick decline when it
+  cannot tell whether the session counts (it fails open by design, #4788) all
+  bypass it. **The decision:** enforce it on the server, or accept a
+  browser-only rule.
+- **The Outreach Requests Feedback list keeps the 500 newest responses, then
+  puts low ratings first.** Over 500 responses in the chosen period (likely
+  only under **All time**), an older low rating that was never followed up
+  drops off without notice. **The decision:** accept it at one department's
+  volume, or put open low ratings first in the query.
+- **A follow-up note cannot be edited.** Changing it means **Not followed up
+  after all** (which deletes the note) and marking again. The API accepts a
+  re-mark; the screen does not offer one.
+- **Repeat visits are flagged only when an activity is first logged.** The
+  **Edit** dialog does not run the check, and an event's **CRR activities**
+  card shows no **Repeat visit** badge.
+- **A youth firesetter case's age is stored unencrypted.** The name, guardian
+  contact and notes are encrypted; `child_age` is a plain integer kept with
+  the referral date. The IT Manager (`*`) can also open these records, which
+  the page's privacy line does not mention. **The decision:** whether either
+  is acceptable.
+- **A department-level threshold save checks only the department's own pair.**
+  CS6-7 (#4792) refuses an inverted compliant / at-risk pair on a partial
+  update and on a profile override, but lowering the department's
+  **Compliant** below a profile's own **At-Risk** override still inverts that
+  profile's pair.
+- **A skills test voided before validation reads Awaiting validation to the
+  candidate indefinitely** (SKT17-1, #4781), and nothing tells them it was
+  voided. Guide 09 tells the officer to tell the member. **The decision:**
+  whether the candidate should be told by the application.
+
 ## Found by the November 26 – 28 Documentation Pass (2026-11-29)
 
 What the documentation pass found while checking the guides against the code
@@ -2609,11 +2649,10 @@ ruling:
   field is free text, encrypted, and cleared with the rest.
 - **A cleared case is read-only.** After clearing, the case cannot be changed
   or reopened and no session can be added to it, so nothing identifying can be
-  written back past the retention period. It can still be deleted. One edge is
-  open _(found 2026-11-30, awaiting a decision)_: the API still removes a
-  session from a cleared case (`DELETE /youth-firesetter/cases/{id}/sessions/{sid}`
-  does not check `details_cleared_at`), although the screen offers no way to.
-  Nothing identifying is written that way, but it lowers the counts.
+  written back past the retention period. It can still be deleted. Removing a
+  session from a cleared case is refused too: the API allowed it until the
+  documentation pass of 2026-11-30 found it, although the screen offered no
+  way to, and it lowered the counts.
 - **Sessions credit no Admin Hours.** Unlike a CRR log entry, a session records
   who delivered it and for how long, but writes nothing to Hour Tracking.
 - **Small counts can still point at a child** in a small department ("one

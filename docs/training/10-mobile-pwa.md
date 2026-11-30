@@ -207,7 +207,8 @@ From left to right, the bar holds five items:
 The bar at the top of a phone screen shows your department's logo and name.
 Selecting it takes you to your dashboard. **There is no menu button in the top
 bar.** To open the full navigation menu, select **More** on the bottom bar.
-Tap outside the menu to close it.
+To close it, tap outside the menu, select **More** again, or press **Escape**
+on a keyboard _(2026-11-30)_.
 
 ![Phone header with the department logo and name, and no menu button](./images/10-13-mobile-header-menu.png)
 

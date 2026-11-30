@@ -1355,6 +1355,10 @@ tabs:
   from another system — is recorded where only the server's operator can see
   it. It still counts towards the suspicious-activity check, so a run of failed
   keys from one address is flagged.
+
+  > **Screenshot needed** (`08-140-portal-access-logs-not-flagged.png`):
+  > **Access Logs** with **Suspicious Activity** set to **Not Flagged**.
+
 - **Statistics** — traffic over the last 24 hours and 7 days, error rate,
   rate-limit hits and suspicious requests. An **Attention Required** banner
   appears when one crosses its limit. With no traffic the error rate reads "—",
@@ -2494,7 +2498,9 @@ where.
 
 ## Error Monitoring
 
-**Who can open it:** officers with **settings.manage**.
+**Who can open it:** officers with **settings.manage**. Reading the list also
+needs **audit.view**; an officer without it sees only "Could not load error
+data". Which permission should own the page is an open decision.
 
 Open **Administration > Organization Settings > Error Monitor**. It lists
 failures members ran into, so you can investigate "the site is broken for Dave"
@@ -2758,6 +2764,10 @@ could not be loaded."_ with **Try again**, instead of an empty list. An
 approval stops counting as current once its end date passes, so a member can
 file a new request for the same address straight away rather than the next
 day.
+
+> **Screenshot needed** (`08-139-ip-security-paging.png`): **IP Security** on
+> **All Exceptions** with more than 50 exceptions, the page buttons under the
+> list.
 
 The blocked-countries list says: "Countries blocked in the server's
 BLOCKED_COUNTRIES setting are not listed." Those are set by whoever runs the

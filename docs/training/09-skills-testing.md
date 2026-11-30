@@ -721,7 +721,11 @@ If nothing on the sheet carries points (for example every step is Pass / Fail
 and **Count Pass/Fail steps toward the overall percentage** is off, which is how
 a new template starts), the test has no percentage. The scorecard says so, the
 passing mark cannot fail the test, and the result rests on the critical steps
-alone.
+alone. With no critical steps (or **Require all critical criteria to pass**
+off), such a sheet passes every candidate, even one with every step marked
+Fail. Tick **Count Pass/Fail steps toward the overall percentage** if the
+passing mark should count. Whether a sheet like this should be refused is an
+open decision _(2026-11-30)_.
 
 The result screen leads with the outcome and the percentage. It then shows the
 candidate, the examiner, the time and the arithmetic — for example **"24 of 50
