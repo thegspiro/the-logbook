@@ -4669,6 +4669,17 @@ const routes = ({
       show_email: false,
       show_address: true,
       show_member_login: false,
+      show_events: true,
+      show_join: true,
+      join_text: 'We are an all-volunteer department and we are always glad to hear from new people.',
+      join_form_id: 'form-join',
+      program_request_form_id: null,
+      public_url: 'https://www.example-fd.org',
+      form_options: [
+        { id: 'form-join', name: 'Membership interest' },
+        { id: 'form-visit', name: 'Request a visit or program' },
+      ],
+      form_links_available: true,
       themes: [
         { value: 'classic', label: 'Classic', description: 'White pages under a deep red header.' },
         { value: 'modern', label: 'Modern', description: 'Cool greys under a navy header, with blue accents.' },

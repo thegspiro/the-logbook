@@ -300,8 +300,10 @@ tab for the list of names and check-in status]**
 
 > **PRODUCTION NOTE (2026-11-29):** Re-shoot. The event page is in tabs
 > (#4759): the counts are in the strip under the title and the names are on
-> the **Attendance** tab, one line per member (#4755). **QR Code**, reminders,
-> **Duplicate**, **Cancel** and **Delete** are under **More** (#4733).
+> the **Attendance** tab, one line per member (#4755). **View QR Code**, **Add to
+> Calendar** and the two reminders moved under **More** (#4733), beside
+> **Duplicate Event**, **Cancel Event** and **Delete Event**, which were
+> already there.
 
 > "Once an event is live, you can monitor it in real time. The strip under the
 > title counts who has RSVPed yes, no, or maybe, and the Attendance tab lists

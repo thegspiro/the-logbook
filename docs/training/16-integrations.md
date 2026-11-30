@@ -791,7 +791,10 @@ notes meant only for members. Turn it on from the card to publish
 descriptions too.
 
 **When something goes wrong.** The card shows the last error and how many runs
-in a row have failed.
+in a row have failed. **Reconnect required** means Google no longer accepts
+the sign-in — the password changed, access was removed in the Google account,
+or the grant expired. Select **Reconnect with Google**; publishing continues
+into the same calendar if it still exists.
 
 > **Known problems after an outage** _(recorded 2026-11-26, open)_. If Google
 > or Microsoft cannot be reached for a few hours, the events due soonest use
@@ -801,10 +804,6 @@ in a row have failed.
 > After an outage, compare the calendar with the next few days' events. This
 > applies to Microsoft Outlook too. (INT2-13 and INT2-14 in
 > `docs/KNOWN_LIMITATIONS.md`.)
-> **Reconnect required** means Google no longer accepts
-> the sign-in — the password changed, access was removed in the Google account,
-> or the grant expired. Select **Reconnect with Google**; publishing continues
-> into the same calendar if it still exists.
 
 **Disconnecting** stops publishing and hands the access back to Google. The
 calendar stays in the Google account with the events already on it; delete it
@@ -950,10 +949,12 @@ A connected chat integration posts when someone:
   until it is published _(2026-11-26; before, the draft was posted when it was
   created and nothing was posted when it was published)_
 - creates a shift (making shifts from a pattern posts one summary)
-- adds a **completed** training record (adding several at once posts one
-  summary). The post reads "_member_ completed _course_", so a record added as
-  scheduled, cancelled or failed is not posted _(2026-11-26; before, every new
-  record was posted as a completion)_
+- adds a **completed** training record. The post reads "_member_ completed
+  _course_", so a record added on its own as scheduled, cancelled or failed is
+  not posted _(2026-11-26; before, every new record was posted as a
+  completion)_. Adding several at once posts one summary to the chat channel,
+  "_N_ training record(s) were added.", which counts every record added,
+  whatever its status
 
 The training post names a member and a course in a service outside The
 Logbook. Whether training should be posted at all is open for the owner
@@ -1029,7 +1030,8 @@ them, filtered by **Member** and date. On a seat, **Pair with their hours…**
 offers the same member's unpaired hours within a day of it and pairs them by
 hand. **Mark reviewed** accepts a seat or an hours entry as unpaired. **Show
 paired and reviewed** brings those back, with **Unpair** or **Mark open
-again**. Nothing is written until you write the roster.
+again**. Each choice is saved as you make it; nothing is written to the
+roster until you write it.
 
 Running the same file twice is safe. Full detail is in the wiki page
 [Historical Data Import](../../wiki/Integration-Historical-Data-Import.md).

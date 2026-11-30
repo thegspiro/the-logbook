@@ -25,8 +25,17 @@ from loguru import logger
 
 
 def is_duplicate_error(error: BaseException) -> bool:
-    """A failure that means the change a migration makes is already present."""
+    """A failure that means the change a migration makes is already present.
+
+    ``1062 Duplicate entry`` is not one: it means the rows already there break
+    the unique index or key the migration is adding (Pitfall #35). Counting it
+    marked such a migration applied, so the backend booted without the
+    constraint and never retried it; UPGRADING tells the operator to settle
+    those rows and start again, which needs the failure to stop the upgrade.
+    """
     text = str(error).lower()
+    if "duplicate entry" in text:
+        return False
     return "already exists" in text or "duplicate" in text
 
 

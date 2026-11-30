@@ -130,14 +130,14 @@ recorded, screenings not passed. Two are worth knowing in detail:
 Four more rules, as of 2026-11-28 (app-review B9 pass 6):
 
 - **Checklist ticks are matched, not counted.** Each tick must name an item on
-  the stage's current list (by label or id, case and spacing ignored). A tick
+  the stage's current list (by label or id, case and surrounding spaces ignored). A tick
   of an item since renamed no longer counts.
 - **Required documents count only when filed at this stage.** The drawer's tick
   now follows the gate, so a document uploaded at an earlier stage shows no
   tick here.
 - **A Reference Check stage cannot be completed.** The gate counts references
   recorded against the stage and no screen or endpoint records one, so Advance
-  answers "This step requires at least 1 reference(s); only 0 received", and
+  answers "This step requires at least _N_ reference(s); only 0 received" (_N_ is the stage's required count, 3 by default), and
   Skip is refused while the stage is Required. Until reference capture exists,
   untick **Require all references verified before advancing** on the stage, or
   untick Required and Skip it. Open for the owner as MP2-18 in

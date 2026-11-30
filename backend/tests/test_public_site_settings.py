@@ -6,9 +6,11 @@ from sqlalchemy import select
 from starlette.requests import Request
 
 from app.api.v1.endpoints import public_site as endpoints
+from app.models.forms import Form, FormStatus
 from app.models.public_site import PublicSiteSettings, PublicSiteTheme
 from app.models.user import Organization, User
 from app.schemas.public_site import PublicSiteSettingsUpdate
+from app.services import public_site_service
 from app.services.public_site_service import (
     SWITCHES,
     THEMES,
@@ -182,3 +184,146 @@ class TestTheEndpoints:
                 current_user=await self._admin(db_session, admin_id),
             )
         assert refused.value.status_code == 400
+
+
+@pytest.mark.unit
+class TestThePublicAddress:
+    @pytest.mark.parametrize(
+        ("typed", "stored"),
+        [
+            ("https://www.fcvfd.example", "https://www.fcvfd.example"),
+            ("  https://WWW.FCVFD.example/  ", "https://www.fcvfd.example"),
+            ("http://fcvfd.example:8080", "http://fcvfd.example:8080"),
+            ("https://[2001:DB8::1]:8443/", "https://[2001:db8::1]:8443"),
+            ("http://localhost:3002", "http://localhost:3002"),
+            ("", None),
+            ("   ", None),
+            (None, None),
+        ],
+    )
+    def test_is_stored_as_an_origin(self, typed, stored):
+        assert PublicSiteSettingsUpdate(public_url=typed).public_url == stored
+
+    @pytest.mark.parametrize(
+        "typed",
+        [
+            "www.fcvfd.example",
+            "ftp://fcvfd.example",
+            "javascript:alert(1)",
+            "https://",
+            "https://fcvfd.example/about",
+            "https://fcvfd.example/?a=1",
+            "https://fcvfd.example/#top",
+            "https://user:secret@fcvfd.example",
+            "https://fcvfd.example:notaport",
+            'https://fcvfd.example"><script>',
+            "https://fcvfd.example\nDisallow: /",
+            "https://-fcvfd.example",
+            "https://fcvfd..example",
+            "https://[not-an-address]",
+        ],
+    )
+    def test_anything_but_an_origin_is_refused(self, typed):
+        with pytest.raises(ValidationError):
+            PublicSiteSettingsUpdate(public_url=typed)
+
+
+async def _form(db, organization_id, name="Join us", **fields) -> Form:
+    values = {"status": FormStatus.PUBLISHED, "is_public": True, **fields}
+    form = Form(organization_id=organization_id, name=name, **values)
+    db.add(form)
+    await db.flush()
+    return form
+
+
+@pytest.mark.integration
+class TestTheFormLinks:
+    async def test_a_published_public_form_of_the_department_is_stored(
+        self, db_session, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        form = await _form(db_session, org_id)
+        service = PublicSiteService(db_session)
+        await service.update_settings(org_id, {"join_form_id": str(form.id)}, admin_id)
+        assert (await service.settings(org_id)).join_form_id == str(form.id)
+
+    async def test_another_departments_form_is_refused(
+        self, db_session, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        other = Organization(name="Other", slug="other")
+        db_session.add(other)
+        await db_session.flush()
+        theirs = await _form(db_session, str(other.id))
+        with pytest.raises(ValueError, match="published public forms"):
+            await PublicSiteService(db_session).update_settings(
+                org_id, {"program_request_form_id": str(theirs.id)}, admin_id
+            )
+
+    @pytest.mark.parametrize(
+        "change",
+        [{"status": FormStatus.DRAFT}, {"is_public": False}, {"is_template": True}],
+    )
+    async def test_a_form_the_public_cannot_open_is_refused(
+        self, db_session, setup_org_and_admin, change
+    ):
+        org_id, admin_id = setup_org_and_admin
+        form = await _form(db_session, org_id, **change)
+        with pytest.raises(ValueError, match="published public forms"):
+            await PublicSiteService(db_session).update_settings(
+                org_id, {"join_form_id": str(form.id)}, admin_id
+            )
+
+    @pytest.mark.parametrize("cleared", [None, ""])
+    async def test_a_link_can_be_cleared(
+        self, db_session, setup_org_and_admin, cleared
+    ):
+        org_id, admin_id = setup_org_and_admin
+        form = await _form(db_session, org_id)
+        service = PublicSiteService(db_session)
+        await service.update_settings(org_id, {"join_form_id": str(form.id)}, admin_id)
+        await service.update_settings(org_id, {"join_form_id": cleared}, admin_id)
+        assert (await service.settings(org_id)).join_form_id is None
+
+    async def test_the_view_offers_only_linkable_forms_of_the_department(
+        self, db_session, setup_org_and_admin, monkeypatch
+    ):
+        monkeypatch.setattr(
+            public_site_service.app_settings,
+            "FRONTEND_URL",
+            "https://logbook.fcvfd.example",
+        )
+        org_id, admin_id = setup_org_and_admin
+        await _form(db_session, org_id, "Request a visit")
+        await _form(db_session, org_id, "Join us")
+        await _form(db_session, org_id, "Draft", status=FormStatus.DRAFT)
+        await _form(db_session, org_id, "Members only", is_public=False)
+        admin = (
+            await db_session.execute(select(User).where(User.id == admin_id))
+        ).scalar_one()
+        view = await endpoints.get_public_site_settings(
+            db=db_session, current_user=admin
+        )
+        assert [option.name for option in view.form_options] == [
+            "Join us",
+            "Request a visit",
+        ]
+        assert view.form_links_available is True
+        assert (view.show_events, view.show_join, view.public_url) == (
+            False,
+            False,
+            None,
+        )
+
+    async def test_the_view_says_when_forms_cannot_be_linked(
+        self, db_session, setup_org_and_admin, monkeypatch
+    ):
+        monkeypatch.setattr(public_site_service.app_settings, "FRONTEND_URL", "")
+        _, admin_id = setup_org_and_admin
+        admin = (
+            await db_session.execute(select(User).where(User.id == admin_id))
+        ).scalar_one()
+        view = await endpoints.get_public_site_settings(
+            db=db_session, current_user=admin
+        )
+        assert view.form_links_available is False

@@ -4,9 +4,11 @@ Run by ``app/utils/heic_to_jpeg.py`` as ``python -I heic_decode_worker.py
 <max_pixels> <max_bytes> <max_address_space>``, with the photo on stdin. The
 JPEG is written to stdout; the exit status says what happened.
 
-libheif and libde265 are native code parsing a member's bytes, and a crafted
-file has been shown to crash them (a segfault in ``open_heif``). A crash here
-ends this process, never the server's. So this file imports nothing from
+libheif and libde265 are native code parsing a member's bytes, and so is
+pi-heif's binding to them: a one-byte change to a valid photo segfaults
+``open_heif``, in the binding (fixed upstream in pillow-heif 1.8.0, never in
+pi-heif, which is discontinued). A crash here ends this process, never the
+server's. So this file imports nothing from
 ``app`` (the -I flag also keeps the application's directory and environment
 off its path), and it makes itself the process the kernel kills first when
 memory runs out.
@@ -88,8 +90,10 @@ def _convert(content: bytes, max_pixels: int, max_bytes: int) -> tuple[int, byte
     heif = pi_heif.open_heif(io.BytesIO(content), convert_hdr_to_8bit=True)
     del content
     width, height = heif.size
-    # The declared size, before a pixel is decoded. libheif refuses to decode
-    # an image larger than the size its header declares.
+    # The size libheif reports, before a pixel is decoded. It is the size
+    # after any ``clap`` crop, so a coded image far larger than its crop
+    # passes this check; the address-space cap and the timeout bound that case
+    # (docs/KNOWN_LIMITATIONS.md, the HEIC entry).
     if width * height > max_pixels:
         return EXIT_TOO_MANY_PIXELS, b""
     icc_profile = heif.info.get("icc_profile")

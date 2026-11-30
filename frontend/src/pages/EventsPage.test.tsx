@@ -8,6 +8,14 @@ import { EventsPage } from './EventsPage';
 import * as apiModule from '../services/api';
 import type { EventListItem, PendingAttendancePetition } from '../types/event';
 
+// The quick decline's own behaviour is tested in useDeclineWithWaiver.test;
+// here only whether the page hands it a decline. Off by default (the one-tap
+// decline goes through), so every other test sees the page as it was.
+const { mockStartDecline } = vi.hoisted(() => ({ mockStartDecline: vi.fn() }));
+vi.mock('../hooks/useDeclineWithWaiver', () => ({
+  useDeclineWithWaiver: () => ({ start: mockStartDecline, element: null }),
+}));
+
 // Mock the API module
 vi.mock('../services/api', () => ({
   eventService: {
@@ -730,6 +738,35 @@ describe('EventsPage', () => {
       vi.mocked(eventService.getEvents).mockResolvedValue(upcomingEvents);
       vi.mocked(eventService.createOrUpdateRSVP).mockReset();
       vi.mocked(eventService.createOrUpdateRSVP).mockResolvedValue({ status: 'going' } as never);
+      mockStartDecline.mockReset();
+      mockStartDecline.mockResolvedValue(false);
+    });
+
+    it('hands a decline to the waiver flow, which saves nothing itself here', async () => {
+      const user = userEvent.setup();
+      mockStartDecline.mockResolvedValue(true);
+      renderWithRouter(<EventsPage />);
+
+      const [notGoing] = await screen.findAllByRole('button', { name: /^not going$/i });
+      expect(notGoing).toBeDefined();
+      await user.click(notGoing as HTMLElement);
+
+      await waitFor(() => expect(mockStartDecline).toHaveBeenCalledTimes(1));
+      const handed = mockStartDecline.mock.calls[0]?.[0] as { id: string } | undefined;
+      expect(upcomingEvents.map((e) => e.id)).toContain(handed?.id);
+      expect(eventService.createOrUpdateRSVP).not.toHaveBeenCalled();
+    });
+
+    it('saves a one-tap decline when the waiver flow does not take it', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventsPage />);
+
+      const [notGoing] = await screen.findAllByRole('button', { name: /^not going$/i });
+      expect(notGoing).toBeDefined();
+      await user.click(notGoing as HTMLElement);
+
+      await waitFor(() => expect(eventService.createOrUpdateRSVP).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(eventService.createOrUpdateRSVP).mock.calls[0]?.[1]).toEqual({ status: 'not_going' });
     });
 
     it('keeps the saved response on screen when the refresh fails', async () => {
