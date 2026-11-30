@@ -4116,6 +4116,12 @@ and program progress only when the skill is defined here. Open **Training Admin
 Each skill card shows who can sign it off, how many criteria it has, and how
 many sign-offs have been recorded.
 
+> **Who can sign this skill off is not yet enforced** _(found 2026-11-30)_.
+> The choice is saved and shown on the card, but a shift report filed by an
+> officer outside it still records a passed sign-off. Until that changes,
+> check the filer yourself when it matters. The decision is open with the
+> project owner.
+
 > **Renaming a skill unlinks it.** The match is by name. Renaming "Pump
 > Operations" turns every apparatus skill still spelled the old way amber until
 > you rename it too. The editor warns you when you change a name.

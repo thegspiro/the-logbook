@@ -204,6 +204,15 @@ and drops both tables with every case in them.
 The case details are encrypted with the application key: the two key-rotation
 scripts now include them.
 
+**New scheduled task** `youth_firesetter_retention`, daily, which clears the
+identifying details of cases closed longer ago than the department's retention
+period (24 months by default). The built-in scheduler runs it every 24 hours
+from startup; a deployment that drives tasks from an external cron needs the
+line
+`5 4 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=youth_firesetter_retention`.
+Until it runs, nothing is cleared; as no case exists before the upgrade, there
+is nothing to catch up.
+
 ### Outreach requesters are reminded once to share feedback (2026-11-26)
 
 Nothing blocks a restart. Migration `7c3e9a51b2d4` adds the

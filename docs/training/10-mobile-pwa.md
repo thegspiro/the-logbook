@@ -825,6 +825,10 @@ The Logbook reaches you three ways:
 Push and in-app notices are added on top of email. Turning one off never leaves
 you without the notice itself.
 
+Push goes only to current members _(2026-11-30)_. Once a member's account is
+no longer active or probationary, their phone stops receiving The Logbook's
+pushes, even if they never turned them off.
+
 ### Enabling Notifications
 
 Open **My Account → Notifications**. The screen has:
