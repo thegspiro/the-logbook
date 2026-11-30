@@ -147,6 +147,21 @@ describe('FolderManageDialog', () => {
     );
   });
 
+  // App review B8 pass 7, DOC2-20: a failed load in the Move browser read
+  // "No folders here.", so a manager thought there was nowhere to move it.
+  it('says the destinations could not be loaded instead of that there are none', async () => {
+    mockGetFolders.mockImplementation((params: { parent_id?: string }) =>
+      params.parent_id
+        ? Promise.resolve({ folders: [], total: 2, skip: 0, limit: 1 })
+        : Promise.reject(new Error('down'))
+    );
+    renderDialog(folder());
+
+    const move = screen.getByRole('region', { name: 'Move' });
+    expect(await within(move).findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(within(move).queryByText('No folders here.')).not.toBeInTheDocument();
+  });
+
   it('says what a delete removes, and Keep it removes nothing', async () => {
     const user = userEvent.setup();
     renderDialog(folder());
