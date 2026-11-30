@@ -187,7 +187,7 @@ Read in passing and left for B7's own pass:
   - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
   - `check_endpoint_permissions.py --strict`: 0 warnings.
   - `pytest -k "inventory or medical_suppl or kiosk or nfc or capacity or
-    write_off"`: 2,198 passed, 1 skipped (the optional `py_vapid`).
+write_off"`: 2,198 passed, 1 skipped (the optional `py_vapid`).
   - Marker routing (#30b): the new error-details file sends its one
     `db_session` test to the integration job.
 - Frontend:
