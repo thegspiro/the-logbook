@@ -796,13 +796,26 @@ export const SkillTemplateBuilderPage: React.FC = () => {
     })();
   }, []);
 
+  // The id whose load has finished, whether or not it found the template. An
+  // edit page whose load failed must not draw the form: it would be blank, and
+  // Save Draft would write that blank over the stored template.
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  const fetchTemplate = useCallback(
+    async (templateId: string) => {
+      setLoadedId(null);
+      await loadTemplate(templateId);
+      setLoadedId(templateId);
+    },
+    [loadTemplate]
+  );
+
   // Load template data for editing
   useEffect(() => {
     if (isEditing && id) {
-      void loadTemplate(id);
+      void fetchTemplate(id);
     }
     return () => clearCurrentTemplate();
-  }, [id, isEditing, loadTemplate, clearCurrentTemplate]);
+  }, [id, isEditing, fetchTemplate, clearCurrentTemplate]);
 
   // Populate form when template data loads
   useEffect(() => {
@@ -1239,6 +1252,28 @@ export const SkillTemplateBuilderPage: React.FC = () => {
     return (
       <div className="flex min-h-screen items-center justify-center" role="status" aria-live="polite">
         <div className="h-12 w-12 animate-spin rounded-full border-t-4 border-b-4 border-red-500" />
+      </div>
+    );
+  }
+
+  if (isEditing && id && loadedId === id && !currentTemplate) {
+    return (
+      <div className="min-h-screen">
+        <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <TrainingPageHeader
+            icon={ClipboardCheck}
+            title="Edit Template"
+            underHub="/training/admin"
+            parentCrumbs={[{ label: 'Templates', path: '/training/admin?page=skills-testing&tab=templates' }]}
+          />
+          <div className="card p-6 text-center" role="alert">
+            <p className="text-theme-text-primary font-medium">This template could not be loaded.</p>
+            {storeError && <p className="text-theme-text-muted mt-1 text-sm">{storeError}</p>}
+            <button type="button" onClick={() => void fetchTemplate(id)} className="btn-primary mt-4">
+              Try again
+            </button>
+          </div>
+        </div>
       </div>
     );
   }

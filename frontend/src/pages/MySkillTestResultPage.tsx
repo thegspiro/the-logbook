@@ -24,6 +24,7 @@ import { ReadOnlySectionView } from './ActiveSkillTestPage';
 import { ScoreBreakdownPanel } from '../components/training/ScoreBreakdownPanel';
 import { ResultVerdictBanner } from '../components/training/ResultVerdictBanner';
 import { hydrateTemplateSections } from '../utils/skillTemplateSections';
+import { findSectionResult } from '../utils/skillResultMatch';
 import { formatDateTime } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { useAuthStore } from '../stores/authStore';
@@ -236,9 +237,7 @@ export const MySkillTestResultPage: React.FC = () => {
           <ReadOnlySectionView
             key={section.id}
             section={section}
-            sectionResult={currentTest.section_results?.find(
-              (sr) => sr.section_id === section.id || sr.section_name === section.name
-            )}
+            sectionResult={findSectionResult(currentTest.section_results, section)}
             breakdownSection={currentTest.score_breakdown?.sections.find((s) => s.section_id === section.id)}
             scorePassFailCriteria={currentTest.template_score_pass_fail_criteria}
             showStatements={false}

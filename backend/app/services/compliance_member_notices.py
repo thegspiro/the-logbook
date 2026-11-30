@@ -526,8 +526,12 @@ async def _notify_non_compliant(
 async def send_member_compliance_notices(db: AsyncSession, org: Organization) -> int:
     """One department's reminders and notices for today. Returns emails sent.
 
-    Commits once, after the department is done, so the sent-log and the sends
-    agree; the scheduler's per-org guard rolls back a failure.
+    Commits after each member who was sent something, so the sent-log keeps
+    pace with the sends. A single commit at the end let one member's failure
+    roll back every earlier member's sent-log row through the scheduler's
+    per-org guard, and those members were emailed again on the next run
+    (Pitfall #36: send, then stamp and commit, is at-least-once; this keeps
+    the repeat to the one member whose send was in flight).
     """
     org_id = str(org.id)
     config = await _load_config(db, org_id)
@@ -574,6 +578,7 @@ async def send_member_compliance_notices(db: AsyncSession, org: Organization) ->
                 due.append(_DueReminder(req, ev, deadline, offset))
             if due and await _remind(db, org, graded.member, due, today):
                 sent += 1
+                await db.commit()
 
         if notify_non_compliant and graded.standing == "non_compliant":
             # Catch-up and not-yet-held requirements count neither way
@@ -598,8 +603,9 @@ async def send_member_compliance_notices(db: AsyncSession, org: Organization) ->
                 db, org, graded, unmet, today, last_met
             ):
                 sent += 1
+                await db.commit()
 
     await db.commit()
     if sent:
-        logger.info(f"Compliance member notices: {sent} sent for org {org_id}")
+        logger.info("Compliance member notices: {} sent for org {}", sent, org_id)
     return sent

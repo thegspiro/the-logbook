@@ -13665,6 +13665,83 @@ stage's entry effects.
 
 **The decision:** each of the four.
 
+## Compliance & Skills — Decisions From App Review B22 Pass 6 (2026-11-30)
+
+Details in `docs/app-review/compliance-skills.md` → Pass 6.
+
+### CS6-3 — A pass mark is ignored on a sheet with no points
+
+A template of pass/fail steps with "score pass/fail steps" off and a pass mark of
+80% has no percentage to compare, and the grader treats that as met. Every step
+marked Fail still gives a pass (reproduced). With "require all critical" off, no
+outcome on such a sheet can fail.
+
+**The decision:** either refuse a pass mark on a template with no point-earning
+step (at save and publish), or treat a set pass mark with no percentage as not
+met. Either one changes how existing published templates of this shape grade.
+
+### CS6-4 — A skill's allowed evaluators are not enforced
+
+A skill evaluation can name the evaluators allowed to sign it off. Shift
+completion reports create check-offs from whoever filed the report, and a
+shift officer outside the list filed a passed check-off (reproduced). The
+setting is stored but nothing reads it (Pitfall #19).
+
+**The decision:** enforce the list on shift sign-offs (refuse, or file the
+check-off as pending), or label the setting as not in effect.
+
+### CS6-8 — A missed monthly compliance report is never generated
+
+A scheduled report is due only on its exact day of the month. If that day's run
+fails or does not happen, the month's report is never made.
+
+**The decision:** whether a later run in the same month should catch up.
+
+### CS6-9 — Voiding one of two passes clears the requirement
+
+Voiding a validated pass resets the linked requirement to not started, even when
+another validated, non-voided pass for the same member and requirement exists.
+
+**The decision:** keep the requirement met while another skills-test pass still
+credits it.
+
+### CS6-F3 — Opening a live test writes to it
+
+Opening an in-progress test marks it resumed, whoever opens it, and the autosave
+writes to it 30 seconds later even if nothing was touched. An officer looking
+at a test from Records changes its resume count and save time.
+
+**The decision:** whether only the examiner's opening counts as a resume, and
+whether autosave should wait for a real change.
+
+### CS6-F4 — Leaving the scoring screen loses up to 30 seconds of marks
+
+The scoring screen autosaves every 30 seconds and does not save on the way
+out, so marks made since the last save are lost on leaving or refreshing.
+
+**The decision:** flush on leave, or ask before leaving with unsaved marks.
+
+### CS6-F9 — The annual report colours its own thresholds
+
+The compliance officer's annual report colours percentages green, amber or red
+by fixed 80% / 50% cut-offs. The dashboard uses the department's thresholds
+and calls a requirement at risk while any member is unmet. So a requirement 9
+of 10 met reads green here and at risk there (Pitfall #29).
+
+**The decision:** the server sends a status per requirement and overall, or the
+colours are dropped. Either needs a backend field.
+
+### CS6-F14 — Requirements-config page permissions disagree with its endpoints
+
+The page admits `settings.manage` or `compliance.manage`. Its endpoints require
+`training.manage` or `compliance.manage` (config), `training.manage` or
+`reports.view` (reports), `training.manage` or `reports.manage` (emailing a
+report), and `settings.manage` or `reports.manage` (deleting one). So some
+officers can open screens whose data or actions are then refused.
+
+**The decision:** which permission owns this page, and aligning the endpoints
+and the route to it.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

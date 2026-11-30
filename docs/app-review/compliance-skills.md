@@ -2,9 +2,103 @@
 
 **Prefix:** `CS2` · **Iteration:** B22 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-26 (pass 5)
+2026-10-26 (pass 5), 2026-11-30 (pass 6)
 
 ---
+
+## Pass 6 (2026-11-30) — grading, locking and dates, read end to end (9 fixed, 8 flagged)
+
+Lens for this pass: the business logic passes 1–5 did not read line by line. On the
+backend that was grading (`skills_testing_service`), the test lifecycle
+(complete, update after completion), the records filter, threshold writes and the daily
+member notices. On the frontend it was the member's results list, the template builder
+and the two scorecard views. Each fix has a test that went red on the unfixed code first.
+
+### Fixed
+
+- **CS6-1 — HIGH — two steps sharing a label, or two sections sharing a name, were graded
+  from the first one's mark.** `_find_criterion_result` / `_find_section_result` matched
+  by id _or_ text and returned the first hit, so a failed critical step behind a passed
+  namesake read as passed and the test passed. They now match by id, and fall back to
+  the text only for a stored result that has no id (`test_compliance_skills_pass6.py`).
+- **CS6-2 — MED — a completed test's marks could be rewritten.** `PUT /tests/{id}` on a
+  completed test accepted new `section_results` under the stored result, validation and
+  release, so the scorecard and the filed outcome disagreed. Marks are now locked once a
+  test is completed (400 with "return the test to the examiner to re-score it");
+  notes still save.
+- **CS6-5 — LOW/MED — the records tab's From/To dates were UTC days.** An evening test in
+  a US department fell under the next day. `_apply_test_filters` now uses the
+  department's day bounds (`local_range_utc`), for the list and for its CSV export.
+- **CS6-6 — MED — `complete_test` read the row without a lock.** Two taps on Complete, or
+  an offline replay beside a live tap, both saw the test in progress. It now takes the
+  attempt-capacity lock and the row lock in validate's order before reading.
+- **CS6-7 — MED — an inverted threshold pair could be stored.** The schemas checked the
+  pair only when both halves were in one payload. A partial config update, or a profile
+  override of one half against the org's other half, stored at-risk above compliant,
+  which leaves the at-risk band empty. The service now checks the pair as the grader will
+  read it (400).
+- **CS6-10 — LOW — one failed member notice re-sent the department's earlier ones.** The
+  sent-log was committed once at the end, so a failure rolled back every earlier
+  member's row and they were emailed again next run. It now commits after each member
+  who was sent something (`test_compliance_skills_pass6_integration.py`).
+- **CS6-F1 — MED — My Results opened the examiner's scorecard.** A filed result opened
+  `/training/skills-testing/test/:id`, which shows every mark and note before release.
+  It now opens `/training/my-skill-tests/:id`, which applies the template's disclosure
+  and release settings; a test still running opens as before.
+- **CS6-F5 — MED — a template that failed to load drew an empty edit form.** Save Draft
+  would then have written that empty form over the stored template. The page now shows
+  the error and a Try again button in place of the form.
+- **CS6-F11 — MED — the scorecard views matched results the way CS6-1 did.** Both pages now
+  use `utils/skillResultMatch.ts`, which matches by id the way the backend does.
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **CS6-3 — MED.** A pass mark is ignored on a sheet with no points. Pass/fail steps with
+  `score_pass_fail_criteria` off and `passing_percentage=80` give `(None, 'pass')` with
+  all five steps failed. That was reproduced at `skills_testing_service.py:445`.
+- **CS6-4 — MED.** A skill's `allowed_evaluators` is not enforced on shift sign-offs. A
+  shift officer outside the list filed a passed check-off (reproduced). This is the
+  setting-without-a-reader shape of Pitfall #19.
+- **CS6-8 — LOW.** A scheduled monthly report is due only when `today.day ==
+effective_day`, so a failed or missed run is never regenerated
+  (`scheduled_tasks.py`).
+- **CS6-9 — LOW.** Voiding one of two validated passes resets the requirement to not
+  started, although another skills test still credits it
+  (`revert_test_pass_from_pipeline`).
+- **CS6-F3 — MED.** Opening a live test and doing nothing marks it resumed, and autosaves
+  it after 30 seconds, whoever opened it (`useAutoSave.ts:64`,
+  `ActiveSkillTestPage.tsx`).
+- **CS6-F4 — MED.** Up to 30 seconds of scoring is lost on leaving or refreshing the
+  scoring screen, because nothing flushes the autosave on the way out.
+- **CS6-F9 — MED.** The annual report colours its percentages from local 80/50
+  cut-offs, not from the department's thresholds or `requirements_at_risk`
+  (Pitfall #29; `ComplianceOfficerDashboard.tsx`).
+- **CS6-F14 — LOW-MED.** The requirements-config page admits `settings.manage` or
+  `compliance.manage`, but its endpoints require other permissions
+  (`training.manage`, `reports.view`, `reports.manage`). So an officer can open
+  screens whose data or actions are refused.
+
+### Not done
+
+- CS6-6's second half: releasing results can notify the candidate again. It was not
+  reproduced this pass.
+- The other frontend items from the read (load errors shown as empty states, the
+  builder's `template_require_all_critical`, double-tap guards on Retake and Duplicate)
+  are left for the next pass.
+
+**Completion gate (pass 6):**
+
+- Backend: `flake8`, `black --check` and `isort` clean on every changed file. The mypy
+  ratchet is at 0, matching the baseline, and `check_endpoint_permissions.py --strict`
+  reports 0 warnings.
+- 1,398 backend tests selected by `skill or compliance` pass. The new unit file
+  collects under the unit job's marker expression and the integration file does not.
+- Frontend: `typecheck` and `typecheck:tests` clean, and eslint and prettier clean on
+  the changed files. 4,372 Vitest tests in `src/pages` and `src/utils/skill*` pass.
+- One existing test changed: `test_update_profile_threshold_override_can_be_reset_to_default`
+  feeds the extra config read the threshold check makes.
+- Environment note: the sandbox database was behind main (`credited_seat`). I ran
+  `alembic upgrade head` and `repair_schema.py` before the run.
 
 ## Pass 5 (2026-10-26) — a null on two template fields was stored and unreadable (1 fixed)
 
