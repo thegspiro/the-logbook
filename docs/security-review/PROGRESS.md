@@ -16,6 +16,24 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4831](https://github.com/thegspiro/the-logbook/pull/4831)
+(Feature 32, Locations & kiosk, pass 16) merged via the repo's auto-merge —
+confirmed via the `pull_request.closed` / `outcome: merged` webhook event
+this watchdog session received while subscribed to it (the one earlier
+`check_run.completed` failure was on a since-superseded commit, cancelled
+by the PR's own follow-up push, not a real failure — same recurring
+pattern as every merge this rotation). Row 32 is already `✅` in the
+table above. The session's assigned branch (`claude/friendly-babbage-ngodrj`)
+had its remote ref deleted by the merge again (confirmed via
+`git ls-remote`), so it was restarted fresh from `origin/main` and
+re-pushed as a plain (non-force) push, same as after every prior merge.
+
+Next feature: **33 (Core infrastructure)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 32, Locations & kiosk, pass 16, PR #4831, merged), preserved for history</summary>
+
 **PR [#4831](https://github.com/thegspiro/the-logbook/pull/4831) (branch
 `claude/friendly-babbage-ngodrj`)**: Feature 32 (Locations & kiosk), pass 16.
 
@@ -40,9 +58,7 @@ findings; both pass-15 FLAGGED items (LOC10-2, LOC10-4) re-confirmed open at
 their same locations.** Full write-up:
 [`LOC16-32-locations-kiosk.md`](./LOC16-32-locations-kiosk.md).
 
-Row 32 → ✅ (pending this PR's merge); next is Feature 33 (Core
-infrastructure) — re-check `list_pull_requests` fresh rather than trusting
-this note.
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 31, Scheduled tasks, pass 16, PR #4827, merged), preserved for history</summary>
@@ -30498,7 +30514,7 @@ commit" rule.
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 16); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ✅                    |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅                    |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated pass 16                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅                    |
-| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                    |
+| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 🔄                    |
 | 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜                    |
 
 **35 iterations per full pass.** After 34 the rotation wraps to 00, which
