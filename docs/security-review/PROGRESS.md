@@ -16,11 +16,8 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Open.** Feature 27 (Integrations), pass 16, on this watchdog session's
-assigned branch `claude/friendly-babbage-ngodrj` — PR number recorded here
-in a follow-up commit on the same branch once opened (per this rotation's
-own process: the PR must exist before its number can be written down).
-Baseline `1bb6c27b8` (PR #4704, pass 15's own merge). Real delta: two new
+**Open.** PR [#4807](https://github.com/thegspiro/the-logbook/pull/4807)
+(branch `claude/friendly-babbage-ngodrj`): Feature 27 (Integrations), pass 16. Baseline `1bb6c27b8` (PR #4704, pass 15's own merge). Real delta: two new
 routes for hand-pairing leftover staffing seats/hours
 (`GET`/`PATCH /{import_id}/staffing/leftovers`), both org-scoped through
 the feature's existing `get()`/`_hours_entries()` reads, plus two small
