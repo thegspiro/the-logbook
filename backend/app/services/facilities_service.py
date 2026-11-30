@@ -1084,7 +1084,11 @@ class FacilitiesService:
         query = (
             select(FacilityPhoto)
             .where(and_(*conditions))
-            .order_by(desc(FacilityPhoto.is_primary), desc(FacilityPhoto.uploaded_at))
+            .order_by(
+                desc(FacilityPhoto.is_primary),
+                desc(FacilityPhoto.uploaded_at),
+                desc(FacilityPhoto.id),
+            )
             .offset(skip)
             .limit(limit)
         )
@@ -1208,7 +1212,9 @@ class FacilitiesService:
             select(FacilityDocument)
             .where(and_(*conditions))
             .order_by(
-                FacilityDocument.document_type, desc(FacilityDocument.uploaded_at)
+                FacilityDocument.document_type,
+                desc(FacilityDocument.uploaded_at),
+                desc(FacilityDocument.id),
             )
             .offset(skip)
             .limit(limit)
@@ -1764,16 +1770,32 @@ class FacilitiesService:
                 update_data["system_id"], maintenance.facility_id, organization_id
             )
 
-        # Handle completion
-        if (
-            "is_completed" in update_data
-            and update_data["is_completed"]
-            and not maintenance.is_completed
-        ):
-            maintenance.completed_by = updated_by
-            if not maintenance.completed_date:
-                maintenance.completed_date = today
-            maintenance.is_overdue = False
+        # A historic entry is dated by when the work happened; create refuses
+        # one without it, so an update may not take it away.
+        historic = update_data.get("is_historic", maintenance.is_historic)
+        occurred = (
+            update_data["occurred_date"]
+            if "occurred_date" in update_data
+            else maintenance.occurred_date
+        )
+        if historic and not occurred:
+            raise ValueError("occurred_date is required for historic entries")
+
+        # Completion is stamped on each transition, not kept from an earlier
+        # one: a reopened record that kept its old date and completer read as
+        # done, and completing it again recorded the first day, not this one.
+        # A completion date sent with the change is the caller's and wins.
+        if "is_completed" in update_data:
+            completing = bool(update_data["is_completed"])
+            if completing and not maintenance.is_completed:
+                maintenance.completed_by = updated_by
+                if not update_data.get("completed_date"):
+                    maintenance.completed_date = today
+                maintenance.is_overdue = False
+            elif not completing and maintenance.is_completed:
+                maintenance.completed_by = None
+                if "completed_date" not in update_data:
+                    maintenance.completed_date = None
 
         apply_updates(maintenance, update_data)
 
@@ -1890,6 +1912,12 @@ class FacilitiesService:
         system = await self.get_system(system_id, organization_id)
         if not system:
             return None
+
+        # delete_system archives by stamping these; a restore through an
+        # update must take them off, or an active system keeps an archive date.
+        if system_data.is_active and not system.is_active:
+            system.archived_at = None
+            system.archived_by = None
 
         await self._apply_updates(system, system_data)
 
@@ -2507,7 +2535,7 @@ class FacilitiesService:
         query = (
             select(FacilityRoom)
             .where(and_(*conditions))
-            .order_by(desc(FacilityRoom.created_at))
+            .order_by(desc(FacilityRoom.created_at), desc(FacilityRoom.id))
             .offset(skip)
             .limit(limit)
         )

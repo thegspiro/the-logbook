@@ -1604,7 +1604,10 @@ async def get_facility_maintenance_page(
         None,
         ge=1,
         le=366,
-        description="Open work due after today and by this many days ahead",
+        description=(
+            "Open work due by this many days ahead (today included) and not "
+            "yet flagged overdue, on facilities that are not archived"
+        ),
     ),
     skip: int = Query(0, ge=0, description="Number of records to skip"),
     limit: int = Query(50, ge=1, le=100, description="Maximum records to return"),

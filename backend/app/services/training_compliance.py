@@ -504,6 +504,22 @@ def completion_window(req, as_of: date) -> Tuple[Optional[date], Optional[date]]
     return start, end
 
 
+def session_counts_for(req, held_on: date, join_date: Optional[date]) -> bool:
+    """Whether a session on ``held_on`` is one ``req`` grades the member on.
+
+    The two date rules :func:`tally_session_attendance` applies to a held
+    session, for a reader asking before it is held: the waiver request's
+    eligibility, which must not let a member spend a waiver on a session the
+    grader never charges them with (pitfall #29). Inside the requirement's
+    completion window for that day, and not before the member joined
+    (:func:`member_join_date`; ``None`` skips the rule).
+    """
+    if join_date is not None and held_on < join_date:
+        return False
+    start, end = completion_window(req, held_on)
+    return (start is None or held_on >= start) and (end is None or held_on <= end)
+
+
 def hours_record_counts(req, record) -> bool:
     """Whether ``record`` counts toward HOURS requirement ``req``.
 

@@ -4326,12 +4326,14 @@ class EventService:
     async def _void_waiver_requests(
         self, events: List[Event], organization_id: UUID | str, cause: str
     ) -> List[Any]:
-        """Void the pending waiver requests of events being cancelled or deleted.
+        """Void the waiver requests of events being cancelled or deleted.
 
-        Inside the caller's transaction, while it holds the events: a pending
-        request is about a session that will no longer be held. Approved and
-        denied requests are kept (attendance_waiver_service). Returns the
-        emails owed to the members once the caller commits
+        Inside the caller's transaction, while it holds the events: the
+        request is about a session that will no longer be held. Pending and
+        approved requests are voided, and an approved one gives its waiver
+        back (owner decision 2026-11-23); denied requests are kept as the
+        member's record (attendance_waiver_service.void_pending_for_events).
+        Returns the emails owed to the members once the caller commits
         (``_send_waiver_notices``).
         """
         # Local import: the waiver engine imports this module's models and
