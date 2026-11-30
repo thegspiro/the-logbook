@@ -11,6 +11,10 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ name }}">
   <meta property="og:title" content="{{ self.title() }}">
+  {% if canonical_url %}
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  {% endif %}
   {% block robots %}{% endblock %}
   <link rel="stylesheet" href="{{ stylesheet_href }}">
 </head>

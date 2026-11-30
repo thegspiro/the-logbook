@@ -2146,7 +2146,7 @@ Open **Training Admin** from the Administration menu. The page is titled
 - upcoming deadlines;
 - recent submissions waiting for review.
 
-![Training Officer Dashboard with summary cards and pending review queue](./images/02-17-officer-dashboard.png)
+![Training Administration's Dashboard: summary cards and the Needs Attention list with submissions awaiting approval](./images/02-17-officer-dashboard.png)
 
 **Dates on the dashboard cards** _(2026-11-23)_. Each row of **Upcoming
 Expirations** shows the expiry date beside the countdown, for example
@@ -2674,7 +2674,7 @@ Administrative, Social, then Unclassified), each table carrying only the
 requirements that apply to its members; a roster of one class prints a single
 table with every requirement.
 
-![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 44 of 24 hours, Not recorded, 1 of 1 shifts](./images/02-66-compliance-matrix.png)
+![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 44 of 24 hours, Not recorded, 0 of 1 shifts](./images/02-66-compliance-matrix.png)
 
 > **Hint:** Use this view for yearly reporting, and to find members who need
 > attention before compliance deadlines.
@@ -3256,12 +3256,16 @@ Requests".
 
 **Declining a session that counts** _(2026-11-29)_. Answering **Not going**
 on the session's RSVP does not excuse you. When you could ask to be excused,
-the RSVP form asks **Why can't you attend?** and will not save without an
-answer. The event organizers see that note. Once the RSVP saves, the **Ask to
+and your department asks for an explanation, the RSVP form asks **Why can't
+you attend?** and will not save without an answer (up to 500 characters). The event organizers see that note. Once the RSVP saves, the **Ask to
 be excused** dialog opens with your note as the **Explanation**; edit it if
 it says more than the officers who decide need, then **Send request**, or
 **Cancel** and use the card later. Declining a whole series opens the dialog
 for the session you are on; ask about the others from their own pages.
+The **Can't** button on the Dashboard and **Not going** (or **Leave
+Waitlist**) on the Events list do the same _(2026-11-30)_: on a session you
+could ask to be excused from they open this RSVP form rather than saving at
+once. On any other event they still save in one tap.
 
 The card then shows the request as waiting, approved or not approved, with
 who decided and their note. While it is waiting you can **Withdraw request**
@@ -5202,10 +5206,6 @@ beside them reads red; that is intended.
 
 ![Compliance forecast projecting each member's compliance over 90 days](./images/02-75-compliance-forecast.png)
 
-_The screenshot predates the 2026-11-21 changes: it shows the old fixed colour
-bands and the old line under the heading ("30/60/90-day compliance projections
-based on expiring certifications")._
-
 ### Edge Cases
 
 - Yearly reports include waiver adjustments. If a waiver's end date changes
@@ -5298,7 +5298,7 @@ Configuration**).
 | What happened                                                                           | What it means                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The member's membership tier has **Exempt from training requirements** ticked           | The member's own training report treats them as exempt from all training requirements. **The Compliance Matrix, the dashboard, the profile card, My Training and requirement progress still grade the member as usual** _(found 2026-11-27; whether to apply the exemption everywhere or remove it is with the department owner)_. _(2026-10-29)_ The tier is found from the member's **Membership status**, whatever their class, so an administrative or social Life member gets the Life tier's exemption _(2026-11-01)_. |
-| The membership tier is exempt from some training types                                  | The member is exempt only from requirements of those types. Other requirements still apply.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| The membership tier is exempt from some training types                                  | The member's own training report treats them as exempt only from requirements of those types; other requirements still apply. The same limit as the row above holds: the other screens do not read this setting (TR2-6).                                                                                                                                                                                                                                                                                                     |
 | The membership tier's settings cannot be read                                           | The member is treated as **not** exempt and must meet every requirement. Officers may see unexpected non-compliance for senior members; check the tier under **Members Admin → Settings → Membership Tiers**.                                                                                                                                                                                                                                                                                                                |
 | A **Courses** requirement with no courses picked                                        | Nobody can meet it: it reads as not started (0%) until you pick the courses on the requirement.                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | A **Certification** requirement                                                         | Credited through a course linked on the requirement, the training type, or the registry code at the start of the certification number. Older requirements also match by course name, but only for records completed before they were upgraded, and _(2026-11-04)_ only when the name is the same once capitals, spaces and punctuation are ignored. If nothing matches, the member shows non-compliant.                                                                                                                      |

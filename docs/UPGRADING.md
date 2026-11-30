@@ -135,6 +135,26 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### A migration that existing rows break now stops startup again (2026-11-30)
+
+Since 2026-11-23 the backend skips a migration whose change is already in the
+database (see the section of that date below). It also skipped one that failed
+with `1062 Duplicate entry`. That error does not mean the change is already
+there: it means rows already in the table break the unique index or key the
+migration adds. The backend marked such a migration as applied and started
+without the index, and never tried it again.
+
+Now `1062 Duplicate entry` stops startup with the error, which is what this
+file has always told operators to expect for such a migration (for example
+`20260812_0003` and duplicate applicant emails). Settle the duplicate rows the
+error names, then start again.
+
+**If an installation already started through such a skip:** its startup log
+has an ERROR line "Migration `<revision>` was marked as applied without
+completing, because its change already exists: (1062, …)". That migration's
+index is missing. Settle the duplicates, then run the migration's step by hand
+or restore the backup taken before the upgrade.
+
 ### A low outreach feedback rating can be marked as followed up (2026-11-30)
 
 Nothing blocks a restart. Migration `88464fe57186` adds three nullable columns
@@ -1084,10 +1104,12 @@ restore the old behaviour. They come from the application reviews merged
   is set or cleared, as for a check filed in one go. A crew with an
   unfinished check still gets the end-of-shift reminder. Expect alerts that
   were missing before.
-- **Chat channels and generic webhooks** (#4741): `event.created` fires when
-  an event is published, not when a draft is saved, and `training.recorded`
-  fires only for a completed record. A receiving system that counted every
-  record will see fewer.
+- **Chat channels and generic webhooks** (#4741): `event.created` no longer
+  fires for a draft; it fires when the draft is published (an event created
+  already published fires at once, as before). `training.recorded` fires only
+  for a completed record, so a receiving system that counted every record
+  will see fewer. The one-line chat summary of a bulk add still counts every
+  record.
 - **A scheduled department message that fails to publish stays scheduled**
   and is retried on the next 15-minute run (#4736). Editing a published
   message no longer re-sends it or changes who has it.

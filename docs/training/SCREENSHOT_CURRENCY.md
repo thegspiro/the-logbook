@@ -70,6 +70,19 @@ existing steps:
 | `04-33-guest-sign-in-confirmation` | Failed its own check on the first run against a new database (the guest was not yet "already checked in"). The existing image is unchanged and still right |
 | Every **Create** row of the November 21 – 26 queues below | Not attempted. None has a manifest entry yet, and several need seed data the demo department does not have |
 
+**Corrected 2026-11-30.** A re-check opened 33 more of these images against
+their alt text. `08-06-reports` had been taken at viewport height, which cut
+**Hours by Position** off: it is now a full-page shot that expects the card.
+Alt text was rewritten on `02-17`, `02-66` (0 of 1 shifts), `04-20`, `04-80`
+(a different event from `04-79` on this database), `04-122`, `11-01`, `12-19`
+and `19-41` (this month, not all time), and the note under `02-75` saying it
+predated the 2026-11-21 changes is removed. All 62 images had been committed
+uncompressed, because `pngquant` was missing and `capture.mjs` skips it
+silently: they are compressed now. Install `pngquant` before capturing. Three
+oddities seen and left: `18-04` shows the Zelle address breaking across three
+lines; `04-79`'s Location line reads as four places joined by dashes (seed
+data); `01-01`'s third filter is clipped to "All Membership S".
+
 **Manifest.** Seven new entries; ten event page entries gained `?tab=`;
 `01-79` chooses its seat from the data; alt text changed on `01-01`, `04-02`,
 `04-50`, `04-105` and `16-31`.

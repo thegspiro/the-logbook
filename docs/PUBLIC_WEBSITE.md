@@ -8,12 +8,8 @@ installation of The Logbook. It is separate from two things with similar names:
 - **thelogbook.us** is the project's own documentation site and has nothing to
   do with any department.
 
-This first version has the foundation and three pages: Home, About and Contact.
-See [What is not built yet](#what-is-not-built-yet).
-
-The officer's walkthrough is in
-[Administration, Reports & Settings → The Public Website](./training/08-admin-reports.md#the-public-website),
-and the wiki's summary is [`wiki/Public-Website.md`](../wiki/Public-Website.md).
+It has five pages: Home, About, Events, Join us and Contact. See
+[What is not built yet](#what-is-not-built-yet).
 
 ## How it is served
 
@@ -46,16 +42,19 @@ bare `404 Not found` that names nobody.
 **Administration → Public Website** (`/admin/public-website`). It needs the
 `settings.manage` permission and the Public Information module.
 
-| Setting             | What it does                                                              |
-| ------------------- | ------------------------------------------------------------------------- |
-| Publish the website | The master switch. Off, nothing is served.                                |
-| Look                | One of three themes: Classic, Modern or Heritage.                         |
-| Emergency notice    | A band at the top of every page, for example "In an emergency, call 911." |
-| Tagline             | One line under the department's name. Also the page description.          |
-| Welcome text        | Paragraphs on the home page.                                              |
-| About page          | Its own switch, and its text.                                             |
-| Contact page        | Its own switch, and one switch each for phone, email and address.         |
-| Member sign-in link | A footer link to the members' address (`FRONTEND_URL`). Off by default.   |
+| Setting             | What it does                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| Publish the website | The master switch. Off, nothing is served.                                                |
+| Look                | One of three themes: Classic, Modern or Heritage.                                         |
+| Emergency notice    | A band at the top of every page, for example "In an emergency, call 911."                 |
+| Tagline             | One line under the department's name. Also the page description.                          |
+| Welcome text        | Paragraphs on the home page.                                                              |
+| About page          | Its own switch, and its text.                                                             |
+| Contact page        | Its own switch, and one switch each for phone, email and address.                         |
+| Member sign-in link | A footer link to the members' address (`FRONTEND_URL`). Off by default.                   |
+| Website address     | Where the public reaches the website. See [The website's address](#the-websites-address). |
+| Events page         | Its own switch, and an optional program request form to link.                             |
+| Join page           | Its own switch, its text, and an optional membership interest form to link.               |
 
 Everything is off until somebody turns it on. Publishing and taking the
 website down each ask for confirmation, and each change is written to the
@@ -70,6 +69,44 @@ the record holds beside each switch.
 department types is treated as markup: the templates escape every value.
 
 The department's logo, when one is uploaded, appears in the header.
+
+### Events
+
+The Events page lists upcoming events of four types: public education,
+fundraiser, ceremony and social. That is the same rule the anonymous
+`GET /api/v1/events/public-calendar` endpoint uses, and both read it from
+`app/services/public_events.py`. An event is public by its type; there is no
+per-event switch. Drafts, cancelled events, events that have started, and
+every other type (training, business meetings and so on) are never shown.
+
+Each event shows its title, its time in the department's timezone, its
+location and location details, its type and its description. The home page
+previews the next three.
+
+### Forms the website links to
+
+The Join page and the Events page can each link to one of the department's
+**published, public forms** (Forms module), for example a membership interest
+form and a program request form. The settings screen offers only forms the
+public can open.
+
+A public form is a page of the members' application (`/f/<code>`), so the link
+goes to the members' address and makes that address public. A link is written
+only while all of these hold, checked on every page view: the form is still
+published and public, the Forms module is on, and `FRONTEND_URL` is a web
+address. Otherwise the page shows no button.
+
+### The website's address
+
+The application cannot tell what address the public uses: the proxy in front
+decides that. Once **Website address** is filled in (for example
+`https://www.example-fd.org`, with nothing after the domain name):
+
+- each page carries a canonical link and `og:url` for its own address;
+- `/sitemap.xml` lists the pages that are switched on;
+- `robots.txt` points to the sitemap.
+
+Left empty, none of the three is written.
 
 ## Pointing your public address at it
 
@@ -114,13 +151,12 @@ off it serves nothing either way.
 
 Decided with the owner on 2026-11-26 and planned as separate changes:
 
-- **Events and Join us:** upcoming public events, and recruitment through the
-  existing public membership-interest and program-request forms.
-- **News:** posts written by the department.
+- **News:** posts written by the department, as plain paragraphs.
 - **History, minutes and donations:** published History records and photos,
   the public minutes, and a fundraising campaign page.
 
 Also not built: custom pages or a page builder (the owner chose fixed sections
-with switches), formatted text, a hero photograph, a canonical URL or sitemap
-(the application does not yet know the website's public address), and a
-preview of the website from inside the members' application.
+with switches), formatted text, a hero photograph, a page for each event, a
+per-event "show on the website" switch, forms shown on the website itself
+rather than linked, and a preview of the website from inside the members'
+application.

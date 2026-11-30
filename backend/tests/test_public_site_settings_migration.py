@@ -8,7 +8,8 @@ test database (DDL cannot ride in a rolled-back transaction; the pattern of
 * a row written with nothing but its department reads as a website that is
   off, every page and detail off, in the default theme;
 * one row per department, and deleting the department takes its row;
-* the columns and the default theme are the model's.
+* the columns and the default theme are the model's (the columns as a subset:
+  later revisions add to the table).
 """
 
 import importlib.util
@@ -50,8 +51,11 @@ class TestTheShapeIsTheModels:
     def test_table_name(self):
         assert MIGRATION.SETTINGS == PublicSiteSettings.__tablename__
 
-    def test_the_switches_are_the_models(self):
-        assert set(MIGRATION.SWITCHES) == set(SWITCHES)
+    def test_the_switches_are_among_the_models(self):
+        # A subset, not the whole: this revision is frozen and later ones add
+        # switches. test_public_site_events_join_migration.py holds the chain
+        # to the model exactly.
+        assert set(MIGRATION.SWITCHES) <= set(SWITCHES)
 
     def test_the_default_theme_is_a_frozen_copy_of_the_models(self):
         assert MIGRATION._DEFAULT_THEME == PublicSiteTheme.CLASSIC.value
@@ -118,13 +122,13 @@ class TestAgainstARealDatabase:
         _run(scratch.engine, m.upgrade)
         assert _has(scratch.engine, m.SETTINGS)
 
-    def test_the_columns_are_the_models(self, scratch):
+    def test_the_columns_are_among_the_models(self, scratch):
         _run(scratch.engine, MIGRATION.upgrade)
         with scratch.engine.connect() as conn:
             columns = {
                 c["name"] for c in sa.inspect(conn).get_columns(MIGRATION.SETTINGS)
             }
-        assert columns == {c.name for c in PublicSiteSettings.__table__.columns}
+        assert columns <= {c.name for c in PublicSiteSettings.__table__.columns}
 
     def test_a_bare_row_has_everything_off(self, scratch):
         m = MIGRATION

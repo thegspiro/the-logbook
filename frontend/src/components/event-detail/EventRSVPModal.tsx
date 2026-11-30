@@ -6,6 +6,9 @@ import type { RSVPStatus } from '../../constants/enums';
 import { RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
 import { getRSVPStatusLabel } from '../../utils/eventHelpers';
 
+/** The server refuses a longer RSVP note (schemas/event.py, RSVP notes). */
+const RSVP_NOTES_MAX_LENGTH = 500;
+
 interface EventRSVPModalProps {
   event: Event;
   rsvpStatus: RSVPStatus;
@@ -57,7 +60,6 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
       title={`RSVP for ${event.title}`}
       titleId="rsvp-modal-title"
       onSubmit={onSubmit}
-      noValidate
       footer={
         <>
           <button
@@ -131,6 +133,8 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
           required={notesRequired}
           optional={!notesRequired}
           error={notesError}
+          maxLength={RSVP_NOTES_MAX_LENGTH}
+          count={rsvpNotes.length}
           hint={
             notesRequired
               ? 'This session counts toward your attendance requirement. Your note is seen by the event organizers and starts your request to be excused, where you can edit it before sending.'

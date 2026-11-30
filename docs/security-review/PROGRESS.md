@@ -16,6 +16,47 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**Open.** PR [#4794](https://github.com/thegspiro/the-logbook/pull/4794)
+(branch `claude/friendly-babbage-ngodrj`): Feature 22 (Grants &
+fundraising), pass 17 — watchdog pickup. 0 fixed, 0 new findings; the
+window's one real delta was an app-review correctness commit
+(`ccb2a9144f`, "app-review B14 pass 6") that had already landed with its
+own tests before this pass began — re-verified against all seven
+checklist dimensions (a new `update_pledge` row lock, a dashboard
+date-bound fix, a frontend permission-gating and race-condition polish),
+no security regression or new finding. Route surface re-enumerated by
+AST: 46 routes in `grants.py`, 9 in `zeffy.py`, 1 public webhook route —
+all unchanged from pass 16. Full write-up:
+`docs/security-review/GF-22-grants-fundraising.md` → Pass 17.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 17, PR #4787, merged), preserved for history</summary>
+
+**None.** PR [#4787](https://github.com/thegspiro/the-logbook/pull/4787)
+(Feature 21, Admin hours, pass 17) merged via the repo's auto-merge —
+confirmed via the `pull_request.closed` / `outcome: merged` webhook event
+this watchdog session received while subscribed to it (CI was green: the
+one earlier `check_run.completed` failure was on a since-superseded
+commit, cancelled by the PR's own second push, not a real failure — same
+recurring pattern as every merge this rotation; a `pull_request.
+auto_merge_enabled` event confirmed the repo owner has auto-merge on for
+these PRs, which explains why every PR in this rotation has merged
+without this session merging it itself). Row 21 is already `✅` in the
+table above. The session's assigned branch
+(`claude/friendly-babbage-ngodrj`) had its remote ref deleted by the
+merge again (confirmed via `git ls-remote`), so it was restarted fresh
+from `origin/main` and re-pushed as a plain (non-force) push, same as
+after every prior merge.
+
+A fresh `list_pull_requests` (state=open) for head branches starting with
+`claude/security-review-` returned none (several unrelated feature/
+app-review PRs are open — #4785, #4786, #4788–#4792 — none with that
+head prefix), so no security-review PR is open and this iteration
+proceeds to the next feature.
+
+Next feature: **22 (Grants & fundraising)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
 **Open.** PR [#4787](https://github.com/thegspiro/the-logbook/pull/4787)
 (branch `claude/friendly-babbage-ngodrj`): Feature 21 (Admin hours), pass
 17 — watchdog pickup. 1 fixed (AH-19, LOW: `AdminHoursBulkApproveRequest.
@@ -36,6 +77,8 @@ reconfirmed still reproducible, not re-derived. Route re-enumeration 30/30
 `✅ (pending PR merge)` in the table above, with its scope cell corrected
 (it was stale, listing only `admin_hours.py`). Subscribed to PR #4787's
 activity.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note ("None" after PR #4784's merge, Feature 21 pass 17 pickup), preserved for history</summary>
@@ -30018,7 +30061,7 @@ commit" rule.
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,234 L, re-enumerated pass 17), `services/skills_testing_service.py` (1,607 L)                                                                                                                                                                                                                                                   | ✅                    |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 17; `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                           | ✅ (pending PR merge) |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 17), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                     | ✅ (pending PR merge) |
-| 22  | Grants & fundraising      | GF     | `grants.py`, `grant_service.py`, `fundraising_service.py`, `zeffy.py`/`zeffy_service.py`/`zeffy_sync_service.py` (added pass 13)                                                                                                                                                                                                                                            | ⬜                    |
+| 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 17); frontend `modules/grants-fundraising`         | ✅ (pending PR merge) |
 | 23  | Medical supplies          | MSUP   | `medical_supplies.py`                                                                                                                                                                                                                                                                                                                                                       | ⬜                    |
 | 24  | Meetings & minutes        | MM     | `meetings.py`, `minutes.py`, `meeting_waiver_requests.py` (added pass 14)                                                                                                                                                                                                                                                                                                   | ⬜                    |
 | 25  | Messaging & notifications | MSG    | `messages.py`, `message_history.py`, `notifications.py`, `email_templates.py`                                                                                                                                                                                                                                                                                               | ⬜                    |

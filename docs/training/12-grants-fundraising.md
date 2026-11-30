@@ -84,7 +84,7 @@ look at the dashboard does not count from tomorrow.
 
 _(2026-11-27)_ **Total Raised YTD** counts completed gifts from the
 department's midnight on January 1, and **Total Raised (12mo)** from the
-department's midnight twelve months ago. Both used to start at midnight UTC,
+department's midnight 365 days ago. Both used to start at midnight UTC,
 so a gift on the evening of December 31 counted in the new year's figure here
 and in the old year's on the report.
 
@@ -830,7 +830,7 @@ At the top of the page:
 
 **Sync now** reads Zeffy at once instead of waiting for the hour.
 
-![The Zeffy page: the Connection panel with Instant updates on, the last sync and one payment needing attention; four Zeffy campaigns, two linked (Fill the Boot to the Fill the Boot campaign, Annual Membership to the year's Annual Member Dues) and two Not linked; and the Payments list with its status filter and payments that are Applied, Campaign not linked, No member match, Processing and Reversed](./images/12-19-zeffy-page.png)
+![The Zeffy page: the Connection panel with Instant updates on, the last sync and one payment needing attention; four Zeffy campaigns, two linked (Fill the Boot to the Fill the Boot campaign, Annual Membership to the year's Annual Member Dues) and two Not linked; and the Payments list with its status filter and payments that are Applied, Campaign not linked, Awaiting confirmation, Processing and Reversed](./images/12-19-zeffy-page.png)
 
 ### Linking a Campaign
 
@@ -1007,7 +1007,7 @@ The **Grants** tab shows:
 - **Total Spent**
 - **Compliance Summary** — tasks by status. **Overdue** here counts only
   tasks whose status you set to Overdue; an open task past its due date is
-  counted under its own status, although the dashboard lists it as past due
+  counted as pending, although the dashboard lists it as past due
   and the reminders treat it as late
 - **Spending by Category** — spending against budget lines. An expenditure
   with no budget line is in **Total Spent** but in no category, so the
