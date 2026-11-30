@@ -16,22 +16,26 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** PR [#4807](https://github.com/thegspiro/the-logbook/pull/4807)
-(Feature 27, Integrations, pass 16) merged via the repo's auto-merge —
-confirmed via the `pull_request.closed` / `outcome: merged` webhook event
-this watchdog session received while subscribed to it (CI was green on
-the final head SHA: `mergeable_state: clean`, all check suites completed
-with no failures; the one earlier `check_run.completed` failure was on a
-since-superseded commit, cancelled by the PR's own second push, not a
-real failure — same recurring pattern as every merge this rotation). Row
-27 is already `✅` in the table above. The session's assigned branch
-(`claude/friendly-babbage-ngodrj`) had its remote ref deleted by the
-merge again (confirmed via `git ls-remote`), so it was restarted fresh
-from `origin/main` and re-pushed as a plain (non-force) push, same as
-after every prior merge.
-
-Next feature: **28 (Security, audit & IP)** — `⬜` in the table above,
-confirmed against `docs/security-review/CHECKLIST.md`.
+**Open.** PR [#PENDING](https://github.com/thegspiro/the-logbook/pull/PENDING)
+(branch `claude/friendly-babbage-ngodrj`): Feature 28 (Security, audit & IP),
+pass 16. Baseline `264bf154c` (PR #4705, pass 15's own merge). Real delta:
+three backend files and two frontend files carried a genuine diff, every one
+of them already fixed and shipped by other review tracks before this pass
+read them — most notably an app-review (ORU6-12) fix for all five
+CRITICAL-severity security-alert audit writes (brute-force, session-hijack,
+data-exfiltration, privilege-escalation) silently failing to serialize
+(`alert.__dict__` held a raw `datetime`/`Enum`, now `to_audit_data()` dumps
+through `json.dumps(default=str)` first) plus a `utc_isoformat()` fix for
+alerts displaying in the wrong timezone; an `IPException` renewal logic bug
+(`_live_or_pending()` — a lapsed-but-not-yet-swept `APPROVED` row no longer
+blocks a same-address renewal); and two frontend UX fixes (real pagination on
+the admin exceptions/blocked-attempts tabs; the error-export button hidden
+from `audit.export`-less viewers). SEC2-28-6 (TOCTOU on the IP-exception
+duplicate-request check) and the dead-detector-code note remain open,
+unchanged — the renewal-logic fix changes which rows count as "already
+exists," not the race itself. 0 fixed, 0 new findings this pass. Full
+write-up: `docs/security-review/SEC2-28-security-audit-ip.md`'s **Pass 16**
+section; log entry below.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 27, Integrations, pass 16, PR #4807, merged), preserved for history</summary>
@@ -30353,7 +30357,7 @@ commit" rule.
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 16; `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                      | ✅ (pending PR merge) |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 16; `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                           | ✅ (pending PR merge) |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ✅                    |
-| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                      | 🔄                    |
+| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py` — 37 routes across the four endpoint files, re-enumerated by AST pass 16                                                                                                                                                                                                                                                                                                                                                             | ✅ (pending PR merge) |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (17+4 routes, folded in pass 17 — see below)                                                                                                                                                                                                                                                                                                                                                                              | ⬜                    |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                    |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py`, `services/scheduled_tasks.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜                    |
@@ -30515,6 +30519,45 @@ whole.
 ---
 
 ## Log
+
+### 2026-11-30 — Feature 28 (Security, audit & IP, pass 16): real delta, every change already fixed and shipped by other tracks; 0 fixed, 0 new findings
+
+Picked up per this task's own stated state: PR #4807 (Feature 27,
+Integrations, pass 16) had already merged clean via the repo's auto-merge;
+row 28 was already flipped to `🔄` by this session's own prior turn, and this
+branch had already been restarted fresh from `origin/main` after that merge.
+
+**Baseline `264bf154c`** (pass 15's own merge, PR #4705). Per-file content
+diff across all nine declared backend files plus the three frontend surfaces
+found real content in five: `security_monitoring.py`'s endpoint
+(`list_monitored_exports` now resolves the exporting member's name through an
+org-scoped `User` join instead of a bare, usually-empty `AuditLog.username`
+column, plus four call sites deduplicated onto the shared `utc_isoformat()`
+helper); its service (every `SecurityAlert`-to-audit-log write for the five
+CRITICAL detectors — brute-force ×2, session-hijack, data-exfiltration,
+privilege-escalation — now serializes through a new `to_audit_data()` instead
+of `alert.__dict__`, fixing a genuine, more-severe-than-anything-this-pass-
+found-on-its-own bug: the raw dataclass carried a `datetime`/`Enum` the JSON
+column couldn't hold, so every one of those five audit writes was silently
+rolled back; a second, independent `utc_isoformat()` fix also corrects every
+alert in the admin screen displaying in the viewer's local offset instead of
+UTC); `ip_security_service.py` (`request_ip_exception`'s/
+`get_my_exceptions`'s "already exists" check now treats a lapsed-but-not-yet-
+swept `APPROVED` row as no longer live, fixing a real renewal-blocking bug —
+confirmed this does **not** narrow SEC2-28-6, since the lookup is still a
+plain `select()` immediately followed by an `INSERT`, no lock, no unique
+constraint); and two frontend files (`IPSecurityAdminPage.tsx` gained real
+pagination against the server's already-bounded `limit`/`offset` params, plus
+a retry panel on a failed list load; `ErrorMonitoringPage.tsx` hides the
+error-export button from viewers who lack the `audit.export` the backend
+already requires). All five read in full and confirmed security-neutral-to-
+positive: no change to an `organization_id` filter, a permission string, or
+what fields a response carries. Full re-enumeration by AST: 37 routes,
+unchanged from pass 15, every one carrying a `Depends(...)`-bearing auth
+dependency and its documented permission string. SEC2-28-6 and the
+dead-detector-code note re-verified unchanged, still open, still awaiting
+their respective owner/product decision. Full write-up:
+`docs/security-review/SEC2-28-security-audit-ip.md`'s **Pass 16** section.
 
 ### 2026-11-30 — Feature 27 (Integrations, pass 16): hand-pairing for leftover staffing seats/hours, two secret-redaction correctness fixes; 0 fixed, 0 new findings
 
