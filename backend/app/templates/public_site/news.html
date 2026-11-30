@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}News{% if page_number > 1 %} (page {{ page_number }}){% endif %} | {{ name }}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <h1>News</h1>
+  {% if posts %}
+  <ul class="posts">
+    {% for post in posts %}
+    <li class="card post-brief">
+      <h2><a href="{{ base }}{{ post.path }}">{{ post.title }}</a></h2>
+      <p class="post-date"><time datetime="{{ post.published_iso }}">{{ post.published }}</time></p>
+      {% if post.excerpt %}
+      <p>{{ post.excerpt }}</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No news has been posted yet. Please check back soon.</p>
+  {% endif %}
+  {% if newer_href or older_href %}
+  <nav class="pager" aria-label="More news">
+    {% if newer_href %}
+    <a class="more" href="{{ newer_href }}" rel="prev">Newer posts</a>
+    {% endif %}
+    {% if older_href %}
+    <a class="more" href="{{ older_href }}" rel="next">Older posts</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

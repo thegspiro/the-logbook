@@ -94,8 +94,17 @@ An installation can now publish a website for its department's community
 
 ### Accepted
 
-- **News, History, minutes and donations are not on the website yet.** Each
-  is planned as its own change. Events and Join us were added on 2026-11-30.
+- **History, minutes and donations are not on the website yet.** Each is
+  planned as its own change. Events, Join us and News were added on
+  2026-11-30.
+- **A news post is a title and plain text** (2026-11-30): no pictures, no
+  formatting, no publishing at a set future time, and no RSS feed.
+- **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
+  permission for a public information officer who should write news without
+  being able to change the organization's settings; adding one means a new
+  seeded grant and its migration (CLAUDE.md pitfall #23).
+- **A post's address never changes** (2026-11-30), so a corrected title leaves
+  the old wording in the address.
 - **An event is public by its type, with no per-event switch** (owner
   decision, 2026-11-30): public education, fundraiser, ceremony and social
   events are listed, as on the existing public calendar endpoint. A department
@@ -13961,6 +13970,37 @@ rows. Deleting already steps back a page there; completing does not.
 
 **The decision:** have the shared pager move back to the last page by itself
 (this touches every list that uses it), or fix each page as found.
+
+## Onboarding — Decisions From App Review B25 Pass 6 (2026-11-30)
+
+Details in `docs/app-review/onboarding.md` → Pass 6.
+
+### ONB2-9 — Setup read routes still answer after setup is complete
+
+Every setup write route refuses once setup is complete, but five read routes
+still answer a valid setup session: `/system-info`, `/security-check`,
+`/database-check`, `GET /session/key-custody` and `GET /session/data`.
+Completion does not delete the session row, so a session id stays usable for up
+to 24 hours. `/security-check` reports whether `SECRET_KEY`, `ENCRYPTION_KEY`
+or the database password are still defaults. `/database-check` returns the
+database host, port and name, and writes `database_verified` to the completed
+status row.
+
+**The decision:** refuse these after completion as the writes do, or end the
+setup session (delete it, or have `validate_session` refuse) once setup
+completes. The second also closes any route added later.
+
+### ONB2-10 — Going back to File Storage can discard saved credentials
+
+After storage credentials are saved, going Back and Continue on the choice page
+reopens the configuration form empty, with nothing saying credentials are
+already stored. Continue makes the administrator type every secret again, and
+"I'll add these later" overwrites the stored configuration with an empty one.
+The choice page was changed earlier to stop exactly this overwrite.
+
+**The decision:** show "Credentials already saved" with a Keep option when the
+platform matches (`GET /session/data` already says whether storage is
+configured), or keep the current behaviour.
 
 ## Security & Audit — Decisions From App Review B23 Pass 6 (2026-11-30)
 

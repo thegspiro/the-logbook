@@ -350,6 +350,42 @@ a:focus-visible {
   margin-bottom: 0;
 }
 
+.posts {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-brief h2 {
+  margin-bottom: 0.25rem;
+}
+
+.post-brief h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+.post-brief p:last-child {
+  margin-bottom: 0;
+}
+
+.post-date {
+  color: var(--muted-text);
+  font-size: 0.9375rem;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-top: 2rem;
+}
+
 .event-brief {
   margin: 0 0 1rem;
   padding: 0;
@@ -364,6 +400,13 @@ a:focus-visible {
   display: block;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+/* A title that is a link (a news post) is also a 44px tap target. */
+a.event-brief-title {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
 }
 
 .event-brief time {

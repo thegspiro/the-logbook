@@ -3751,7 +3751,25 @@ current_user.id)` instead of an f-string that spliced the free-text reason
 explanation_choice_survives_the_new_default`, read directly). **n/a to the
   security checklist.**
 
-### MM-22 — LOW-MED — the frontend response cache excluded a minutes record's detail but not the list itself — ✅ FIXED
+### MM-22 — LOW — preventive cache-policy hardening: the `/minutes-records` exclusion missed the bare list path, matching every sibling convention — ✅ FIXED
+
+**Correction (2026-11-30, same day, after a Copilot review comment on this
+PR):** this entry originally described the gap as a demonstrated disclosure
+window. It is not one, on the current call path. `minutesService` (and every
+other call in `modules/minutes/services/api.ts`) goes through the
+module-local axios instance built by `createApiClient()`
+(`frontend/src/utils/createApiClient.ts`), which has **no response cache at
+all** — it only invalidates the shared cache on mutations
+(`invalidateAfterMutation`), it never reads from or writes a GET response
+into it. `isCacheable()`/`UNCACHEABLE_PREFIXES` are consulted only inside
+`services/apiClient.ts`, the separate global client; nothing in the minutes
+module uses that client. So `GET /minutes-records` was never actually served
+from the stale-while-revalidate cache this pass described, and clearing the
+cache on sign-in (the scenario's other half) was moot for the same reason.
+Severity downgraded LOW-MED → **LOW**; corrected below. The fix itself is
+unchanged and still worth keeping — it closes the gap for good, as
+preventive hardening and convention-consistency, against any future caller
+that does route this path through the global client.
 
 **What:** `UNCACHEABLE_PREFIXES` in `frontend/src/utils/apiCache.ts` carried
 `'/minutes-records/'` **with a trailing slash**. Every sibling entry in the
@@ -3765,35 +3783,38 @@ stale-while-revalidate cache this array exists to exclude it from, while
 every other sub-path (`/minutes-records/{id}`, `/minutes-records/stats`,
 `/minutes-records/templates`, …) stayed correctly excluded.
 **Where:** `frontend/src/utils/apiCache.ts:108` (pre-fix).
-**Failure scenario:** `minutesService.listAllMinutes()`
+**Scenario (preventive, not currently live):** `minutesService.listAllMinutes()`
 (`frontend/src/modules/minutes/services/api.ts:61`) calls `api.get('/minutes-records', ...)`
-— exactly the bare path, no trailing segment. `MinutesPage.tsx` renders this
-list for every `minutes.view` holder. `MinutesListItem.title` is a free-text
-field a secretary types (this file's own pass 16 and the `UNCACHEABLE_
-SUBSTRINGS` comments elsewhere in the same array already treat a free-text
-title/description as carrying potential PII — e.g. a minutes record titled
+— exactly the bare path, no trailing segment — but through the minutes
+module's own `createApiClient()` instance, which never consults
+`UNCACHEABLE_PREFIXES` or writes a GET response into the shared cache in the
+first place (see the correction above). So today this call is never cached
+regardless of the trailing slash. The gap mattered only as latent policy: if
+any caller of `GET /minutes-records` is ever made (or changed) to go through
+the global cached client in `services/apiClient.ts` — the pattern every
+sibling entry in this array is written to guard against — the trailing
+slash would have let that caller's list response into the 30s-fresh / 90s-
+stale cache uncaught. `MinutesListItem.title` is a free-text field a
+secretary types (this file's own pass 16 and the `UNCACHEABLE_SUBSTRINGS`
+comments elsewhere in the same array already treat a free-text title/
+description as carrying potential PII — e.g. a minutes record titled
 "Disciplinary hearing — J. Smith" or a special/executive session named after
-the member it concerns). On a shared station terminal, this list response
-(and any title newly visible, or no longer visible, since a status change)
-could be served from the 30s-fresh / 90s-stale cache window to the **next**
-member who signs in on the same tab before `clearCache()` on logout would
-otherwise guarantee freshness — this array's own module docstring states that
-exact threat model for every other entry in it. Confirmed the affected
-response is not already excluded some other way: no `UNCACHEABLE_SUBSTRINGS`
-entry matches `/minutes-records` (the substring list only matches a resource
+the member it concerns), so that future caller would have been exactly the
+shape of leak the array's own module docstring describes. Confirmed the gap
+was not already closed some other way: no `UNCACHEABLE_SUBSTRINGS` entry
+matches `/minutes-records` (the substring list only matches a resource
 reached through a mid-path id, not a bare list route), and
 `minutes_records.py`'s module docstring independently names this file's
 feature code as the reason (`'/minutes-records', // meeting minutes with
 potentially sensitive discussions`) — the comment's own intent already
-covered the list, the trailing slash just failed to implement it.
-**Impact:** LOW-MED — a disclosure window (stale-for-90s, same-browser-tab
-only, and only of a title/status/count summary rather than full minutes
-content, which stays correctly excluded via its own more-specific path) rather
-than a cross-tenant or cross-session leak; worth fixing because the array's
-own established convention (no trailing slash when both list and detail must
-be excluded) exists specifically to prevent this shape of gap, and three
-other entries in the same file carry an explicit comment calling that
-convention out by name.
+covered the list; only the trailing slash failed to implement it.
+**Impact:** LOW — closes a latent policy gap (no demonstrated live
+disclosure today, since nothing currently routes this path through the
+cached client) before any future caller could hit it; worth fixing because
+the array's own established convention (no trailing slash when both list
+and detail must be excluded) exists specifically to prevent this shape of
+gap, and three other entries in the same file carry an explicit comment
+calling that convention out by name.
 **Fix:** dropped the trailing slash (`'/minutes-records'`, matching the
 `'/meetings'` entry two lines below), with a comment stating why (the list
 route, and that a title can name a member). `check_endpoint_permissions.py`

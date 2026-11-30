@@ -63,7 +63,7 @@ from its open list.
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ✅     |
-| B25 | onboarding                 | ONB2   | ⬜     |
+| B25 | onboarding                 | ONB2   | ✅     |
 | B26 | public-portal              | PP2    | ✅     |
 | B27 | frontend shared            | FE2    | ✅     |
 
@@ -3915,6 +3915,25 @@ secrets redacted for non-admins. See
   PP2-9 (public lockouts only without Redis), PP2-10 (the portal `logo` is a
   data URI), PP2-11 (public counts and listings). Gate clean. See
   public-portal.md → Pass 6. Next: B27 frontend shared.
+
+- **B25 onboarding ✅ (pass 6).** Read the delta since pass 5, then the rest
+  of the route file, the service methods it calls, and the wizard against its
+  routes. **5 fixes**, each test red first.
+  - Backend:
+    - ONB2-4: a long or non-Latin department name could not pass step 1.
+    - ONB2-5: an IT contact's blank phone was stored as `""`.
+    - ONB2-6: completion and the positions step checked completion unlocked,
+      so a retry re-seeded defaults or failed with a 500.
+  - Frontend:
+    - ONB2-7: a setup session restart signed the owner out by the end of
+      setup.
+    - ONB2-8: Skip left a counted IT contact in the summary.
+
+  **2 flagged** to KNOWN_LIMITATIONS:
+  - ONB2-9: setup read routes answer after completion.
+  - ONB2-10: going back to File Storage can discard saved credentials.
+
+  Gate clean. See onboarding.md → Pass 6. Next: B26 public-portal.
 
 - **B24 core infra ✅ (pass 6).** Read the delta in `core/` and the shared
   `utils/` since pass 5, with the code each change touches. **3 fixes**, each

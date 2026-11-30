@@ -1578,6 +1578,12 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
     detail: 'fast route-level mobile presentation ratchet — public website settings',
   },
   {
+    path: '/admin/public-website/news',
+    source: 'src/modules/public-portal/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'fast route-level mobile presentation ratchet — public website news posts',
+  },
+  {
     path: '/reports',
     source: 'src/modules/reports/routes.tsx',
     coverage: 'ratchet',

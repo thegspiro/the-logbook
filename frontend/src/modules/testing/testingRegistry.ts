@@ -1556,6 +1556,13 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         module: 'public_info',
         note: 'The published pages are served on the public website port (PUBLIC_SITE_PORT), not in this app',
       },
+      {
+        path: '/admin/public-website/news',
+        label: 'Public website news posts',
+        permission: 'settings.manage',
+        module: 'public_info',
+        note: 'Reached from the News section of the public website settings',
+      },
       { path: '/admin/audit-log', label: 'Audit log', permission: 'audit.view' },
       { path: '/admin/security-alerts', label: 'Security alerts', permission: 'audit.view' },
       { path: '/admin/errors', label: 'Error monitoring', permission: 'settings.manage' },
