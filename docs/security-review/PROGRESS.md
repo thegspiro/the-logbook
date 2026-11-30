@@ -16,7 +16,9 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Opening now.** Feature 31 (Scheduled tasks, pass 16): 3 new tasks
+**Open.** PR [#4827](https://github.com/thegspiro/the-logbook/pull/4827)
+(branch `claude/friendly-babbage-ngodrj`): Feature 31 (Scheduled tasks, pass
+16): 3 new tasks
 (`outreach_feedback_reminders`, `youth_firesetter_retention`,
 `attendance_waiver_decline_reminders`) read in full for idempotency and
 org-scoping and found correctly wired (94/94/93+1 registries, re-counted
@@ -31,8 +33,7 @@ otherwise have had to flag in `run_crr_resident_details_retention` was
 already found and fixed outside this rotation (`18c936f63b`, 2026-11-26)
 and was correctly carried into the new `youth_firesetter_retention` task
 from the start — re-verified, not re-reported. Full write-up:
-[`CRON16-31-scheduled-tasks.md`](./CRON16-31-scheduled-tasks.md). PR number
-to be recorded here once opened.
+[`CRON16-31-scheduled-tasks.md`](./CRON16-31-scheduled-tasks.md).
 
 Row 31 → ✅ (pending this PR's merge). Next feature: **32 (Locations &
 kiosk)** — `⬜` in the table above, confirmed against
