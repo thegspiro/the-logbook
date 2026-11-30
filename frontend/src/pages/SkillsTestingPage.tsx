@@ -77,6 +77,15 @@ const TemplateCard: React.FC<{
   </button>
 );
 
+// A filed or voided result opens the member's own result page, which applies
+// the template's disclosure and release settings. The scorecard route is the
+// examiner's: it showed a candidate every mark and note before an officer had
+// released them. A test still being run resumes where it is.
+const myTestPath = (test: SkillTestListItem): string =>
+  test.status === 'completed' || test.status === 'voided'
+    ? `/training/my-skill-tests/${test.id}`
+    : `/training/skills-testing/test/${test.id}`;
+
 const TestHistoryCard: React.FC<{
   test: SkillTestListItem;
   onClick: () => void;
@@ -319,11 +328,7 @@ export const SkillsTestingPage: React.FC = () => {
               <>
                 <div className="space-y-3">
                   {tests.map((test) => (
-                    <TestHistoryCard
-                      key={test.id}
-                      test={test}
-                      onClick={() => void navigate(`/training/skills-testing/test/${test.id}`)}
-                    />
+                    <TestHistoryCard key={test.id} test={test} onClick={() => void navigate(myTestPath(test))} />
                   ))}
                 </div>
                 {testsTotal > DEFAULT_PAGE_SIZE && (

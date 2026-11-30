@@ -730,4 +730,24 @@ describe('SkillTemplateBuilderPage', () => {
       );
     });
   });
+
+  // A failed load used to draw the empty form under the error banner, and
+  // Save Draft would then have written that blank form over the template.
+  describe('a template that fails to load', () => {
+    it('offers a retry instead of the form', async () => {
+      mockRouteId = 'tpl-1';
+      currentMockTemplate = null;
+      mockLoadTemplate.mockReset();
+      mockLoadTemplate.mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      renderWithRouter(<SkillTemplateBuilderPage />);
+
+      expect(await screen.findByText('This template could not be loaded.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /save draft/i })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /try again/i }));
+      await waitFor(() => expect(mockLoadTemplate).toHaveBeenCalledTimes(2));
+      expect(mockLoadTemplate).toHaveBeenLastCalledWith('tpl-1');
+    });
+  });
 });
