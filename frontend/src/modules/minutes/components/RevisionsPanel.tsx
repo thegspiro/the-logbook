@@ -35,6 +35,8 @@ const CHANGED_LABELS: Record<string, string> = {
   action_items: 'action items as assigned',
   election_results: 'election results',
   attachments: 'attachments',
+  adoption: 'adoption record',
+  closed_sessions: 'closed sessions',
 };
 
 interface RevisionsPanelProps {
@@ -51,18 +53,22 @@ export const RevisionsPanel: React.FC<RevisionsPanelProps> = ({ minutesId, statu
   const [revisions, setRevisions] = useState<MinutesRevision[]>([]);
   const [verification, setVerification] = useState<MinutesVerification | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // A failed load is not an empty record: on approved minutes "No approved
+  // version is on file yet" is a statement about the record's integrity.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setRevisions(await minutesService.getRevisions(minutesId));
+      setLoadFailed(false);
     } catch {
-      setRevisions([]);
+      setLoadFailed(true);
     }
     if (status === 'approved') {
       try {
         setVerification(await minutesService.verify(minutesId));
       } catch {
-        setVerification(null);
+        // Keep the last answer rather than drop the notice without a word.
       }
     } else {
       setVerification(null);
@@ -75,7 +81,7 @@ export const RevisionsPanel: React.FC<RevisionsPanelProps> = ({ minutesId, statu
     // `version` is not read here: it is the signal to reload.
   }, [load, version]);
 
-  if (!loaded || (revisions.length === 0 && status !== 'approved')) return null;
+  if (!loaded || (revisions.length === 0 && status !== 'approved' && !loadFailed)) return null;
 
   return (
     <PanelDisclosure
@@ -116,7 +122,11 @@ export const RevisionsPanel: React.FC<RevisionsPanelProps> = ({ minutesId, statu
         </div>
       )}
 
-      {revisions.length === 0 ? (
+      {loadFailed && revisions.length === 0 ? (
+        <p className="mt-2 text-xs text-red-700 dark:text-red-300" role="alert">
+          The approved versions could not be loaded.
+        </p>
+      ) : revisions.length === 0 ? (
         <p className="text-theme-text-muted mt-2 text-xs italic">No approved version is on file yet.</p>
       ) : (
         <ol className="mt-3 space-y-2">

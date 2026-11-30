@@ -68,6 +68,28 @@ describe('SignaturesPanel', () => {
     }
   );
 
+  // App review B6 pass 7, MM7-5: a failed load set the state to null and the
+  // panel vanished, including on the reload just after a signature.
+  it('says the signatures could not be loaded instead of vanishing', async () => {
+    mockStatus.mockRejectedValue(new Error('Server error'));
+    show();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The signatures could not be loaded.');
+  });
+
+  it('keeps the slots on screen when a reload fails', async () => {
+    const view = show();
+    expect(await screen.findByText('Recording Secretary')).toBeInTheDocument();
+
+    mockStatus.mockRejectedValue(new Error('Server error'));
+    view.rerender(
+      <SignaturesPanel minutesId="m1" minutesTitle="October meeting" status="approved" version="v2" defaultOpen />
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be refreshed');
+    expect(screen.getByText('Recording Secretary')).toBeInTheDocument();
+  });
+
   it('lists each slot and how many are signed', async () => {
     show();
     expect(await screen.findByText('Recording Secretary')).toBeInTheDocument();

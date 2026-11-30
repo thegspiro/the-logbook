@@ -271,9 +271,11 @@ export const OutlineEditorModal: React.FC<OutlineEditorModalProps> = ({
       meeting_type: meetingType,
       is_default: isDefault,
       sections,
-      header_config: { ...(outline?.header_config ?? {}), subtitle: blankToNull(subtitle) },
+      // A copy keeps the source's header and footer settings too (logo, date,
+      // page numbers); only the subtitle and notice are on the form.
+      header_config: { ...((outline ?? copyFrom)?.header_config ?? {}), subtitle: blankToNull(subtitle) },
       footer_config: {
-        ...(outline?.footer_config ?? {}),
+        ...((outline ?? copyFrom)?.footer_config ?? {}),
         confidentiality_notice: blankToNull(notice),
       },
     };

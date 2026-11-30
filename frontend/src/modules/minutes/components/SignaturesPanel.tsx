@@ -36,12 +36,16 @@ export const SignaturesPanel: React.FC<SignaturesPanelProps> = ({
   const tz = useTimezone();
   const [state, setState] = useState<SignatureStatus | null>(null);
   const [signing, setSigning] = useState<{ key: string; title: string } | null>(null);
+  // A failed load keeps what was shown: clearing it hid the whole panel, so a
+  // signer whose reload after signing failed could not see the signature.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setState(await minutesService.getSignatureStatus(minutesId));
+      setLoadFailed(false);
     } catch {
-      setState(null);
+      setLoadFailed(true);
     }
   }, [minutesId]);
 
@@ -49,7 +53,15 @@ export const SignaturesPanel: React.FC<SignaturesPanelProps> = ({
     if (status === 'approved') void load();
   }, [load, status, version]);
 
-  if (status !== 'approved' || !state || state.slots.length === 0) return null;
+  if (status !== 'approved') return null;
+  if (!state) {
+    return loadFailed ? (
+      <p className="alert-danger text-sm" role="alert">
+        The signatures could not be loaded.
+      </p>
+    ) : null;
+  }
+  if (state.slots.length === 0) return null;
 
   const signed = state.slots.filter((s) => s.signature).length;
   const broken = state.slots.some((s) => s.signature && !s.signature.intact);
@@ -64,6 +76,11 @@ export const SignaturesPanel: React.FC<SignaturesPanelProps> = ({
         defaultOpen={defaultOpen}
         attention={broken}
       >
+        {loadFailed && (
+          <p className="mb-2 text-xs text-red-700 dark:text-red-300" role="alert">
+            The signatures could not be refreshed, so this may be out of date.
+          </p>
+        )}
         <p className="text-theme-text-muted mb-3 text-xs">
           {signed} of {state.slots.length} signed
           {state.version ? ` · adopted version ${state.version}` : ''}

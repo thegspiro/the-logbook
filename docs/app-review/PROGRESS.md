@@ -44,7 +44,7 @@ from its open list.
 | B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ⬜     |
 | B5  | elections                  | ELEC2  | ⬜     |
-| B6  | meetings & minutes         | MM2    | ⬜     |
+| B6  | meetings & minutes         | MM2    | ✅     |
 | B7  | equipment-check            | EC2    | ⬜     |
 | B8  | documents                  | DOC2   | ⬜     |
 | B9  | membership pipeline        | MP2    | ⬜     |
@@ -3884,6 +3884,27 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B6 meetings & minutes ✅ (pass 7).** Read what pass 6 left unread: closed
+  sessions and revisions, print data, the waiver engine and routes, the decline
+  reminder, and the signature, revision, outline, carry-forward, adopt and
+  waiver screens. **7 fixes**, each test red first.
+  - MM7-7 (MED): an earlier version of executive minutes stayed readable to
+    members after they were retyped.
+  - MM7-1 (MED): a carry that worked read as failed when the reload failed.
+  - MM7-2: the carry list could be stale and contradicted a failed load.
+  - MM7-3: a failed load said adopted minutes had no approved version.
+  - MM7-4: two kinds of change showed raw keys.
+  - MM7-5: the Signatures panel vanished on a failed load.
+  - MM7-6: duplicating an outline dropped its header and footer settings.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - MM7-8: retyping approved executive minutes;
+  - MM7-9: the waiver list shows waivers that no longer count;
+  - MM7-10: a decline reminder is not resent after a reschedule.
+
+  Gate clean. See meetings-minutes.md → Pass 7. Next: B7 equipment-check
+  (carry B3's three equipment-check findings).
 
 - **B3 inventory ✅ (pass 7).** Read what pass 6 left unread:
   - on the backend: transfer, write-offs, retire, the summary, the medical
