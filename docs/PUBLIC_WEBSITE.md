@@ -39,7 +39,8 @@ bare `404 Not found` that names nobody.
 
 ## Switching it on
 
-**Administration → Public Website** (`/admin/public-website`). It needs the
+**Administration → Organization Settings → Public Website**
+(`/admin/public-website`). It needs the
 `settings.manage` permission and the Public Information module.
 
 | Setting             | What it does                                                                              |
@@ -78,16 +79,35 @@ fundraiser, ceremony and social. That is the same rule the anonymous
 `app/services/public_events.py`. An event is public by its type; there is no
 per-event switch. Drafts, cancelled events, events that have started, and
 every other type (training, business meetings and so on) are never shown.
+The page lists at most the next 50.
 
 Each event shows its title, its time in the department's timezone, its
 location and location details, its type and its description. The home page
-previews the next three.
+previews the next three. With none coming up the page says "No public events
+are scheduled right now." A linked program request form adds an **Ask us to
+visit** box with a **Request a visit or program** button under the list.
+
+### Join us
+
+The Join page shows the **Join text** and, when a membership interest form is
+linked, a **Tell us you are interested** button. With neither, it says
+"Details about joining will be posted here soon."
+
+The website itself records nothing about the visitor. Whether a submission
+becomes an applicant is decided by the linked form: a form carrying the
+**Membership Interest** integration creates a prospective member in the
+pipeline one of whose stages names that form, or in the department's default
+pipeline when none does (`FormsService._process_membership_interest`).
 
 ### News
 
-**Administration → Public Website → Write and manage posts**
-(`/admin/public-website/news`). A post is a title and plain text, and is either
-a draft or published.
+**Administration → Organization Settings → Public Website → Write and manage
+posts** opens **Website News** (`/admin/public-website/news`). A post is a
+title (up to 200 characters) and plain text (up to 20,000), and is either a
+draft or published. **New post** opens the editor, whose **Status** is
+**Draft** or **Published**; each post in the list has **Edit**, **Publish** (or
+**Take back to draft**) and **Delete**, which asks first. While the website is
+unpublished or the News page is off, the screen says no post is on the website.
 
 - A post is on the website only while it is **published** and the **News page
   switch** is on. A draft is never shown.
@@ -101,6 +121,10 @@ a draft or published.
   publishing it again keeps that date, so it does not jump to the top.
 - Deleting a post removes it for good; its address then answers "Page not
   found".
+- **Website News lists only the 50 most recently written posts** ("Showing
+  the newest 50 of N posts"), with no way to page further. An older post
+  stays on the website but cannot be edited, unpublished or deleted from the
+  screen. See `docs/KNOWN_LIMITATIONS.md`.
 
 Posts are written by holders of `settings.manage`, the same permission as the
 rest of these settings. Creating, changing and deleting a post are written to

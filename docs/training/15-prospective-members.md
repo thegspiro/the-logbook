@@ -321,6 +321,14 @@ member at conversion. So you can only choose a role whose permissions you hold
 yourself. Otherwise it is refused with "This applicant's target position grants
 permissions beyond your own." The same check runs again at conversion.
 
+**Applicants who apply from your website** _(2026-11-30)_. You do not have to
+type every applicant in. A public form with the **Membership Interest**
+integration (the **Membership Interest Form** starter template has it) creates
+an applicant from each submission, in the pipeline one of whose stages names
+that form, or in your default pipeline when none does. If your department uses
+the Public Website, its **Join us** page can link to that form: see
+[Administration → The Public Website](./08-admin-reports.md#the-join-page-2026-11-30).
+
 ### Duplicate Detection
 
 The Logbook checks for existing members or applicants with the same email

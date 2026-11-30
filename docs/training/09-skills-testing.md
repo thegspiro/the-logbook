@@ -821,7 +821,11 @@ can see the outcome under the disclosure rules.
 **Void is the way to reject.** There is no separate "reject" button. Voiding
 keeps the submission and records why it was refused, rather than deleting an
 evaluation someone actually sat. You must give a reason of at least 10
-characters, and the candidate can read it.
+characters. The candidate is not told and cannot read it: a submission voided
+before anyone validated it was never a result, so on the candidate's own
+lists and result page it keeps reading **Awaiting validation**, as on the day
+it was submitted _(2026-11-30; before, the list rows showed it as **Voided**)_.
+Tell the candidate yourself if they should test again.
 
 ![Officer review queue — completed results awaiting validation, each row with its accept, notify and void controls and a bulk Accept above them](./images/09-11-validation-queue.png)
 
@@ -863,7 +867,9 @@ completed test to see:
   Validation** (the review queue)
 - **Search** — a template, candidate or examiner name
 - **Date range** — when the test was completed, or when it was opened if it is
-  not finished. The tab opens on the **last twelve months**. Clear the range to
+  not finished, counted in your department's time zone _(2026-11-30)_, so a
+  test finished late in the evening falls on the day the list shows. The tab
+  opens on the **last twelve months**. Clear the range to
   see every test. The **Needs Validation** card opens the queue with no date
   range, so every result awaiting sign-off is listed however old it is.
 
@@ -882,6 +888,9 @@ period, export one year at a time. Export is for officers only.
 
 **My Training** has a **Skills Tests** section. It lists the member's own
 official and practice results, and each one opens a read-only page.
+**My Results** on **Training > Skills Testing** opens the same page for a
+finished or voided result _(2026-11-30)_, so the release and disclosure
+settings apply there too. A test still being run opens where it was left.
 
 What appears there follows the department's disclosure settings — see
 [Who Sees a Result](#who-sees-a-result--disclosure-settings). A result the
@@ -889,7 +898,9 @@ department does not share is simply not listed.
 
 Each row shows the template name, the examiner and the date, with the outcome
 on the right — **Passed** or **Failed**. Practice runs carry a **Practice**
-badge, and voided results a **Voided** badge (reading **Withdrawn**). A test
+badge, and voided results a **Voided** badge (reading **Withdrawn**). A
+submission voided before an officer validated it is not shown as voided; it
+stays **Awaiting validation**. A test
 waiting on an officer carries **Awaiting validation** and reads **Under
 review** instead of an outcome. A member may know a test happened before they
 are told how it went.
@@ -1614,6 +1625,7 @@ The competency view shows the new scores
 | Cannot publish a template                                       | It needs at least one section with at least one step. Add them and try again                                                                                                                                                                                                                                       |
 | Can I edit a published template?                                | Yes. Each save of a published template raises the version number. Archived templates cannot be edited                                                                                                                                                                                                              |
 | Cannot change a completed test                                  | Completed and cancelled tests are locked. An officer can **Send back to examiner** a member-run result still awaiting validation                                                                                                                                                                                   |
+| "This template could not be loaded"                             | Opening a template to edit it failed, often a dropped connection. Select **Try again**. The form is not shown until the template loads, so a save cannot overwrite it with a blank sheet                                                                                                                          |
 | Test shows FAIL but the score is above the passing mark         | Check whether **Require all critical criteria to pass** is ticked. If a critical step was not passed, the result is FAIL whatever the score                                                                                                                                                                        |
 | Candidate doesn't appear in the search                          | Type at least **two characters** of their name — nothing shows before that, and there is no way to browse everyone. Only the first 15 matches appear, so type more of the name. The candidate must also be an **active** member; check their account status                                                        |
 | The candidate search does not work for me                       | Looking up a candidate needs the **View training records** or **Manage training records** permission. Ask an administrator to add it to your position                                                                                                                                                              |
