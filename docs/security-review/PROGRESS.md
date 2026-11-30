@@ -16,27 +16,34 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** PR [#4827](https://github.com/thegspiro/the-logbook/pull/4827)
-(Feature 31, Scheduled tasks, pass 16) merged via the repo's auto-merge —
-confirmed via the `pull_request.closed` / `outcome: merged` webhook event
-this watchdog session received while subscribed to it. CI on this PR
-needed one real intervention this cycle: `Backend Unit Tests` failed on
-the current head with a 30s `pytest-timeout` inside
-`test_refusal_detail_sweep.py::test_the_sweep_actually_reaches_the_refusals`
-— a whole-codebase AST sweep unrelated to this PR's diff (it timed out
-walking `app/services/storefront_service.py`, a file this PR never
-touches). Confirmed `main`'s own recent CI runs were consistently green
-with no such timeout, then re-ran just that job once (per the "a job
-gets one re-run at most" rule) after the rest of the run finished — it
-passed clean on retry, confirming a transient CI-load flake rather than
-a regression; no code change was needed. Row 31 is already `✅` in the
-table above. The session's assigned branch (`claude/friendly-babbage-ngodrj`)
-had its remote ref deleted by the merge again (confirmed via
-`git ls-remote`), so it was restarted fresh from `origin/main` and
-re-pushed as a plain (non-force) push, same as after every prior merge.
+**Branch `claude/friendly-babbage-ngodrj`** (PR number recorded in a
+follow-up commit on this same branch once opened): Feature 32 (Locations &
+kiosk), pass 16.
 
-Next feature: **32 (Locations & kiosk)** — `⬜` in the table above,
-confirmed against `docs/security-review/CHECKLIST.md`.
+PR #4827 (Feature 31, Scheduled tasks, pass 16) was confirmed merged on a
+freshly fetched `main` before this iteration started, and `list_pull_requests`
+(state=open) returned 0 results, so this iteration continued to Step 1 and
+confirmed row 32 (Locations & kiosk) was the next `⬜` row.
+
+Baseline `8b8febfbf2` (pass 15's own merge, PR #4709). Of this feature's
+entire declared scope — 10 backend files and 7 frontend files — only one
+file differs from pass 15: `AdminHubFrame.tsx` gained an optional
+`sectionNav` prop, used by other modules (Events, Scheduling) and consumed
+by none of this feature's own pages, confirmed by checking every consumer of
+both the prop and the component. Every backend file (`locations.py`,
+`display.py`, `admin_hub.py`, `location_service.py`, `location_display.py`,
+`guest_check_in_service.py`, `models/location.py`, `models/admin_hub.py`,
+`schemas/location.py`, `schemas/admin_hub.py`) is byte-identical to pass
+15 — confirmed by an empty `git diff` and by reading `locations.py`,
+`display.py` and `admin_hub.py` directly end-to-end. All 17 routes
+re-enumerated fresh from the decorators: unchanged. **0 fixed, 0 new
+findings; both pass-15 FLAGGED items (LOC10-2, LOC10-4) re-confirmed open at
+their same locations.** Full write-up:
+[`LOC16-32-locations-kiosk.md`](./LOC16-32-locations-kiosk.md).
+
+Row 32 → ✅ (pending this PR's merge); next is Feature 33 (Core
+infrastructure) — re-check `list_pull_requests` fresh rather than trusting
+this note.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 31, Scheduled tasks, pass 16, PR #4827, merged), preserved for history</summary>
@@ -30491,7 +30498,7 @@ commit" rule.
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below)                                                                                                                                                                                                                                                                                                                        | ✅                    |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 16); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ✅                    |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅                    |
-| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 🔄                    |
+| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated pass 16                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅                    |
 | 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                    |
 | 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜                    |
 
@@ -30664,6 +30671,54 @@ whole.
 ---
 
 ## Log
+
+### 2026-11-30 — Feature 32 (Locations & kiosk, pass 16): near-zero delta, 0 fixed, 0 new findings
+
+Picked up per this task's own stated state: PR #4827 (Feature 31, Scheduled
+tasks, pass 16) had already merged and row 32 (Locations & kiosk) had
+already been flipped to `🔄` in a prior commit on this same branch
+(`fcea0fd392`). Loaded all 15 prior passes' findings files
+(`LOC-32` through `LOC15-32-locations-kiosk.md`) before reading any code,
+per the skill.
+
+**Scope check against pass 15's baseline (`8b8febfbf2`, PR #4709)**: of the
+feature's entire declared scope (10 backend files, 7 frontend files), only
+`AdminHubFrame.tsx` differs — a new optional `sectionNav` prop, forwarded
+into the page header's `belowTrail` slot. Traced every consumer of the prop
+and of the component itself: it is used only by other modules' admin pages
+(`EventsAdminHub.tsx`/`EventRequestPage.tsx`/`SchedulingPageHeader.tsx`),
+and none of this feature's own pages render through `AdminHubFrame` with
+the prop set. No security-relevant change.
+
+Every backend file in scope (`locations.py`, `display.py`, `admin_hub.py`,
+`location_service.py`, `location_display.py`, `guest_check_in_service.py`,
+`models/location.py`, `models/admin_hub.py`, `schemas/location.py`,
+`schemas/admin_hub.py`) is byte-identical to pass 15 — confirmed by an
+empty `git diff` and by reading `locations.py`, `display.py` and
+`admin_hub.py` directly end to end rather than trusting the diff alone. All
+17 routes re-enumerated fresh from each file's `@router.<verb>` decorators:
+unchanged (8 in `locations.py`, 6 in `display.py`, 3 in `admin_hub.py`),
+same auth dependencies and permission strings as pass 15. Re-confirmed
+against all seven checklist dimensions by reading the source directly
+(auth coverage, rate limiting ordered before expensive work and before the
+daily cap, org-scoping via the display code rather than any client-supplied
+value, 404/400 parity against enumeration on every guest-facing failure
+path, single-head migration chain).
+
+**0 fixed, 0 new findings.** Both pass-15 FLAGGED items re-confirmed open
+at their same locations: `LOC10-2` (`tests/test_guest_email_first_sign_in.py`'s
+raw-`text()` member fixture, a test-convention decision) and `LOC10-4`
+(`membership_pipeline_service.py:1937`'s f-string email log, out of scope
+for this feature and unreachable from its kiosk/guest-lookup path). Full
+write-up: [`LOC16-32-locations-kiosk.md`](./LOC16-32-locations-kiosk.md).
+
+Completion gate: backend `flake8`/`black`/`isort` all clean; migration
+chain single head (852 revisions, `d2f6a8c4e1b7`); scoped pytest 781
+passed, 1 pre-existing skip; frontend `typecheck`/`lint` both clean;
+relevant vitest 106 passed (6 files).
+
+Row 32 → ✅ (pending this PR's merge); next is Feature 33 (Core
+infrastructure).
 
 ### 2026-11-30 — Feature 30 (Onboarding, pass 16): six independently-landed app-review fixes reviewed in full and verified good; 0 fixed, 0 new findings, 1 documentation correction
 
