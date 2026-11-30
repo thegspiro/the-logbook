@@ -16,24 +16,22 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Open.** PR to be opened on branch `claude/friendly-babbage-ngodrj` (this
-environment's pre-assigned branch — see the constraint noted in every prior
-entry below): Feature 23 (Medical supplies), pass 23 — watchdog pickup. 0
-fixed, 0 new findings; the real delta since pass 22 (`6ecb751804`, PR
-#4698) was an equipment-check failure-alert/replay-idempotency fix
-belonging to a different, already-✅ feature (Equipment check & shifts),
-six unrelated `scheduled_tasks.py` reminder functions, and a one-file
-card-mode sort control addition to `MedicalSuppliesPage.tsx` — none of it
-this feature's own backend surface (`medical_supplies.py`,
-`app/mcp/tools/medical_supplies.py`, `models/inventory.py`,
-`schemas/inventory.py` and `inventory_service.py` are all byte-identical to
-pass 22). Route surface re-enumerated by AST: 29 routes, unchanged, every
-one carrying `require_permission(...)` with the correct `.view`/`.manage`
-split. MSUP-4 and MSUP-11 remain the only open items, both owner-accepted
-(2026-10-05) and unchanged. Full write-up:
-`docs/security-review/MSUP-23-medical-supplies.md` → **Pass 23**. This note
-will be updated with the PR number in a follow-up commit on this same
-branch once it is opened.
+**Open.** PR [#4799](https://github.com/thegspiro/the-logbook/pull/4799)
+(branch `claude/friendly-babbage-ngodrj`): Feature 23 (Medical supplies),
+pass 23 — watchdog pickup. 0 fixed, 0 new findings; the real delta since
+pass 22 (`6ecb751804`, PR #4698) was an equipment-check
+failure-alert/replay-idempotency fix belonging to a different, already-✅
+feature (Equipment check & shifts), six unrelated `scheduled_tasks.py`
+reminder functions, and a one-file card-mode sort control addition to
+`MedicalSuppliesPage.tsx` — none of it this feature's own backend surface
+(`medical_supplies.py`, `app/mcp/tools/medical_supplies.py`,
+`models/inventory.py`, `schemas/inventory.py` and `inventory_service.py`
+are all byte-identical to pass 22). Route surface re-enumerated by AST: 29
+routes, unchanged, every one carrying `require_permission(...)` with the
+correct `.view`/`.manage` split. MSUP-4 and MSUP-11 remain the only open
+items, both owner-accepted (2026-10-05) and unchanged. Full write-up:
+`docs/security-review/MSUP-23-medical-supplies.md` → **Pass 23**.
+Subscribed to this PR's activity.
 
 <details>
 <summary>Superseded — prior Open PR note ("None" after PR #4794's merge, Feature 23 pass 23 pickup), preserved for history</summary>
