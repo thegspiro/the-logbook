@@ -768,3 +768,50 @@ class TestTheDepartmentTrail:
             db_session, request.id, "attendance_waiver_request_voided"
         )
         assert entry.organization_id == dept.org
+
+
+class TestTheExpiryNotice:
+    """A request that closes waiting on the member says so.
+
+    Nobody can decide a request while it waits for the member to confirm a
+    moved date, so "was not decided within seven days" blamed the deciders
+    for the member's silence (waiver review 2026-11-30).
+    """
+
+    async def test_an_unconfirmed_move_is_the_members(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await _move(db_session, dept, dept.drill)
+        outbox.clear()
+
+        await AttendanceWaiverExpiry(db_session).sweep(
+            now=MOVED + timedelta(days=30), organization_ids=[dept.org]
+        )
+
+        assert (await _row(db_session, request.id)).status == (
+            AttendanceWaiverStatus.EXPIRED
+        )
+        (closed,) = [
+            n
+            for n in await _notices(db_session, request.id, MEMBER_UPDATE_CATEGORY)
+            if n.subject.startswith("Waiver request closed")
+        ]
+        assert "waiting for you to confirm" in closed.message
+        assert "was not decided" not in closed.message
+        (email,) = [e for e in outbox if e.subject.startswith("Waiver request closed")]
+        assert "waiting for you to confirm" in email.text_body
+
+    async def test_an_undecided_request_is_still_the_deciders(
+        self, db_session, dept, outbox
+    ):
+        request = await _submit(db_session, dept)
+
+        await AttendanceWaiverExpiry(db_session).sweep(
+            now=DRILL + timedelta(days=30), organization_ids=[dept.org]
+        )
+
+        (closed,) = [
+            n
+            for n in await _notices(db_session, request.id, MEMBER_UPDATE_CATEGORY)
+            if n.subject.startswith("Waiver request closed")
+        ]
+        assert "was not decided" in closed.message
