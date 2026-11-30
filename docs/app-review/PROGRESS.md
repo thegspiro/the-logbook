@@ -3902,8 +3902,7 @@ secrets redacted for non-admins. See
   - SEC2-14: the weekly report sends right after re-enabling.
 
   Gate clean; 2,190 backend and 4,580 frontend tests pass. See
-  security-audit-ip.md → Pass 6. **This ends the Tier B rotation's sixth
-  pass.** Next: pass 7 from B1.
+  security-audit-ip.md → Pass 6. Next: B24 core infra.
 
 - **B21 orgs, roles & users ✅ (pass 6).** Read the member lifecycle,
   leaves, the tier ladder, the last-administrator guards, settings writes and
