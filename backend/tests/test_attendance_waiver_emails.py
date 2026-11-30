@@ -256,7 +256,7 @@ class TestDeciding:
     async def test_a_chief_override_says_so(self, db_session, dept, outbox):
         request = await _submit(db_session, dept)
         await AttendanceWaiverService(db_session).deny(
-            dept.org, dept.officer, request.id, None
+            dept.org, dept.officer, request.id, "Not approved this time"
         )
         outbox.sent.clear()
 

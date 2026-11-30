@@ -506,7 +506,9 @@ class TestDeciding:
 
     async def test_the_first_decision_is_final(self, db_session, dept):
         request = await _submit(db_session, dept)
-        await _svc(db_session).deny(dept.org, dept.officer, request.id)
+        await _svc(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
         with pytest.raises(ValueError, match="already been denied"):
             await _svc(db_session).approve(dept.org, dept.chief, request.id)
 
@@ -523,7 +525,9 @@ class TestDeciding:
             await _svc(db_session).approve(dept.org, dept.other, request.id)
         # A training manager is not routed while the position is staffed.
         with pytest.raises(AttendanceWaiverNotFound):
-            await _svc(db_session).deny(dept.org, dept.manager, request.id)
+            await _svc(db_session).deny(
+                dept.org, dept.manager, request.id, "Not approved this time"
+            )
 
 
 class TestCap:
@@ -552,7 +556,9 @@ class TestCap:
         await db_session.refresh(other)
         assert other.status == AttendanceWaiverStatus.PENDING
         # Denying is never capped.
-        await _svc(db_session).deny(dept.org, dept.officer, other.id)
+        await _svc(db_session).deny(
+            dept.org, dept.officer, other.id, "Not approved this time"
+        )
 
     async def test_the_calendar_year_is_the_departments(self, db_session, dept, clock):
         await self._cap(db_session, dept, 1)
@@ -827,7 +833,9 @@ class TestRouting:
     async def test_the_queue_filters_by_status_and_pages(self, db_session, dept):
         first = await _submit(db_session, dept)
         second = await _submit(db_session, dept, who=dept.other)
-        await _svc(db_session).deny(dept.org, dept.officer, first.id)
+        await _svc(db_session).deny(
+            dept.org, dept.officer, first.id, "Not approved this time"
+        )
         service = _svc(db_session)
         pending, total = await service.list_for_decider(
             dept.org, dept.officer, AttendanceWaiverStatus.PENDING
@@ -989,7 +997,7 @@ class TestIsolation:
         for call in (
             service.get(elsewhere, their_chief, request.id),
             service.approve(elsewhere, their_chief, request.id),
-            service.deny(elsewhere, their_chief, request.id),
+            service.deny(elsewhere, their_chief, request.id, "Not approved this time"),
             service.withdraw(elsewhere, their_chief, request.id),
             service.chief_override(elsewhere, their_chief, request.id, "x"),
         ):

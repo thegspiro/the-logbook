@@ -250,7 +250,9 @@ class TestOutcomes:
 
     async def test_a_session_since_deleted_gets_no_link(self, db_session, dept, outbox):
         request = await _submit(db_session, dept)
-        await _svc(db_session).deny(dept.org, dept.officer, request.id)
+        await _svc(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
         # The row outlives the event (SET NULL), as a deletion leaves it.
         await db_session.execute(
             text(

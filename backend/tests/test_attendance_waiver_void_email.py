@@ -210,7 +210,7 @@ class TestCancelling:
     async def test_a_denied_request_is_left_alone(self, db_session, dept, outbox):
         request = await _submit(db_session, dept)
         await AttendanceWaiverService(db_session).deny(
-            dept.org, dept.officer, request.id, None
+            dept.org, dept.officer, request.id, "Not approved this time"
         )
         outbox.clear()
         await EventService(db_session).cancel_event(dept.drill, dept.org, "Snow")

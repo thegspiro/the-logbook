@@ -1271,7 +1271,12 @@ class AttendanceWaiverService:
         request_id: str,
         note: Optional[str] = None,
     ) -> AttendanceWaiverRequest:
-        """Deny a pending request. It stays live, so the member cannot ask again."""
+        """Deny a pending request. It stays live, so the member cannot ask again.
+
+        A note is required (owner decision 2026-11-30): the member learns why,
+        and the decision screen already demanded one. Checked last, so a
+        request that cannot be denied at all is refused for that reason.
+        """
         org_id = str(organization_id)
         policy = await self.get_policy(org_id)
         request = await self._locked_request(org_id, request_id)
@@ -1280,8 +1285,11 @@ class AttendanceWaiverService:
             raise ValueError(self._settled_message(request))
         await self._refuse_if_overdue(org_id, request)
         self._refuse_while_reconfirming(request)
+        reason = self._message(
+            note, "Say why the request is denied. The member sees this note."
+        )
         return await self._decide(
-            org_id, actor, request, AttendanceWaiverStatus.DENIED, note
+            org_id, actor, request, AttendanceWaiverStatus.DENIED, reason
         )
 
     async def chief_override(

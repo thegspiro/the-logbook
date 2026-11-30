@@ -289,7 +289,9 @@ class TestTheMove:
 
     async def test_a_denied_request_is_left_alone(self, db_session, dept):
         request = await _submit(db_session, dept)
-        await _training(db_session).deny(dept.org, dept.officer, request.id)
+        await _training(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
         await _move(db_session, dept, dept.drill)
 
         row = await _row(db_session, request.id)
@@ -339,7 +341,9 @@ class TestTheMove:
         with pytest.raises(ValueError, match="not yet confirmed"):
             await service.approve(dept.org, dept.officer, request.id)
         with pytest.raises(ValueError, match="not yet confirmed"):
-            await service.deny(dept.org, dept.officer, request.id)
+            await service.deny(
+                dept.org, dept.officer, request.id, "Not approved this time"
+            )
 
         row = await _row(db_session, request.id)
         (decider_view,) = await service.describe(dept.org, dept.officer, [row])
