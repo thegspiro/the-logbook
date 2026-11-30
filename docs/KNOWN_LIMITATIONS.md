@@ -14217,6 +14217,43 @@ with a new key, which duplicates its missing and unexpected lines.
 **The decision:** add a `client_submission_id` to the online create, which is
 an API change.
 
+## Apparatus — Decisions From App Review B2 Pass 7 (2026-11-30)
+
+Details in `docs/app-review/apparatus.md` → Pass 7.
+
+### AP2-22 — Crew seats and the event's RSVPs do not know about each other
+
+A member seated on an apparatus night who also RSVPs takes an audience place.
+The RSVP is not marked `is_volunteer`, and releasing a seat promotes nobody from
+the event's waitlist.
+
+**The decision:** whether a crew seat should count as a volunteer RSVP, and
+whether a released seat should be offered to the waitlist.
+
+### AP2-23 — A member can hold seats on two overlapping nights
+
+Seat claims check only the night being claimed, so one person can be on two
+units at the same time on different events.
+
+**The decision:** whether overlapping crew seats should be refused, and whether
+an officer can override that.
+
+### AP2-24 — The RSVP screen does not know about crew seats
+
+A member already seated on a unit is still offered the event's RSVP, so they
+can end up counted twice.
+
+**The decision:** whether the RSVP screen should show the seat in place of
+asking.
+
+### AP2-25 — A member can leave their seat after the night has ended
+
+Leaving is allowed until attendance is finalized, so a member can remove
+themselves from the record of who rode after the night is over.
+
+**The decision:** whether leaving should end at the night's start or end, the
+same as claiming.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →
