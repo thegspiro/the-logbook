@@ -359,6 +359,16 @@ class CommunityEngagementService:
         )
         return responses, (round(total / rated, 1) if rated else None)
 
+    async def _feedback_by_type(
+        self, org: Optional[Organization], start: Optional[datetime], end: datetime
+    ) -> list[dict]:
+        """The period's responses and average rating by outreach type."""
+        from app.services.outreach_feedback_service import OutreachFeedbackService
+
+        if org is None:
+            return []
+        return await OutreachFeedbackService(self.db).rating_by_type(org, start, end)
+
     @staticmethod
     def _totals(
         rows: list[EventReach],
@@ -620,6 +630,7 @@ class CommunityEngagementService:
             },
             "granularity": granularity,
             "rating_scale_max": await self._rating_scale_max(org),
+            "feedback_by_type": await self._feedback_by_type(org, start, end),
             "by_period": buckets,
             "by_type": self._by_type(rows),
             "materials": self._materials(rows),

@@ -65,6 +65,9 @@ FORM_SETTING = "feedback_form_id"
 # completed request, so a department reaches it only over several years on
 # "All time", and the newest are the ones kept.
 LIST_LIMIT = 500
+
+# A request entered without an outreach type, in the by-type breakdown.
+UNTYPED_LABEL = "Type not given"
 RATING_SETTING = "feedback_rating_field_id"
 
 STARTER_FORM_NAME = "Outreach feedback"
@@ -572,6 +575,58 @@ class OutreachFeedbackService:
         # Stable: within each half the newest-first order from the query holds.
         responses.sort(key=lambda r: not r["low_rating"])
         return {"rating_scale_max": scale, "responses": responses}
+
+    async def rating_by_type(
+        self, organization: Organization, start: Optional[datetime], end: datetime
+    ) -> List[Dict[str, Any]]:
+        """Responses received in the period by the request's outreach type,
+        with each type's average rating: the same responses ``rating_totals``
+        counts, so the rows add up to the report's headline. Most responses
+        first. Types are named as the department labels them, and two stored
+        values sharing a label are one row."""
+        from app.services.event_request_service import outreach_type_label
+
+        org_id = str(organization.id)
+        conditions = [
+            EventRequestFeedback.organization_id == org_id,
+            EventRequestFeedback.submitted_at < end,
+            EventRequest.organization_id == org_id,
+        ]
+        if start is not None:
+            conditions.append(EventRequestFeedback.submitted_at >= start)
+        rows = (
+            await self.db.execute(
+                select(
+                    EventRequest.outreach_type,
+                    func.count(EventRequestFeedback.id),
+                    func.count(EventRequestFeedback.rating),
+                    func.coalesce(func.sum(EventRequestFeedback.rating), 0),
+                )
+                .join(EventRequest, EventRequest.id == EventRequestFeedback.request_id)
+                .where(*conditions)
+                .group_by(EventRequest.outreach_type)
+            )
+        ).all()
+        grouped: Dict[str, List[int]] = {}
+        for outreach_type, responses, rated, total in rows:
+            label = (
+                outreach_type_label(organization, outreach_type)
+                if outreach_type
+                else UNTYPED_LABEL
+            )
+            entry = grouped.setdefault(label, [0, 0, 0])
+            entry[0] += int(responses or 0)
+            entry[1] += int(rated or 0)
+            entry[2] += int(total or 0)
+        result = [
+            {
+                "label": label,
+                "responses": responses,
+                "average_rating": round(total / rated, 1) if rated else None,
+            }
+            for label, (responses, rated, total) in grouped.items()
+        ]
+        return sorted(result, key=lambda r: (-r["responses"], r["label"]))
 
     async def rating_totals(
         self, organization_id: str, start: Optional[datetime], end: datetime
