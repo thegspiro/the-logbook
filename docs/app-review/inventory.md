@@ -2,7 +2,200 @@
 
 **Prefix:** `INV2` · **Iteration:** B3 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-08-11 (follow-up), 2026-10-06 (pass 5)
+2026-08-11 (follow-up), 2026-10-06 (pass 5),
+2026-11-21 (pass 6), 2026-11-30 (pass 7)
+
+---
+
+## Pass 7 (2026-11-30) — what pass 6 left unread
+
+**Backend:** `services/inventory_service.py`, `endpoints/inventory.py`,
+`endpoints/inventory_nfc.py`, `endpoints/medical_supplies.py`
+**Frontend:** `modules/inventory/`
+
+### Scope
+
+Pass 6 named the surfaces it did not read. This pass read them:
+
+- on the backend: transfer, write-off request and review, retire, the summary, the medical import, NFC, kiosk, labels, CSV import and export, and the impact planner;
+- on the frontend: NFC, kiosk, put-away, shelf audit, the remaining modals, and every file changed since 2026-11-21.
+
+Both reads were delegated, and each finding was re-checked against the code
+before it was recorded. Each fix below has a test that was red on the unfixed
+code.
+
+### Fixed
+
+#### INV2-16 — MED — The Never Inspected tab said all was well when its list had not loaded — ✅ FIXED
+
+The page's loading flag cleared before the never-inspected request started.
+While that request was in flight, or after it failed, the tab read "Every item
+that needs inspecting has had one." with a green check. The only sign of a
+failure was a toast, and this is a compliance list. The tab now has its own
+state: a spinner while loading, and an error with "Try again" after a failure.
+Tests: `InventoryMaintenancePage.test.tsx` → "says the list failed to load…"
+and "does not say nothing needs inspecting while the list is still loading".
+
+#### INV2-17 — LOW — Maintenance history could list one item's records under another — ✅ FIXED
+
+`loadHistory` had no sequence guard. If the first item's history arrived after
+the second item's, its records appeared under the second item's name. Only
+the latest request's response now lands. Test: "never lists an earlier item's
+history under the item picked after it".
+
+#### INV2-18 — MED — An approved write-off left an open checkout, and checking it in put the item back in service — ✅ FIXED
+
+`_release_item_holders` closed assignments only when `assigned_to_user_id` was
+set, and `checkout_item` never sets it.
+
+- The open checkout kept counting as overdue and stayed on the member's kiosk
+  loans.
+- Checking it in later set the written-off item to Available.
+
+Approval now also closes every open checkout of the item as out of service.
+Test: `test_inventory_gaps.py::TestWriteOffReleasesHolders::test_checkout_is_closed_on_writeoff`.
+
+#### INV2-19 — MED — A "damaged beyond repair" write-off left the item active — ✅ FIXED
+
+`retire_item` clears `active`, but the write-off's Retired branch did not. A
+written-off item therefore still counted in the summary's totals and value,
+stayed on the never-inspected list, and took new lots from the medical import.
+The Retired branch now clears `active`. Whether a Lost or Stolen item should
+stay active is part of INV2-31. Test:
+`test_retiring_writeoff_takes_the_item_out_of_the_active_set`.
+
+#### INV2-20 — LOW — An unknown write-off status filter answered 500 — ✅ FIXED
+
+`GET /write-offs?status=` was a free string. The service converted it to the
+enum and raised on an unknown value. The query is now typed as
+`WriteOffStatus`, so an unknown value gets a 422. The one frontend caller
+sends `pending`. Test: `test_inventory_error_details.py::TestWriteOffStatusFilter`.
+
+#### INV2-21 — LOW — A failed transfer returned the driver's error text — ✅ FIXED
+
+`transfer_item_holding`'s catch-all returns `str(exc)`, and the endpoint used
+it as the 409 detail. It now passes through `sanitize_error_message`, as the
+neighbouring routes do. Tests: `TestTransferErrorDetail` (a plain refusal is
+still shown).
+
+#### INV2-22 — LOW — The CSV import echoed raw database errors into each row — ✅ FIXED
+
+A value past a column's length reached the row's error as the driver's
+`DataError`, SQL included. The medical import already sanitized this. Test:
+`TestImportRowErrorDetail`.
+
+#### INV2-23 — LOW — The retire audit event named no one — ✅ FIXED
+
+`retire_item` logged `inventory_item_retired` with no user and no
+organization. `retire_item` now takes `retired_by`, which all three routes
+pass, and records both. Test: `test_inventory_gaps.py::TestRetireAuditActor`.
+
+#### INV2-24 — LOW — The kiosk reported a recorded loan or return as failed — ✅ FIXED
+
+The re-read of the member's list ran inside the same action as the checkout or
+return. If only the re-read failed, the kiosk said "That did not work" and kept
+the prompt up, so the member tapped again and was refused. The action now
+reports success and adds that the list could not be refreshed. Test:
+`InventoryKioskPage.test.tsx` → "reports a loan as made when only the refresh
+of the list fails".
+
+#### INV2-25 — LOW — Bulk tag enrollment ignored a tag for good after a failed or dropped read — ✅ FIXED
+
+The serial was recorded as seen before the link ran. A tag whose link failed,
+or one read while the previous link was still saving, was then discarded as a
+repeat read every time it was tapped again, with no message. A serial now
+counts as seen only once its link starts, and is cleared if the link fails.
+Tests: `InventoryNfcEnrollPage.test.tsx` → "takes the same tag again after its
+link failed" and "takes a tag read while the previous link was saving…".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **INV2-26 — MED —** A write-off has no quantity. Approving one on a pool item
+  writes off the whole row and closes every member's issuance. This is
+  reachable only through the API today.
+- **INV2-27 — MED —** A transfer ignores the return condition and skips what
+  every other return does: quarantine, closing return notices, notifications
+  and auto-archive.
+- **INV2-28 — MED —** The impact planner's bulk issue and reorder repeat their
+  effect when run twice (pitfall #36).
+- **INV2-29 — LOW —** The inventory summary disagrees with the screens it
+  feeds (pitfall #29).
+- **INV2-30 — LOW —** The maintenance lists show medical items to anyone with
+  `inventory.view`.
+- **INV2-31 — LOW —** Write-off integrity:
+  - two pending write-offs can exist for one item;
+  - a Lost item can be written off again;
+  - the requester can approve their own request.
+- **INV2-32 — LOW —** An online shelf audit that times out can be filed twice.
+  A fix needs an idempotency key on the create API.
+
+### Open (LOW, not fixed this pass)
+
+- Several lists show a load failure as an empty or all-done state:
+  - the NFC enroll list ("Every matching item already has a working tag.");
+  - `NfcTagsCard`;
+  - the shelf audit's recent audits, where every tap also clears the error;
+  - `InventoryMatchModal`, which also keeps the previous choices when reopened.
+- The CSV import's dry run copies free text with no length or bound check, so
+  it can pass a row the real import refuses.
+
+### For B7 (equipment-check)
+
+Read in passing and left for B7's own pass:
+
+- A retried unscheduled check gets a new `client_submission_id`, so the
+  server's replay guard never catches it.
+- The Failures and Compliance reports show a load failure as "no failures".
+- My Checklists shows a failed load as "Nothing to check right now".
+
+### Verified good ✅
+
+- **Transfer:** locks the item and then the holding, with every id org-scoped.
+  A second submit fails with "Holding changed".
+- **Write-off review:** the row is locked and a second approval refused. The
+  status and holder signature are re-checked, and acknowledgement is required.
+- **`retire_item`:** locking counts (#27), and the domain is re-checked under
+  the lock.
+- **Medical import:**
+  - lot rows refused on the wrong tracking types;
+  - errors sanitized;
+  - a malware scan before parsing.
+- **NFC, kiosk and labels:**
+  - every route is gated and org-scoped;
+  - the kiosk enforces card status, the blocklist and rank/position limits, and
+    moves through the locked checkout and check-in;
+  - barcodes are backed by the unique constraint.
+- **CSV:** every export uses `SafeCsvWriter`, and import foreign keys are
+  resolved within the org.
+- **Impact planner:**
+  - manage-gated;
+  - the roster uses `ACTIVE_ACCOUNT_STATUSES` (#32);
+  - contact visibility follows the member's choice.
+- **Frontend:**
+  - NFC Register and `MoveNfcTagDialog` guard against stale responses;
+  - Put Away serializes taps and falls back to offline cleanly;
+  - the modals reset on open and guard discards;
+  - no `window.confirm`, no date without the department's zone, and no
+    outside-click close outside the allowlist.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean. One PT018 in the new retire test was fixed by splitting the
+    assertion.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - `pytest -k "inventory or medical_suppl or kiosk or nfc or capacity or
+    write_off"`: 2,198 passed, 1 skipped (the optional `py_vapid`).
+  - Marker routing (#30b): the new error-details file sends its one
+    `db_session` test to the integration job.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check` on the changed files:
+    clean.
+  - `vitest run src/modules/inventory`: 2,021 passed across 133 files.
+- Docs link check: 0 broken links.
 
 ---
 
