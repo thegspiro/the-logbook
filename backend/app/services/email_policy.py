@@ -259,6 +259,8 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
             "The answer to an attendance request you made",
             "Reminders, check-in confirmations and missed-event notices an "
             "event's organizer sends",
+            "A reminder to ask to be excused from a business meeting you "
+            "said you cannot attend, before the deadline to ask",
         ),
         rationale="The events calendar and the bell carry the same dates.",
         legacy_preference="event_reminders",
@@ -312,6 +314,8 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
             "Training requirement due soon",
             "Training requirements not met",
             "Training pipeline milestones you reach",
+            "A reminder to ask to be excused from a training session you "
+            "said you cannot attend, before the deadline to ask",
         ),
         rationale=(
             "Officers are still copied on escalations when the department "
