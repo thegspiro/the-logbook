@@ -39,6 +39,7 @@ from app.services import attendance_waiver_email_service as email_engine
 from app.services import attendance_waiver_service as engine
 from app.services.attendance_waiver_email_service import (
     NOT_IN_COPY,
+    NOTE_BEHIND_SIGN_IN,
     AttendanceWaiverEmails,
     _Recipient,
     review_buttons_html,
@@ -235,7 +236,7 @@ class TestSubmitting:
 
 @pytest.mark.integration
 class TestDeciding:
-    async def test_the_member_is_told_the_outcome_and_the_note(
+    async def test_the_member_is_told_the_outcome_but_not_the_note(
         self, db_session, dept, outbox
     ):
         request = await _submit(db_session, dept)
@@ -250,7 +251,9 @@ class TestDeciding:
         assert message.type == EmailTemplateType.SESSION_WAIVER_DECIDED
         assert message.context["outcome"] == "Denied"
         assert message.context["decided_by"] == dept.officer.display_name
-        assert message.context["decision_note"] == "Drill is mandatory this month"
+        # The note can be medical: it stays on the request page (2026-11-30).
+        assert message.context["decision_note"] == NOTE_BEHIND_SIGN_IN
+        assert "Drill is mandatory" not in _values(message)
         assert REASON not in _values(message)
 
     async def test_a_chief_override_says_so(self, db_session, dept, outbox):
@@ -675,7 +678,9 @@ class TestTheRenderedEmail:
 
         assert outcome in html
         assert "Tina Officer" in html
-        assert "See me Monday" in html
+        # The note stays on the request page (2026-11-30); the email says so.
+        assert "See me Monday" not in html
+        assert NOTE_BEHIND_SIGN_IN in html
         assert "/attendance-waivers/req-1" in html
         assert "?action=" not in html
         assert subject.startswith("Waiver request ")
