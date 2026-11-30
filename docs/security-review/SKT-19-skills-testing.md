@@ -3264,7 +3264,7 @@ rather than ever moved backwards.
 optimistic-concurrency check this works around is unchanged and unweakened —
 `update_test` (`skills_testing.py:1884`) still 409s whenever a caller-supplied
 `expected_version` disagrees with the row's actual `version`, exactly as
-verified at every prior pass. What changed is only which value the *client*
+verified at every prior pass. What changed is only which value the _client_
 picks to send:
 
 - `drainedVersionFor` returns a value only when `isOwnedByCurrentMember(row)`
@@ -3275,7 +3275,7 @@ picks to send:
   "Another member's row is left alone."
 - The substitution only ever moves the sent `expected_version` **forward**
   (`drained > data.expected_version`), never backward — so this cannot be used
-  to retry a save against an *older* version than the screen actually saw,
+  to retry a save against an _older_ version than the screen actually saw,
   which is the direction that would matter for a conflict check (an attacker
   sending a stale `expected_version` on purpose gains nothing new: the
   existing 409 path already catches that, unchanged, and this code cannot
@@ -3300,20 +3300,21 @@ screen or the device's own drain actually produced.
 are the forms-review rollout already documented repo-wide (CLAUDE.md's
 `FormField`/`useFieldErrors`/`ErrorSummary` pattern) plus accessibility fixes
 (heading-level correction `h3`→`h2`, `touch:min-h-11` targets, a nested-
-interactive fix replacing a clickable `role="button"` card with a `role="group"`
-+ inner `<button>`, AAA-contrast shade bumps `-600`/`-700`→`-900`/`-700`,
-`type="search"` + an explicit `aria-label` since the placeholder disappears as
-the member types). Confirmed by reading the diffs directly: no new API call,
-no new field sent to or read from the backend, no `window.confirm`/`alert`/
-`prompt`, no `dangerouslySetInnerHTML`, no direct `fetch(`, no `.toLocale*`/
-`date-fns`/raw-ISO-slice date handling, no `localStorage`/`sessionStorage` use
-beyond the already-reviewed `apiCache`/offline-store machinery. All API calls
-still route through `skillsTestingService` → the shared `api` client
-(`withCredentials`, CSRF interceptor) — no bespoke module axios instance
-introduced (Pitfall #7 n/a). `utils/apiCache.ts`'s `UNCACHEABLE_PREFIXES` is
-unchanged for this feature (`git diff c0baae039..HEAD -- frontend/src/utils/apiCache.ts`
-has no `skill` hit) — the existing `/training/skills-testing/tests` entry
-still covers every full-detail route.
+interactive fix replacing a clickable `role="button"` card with a
+`role="group"` plus an inner `<button>`, AAA-contrast shade bumps
+`-600`/`-700`→`-900`/`-700`, `type="search"` plus an explicit `aria-label`
+since the placeholder disappears as the member types). Confirmed by reading
+the diffs directly: no new API call, no new field sent to or read from the
+backend, no `window.confirm`/`alert`/`prompt`, no `dangerouslySetInnerHTML`,
+no direct `fetch(`, no `.toLocale*`/`date-fns`/raw-ISO-slice date handling,
+no `localStorage`/`sessionStorage` use beyond the already-reviewed
+`apiCache`/offline-store machinery. All API calls still route through
+`skillsTestingService` → the shared `api` client (`withCredentials`, CSRF
+interceptor) — no bespoke module axios instance introduced (Pitfall #7 n/a).
+`utils/apiCache.ts`'s `UNCACHEABLE_PREFIXES` is unchanged for this feature
+(`git diff c0baae039..HEAD -- frontend/src/utils/apiCache.ts` has no `skill`
+hit) — the existing `/training/skills-testing/tests` entry still covers
+every full-detail route.
 
 ### Re-verification, by direct grep/read against current code
 
@@ -3377,7 +3378,7 @@ pass read rather than duplicated.
 ### Completion gate (pass 16)
 
 | Check                                                                                                   | Result                                                   |
-| --------------------------------------------------------------------------------------------------------| --------------------------------------------------------- |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin, installed this pass — ambient resolved 7.5.0) | ✅ 0 violations                                          |
 | `black --check app/ tests/ alembic/` (`black==26.10.1`, CI's pin)                                       | ✅ 3541 files unchanged                                  |
 | `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, CI's pin)                                    | ✅ clean                                                 |
@@ -3524,3 +3525,220 @@ standing fix re-confirmed present by direct code read. Route surface (29/29)
 and route-permission registry (329, 0 errors) unchanged in shape beyond the
 expected growth from other features. No open findings remain in this
 feature.
+
+---
+
+## Pass 17 (2026-11-29) — watchdog pickup, real new finding
+
+**Prefix:** `SKT17` · **PR:** see `PROGRESS.md`'s **Open PR** row.
+
+**Watchdog note.** No PR with a `claude/security-review-` head was open
+(`gh api repos/thegspiro/the-logbook/pulls?state=open` → 0). PR #4780
+(Feature 18, Training extended, pass 17 of the overall rotation) had just
+merged; row 19 (Skills testing) confirmed as the next `⬜` row.
+
+### Scope check — zero backend delta since pass 16, confirmed byte-for-byte
+
+```
+git diff bf7cecd862..HEAD --stat -- \
+  backend/app/api/v1/endpoints/skills_testing.py \
+  backend/app/services/skills_testing_service.py \
+  backend/app/schemas/skills_testing.py \
+  backend/app/models/skills_testing.py
+```
+
+(`bf7cecd862` is pass 16's merge commit, PR #4694.) Empty output — all four
+declared backend scope files are byte-identical to pass 16, confirmed by
+diffing the current tree directly rather than trusting the prior pass's line
+citations. No new migration touches a skills-testing table (`git diff --stat`
+against `alembic/versions/` directly).
+
+Frontend: two cosmetic, unrelated diffs since pass 16 —
+`SkillTemplateBuilderPage.tsx` and `SkillsTestingPage.tsx` each gained a
+one-line touch-target/padding adjustment (`items-center`→`items-start` +
+`mt-1` on a checkbox row; `pb-3`→`py-3` on a tab), no new field, call, or
+behavior. `utils/apiCache.ts` gained two unrelated `RELATED_PREFIXES` entries
+(`/crr`, `/outreach-goals`) for a different feature; the existing
+`/training/skills-testing/tests` `UNCACHEABLE_PREFIXES` entry this feature
+owns is untouched.
+
+### Re-verification, by direct grep/read against current code
+
+All standing fixes re-confirmed present, same citations as pass 16 (file is
+byte-identical, so the line numbers did not move): `apply_updates` in
+`update_template` (`:764`); the four `assert_different_person` call sites
+(`create_test` `:1610`, `validate_test` `:2447`, `void_test` `:3098`,
+`return_test_for_correction` `:3268`); `lock_attempt_capacity`'s
+`.with_for_update()` (`service.py:785`) and the capacity count's
+`.with_for_update(of=SkillTest)` (`:891`); zero `is_practice ==` literal
+comparisons; `add_test_viewer`'s examiner rejection (`:2827`);
+`redact_test_for_view`'s `waive_reason` scrub (`service.py:1315`); the
+`max_length` caps on template sections/criteria/checklist items/result-viewer
+positions; `update_test`'s refusal of a direct `result`/`overall_score`/
+non-`in_progress` `status` write (`:1856-1872`); `search_candidates`'
+`ACTIVE_ACCOUNT_STATUSES` (Pitfall #32, `:1055`); and the milestone hook's
+guard (`result == PASS and not is_practice and validated_at`, org-scoped,
+fails closed).
+
+**Route surface.** Fresh AST walk over every `@router.get/post/put/patch/delete`
+decorator and its function's `Depends(...)` defaults (script, not a re-read of
+any prior table): **29/29 routes**, same paths, methods and auth dependencies
+as every prior pass. `python3 scripts/check_route_permissions.py --strict`
+(repo root): **345 total application routes, 0 errors, 0 warnings** (up from
+pass 16's 344 from other features merging in the interim — confirms no new
+top-level page from this feature, Pitfall #30a n/a).
+
+### This pass's focus, per the rotation's explicit ask
+
+Given zero backend delta, re-deriving all seven checklist dimensions from
+scratch for the third or fourth time running was not where a fresh defect was
+likely to turn up. Instead this pass specifically re-traced the three things
+the task named — (a) can a candidate see or influence their own score/pass-fail
+before an evaluator finalizes it, (b) separation of duties in scoring, (c)
+org-scoping on client-supplied ids — by reading every response-construction
+site in the file (`grep` for every `SkillTestResponse(`/`SkillTestListResponse(`
+call), not by trusting that "no backend diff" meant "nothing left to find" in
+code that has stood unchanged since pass 16, or further back.
+
+That swept up **SKT17-1** below: every single-test response in the file
+(`get_test`, `update_test`, `create_test`, `complete_test`, `validate_test`,
+`void_test`, `return_test_for_correction`, `cancel_test`,
+`email_test_results`) funnels through one function, `_build_test_response` →
+`redact_test_for_view`, which is exactly the point SKT4-4 through SKT4-6 and
+their several follow-up rounds hardened. `list_tests` — rewritten for
+pagination under SKT3-2, resolved 2026-10-05, a full three weeks after
+SKT4-6's original fix — is the **one** place in the file that builds a test
+response by hand instead (confirmed: it is the only `SkillTestListResponse(`
+call site, and the only one not reachable from `_build_test_response`), and its
+hand-rolled redaction only ever touches `result`/`overall_score`. It never
+inherited the voided-before-validation disguise `redact_test_for_view` applies
+to `status`/`voided_at`/`pending_validation`, so the one path a member actually
+uses every day to check their own training record — the My Training page's
+list, not a per-test detail fetch — reintroduced the exact disclosure SKT4-6
+closed everywhere else.
+
+### Findings
+
+### SKT17-1 — MED — `GET /tests` disclosed an unvalidated void's real status to its own candidate — ✅ FIXED
+
+**What:** `list_tests` builds each `SkillTestListResponse` by hand
+(`skills_testing.py:1438` as found) rather than through
+`_build_test_response`/`redact_test_for_view`, the single choke point every
+other read and write endpoint in this file uses. Its own ad hoc redaction
+blanks `result` and `overall_score` for a row `resolve_result_view` resolved to
+`RESULT_VIEW_PENDING` (`awaiting_review`), but passes `status` and `voided_at`
+straight through from the ORM row regardless.
+
+`resolve_result_view` resolves `RESULT_VIEW_PENDING` for three distinct
+states — an ordinary completed-but-unvalidated submission, a returned-for-
+correction one, and (the comment at `service.py:1188`, added for SKT4-6) a
+test an officer **voided before it was ever validated** — "an unvalidated
+submission an officer rejects... stay[s] undisclosed", matching
+`notify_candidate_result_voided`'s own policy that such a void's withdrawal
+"must remain undisclosed." `redact_test_for_view`'s `pending` branch
+specifically rewrites `status` from `"voided"` to `"completed"` and forces
+`pending_validation=True` for exactly this reason (its own in-line comment
+explains why, following SKT4-6's round-7 follow-up). `list_tests` never
+applies any of that: for this one state among the three, it is the only code
+path in the file where the raw, undisguised value leaks.
+
+**Where:** `app/api/v1/endpoints/skills_testing.py:1436-1460` (`list_tests`,
+the `items.append(SkillTestListResponse(...))` block), as found — now at
+`:1436-1484` with the fix.
+
+**Failure scenario:** a member runs an official skills test as the examiner's
+candidate; the result is completed but not yet validated. A training officer
+reviews it, finds the attempt invalid for some reason that is the officer's
+business with the examiner (a broken seal check, a run against an outdated
+sheet, whatever `void_data.reason` records), and calls `POST
+/tests/{id}/void` rather than validating it — exactly the "rejection path for
+a member-run result an officer declines to validate" `void_test`'s own
+docstring names. The candidate later opens **My Training**, which calls `GET
+/tests?candidate_id=<self>` (`MySkillTestsList.tsx`) or the records tab (an
+officer's own equivalent list for members they can see). The row comes back
+with `status: "voided"` and a non-null `voided_at` — `MySkillTestsList.tsx`'s
+own `isVoided = test.status === 'voided'` renders an amber **"Voided"** badge
+and **"Withdrawn"** in place of a score, directly telling the candidate their
+submission was rejected, before — and regardless of whether — anyone ever
+decided the result should count. Opening the same test's own detail page
+(`GET /tests/{id}` → `MySkillTestResultPage.tsx`) shows the disguised,
+policy-correct view instead (`status: "completed"`, `pending_validation:
+true`), so the two screens about the same test actively disagreed with each
+other — the list told the truth the detail page was built specifically to
+withhold.
+
+Reachable by any reader `resolve_result_view` resolves to `pending` for this
+test, not only the candidate: a named viewer (`SkillTestViewer`) or a
+position-grant holder sees the identical list row and the identical leak.
+
+**Impact:** a disclosure gap, not a tampering one — the candidate (or a
+granted viewer) learns an officer voided their unvalidated submission, which
+`void_test`'s own design and `notify_candidate_result_voided`'s policy both
+say they should not learn until/unless a validated result is later disclosed.
+No higher-privilege action is enabled; this is the same severity class as the
+original SKT4-6 (rated MED), reopened by a different, newer code path than
+the one that finding closed.
+
+**Fix:** mirrored `redact_test_for_view`'s own disguise directly in
+`list_tests`: when a row is both `awaiting_review` (view ==
+`RESULT_VIEW_PENDING`) and its raw `status` is `SkillTestStatus.VOIDED.value`,
+the response reports `status="completed"`, `voided_at=None`, and
+`pending_validation=True` instead of the real values — byte-for-byte the same
+three substitutions `redact_test_for_view`'s voided branch makes, so the list
+and the detail page now agree. Confined to the `awaiting_review` branch only:
+an officer (`is_officer=True`, `view=FULL` always) still sees the real voided
+status and date in both the list and the detail view, which is correct — the
+disguise exists for the person being evaluated, not the person deciding.
+Guard tests: `TestVoidedBeforeValidationStaysUndisclosedInTheList` in
+`tests/test_skill_test_list_paging.py` — one test asserting the candidate's
+own list row for a voided-unvalidated test reads `status="completed"`,
+`voided_at=None`, `pending_validation=True`, `result="incomplete"`,
+`overall_score=None`; a second asserting the examiner/officer still see the
+real `status="voided"` and a non-null `voided_at` on the same row. The first
+test was run against the pre-fix code and seen to fail
+(`assert 'voided' == 'completed'`) before the fix, per Pitfall #37.
+
+### Corrections to prior write-ups
+
+None. Every standing fix and the "0 open findings" disposition pass 15/16 both
+recorded are reconfirmed accurate as of their own scope — SKT17-1 is a gap in
+`list_tests`' own hand-rolled redaction that predates pass 16 (the file is
+byte-identical to pass 16's reviewed state, so the bug was already there, just
+not in the specific response-construction sites those passes' re-verification
+steps happened to re-read) rather than anything introduced since. No prior
+pass's "Verified good" claim was about `list_tests`' disclosure correctness
+specifically naming `status`/`voided_at` — pass 3's "Verified good" list for
+CS-1 and pass 4/5's SKT4-6 work both describe the detail/write endpoints'
+behavior, and SKT3-2's three resolution rounds (2026-10-05) describe paging
+and bounding, not disclosure parity with the endpoint `list_tests` was
+rewritten to page. Nothing here contradicts a specific claim any prior pass
+made; it closes a gap between two claims (SKT4-6's disclosure policy and
+SKT3-2's list rewrite) that nobody had previously read side by side.
+
+### Guard tests added
+
+- `tests/test_skill_test_list_paging.py::TestVoidedBeforeValidationStaysUndisclosedInTheList` —
+  two tests: the candidate's own `GET /tests` row for a voided-but-never-
+  validated test reads the disguised `status`/`voided_at`/`pending_validation`
+  (SKT17-1); the examiner/officer still see the real voided state on the same
+  row through the same endpoint.
+
+### Completion gate (pass 17)
+
+| Check                                                        | Result                                                   |
+| ------------------------------------------------------------ | -------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin)    | ✅ 0 violations                                          |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`)      | ✅ 3588 files unchanged                                  |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`)   | ✅ clean                                                 |
+| `python3 scripts/validate_migrations.py --strict`            | ✅ 847 revisions, single head `7c3e9a51b2d4`             |
+| `python3 scripts/check_route_permissions.py --strict` (root) | ✅ 345 routes, 0 errors, 0 warnings                      |
+| `pytest tests/ -q -k "skill or skt"` (via `python3.13`)      | ✅ 645 passed, 1 skipped (pre-existing `pywebpush` skip) |
+| `cd frontend && npm run typecheck`                           | ✅ 0 errors                                              |
+| `cd frontend && npm run lint`                                | ✅ 0 errors (see completion-gate note)                   |
+
+**Final disposition: 1 real fix (SKT17-1, MED — a disclosure gap, not a
+tampering one), 0 newly flagged, 0 findings closed.** Zero backend delta from
+pass 16 going in; the fix and its two guard tests are the entire diff. Route
+surface (29/29) and the route-permission registry (345, 0 errors, up from 344
+by other features' growth) unchanged in shape. No open findings remain in
+this feature after this pass.
