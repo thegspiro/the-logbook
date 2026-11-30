@@ -20,14 +20,14 @@ converted to a metadata-free JPEG (#4720); that path is unchanged.
 
 Left open:
 
-- **Waiver photos stored before 2026-11-26 keep their metadata** _(default
-  taken, pending an owner decision on a backfill)_. Stripping them would
-  rewrite filed evidence and its recorded SHA-256 and size. They still
-  download and display as before, and retention removes them on its usual
-  schedule.
-- **PDFs filed with a waiver request are stored as filed** _(out of scope)_.
-  A PDF can carry its own metadata (author, the producing app, and JPEG
-  images inside it with EXIF of their own). Nothing strips it.
+- ~~**Waiver photos stored before 2026-11-26 keep their metadata.**~~ ✅
+  **Owner decision 2026-11-30: no backfill.** No installation was running
+  when the change shipped, so no waiver photo was ever stored with its
+  metadata and there is nothing to strip.
+- ~~**PDFs filed with a waiver request are stored as filed.**~~ ✅ **Owner
+  decision 2026-11-30: accepted as is.** A PDF can carry its own metadata
+  (author, the producing app, and JPEG images inside it with EXIF of their
+  own). Nothing strips it, and nothing is planned to.
 - **A JPEG-LS file, or a JPEG using a reserved marker, is refused.** Neither
   appears in a photo a phone or scanner writes, and an unknown segment can
   carry anything, so the walker refuses rather than guesses. JPEG-LS is
@@ -47,7 +47,9 @@ Left open:
   file.
 - **Other upload paths still store a member's JPEG or PNG byte for byte,
   EXIF and GPS included.** Open for an owner decision: should these strip it
-  too? Inventoried 2026-11-26; none was changed:
+  too? No installation has stored anything through them yet (owner,
+  2026-11-30), so the decision is about future uploads only; there is
+  nothing to clean. Inventoried 2026-11-26; none was changed:
 
   | Upload                                                                | Where it is stored                                           |
   | --------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -12007,8 +12009,46 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     so the kernel kills it before the server, caps its address space at
     640 MiB, turns core dumps off (a dump would hold the photo in plaintext,
     outside the encrypted store and retention) and runs in the temp
-    directory, not the application's. Whether to report the crash to the
-    pi-heif maintainers is with the owner.
+    directory, not the application's. Where the crash is, what upstream did
+    about it and how it was reported are in the next three items.
+  - **The crash is in pi-heif's own binding, and pi-heif will never get the
+    fix** _(investigated 2026-11-30)_. A HEIC names each metadata item with a
+    four-character type such as `Exif`. When one byte makes that type, or a
+    `mime` item's content type, invalid UTF-8, `PyUnicode_FromString`
+    returns NULL and pi-heif passes the NULL on unchecked (`_pi_heif.c`, line
+    1120 of the 1.4.0 sdist). It happens while the file is being opened,
+    before any pixel is decoded, so turning thumbnails, depth and auxiliary
+    images off does not avoid it. The maintainer fixed it in `pillow-heif`
+    1.8.0 (2026-09-22, upstream #478), but pi-heif was discontinued in July
+    and 1.4.0 is its final release. `tests/fixtures/heic/corrupt-segfault.heic`
+    is a one-byte change to `oriented-gps.heic` that triggers it: the shipped
+    decoder crashes on it, and a fixed one opens it.
+  - **Open, before the first release: pi-heif 1.4.0 bundles libheif 1.23.0,
+    which has CVE-2026-84383** (GHSA-g89c-p67h-r497, CVSS 9.8: a heap
+    overflow whose length and contents a crafted file controls, fixed in
+    libheif 1.23.2). The maintainer's README tells anyone decoding untrusted
+    files to move off pi-heif. The child process contains a **crash**, not
+    code execution: the child runs as the same user as the server. Nothing
+    in CI will report it, because OSV has no record of the advisory and
+    `pip-audit` reads OSV. No installation exists (owner, 2026-11-30), so
+    nothing is exposed today; anything installed from `main` before the
+    decoder is replaced would be. **Which decoder replaces it is with the
+    owner.** The options investigated: build the maintainer's current
+    `pillow-heif` ourselves without the x265 encoder (LGPL only, the
+    maintainer's code unmodified, and rebuilt by us on each libheif or
+    libde265 security release); load Debian's `libheif` (updated by Debian's
+    security team, but through code of ours bound to its C structures); or
+    patch pi-heif and rebuild it (the same build work, plus a discontinued
+    binding of our own to maintain). The PyPI `pillow-heif` wheels stay ruled
+    out; see "Why `pi-heif`" below.
+  - **Reported upstream** _(owner decision 2026-11-30)_. The maintainer's
+    `SECURITY.md` asks for security reports through GitHub's private
+    vulnerability reporting rather than a public issue. A report was prepared
+    on 2026-11-30 for the owner to submit from their own account. It says
+    pi-heif 1.4.0 still crashes, gives a reproducer that builds its own file,
+    offers the backport, and asks whether a final 1.4.1 or a notice on
+    pi-heif's PyPI page is possible. Nothing from this repository is attached,
+    because its fixtures carry GPS EXIF.
   - **One conversion at a time per backend process; a request waits at most
     15 seconds for its turn** _(default taken)_, then gets a 503 _"Photos are
     being converted for other uploads. Please try again in a moment."_ with
@@ -12031,29 +12071,41 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     deployments are not affected.
   - **Photos over 25 megapixels are refused** _(default taken)_, with "This
     photo is too large to accept. Save a smaller copy as a JPEG and try
-    again." The cap is checked on the declared size before decoding. The
-    child's peak was measured at about 193 MB for an iPhone's default 24 MP
-    photo and 360 MB for its optional 48 MP one; the backend container is
-    limited to 768 MB (384 MB in `docker-compose.minimal.yml`) and the child
-    counts against it. So the default photo converts and a 48 MP one does
-    not. On the minimal compose file even a 24 MP photo may not fit beside
-    the server; if so the kernel kills the child, the member gets the
+    again." The cap is checked before decoding, on the size libheif reports.
+    The child's peak was measured at about 193 MB for an iPhone's default
+    24 MP photo and 360 MB for its optional 48 MP one; the backend container
+    is limited to 768 MB (384 MB in `docker-compose.minimal.yml`) and the
+    child counts against it. So the default photo converts and a 48 MP one
+    does not. On the minimal compose file even a 24 MP photo may not fit
+    beside the server; if so the kernel kills the child, the member gets the
     "couldn't read this photo" 400, and the server keeps running.
+    - **That size is the size after any crop** _(found 2026-11-30)_. A HEIC
+      can code a large image and crop it (`clap`) to a small one, and the
+      cap sees only the crop. libheif 1.23.0, in pi-heif, happens to refuse
+      the one such file tested (10000 × 10000 coded, cropped to 32 × 16);
+      libheif 1.23.7 decodes it, peaking at 365 MB, inside the child's
+      640 MiB address-space cap. That cap and the 10-second timeout still
+      bound such a file, but whichever decoder replaces pi-heif must check
+      the coded size too.
   - **Why `pi-heif`:** it is the decode-only build of `pillow-heif` from the
     same repository (`bigcat88/pillow_heif`) and bundles only libheif and
     libde265, under the **LGPLv3** (the Python binding is BSD-3-Clause).
     `pillow-heif`'s binary wheels include the x265 encoder and are **GPLv2**
-    as a whole, which this MIT project cannot ship in its images. The wheels
-    need no apt packages. The repository keeps no third-party licence
+    as a whole, and were not used, so that no GPL code is loaded into the
+    backend's Python process. That is the line actually held, not "no GPL in
+    the image" as this item first said: Debian's `ffmpeg`, installed for the
+    History module and run as a separate program, already brings libx264 and
+    libx265 into the image _(found 2026-11-30)_. Whether that changes the
+    choice is an owner question, and none of this is a legal reading. The
+    wheels need no apt packages. The repository keeps no third-party licence
     notice file, so the LGPLv3 notice for libheif and libde265 is the one
     each wheel carries in its own `.dist-info`; no file was invented for it.
   - **Accepted risk — HEVC patents.** Decoding HEVC may fall under patent
     pools whose terms are separate from any copyright licence. The owner
     accepted this with the decision; nothing in the code addresses it.
-  - **HEIC files stored before 2026-11-26 stay as filed** (default taken).
-    They keep their `.heic` name and type, still download, and still have no
-    view in the page. Converting them would rewrite filed evidence and its
-    recorded SHA-256; retention removes them on its usual schedule.
+  - ~~**HEIC files stored before 2026-11-26 stay as filed.**~~ ✅ **Owner
+    decision 2026-11-30: nothing to convert.** No installation was running
+    before conversion began, so no HEIC was ever stored as filed.
   - **The JPEG can be larger than the HEIC was.** It is written at quality
     85, and once more at 60 if that is over the 10 MB limit; a photo still
     over is a 400.
@@ -12071,8 +12123,9 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
   (`frame-src` falls back to `default-src 'self'`) nor objects
   (`object-src 'none'`). Showing one in the page needs either `frame-src
 blob:` in the backend middleware and every `nginx.conf` policy, or a PDF.js
-  dependency: both owner decisions. A HEIC filed before 2026-11-26, the only
-  kind still stored, has no view.
+  dependency: both owner decisions. A HEIC stored as filed would have no
+  view, but none exists: HEIC is converted to JPEG at upload, and no
+  installation was running before that began (owner, 2026-11-30).
 
 ## Meetings — Business-Meeting Waiver Requests: Choices Made Without An Owner Ruling (2026-11-11)
 
