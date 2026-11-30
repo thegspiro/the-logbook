@@ -595,6 +595,61 @@ class TestSend:
         assert await svc.send_to_user(org_id, user_id, "x", "y") == 0
         assert received == []
 
+    @pytest.mark.parametrize("status", ["retired", "inactive", "dropped_voluntary"])
+    async def test_a_departed_member_is_not_pushed_to(
+        self,
+        db_session,
+        two_orgs,
+        push_service_url,
+        received,
+        vapid_keys,
+        status,
+    ):
+        """CLAUDE.md pitfall #32: the account-lifecycle gate is "is this a
+        current member", not a hardcoded status. Nothing in the send path
+        checked account status at all -- a member who left kept getting
+        every department push to their phone indefinitely, since their
+        subscription row outlives their access and no caller is required to
+        filter the roster before notifying."""
+        org_id, user_id = two_orgs["a"]
+        p256dh, auth = _client_keys()
+        svc = PushService(db_session)
+        await svc.subscribe(org_id, user_id, f"{push_service_url}/ok", p256dh, auth)
+        await db_session.execute(
+            text("UPDATE users SET status = :status WHERE id = :id"),
+            {"status": status, "id": user_id},
+        )
+        await db_session.commit()
+
+        sent = await svc.send_to_user(org_id, user_id, "Drill", "1900")
+
+        assert sent == 0
+        assert received == []
+        # The subscription itself is untouched -- a later reactivation must
+        # not require re-registering every device.
+        assert await _count(db_session, "user_id", user_id) == 1
+
+    async def test_a_probationary_member_is_still_pushed_to(
+        self, db_session, two_orgs, push_service_url, received, vapid_keys
+    ):
+        """Probationary is a current member on probation, not a former one
+        (ACTIVE_ACCOUNT_STATUSES) -- the gate must not over-match and silence
+        a junior member's drills and roll calls."""
+        org_id, user_id = two_orgs["a"]
+        p256dh, auth = _client_keys()
+        svc = PushService(db_session)
+        await svc.subscribe(org_id, user_id, f"{push_service_url}/ok", p256dh, auth)
+        await db_session.execute(
+            text("UPDATE users SET status = 'probationary' WHERE id = :id"),
+            {"id": user_id},
+        )
+        await db_session.commit()
+
+        sent = await svc.send_to_user(org_id, user_id, "Drill", "1900")
+
+        assert sent == 1
+        assert len(received) == 1
+
 
 class TestStaleSubscriptionPruning:
     async def test_410_prunes_only_the_dropped_endpoint(
