@@ -12153,6 +12153,20 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     10-second timeout, and an unbounded queue behind three of them ran past
     nginx's 60-second read timeout: the member saw a 504 while the request
     was still filed. A request with several photos waits for each in turn.
+  - **"Per process" is per uvicorn worker, so a multi-worker image runs one
+    conversion per worker at once** _(open, app review B24 pass 6, CI2-5)_.
+    The backend image's default command (`backend/Dockerfile`, `--workers 4`)
+    and the combined image (`WEB_CONCURRENCY`, default 4) can therefore run
+    four children of about 193 MB each at 24 MP, beside four server
+    processes, against the 768 MB limit the 25 MP cap was sized for. The
+    kernel then kills a child (it raised its own OOM score) and that member
+    gets the "couldn't read this photo" 400 for a good photo.
+    `docker-compose.prod.yml` (one worker by default) and the minimal compose
+    file (`--workers 1`) are not affected. **The decision:** document a
+    memory limit that scales with workers, or make the slot cross-process (a
+    file lock in the temp directory, or a Redis semaphore with the current one
+    as the fallback), which makes uploads wait longer on multi-worker
+    deployments.
   - **A request waiting on a conversion keeps its database connection**
     _(not changed)_. The upload reads the policy and the request before the
     files are converted, so the session's transaction is open while the
@@ -13827,6 +13841,26 @@ officers can open screens whose data or actions are then refused.
 
 **The decision:** which permission owns this page, and aligning the endpoints
 and the route to it.
+
+## Core Infrastructure — Decision From App Review B24 Pass 6 (2026-11-30)
+
+Details in `docs/app-review/core-infra.md` → Pass 6. The other open item from
+this pass, CI2-5, sits with the HEIC conversion entries above.
+
+### CI2-6 — Per-account sign-in keys can fill the fallback limiter's lockout table
+
+Only when Redis is down. The sign-in rate-limit key became address plus a hash
+of the typed username (2026-11-01). In the in-memory fallback each key earns
+its own 30-minute lockout, so one address can hold about 150 lockouts by
+typing five usernames a minute, and about 67 addresses fill the 10,000-entry
+table. The limiter then refuses every new sign-in for 30 minutes, which is its
+saturation fail-safe. Before the change, filling it took about 10,000
+addresses. Account lockout and the suspicious-IP throttle are unaffected.
+
+**The decision:** keep per-account lockouts in the fallback and accept this,
+cap lockouts per address, or use a plain window (as the address backstop does)
+for the per-account key while Redis is down. Either change alters the
+brute-force posture decided on 2026-11-01.
 
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 

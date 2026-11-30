@@ -3,7 +3,7 @@
 from io import BytesIO
 
 from loguru import logger
-from PIL import Image
+from PIL import Image, ImageOps
 
 # Maximum dimensions for different image types
 IMAGE_SIZE_LIMITS = {
@@ -39,7 +39,11 @@ def optimize_image(
     # verify() leaves the file object unusable, so decode from a fresh open.
     opened = Image.open(BytesIO(file_bytes))
     opened.load()
-    img: Image.Image = opened
+    # A phone stores a portrait photo's pixels sideways and records the turn in
+    # EXIF Orientation. The output carries no EXIF, so the turn is applied to
+    # the pixels first; without it every such photo was stored on its side.
+    # Rotation keeps the pixel count, so the cap above still holds.
+    img: Image.Image = ImageOps.exif_transpose(opened)
 
     # Convert RGBA to RGB for JPEG/WebP compatibility
     if img.mode in ("RGBA", "P"):
