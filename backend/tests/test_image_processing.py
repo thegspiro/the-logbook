@@ -35,3 +35,20 @@ def test_optimizer_rejects_images_over_pixel_budget(monkeypatch):
         optimize_image(source.getvalue())
 
     assert MAX_INPUT_PIXELS > 99
+
+
+def test_a_phone_portrait_is_stored_upright():
+    """A portrait phone photo is stored with its pixels sideways and EXIF
+    Orientation 6 ("rotate 90"). The output drops EXIF, so the turn must be
+    applied to the pixels or the stored photo lies on its side (app review
+    B24, CI2-4)."""
+    sideways = Image.new("RGB", (400, 200), "white")
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    source = BytesIO()
+    sideways.save(source, format="JPEG", exif=exif.tobytes())
+
+    stored = Image.open(BytesIO(optimize_image(source.getvalue())))
+
+    assert stored.size == (200, 400)
+    assert stored.getexif().get(0x0112) is None

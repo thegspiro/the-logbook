@@ -122,6 +122,10 @@ def test_only_revisions_whose_parents_are_applied_are_ready():
         ("(1050, \"Table 'shifts' already exists\")", True),
         ("(1061, \"Duplicate key name 'ix_x'\")", True),
         ("(1265, \"Data truncated for column 'x'\")", False),
+        # The rows already there break a new unique index or key: the change
+        # is not present, and marking the migration applied would boot
+        # without the constraint, never to retry it (app review B24, CI2-2).
+        ("(1062, \"Duplicate entry 'a@b.test' for key 'uq_x'\")", False),
     ],
 )
 def test_what_counts_as_already_present(message, duplicate):

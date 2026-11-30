@@ -2,7 +2,83 @@
 
 **Prefix:** `CI2` · **Iteration:** B24 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-29 (pass 5)
+2026-10-29 (pass 5), 2026-11-30 (pass 6)
+
+## Pass 6 (2026-11-30) — the delta since pass 5 (3 fixed, 2 flagged)
+
+Lens for this pass: what changed in `backend/app/core/` and the shared `utils/` since
+2026-10-29 (about 35 core commits), read with the code each change touches, plus the
+unchanged upload helpers those utilities call. The PDF renderers belong to their
+features' reviews and were not read. Each fix has a test that went red on the unfixed
+code first.
+
+### Fixed
+
+- **CI2-2 — MED — a migration that existing rows break was marked as applied.**
+  `migration_recovery.is_duplicate_error` counted any message containing "duplicate",
+  and that includes `1062 Duplicate entry`. That error means the rows already there
+  break the unique index or key the migration adds, not that the change exists. So
+  since 2026-11-23 such a migration (for example `20260812_0003` with duplicate
+  applicant emails) was written into `alembic_version` as applied, and the backend
+  booted without the index and never tried it again. 1062 now stops the upgrade, as
+  `docs/UPGRADING.md` already told operators to expect, and UPGRADING has a new
+  section for installs that started through such a skip
+  (`test_migration_recovery.py`, new 1062 case).
+- **CI2-3 — LOW — every `EncryptedEnum` shared one statement-cache key.** The enum
+  was stored as `python_enum` but the `__init__` parameter was `enum_class`, and
+  SQLAlchemy keys a `cache_ok` type on attributes named like its parameters. So the
+  key was `(EncryptedEnum,)` for every enum. It is latent today (the two uses are on
+  different columns), and is fixed by renaming the parameter
+  (`test_encrypted_types.py`).
+- **CI2-4 — MED — phone photos were stored on their side.** `optimize_image` drops
+  EXIF and never applied EXIF Orientation, so a portrait phone photo stored with its
+  pixels sideways (Orientation 6) came out turned 90°. This covered profile photos,
+  equipment-check failure photos, storefront product images and suggestion
+  screenshots. It now applies `ImageOps.exif_transpose` first; photos already stored
+  are unchanged (`test_image_processing.py`).
+
+### Flagged
+
+- **CI2-5 — LOW.** The HEIC conversion slot is one per uvicorn worker, so the
+  four-worker images run four conversions at once against the memory figure the
+  25 MP cap was sized for. This is recorded with the HEIC entries in
+  `docs/KNOWN_LIMITATIONS.md`, and the docstring now says it.
+- **CI2-6 — LOW (owner decision).** With Redis down, the per-account sign-in key lets
+  about 67 addresses fill the fallback limiter's lockout table and trip its
+  30-minute scope-wide refusal (`security_middleware.py`, `rate_limit_login`).
+
+### Also corrected
+
+- `PROGRESS.md`'s B21 pass-6 log entry said B21 ended the sixth pass; B22–B27 remain.
+
+### Checked and left alone
+
+- Every permission granted by default since pass 5 has the migration that applies it
+  to stored positions (Pitfall #23). The reviewer checked each frozen slug set against
+  the live registry: CRR, youth firesetter, apparatus events, medical-screening
+  details, history, evaluations, prospective members and the outreach renames.
+- The new rate-limit, step-up throttle and config validators: capped caches
+  (Pitfall #9), and no boot refusal without an UPGRADING entry.
+- The HEIC child process (pixel cap before decode, no core dumps, reaped on timeout
+  and cancel, no shell), the JPEG/PNG metadata stripper, `org_locks` (Pitfall #27),
+  `org_scoping` (fails closed, probationary counts as current), `enum_normalization`,
+  `item_dates` (the department's day), `csv_export` (Pitfall #15), and Pitfall #33
+  across both directories.
+
+### Not done
+
+- `core/security.py` (the Argon2 timing-equalization commit) and the one-line
+  `aclose()` changes were not re-read.
+- The `db_retry` write helpers stay OPEN for the owner, as in pass 5.
+
+**Completion gate (pass 6):**
+
+- `flake8`, `black --check` and `isort` clean on the changed files. The mypy ratchet
+  is at 0, matching the baseline, and `check_endpoint_permissions.py --strict` reports
+  0 warnings.
+- The covering tests pass (see the PR); no frontend change.
+- One existing test file gained a case (`test_migration_recovery.py`'s parametrized
+  list); no existing assertion changed.
 
 ## Pass 5 (2026-10-29) — the shared null-refusal base class had no test of its own (1 gap closed)
 

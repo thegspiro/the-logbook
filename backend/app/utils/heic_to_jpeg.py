@@ -26,7 +26,9 @@ and the server carries on.
 * **The child is the one to go.** It raises its own OOM score, so if memory
   runs out the kernel kills the conversion rather than the server, and caps
   its address space as a backstop.
-* **One conversion at a time** per server process, a 10-second wall-clock
+* **One conversion at a time** per server process (per uvicorn worker, so a
+  multi-worker image runs one per worker and the memory figures above
+  multiply; see KNOWN_LIMITATIONS, CI2-5), a 10-second wall-clock
   limit, and a bounded wait for the slot (a 503 with ``Retry-After`` after
   15 seconds), so a request is answered inside the proxy's 60-second timeout.
 * **No core dump.** A crashed decoder's core holds the member's photo in

@@ -135,6 +135,26 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### A migration that existing rows break now stops startup again (2026-11-30)
+
+Since 2026-11-23 the backend skips a migration whose change is already in the
+database (see the section of that date below). It also skipped one that failed
+with `1062 Duplicate entry`. That error does not mean the change is already
+there: it means rows already in the table break the unique index or key the
+migration adds. The backend marked such a migration as applied and started
+without the index, and never tried it again.
+
+Now `1062 Duplicate entry` stops startup with the error, which is what this
+file has always told operators to expect for such a migration (for example
+`20260812_0003` and duplicate applicant emails). Settle the duplicate rows the
+error names, then start again.
+
+**If an installation already started through such a skip:** its startup log
+has an ERROR line "Migration `<revision>` was marked as applied without
+completing, because its change already exists: (1062, …)". That migration's
+index is missing. Settle the duplicates, then run the migration's step by hand
+or restore the backup taken before the upgrade.
+
 ### Juvenile firesetter intervention cases (2026-11-29)
 
 Nothing blocks a restart. Migration `7e4b1c9d2a63` creates

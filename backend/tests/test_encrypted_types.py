@@ -172,3 +172,26 @@ class TestEncryptedDate:
         tampered = bound[:-4] + ("AAAA" if not bound.endswith("AAAA") else "BBBB")
         with pytest.raises((InvalidTag, ValueError)):
             col.process_result_value(tampered, None)
+
+
+def test_two_encrypted_enums_have_different_statement_cache_keys():
+    """SQLAlchemy keys a ``cache_ok`` type on the attributes named like its
+    ``__init__`` parameters; with the enum stored under another name, every
+    EncryptedEnum had the key ``(EncryptedEnum,)`` (app review B24, CI2-3)."""
+    import enum
+
+    from app.core.encrypted_types import EncryptedEnum
+
+    class First(str, enum.Enum):
+        A = "a"
+
+    class Second(str, enum.Enum):
+        B = "b"
+
+    assert (
+        EncryptedEnum(First)._static_cache_key
+        != EncryptedEnum(Second)._static_cache_key
+    )
+    assert (
+        EncryptedEnum(First)._static_cache_key == EncryptedEnum(First)._static_cache_key
+    )
