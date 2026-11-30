@@ -112,4 +112,41 @@ describe('ComplianceRoster', () => {
     expect(await screen.findByText(/No screening requirements are active/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Show')).not.toBeInTheDocument();
   });
+
+  // App review B1 pass 7, MS2-12: each row is graded on the requirements its
+  // positions bring, so the department's total was the wrong denominator: a
+  // member meeting both that apply read "2 of 3 met" beside "Compliant".
+  it('counts a row against the requirements that apply to that person', async () => {
+    mockGetRoster.mockReset();
+    mockGetRoster.mockResolvedValue(
+      roster({
+        total_requirements: 3,
+        rows: [
+          {
+            subject_id: 'u-2',
+            subject_name: 'Dee Dunn',
+            subject_type: 'user',
+            compliant_count: 2,
+            non_compliant_count: 0,
+            expiring_soon_count: 0,
+            standing: 'compliant',
+          },
+          {
+            subject_id: 'u-3',
+            subject_name: 'Gil Gray',
+            subject_type: 'user',
+            compliant_count: 0,
+            non_compliant_count: 0,
+            expiring_soon_count: 0,
+            standing: 'not_applicable',
+          },
+        ],
+      })
+    );
+    render(<ComplianceRoster onOpen={vi.fn()} />);
+
+    expect(await screen.findByText('2 of 2 met')).toBeInTheDocument();
+    expect(screen.getByText('No requirement applies')).toBeInTheDocument();
+    expect(screen.queryByText(/of 3 met/)).not.toBeInTheDocument();
+  });
 });

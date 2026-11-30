@@ -240,12 +240,23 @@ def screening_deadline(
     no two screens can disagree about when a screening is due or lapses
     (pitfall #29).
     """
-    due, from_frequency = _effective_expiration(record, requirement)
+    # Dates past the end of the calendar are entered on purpose ("never
+    # expires" as 9999-12-31) or by typo (a frequency in the thousands of
+    # months). Raised here, one such row returned 500 for the whole
+    # department's roster, every member's own dashboard and the reminder run.
+    # A due date beyond the calendar never falls due; a grace period that runs
+    # past it never lapses.
+    try:
+        due, from_frequency = _effective_expiration(record, requirement)
+    except (OverflowError, ValueError):
+        return ScreeningDeadline(None, False, None)
     if due is None:
         return ScreeningDeadline(None, False, None)
-    return ScreeningDeadline(
-        due, from_frequency, due + timedelta(days=_grace_days(requirement))
-    )
+    try:
+        lapses_on = due + timedelta(days=_grace_days(requirement))
+    except OverflowError:
+        lapses_on = date.max
+    return ScreeningDeadline(due, from_frequency, lapses_on)
 
 
 def _recency(record: ScreeningRecord) -> Tuple[date, datetime, str]:
@@ -1113,8 +1124,9 @@ class MedicalScreeningService:
         * members only — applicants are screened through the pipeline;
         * not yet due — a screening past its due date is the Compliance tab's
           business, not a "due soon" email;
-        * a requirement the member is graded on — a position-scoped
-          requirement the member no longer holds is not theirs to renew.
+        * a requirement the member is graded on — ``_due_in_window`` applies
+          the roster's position scope, so a requirement the member no longer
+          holds is not theirs to renew.
 
         Whether the member is a current one is the caller's check, alongside
         the email address it needs from the same row.
@@ -1127,14 +1139,7 @@ class MedicalScreeningService:
             )
             if item[2].due is not None and item[2].due >= today
         ]
-        if not any(_requirement_roles(req) for _, req, _ in due):
-            return due
-        held = await self._position_keys(organization_id)
-        return [
-            (record, req, deadline)
-            for record, req, deadline in due
-            if _applicable_requirements([req], held.get(str(record.user_id), set()))
-        ]
+        return due
 
     async def _due_in_window(
         self,
@@ -1189,6 +1194,19 @@ class MedicalScreeningService:
                 and deadline.is_compliant(today)
             ):
                 due.append((record, requirement, deadline))
+        # The roster's position scope (``_applicable_requirements``), so the
+        # expiring list under it names no screening the roster does not grade:
+        # a member who gave up the position a requirement is scoped to was
+        # compliant or not applicable above and "expiring" below. It also
+        # serves the reminders and the MCP tool, which read this list.
+        if any(_requirement_roles(req) for _, req, _ in due):
+            held = await self._position_keys(organization_id)
+            due = [
+                (record, req, deadline)
+                for record, req, deadline in due
+                if not record.user_id
+                or _applicable_requirements([req], held.get(str(record.user_id), set()))
+            ]
         due.sort(key=lambda item: (item[2].due, str(item[0].id)))
         return due
 

@@ -376,3 +376,50 @@ class TestAgainstTheDatabase:
 
         assert summary.total_requirements == 0
         assert summary.non_compliant_count == 0
+
+
+@pytest.mark.unit
+class TestExpiringListScope:
+    """App review B1 pass 7, MS2-17: the expiring list applied no position
+    scope (only the reminders did), so under a roster that rated a member
+    compliant or not applicable, the list beside it named a screening for a
+    requirement scoped to a position the member had given up."""
+
+    def _expiring(self, user_id, requirement, days_left):
+        rec = _passing_record(user_id, requirement)
+        rec.id = str(uuid.uuid4())
+        rec.created_at = None
+        rec.expiration_date = TODAY + timedelta(days=days_left)
+        return rec
+
+    async def test_a_scoped_requirement_the_member_no_longer_holds_is_not_listed(
+        self,
+    ):
+        scoped = _requirement(["Interior Firefighter"], name="SCBA fit test")
+        scoped.grace_period_days = 0
+        scoped.is_active = True
+        holder, former = str(uuid.uuid4()), str(uuid.uuid4())
+        records = [
+            self._expiring(holder, scoped, 10),
+            self._expiring(former, scoped, 10),
+        ]
+        result = MagicMock()
+        result.scalars.return_value.all.return_value = records
+        db = AsyncMock()
+        db.execute = AsyncMock(return_value=result)
+        service = MedicalScreeningService(db)
+        no_names = {"users": {}, "prospects": {}, "requirements": {}}
+        with (
+            patch.object(
+                service, "list_requirements", AsyncMock(return_value=[scoped])
+            ),
+            patch.object(
+                service,
+                "_position_keys",
+                AsyncMock(return_value={holder: {"interior firefighter"}}),
+            ),
+            patch.object(service, "_resolve_names", AsyncMock(return_value=no_names)),
+        ):
+            expiring = await service.get_expiring_soon("org-1", days=60)
+
+        assert [e.user_id for e in expiring] == [holder]

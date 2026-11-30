@@ -67,6 +67,7 @@ export const MedicalScreeningPage: React.FC = () => {
     name: string;
     subject?: string | undefined;
   } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const {
     requirements,
@@ -149,7 +150,10 @@ export const MedicalScreeningPage: React.FC = () => {
   );
 
   const handleDelete = useCallback(async () => {
-    if (!deleteTarget) return;
+    // A second tap while the first request runs sent a second DELETE, which
+    // answered 404 and toasted a failure beside the first one's success.
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
     try {
       if (deleteTarget.type === 'requirement') {
         await deleteRequirement(deleteTarget.id);
@@ -162,9 +166,11 @@ export const MedicalScreeningPage: React.FC = () => {
       toast.error(
         getErrorMessage(err, `Failed to delete ${deleteTarget.type === 'requirement' ? 'requirement' : 'record'}`)
       );
+    } finally {
+      setDeleting(false);
     }
     setDeleteTarget(null);
-  }, [deleteTarget, deleteRequirement, deleteRecord]);
+  }, [deleteTarget, deleting, deleteRequirement, deleteRecord]);
 
   const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: 'requirements', label: 'Requirements', icon: Shield },
@@ -441,8 +447,11 @@ export const MedicalScreeningPage: React.FC = () => {
         }
         confirmLabel={deleteTarget?.type === 'requirement' ? 'Delete Requirement' : 'Delete Record'}
         variant="danger"
+        loading={deleting}
         onConfirm={() => void handleDelete()}
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
       />
     </div>
   );

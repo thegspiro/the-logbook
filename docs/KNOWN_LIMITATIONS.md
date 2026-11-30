@@ -14049,6 +14049,40 @@ on the next hourly tick, not at the next slot.
 
 **The decision:** whether a settings change should wait for the next slot.
 
+## Medical Screening — Decisions From App Review B1 Pass 7 (2026-11-30)
+
+Details in `docs/app-review/medical-screening.md` → Pass 7.
+
+### MS2-18 — The expiring list names people the roster no longer grades
+
+The roster grades current members (active, probationary, on leave, suspended)
+and open prospects. The expiring list takes every current record, so a member
+who left or was deleted, or a prospect who withdrew or was rejected, is still
+named there, with the screening that is lapsing.
+
+**The decision:** limit the expiring list (and the MCP tool on it) to the
+roster's population. This shortens the list and stops naming departed people
+beside PHI.
+
+### MS2-19 — The Records tab shows only the newest 100 records
+
+`GET /medical-screening/records` returns 100 by default, newest first, and the
+Records tab asks for no more and shows no pager or count. In a department with
+a year or two of screenings, older records cannot be viewed, edited or deleted
+from the screen.
+
+**The decision:** add paging, a subject or type filter, or both.
+
+### MS2-20 — No upper bound on a requirement's frequency, grace period or a record's dates
+
+The schema accepts a frequency or grace period up to the int32 limit and any
+date. MS2-16 stops such values breaking the compliance screens, but a typo is
+still stored and silently means "never due".
+
+**The decision:** bound them (for example a frequency of at most 1,200 months,
+a grace period of at most 3,650 days, dates before 2200). That refuses input the
+API accepts today.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

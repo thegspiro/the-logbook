@@ -40,34 +40,41 @@ from its open list.
 | #   | Feature                    | Prefix | Status |
 | --- | -------------------------- | ------ | ------ |
 | B1  | medical-screening          | MS2    | ✅     |
-| B2  | apparatus                  | AP2    | ✅     |
-| B3  | inventory                  | INV2   | ✅     |
-| B4  | facilities                 | FAC2   | ✅     |
-| B5  | elections                  | ELEC2  | ✅     |
-| B6  | meetings & minutes         | MM2    | ✅     |
-| B7  | equipment-check            | EC2    | ✅     |
-| B8  | documents                  | DOC2   | ✅     |
-| B9  | membership pipeline        | MP2    | ✅     |
-| B10 | messaging & communications | MSG2   | ✅     |
-| B11 | notifications              | NOTIF2 | ✅     |
-| B12 | integrations               | INT2   | ✅     |
-| B13 | forms                      | FORM2  | ✅     |
-| B14 | grants & fundraising       | GF2    | ✅     |
-| B15 | admin-hours                | AH2    | ✅     |
-| B16 | reports & analytics        | RPT2   | ✅     |
-| B17 | events                     | EV2    | ✅     |
-| B18 | training                   | TR2    | ✅     |
-| B19 | scheduling                 | SCH2   | ✅     |
-| B20 | finance                    | FIN2   | ✅     |
-| B21 | orgs, roles & users        | ORU2   | ✅     |
-| B22 | compliance & skills        | CS2    | ✅     |
-| B23 | security, audit & IP       | SEC2   | ✅     |
-| B24 | core infra                 | CI2    | ✅     |
-| B25 | onboarding                 | ONB2   | ✅     |
-| B26 | public-portal              | PP2    | ✅     |
-| B27 | frontend shared            | FE2    | ✅     |
+| B2  | apparatus                  | AP2    | ⬜     |
+| B3  | inventory                  | INV2   | ⬜     |
+| B4  | facilities                 | FAC2   | ⬜     |
+| B5  | elections                  | ELEC2  | ⬜     |
+| B6  | meetings & minutes         | MM2    | ⬜     |
+| B7  | equipment-check            | EC2    | ⬜     |
+| B8  | documents                  | DOC2   | ⬜     |
+| B9  | membership pipeline        | MP2    | ⬜     |
+| B10 | messaging & communications | MSG2   | ⬜     |
+| B11 | notifications              | NOTIF2 | ⬜     |
+| B12 | integrations               | INT2   | ⬜     |
+| B13 | forms                      | FORM2  | ⬜     |
+| B14 | grants & fundraising       | GF2    | ⬜     |
+| B15 | admin-hours                | AH2    | ⬜     |
+| B16 | reports & analytics        | RPT2   | ⬜     |
+| B17 | events                     | EV2    | ⬜     |
+| B18 | training                   | TR2    | ⬜     |
+| B19 | scheduling                 | SCH2   | ⬜     |
+| B20 | finance                    | FIN2   | ⬜     |
+| B21 | orgs, roles & users        | ORU2   | ⬜     |
+| B22 | compliance & skills        | CS2    | ⬜     |
+| B23 | security, audit & IP       | SEC2   | ⬜     |
+| B24 | core infra                 | CI2    | ⬜     |
+| B25 | onboarding                 | ONB2   | ⬜     |
+| B26 | public-portal              | PP2    | ⬜     |
+| B27 | frontend shared            | FE2    | ⬜     |
 
 **36 features total.** After B27 the rotation wraps to A1.
+
+**Pass 7 (opened 2026-11-30).** Tier B reset to ⬜ once all 27 read ✅ for pass 6 on
+`main` (B22–B27 landed 2026-11-30), at the owner's direction that a seventh pass run
+hourly, one feature per branch and per pull request, each set to auto-merge. Tier A is
+not part of this pass. An iteration starts from the delta since the feature's pass 6
+and from anything pass 6 recorded as open or not done, and looks for the same defect
+class in neighbouring code.
 
 **Pass 6 (fresh, opened 2026-11-02).** Both tiers reset to ⬜ at the owner's direction, Tier A first (its
 surfaces carry the most money and security risk), one feature per branch and per pull request. A pass-6
@@ -3877,6 +3884,21 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B1 medical-screening ✅ (pass 7).** Pass 7 opened (all 27 read ✅ for
+  pass 6 on `main`). The delta since pass 6 was one page change, so the pass
+  read the service in full, the endpoints, the reminder task and every screen.
+  **6 fixes**, each test red first.
+  - MS2-16: one date past the calendar stopped every compliance read.
+  - MS2-17: the expiring list ignored the roster's position scope.
+  - MS2-12: roster rows counted against the department's requirements.
+  - MS2-13: a lapsed waiver read "No qualifying record".
+  - MS2-14: delete accepted a second tap.
+  - MS2-15: the expiring list read empty while loading.
+
+  **3 flagged** to KNOWN_LIMITATIONS: MS2-18 (departed people on the expiring
+  list), MS2-19 (Records capped at 100), MS2-20 (no bounds on frequency, grace
+  or dates). See medical-screening.md → Pass 7. Next: B2 apparatus.
 
 - **B27 frontend shared ✅ (pass 6).** Read the shared layer's delta since
   pass 5: services, cache, stores, hooks and utilities, and the shared `ux` and

@@ -16,7 +16,7 @@ import { SubjectCompliancePanel, type ComplianceSubject } from './SubjectComplia
 import { ComplianceRoster } from './ComplianceRoster';
 
 export const ComplianceDashboard: React.FC = () => {
-  const { expiringScreenings, fetchExpiringScreenings } = useMedicalScreeningStore();
+  const { expiringScreenings, expiringLoading, fetchExpiringScreenings } = useMedicalScreeningStore();
   const [subject, setSubject] = useState<ComplianceSubject | null>(null);
 
   useEffect(() => {
@@ -31,7 +31,14 @@ export const ComplianceDashboard: React.FC = () => {
       {/* Expiring Soon */}
       <div>
         <h3 className="text-theme-text-primary mb-3 text-sm font-medium">Screenings Expiring Within 60 Days</h3>
-        {expiringScreenings.length === 0 ? (
+        {/* While the 60-day list loads, the store still holds the page's 30-day
+            answer (or nothing), which read as "No screenings expire" under this
+            heading. */}
+        {expiringLoading ? (
+          <p className="text-theme-text-muted py-8 text-center text-sm" role="status">
+            Loading screenings that expire soon…
+          </p>
+        ) : expiringScreenings.length === 0 ? (
           <div className="border-theme-surface-border rounded-lg border border-dashed py-8 text-center">
             <CheckCircle className="mx-auto mb-2 h-6 w-6 text-green-500" />
             <p className="text-theme-text-muted text-sm">No screenings expire in the next 60 days.</p>

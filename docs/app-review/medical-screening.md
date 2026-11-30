@@ -2,9 +2,76 @@
 
 **Prefix:** `MS2` · **Iteration:** B1 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-05 (pass 5), 2026-11-16 (pass 6)
+2026-10-05 (pass 5), 2026-11-16 (pass 6), 2026-11-30 (pass 7)
 
 ---
+
+## Pass 7 (2026-11-30) — one date past the calendar stopped every read, and the counts and lists beside the roster (6 fixed, 3 flagged)
+
+Lens for this pass: the delta since pass 6 is one page change, so the pass read the
+service in full, the endpoints, the reminder task and every screen, looking for the
+same classes earlier passes found: rows graded one way and listed another (pitfall
+#29), and edge values. Each fix has a test that went red on the unfixed code first.
+
+### Fixed
+
+- **MS2-16 — MED — a single out-of-range date stopped every compliance read.**
+  `screening_deadline` is the one due-date rule behind the roster, a member's own
+  dashboard, the expiring list, the admin hub tiles and the daily reminders.
+  - A record entered with `expiration_date = 9999-12-31` ("never expires") raised
+    `OverflowError` when the grace period was added.
+  - A requirement with an outsized frequency (a typo of 120000 months) raised
+    `ValueError` from the month arithmetic.
+  - Either way, one row returned 500 for the whole department, and the reminder run
+    failed every day.
+  - A due date past the calendar now never falls due, and a grace period running past
+    it never lapses (`test_medical_screening_deadline_bounds.py`).
+- **MS2-17 — LOW/MED — the expiring list named screenings the roster above it does not
+  grade.** Only the reminders applied the position scope.
+  - Under a roster that rated a member compliant or not applicable, the expiring list
+    (and the MCP tool reading it) still named a screening for a requirement scoped to
+    a position the member had given up.
+  - `_due_in_window` now applies the roster's scope, so all three readers share it
+    (`test_medical_screening_requirement_positions.py`).
+- **MS2-12 — MED — a roster row counted against the department's requirements, not the
+  person's.** Each row is graded on the requirements its positions bring. A
+  non-driver meeting both of his read "2 of 3 met" beside "Compliant", and a member
+  with none read "0 of 3 met" beside "Not applicable". A row now counts its own
+  applicable requirements. The member panel said "No screening requirements are
+  active" for someone none apply to; it now says none applies to this person
+  (`ComplianceRoster.test.tsx`, `SubjectCompliancePanel.test.tsx`).
+- **MS2-13 — LOW — a lapsed waiver read "No qualifying record".** A waiver has no
+  completed date, and the label was chosen by that date. It now reads "Waiver
+  expired".
+- **MS2-14 — LOW — the delete confirmation accepted a second tap.** A double tap sent a
+  second DELETE, which answered 404 and toasted a failure beside the success. The
+  dialog is now busy while the request runs.
+- **MS2-15 — LOW — the 60-day expiring list showed "No screenings expire" while
+  loading.** It now says it is loading.
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **MS2-18 — LOW.** The expiring list also names people the roster no longer grades:
+  members who left or were deleted, and prospects who withdrew or were rejected.
+  Hiding them shortens the list and stops naming departed people beside PHI, so it
+  is the owner's call.
+- **MS2-19 — LOW/MED.** The Records tab shows only the newest 100 records with no pager
+  or count, so older records cannot be viewed, edited or deleted from the screen.
+- **MS2-20 — LOW.** The requirement form and schema accept a frequency or grace period
+  up to the int32 limit, and any date. MS2-16 makes such values harmless; bounding
+  them would refuse input the API accepts today.
+
+### Not done
+
+- A load error on the Records or Requirements tab is cleared by any later fetch, after
+  which the tab reads as empty, and the two tabs share one loading flag.
+- The page's 30-day expiring request can land after the dashboard's 60-day one and
+  replace it; the store has no latest-request guard for that list.
+
+**Completion gate (pass 7):** see the PR. One existing test's expected text changed:
+`SubjectCompliancePanel.test.tsx` now expects "No active requirement applies to this
+person.", because the old message was the defect (MS2-12). Two test files gained
+mocks the new code reads (`deleteRecord`, `expiringLoading`).
 
 ## Pass 6 (2026-11-16) — expiry reminders, two more columns encrypted, and the officer page's buttons
 
