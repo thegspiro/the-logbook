@@ -64,7 +64,7 @@ from its open list.
 | B23 | security, audit & IP       | SEC2   | ⬜     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
-| B26 | public-portal              | PP2    | ⬜     |
+| B26 | public-portal              | PP2    | ✅     |
 | B27 | frontend shared            | FE2    | ⬜     |
 
 **36 features total.** After B27 the rotation wraps to A1.
@@ -3877,6 +3877,24 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B26 public-portal ✅ (pass 6).** Read the delta since pass 5 (the new
+  public website, guest, calendar and legal changes), the in-scope public
+  routes in full, and the admin screens against their endpoints. **5 fixes**,
+  each test red first.
+  - PP2-3: a new API key's secret could be lost when the list failed to
+    reload.
+  - PP2-4: Access Logs filters lost focus on each keystroke, fetched twice,
+    and could not pick "Not Flagged".
+  - PP2-5: a failed config load read as "Portal Disabled" and could save the
+    default limit.
+  - PP2-6: the revoke dialog stayed live in flight.
+  - PP2-7: an over-long Referer turned a valid portal request into a 500.
+
+  **4 flagged** to KNOWN_LIMITATIONS: PP2-8 (a former member's shift feed),
+  PP2-9 (public lockouts only without Redis), PP2-10 (the portal `logo` is a
+  data URI), PP2-11 (public counts and listings). Gate clean. See
+  public-portal.md → Pass 6. Next: B27 frontend shared.
 
 - **B22 compliance & skills ✅ (pass 6).** Read grading, the test
   lifecycle, the records filter, threshold writes and the daily member notices,

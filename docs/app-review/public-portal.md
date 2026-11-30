@@ -2,7 +2,72 @@
 
 **Prefix:** `PP2` · **Iteration:** B26 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-31 (pass 5)
+2026-10-31 (pass 5), 2026-11-30 (pass 6)
+
+## Pass 6 (2026-11-30) — a new key's secret could be lost, and the admin screens' load and filter states (5 fixed, 4 flagged)
+
+Lens for this pass: the delta since 2026-10-31, which brought the new public website
+(`site.py`, the Public Website screen) plus guest, calendar and legal changes. I then
+read the in-scope public routes and services in full, and the admin screens against
+the endpoints they call. The webhook receivers, finance approvals, forms, history,
+minutes and shift evaluations belong to their features' reviews. Each fix has a test
+that went red on the unfixed code first.
+
+### Fixed
+
+- **PP2-3 — MED — a new API key's secret could be lost for good.** Creating a key
+  refreshes the list. If that refresh failed, the tab swapped itself for its error
+  box, which held none of the dialogs, so the dialog that shows the secret once never
+  rendered. The result was a live key nobody could read. The dialogs now render in
+  every state, and the error box has a Try again (`APIKeysTab.test.tsx`).
+- **PP2-4 — MED — the Access Logs filters fought the user.** Every filter change
+  swapped the whole tab for a spinner while it refetched, so the IP and endpoint boxes
+  lost focus after each character, and the tab fetched twice per change. "Not
+  Flagged" (`false`) was turned into "All" by `|| undefined`.
+  - The spinner is now for the first load only.
+  - The duplicate refetch is gone, and only the latest request may write.
+  - A failed load shows inline with a retry.
+  - `false` is kept (`AccessLogsTab.test.tsx`, new).
+- **PP2-5 — LOW/MED — a failed config load read as "Portal Disabled".** The header
+  showed Enable Portal and the disabled banner. The Configuration tab drew its default
+  limit of 1000, and Save would have written that over the stored value. Both now say
+  the load failed and offer Try again (`ConfigurationTab.test.tsx`,
+  `publicPortal.w76.test.tsx`).
+- **PP2-6 — LOW — the revoke dialog stayed live while revoking.** A failure was also
+  re-thrown into a voided promise. The dialog is now disabled in flight and stays open
+  after a failure, which is already toasted.
+- **PP2-7 — LOW/MED — an over-long Referer turned a valid portal request into a 500.**
+  `log_access` stored the caller's Referer and path whole into `String(500)` and
+  `String(255)` columns. Under strict `sql_mode` the flush failed outside the handler's
+  commit guard, so the request answered 500 and wrote no access row. Both values are
+  now cut to their columns (`test_public_portal_access_log_persistence.py`).
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **PP2-8 — LOW.** A member's personal shift feed keeps working after they leave
+  (dropped or inactive), including shift notes, until the token is rotated or the
+  account is anonymized.
+- **PP2-9 — LOW.** The lockouts documented on guest lookup, guest check-in and badge
+  taps apply only to the in-memory fallback. With Redis up, a caller is held only
+  until the 60-second window drains.
+- **PP2-10 — LOW.** The portal API's `logo` field returns the stored base64 data URI,
+  not the URL the public API documentation promises.
+- **PP2-11 — LOW.** The public stats `apparatus` count includes archived (sold or
+  disposed) apparatus, while `stations` excludes archived facilities. Separately,
+  `/events/public` drops an event the moment it starts, while the org feed keeps it
+  until it ends.
+
+### Not done
+
+- iCal output is not folded at 75 octets (RFC 5545 says SHOULD). Escaping is correct,
+  and mainstream clients accept long lines.
+- `GET /public/v1/events` `offset` has no upper bound; an absurd value answers 500.
+- The key list does not show a key's expiry date, and shows "N/A" for a key never
+  used. The type for a created key also declares fields the response does not carry.
+
+**Completion gate (pass 6):** see the PR. Two existing test files gained cases, and
+`ConfigurationTab.test.tsx`'s hook mock now also returns `error` and `refetch`. No
+existing assertion changed.
 
 ## Pass 5 (2026-10-31) — a double scan of the guest QR counts the guest twice (PP2-2)
 
