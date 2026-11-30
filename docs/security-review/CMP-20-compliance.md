@@ -5,7 +5,7 @@
 (pass 5), 2026-10-03 (pass 6), 2026-10-07 (pass 7), 2026-10-16 (pass 8),
 2026-10-19 (pass 9), 2026-10-24 (pass 10), 2026-10-26 (pass 11), 2026-10-30
 (pass 12), 2026-11-02 (pass 13), 2026-11-10 (pass 14), 2026-11-21 (pass 15),
-2026-11-25 (pass 16) ·
+2026-11-25 (pass 16), 2026-11-30 (pass 17) ·
 **PR:** #1902 (pass 1, merged),
 [#2059](https://github.com/thegspiro/the-logbook/pull/2059) (pass 2, merged),
 #2245 (pass 3, merged), [#2476](https://github.com/thegspiro/the-logbook/pull/2476)
@@ -20,7 +20,216 @@
 (pass 12, merged), #3940 (pass 13, merged),
 [#4213](https://github.com/thegspiro/the-logbook/pull/4213) (pass 14,
 merged), [#4497](https://github.com/thegspiro/the-logbook/pull/4497) (pass
-15, merged), pass 16 (this PR)
+15, merged), [#4695](https://github.com/thegspiro/the-logbook/pull/4695) (pass
+16, merged), pass 17 (this PR)
+
+## Pass 17 (2026-11-30) — watchdog pickup, real delta (custom-window date clamping, seat-limited shift credit), 0 new findings
+
+**Prefix:** `CMP17` · **PR:** see `PROGRESS.md`'s **Open PR** row
+
+**Watchdog note.** No open `claude/security-review-*` PR was found via a fresh
+`list_pull_requests` (state=open) before starting (only #4782 and #4783, two
+unrelated feature PRs). PR #4781 (Feature 19, Skills testing, pass 17) had
+already merged, confirmed via its `pull_request.closed`/`outcome: merged`
+webhook event with CI green on its final head SHA. Row 20 (Compliance) was
+confirmed the next `⬜` row on freshly-pulled `origin/main`.
+
+### Scope check — real delta since pass 16
+
+Baseline `74f6fd0d7` (pass 16's own merge, PR #4695) to current `main`,
+checked with `git diff --stat`, not assumed from the commit log (this
+repo's clone is not shallow this pass — `git merge-base --is-ancestor
+74f6fd0d7 origin/main` resolves directly). Every declared-scope file is
+byte-identical to pass 16 except two:
+
+- `backend/app/services/training_compliance.py` (+69/−25)
+- `frontend/src/pages/ComplianceRequirementsConfigPage.tsx` (+14/−14,
+  checkbox-alignment CSS only — read in full, no logic or API-call change)
+
+Both endpoint files, both model/schema files, `compliance_config_service.py`,
+`compliance_officer_service.py` (aside from pass 16's own already-recorded
+rename), `compliance_profiles.py`, `compliance_member_notices.py`,
+`ComplianceOfficerDashboard.tsx`, `ComplianceMatrixTab.tsx`,
+`complianceMatrixModel.ts`, `requirementPace.ts` and `complianceForecast.ts`
+are byte-identical to pass 16. No migration touches a compliance-prefixed
+table or `RollingRequirementLastMet` since pass 16 (7 new migration files in
+range, none matching on `git diff --stat` for `*compliance*`/
+`*rolling_requirement*`). A repo-wide `git diff --stat` for `*compliance*`
+(excluding this rotation's own docs) surfaces only the two files above plus
+`docs/training-compliance-calculations.md` (prose, below) and two
+other-module frontend test files
+(`AdminHoursPage.compliance.test.tsx`, `EquipmentCheckReportsPage.compliance.test.tsx`
+— Feature 21/Equipment-check's own test suites, not this feature's scope).
+
+### The real work — `training_compliance.py`
+
+Two independent pieces, from two different source commits (`be66b5cd9c`, an
+app-review pass on Training, and `170f1693e9`, an owner-decision shift-seat
+feature), both already reviewed from their own feature's angle
+(`docs/security-review/TR-17-training-core.md` pass 17,
+`docs/security-review/SCH-15-scheduling.md`), reviewed here for this file's
+own compliance-grading angle:
+
+- **`_clamped_date` (date-math robustness fix, `be66b5cd9c`).**
+  `_get_custom_annual_window` and `next_window_opens` previously built
+  `date(year, month, end_day)` directly from a department's configured custom
+  period; an unset `end_day` defaulted via `calendar.monthrange(today.year,
+end_month)` — **the wrong year** for a cross-year window's `cycle_start_a`/
+  `cycle_end_b`, which read a different year's month length — and an
+  explicit `end_day` of 29-31 raised `ValueError` outright in a month that
+  does not have it (Feb 29 outside a leap year, June 31, etc.), which would
+  have taken every member's grade in the department down at once on the
+  unlucky day a custom window's boundary fell in such a month. `_clamped_date`
+  now holds the day to `calendar.monthrange(year, month)[1]` using the
+  **window's own year**, not `today.year`, for every call site. Pure date
+  arithmetic, no new query, no new input — traced each of the four call
+  sites (`cycle_end_a/start_a/end_b/start_b`, the same-year branch, and
+  `next_window_opens`'s own end/start) to confirm the year passed to
+  `_clamped_date` is the cycle's own year, not always `today.year`.
+- **Seat-limited shift credit (`170f1693e9`, owner decisions 2026-11-26).**
+  `_require_shift_dates` — "every reader of a member's shifts for one
+  requirement comes through here" — now narrows `shift_dates` through
+  `dates_in_seat(list(shift_dates), getattr(req, "credited_seat", None))`
+  before returning them. `load_credited_shift_dates` now outer-joins a new
+  shared subquery, `member_seat_on_shift` (`app/utils/shift_seats.py`, new
+  file, read in full), to tag each attendance date with the seat
+  (`ShiftAssignment.position`, lowest value when seated twice) the member
+  held on that shift, wrapping it in `SeatedDate` (a `date` subclass that
+  carries a `.seat` and compares/sorts/formats as the date it is — confirmed
+  by reading `__new__`/`__reduce__`, no behavior divergence for any of the
+  ~50 call sites that read these lists as plain dates); an external
+  (another-agency) shift keeps the unconditional `SeatedDate(shift_date,
+None)` it already had, so it never counts toward any seat — matching the
+  module's own fix-up comment. With no `credited_seat` set (`None`, every
+  pre-existing requirement), `seat_key(None)` is `None` and `dates_in_seat`
+  returns every date unchanged — confirmed by reading `dates_in_seat`
+  directly, not inferred from the commit message — so this is a pure
+  narrowing, never a widening, of an existing grade.
+  - **Tenancy:** `member_seat_on_shift`'s own subquery carries no org filter
+    of its own (by design — it takes `*filters` from the caller and is
+    always consumed through a join), but every consumer in this file reaches
+    it only by outer-joining on `seats.c.shift_id == Shift.id`, and `Shift`
+    is already filtered to `Shift.organization_id == str(org_id)` (the
+    caller's own `org_id`, never client-supplied) in the same query — so a
+    `ShiftAssignment` row belonging to a different organization's shift
+    cannot join (shift ids are UUIDs, not reused across orgs) and cannot
+    surface here. This is the same shape already reviewed for
+    `duty_shifts_only()` at pass 16, applied to a second shared helper from
+    the same new utility module. `member_ids`/`ids` is the caller's own
+    already-org-scoped member-id list, unchanged by this delta.
+  - **Grading correctness (Pitfall #29 angle — not a security finding, but
+    the thing this feature is the one source of truth for):** the SQL
+    aggregate's `GROUP BY` gained `seats.c.position`, so two attendances on
+    the same calendar day in **different** seats are now counted as two
+    separate groups (previously summed into one `count(ShiftAttendance.id)`
+    with no seat distinction) — correct, since a seat-limited requirement
+    must tell them apart; two attendances the same day in the **same** seat
+    still group together (the outer join yields one `seats` row per
+    `(shift_id, user_id)`, so every attendance for that shift/user pair
+    joins to the identical seat value), so an unlimited requirement's total
+    shift count is unaffected. `tests/test_requirement_credited_seat.py`
+    (already reviewed and passing per TR-17 pass 17) exercises exactly this:
+    a driver-seat requirement reads 1 shift / 12 hours against a year that
+    also has an officer-seat shift, a no-seat shift, an external shift and
+    an unfinalized shift, while the unlimited sibling requirement still
+    reads all 4 finalized-or-external shifts.
+  - **Legacy-spelling equivalence** (`seat_key`/`seat_matches`, via
+    `canonical_position`/`position_spellings`) means a department's old "EMT"
+    assignment still counts toward a requirement configured with the
+    canonical "ems" seat — read directly in `app/utils/positions.py`
+    (unchanged, out of this diff) rather than assumed from the docstring.
+
+No tenancy, authorization, injection, or data-exposure gap in either piece:
+the date-clamping fix is pure arithmetic with no new input, and the
+seat-filtering fix narrows an already org-scoped, already-caller-supplied
+query without introducing a new unscoped read.
+
+`docs/training-compliance-calculations.md`'s own two new paragraphs (the
+double-credit note and the seat-limited-shift note) are prose documenting
+code already reviewed elsewhere (the double-credit flag is Training's own
+surface, not this feature's; the seat note documents exactly the mechanism
+reviewed above) — read in full, no discrepancy found between the doc and the
+code it describes.
+
+### Frontend
+
+The one changed file (`ComplianceRequirementsConfigPage.tsx`) re-swept for
+`window.confirm`/`alert`/`prompt`, `dangerouslySetInnerHTML`, banned
+`.toLocale*`/`date-fns`, a bare `fetch(` — zero hits. The diff is checkbox
+vertical-alignment only (`items-center` → `items-start` plus `mt-0.5`/`py-3`
+spacing on three wrapping choice-row labels, part of a repo-wide alignment
+sweep — see commit `26dd5871f8`): no logic change, no new API call, no new
+rendered field.
+
+### Route re-enumeration
+
+Both endpoint files re-walked by AST (not grep): `compliance_config.py`
+**13 routes**, `compliance_officer.py` **8 routes**, **21/21 total**,
+unchanged from pass 16. Every route still carries a recognized
+`Depends(require_permission(...))` — confirmed for each by direct read,
+including `get_contributed_hours`, whose permission call spans three lines
+and is easy to miss with a single-line grep (verified by reading the
+function signature directly, not trusted from a grep that initially missed
+it during this pass). Permission strings unchanged from pass 16
+(`training.manage`/`settings.manage`/`compliance.manage`/`compliance.view`/
+`reports.*` combinations — no broadened grant).
+
+### Standing findings re-verified at their current citation
+
+- **CS-8 (attestation dual control / immutability) — OPEN by design,
+  unchanged.** `create_attestation`/`get_attestations`
+  (`compliance_officer.py:104,121`) remain the only two routes touching an
+  attestation; no update or delete route exists. This is a deliberate
+  design choice (an attestation is meant to be immutable once filed, visible
+  only through the audit trail), not a gap awaiting a decision, which is why
+  it has no dedicated `docs/KNOWN_LIMITATIONS.md` row of its own.
+- **`grace_period_days` unwired — unchanged, OPEN by design.** Fresh
+  `grep -rn "grace_period_days" backend/app` hits only this feature's own
+  declaration files (`models/compliance_config.py:113`,
+  `schemas/compliance_config.py:125,175`) plus `dues_terms.py`,
+  `medical_screening_service.py`, `training_enhancement_service.py`, and
+  `finance.py`'s own unrelated same-named columns on different models —
+  confirmed by model, not by name alone. Still no reader on
+  `ComplianceConfig`'s own column. Already mirrored in
+  `docs/KNOWN_LIMITATIONS.md`'s "Compliance: 'notify non-compliant members' /
+  reminder-days settings were stored but never sent" row ("**Not changed:**
+  `grace_period_days` is still not consulted by any grading").
+- **CMP2-1** (`compliance_member_notices` / `RollingRequirementLastMet`) —
+  unchanged since pass 16; still registered in `scheduled_tasks.py`, no diff
+  in range.
+
+No OPEN or FLAGGED item exists beyond CS-8 and `grace_period_days` (both
+owner-accepted, by design); neither reopened by this pass's delta.
+
+### Findings
+
+**0 new findings.** Both pieces of this pass's real delta were written by
+other work (an app-review pass on Training, an owner-decision shift-seat
+feature) and already reviewed once each from their own feature's angle; this
+pass's contribution is tracing both through this feature's own grading file
+end to end for tenancy, injection and Pitfall #29 correctness, and
+re-confirming every standing item unchanged. Every grading change operates on
+already-scoped inputs (an org-filtered `Shift`/caller-supplied `org_id`) or is
+pure computation with no new input.
+
+## Completion gate (pass 17)
+
+| Check                                                                                                                                                                                              | Result                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `flake8==7.4.1` (CI's pin) on `app/ tests/ alembic/`                                                                                                                                               | ✅ 0 violations                                                       |
+| `black==26.10.1 --check` on `app/ tests/ alembic/` (via `python3.13 -m black`; `/root/.local/bin/black` was a stale `uv`-tool install at 26.5.1)                                                   | ✅ 3588 files unchanged                                               |
+| `isort==9.0.2 --check-only` on `app/ tests/ alembic/`                                                                                                                                              | ✅ clean                                                              |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                                               | ✅ 847 revisions, single head `7c3e9a51b2d4`                          |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                               | ✅ `DATABASE_SCHEMA.md` is up to date                                 |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                  | ✅ 345 routes, 0 errors, 0 warnings                                   |
+| `python3.13 -m pytest tests/ -q -k "compliance or attestation or evaluation_credit or monthly_pace or mandatory_tier or session_attendance or rolling_requirement or credited_seat or seat_hours"` | ✅ 941 passed, 1 skipped (pre-existing `pywebpush` optional-dep skip) |
+| `cd frontend && npm run typecheck`                                                                                                                                                                 | ✅ 0 errors                                                           |
+| `cd frontend && npm run lint`                                                                                                                                                                      | ✅ 0 errors/warnings (`--max-warnings 10`)                            |
+
+**Final disposition: 0 fixed (none needed — both pieces of the real delta
+were already correct), 0 newly flagged. CS-8 and `grace_period_days` (both
+owner-accepted, by design) remain the only standing OPEN items, re-verified
+unchanged.**
 
 ## Pass 16 (2026-11-25) — watchdog pickup, real delta (monthly-pace proration, shift-credited HOURS, rolling-requirement notice key, former-member standing, department-average classification), 0 new findings
 
@@ -59,7 +268,7 @@ declared-scope file (`compliance_config.py`, `compliance_officer.py`,
   `frontend/src/pages/training/complianceMatrixModel.ts` (+45/−9),
   `frontend/src/utils/complianceForecast.ts` (new, +23) — certification
   expiry columns on the matrix CSV export, a certification-specific cell
-  wording, a tone fix so a met hours/courses cell's *next* renewal date can no
+  wording, a tone fix so a met hours/courses cell's _next_ renewal date can no
   longer flip it to "lapsed", and a response-shape guard for the forecast
   endpoint's new `{members, averages}` envelope.
 - `frontend/src/pages/ComplianceOfficerDashboard.tsx` (+29/−35) — the
@@ -115,7 +324,7 @@ commit message already states intent:
   `admin_hours_requirements`. Its one call site
   (`admin_hours_service.py:2389`) resolves both `user` and `config` through
   already org-scoped queries (`UserModel.id == user_id, UserModel.organization_id
-  == organization_id`; `ComplianceConfig.organization_id == organization_id`)
+== organization_id`; `ComplianceConfig.organization_id == organization_id`)
   before calling it — no client-supplied id reaches `admin_hours_profile`
   unscoped.
 - **`classify_standing`/`_standing_for_pct` split** factors the
@@ -175,7 +384,7 @@ All four changed files re-swept for `window.confirm`/`alert`/`prompt`,
 `dangerouslySetInnerHTML`, banned `.toLocale*`/`date-fns`, a bare `fetch(` —
 zero hits, matching every prior pass. No new API call in any of them.
 `complianceMatrixModel.ts`'s `toneOf` fix (an hours/courses cell that is
-*met* can no longer be flipped to `LAPSED`/`SOON` by its own next renewal
+_met_ can no longer be flipped to `LAPSED`/`SOON` by its own next renewal
 date — that demotion contradicted the backend's own `status`, the same
 Pitfall #29 shape as the standing-colour fixes above) is read-only display
 logic over server-sent fields, confirmed by tracing every branch of the
@@ -237,17 +446,17 @@ current citation.
 
 ## Completion gate (pass 16)
 
-| Check                                                                                                                                                         | Result                                                                |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `flake8==7.4.1` (CI's pin) on `app/ tests/ alembic/`                                                                                                           | ✅ 0 violations                                                       |
-| `black==26.10.1 --check` on `app/ tests/ alembic/`                                                                                                             | ✅ clean                                                               |
-| `isort==9.0.2 --check-only` on `app/ tests/ alembic/`                                                                                                          | ✅ clean                                                               |
-| `python3.13 scripts/validate_migrations.py --strict`                                                                                                           | ✅ 844 revisions, single head `e9cf8ab7e4e4`                          |
-| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                           | ✅ `DATABASE_SCHEMA.md` is up to date                                 |
-| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                              | ✅ 344 routes, 0 errors, 0 warnings                                   |
+| Check                                                                                                                                                               | Result                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `flake8==7.4.1` (CI's pin) on `app/ tests/ alembic/`                                                                                                                | ✅ 0 violations                                                       |
+| `black==26.10.1 --check` on `app/ tests/ alembic/`                                                                                                                  | ✅ clean                                                              |
+| `isort==9.0.2 --check-only` on `app/ tests/ alembic/`                                                                                                               | ✅ clean                                                              |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                | ✅ 844 revisions, single head `e9cf8ab7e4e4`                          |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                | ✅ `DATABASE_SCHEMA.md` is up to date                                 |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                   | ✅ 344 routes, 0 errors, 0 warnings                                   |
 | `python3.13 -m pytest tests/ -q -k "compliance or attestation or evaluation_credit or monthly_pace or mandatory_tier or session_attendance or rolling_requirement"` | ✅ 913 passed, 1 skipped (pre-existing `pywebpush` optional-dep skip) |
-| `cd frontend && npm run typecheck`                                                                                                                              | ✅ 0 errors                                                           |
-| `cd frontend && npm run lint`                                                                                                                                   | ✅ 0 errors/warnings (`--max-warnings 10`)                            |
+| `cd frontend && npm run typecheck`                                                                                                                                  | ✅ 0 errors                                                           |
+| `cd frontend && npm run lint`                                                                                                                                       | ✅ 0 errors/warnings (`--max-warnings 10`)                            |
 
 **Final disposition: 0 fixed (none needed — the delta was already correct),
 0 newly flagged. CS-8 and `grace_period_days` (both owner-accepted, by
