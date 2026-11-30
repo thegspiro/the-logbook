@@ -134,3 +134,42 @@ describe('AttendanceWaiverCard eligibility report', () => {
     await vi.waitFor(() => expect(onEligibility).toHaveBeenCalledWith(null));
   });
 });
+
+describe('AttendanceWaiverCard when its event changes', () => {
+  beforeEach(() => {
+    mockEligibility.mockReset();
+    mockGet.mockReset();
+  });
+
+  it('reads a decline prompt against the new event, not the old one', async () => {
+    let answerForNewEvent: (value: AttendanceWaiverEligibility) => void = () => undefined;
+    mockEligibility.mockImplementation((id: string) =>
+      id === 'evt-1'
+        ? Promise.resolve(eligibility())
+        : new Promise<AttendanceWaiverEligibility>((resolve) => {
+            answerForNewEvent = resolve;
+          })
+    );
+    const onHandled = vi.fn();
+    const { rerender } = renderWithRouter(
+      <AttendanceWaiverCard eventId="evt-1" eventTitle="Ladder Drill" timezone="UTC" />
+    );
+    expect(await screen.findByRole('button', { name: /Request to be excused/ })).toBeInTheDocument();
+
+    rerender(
+      <AttendanceWaiverCard
+        eventId="evt-2"
+        eventTitle="Pump Drill"
+        timezone="UTC"
+        declinePrompt={{ note: 'Away' }}
+        onDeclinePromptHandled={onHandled}
+      />
+    );
+    expect(screen.queryByRole('dialog', { name: 'Ask to be excused' })).not.toBeInTheDocument();
+    expect(onHandled).not.toHaveBeenCalled();
+
+    answerForNewEvent(eligibility({ event_id: 'evt-2', allowed: false, refusal_code: 'not_counted', refusal: 'No.' }));
+    await vi.waitFor(() => expect(onHandled).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('dialog', { name: 'Ask to be excused' })).not.toBeInTheDocument();
+  });
+});
