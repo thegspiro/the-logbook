@@ -1,6 +1,257 @@
 # Security Review — Forms
 
-**Prefix:** `FORM` · **Iteration:** 26 · **Reviewed:** 2026-08-27 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15) · **PR:** [#1908](https://github.com/thegspiro/the-logbook/pull/1908) (pass 1), [#2085](https://github.com/thegspiro/the-logbook/pull/2085) (pass 2)
+**Prefix:** `FORM` · **Iteration:** 26 · **Reviewed:** 2026-08-27 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-30 (pass 16) · **PR:** [#1908](https://github.com/thegspiro/the-logbook/pull/1908) (pass 1), [#2085](https://github.com/thegspiro/the-logbook/pull/2085) (pass 2)
+
+---
+
+## Pass 16 (2026-11-30) — a substantial app-review pass (B13 pass 6) since pass 15, fully re-verified; 0 security findings fixed, 0 new; FORM2-3 (HIGH, open defect, app-review-tracked) re-confirmed unresolved
+
+**Watchdog pickup:** a fresh `gh api` PR list (state=open) against
+`thegspiro/the-logbook` for head branches starting with
+`claude/security-review-` returned none (two unrelated app-review PRs are
+open — #4796, #4798 — neither with that head prefix); PR #4805 (Feature 25,
+Messaging & notifications, pass 16) had already merged, confirmed via its
+`pull_request.closed` / `outcome: merged` webhook event with CI green on the
+final head SHA. Row 26 (Forms) was confirmed the next pending feature
+directly against `PROGRESS.md`'s rotation table on a freshly fetched
+`origin/main`.
+
+**Scope:** loaded prior art before touching code — `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`, `docs/module-audit/forms.md` (no open
+items beyond FORM-4, already tracked below), `docs/app-review/forms.md`
+(read in full, including the newly-added **Pass 6** section — see below),
+and this file's passes 1-15.
+
+**Baseline:** pass 15's merge, `46428e9257` (PR #4703). `git diff --stat
+46428e9257..origin/main` restricted to all six declared backend scope files
+(`endpoints/forms.py`, `api/public/forms.py`, `forms_service.py`,
+`models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`) plus the
+frontend forms/embed/public-form surface (`modules/forms/`,
+`components/forms/`, `pages/PublicFormPage.tsx`, `pages/FormsPage.tsx`)
+shows, unlike several recent near-zero-delta passes, a real and substantial
+delta: `endpoints/forms.py` (+12), `forms_service.py` (+93/-13), and eight
+frontend files (`FieldRenderer.tsx`, `FormBuilder.tsx`, `FormEmbedShare.tsx`,
+`FormResultsPanel.tsx`, `SubmissionViewer.tsx`, `FormsPage.tsx`,
+`PublicFormPage.tsx`, plus four new test files). `models/forms.py`,
+`schemas/forms.py`, `utils/embed_origins.py` and `api/public/forms.py` are
+all byte-identical to pass 15 (confirmed by `git diff --stat`, empty for
+all four).
+
+**Source of the delta:** one commit, `8fa41cb41b` ("fix(forms): app-review
+B13 pass 6 — submission pipeline, integrations and screens (17 fixed, 7
+flagged)"), merged to `main` 2026-11-26 — an app-review pass, not a prior
+security-review pass. Read in full (not sampled) against this checklist's
+seven dimensions, since an app-review pass fixing correctness bugs is
+exactly the kind of change that can quietly narrow or widen a security
+boundary without being flagged as a security change:
+
+- **FORM2-14 (equipment-assignment integration now requires a _current_
+  member, `forms_service.py:3145-3160`):** `_process_equipment_assignment`'s
+  existing org check on `member_id` (FORM-1, Pitfall #14/XC-1) is joined by
+  a direct `User.status.in_(ACTIVE_ACCOUNT_STATUSES)` /
+  `User.deleted_at.is_(None)` filter, replacing the plain `_entity_in_org`
+  org-membership check for this one field. This is Pitfall #32's rule
+  applied correctly (a gate on account status must ask "is this a current
+  member", never settle for org membership alone) — a departed member's id,
+  typed into a text field or sent directly by an API caller rather than
+  picked from the member-search control that would never offer it, could
+  previously receive an item assignment. Verified the combinator matches
+  `User.is_active`'s own SQL expression
+  (`app/models/user.py:730-734`,
+  `and_(cls.status.in_(ACTIVE_ACCOUNT_STATUSES), cls.deleted_at.is_(None))`)
+  exactly, just inlined rather than reusing the hybrid property — a
+  code-style observation, not a correctness gap, and out of scope to change
+  here since the inlined form is already correct. **No finding** (fix
+  verified sound; closes a real gap).
+- **FORM2-16 (duplicate-application log line, `forms_service.py:2706-2712`):**
+  the f-string `f"Duplicate application detected for {mapped_data.get('email')}
+— existing prospect {prospect_id} returned"` is replaced with
+  `logger.info("Duplicate application on submission {} — existing prospect
+{} returned", submission.id, prospect_id)` — Pitfall #33's rule (log an id
+  rather than user-supplied text; never combine an f-string with logger
+  arguments) applied correctly: the applicant's email no longer reaches the
+  log, and the new call passes only ids as arguments with a literal message
+  string, so it cannot be double-formatted. **No finding.**
+- **FORM2-15 (submission delete now audited, `endpoints/forms.py:890-901`):**
+  `delete_submission` gained a `log_audit_event()` call after the delete
+  succeeds, `event_data={"form_id": ..., "submission_id": ...}` — ids only,
+  matching the file's own comment ("a submission can hold sealed sensitive
+  answers; ids only, never the answers") and consistent with every other
+  audit call in this file (`log_audit_event` already imported and used at 6
+  other call sites). **No finding.**
+- **FORM2-10/reprocessing idempotency (`forms_service.py:2130-2138,
+2254-2261, 3344-3362`):** `reprocess_submission_integrations` now passes
+  `reprocessing=True` through `_process_integrations` to
+  `_process_event_request`, which looks up any `EventRequest` already
+  filed from this `submission.id` (org-scoped) and returns it instead of
+  filing — and emailing — a second one. This is Pitfall #36's rule (a
+  retried/reprocessed action must not repeat its side effect) applied
+  correctly: the idempotency key is the submission's own id, under a
+  `.limit(1)` org-scoped lookup, not a timestamp or a client-supplied value.
+  **No finding** (closes a real duplicate-filing/duplicate-email gap).
+- **FORM2-11/12 (length/finiteness validation, `forms_service.py:394-470`):**
+  length limits now count the characters the submitter typed
+  (`typed_length`/`typed_length_stripped`, captured before
+  `html_lib.escape`) rather than the escaped string, and `min_length` now
+  applies to any non-empty optional answer, not only required ones. The
+  `NUMBER` field type now rejects non-finite values
+  (`math.isfinite(num_val)`) before the `min_value`/`max_value` bounds are
+  checked — `float("inf")`/`float("nan")` previously passed every bound
+  comparison silently (a comparison against NaN is always `False`), so a
+  submitter could put an out-of-range sentinel value into a form a
+  `min_value`/`max_value` pair was supposed to constrain. This is a genuine
+  abuse-resistance fix (dimension 6): bounded numeric input is exactly the
+  class CLAUDE.md's `INT32_MAX`/`INT32_MIN` schema bounds (pass 9) already
+  defends on the schema side, and this closes the same class of gap one
+  layer deeper, at the per-submission value check. Confirmed `data` is a
+  JSON column (`models/forms.py:338`, `Mapped[dict[str, Any]]`), not a
+  fixed-width column, so counting by typed length rather than escaped
+  length creates no truncation risk at the database layer. **No finding**
+  (closes a real validation-bypass gap).
+- **FORM2-13 (`is_public_hidden`, `forms_service.py:79-86, 1755`):** a new
+  `PUBLIC_HIDDEN_FIELD_TYPES`/`is_public_hidden()` helper excuses a required
+  `MEMBER_LOOKUP` field from the public submission path's required-field
+  check, since `GET /public/v1/forms/{slug}` already strips `member_lookup`
+  fields from what a public visitor is shown
+  (`api/public/forms.py:124`) — a public submitter cannot answer a question
+  never rendered to them. **Verified the exemption is scoped to the public
+  path only:** `is_public_hidden` is referenced exactly once in the file
+  (`_create_public_submission`'s required-field loop, line 1755);
+  `_create_member_submission`'s own required-field loop
+  (`forms_service.py:1580-1589`, the in-app/authenticated submission path)
+  has no such exemption, so an authenticated submitter who _is_ shown a
+  required member-lookup field still has to answer it. **No finding**
+  (correctly scoped; does not weaken the authenticated path).
+- **Frontend (`FieldRenderer.tsx`, `FormBuilder.tsx`, `FormEmbedShare.tsx`,
+  `FormResultsPanel.tsx`, `SubmissionViewer.tsx`, `FormsPage.tsx`,
+  `PublicFormPage.tsx`):** read every diff in full. All are race-condition
+  fixes (a `latestRequest`/`latestMemberSearch`/`latestListRequest` ref
+  pattern so a slower, earlier response can't paint over what the officer
+  has since typed or switched to — the same shape `useRanks`'s `enabled`
+  gate and prior passes' request-ordering fixes already use elsewhere in
+  this module), a reorder/duplicate-field position fix
+  (`FormBuilder.tsx` — writes a server-confirmed position via
+  `reorderFields` rather than guessing a `sort_order` that can tie with an
+  existing row once a field has been deleted; `reorder_fields`
+  (`forms_service.py:1449-1467`) is unchanged and still resolves the form
+  by `get_form_by_id(form_id, organization_id)` before writing, so this
+  surface stays org-scoped), a public-form double-submit guard
+  (`PublicFormPage.tsx` — a `submitInFlight` ref blocks a second tap while
+  reCAPTCHA's async token fetch is in flight; no change to CAPTCHA
+  verification itself), a `MULTISELECT` rendering gap (`PublicFormPage.tsx`
+  — previously fell through to a free-text box the server then refused),
+  and cosmetic/UX changes (error banner placement, "recent answers" order,
+  checkbox alignment). No `dangerouslySetInnerHTML`, no new `fetch`/axios
+  call bypassing the shared instance, no new client-supplied id reaching a
+  query. **No finding.**
+- **New backend test file** (`tests/test_forms_submission_pipeline_integration.py`,
+  360 L) — skimmed its full class/method list: covers exactly the six fixes
+  above (`TestAnswerLimits`, `TestSubmissionDeleteAudit`,
+  `TestPublicMemberLookup`, `TestEventRequestReprocess`,
+  `TestEquipmentAssignee`) plus a quote-counts-as-one-character regression
+  test. A real guard suite, not a weakened or special-cased one.
+
+**FORM2-3 (HIGH, open, app-review-tracked) — re-verified unresolved, not a
+new finding for this feature file but checked directly against the current
+code because it falls squarely in this checklist's dimension 6 (abuse
+resistance) and CLAUDE.md Pitfall #27 (a capacity check is a read-then-write
+and needs the row locked):** `_process_event_registration`
+(`forms_service.py:3198-3317`) still writes an `EventRSVP` with
+`status=RSVPStatus.GOING` directly — no `max_attendees`/waitlist check, no
+RSVP-deadline check, no cancelled/draft check, no phase-gate check — against
+only an org-scope check on `event_id` (XC-1, sound) and a check that
+attendance is not yet finalized. Read the method in full: this is exactly
+what `docs/app-review/forms.md` Pass 6 and `docs/KNOWN_LIMITATIONS.md`'s
+"Forms — Decisions and Open Defects From App Review B13 Pass 6" already
+document as **FORM2-3**, reproduced there (a one-seat event accepted a
+second "going" member; a waitlisted member jumped the queue). It was
+correctly left unfixed in that pass — the method commits mid-submission, so
+routing it through `EventService.create_or_update_rsvp` needs its own
+change and a decision on whether a phase-gate warning refuses the
+registration (as the RSVP screen does, overridable by an officer) or lets
+it through — and this pass makes no fresh attempt at that product decision,
+per the skill's "prefer flagging over guessing" rule. **Disposition:
+OPEN (tracked in `docs/app-review/forms.md` → Pass 6, and
+`docs/KNOWN_LIMITATIONS.md`; this pass only re-confirms it is still live
+against the current code, not newly discovered).**
+
+### Route inventory (re-enumerated by AST, not diffed)
+
+Re-ran a full AST walk over both endpoint files' decorators rather than
+trusting the diff alone (per Step 3's explicit re-enumeration requirement,
+since `endpoints/forms.py` _did_ change this pass — `+12` lines, all inside
+`delete_submission`'s body, no `@router.` line touched): **22** routes in
+`endpoints/forms.py` + **3** in `api/public/forms.py` = **25 total**, same
+count as pass 15. Every route's dependency re-checked by grep, not assumed:
+`forms.view` ×3 (`list_forms`, `get_forms_summary`, `get_form`),
+`forms.manage` ×17, bare `get_current_user` ×2 (`member_lookup`,
+`submit_form`); the three public routes (`GET /{slug}`,
+`GET /{slug}/embed-policy`, `POST /{slug}/submit`) are byte-identical to
+pass 15 and unchanged in dependency shape (`_rate_limit_view`/
+`_rate_limit_submit` + `require_captcha` on submit,
+`get_optional_current_user`).
+
+### Re-verified this pass (unchanged, all hold)
+
+- **FORM-4** (form-definition text stored unescaped, flagged defense-in-depth
+  by design) — re-grepped `dangerouslySetInnerHTML` under
+  `frontend/src/components/forms/`, `pages/PublicFormPage.tsx`,
+  `modules/forms/`: zero matches, unchanged.
+- **FORM-12** (three submission endpoints ignore the `form_id` path segment)
+  — correctness-only API-shape gap, not a security boundary; unchanged.
+- BXC-1, sensitive-field sealing/row-locking, the embed `allow_embed`/
+  origin-allowlist machinery, the member-lookup contact-policy gate, LIKE
+  escaping (`FormsService.search_members`), and the admin CSV export (still
+  a frontend `Blob` download with its own `escapeCsvCell`, not a backend
+  `csv.writer` — n/a for Pitfall #15) — none of this pass's one real commit
+  touches any file these findings concern; nothing regressed.
+
+No new route, no permission string changed, no by-id query added without an
+org filter, no LIKE call added without `escape=LIKE_ESCAPE_CHAR`, no new
+migration on this feature's own declared scope files. (The Alembic head
+moved — `d2f6a8c4e1b7`, "The public website: news posts" — but that
+migration is Public Site/News's own, unrelated to Forms; see "Completion
+gate" below for why it mattered to this pass's test run.)
+
+### Environment note: stale test database schema, not a code defect
+
+The scoped `pytest` run initially failed 16 tests, all in
+`tests/test_public_site_settings.py`/`tests/test_public_site_pages.py`
+(matched by this pass's `-k` filter via the word "form" in "form the public
+cannot open" etc. — unrelated to the Forms module), with
+`sqlalchemy.exc.OperationalError: (1054, "Unknown column 'show_news' in
+'INSERT INTO'")`. Root cause confirmed by reading `tests/conftest.py`'s own
+`_ensure_test_database()` docstring: the sandbox's test database's
+`public_site_settings` table was created (via `create_all`) before
+today's `d2f6a8c4e1b7` migration added the `show_news` column to that
+model, and `create_all(checkfirst=True)` "adds missing tables, never missing
+columns." This is unrelated to Forms and not caused by anything in this
+pass's diff — confirmed by checking that `d2f6a8c4e1b7` is a different
+feature's (Public Site/News) same-day migration, additive only (a new
+table, a new boolean column with a `server_default`), and that
+`backend/app/models/forms.py` is byte-identical to pass 15. Per CLAUDE.md's
+"no acceptable pre-existing errors" rule, fixed rather than left for the
+next pass: ran `python3.13 -m alembic upgrade head` against the sandbox's
+test database (idempotent, additive-only per the migration's own code — no
+`DROP`/destructive step), which applied the single pending revision and
+cleared all 16 failures on rerun. No file in this feature's scope was
+touched to fix this; it is an environment/tooling note, not a Forms
+finding.
+
+### Completion gate (pass 16)
+
+| Check                                                                                                                               | Result                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `flake8==7.4.1` on `app/ tests/ alembic/`                                                                                           | ✅ 0 violations                                                                                           |
+| `black==26.10.1 --check app/ tests/ alembic/`                                                                                       | ✅ clean, 3611 files unchanged                                                                            |
+| `isort==9.0.2 --check-only app/ tests/ alembic/`                                                                                    | ✅ clean                                                                                                  |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                | ✅ 852 revisions, single head `d2f6a8c4e1b7`                                                              |
+| `python3 scripts/check_route_permissions.py --strict`                                                                               | ✅ 347 routes, 0 errors, 0 warnings                                                                       |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                | ✅ `DATABASE_SCHEMA.md` up to date                                                                        |
+| `pytest tests/ -q -k "form or applicant_field or sensitive_field or embed or event_request or outreach"`                            | ✅ 1986 passed, 1 pre-existing environment-only skip (`py_vapid`) — after the test-DB migration fix above |
+| `cd frontend && npm run typecheck`                                                                                                  | ✅ 0 errors                                                                                               |
+| `cd frontend && npm run lint`                                                                                                       | ✅ exit 0, 0 warnings                                                                                     |
+| `npx vitest run src/components/forms src/pages/FormsPage.*.test.tsx src/pages/PublicFormPage.*.test.tsx src/hooks/useRanks.test.ts` | ✅ 21 files, 84 tests passed                                                                              |
 
 ---
 
@@ -100,16 +351,16 @@ migration on this feature's own scope files.
 ### Completion gate (pass 15)
 
 | Check                                                                                                    | Result                                                            |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `flake8==7.4.1` on `app/ tests/ alembic/`                                                                | ✅ 0 violations                                                   |
 | `black==26.10.1 --check app/ tests/ alembic/`                                                            | ✅ clean, 3541 files unchanged                                    |
 | `isort==9.0.2 --check-only app/ tests/ alembic/`                                                         | ✅ clean                                                          |
 | `python3.13 scripts/validate_migrations.py --strict`                                                     | ✅ 844 revisions, single head `e9cf8ab7e4e4`                      |
 | `python3 scripts/check_route_permissions.py --strict`                                                    | ✅ 344 routes, 0 errors, 0 warnings                               |
-| `python3.13 scripts/generate_schema_docs.py --check`                                                      | ✅ `DATABASE_SCHEMA.md` up to date                                |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                     | ✅ `DATABASE_SCHEMA.md` up to date                                |
 | `pytest tests/ -q -k "form or applicant_field or sensitive_field or embed or event_request or outreach"` | ✅ 1874 passed, 1 pre-existing environment-only skip (`py_vapid`) |
-| `cd frontend && npm run typecheck`                                                                        | ✅ 0 errors                                                       |
-| `cd frontend && npm run lint`                                                                             | ✅ exit 0, 0 warnings                                             |
+| `cd frontend && npm run typecheck`                                                                       | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint`                                                                            | ✅ exit 0, 0 warnings                                             |
 | `npx vitest run src/components/forms src/pages/FormsPage.*.test.tsx src/hooks/useRanks.test.ts`          | ✅ 13 files, 67 tests passed                                      |
 
 ---

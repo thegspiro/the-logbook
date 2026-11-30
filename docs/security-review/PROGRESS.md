@@ -16,6 +16,57 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**Open.** PR TBD (branch `claude/friendly-babbage-ngodrj`): Feature 26
+(Forms), pass 16. Baseline `46428e9257` (PR #4703, pass 15's own merge).
+The real delta in this window was one app-review commit (`8fa41cb41b`,
+"app-review B13 pass 6 — submission pipeline, integrations and screens (17
+fixed, 7 flagged)"), read in full against all seven checklist dimensions —
+no security finding from it, and FORM2-3 (HIGH, open, app-review-tracked —
+an event-registration form skips every RSVP rule) was re-verified still
+unresolved against the current code but is not a new finding (it was
+already flagged by app-review and mirrored into
+`docs/KNOWN_LIMITATIONS.md`; the fix needs its own change plus a product
+decision on the phase-gate override, so this pass makes no attempt at it).
+0 security findings fixed, 0 new; full re-enumeration confirms 25 routes
+(22 + 3), unchanged. A stale sandbox test-database schema (missing a
+same-day, unrelated migration's column) caused 16 unrelated test failures
+on the first gate run; fixed by running `alembic upgrade head` against the
+test DB (additive-only, no Forms-scope file touched) rather than left
+unaddressed. Full write-up in
+`docs/security-review/FORM-26-forms.md`'s **Pass 16** section. Subscribed
+to this PR's activity.
+
+<details>
+<summary>Superseded — prior Open PR note ("None" after PR #4805's merge, Feature 25 pass 16 pickup, Feature 26 next), preserved for history</summary>
+
+**None.** PR [#4805](https://github.com/thegspiro/the-logbook/pull/4805)
+(Feature 25, Messaging & notifications, pass 16) merged via the repo's
+auto-merge — confirmed via the `pull_request.closed` / `outcome: merged`
+webhook event this watchdog session received while subscribed to it (CI
+was green: `mergeable_state: clean`, and the final head SHA's check
+suite completed with no failures; the one earlier `check_run.completed`
+failure was on a since-superseded commit, cancelled by the PR's own
+second push, not a real failure — same recurring pattern as every merge
+this rotation). Row 25 is already `✅` in the table above. The session's
+assigned branch (`claude/friendly-babbage-ngodrj`) had its remote ref
+deleted by the merge again (confirmed via `git ls-remote`), so it was
+restarted fresh from `origin/main` and re-pushed as a plain (non-force)
+push, same as after every prior merge.
+
+A fresh GitHub PR list (`gh api`, state=open) for head branches starting
+with `claude/security-review-` returned none (two unrelated app-review
+PRs are open — #4796, #4798 — none with that head prefix), so no
+security-review PR is open and this iteration proceeds to the next
+feature.
+
+Next feature: **26 (Forms)** — `⬜` in the table above, confirmed against
+`docs/security-review/CHECKLIST.md`.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 25, Messaging & notifications, pass 16, PR #4805, merged), preserved for history</summary>
+
 **Open.** PR [#4805](https://github.com/thegspiro/the-logbook/pull/4805)
 (branch `claude/friendly-babbage-ngodrj`): Feature 25
 (Messaging & notifications), pass 16. Baseline `13b59d5dc` (PR #4699, pass
@@ -38,6 +89,8 @@ rotation's own rule; it remains recorded in `KNOWN_LIMITATIONS.md` and
 `docs/app-review/messaging.md` pass 6 as its authoritative record. Full
 write-up in `docs/security-review/MSG-25-messaging-notifications.md`'s
 **Pass 16** section. Subscribed to this PR's activity.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note ("None" after PR #4803's merge, Feature 24 pass 17 pickup, Feature 25 next), preserved for history</summary>
@@ -30234,7 +30287,7 @@ commit" rule.
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,676 L, 29 routes, re-enumerated pass 23), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                             | ✅ (pending PR merge) |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 17; `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                               | ✅ (pending PR merge) |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 16; `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py` | ✅ (pending PR merge) |
-| 26  | Forms                     | FORM   | `endpoints/forms.py`, `public/forms.py`                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜                    |
+| 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 16; `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                      | ✅ (pending PR merge) |
 | 27  | Integrations              | INT    | `integrations.py`, `salesforce_sync.py`, `historical_import.py` (33 routes incl. undo, added pass 14), `historical_staffing_*.py`, `historical_import_undo.py` (added pass 14)                                                                                                                                                                                                                                                                        | ⬜                    |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`                                                                                                                                                                                                                                                                                                                                                 | ⬜                    |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (17+4 routes, folded in pass 17 — see below)                                                                                                                                                                                                                                                                                         | ⬜                    |
