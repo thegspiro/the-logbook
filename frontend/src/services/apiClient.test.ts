@@ -121,6 +121,20 @@ describe('apiClient — 401 handling on auth-flow endpoints', () => {
     expect(seen).toHaveLength(1);
   });
 
+  // App review B27 pass 6, FE2-8: the sibling endpoint the login page
+  // refetches during MFA answers 401 for an expired temp token too.
+  it('does not attempt a refresh on a 401 from /auth/mfa/challenge', async () => {
+    const seen: InternalAxiosRequestConfig[] = [];
+    withAdapter(failThenOkAdapter(401, 99, seen));
+
+    await api.post('/auth/mfa/challenge', { temp_token: 't' }).catch(() => undefined);
+
+    expect(mockAxiosPost).not.toHaveBeenCalled();
+    expect(mockPurgeLocalMemberData).not.toHaveBeenCalled();
+    expect(window.location.href).toBe('');
+    expect(seen).toHaveLength(1);
+  });
+
   it('still attempts a refresh on a 401 from a genuine protected endpoint', async () => {
     const seen: InternalAxiosRequestConfig[] = [];
     withAdapter(failThenOkAdapter(401, 1, seen));

@@ -11,11 +11,37 @@ import { Upload, X, File as FileIcon, Image } from 'lucide-react';
 interface FileDropzoneProps {
   onFilesSelected: (files: File[]) => void;
   accept?: string;
+  /**
+   * Refuse a dropped file that does not match `accept` (the default). A caller
+   * that shows the whole selection with its own reasons, as the waiver
+   * document field does, turns this off so the file reaches it.
+   */
+  enforceAccept?: boolean;
   multiple?: boolean;
   maxSizeMB?: number;
   label?: string;
   className?: string;
 }
+
+/**
+ * Whether a file matches an `accept` list ("image/*", "application/pdf",
+ * ".csv"). The browser applies `accept` only in the file picker, never to a
+ * drop, so a dropped file has to be checked here.
+ */
+const fileMatchesAccept = (file: File, accept: string): boolean => {
+  const patterns = accept
+    .split(',')
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean);
+  if (patterns.length === 0 || patterns.includes('*') || patterns.includes('*/*')) return true;
+  const name = file.name.toLowerCase();
+  const type = (file.type || '').toLowerCase();
+  return patterns.some((pattern) => {
+    if (pattern.startsWith('.')) return name.endsWith(pattern);
+    if (pattern.endsWith('/*')) return type.startsWith(pattern.slice(0, -1));
+    return type === pattern;
+  });
+};
 
 interface FilePreview {
   file: File;
@@ -25,6 +51,7 @@ interface FilePreview {
 export const FileDropzone: React.FC<FileDropzoneProps> = ({
   onFilesSelected,
   accept = '*',
+  enforceAccept = true,
   multiple = false,
   maxSizeMB = 10,
   label = 'Drop files here or click to browse',
@@ -40,7 +67,19 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
       setError(null);
       const validFiles: FilePreview[] = [];
 
-      Array.from(newFiles).forEach((file) => {
+      // A single-file zone keeps one file. Its consumers take `[file]`, so the
+      // others in a multi-file drop were listed and then silently dropped.
+      const candidates = Array.from(newFiles);
+      const incoming = multiple ? candidates : candidates.slice(0, 1);
+      if (!multiple && candidates.length > 1) {
+        setError('Only one file can be added here; the first was kept.');
+      }
+
+      incoming.forEach((file) => {
+        if (enforceAccept && !fileMatchesAccept(file, accept)) {
+          setError(`${file.name} is not a file type this accepts`);
+          return;
+        }
         if (file.size > maxSizeMB * 1024 * 1024) {
           setError(`${file.name} exceeds ${maxSizeMB}MB limit`);
           return;
@@ -57,7 +96,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
         onFilesSelected(updated.map((f) => f.file));
       }
     },
-    [files, maxSizeMB, multiple, onFilesSelected]
+    [accept, enforceAccept, files, maxSizeMB, multiple, onFilesSelected]
   );
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -82,6 +121,9 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
     if (e.target.files && e.target.files.length > 0) {
       validateAndAddFiles(e.target.files);
     }
+    // Cleared so the same file can be chosen again (after removing it, or
+    // after a failed upload): an unchanged value fires no change event.
+    e.target.value = '';
   };
 
   const removeFile = (index: number) => {
@@ -130,6 +172,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
           onChange={handleInputChange}
           className="hidden"
           aria-hidden="true"
+          data-testid="file-dropzone-input"
         />
         <Upload className="text-theme-text-muted mx-auto mb-2 h-8 w-8" aria-hidden="true" />
         <p className="text-theme-text-secondary text-sm">{label}</p>

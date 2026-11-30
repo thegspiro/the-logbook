@@ -913,6 +913,18 @@ describe('invalidateAfterMutation', () => {
     expect(getCached(getCacheKey('/dashboard/community-engagement', { period: 'year' }))).toBeNull();
   });
 
+  // App review B27 pass 6, FE2-7: a seat claim marks the member going on the
+  // event and scheduling nights creates events.
+  it('clears the event and the dashboard after an apparatus-event seat change', () => {
+    setCache(getCacheKey('/events/ev-1'), { id: 'ev-1', going_count: 3 });
+    setCache(getCacheKey('/dashboard/operations'), { shifts: 1 });
+
+    invalidateAfterMutation('/apparatus-events/ae-1/seats/s-1/claim');
+
+    expect(getCached(getCacheKey('/events/ev-1'))).toBeNull();
+    expect(getCached(getCacheKey('/dashboard/operations'))).toBeNull();
+  });
+
   it('clears only its own resource when nothing else is listed', () => {
     setCache(getCacheKey('/apparatus/a-1'), { id: 'a-1' });
     setCache(getCacheKey('/events/ev-1'), { id: 'ev-1' });

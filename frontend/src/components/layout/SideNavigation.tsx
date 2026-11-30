@@ -178,12 +178,25 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     meetings: !modulesLoading && isModuleOn('minutes'),
   });
 
-  // The mobile bottom bar's "More" button asks us to open the drawer.
+  // The mobile bottom bar's "More" button opens the drawer, and a second tap
+  // closes it: the bar sits above the drawer's backdrop, so an open-only
+  // listener left "More" dead while the drawer was up (as TopNavigation found).
   useEffect(() => {
-    const open = () => setMobileMenuOpen(true);
-    window.addEventListener(OPEN_MOBILE_NAV_EVENT, open);
-    return () => window.removeEventListener(OPEN_MOBILE_NAV_EVENT, open);
+    const toggle = () => setMobileMenuOpen((open) => !open);
+    window.addEventListener(OPEN_MOBILE_NAV_EVENT, toggle);
+    return () => window.removeEventListener(OPEN_MOBILE_NAV_EVENT, toggle);
   }, []);
+
+  // Escape closes the drawer. Its focus trap keeps Tab inside, so without
+  // this a keyboard user could leave only by choosing a page.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
   // Lock body scroll while the mobile drawer is open. `overscroll-contain` on
   // the drawer only stops scroll *chaining* once the drawer itself scrolls; it
@@ -825,7 +838,12 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
         data-collapsed={collapsed ? 'true' : 'false'}
         className={`mobile-navigation-drawer safe-top bg-theme-nav-bg border-theme-surface-border fixed left-0 z-40 overscroll-contain border-r transition-all duration-300 md:top-0 md:h-full ${
           collapsed ? 'w-20' : 'w-64'
-        } ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}
+        } ${
+          // Closed on a phone, the drawer is also invisible, not only moved
+          // off-screen: translated away, its links stayed in the tab order and
+          // were read out by screen readers.
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full max-md:invisible'
+        } md:translate-x-0`}
       >
         <div className="flex h-full flex-col" data-nav-column>
           {/* Logo Section */}

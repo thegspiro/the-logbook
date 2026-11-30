@@ -119,7 +119,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         navigationLayout: layout,
       } = (e as CustomEvent<{ name?: string; logo?: string; navigationLayout?: 'top' | 'left' }>).detail;
       if (name) setDepartmentName(name);
-      setLogoPreview(logo || null);
+      // Only an event that carries the logo changes it: the navigation-layout
+      // switch sends { navigationLayout } alone, and treating the missing key
+      // as "no logo" replaced the department's logo with the stock one.
+      if ('logo' in (e as CustomEvent<object>).detail) setLogoPreview(logo || null);
       if (layout === 'top' || layout === 'left') {
         setNavigationLayout(layout);
         localStorage.setItem('navigationLayout', layout);

@@ -179,6 +179,11 @@ test.describe('mobile presentation', () => {
           route.expectText &&
           !(await page
             .getByText(route.expectText, { exact: true })
+            // The first visible match: a menu entry with the same text comes
+            // earlier in the DOM, and the closed phone drawer is invisible
+            // (app review B27 pass 6, FE2-5), so the first match overall
+            // never becomes visible even when the page's heading has.
+            .filter({ visible: true })
             .first()
             .waitFor({ state: 'visible', timeout: 5_000 })
             .then(() => true)

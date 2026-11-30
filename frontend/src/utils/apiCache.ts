@@ -359,6 +359,10 @@ const RELATED_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   // Goals are shown on Outreach Impact and the Overview, both of which read
   // them from the community-engagement report.
   '/outreach-goals': ['/dashboard'],
+  // Claiming or leaving a seat marks the member going or not on the event, and
+  // scheduling nights creates events, so the event page and the calendar
+  // answered from cache for 90 seconds afterwards.
+  '/apparatus-events': ['/events', '/dashboard'],
 };
 
 /**
