@@ -1,5 +1,5 @@
 /**
- * IP Security admin page — app review B23 pass 7.
+ * IP Security admin page — app review B23 pass 6.
  *
  * A failed list load read as an empty queue, a cancelled dialog's text was
  * filed against the next request, lists stopped at the newest 50, and a failed

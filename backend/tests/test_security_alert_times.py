@@ -1,4 +1,4 @@
-"""Security alert times carry a UTC offset (app review B23 pass 7, SEC2-3).
+"""Security alert times carry a UTC offset (app review B23 pass 6, SEC2-3).
 
 MySQL hands ``DateTime(timezone=True)`` columns back naive. Serialized with a
 bare ``isoformat()``, an alert raised at 14:00Z reached the browser as

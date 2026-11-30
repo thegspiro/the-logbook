@@ -25,7 +25,7 @@ unfixed code first.
   `created_at`, `/audit-log/entries`, weekly report `last_sent_at`). The middleware
   records an export with the member's id only, so the name is now resolved through an
   org-scoped join, as `audit_logs.py` does (`test_security_alert_times.py`,
-  `test_security_ip_pass7_integration.py`).
+  `test_security_ip_pass6_integration.py`).
 - **SEC2-4 — LOW/MED — a lapsed approval still counted as live for up to a day.** The
   request duplicate check and the member's own list treated any `APPROVED` row as
   active. The daily sweep is what marks it `EXPIRED`, so a member renewing the same

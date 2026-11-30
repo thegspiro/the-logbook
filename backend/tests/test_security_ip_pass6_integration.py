@@ -1,5 +1,5 @@
 """
-Security, audit & IP — app review B23 pass 7, the database-backed fixes.
+Security, audit & IP — app review B23 pass 6, the database-backed fixes.
 
 SEC2-4: an approval past ``valid_until`` still read as live until the daily
 sweep marked it expired, so a member's renewal for the same address was
