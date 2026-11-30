@@ -17,7 +17,7 @@ Downgrade drops the columns: the two pages stop answering and the Join text
 and public address are lost.
 
 Revision ID: b8e4d2a6c1f3
-Revises: 7e4b1c9d2a63
+Revises: 88464fe57186
 Create Date: 2026-11-30 09:00:00.000000
 
 """
@@ -28,7 +28,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "b8e4d2a6c1f3"
-down_revision: Union[str, None] = "7e4b1c9d2a63"
+down_revision: Union[str, None] = "88464fe57186"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

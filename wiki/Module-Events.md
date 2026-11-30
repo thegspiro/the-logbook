@@ -1320,6 +1320,16 @@ opt-out applies. `GET /member-audience/options` and `POST
   (`?view=feedback&period=`). Each reminder sent is logged as an
   `email_sent` activity row (`details.kind = "feedback_reminder"`), committed
   with its stamp.
+  _(2026-11-30)_ A low rating can be marked as followed up:
+  `event_request_feedback` gains `followed_up_at`, `followed_up_by` (`SET
+NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
+  `PUT /event-requests/{id}/feedback/follow-up` (`{"note"}`, at most 2000
+  characters) marks it, replacing an earlier mark, and `DELETE` clears it;
+  both need `events.manage`, are org-scoped, lock the row, refuse a rating
+  that is not low with 400, and log `feedback_followed_up` /
+  `feedback_follow_up_cleared` in the request's activity. The request's
+  feedback and each list row carry `low_rating` and `follow_up`; the list
+  orders open low ratings, then followed-up ones, then the rest.
 
 ---
 

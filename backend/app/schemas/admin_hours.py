@@ -226,7 +226,15 @@ class AdminHoursPaginatedEntries(BaseModel):
 class AdminHoursBulkApproveRequest(BaseModel):
     """Request to bulk approve multiple entries"""
 
-    entry_ids: List[str] = Field(..., min_length=1)
+    # Capped like every other sibling bulk-id request in this codebase
+    # (e.g. shift_completion.crew_member_ids, nfc_tag.tag_ids): the service
+    # locks and processes one entry per id in a loop, so an uncapped list
+    # is an uncapped number of sequential locking reads in one request/
+    # transaction (CLAUDE.md Pitfall #9's "no size cap" shape, applied to a
+    # request body instead of an in-memory tracking dict). 200 matches the
+    # Pending Review screen's own page size ceiling, well above anything a
+    # legitimate bulk-approve click selects.
+    entry_ids: List[str] = Field(..., min_length=1, max_length=200)
 
 
 class AdminHoursBulkApproveResponse(BaseModel):
