@@ -2395,8 +2395,9 @@ Catalogue: activity types, their counts, and risk and priority-population
 tags, each department's own copy of the defaults, seeded the first time the
 catalogue is read. A built-in row is retired, never deleted. Managed with
 `events.manage`. The ZIP lookup (`GET /crr/zip-lookup/{zip}`) and its bundled
-data ship with it. Juvenile firesetter intervention shows as "Coming soon" with
-nothing stored.
+data ship with it. Juvenile firesetter intervention is not a catalogue type:
+it is kept on its own page (see "Juvenile Firesetter Intervention" below), and
+the catalogue says so where the "Coming soon" card was.
 
 **Part 2 — activity logging (built 2026-11-22).** Events → CRR Activities
 (`/events/crr-activities`, also the hub's CRR Activities tab), a "Record an
@@ -2557,10 +2558,20 @@ because it concerns children. Owner decisions of 2026-11-29:
 | Reporting         | Outreach Impact and its print summary show **counts only**: referrals, sessions and cases closed for the period                                                                                                                |
 | Where             | Its own page under Community Outreach, apart from CRR Activities                                                                                                                                                               |
 
-**Backend built 2026-11-29** (the screen follows in a separate change; until
-then the catalogue still shows the option as "Coming soon"). Boundaries drawn
-without a ruling:
+**Built 2026-11-29.** **Events → Youth Firesetter Cases**
+(`/events/youth-firesetter`), and the same page as a Community Outreach tab in
+Events Administration, offered there only to a holder of the permission. The
+CRR catalogue's "Coming soon" card now points to it. Boundaries drawn without a
+ruling:
 
+- **The hub tab is hidden, not just refused.** Events Administration needs
+  `events.manage`; its Youth Firesetter Cases tab is left out of the area, the
+  command palette and the request page's strip for a viewer without
+  `youth_firesetter.manage`, and a `?tab=youth_firesetter` link opens Create
+  Event for them instead.
+- **Outreach Impact shows the counts only when there are any** in the period
+  or the one before it, so a department that does not run the programme is
+  not shown a row of zeros.
 - **Its own module.** `youth_firesetter.manage` is not under `events.` or
   `crr.`, so `events.*` and the CRR grants do not reach it; only `*` does. An
   events manager who is not an interventionist or the Chief sees the counts on
@@ -13861,6 +13872,51 @@ addresses. Account lockout and the suspicious-IP throttle are unaffected.
 cap lockouts per address, or use a plain window (as the address backstop does)
 for the per-account key while Redis is down. Either change alters the
 brute-force posture decided on 2026-11-01.
+
+## Public Portal — Decisions From App Review B26 Pass 6 (2026-11-30)
+
+Details in `docs/app-review/public-portal.md` → Pass 6.
+
+### PP2-8 — A former member's shift feed keeps working
+
+The personal shift calendar feed resolves its token with only "not deleted". A
+member set to dropped or inactive keeps receiving their remaining shift
+assignments, with the department's shift notes, until someone rotates the
+token or the account is anonymized.
+
+**The decision:** limit the feed to current members (`ACTIVE_ACCOUNT_STATUSES`,
+Pitfall #32), or clear the token when a member leaves.
+
+### PP2-9 — Public lockouts apply only without Redis
+
+Guest lookup is documented as "10 a minute, then a 10-minute lockout", and badge
+taps as having a 5-minute lockout. `public_rate_limit` passes the lockout only to
+the in-memory fallback; the Redis limiter is a plain 60-second window. In
+production, a caller pacing at about 10 a minute is never locked out.
+
+**The decision:** add a Redis lockout key (stricter throttling, including on a
+venue's shared wi-fi), or correct the documentation to the window it enforces.
+
+### PP2-10 — The portal API's `logo` is a data URI, not a URL
+
+`GET /public/v1/organization/info` returns the stored logo, which for an
+uploaded logo is a base64 data URI of up to a few megabytes. The public API
+documentation and the field catalogue promise a URL.
+
+**The decision:** return the logo's URL (this changes the shape for existing
+consumers), or document the data URI.
+
+### PP2-11 — Public counts and listings
+
+- The public `apparatus` stat counts archived (sold or disposed) apparatus. The
+  sibling `stations` stat excludes archived facilities.
+- `/events/public` lists events from their start time, so an open house drops
+  off the moment it begins. The organization calendar feed keeps an event until
+  it ends.
+
+**The decision:** whether to exclude archived apparatus, and whether a public
+event stays listed until it ends. Both change what a department's website
+shows.
 
 ## Frontend Shared — Decisions From App Review B27 Pass 6 (2026-11-30)
 

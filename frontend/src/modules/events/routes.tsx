@@ -23,6 +23,7 @@ const EventSelfCheckInPage = lazyWithRetry(() => import('../../pages/EventSelfCh
 const GuestCheckInPage = lazyWithRetry(() => import('../../pages/GuestCheckInPage'));
 const EventRequestPage = lazyWithRetry(() => import('../../pages/EventRequestPage'));
 const CrrActivitiesPage = lazyWithRetry(() => import('../../pages/crr/CrrActivitiesPage'));
+const YouthFiresetterCasesPage = lazyWithRetry(() => import('../../pages/youth-firesetter/YouthFiresetterCasesPage'));
 const EventsAdminHub = lazyWithRetry(() =>
   import('../../pages/EventsAdminHub').then((m) => ({ default: m.EventsAdminHub }))
 );
@@ -134,6 +135,19 @@ export const getEventsRoutes = () => {
           <ProtectedRoute requiredAnyPermission={['crr.record', 'events.manage']}>
             <Suspense fallback={null}>
               <CrrActivitiesPage />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      {/* Juvenile firesetter cases concern children: youth_firesetter.manage
+          alone opens them (owner decisions, 2026-11-29), held by the
+          interventionists and the Chief, who need not manage events. */}
+      <Route
+        path="/events/youth-firesetter"
+        element={
+          <ProtectedRoute requiredPermission="youth_firesetter.manage">
+            <Suspense fallback={null}>
+              <YouthFiresetterCasesPage />
             </Suspense>
           </ProtectedRoute>
         }

@@ -365,3 +365,61 @@ class AttendanceWaiverEmailSend(Base):
             "request_id",
         ),
     )
+
+
+class AttendanceWaiverDeclineReminder(Base):
+    """One reminder to ask to be excused, sent or being sent, to a member who
+    answered Not going to a session that counts against them (owner decision,
+    2026-11-30: 24 hours before the request deadline, or at once when the
+    decline comes later).
+
+    **The idempotency key is ``(event_id, user_id, workflow)``**, unique: a
+    member is reminded about a session once, however often their RSVP changes
+    and however many sweeps or workers see it (CLAUDE.md pitfall #36). The
+    sweep claims the row before the email goes out, so a second run, or a
+    second worker racing the first, finds the claim and sends nothing.
+    ``sent_at`` is NULL while the send is in flight; a process that dies
+    between claiming and sending leaves the claim in place and that reminder
+    is not sent (at most once): the event page and the decline itself already
+    offered the request, so a lost reminder loses a nudge, never the option.
+
+    There is no request row to hang this on, which is why it is not an
+    ``AttendanceWaiverEmailSend``: the member has, by definition, not asked.
+    Every reference cascades: a reminder about a deleted event, member or
+    department has nothing left to say.
+    """
+
+    __tablename__ = "attendance_waiver_decline_reminders"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    workflow: Mapped[AttendanceWaiverWorkflow] = mapped_column(
+        Enum(AttendanceWaiverWorkflow, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+    )
+    event_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("events.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        # Event first, so the key also serves the event foreign key.
+        UniqueConstraint(
+            "event_id",
+            "user_id",
+            "workflow",
+            name="uq_attendance_waiver_decline_reminders_session_member",
+        ),
+        Index("ix_attendance_waiver_decline_reminders_org", "organization_id"),
+        Index("ix_attendance_waiver_decline_reminders_user", "user_id"),
+    )

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { PublicPortalConfig } from '../types';
 
 const mockUpdateConfig = vi.fn();
+const mockRefetch = vi.fn();
 // Partial: a malformed response is one of the cases under test.
 let mockConfig: Partial<PublicPortalConfig> | null = null;
 
@@ -24,6 +25,8 @@ vi.mock('../hooks/usePublicPortal', () => ({
   usePortalConfig: () => ({
     config: mockConfig,
     loading: false,
+    error: mockConfig ? null : 'Network Error',
+    refetch: mockRefetch,
     updateConfig: (...a: unknown[]) => mockUpdateConfig(...a) as unknown,
   }),
 }));
@@ -33,6 +36,7 @@ import { ConfigurationTab } from './ConfigurationTab';
 describe('ConfigurationTab', () => {
   beforeEach(() => {
     mockUpdateConfig.mockReset();
+    mockRefetch.mockReset();
     mockUpdateConfig.mockResolvedValue(config);
     mockConfig = config;
   });
@@ -110,5 +114,18 @@ describe('ConfigurationTab', () => {
     } finally {
       consoleError.mockRestore();
     }
+  });
+
+  // App review B26 pass 6, PP2-5: a failed load drew the form from its
+  // default of 1000, and Save wrote that over the stored limit.
+  it('shows a failed load with a retry, and no form to save', async () => {
+    mockConfig = null;
+    const user = userEvent.setup();
+    renderWithRouter(<ConfigurationTab />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load the portal configuration");
+    expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockRefetch).toHaveBeenCalledTimes(1);
   });
 });

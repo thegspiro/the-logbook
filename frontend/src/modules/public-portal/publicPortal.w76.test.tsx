@@ -193,4 +193,17 @@ describe('Portal switch (W76)', () => {
 
     await waitFor(() => expect(api.updateConfig).toHaveBeenCalledWith({ enabled: false }));
   });
+
+  // App review B26 pass 6, PP2-5: a failed config load read as "Portal
+  // Disabled", with an Enable button and the disabled banner.
+  it('says the status is unknown when the config cannot be loaded', async () => {
+    api.getConfig.mockReset();
+    api.getConfig.mockRejectedValue(new Error('Network Error'));
+    renderPage();
+
+    expect(await screen.findAllByText(/Couldn.t load the portal/)).not.toHaveLength(0);
+    expect(screen.queryByText('Portal Disabled')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enable Portal' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/The portal is disabled/)).not.toBeInTheDocument();
+  });
 });
