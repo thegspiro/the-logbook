@@ -85,8 +85,14 @@ program enrollments, external training integrations, and compliance reporting.
   Requests**). Policy at **Training Admin > Settings & Data > Session
   Waivers**; deciders use **Training Admin > Records > Waiver Requests** or
   `/attendance-waivers/{id}`, which never decides on load. Optional supporting
-  documents, emails at each step, a seven-day expiry. See
-  `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver Requests"
+  documents, emails at each step, a seven-day expiry. Answering Not going to
+  a session the member could ask about requires a reason (unless **Written
+  explanation** is **Not asked**) and opens the request with it, from the
+  event page, the dashboard's **Can't** or the events list _(2026-11-29,
+  2026-11-30)_; a decliner who has not asked is reminded once, 24 hours
+  before the deadline, in the app and by email (Training and certification
+  reminders). See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
+  Requests"
 - **Bulk Record Creation** — Up to 500 records per request with duplicate
   detection (same member + course name + completion date within ±1 day)
 - **Rank & Station Snapshots** — `rank_at_completion` and

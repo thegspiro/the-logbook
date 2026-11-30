@@ -233,7 +233,13 @@ A cancelled event has no buttons beside its title.
    when the organizer ticks it.
 3. Optionally fill in **Number of Guests** (if the event allows guests),
    **Notes**, **Dietary Restrictions** and **Accessibility Needs**. Event
-   officers see these; other members never do.
+   officers see these; other members never do. _(2026-11-30)_ **Not Going**
+   to a training session or business meeting you could ask to be excused
+   from usually makes **Notes** required, as **Why can't you attend?**, and
+   then offers the request to be excused; **Not Going** on the event card or
+   **Can't** on the dashboard opens this form for such an event instead of
+   saving at once. See
+   [Declining a business meeting that counts](#declining-a-business-meeting-that-counts-2026-11-30).
 4. Save. **Your RSVP** shows your answer straight away.
 
 You can change your answer at any time while RSVPs are open. When you reopen
@@ -3146,21 +3152,54 @@ The percentage rule, and this dashboard, are unchanged.
 ### Declining a business meeting that counts _(2026-11-30)_
 
 Business meetings now work the way training sessions do. Answering **Not
-going** to a meeting you could ask to be excused from asks **Why can't you
-attend?** (when your department asks for an explanation) and will not save
-without an answer; the organizers see that note. Once the RSVP saves, the
-**Ask to be excused** dialog opens with your note as the explanation. The
-**Can't** button on the Dashboard and **Not going** on the Events list open the
-same form for such a meeting instead of saving at once.
+going** does not excuse you from a meeting. When you could ask to be excused
+from it (the meeting's page offers **Request to be excused**: the waiver
+policy is on, the deadline is open, you have not asked, checked in or been
+excused by the Secretary, no leave covers the meeting, and you have waivers
+left) and **Written explanation** in **Waiver settings** is **Optional** or
+**Required** (it starts at **Required**), the RSVP form's **Notes** box
+becomes **Why can't you attend?** and the form will not save without an
+answer (up to 500 characters); the organizers see that note. Once the RSVP
+saves, the **Ask to be excused** dialog opens, saying your RSVP is saved as
+Not going and that this does not excuse you, with your note as the
+explanation, which you can edit before **Send request**, or **Cancel** and
+ask from the meeting's page later. With **Written explanation** set to **Not
+asked**, the note stays optional and the dialog opens without an explanation
+box. The **Can't** button on the Dashboard and **Not Going** (or **Leave
+Waitlist**) on an Events list card open the same form, set to Not going, for
+such a meeting instead of saving at once; on any other event they still save
+in one tap. The full walk-through, written for training sessions, is under **Declining a
+session that counts** in
+[Training → Asking to be excused from a training session](./02-training.md#asking-to-be-excused-from-a-training-session-2026-11-11).
+
+> **Screenshot needed** (`04-137-meeting-rsvp-decline-note.png`): a business
+> meeting's RSVP dialog with **Not Going** chosen and the note box labelled
+> **Why can't you attend?**, its hint reading "This meeting counts toward your
+> attendance…".
+
+> **Screenshot needed** (`04-138-meeting-waiver-dialog-after-decline.png`):
+> the **Ask to be excused** dialog for a business meeting, opened straight
+> after the RSVP saved, with the RSVP note in the explanation and no
+> supporting-document field.
 
 ### A reminder when you declined a meeting and have not asked _(2026-11-30)_
 
 A member whose RSVP to a business meeting says **Not going**, and who could
 still ask to be excused, is reminded 24 hours before requests for that meeting
-close, or within 15 minutes of a later decline: in the app and by email, once
-per meeting. The email is an **Event reminders** email, which members can turn
-off unless the department requires it. Nothing is sent while the department's
-meeting waiver policy is off.
+close, or within 15 minutes of a later decline while requests are still open:
+in the app and by email (headed **Waiver Reminder**, with the deadline, the
+waivers left when the policy sets a limit, and an **Ask to Be Excused**
+button to the meeting's page), once per meeting. Changing the answer, asking
+to be excused, checking in, being excused by the Secretary or a leave that
+covers the meeting stops it; a member who never answered is not reminded.
+The email is an **Event reminders** email, which members can turn off under
+**Settings → Notifications** unless the department requires it; the
+reminder in the app stays. Nothing is sent while the department's meeting
+waiver policy is off. It never repeats the RSVP note.
+
+> **Screenshot needed** (`04-139-meeting-decline-reminder-email.png`): the
+> **Waiver Reminder** email for a business meeting, subject _"You declined
+> "…" — ask to be excused by …"_, with the **Ask to Be Excused** button.
 
 ### Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
 
@@ -3691,11 +3730,18 @@ at a resident's home, a home safety survey:
 4. Tick **Add resident details** only when you need to record the address,
    name, phone or email. They are encrypted, shown only to the Community
    Outreach Manager and above, and cleared after your department's retention
-   period. If you can see resident details, the form tells you when the
-   street address and ZIP code match a home your department has visited
-   before — how many times, and when last — and that activity's card says
-   **Repeat visit**. "12 Oak Street" and "12 oak st" count as the same home;
-   a different ZIP code does not.
+   period. If you can see resident details, the form checks the address when
+   you leave the street address or ZIP code box, and tells you when the two
+   match a home your department has visited before — how many times, and
+   when last, with that visit's activity type. If the check could not be
+   made, it says **Earlier visits to this address could not be checked.**
+   rather than treating the address as new. Once saved, the activity's card
+   on **Events → CRR Activities** says **Repeat visit** and how many earlier
+   visits there were; the first visit to a home carries no badge. "12 Oak
+   Street" and "12 oak st", or "Apt 2" and "#2", count as the same home; a
+   different ZIP code, or a different house number, does not. A visit whose
+   resident details have been cleared no longer counts. Members who cannot
+   see resident details see neither the message nor the badge _(2026-11-29)_.
 5. Under **Who took part**, list the members and their minutes. You are listed
    with 60 minutes to start with. Each member's time is credited to Admin
    Hours, in the category the activity type names. A member can be listed
@@ -3706,6 +3752,17 @@ at a resident's home, a home safety survey:
 > 3, **Fire** ticked under Risks, a ZIP code with city and state filled in,
 > **Add resident details** unticked, and one member under **Who took part**
 > with 60 minutes.
+
+> **Screenshot needed** (`04-126-crr-repeat-visit.png`): **Log a CRR
+> activity** with **Add resident details** ticked, a test street address
+> and ZIP code entered, and the blue note below the details reading **This
+> address was visited 2 times before, most recently on …** with the activity
+> type. Take it as the Community Outreach Manager, with a made-up address.
+
+> **Screenshot needed** (`04-127-crr-repeat-visit-card.png`): **Events → CRR
+> Activities** showing one activity's card with the **Repeat visit** badge
+> and **1 earlier visit to this address**, beside a card without it. Use
+> made-up resident details.
 
 **At an event,** an outreach event's page has a **CRR activities** card on
 its **Staffing & outreach** tab:
@@ -3739,49 +3796,84 @@ the form cannot be loaded, the page says activities cannot be logged, and
 ### Youth Firesetter Cases
 
 **Who can do this:** the **Youth Firesetter Interventionist** position and the
-**Chief**, and anyone your department gives `youth_firesetter.manage`. Nobody
-else sees these cases, events managers included: the records concern children.
-Every list and case opened is recorded in the audit log.
+**Chief**, and anyone your department gives `youth_firesetter.manage`. The
+**IT Manager** holds every permission, so it can open them too. Nobody else
+sees these cases, events managers and the President included: the records
+concern children. The Interventionist position is created for you but
+assigned to nobody; assign it to the trained members who work these referrals
+in **Manage Positions**, as you would any other office. Every list and case opened is recorded in the audit
+log, under the case's reference rather than the child's name.
 
-**Events → Youth Firesetter Cases** (the Chief also finds it under **Manage
-Events → Community Outreach**) lists your department's juvenile firesetter
-intervention referrals, **Open** cases first; **Closed** and **All** show the
-rest.
+**Events → Youth Firesetter Cases** (in the strip of Events pages; anyone who
+also manages events finds it under **Manage Events → Community Outreach**)
+lists your department's juvenile firesetter intervention referrals, newest
+referral first. It opens on **Open** cases; **Closed** and **All** switch the
+list.
 
 **Open a case** when a child is referred: the date, **Referred by** (school,
 parent or guardian, law enforcement and so on), the child's **first name and
 age** — never a surname or birth date — a parent or guardian's name, phone and
-email, where the child was **Referred on to**, and notes. Only the date and who
-referred the child are required.
+email, where the child was **Referred on to**, and **Notes (optional)**, then
+**Open case**. Only **Referred on** and **Referred by** are required; the age
+must be 0 to 17, and the referral cannot be dated in the future. The child's
+name, the guardian's details and the notes are stored encrypted.
 
-**Open** on a case works it:
+Sessions and closing come once the case exists. **Open** on a case's card
+works it:
 
-- Change any of its details. Emptying a box clears it.
-- **Record session**: the date, how long it took and who delivered it. Sessions
-  do not count toward Admin Hours. Remove one with its bin button.
-- **Close case**: the date and the **Outcome** (completed the programme,
-  declined, could not be contacted, referred on, moved away). **Reopen** undoes
-  it.
-- **Delete case** removes the case and its sessions, after you confirm.
+- Change any of its details, then **Save changes**. Emptying a box clears it.
+- **Record session**, under **Sessions**: the **Session date**, **Minutes** and
+  who it was **Delivered by**. Sessions do not count toward Admin Hours.
+  Remove one with its bin button.
+- **Close case**, under **Close the case**: the **Closed on** date and the
+  **Outcome** (completed the programme, declined, could not be contacted,
+  referred on, moved away, other). The card then shows **Closed** with the
+  date and outcome. **Reopen** puts it back to **Open** and clears both.
+- **Delete case** removes the case and its sessions, after you confirm, and
+  takes them out of the Outreach Impact counts.
 
-**Keep a closed case's details for (months)** (24 by default) sets how long the
-child's name and age, the guardian's contact and the notes are kept after a
-case closes. After that they are cleared automatically; the dates, who referred
-the child, where the child was referred on to, the outcome and the sessions
-stay, so the counts do too. A cleared case shows **Details cleared**, opens
-read-only with **View**, and can no longer be changed. Open cases are never
-cleared.
+Nothing on this page can be exported, and the cases are never kept in the
+browser's or the app's offline cache.
 
-**Outreach Impact** and its printed summary show **Children referred**,
-**Sessions held** and **Cases closed** for the period, and never a name. They
-appear only when the period, or the one before it, has any. In a small
-department one referral can still point at a child, so think before sharing
-the printed summary.
+**Keep a closed case's details for (months)**, beside the filter (24 by
+default, 1 to 120), sets how long the child's name and age, the guardian's
+contact and the notes are kept after a case closes; confirm a change with
+**Save**. After that they are cleared automatically, within a day; the dates, who
+referred the child, where the child was referred on to, the outcome and the
+sessions stay, so the counts do too. A cleared case shows **Details cleared**,
+opens read-only with **View**, and can no longer be changed or reopened, though
+**Delete case** still removes it. Open cases are never cleared, however old, so
+close a case when the work ends.
+
+**Outreach Impact** and its printed summary show a **Juvenile firesetter
+intervention** section with **Children referred**, **Sessions held** and
+**Cases closed** for the period, and never a name. Events managers see it
+without being able to open the cases; a holder of the permission also gets a
+**Cases** button there. The section appears only when the period, or the one
+before it, has any. In a small department one referral can still point at a
+child, so think before sharing the printed summary.
 
 > **Screenshot needed** (`04-125-youth-firesetter-cases.png`): **Events →
 > Youth Firesetter Cases** with the **Open** filter, one case card using a
 > made-up first name (for example "Sam, 9"), the privacy line above the list,
 > and **Open a case**. Use a test department: never a real child's details.
+
+> **Screenshot needed** (`04-132-youth-firesetter-open-case.png`): the **Open
+> a case** dialog filled in for a test child (for example "Sam", 9, referred by
+> **School**), showing **Referred on**, **Referred by**, **The child** with its
+> encryption hint, **Parent or guardian** and **Referred on to**. Use a test
+> department: never a real child's details.
+
+> **Screenshot needed** (`04-133-youth-firesetter-case-sessions.png`): an open
+> case's dialog (**Case: Sam, 9**) scrolled to **Sessions**, with one session
+> listed and **Record session**, and **Close the case** with **Closed on**,
+> **Outcome** and **Close case** below it; **Delete case** in the footer.
+
+> **Screenshot needed** (`04-134-youth-firesetter-impact.png`): **Manage
+> Events → Community Outreach → Outreach Impact**, the **Juvenile firesetter
+> intervention** section with **Children referred**, **Sessions held** and
+> **Cases closed** and the **Cases** button, in a test department with at least
+> one case in the period.
 
 ### Signing up to volunteer at an outreach event _(2026-11-22)_
 
@@ -4077,7 +4169,8 @@ not given**, and a type whose responses carried no rating reads **No rating**. *
 adds two columns per event: **Requester rating**, a bare number a spreadsheet
 can average, and **Requester feedback**, a link to the request page where the
 answers are. Both are blank for an event whose requester has not answered, or
-that no request asked for.
+that no request asked for. A requester who answered but gave no rating has a
+link and a blank rating. The link opens only for members who manage events.
 
 The link is added to the built-in status email. A request email template your
 department attached to the **Completed** trigger is sent as written, so add the
@@ -4096,22 +4189,52 @@ The reminder is listed in the request's **Comments & Activity**, sent by
 
 _(2026-11-30)_ To read every response at once, open **Outreach Requests** and
 select **Feedback** above the list. It shows the responses received in the
-period you choose, low ratings first and marked **Low rating**, then the newest.
-Each row opens its request, where the answers are. **Requests** goes back to the
-list of requests.
+**Period** you choose (**This year** to start with), low ratings first and
+marked **Low rating**, then the newest. A line under **Requester feedback**
+counts the responses and the low ratings, and how many of those are not yet
+followed up. Each row names the group or contact, the type of outreach, the
+event date, the rating and when it was received, and opens its request, where
+the answers are. With nothing received in the period, the list says **No
+feedback received** and that requesters are asked once a request is
+Completed. **Requests** goes back to the list of requests.
 
 _(2026-11-30)_ A low rating can be marked as followed up once someone has been
 back in touch with the requester. On the request, under **Requester
 feedback**, a low rating shows **Not yet followed up**. Write what was done
 under **What was done** if you like, then select **Mark followed up**. The
 request then shows who marked it and when, with your note, and the change is
-listed in its **Comments & Activity**. Marking it again replaces the note. If
-it was marked by mistake, select **Not followed up after all**.
+listed in its **Comments & Activity**, with the note. If it was marked by
+mistake, select **Not followed up after all** and confirm with **Mark as
+open**; the mark and its note are removed, and the rating reads as open
+again. To change the note, do the same and mark it again. If a save fails,
+the page says the follow-up could not be saved and nothing changes. A rating
+above the low range has no follow-up panel.
 
 In the **Feedback** list, low ratings not yet followed up come first, then the
 ones already followed up, marked **Low rating · followed up**. Only members
 who manage events can mark a rating, and only a low one: 3 or less out of 5, or
 the bottom three-fifths of whatever scale the rating question uses.
+
+> **Screenshot needed** (`04-128-outreach-feedback-list.png`): **Outreach
+> Requests** with **Feedback** selected above the list and **Period** set to
+> **This year**: the count line, one row marked **Low rating** first, one
+> marked **Low rating · followed up**, then two ordinary rows, each with
+> **Rated n of 5** and **Received** dates.
+
+> **Screenshot needed** (`04-129-feedback-follow-up-open.png`): a completed
+> request's **Requester feedback** section with a rating of 2: the **Low
+> rating** badge, **Not yet followed up**, a note typed under **What was
+> done**, and **Mark followed up**.
+
+> **Screenshot needed** (`04-130-feedback-followed-up.png`): the same section
+> after marking: **Followed up**, the member's name and the date and time,
+> the note, and **Not followed up after all**.
+
+> **Screenshot needed** (`04-131-feedback-by-type.png`): **Outreach Impact**
+> for this year, showing the **Requester feedback** line and below **By type
+> of outreach** the **Requester feedback by type** table with two or three
+> types, their **Responses** and **Average rating** (for example **4.5 out of
+> 5**).
 
 When a requester sends feedback, the request's coordinator gets an email and a
 bell notification linking to the request. If the request has no coordinator,

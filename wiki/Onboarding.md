@@ -92,7 +92,11 @@ that changes its flag changes this screen with it.
 
 #### Step 1: Organization Setup
 
-- Name, organization type, timezone and contact details
+- Name, organization type, timezone and contact details. Any name up to 255
+  characters is accepted, in any script _(2026-11-30)_. The slug is derived
+  from its Latin letters and digits, cut to 100 characters, and is
+  `department` when the name has none; before, a longer name failed with
+  "Failed to create organization" and a wholly non-Latin one was refused
 - Mailing and physical address, department identifiers (FDID / State ID / Dept ID)
 - Whether members carry numbers, and where the sequence starts — asked here so
   the accounts this wizard creates are numbered too

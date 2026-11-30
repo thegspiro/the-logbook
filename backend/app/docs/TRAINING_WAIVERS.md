@@ -231,16 +231,34 @@ compliance, who checked in (or was recorded as attending), or who has no
 waivers left under the cap. Withdrawing a pending request frees the session to
 ask again; a denied request does not.
 
+**Declining from the RSVP** _(owner decisions, 2026-11-29 and 2026-11-30;
+frontend only)_. Both workflows. On a training session or business meeting
+the eligibility answer allows the member to ask about, a change of RSVP to
+Not going requires the RSVP note unless the policy's `reason_text` is `off`
+(`declineNeedsNote` in `frontend/src/utils/attendanceWaivers.ts`), and once
+the RSVP saves the request dialog opens with the note as its explanation
+(dropped when `reason_text` is `off`). The Dashboard's **Can't** and the
+events grid's **Not Going** / **Leave Waitlist** route through the same form
+(`useDeclineWithWaiver`, `DeclineWithWaiverFlow`) when eligibility says
+`allowed`; when it is not, or cannot be read, they save the one-tap decline
+(failing open). The RSVP endpoint itself does not require the note: a
+client that bypasses the form can still decline without one.
+
 **Reminder after a decline** _(owner decisions, 2026-11-29 and 2026-11-30)_. A
 member whose RSVP says Not going, and whom the eligibility answer above allows
 to ask, is reminded 24 hours before the deadline, or on the next 15-minute
-sweep after a later decline: an in-app row in the
-`attendance_waiver_decline_reminder` category and an email under
-`training_reminders` (`event_reminders` for business meetings). Once per member, session and workflow, enforced by the
-unique key on `attendance_waiver_decline_reminders`; claimed before sending, so
-a crash loses a reminder rather than repeating one. Members who never answered
-are not reminded. `app/services/attendance_waiver_decline_reminders.py`,
-scheduled task `attendance_waiver_decline_reminders`.
+sweep after a later decline (while the deadline is still ahead): an in-app row
+in the `attendance_waiver_decline_reminder` category and an email under
+`training_reminders` (`event_reminders` for business meetings), both linking to
+the event page. Only departments whose policy for that workflow is enabled;
+cancelled and draft events and members outside `ACTIVE_ACCOUNT_STATUSES` are
+skipped. Once per member, session and workflow, enforced by the unique key on
+`attendance_waiver_decline_reminders`; claimed before sending, so a crash loses
+a reminder rather than repeating one, and a session whose deadline later moves
+is not reminded about again. Members who never answered are not reminded. The
+text never carries the RSVP note. `app/services/attendance_waiver_decline_reminders.py`,
+scheduled task `attendance_waiver_decline_reminders` (`*/15 * * * *`; table
+added by migration `5d2e8a17c4b9`).
 
 **Who decides.** The current holders of the chosen positions are asked. If
 that leaves nobody (no positions chosen, the positions are vacant, or the only

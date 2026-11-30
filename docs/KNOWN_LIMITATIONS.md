@@ -82,8 +82,10 @@ An installation can now publish a website for its department's community
 
 - **A separate public hostname, reached through a dedicated port.** The web
   container serves the website on `PUBLIC_SITE_PORT` (3002; 7882 on Unraid)
-  and the operator points the public hostname at it. No hostname is configured
-  in the application.
+  and the operator points the public hostname at it. The application does not
+  route by hostname; since 2026-11-30 a department may type the public address
+  in as **Website address**, which only writes canonical links, `og:url` and
+  the sitemap.
 - **Server-rendered HTML**, so search engines and link previews read the
   pages. The pages run no script.
 - **Fixed sections with switches**, not custom pages or a page builder.
@@ -126,11 +128,22 @@ An installation can now publish a website for its department's community
 - **The port is published by default** by the Compose files and the Unraid
   template. It answers 404 until the website is switched on.
 
+### Open — found by the documentation pass of 2026-11-30
+
+- **Website News shows only the 50 most recently written posts.** The screen
+  asks for one page of 50 (`POSTS_PAGE_SIZE` in
+  `frontend/src/modules/public-portal/services/publicSiteApi.ts`) and offers no
+  way to the next; past 50 it reads "Showing the newest 50 of N posts". An
+  older post stays on the website, but nobody can edit, unpublish or delete it
+  without the API. **The decision:** add paging to the screen, or accept it
+  for a department that will rarely pass 50 posts.
+
 ### What would reopen this
 
-A department that wants formatted text or its own pages; an operator who needs
-the application to know the public address (for canonical links or a sitemap);
-or a decision to have `setup-ssl.sh` configure the second hostname.
+A department that wants formatted text or its own pages, or a decision to have
+`setup-ssl.sh` configure the second hostname. (The public address for canonical
+links and a sitemap, once listed here, became the **Website address** setting
+on 2026-11-30.)
 
 ## Found by the November 21 – 22 Documentation Pass — Awaiting an Owner Decision (2026-11-22)
 
@@ -2470,7 +2483,10 @@ information. Boundaries drawn without a ruling:
   activity ids and never the address), and only when something matched.
 - **The form checks the address when it leaves the street-address or ZIP box**,
   and says so when the check could not be made rather than implying the
-  address is new.
+  address is new. Only the logging form checks: **Edit** on an existing
+  activity does not, and an activity's card counts only the visits before it,
+  so the first visit to a home carries no badge. The event page's **CRR
+  activities** card does not show the badge.
 
 **Part 3 — Outreach Impact breakdowns (built 2026-11-23).** A Community risk
 reduction section on Outreach Impact, and on its print page. Owner decisions
@@ -2591,9 +2607,13 @@ ruling:
 - **Where a child was referred on to and how the case ended are codes**, not
   free text, so they can be counted and carry nothing identifying. The notes
   field is free text, encrypted, and cleared with the rest.
-- **A cleared case is read-only.** After clearing, neither the case nor its
-  sessions can be changed, so nothing identifying can be written back past the
-  retention period. It can still be deleted.
+- **A cleared case is read-only.** After clearing, the case cannot be changed
+  or reopened and no session can be added to it, so nothing identifying can be
+  written back past the retention period. It can still be deleted. One edge is
+  open _(found 2026-11-30, awaiting a decision)_: the API still removes a
+  session from a cleared case (`DELETE /youth-firesetter/cases/{id}/sessions/{sid}`
+  does not check `details_cleared_at`), although the screen offers no way to.
+  Nothing identifying is written that way, but it lowers the counts.
 - **Sessions credit no Admin Hours.** Unlike a CRR log entry, a session records
   who delivered it and for how long, but writes nothing to Hour Tracking.
 - **Small counts can still point at a child** in a small department ("one
