@@ -3270,11 +3270,12 @@ dialog still opens, without an **Explanation** box. The dialog opens only
 when your answer changes to **Not going**: saving the form again while it
 already says Not going opens nothing. Declining a whole series opens the
 dialog for the session you are on; ask about the others from their own
-pages. The **Can't** button on the Dashboard and **Not Going** (or **Leave
-Waitlist**) on an Events list card do the same _(2026-11-30)_: on a session
-you could ask to be excused from they open this RSVP form, set to Not going,
-rather than saving at once. On any other event, or if the app cannot tell
-whether the session counts, they still save in one tap. Business meetings
+pages. The **Can't** button on the Dashboard and **Not Going** on an Events
+list card do the same _(2026-11-30)_: on a session you could ask to be excused
+from they open this RSVP form, set to Not going, rather than saving at once.
+On any other event, or if the app cannot tell whether the session counts, they
+still save in one tap, and so does **Leave Waitlist** on every event: a member
+on the waitlist never held a seat, so leaving it asks for nothing. Business meetings
 work the same way _(2026-11-30)_: see
 [Events & Meetings](./04-events-meetings.md#declining-a-business-meeting-that-counts-2026-11-30).
 

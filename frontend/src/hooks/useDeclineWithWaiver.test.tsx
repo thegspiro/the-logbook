@@ -3,7 +3,7 @@
  * member may ask to be excused from (owner decision, 2026-11-30), and saves
  * in one tap anywhere else.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
@@ -38,6 +38,13 @@ vi.mock('../services/api', () => ({
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import { useDeclineWithWaiver, type DeclineTarget } from './useDeclineWithWaiver';
+
+// The hook loads the flow on demand; loading it once here keeps the first
+// test that opens it from timing the import (and its compile) instead of the
+// behaviour, which under a busy run outlasted findByRole's one-second wait.
+beforeAll(async () => {
+  await import('../components/event-detail/DeclineWithWaiverFlow');
+});
 
 const eligibility = (over: Partial<AttendanceWaiverEligibility> = {}): AttendanceWaiverEligibility => ({
   event_id: 'evt-1',
@@ -109,6 +116,13 @@ describe('useDeclineWithWaiver', () => {
     mockEligibility.mockResolvedValue(eligibility({ allowed: false, refusal_code: 'not_counted' }));
     renderWithRouter(<Harness />);
     await expect(startDecline(training)).resolves.toBe(false);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('leaves leaving a waitlist to the one-tap decline', async () => {
+    renderWithRouter(<Harness />);
+    await expect(startDecline({ ...training, user_rsvp_status: 'waitlisted' })).resolves.toBe(false);
+    expect(mockEligibility).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

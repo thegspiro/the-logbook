@@ -15,7 +15,7 @@ import {
   meetingWaiverService,
   type AttendanceWaiverService,
 } from '../services/attendanceWaiverService';
-import { EventType } from '../constants/enums';
+import { EventType, RSVPStatus } from '../constants/enums';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
 import type { Event } from '../types/event';
@@ -35,6 +35,8 @@ const serviceFor = (eventType: string): AttendanceWaiverService | null => {
 export interface DeclineTarget {
   id: string;
   event_type: string;
+  /** The member's answer before this decline, as the list shows it. */
+  user_rsvp_status?: string | undefined;
 }
 
 interface Flow {
@@ -51,6 +53,9 @@ export const useDeclineWithWaiver = (timezone: string, onSaved: () => void | Pro
   const [flow, setFlow] = useState<Flow | null>(null);
 
   const start = useCallback(async (target: DeclineTarget): Promise<boolean> => {
+    // Leaving a waitlist stays one tap (owner decision, 2026-11-30): the
+    // member never held a seat, so the form and the request are not offered.
+    if (target.user_rsvp_status === RSVPStatus.WAITLISTED) return false;
     const service = serviceFor(target.event_type);
     if (!service) return false;
     try {
