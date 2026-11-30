@@ -20,7 +20,6 @@ one on every page and carries no fingerprint, since nothing was signed.
 from io import BytesIO
 from typing import Any, Dict, List, Optional, Tuple
 
-from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph, Spacer
@@ -40,40 +39,24 @@ from app.utils.election_pdf_style import (
     section,
 )
 from app.utils.pdf_fonts import BODY_FONT, BOLD_FONT
-from app.utils.pdf_running_header import HeadedDocTemplate, RunningHeader
+from app.utils.pdf_running_header import (
+    HeadedDocTemplate,
+    RunningHeader,
+    page_mark,
+)
 from app.utils.pdfa import to_pdfa
 
 PREVIEW_MARK = "PREVIEW"
 PREVIEW_NOTICE = "NOT A RECORD"
-_MARK_INK = colors.HexColor("#9ca3af")
-_MARK_ALPHA = 0.18
-_MARK_SIZE = 110
-_NOTICE_SIZE = 40
+# A preview is passed round on paper and by email, away from the builder that
+# said what it was, and it is laid out exactly as a signed evaluation is; with
+# a member's figures in it, a page without the mark could be taken for that
+# member's record.
+_draw_preview_mark = page_mark(PREVIEW_MARK, PREVIEW_NOTICE)
 
 
 def _multiline(text: Any) -> str:
     return esc(text).replace("\n", "<br/>")
-
-
-def _draw_preview_mark(canvas: Any) -> None:
-    """A pale diagonal "PREVIEW / NOT A RECORD" across the middle of the page.
-
-    A preview is passed round on paper and by email, away from the builder
-    that said what it was, and it is laid out exactly as a signed evaluation
-    is; with a member's figures in it, a page without the mark could be
-    taken for that member's record.
-    """
-    width, height = letter
-    canvas.saveState()
-    canvas.setFillColor(_MARK_INK)
-    canvas.setFillAlpha(_MARK_ALPHA)
-    canvas.translate(width / 2, height / 2)
-    canvas.rotate(45)
-    canvas.setFont(BOLD_FONT, _MARK_SIZE)
-    canvas.drawCentredString(0, 0, PREVIEW_MARK)
-    canvas.setFont(BOLD_FONT, _NOTICE_SIZE)
-    canvas.drawCentredString(0, -_NOTICE_SIZE * 1.4, PREVIEW_NOTICE)
-    canvas.restoreState()
 
 
 def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, int]:

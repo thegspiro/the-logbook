@@ -45,6 +45,7 @@ import { useAutoSave } from '../hooks/useAutoSave';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { SkillsOfflineBanner } from '../components/training/SkillsOfflineBanner';
 import { formatDateTime } from '../utils/dateFormatting';
+import { findCriterionResult, findSectionResult } from '../utils/skillResultMatch';
 import { useTimezone } from '../hooks/useTimezone';
 import { FormStatus } from '../constants/enums';
 import { hydrateTemplateSections } from '../utils/skillTemplateSections';
@@ -1041,9 +1042,7 @@ export const ReadOnlySectionView: React.FC<{
       {/* Criteria results */}
       <div className="divide-theme-surface-border divide-y px-4">
         {visibleCriteria.map((criterion) => {
-          const result = actualCriteria.find(
-            (r) => r.criterion_id === criterion.id || r.criterion_label === criterion.label
-          );
+          const result = findCriterionResult(actualCriteria, criterion);
           return (
             <CriterionResultDisplay
               key={criterion.id}
@@ -2208,9 +2207,7 @@ export const ActiveSkillTestPage: React.FC = () => {
           {/* Section-by-section results */}
           <div className="space-y-4">
             {templateSections.map((section) => {
-              const sectionResult = currentTest.section_results?.find(
-                (sr) => sr.section_id === section.id || sr.section_name === section.name
-              );
+              const sectionResult = findSectionResult(currentTest.section_results, section);
               return (
                 <ReadOnlySectionView
                   key={section.id}

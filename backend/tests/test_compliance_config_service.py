@@ -267,7 +267,9 @@ class TestConfigService:
             name="Officers",
             compliant_threshold_override=90.0,
         )
-        db = _db([_first(profile)])
+        # The second read is the org config, which the threshold-order check
+        # reads whenever a payload names an override (CS6-7).
+        db = _db([_first(profile), _first(None)])
         out = await ComplianceConfigService(db).update_profile(
             "p1", "org-1", {"compliant_threshold_override": None}
         )

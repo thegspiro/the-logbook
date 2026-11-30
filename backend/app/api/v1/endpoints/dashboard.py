@@ -765,6 +765,15 @@ class OutreachGoalYear(BaseModel):
     goals: list[OutreachGoalProgress]
 
 
+class CommunityFeedbackType(BaseModel):
+    """Requester feedback received in the period for one outreach type."""
+
+    label: str
+    responses: int
+    # None when no response of this type carried a rating.
+    average_rating: float | None = None
+
+
 class YouthFiresetterCounts(BaseModel):
     referrals: int
     sessions: int
@@ -801,6 +810,9 @@ class CommunityEngagement(BaseModel):
     # The top of the rating question's scale (5 for the starter form), for
     # "out of 5"; None when no rating question is set.
     rating_scale_max: Optional[int] = None
+    # The period's responses by the request's outreach type, most first; the
+    # responses add up to current.feedback_responses.
+    feedback_by_type: list[CommunityFeedbackType] = []
     by_period: list[CommunityReachBucket]
     by_type: list[CommunityTypeBucket]
     # Everything handed out across the period, one line per item, most first.

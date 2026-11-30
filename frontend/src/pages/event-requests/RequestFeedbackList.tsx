@@ -2,8 +2,8 @@
  * Every requester's feedback in a period, as officers read it on the Outreach
  * Requests tab.
  *
- * The backend decides the order (low ratings first, then newest) and which
- * ratings are low — the bottom three-fifths of the rating's scale, the same
+ * The backend decides the order (low ratings not yet followed up first, then
+ * those followed up, then newest) and which ratings are low — the bottom three-fifths of the rating's scale, the same
  * rule the coordinator notice flags by — so this list only presents it
  * (pitfall #29). A row opens the request, where the answers are read.
  */
@@ -52,6 +52,7 @@ const RequestFeedbackList: React.FC<RequestFeedbackListProps> = ({ period, onPer
   }, [period]);
 
   const low = list ? list.responses.filter((r) => r.low_rating).length : 0;
+  const open = list ? list.responses.filter((r) => r.low_rating && !r.follow_up).length : 0;
   const periodLabel = COMMUNITY_PERIODS.find((p) => p.value === period)?.label ?? '';
 
   return (
@@ -64,7 +65,8 @@ const RequestFeedbackList: React.FC<RequestFeedbackListProps> = ({ period, onPer
           {list && list.responses.length > 0 && (
             <p className="text-theme-text-muted text-sm">
               {list.responses.length} {list.responses.length === 1 ? 'response' : 'responses'}
-              {low > 0 && `, ${low} with a low rating, listed first`}
+              {low > 0 &&
+                `, ${low} with a low rating${open > 0 ? ` (${open} not yet followed up, listed first)` : ', all followed up'}`}
             </p>
           )}
         </div>
@@ -118,11 +120,16 @@ const RequestFeedbackList: React.FC<RequestFeedbackListProps> = ({ period, onPer
                 </div>
                 <div className="text-right">
                   <p className="text-theme-text-primary flex items-center justify-end gap-2 font-semibold">
-                    {r.low_rating && (
-                      <span className="rounded-sm bg-red-800 px-1.5 py-0.5 text-xs font-medium text-white">
-                        Low rating
-                      </span>
-                    )}
+                    {r.low_rating &&
+                      (r.follow_up ? (
+                        <span className="rounded-sm bg-green-800 px-1.5 py-0.5 text-xs font-medium text-white">
+                          Low rating · followed up
+                        </span>
+                      ) : (
+                        <span className="rounded-sm bg-red-800 px-1.5 py-0.5 text-xs font-medium text-white">
+                          Low rating
+                        </span>
+                      ))}
                     {ratingLabel(r.rating, list.rating_scale_max)}
                   </p>
                   <p className="text-theme-text-muted text-xs">Received {formatDate(r.submitted_at, tz)}</p>
