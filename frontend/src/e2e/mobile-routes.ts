@@ -184,6 +184,15 @@ export const ALL_ROUTES: RouteCheck[] = [
     permissions: ['crr.record', 'crr.view_contact'],
     expectText: 'Jordan Whitfield-Castellanos',
   },
+  // Juvenile firesetter cases, open filter first: the long first name and
+  // guardian details stress the case card and its dialog.
+  {
+    path: '/events/youth-firesetter',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['youth_firesetter.manage'],
+    expectText: 'Maximiliano-Alejandro, 11',
+  },
   {
     path: '/events/analytics',
     maxSmallTargets: 0,
@@ -613,6 +622,15 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     permissions: ['events.manage', 'crr.view_contact'],
     expectText: 'Jordan Whitfield-Castellanos',
+  },
+  // The cases inside the hub, for an events manager who also holds the
+  // youth firesetter permission (the Chief).
+  {
+    path: '/events/admin?tab=youth_firesetter',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['events.manage', 'youth_firesetter.manage'],
+    expectText: 'Maximiliano-Alejandro, 11',
   },
   // The outreach report: KPI row, two charts and the events list, which a
   // phone draws as a stacked list rather than the desktop table.

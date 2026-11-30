@@ -62,7 +62,7 @@ from its open list.
 | B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
-| B24 | core infra                 | CI2    | ⬜     |
+| B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
 | B27 | frontend shared            | FE2    | ⬜     |
@@ -3878,6 +3878,23 @@ secrets redacted for non-admins. See
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
 
+- **B24 core infra ✅ (pass 6).** Read the delta in `core/` and the shared
+  `utils/` since pass 5, with the code each change touches. **3 fixes**, each
+  test red first.
+  - CI2-2: a migration that existing rows break (`1062 Duplicate entry`) was
+    marked as applied and never retried; it now stops startup, with an
+    UPGRADING note.
+  - CI2-3: every `EncryptedEnum` shared one statement-cache key.
+  - CI2-4: phone photos were stored on their side.
+
+  **2 flagged** to KNOWN_LIMITATIONS:
+  - CI2-5: one HEIC conversion per worker, not per container.
+  - CI2-6: with Redis down, per-account sign-in keys can trip the limiter's
+    scope-wide refusal.
+
+  Also corrected the B21 entry's claim that it ended pass 6. Gate clean. See
+  core-infra.md → Pass 6. Next: B25 onboarding.
+
 - **B22 compliance & skills ✅ (pass 6).** Read grading, the test
   lifecycle, the records filter, threshold writes and the daily member notices,
   then My Results, the template builder and both scorecard views. **9 fixes**,
@@ -3939,8 +3956,9 @@ secrets redacted for non-admins. See
   - ORU2-10: two member totals.
 
   Five items are recorded as open. Gate clean; 9,614 backend and 240
-  frontend member tests pass. See orgs-roles-users.md → Pass 6. **This ends
-  the Tier B rotation's sixth pass** (B7–B21 this run; B1–B6 earlier).
+  frontend member tests pass. See orgs-roles-users.md → Pass 6. Next: B22
+  compliance & skills (B22–B27 remain for pass 6; corrected 2026-11-30, this
+  entry first said B21 ended the pass).
 
 - **B20 finance ✅ (pass 6).** Earlier passes covered scoping and update
   payloads. This one asked whether the money is right: budget totals through

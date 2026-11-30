@@ -1528,7 +1528,8 @@ logged time is credited to (otherwise the department's Public Education
 mapping); if that category is deactivated, nothing is credited.
 **Resident details → Keep for (months)** (24 by default) sets how long a
 resident's address, name, phone, email and the activity's notes are kept.
-**Juvenile firesetter intervention** is shown as **Coming soon**.
+**Juvenile firesetter intervention** is not a catalogue type: the catalogue
+points to its own page, below.
 
 **Recording an activity** needs `crr.record` or `events.manage`:
 
@@ -1583,6 +1584,23 @@ a network that blocks OpenStreetMap gets the circles over a blank background.
 The printed summary carries the lists without the map.
 
 Endpoints and storage are in
+[Events — Developer](Module-Events-Developer#community-risk-reduction-crr).
+
+### Youth firesetter cases
+
+**Events → Youth Firesetter Cases** (`/events/youth-firesetter`,
+`youth_firesetter.manage`; also a Community Outreach tab in Events
+Administration, offered only to a holder) keeps juvenile firesetter
+intervention referrals apart from CRR activities, because they concern
+children. A case holds the referral date and source, the child's first name and
+age (never a surname or birth date), a guardian's contact, notes, the sessions
+held (date, minutes, who delivered it; no Admin Hours), where the child was
+referred on to, and the close date and outcome. The name, age, guardian contact
+and notes are encrypted and cleared a department-set period after the case
+closes (24 months by default); a cleared case is read-only. The permission is
+held by the seeded **Youth Firesetter Interventionist** position and the Chief.
+Outreach Impact and its print summary show referrals, sessions and cases closed
+as counts only, when there are any. Endpoints are in
 [Events — Developer](Module-Events-Developer#community-risk-reduction-crr).
 
 ### Outreach goals

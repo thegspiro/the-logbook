@@ -387,6 +387,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         note: 'The community risk reduction log; resident details only with crr.view_contact',
         anyPermission: ['crr.record', 'events.manage'],
       },
+      {
+        path: '/events/youth-firesetter',
+        label: 'Youth firesetter cases',
+        note: "Juvenile firesetter intervention; children's details, every view audited",
+        permission: 'youth_firesetter.manage',
+      },
       { path: '/events/:id/edit', label: 'Edit event', anyPermission: ['events.manage', 'training.manage'] },
       { path: '/events/:id/monitoring', label: 'Check-in monitoring', permission: 'events.manage' },
       { path: '/events/analytics', label: 'Attendance trends', permission: 'analytics.view' },

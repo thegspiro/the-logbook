@@ -20,14 +20,13 @@ converted to a metadata-free JPEG (#4720); that path is unchanged.
 
 Left open:
 
-- **Waiver photos stored before 2026-11-26 keep their metadata** _(default
-  taken, pending an owner decision on a backfill)_. Stripping them would
-  rewrite filed evidence and its recorded SHA-256 and size. They still
-  download and display as before, and retention removes them on its usual
-  schedule.
-- **PDFs filed with a waiver request are stored as filed** _(out of scope)_.
-  A PDF can carry its own metadata (author, the producing app, and JPEG
-  images inside it with EXIF of their own). Nothing strips it.
+- ~~**Waiver photos stored before 2026-11-26 keep their metadata.**~~ ✅
+  **Owner decision 2026-11-30: no backfill.** No installation exists yet
+  (owner, 2026-11-30), so there are no stored waiver photos to strip.
+- ~~**PDFs filed with a waiver request are stored as filed.**~~ ✅ **Owner
+  decision 2026-11-30: accepted as is.** A PDF can carry its own metadata
+  (author, the producing app, and JPEG images inside it with EXIF of their
+  own). Nothing strips it, and nothing is planned to.
 - **A JPEG-LS file, or a JPEG using a reserved marker, is refused.** Neither
   appears in a photo a phone or scanner writes, and an unknown segment can
   carry anything, so the walker refuses rather than guesses. JPEG-LS is
@@ -47,7 +46,9 @@ Left open:
   file.
 - **Other upload paths still store a member's JPEG or PNG byte for byte,
   EXIF and GPS included.** Open for an owner decision: should these strip it
-  too? Inventoried 2026-11-26; none was changed:
+  too? No installation has stored anything through them yet (owner,
+  2026-11-30), so the decision is about future uploads only; there is
+  nothing to clean. Inventoried 2026-11-26; none was changed:
 
   | Upload                                                                | Where it is stored                                           |
   | --------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -2403,8 +2404,9 @@ Catalogue: activity types, their counts, and risk and priority-population
 tags, each department's own copy of the defaults, seeded the first time the
 catalogue is read. A built-in row is retired, never deleted. Managed with
 `events.manage`. The ZIP lookup (`GET /crr/zip-lookup/{zip}`) and its bundled
-data ship with it. Juvenile firesetter intervention shows as "Coming soon" with
-nothing stored.
+data ship with it. Juvenile firesetter intervention is not a catalogue type:
+it is kept on its own page (see "Juvenile Firesetter Intervention" below), and
+the catalogue says so where the "Coming soon" card was.
 
 **Part 2 — activity logging (built 2026-11-22).** Events → CRR Activities
 (`/events/crr-activities`, also the hub's CRR Activities tab), a "Record an
@@ -2565,10 +2567,20 @@ because it concerns children. Owner decisions of 2026-11-29:
 | Reporting         | Outreach Impact and its print summary show **counts only**: referrals, sessions and cases closed for the period                                                                                                                |
 | Where             | Its own page under Community Outreach, apart from CRR Activities                                                                                                                                                               |
 
-**Backend built 2026-11-29** (the screen follows in a separate change; until
-then the catalogue still shows the option as "Coming soon"). Boundaries drawn
-without a ruling:
+**Built 2026-11-29.** **Events → Youth Firesetter Cases**
+(`/events/youth-firesetter`), and the same page as a Community Outreach tab in
+Events Administration, offered there only to a holder of the permission. The
+CRR catalogue's "Coming soon" card now points to it. Boundaries drawn without a
+ruling:
 
+- **The hub tab is hidden, not just refused.** Events Administration needs
+  `events.manage`; its Youth Firesetter Cases tab is left out of the area, the
+  command palette and the request page's strip for a viewer without
+  `youth_firesetter.manage`, and a `?tab=youth_firesetter` link opens Create
+  Event for them instead.
+- **Outreach Impact shows the counts only when there are any** in the period
+  or the one before it, so a department that does not run the programme is
+  not shown a row of zeros.
 - **Its own module.** `youth_firesetter.manage` is not under `events.` or
   `crr.`, so `events.*` and the CRR grants do not reach it; only `*` does. An
   events manager who is not an interventionist or the Chief sees the counts on
@@ -12107,8 +12119,53 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     so the kernel kills it before the server, caps its address space at
     640 MiB, turns core dumps off (a dump would hold the photo in plaintext,
     outside the encrypted store and retention) and runs in the temp
-    directory, not the application's. Whether to report the crash to the
-    pi-heif maintainers is with the owner.
+    directory, not the application's. Where the crash is and what upstream
+    did about it are in the next item; the report to the maintainer is two
+    items below. The item between them is a separate, open problem: the
+    libheif bundled with pi-heif has a published heap overflow.
+  - **The crash is in pi-heif's own binding, and pi-heif will never get the
+    fix** _(investigated 2026-11-30)_. A HEIC names each metadata item with a
+    four-character type such as `Exif`. When one byte makes that type, or a
+    `mime` item's content type, invalid UTF-8, `PyUnicode_FromString`
+    returns NULL and pi-heif passes the NULL on unchecked (`_pi_heif.c`, line
+    1120 of the 1.4.0 sdist). It happens while the file is being opened,
+    before any pixel is decoded, so turning thumbnails, depth and auxiliary
+    images off does not avoid it. The maintainer fixed it in `pillow-heif`
+    1.8.0 (2026-09-22, upstream #478), but pi-heif was discontinued in July
+    and 1.4.0 is its final release. `tests/fixtures/heic/corrupt-segfault.heic`
+    is a one-byte change to `oriented-gps.heic` that triggers it: the shipped
+    decoder crashes on it, and a fixed one opens it.
+  - **Open, before the first release: pi-heif 1.4.0 bundles libheif 1.23.0,
+    which has CVE-2026-84383** (GHSA-g89c-p67h-r497, CVSS 9.8: a heap
+    overflow whose length and contents a crafted file controls, fixed in
+    libheif 1.23.2). The maintainer's README tells anyone decoding untrusted
+    files to move off pi-heif. The child process contains a **crash**, not
+    code execution: the child runs as the same user as the server. Nothing
+    in CI will report it, and nothing ever will: the advisory is against
+    libheif, which is bundled inside the pi-heif wheel, while `pip-audit`
+    (on PyPI's advisory feed, its default and what CI uses) reports only
+    advisories filed against the Python package. PyPI lists none for
+    pi-heif 1.4.0. No installation exists (owner, 2026-11-30), so
+    nothing is exposed today; anything installed from `main` before the
+    decoder is replaced would be. **Which decoder replaces it is with the
+    owner.** The options investigated: build the maintainer's current
+    `pillow-heif` ourselves without the x265 encoder (LGPL only, the
+    maintainer's code unmodified, and rebuilt by us on each libheif or
+    libde265 security release); load Debian's `libheif` (updated by Debian's
+    security team, but through code of ours bound to its C structures); or
+    patch pi-heif and rebuild it (the same build work, plus a discontinued
+    binding of our own to maintain). The PyPI `pillow-heif` wheels stay ruled
+    out; see "Why `pi-heif`" below.
+  - **To be reported upstream** _(owner decision 2026-11-30; prepared, not
+    yet submitted)_. The maintainer's `SECURITY.md` asks for security reports
+    through GitHub's private vulnerability reporting rather than a public
+    issue. A report was prepared on 2026-11-30 for the owner to submit from
+    their own account; record its date and the maintainer's answer here once
+    it is sent. It says
+    pi-heif 1.4.0 still crashes, gives a reproducer that builds its own file,
+    offers the backport, and asks whether a final 1.4.1 or a notice on
+    pi-heif's PyPI page is possible. Nothing from this repository is attached,
+    because its fixtures carry GPS EXIF.
   - **One conversion at a time per backend process; a request waits at most
     15 seconds for its turn** _(default taken)_, then gets a 503 _"Photos are
     being converted for other uploads. Please try again in a moment."_ with
@@ -12116,6 +12173,20 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     10-second timeout, and an unbounded queue behind three of them ran past
     nginx's 60-second read timeout: the member saw a 504 while the request
     was still filed. A request with several photos waits for each in turn.
+  - **"Per process" is per uvicorn worker, so a multi-worker image runs one
+    conversion per worker at once** _(open, app review B24 pass 6, CI2-5)_.
+    The backend image's default command (`backend/Dockerfile`, `--workers 4`)
+    and the combined image (`WEB_CONCURRENCY`, default 4) can therefore run
+    four children of about 193 MB each at 24 MP, beside four server
+    processes, against the 768 MB limit the 25 MP cap was sized for. The
+    kernel then kills a child (it raised its own OOM score) and that member
+    gets the "couldn't read this photo" 400 for a good photo.
+    `docker-compose.prod.yml` (one worker by default) and the minimal compose
+    file (`--workers 1`) are not affected. **The decision:** document a
+    memory limit that scales with workers, or make the slot cross-process (a
+    file lock in the temp directory, or a Redis semaphore with the current one
+    as the fallback), which makes uploads wait longer on multi-worker
+    deployments.
   - **A request waiting on a conversion keeps its database connection**
     _(not changed)_. The upload reads the policy and the request before the
     files are converted, so the session's transaction is open while the
@@ -12131,29 +12202,42 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     deployments are not affected.
   - **Photos over 25 megapixels are refused** _(default taken)_, with "This
     photo is too large to accept. Save a smaller copy as a JPEG and try
-    again." The cap is checked on the declared size before decoding. The
-    child's peak was measured at about 193 MB for an iPhone's default 24 MP
-    photo and 360 MB for its optional 48 MP one; the backend container is
-    limited to 768 MB (384 MB in `docker-compose.minimal.yml`) and the child
-    counts against it. So the default photo converts and a 48 MP one does
-    not. On the minimal compose file even a 24 MP photo may not fit beside
-    the server; if so the kernel kills the child, the member gets the
+    again." The cap is checked before decoding, on the size libheif reports.
+    The child's peak was measured at about 193 MB for an iPhone's default
+    24 MP photo and 360 MB for its optional 48 MP one; the backend container
+    is limited to 768 MB (384 MB in `docker-compose.minimal.yml`) and the
+    child counts against it. So the default photo converts and a 48 MP one
+    does not. On the minimal compose file even a 24 MP photo may not fit
+    beside the server; if so the kernel kills the child, the member gets the
     "couldn't read this photo" 400, and the server keeps running.
+    - **That size is the size after any crop** _(found 2026-11-30)_. A HEIC
+      can code a large image and crop it (`clap`) to a small one, and the
+      cap sees only the crop. libheif 1.23.0, in pi-heif, happens to refuse
+      the one such file tested (10000 × 10000 coded, cropped to 32 × 16);
+      libheif 1.23.7 decodes it, peaking at 365 MiB, inside the child's
+      640 MiB address-space cap. That cap and the 10-second timeout still
+      bound such a file, but whichever decoder replaces pi-heif must check
+      the coded size too.
   - **Why `pi-heif`:** it is the decode-only build of `pillow-heif` from the
     same repository (`bigcat88/pillow_heif`) and bundles only libheif and
     libde265, under the **LGPLv3** (the Python binding is BSD-3-Clause).
     `pillow-heif`'s binary wheels include the x265 encoder and are **GPLv2**
-    as a whole, which this MIT project cannot ship in its images. The wheels
-    need no apt packages. The repository keeps no third-party licence
+    as a whole, and were not used, so that no GPL code is loaded into any
+    Python process the backend runs, the decoder's child process included.
+    That is the line actually held, not "no GPL in the image" as this item
+    first said: Debian's `ffmpeg`, installed for the
+    History module and run as a separate program, already brings libx264 and
+    libx265 into the image _(found 2026-11-30)_. Whether that changes the
+    choice is an owner question, and none of this is a legal reading. The
+    wheels need no apt packages. The repository keeps no third-party licence
     notice file, so the LGPLv3 notice for libheif and libde265 is the one
     each wheel carries in its own `.dist-info`; no file was invented for it.
   - **Accepted risk — HEVC patents.** Decoding HEVC may fall under patent
     pools whose terms are separate from any copyright licence. The owner
     accepted this with the decision; nothing in the code addresses it.
-  - **HEIC files stored before 2026-11-26 stay as filed** (default taken).
-    They keep their `.heic` name and type, still download, and still have no
-    view in the page. Converting them would rewrite filed evidence and its
-    recorded SHA-256; retention removes them on its usual schedule.
+  - ~~**HEIC files stored before 2026-11-26 stay as filed.**~~ ✅ **Owner
+    decision 2026-11-30: nothing to convert.** No installation exists yet
+    (owner, 2026-11-30), so there are no stored HEIC files to convert.
   - **The JPEG can be larger than the HEIC was.** It is written at quality
     85, and once more at 60 if that is over the 10 MB limit; a photo still
     over is a 400.
@@ -12171,8 +12255,9 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
   (`frame-src` falls back to `default-src 'self'`) nor objects
   (`object-src 'none'`). Showing one in the page needs either `frame-src
 blob:` in the backend middleware and every `nginx.conf` policy, or a PDF.js
-  dependency: both owner decisions. A HEIC filed before 2026-11-26, the only
-  kind still stored, has no view.
+  dependency: both owner decisions. A HEIC stored as filed would have no
+  view, but none exists: HEIC is converted to JPEG at upload, and no
+  installation exists yet (owner, 2026-11-30).
 
 ## Meetings — Business-Meeting Waiver Requests: Choices Made Without An Owner Ruling (2026-11-11)
 
@@ -13776,6 +13861,26 @@ officers can open screens whose data or actions are then refused.
 
 **The decision:** which permission owns this page, and aligning the endpoints
 and the route to it.
+
+## Core Infrastructure — Decision From App Review B24 Pass 6 (2026-11-30)
+
+Details in `docs/app-review/core-infra.md` → Pass 6. The other open item from
+this pass, CI2-5, sits with the HEIC conversion entries above.
+
+### CI2-6 — Per-account sign-in keys can fill the fallback limiter's lockout table
+
+Only when Redis is down. The sign-in rate-limit key became address plus a hash
+of the typed username (2026-11-01). In the in-memory fallback each key earns
+its own 30-minute lockout, so one address can hold about 150 lockouts by
+typing five usernames a minute, and about 67 addresses fill the 10,000-entry
+table. The limiter then refuses every new sign-in for 30 minutes, which is its
+saturation fail-safe. Before the change, filling it took about 10,000
+addresses. Account lockout and the suspicious-IP throttle are unaffected.
+
+**The decision:** keep per-account lockouts in the fallback and accept this,
+cap lockouts per address, or use a plain window (as the address backstop does)
+for the per-account key while Redis is down. Either change alters the
+brute-force posture decided on 2026-11-01.
 
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 

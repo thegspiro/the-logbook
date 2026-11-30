@@ -3143,6 +3143,25 @@ many were waived, for example "Attended 4 of 11 meetings counted (the last
 
 The percentage rule, and this dashboard, are unchanged.
 
+### Declining a business meeting that counts _(2026-11-30)_
+
+Business meetings now work the way training sessions do. Answering **Not
+going** to a meeting you could ask to be excused from asks **Why can't you
+attend?** (when your department asks for an explanation) and will not save
+without an answer; the organizers see that note. Once the RSVP saves, the
+**Ask to be excused** dialog opens with your note as the explanation. The
+**Can't** button on the Dashboard and **Not going** on the Events list open the
+same form for such a meeting instead of saving at once.
+
+### A reminder when you declined a meeting and have not asked _(2026-11-30)_
+
+A member whose RSVP to a business meeting says **Not going**, and who could
+still ask to be excused, is reminded 24 hours before requests for that meeting
+close, or within 15 minutes of a later decline: in the app and by email, once
+per meeting. The email is an **Event reminders** email, which members can turn
+off unless the department requires it. Nothing is sent while the department's
+meeting waiver policy is off.
+
 ### Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
 
 A member's request to be excused from a business meeting that nobody has
@@ -3636,16 +3655,17 @@ its counts (for example, **Alarms installed** and **Homes**) and default tags
   back to an activity once its details have been cleared.
 
 Changes save as you make them, except **Keep for (months)**, which you confirm
-with **Save**. **Juvenile firesetter intervention** is listed
-as **Coming soon**: it will be a separate option, with its own access rules
-because its records concern minors.
+with **Save**. **Juvenile firesetter intervention** is not a catalogue type:
+its records concern children, so they are kept on their own page,
+[Youth Firesetter Cases](#youth-firesetter-cases), and the catalogue says so
+(with a link, if you can open it).
 
 > **Screenshot needed** (`04-111-crr-catalogue.png`): **Manage Events →
 > Settings → CRR Catalogue**, showing **Smoke alarm install** with its
 > **Alarms installed** and **Homes** counts, the **Risks** and **Priority
 > populations** ticks, the **Admin Hours category** select, the **Rename**,
-> **Describe** and **Retire** buttons, and **Juvenile firesetter
-> intervention** marked **Coming soon**.
+> **Describe** and **Retire** buttons, and the **Juvenile firesetter
+> intervention** note pointing to its own page.
 
 ### CRR Activities
 
@@ -3715,6 +3735,53 @@ the form cannot be loaded, the page says activities cannot be logged, and
 > ticked under Risks, the **Where** fields, and **Save changes**. Take it as a
 > member who cannot see resident details, so no resident's details are in
 > frame.
+
+### Youth Firesetter Cases
+
+**Who can do this:** the **Youth Firesetter Interventionist** position and the
+**Chief**, and anyone your department gives `youth_firesetter.manage`. Nobody
+else sees these cases, events managers included: the records concern children.
+Every list and case opened is recorded in the audit log.
+
+**Events → Youth Firesetter Cases** (the Chief also finds it under **Manage
+Events → Community Outreach**) lists your department's juvenile firesetter
+intervention referrals, **Open** cases first; **Closed** and **All** show the
+rest.
+
+**Open a case** when a child is referred: the date, **Referred by** (school,
+parent or guardian, law enforcement and so on), the child's **first name and
+age** — never a surname or birth date — a parent or guardian's name, phone and
+email, where the child was **Referred on to**, and notes. Only the date and who
+referred the child are required.
+
+**Open** on a case works it:
+
+- Change any of its details. Emptying a box clears it.
+- **Record session**: the date, how long it took and who delivered it. Sessions
+  do not count toward Admin Hours. Remove one with its bin button.
+- **Close case**: the date and the **Outcome** (completed the programme,
+  declined, could not be contacted, referred on, moved away). **Reopen** undoes
+  it.
+- **Delete case** removes the case and its sessions, after you confirm.
+
+**Keep a closed case's details for (months)** (24 by default) sets how long the
+child's name and age, the guardian's contact and the notes are kept after a
+case closes. After that they are cleared automatically; the dates, who referred
+the child, where the child was referred on to, the outcome and the sessions
+stay, so the counts do too. A cleared case shows **Details cleared**, opens
+read-only with **View**, and can no longer be changed. Open cases are never
+cleared.
+
+**Outreach Impact** and its printed summary show **Children referred**,
+**Sessions held** and **Cases closed** for the period, and never a name. They
+appear only when the period, or the one before it, has any. In a small
+department one referral can still point at a child, so think before sharing
+the printed summary.
+
+> **Screenshot needed** (`04-125-youth-firesetter-cases.png`): **Events →
+> Youth Firesetter Cases** with the **Open** filter, one case card using a
+> made-up first name (for example "Sam, 9"), the privacy line above the list,
+> and **Open a case**. Use a test department: never a real child's details.
 
 ### Signing up to volunteer at an outreach event _(2026-11-22)_
 

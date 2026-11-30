@@ -9,8 +9,22 @@ import type {
   AttendanceWaiverEligibility,
   AttendanceWaiverRequest,
 } from '../types/attendanceWaiver';
-import { AttendanceWaiverCapPeriod, AttendanceWaiverReasonText, AttendanceWaiverStatus } from '../constants/enums';
+import {
+  AttendanceWaiverCapPeriod,
+  AttendanceWaiverReasonText,
+  AttendanceWaiverStatus,
+  EventType,
+} from '../constants/enums';
 import { formatDateTime } from './dateFormatting';
+
+/**
+ * The event types a member can ask to be excused from: training sessions and
+ * business meetings, one waiver workflow each. A decline from any other event
+ * needs no note and opens no request (owner decisions, 2026-11-29 and
+ * 2026-11-30).
+ */
+export const hasAttendanceWaivers = (eventType: string | undefined): boolean =>
+  eventType === EventType.TRAINING || eventType === EventType.BUSINESS_MEETING;
 
 /**
  * Whether answering Not going to this event needs a note (owner decision,

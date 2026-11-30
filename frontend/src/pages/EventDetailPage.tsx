@@ -40,7 +40,7 @@ import { useRSVPForm } from '../hooks/useRSVPForm';
 import { useEventNotifications } from '../hooks/useEventNotifications';
 import { useOverrideAttendance } from '../hooks/useOverrideAttendance';
 import { EventType as EventTypeEnum, RSVPStatus as RSVPStatusEnum } from '../constants/enums';
-import { declineNeedsNote } from '../utils/attendanceWaivers';
+import { declineNeedsNote, hasAttendanceWaivers } from '../utils/attendanceWaivers';
 import {
   BookOpen,
   Calendar,
@@ -316,13 +316,14 @@ export const EventDetailPage: React.FC = () => {
   const canApproveTraining = checkPermission('training.manage');
   const { confirm } = useConfirm();
 
-  // A member who declines a training session that counts against them is
-  // taken straight to the request to be excused (owner decision, 2026-11-29).
+  // A member who declines a training session or business meeting that counts
+  // against them is taken straight to the request to be excused (owner
+  // decisions, 2026-11-29 and 2026-11-30).
   // Held here rather than in the card: the event reloads after the RSVP saves,
   // which unmounts the card behind the loading state.
   const [declinePrompt, setDeclinePrompt] = useState<{ note: string } | null>(null);
   const clearDeclinePrompt = useCallback(() => setDeclinePrompt(null), []);
-  // What the training card last heard from the server. A decline from a
+  // What the waiver card last heard from the server. A decline from a
   // session the member may ask to be excused from needs a note, which becomes
   // the request's explanation (owner decision, 2026-11-29); declineNeedsNote
   // has the rule.
@@ -335,9 +336,9 @@ export const EventDetailPage: React.FC = () => {
   const rsvpForm = useRSVPForm({
     eventId,
     event,
-    requireNoteOnDecline: event?.event_type === EventTypeEnum.TRAINING && declineNeedsNote(event.id, waiverEligibility),
+    requireNoteOnDecline: hasAttendanceWaivers(event?.event_type) && declineNeedsNote(event?.id, waiverEligibility),
     onDeclined: (note) => {
-      if (event?.event_type === EventTypeEnum.TRAINING) setDeclinePrompt({ note });
+      if (hasAttendanceWaivers(event?.event_type)) setDeclinePrompt({ note });
     },
     onSuccess: async () => {
       await fetchEvent();
@@ -1910,6 +1911,9 @@ export const EventDetailPage: React.FC = () => {
                       eventTitle={event.title}
                       timezone={tz}
                       workflow={MEETING_WAIVER_WORKFLOW}
+                      declinePrompt={declinePrompt}
+                      onDeclinePromptHandled={clearDeclinePrompt}
+                      onEligibility={setWaiverEligibility}
                     />
                   )}
 

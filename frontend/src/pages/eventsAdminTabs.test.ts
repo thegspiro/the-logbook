@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { EVENTS_ADMIN_AREAS, EVENTS_ADMIN_TABS, resolveEventsAdminLocation } from './eventsAdminTabs';
+import {
+  EVENTS_ADMIN_AREAS,
+  EVENTS_ADMIN_TABS,
+  eventsAdminAreasFor,
+  resolveEventsAdminLocation,
+} from './eventsAdminTabs';
 
 describe('Events admin areas', () => {
   it('files every tab under exactly one area', () => {
@@ -31,5 +36,23 @@ describe('Events admin areas', () => {
     const location = resolveEventsAdminLocation(tab);
     expect(location.tab).toBe('create');
     expect(location.area.id).toBe('events');
+  });
+
+  describe('youth firesetter cases', () => {
+    const outreach = (areas: ReturnType<typeof eventsAdminAreasFor>) =>
+      areas.find((area) => area.id === 'outreach')?.destinations.map((d) => d.id) ?? [];
+
+    it('are offered only to a holder of youth_firesetter.manage', () => {
+      expect(outreach(eventsAdminAreasFor((p) => p === 'youth_firesetter.manage'))).toContain('youth_firesetter');
+      expect(outreach(eventsAdminAreasFor(() => false))).not.toContain('youth_firesetter');
+    });
+
+    it('open Create Event, not the cases, for someone who cannot see them', () => {
+      const withoutIt = eventsAdminAreasFor(() => false);
+      expect(resolveEventsAdminLocation('youth_firesetter', withoutIt).tab).toBe('create');
+      const withIt = eventsAdminAreasFor(() => true);
+      const location = resolveEventsAdminLocation('youth_firesetter', withIt);
+      expect([location.tab, location.area.id]).toEqual(['youth_firesetter', 'outreach']);
+    });
   });
 });

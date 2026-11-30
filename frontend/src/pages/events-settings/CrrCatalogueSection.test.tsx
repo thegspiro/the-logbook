@@ -21,6 +21,8 @@ vi.mock('../../services/crrServices', () => ({
 }));
 
 import { renderWithRouter } from '../../test/utils';
+import { useAuthStore } from '../../stores/authStore';
+import type { CurrentUser } from '../../types/auth';
 import CrrCatalogueSection from './CrrCatalogueSection';
 
 const smoke: CrrActivityType = {
@@ -76,12 +78,29 @@ describe('CrrCatalogueSection', () => {
     getCatalogue.mockResolvedValue(catalogue());
   });
 
-  it('shows juvenile firesetter intervention as coming soon, with nothing to press', async () => {
-    renderWithRouter(<CrrCatalogueSection />);
+  it('points to the separate cases page, linking it only for someone who may open it', async () => {
+    // Restored after, so no later test runs as a holder of the permission.
+    const original = useAuthStore.getState();
+    try {
+      useAuthStore.setState({ user: { id: 'me' } as CurrentUser, checkPermission: () => false });
+      const { unmount } = renderWithRouter(<CrrCatalogueSection />);
 
-    const comingSoon = await card('Juvenile firesetter intervention');
-    expect(within(comingSoon).getByText('Coming soon')).toBeInTheDocument();
-    expect(within(comingSoon).queryByRole('button')).not.toBeInTheDocument();
+      const note = await card('Juvenile firesetter intervention');
+      expect(within(note).getByText(/Kept on its own page, Youth Firesetter Cases/)).toBeInTheDocument();
+      expect(within(note).queryByRole('link')).not.toBeInTheDocument();
+      expect(within(note).queryByText('Coming soon')).not.toBeInTheDocument();
+      unmount();
+
+      useAuthStore.setState({ checkPermission: (p: string) => p === 'youth_firesetter.manage' });
+      renderWithRouter(<CrrCatalogueSection />);
+      const linked = await card('Juvenile firesetter intervention');
+      expect(within(linked).getByRole('link', { name: 'Youth Firesetter Cases' })).toHaveAttribute(
+        'href',
+        '/events/youth-firesetter'
+      );
+    } finally {
+      useAuthStore.setState(original, true);
+    }
   });
 
   it('retires a built-in type and offers no delete for it', async () => {

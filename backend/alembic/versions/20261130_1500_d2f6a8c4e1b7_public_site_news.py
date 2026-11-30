@@ -15,7 +15,7 @@ where it exists or its table does not, the table where it exists. A database
 Downgrade drops the table and the column: every post is lost.
 
 Revision ID: d2f6a8c4e1b7
-Revises: b8e4d2a6c1f3
+Revises: 5d2e8a17c4b9
 Create Date: 2026-11-30 15:00:00.000000
 
 """
@@ -26,7 +26,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "d2f6a8c4e1b7"
-down_revision: Union[str, None] = "b8e4d2a6c1f3"
+down_revision: Union[str, None] = "5d2e8a17c4b9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
