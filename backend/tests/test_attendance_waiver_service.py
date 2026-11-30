@@ -121,15 +121,25 @@ async def _submit(db, dept, who=None, event_id=None, **answers):
 
 
 async def _approved_on(db, dept, day: date, who=None) -> None:
-    """An approved request already on file for ``day`` (its event long gone)."""
+    """An approved request already on file for ``day``, for a session held
+    then and linked to the requirement. Its event is kept: since 2026-11-30
+    only an approval that still excuses a graded session counts toward the
+    cap, and a deleted session's approval gave its waiver back."""
     member = who or dept.member
+    held = await make_session(
+        db,
+        dept.org,
+        datetime(day.year, day.month, day.day, 23, tzinfo=timezone.utc),
+        link=[dept.requirement],
+        title="Earlier drill",
+    )
     db.add(
         AttendanceWaiverRequest(
             id=uid(),
             organization_id=dept.org,
             workflow=AttendanceWaiverWorkflow.TRAINING_SESSION,
             user_id=member.id,
-            event_id=None,
+            event_id=held,
             event_title_snapshot="Earlier drill",
             event_start_snapshot=datetime(
                 day.year, day.month, day.day, 23, tzinfo=timezone.utc

@@ -1028,6 +1028,13 @@ class AttendanceWaiverService:
         Approved includes a denial the Chief overrode: it counts toward the
         cap even though the cap could not block it.
 
+        Only an approval that still excuses something counts (owner decision
+        2026-11-30): for training, one whose session is still held and still
+        graded for this member (``_counting_requirements``, the eligibility
+        rule). An officer unlinking the session from its requirement,
+        deactivating the requirement, or making the member exempt gives the
+        waiver back, as cancelling the session already did.
+
         ``lock`` is for the approval, which holds the member's ``users`` row:
         under REPEATABLE READ a plain read behind that lock can still answer
         from a snapshot taken before it (pitfall #27), so the count must be a
@@ -1045,6 +1052,7 @@ class AttendanceWaiverService:
             AttendanceWaiverRequest.workflow,
             AttendanceWaiverRequest.status,
             AttendanceWaiverRequest.session_date,
+            AttendanceWaiverRequest.event_id,
         ).where(
             AttendanceWaiverRequest.organization_id == org_id,
             AttendanceWaiverRequest.user_id == str(user_id),
@@ -1053,13 +1061,50 @@ class AttendanceWaiverService:
             query = query.with_hint(
                 AttendanceWaiverRequest, f"FORCE INDEX ({MEMBER_INDEX})", "mysql"
             ).with_for_update()
-        return [
-            row.session_date
+        approved = [
+            row
             for row in (await self.db.execute(query)).all()
             if row.workflow == self.workflow
             and row.status == AttendanceWaiverStatus.APPROVED
             and str(row.id) != str(exclude_id)
         ]
+        if self.workflow != TRAINING_WORKFLOW or not approved:
+            return [row.session_date for row in approved]
+        return [
+            row.session_date
+            for row in approved
+            if await self._still_excuses(
+                org_id, user_id, row.event_id, row.session_date
+            )
+        ]
+
+    async def _still_excuses(
+        self,
+        org_id: str,
+        user_id: str,
+        event_id: Optional[str],
+        session_day: date,
+    ) -> bool:
+        """Whether an approved training request still excuses a session the
+        member is graded on: the session is held and graded for them. Plain
+        reads; ``_approved_dates`` has already taken the only lock."""
+        if not event_id:
+            return False
+        event = (
+            await self.db.execute(
+                select(Event).where(
+                    Event.id == str(event_id), Event.organization_id == org_id
+                )
+            )
+        ).scalar_one_or_none()
+        if event is None or event.is_cancelled:
+            return False
+        member = await self._member(org_id, str(user_id))
+        if member.compliance_exempt:
+            return False
+        return bool(
+            await self._counting_requirements(org_id, member, event, session_day)
+        )
 
     # ------------------------------------------------------------------
     # Member actions
