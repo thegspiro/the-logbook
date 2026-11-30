@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**433 tables · 6646 columns · 1433 foreign keys**
+**433 tables · 6649 columns · 1434 foreign keys**
 
 ---
 
@@ -260,7 +260,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`event_request_activity`](#event_request_activity) | `EventRequestActivity` | 9 | Audit trail for event request pipeline actions. |
 | [`event_request_email_templates`](#event_request_email_templates) | `EventRequestEmailTemplate` | 12 | Reusable email templates for the event request pipeline. |
-| [`event_request_feedback`](#event_request_feedback) | `EventRequestFeedback` | 7 | A requester's answers to the department's feedback form, one per request. |
+| [`event_request_feedback`](#event_request_feedback) | `EventRequestFeedback` | 10 | A requester's answers to the department's feedback form, one per request. |
 | [`event_requests`](#event_requests) | `EventRequest` | 38 | Public outreach event request. |
 
 ### Events
@@ -3788,7 +3788,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **EventRequestFeedback** · `app/models/event_request.py`
 
-> A requester's answers to the department's feedback form, one per request. Sent once a request is Completed, through the requester's status link. The answers themselves are a ``FormSubmission`` of the department's feedback form, so the Forms module's own screens can read them; this row ties that submission to the request. ``request_id`` is unique: the response is final once sent, and the constraint is what makes a second send (a double tap, a retried POST) a refusal rather than a second response (pitfall #36). ``rating`` is the answer to the question the department named as the rating, copied here when the response arrived, so the report's average does not move when the form is later edited or a question removed.
+> A requester's answers to the department's feedback form, one per request. Sent once a request is Completed, through the requester's status link. The answers themselves are a ``FormSubmission`` of the department's feedback form, so the Forms module's own screens can read them; this row ties that submission to the request. ``request_id`` is unique: the response is final once sent, and the constraint is what makes a second send (a double tap, a retried POST) a refusal rather than a second response (pitfall #36). ``rating`` is the answer to the question the department named as the rating, copied here when the response arrived, so the report's average does not move when the form is later edited or a question removed. A low rating can be marked as followed up by an events manager (``followed_up_at``, ``followed_up_by``, ``follow_up_note``), and the mark cleared again if it was made in error.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -3799,6 +3799,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `form_submission_id` | VARCHAR(36) | yes | FK |  | → `form_submissions.id` ON DELETE SET NULL |
 | `rating` | INTEGER | yes |  |  |  |
 | `submitted_at` | DATETIME | no |  | `now()` |  |
+| `followed_up_at` | DATETIME | yes |  |  |  |
+| `followed_up_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `follow_up_note` | TEXT | yes |  |  |  |
 
 **Indexes**
 
@@ -14504,7 +14507,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (511 references)
+### → `users` (512 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -14639,6 +14642,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `event_hour_mappings` | `created_by` | RESTRICT | yes |
 | `event_request_activity` | `performed_by` | SET NULL | yes |
 | `event_request_email_templates` | `created_by` | SET NULL | yes |
+| `event_request_feedback` | `followed_up_by` | SET NULL | yes |
 | `event_requests` | `assigned_to` | SET NULL | yes |
 | `event_rsvps` | `overridden_by` | RESTRICT | yes |
 | `event_rsvps` | `user_id` | CASCADE | no |
