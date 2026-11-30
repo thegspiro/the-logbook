@@ -396,6 +396,17 @@ const buildAllPositionTemplates = (modules: ModuleDefinition[]) => ({
         permissions: generateRolePermissions(modules, 'specialist', ['events', 'documents']),
       },
       {
+        // Its one grant beyond the baseline, youth_firesetter.manage, belongs
+        // to a module the editor has no checkbox for, so the backend keeps it
+        // as seeded whatever these boxes say (onboarding.py, case 2).
+        id: 'youth_firesetter_interventionist',
+        name: 'Youth Firesetter Interventionist',
+        description: 'Trained members who work juvenile firesetter intervention referrals',
+        icon: Users,
+        priority: 55,
+        permissions: generateRolePermissions(modules, 'member'),
+      },
+      {
         id: 'historian',
         name: 'Historian',
         description: 'Maintains organizational history, archives, and records',

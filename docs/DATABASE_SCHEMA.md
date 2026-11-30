@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**433 tables · 6646 columns · 1433 foreign keys**
+**435 tables · 6671 columns · 1438 foreign keys**
 
 ---
 
@@ -949,6 +949,15 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`sessions`](#sessions) | `Session` | 12 | User session model for tracking active sessions |
 | [`user_positions`](#user_positions) | _(association table)_ | 4 |  |
 | [`users`](#users) | `User` | 70 | User model with comprehensive authentication and profile support. |
+
+### Youth_Firesetter
+
+<sub>`app/models/youth_firesetter.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`youth_firesetter_cases`](#youth_firesetter_cases) | `YouthFiresetterCase` | 18 | One child referred for juvenile firesetter intervention. |
+| [`youth_firesetter_sessions`](#youth_firesetter_sessions) | `YouthFiresetterSession` | 7 | One education or intervention session held for a case. |
 
 ### Zeffy
 
@@ -14417,6 +14426,69 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_users_password_reset_token` (`password_reset_token`)
 - `ix_users_status` (`status`)
 
+## Youth_Firesetter
+
+### `youth_firesetter_cases`
+
+**YouthFiresetterCase** · `app/models/youth_firesetter.py`
+
+> One child referred for juvenile firesetter intervention.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `referred_on` | DATE | no |  |  |  |
+| `referral_source` | VARCHAR(30) | no |  |  |  |
+| `child_first_name` | TEXT | yes |  |  |  |
+| `child_age` | INTEGER | yes |  |  |  |
+| `guardian_name` | TEXT | yes |  |  |  |
+| `guardian_phone` | TEXT | yes |  |  |  |
+| `guardian_email` | TEXT | yes |  |  |  |
+| `notes` | TEXT | yes |  |  |  |
+| `referred_on_to` | VARCHAR(30) | no |  | `none` |  |
+| `status` | VARCHAR(10) | no |  | `open` |  |
+| `closed_on` | DATE | yes |  |  |  |
+| `outcome` | VARCHAR(30) | yes |  |  |  |
+| `details_cleared_at` | DATETIME | yes |  |  |  |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_youth_firesetter_cases_org_closed` (`organization_id`, `closed_on`)
+- `ix_youth_firesetter_cases_org_referred` (`organization_id`, `referred_on`)
+
+**Constraints**
+
+- CHECK `ck_youth_firesetter_cases_ck_youth_firesetter_cases_child_age`: `child_age IS NULL OR (child_age >= 0 AND child_age <= 17)`
+
+### `youth_firesetter_sessions`
+
+**YouthFiresetterSession** · `app/models/youth_firesetter.py`
+
+> One education or intervention session held for a case.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `case_id` | VARCHAR(36) | no | FK, IDX |  | → `youth_firesetter_cases.id` ON DELETE CASCADE |
+| `held_on` | DATE | no |  |  |  |
+| `minutes` | INTEGER | yes |  |  |  |
+| `delivered_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_youth_firesetter_sessions_case` (`case_id`)
+- `ix_youth_firesetter_sessions_org_held` (`organization_id`, `held_on`)
+
+**Constraints**
+
+- CHECK `ck_youth_firesetter_sessions_ck_youth_firesetter_sessions_minutes`: `minutes IS NULL OR (minutes >= 0 AND minutes <= 1440)`
+
 ## Zeffy
 
 ### `zeffy_campaign_links`
@@ -14504,7 +14576,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (511 references)
+### → `users` (513 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15018,9 +15090,11 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `voting_tokens` | `user_id` | SET NULL | yes |
 | `webauthn_challenges` | `user_id` | CASCADE | no |
 | `xapi_statements` | `user_id` | SET NULL | yes |
+| `youth_firesetter_cases` | `created_by` | SET NULL | yes |
+| `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (346 references)
+### → `organizations` (348 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15368,6 +15442,8 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `voting_tokens` | `organization_id` | CASCADE | no |
 | `weather_alerts` | `organization_id` | CASCADE | no |
 | `xapi_statements` | `organization_id` | CASCADE | no |
+| `youth_firesetter_cases` | `organization_id` | CASCADE | no |
+| `youth_firesetter_sessions` | `organization_id` | CASCADE | no |
 | `zeffy_campaign_links` | `organization_id` | CASCADE | no |
 | `zeffy_payments` | `organization_id` | CASCADE | no |
 
@@ -16786,6 +16862,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `training_course_link_records` | `link_id` | CASCADE | no |
+
+### → `youth_firesetter_cases` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `youth_firesetter_sessions` | `case_id` | CASCADE | no |
 
 ---
 

@@ -120,6 +120,7 @@ from app.api.v1.endpoints import (
     training_submissions,
     training_waivers,
     users,
+    youth_firesetter,
     zeffy,
 )
 from app.core.security_middleware import verify_csrf_token
@@ -184,6 +185,9 @@ api_router.include_router(
     apparatus_events.router, prefix="/apparatus-events", tags=["apparatus-events"]
 )
 api_router.include_router(crr.router, prefix="/crr", tags=["crr"])
+api_router.include_router(
+    youth_firesetter.router, prefix="/youth-firesetter", tags=["youth-firesetter"]
+)
 api_router.include_router(
     outreach_goals.router, prefix="/outreach-goals", tags=["outreach-goals"]
 )

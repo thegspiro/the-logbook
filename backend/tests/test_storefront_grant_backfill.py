@@ -82,6 +82,7 @@ _LATER_GRANTS = (
     _VERSIONS / "20261102_0500_857291750c67_evaluation_deletion.py",
     _VERSIONS / "20261116_1602_3f8a1c6e2b94_apparatus_events_tables_and_grants.py",
     _VERSIONS / "20261122_1613_5c2e8a417d90_crr_activities_and_grants.py",
+    _VERSIONS / "20261129_1500_7e4b1c9d2a63_youth_firesetter_cases.py",
 )
 
 
@@ -183,8 +184,11 @@ def _granted_later() -> set[str]:
 #: ``compliance_officer`` (2026-09-24) likewise, by revision ``3c918c06466d``.
 #: The four seeded committees (2026-10-29) likewise, by revision
 #: ``d8f1a4c27b93``, which inserts each with a copy of the baseline list.
+#: ``youth_firesetter_interventionist`` (2026-11-29) likewise, by revision
+#: ``7e4b1c9d2a63``.
 _REGISTERED_AFTER_THIS_MIGRATION = frozenset(
     {
+        "youth_firesetter_interventionist",
         "emt",
         "assistant_membership_coordinator",
         "compliance_officer",
