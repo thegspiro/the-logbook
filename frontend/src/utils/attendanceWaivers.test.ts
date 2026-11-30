@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { capSummary, closesUndecidedText, declineNeedsNote, latestDecisionNote } from './attendanceWaivers';
+import {
+  capSummary,
+  closesUndecidedText,
+  declineNeedsNote,
+  hasAttendanceWaivers,
+  latestDecisionNote,
+} from './attendanceWaivers';
 import type { AttendanceWaiverActionEntry } from '../types/attendanceWaiver';
 
 describe('capSummary', () => {
@@ -81,5 +87,17 @@ describe('declineNeedsNote', () => {
     expect(declineNeedsNote('evt-2', answer)).toBe(false);
     expect(declineNeedsNote('evt-1', null)).toBe(false);
     expect(declineNeedsNote(undefined, answer)).toBe(false);
+  });
+});
+
+describe('hasAttendanceWaivers', () => {
+  it('is true for training sessions and business meetings', () => {
+    expect(hasAttendanceWaivers('training')).toBe(true);
+    expect(hasAttendanceWaivers('business_meeting')).toBe(true);
+  });
+
+  it('is false for any other event, or none', () => {
+    expect(hasAttendanceWaivers('social')).toBe(false);
+    expect(hasAttendanceWaivers(undefined)).toBe(false);
   });
 });

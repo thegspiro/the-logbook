@@ -22,7 +22,7 @@ type TabType = 'config' | 'keys' | 'logs' | 'stats' | 'whitelist';
 
 const PublicPortalAdmin: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('config');
-  const { config, loading, toggleEnabled } = usePortalConfig();
+  const { config, loading, refetch, toggleEnabled } = usePortalConfig();
   const { confirm } = useConfirm();
 
   const tabs = [
@@ -105,6 +105,23 @@ const PublicPortalAdmin: React.FC = () => {
                   </span>
                   <span className="btn-md invisible">Enable Portal</span>
                 </div>
+              ) : !config ? (
+                // Unknown, not off: a failed load read as "Portal Disabled"
+                // with an Enable button and the disabled banner.
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className="text-sm font-medium text-red-700 dark:text-red-400">
+                    Couldn&apos;t load the portal status
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void refetch();
+                    }}
+                    className="btn-secondary btn-md"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="flex items-center space-x-2">
@@ -139,7 +156,7 @@ const PublicPortalAdmin: React.FC = () => {
         />
 
         {/* Warning Banner */}
-        {!loading && !config?.enabled && (
+        {!loading && config && !config.enabled && (
           <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-500/30 dark:bg-yellow-500/10">
             <div className="flex">
               <AlertTriangle className="h-5 w-5 shrink-0 text-yellow-700 dark:text-yellow-600" />

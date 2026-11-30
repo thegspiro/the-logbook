@@ -371,10 +371,15 @@ async def log_access(
     """
     # Extract request details
     ip_address = get_client_ip(request)
-    endpoint = str(request.url.path)
+    # Cut to the columns' widths. These are caller-controlled, and an
+    # over-long Referer failed the flush under strict sql_mode, turning a
+    # valid request into a 500 with no access row written.
+    endpoint = str(request.url.path)[:255]
     method = request.method
     user_agent = request.headers.get("user-agent")
     referer = request.headers.get("referer")
+    if referer is not None:
+        referer = referer[:500]
 
     # Create access log entry
     access_log = PublicPortalAccessLog(

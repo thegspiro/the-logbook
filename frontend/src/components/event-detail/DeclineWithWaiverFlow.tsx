@@ -17,8 +17,8 @@ import toast from 'react-hot-toast';
 import EventRSVPModal from './EventRSVPModal';
 import AttendanceWaiverRequestDialog from './AttendanceWaiverRequestDialog';
 import { useRSVPForm } from '../../hooks/useRSVPForm';
-import { RSVPStatus } from '../../constants/enums';
-import { TRAINING_WAIVER_WORKFLOW } from '../../utils/attendanceWaiverWorkflows';
+import { EventType, RSVPStatus } from '../../constants/enums';
+import { MEETING_WAIVER_WORKFLOW, TRAINING_WAIVER_WORKFLOW } from '../../utils/attendanceWaiverWorkflows';
 import { declineNeedsNote } from '../../utils/attendanceWaivers';
 import type { AttendanceWaiverEligibility } from '../../types/attendanceWaiver';
 import type { Event } from '../../types/event';
@@ -38,7 +38,7 @@ export const DeclineWithWaiverFlow: React.FC<DeclineWithWaiverFlowProps> = ({
   onSaved,
   onDone,
 }) => {
-  const workflow = TRAINING_WAIVER_WORKFLOW;
+  const workflow = event.event_type === EventType.BUSINESS_MEETING ? MEETING_WAIVER_WORKFLOW : TRAINING_WAIVER_WORKFLOW;
   const [declinedNote, setDeclinedNote] = useState<string | null>(null);
   const rsvp = useRSVPForm({
     eventId: event.id,

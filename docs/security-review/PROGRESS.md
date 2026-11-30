@@ -16,6 +16,54 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**Open.** PR [#4799](https://github.com/thegspiro/the-logbook/pull/4799)
+(branch `claude/friendly-babbage-ngodrj`): Feature 23 (Medical supplies),
+pass 23 — watchdog pickup. 0 fixed, 0 new findings; the real delta since
+pass 22 (`6ecb751804`, PR #4698) was an equipment-check
+failure-alert/replay-idempotency fix belonging to a different, already-✅
+feature (Equipment check & shifts), six unrelated `scheduled_tasks.py`
+reminder functions, and a one-file card-mode sort control addition to
+`MedicalSuppliesPage.tsx` — none of it this feature's own backend surface
+(`medical_supplies.py`, `app/mcp/tools/medical_supplies.py`,
+`models/inventory.py`, `schemas/inventory.py` and `inventory_service.py`
+are all byte-identical to pass 22). Route surface re-enumerated by AST: 29
+routes, unchanged, every one carrying `require_permission(...)` with the
+correct `.view`/`.manage` split. MSUP-4 and MSUP-11 remain the only open
+items, both owner-accepted (2026-10-05) and unchanged. Full write-up:
+`docs/security-review/MSUP-23-medical-supplies.md` → **Pass 23**.
+Subscribed to this PR's activity.
+
+<details>
+<summary>Superseded — prior Open PR note ("None" after PR #4794's merge, Feature 23 pass 23 pickup), preserved for history</summary>
+
+**None.** PR [#4794](https://github.com/thegspiro/the-logbook/pull/4794)
+(Feature 22, Grants & fundraising, pass 17) merged via the repo's
+auto-merge — confirmed via the `pull_request.closed` / `outcome: merged`
+webhook event this watchdog session received while subscribed to it (CI
+was green: `mergeable_state: clean`, and the final head SHA's check
+suite completed with no failures; the one earlier `check_run.completed`
+failure was on a since-superseded commit, cancelled by the PR's own
+second push, not a real failure — same recurring pattern as every merge
+this rotation). Row 22 is already `✅` in the table above. The session's
+assigned branch (`claude/friendly-babbage-ngodrj`) had its remote ref
+deleted by the merge again (confirmed via `git ls-remote`), so it was
+restarted fresh from `origin/main` and re-pushed as a plain (non-force)
+push, same as after every prior merge.
+
+A fresh `list_pull_requests` (state=open) for head branches starting with
+`claude/security-review-` returned none (several unrelated feature/
+app-review PRs are open — #4788, #4791, #4793, #4795–#4798 — none with
+that head prefix), so no security-review PR is open and this iteration
+proceeds to the next feature.
+
+Next feature: **23 (Medical supplies)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 22, Grants & fundraising, pass 17, PR #4794, merged), preserved for history</summary>
+
 **Open.** PR [#4794](https://github.com/thegspiro/the-logbook/pull/4794)
 (branch `claude/friendly-babbage-ngodrj`): Feature 22 (Grants &
 fundraising), pass 17 — watchdog pickup. 0 fixed, 0 new findings; the
@@ -28,6 +76,8 @@ no security regression or new finding. Route surface re-enumerated by
 AST: 46 routes in `grants.py`, 9 in `zeffy.py`, 1 public webhook route —
 all unchanged from pass 16. Full write-up:
 `docs/security-review/GF-22-grants-fundraising.md` → Pass 17.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 17, PR #4787, merged), preserved for history</summary>
@@ -30062,7 +30112,7 @@ commit" rule.
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 17; `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                           | ✅ (pending PR merge) |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 17), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                     | ✅ (pending PR merge) |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 17); frontend `modules/grants-fundraising`         | ✅ (pending PR merge) |
-| 23  | Medical supplies          | MSUP   | `medical_supplies.py`                                                                                                                                                                                                                                                                                                                                                       | ⬜                    |
+| 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,676 L, 29 routes, re-enumerated pass 23), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                   | ✅ (pending PR merge) |
 | 24  | Meetings & minutes        | MM     | `meetings.py`, `minutes.py`, `meeting_waiver_requests.py` (added pass 14)                                                                                                                                                                                                                                                                                                   | ⬜                    |
 | 25  | Messaging & notifications | MSG    | `messages.py`, `message_history.py`, `notifications.py`, `email_templates.py`                                                                                                                                                                                                                                                                                               | ⬜                    |
 | 26  | Forms                     | FORM   | `endpoints/forms.py`, `public/forms.py`                                                                                                                                                                                                                                                                                                                                     | ⬜                    |
@@ -30229,6 +30279,59 @@ whole.
 ---
 
 ## Log
+
+### 2026-11-30 — Feature 22 (Grants & fundraising, pass 17) merged (PR #4794); Feature 23 (Medical supplies, pass 23): watchdog pickup, real delta already landed and verified good, 0 fixed, 0 new findings
+
+Watchdog pickup. PR #4794 (Feature 22, Grants & fundraising, pass 17) had
+already merged before this iteration started (`pull_request.closed` /
+`outcome: merged`); a fresh `list_pull_requests` (state=open) for head
+branches starting with `claude/security-review-` returned none (unrelated
+PRs #4788, #4791, #4793, #4795–#4798 open, none with that prefix). Row 23
+(Medical supplies) confirmed the next `⬜` row directly against the
+rotation table on a freshly fetched `origin/main`.
+
+**Scope check — re-enumerated by AST, not diffed.** Walked every `@router.`
+decorator in `medical_supplies.py` directly: 29 routes, unchanged from pass
+22, every one carrying `require_permission(...)` with the `.view`/`.manage`
+split this router has used since pass 1 (exports require `.manage`, not
+merely `.view`). `git diff --stat 6ecb751804..origin/main` (pass 22's own
+merge, PR #4698) restricted to this feature's files and the shared service
+methods its router calls found `medical_supplies.py`,
+`app/mcp/tools/medical_supplies.py`, `models/inventory.py`,
+`schemas/inventory.py` and `inventory_service.py` byte-identical to pass
+22 — confirmed by an empty diffstat for all five. The real delta is three
+files, none of them this feature's own surface: `equipment_check_service.py`
+(an equipment-check failure-alert/replay-idempotency fix, EC2-15/16/17,
+belonging to Feature 14, already ✅ — traced call-by-call, confirmed no
+touched method is one of the two `medical_supplies.py` calls on that
+service), six unrelated `scheduled_tasks.py` reminder functions (action
+items, events, guest headcount, end-of-shift, CRR retention, recurrence —
+zero lines matching `medical|suppl|lot_recall`), and a one-file card-mode
+sort control addition to `MedicalSuppliesPage.tsx` (Pitfall #39, shared with
+two other modules in the same commit; read in full, zero new API calls or
+banned patterns).
+
+Re-verified directly against current code rather than re-cited: tenant
+isolation on `record_lot_recall`/`lift_lot_recall`/`delete_lot` (org filter
+plus row locking, Pitfall #27 shape); all three CSV exports still construct
+through `SafeCsvWriter`; the four MCP tools remain read-only, org- and
+domain-pinned; `UNCACHEABLE_PREFIXES` still correctly excludes
+`/medical-screening/` and not `/medical-supplies/`. MSUP-4 and MSUP-11
+(no row cap on two list endpoints, both owner-accepted 2026-10-05) remain
+the only open items, unchanged.
+
+**Completion gate:** `flake8`/`black --check`/`isort --check-only` on
+`app/ tests/ alembic/` (CI's pinned versions: flake8 7.4.1, black 26.10.1,
+isort 9.0.2) all clean; `validate_migrations.py --strict` 849 revisions,
+single head `88464fe57186`; `check_route_permissions.py --strict` 345
+routes, 0 errors/warnings; `generate_schema_docs.py --check` up to date;
+the medical-supplies pytest subset 216 passed, 1 pre-existing
+environment-only skip (`py_vapid`); frontend `typecheck`/`lint` both clean;
+`npx vitest run src/modules/medical-supplies` 210 passed (10 files). Full
+write-up: `docs/security-review/MSUP-23-medical-supplies.md` → **Pass 23**.
+Row 23 marked `✅ (pending PR merge)`, scope cell corrected (was stale,
+listing only `medical_supplies.py`). PR opened on the session's assigned
+branch per this environment's constraint (see **Open PR** above).
 
 ### 2026-11-29 — Feature 17 (Training core, pass 17) merged (PR #4779); Feature 18 (Training extended, pass 17): real delta — attendance-waiver attachment pipeline hardened (HEIC→JPEG, EXIF/GPS strip), 0 fixed, 0 new findings
 
