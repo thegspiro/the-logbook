@@ -239,6 +239,15 @@ export const allTypesIn = (types: CommunityTypeBucket[], group: CommunityTypeBuc
     .sort((a, b) => b.people_reached - a.people_reached || b.events - a.events || a.label.localeCompare(b.label));
 
 /**
+ * One type's average rating: "4.5 out of 5", or "No rating" when none of its
+ * responses carried one. The average is the backend's (pitfall #29).
+ */
+export const averageRatingText = (average: number | null, scaleMax?: number | null): string => {
+  if (average == null) return 'No rating';
+  return scaleMax ? `${formatNumber(average)} out of ${formatNumber(scaleMax)}` : formatNumber(average);
+};
+
+/**
  * What requesters said, in one line: "4.6 out of 5, from 12 responses", or
  * "12 responses" when none carried a rating, or null when nobody responded.
  * The average is the backend's (pitfall #29); this only words it.

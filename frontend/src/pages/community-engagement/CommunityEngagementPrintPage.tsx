@@ -32,6 +32,7 @@ import {
   bucketLabel,
   changeFor,
   eventDate,
+  averageRatingText,
   feedbackText,
   parseCommunityPeriod,
   periodRangeText,
@@ -576,6 +577,40 @@ const CommunityEngagementPrintPage: React.FC = () => {
                 </TableScroll>
               );
             })
+          )}
+
+          {(report.feedback_by_type?.length ?? 0) > 0 && (
+            <>
+              <h2 style={SECTION}>Requester feedback by type</h2>
+              <TableScroll label="Requester feedback by type">
+                <table style={{ ...TABLE, marginBottom: '8pt' }}>
+                  <thead>
+                    <tr>
+                      <th scope="col" style={HEAD}>
+                        Type
+                      </th>
+                      <th scope="col" style={HEAD_NUM}>
+                        Responses
+                      </th>
+                      <th scope="col" style={HEAD_NUM}>
+                        Average rating
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.feedback_by_type?.map((t) => (
+                      <tr key={t.label}>
+                        <th scope="row" style={{ ...CELL, fontWeight: 'normal' }}>
+                          {t.label}
+                        </th>
+                        <td style={NUM}>{formatNumber(t.responses)}</td>
+                        <td style={NUM}>{averageRatingText(t.average_rating, report.rating_scale_max)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableScroll>
+            </>
           )}
 
           {report.goals && <GoalsPrintSection goals={report.goals} />}

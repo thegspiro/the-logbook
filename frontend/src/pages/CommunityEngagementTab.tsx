@@ -36,6 +36,7 @@ import { ReachByPeriodChart, ReachByTypeBars, ReachLegend } from './community-en
 import { ChangeBadge } from './community-engagement/ChangeBadge';
 import CrrImpactSection from './community-engagement/CrrImpactSection';
 import OutreachGoalsSection from './community-engagement/OutreachGoalsSection';
+import FeedbackByTypeSection from './community-engagement/FeedbackByTypeSection';
 
 const Kpi: React.FC<{
   icon: React.ElementType;
@@ -270,6 +271,12 @@ const CommunityEngagementTab: React.FC = () => {
           )}
         </section>
       </div>
+
+      <FeedbackByTypeSection
+        types={data.feedback_by_type ?? []}
+        scaleMax={data.rating_scale_max}
+        periodLabel={(option?.label ?? '').toLowerCase()}
+      />
 
       {(data.materials?.length ?? 0) > 0 && (
         <section className="card mb-5 p-4" aria-labelledby="ce-materials-heading">
