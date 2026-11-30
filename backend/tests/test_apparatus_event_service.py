@@ -615,6 +615,38 @@ class TestNightPlan:
         )
         assert (count, other) == (5, 4)
 
+    async def test_a_night_whose_engine_was_archived_can_still_be_edited(
+        self, db_session: AsyncSession
+    ):
+        """App review B2 pass 7, AP2-17: every unit in the payload had to be
+        non-archived, including the one already on the night, so archiving the
+        engine made every later save of the night, even a seat rename, answer
+        "Invalid apparatus"."""
+        w = await _world(db_session)
+        _t, _s, (event_id,) = await _scheduled(w, db_session)
+        units = await self._units(w, event_id)
+        w.engine.is_archived = True
+        await db_session.flush()
+        units[0]["seats"].append({"name": "Elf"})
+
+        await w.service.update_night_plan(
+            event_id,
+            NightPlanUpdate(
+                evoc_mode="enforce",
+                allow_self_signup=True,
+                show_on_schedule=True,
+                units=units,
+            ),
+            w.org.id,
+        )
+
+        count = await db_session.scalar(
+            select(func.count(EventApparatusSeat.id)).where(
+                EventApparatusSeat.event_id == event_id
+            )
+        )
+        assert count == 5
+
     async def test_a_filled_seat_is_not_silently_dropped(
         self, db_session: AsyncSession
     ):
