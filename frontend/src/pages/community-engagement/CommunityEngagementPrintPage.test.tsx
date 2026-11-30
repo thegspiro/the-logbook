@@ -145,6 +145,34 @@ describe('CommunityEngagementPrintPage', () => {
     expect(screen.getByRole('table', { name: 'Department events' })).toBeInTheDocument();
   });
 
+  it('prints requester feedback by type once anyone has answered', async () => {
+    getCommunityEngagement.mockResolvedValue(
+      report({
+        feedback_by_type: [
+          { label: 'Station Tour', responses: 3, average_rating: 3.5 },
+          { label: 'Fire Safety Talk', responses: 1, average_rating: null },
+        ],
+        rating_scale_max: 5,
+      })
+    );
+    renderPage();
+
+    const table = within(await screen.findByRole('region', { name: 'Requester feedback by type' })).getByRole('table');
+    const tour = within(table).getByRole('row', { name: /Station Tour/ });
+    expect(within(tour).getByText('3')).toBeInTheDocument();
+    expect(within(tour).getByText('3.5 out of 5')).toBeInTheDocument();
+    expect(
+      within(within(table).getByRole('row', { name: /Fire Safety Talk/ })).getByText('No rating')
+    ).toBeInTheDocument();
+  });
+
+  it('leaves feedback by type out before anyone has answered', async () => {
+    renderPage();
+
+    await screen.findByRole('table', { name: 'Public requests' });
+    expect(screen.queryByRole('heading', { name: 'Requester feedback by type' })).not.toBeInTheDocument();
+  });
+
   it('lists every event in the period, saying how its reach was found', async () => {
     renderPage();
 

@@ -4,7 +4,8 @@
  * Loads on its own, so the request detail does not wait on it. The answers are
  * the department's feedback form's, question by question; an answer to a
  * question marked Sensitive stays with the submission in Forms and is only
- * counted here.
+ * counted here. A low rating carries its follow-up: open, or who followed it
+ * up, when and what was done.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -14,6 +15,7 @@ import type { EventRequestFeedback } from '../../types/event';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDateTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
+import FeedbackFollowUpPanel from './FeedbackFollowUpPanel';
 
 const RequestFeedbackSection: React.FC<{ requestId: string }> = ({ requestId }) => {
   const tz = useTimezone();
@@ -63,6 +65,7 @@ const RequestFeedbackSection: React.FC<{ requestId: string }> = ({ requestId }) 
             Sent {formatDateTime(feedback.submitted_at, tz)}
             {feedback.form_name ? ` · ${feedback.form_name}` : ''}
           </p>
+          <FeedbackFollowUpPanel requestId={requestId} feedback={feedback} onChange={setFeedback} />
           {feedback.answers.length > 0 && (
             <dl className="space-y-2">
               {feedback.answers.map((a) => (

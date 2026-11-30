@@ -176,6 +176,7 @@ export type {
   CommunityReachBucket,
   CommunityReachTotals,
   CommunityTypeBucket,
+  CommunityFeedbackType,
   MainDashboardWidgets,
   WidgetPeriod,
   ComplianceMatrixMember,

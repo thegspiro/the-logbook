@@ -1313,13 +1313,28 @@ opt-out applies. `GET /member-audience/options` and `POST
   and `feedback_rating`, read in one department-scoped query over the
   period's requests, and the CSV adds **Requester rating** and **Requester
   feedback** (a link to `/events/admin/requests/{id}` on the reader's own
-  origin). _(2026-11-30)_ `GET /event-requests/feedback?period=` (the
+  origin). _(2026-11-30)_ The report adds `feedback_by_type`
+  (`label`, `responses`, `average_rating`): the period's responses grouped by
+  the request's outreach type, under the department's label (an empty type is
+  "Type not given"), most first, over the same responses as
+  `current.feedback_responses`. Outreach Impact and the printed summary show it
+  as **Requester feedback by type** once anyone has answered. _(2026-11-30)_ `GET /event-requests/feedback?period=` (the
   report's periods, `events.manage`) lists the department's responses, low
   ratings first (`low_rating`, the notice's bottom three-fifths rule) then
   newest, at most 500; the Outreach Requests tab shows it under **Feedback**
   (`?view=feedback&period=`). Each reminder sent is logged as an
   `email_sent` activity row (`details.kind = "feedback_reminder"`), committed
   with its stamp.
+  _(2026-11-30)_ A low rating can be marked as followed up:
+  `event_request_feedback` gains `followed_up_at`, `followed_up_by` (`SET
+NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
+  `PUT /event-requests/{id}/feedback/follow-up` (`{"note"}`, at most 2000
+  characters) marks it, replacing an earlier mark, and `DELETE` clears it;
+  both need `events.manage`, are org-scoped, lock the row, refuse a rating
+  that is not low with 400, and log `feedback_followed_up` /
+  `feedback_follow_up_cleared` in the request's activity. The request's
+  feedback and each list row carry `low_rating` and `follow_up`; the list
+  orders open low ratings, then followed-up ones, then the rest.
 
 ---
 

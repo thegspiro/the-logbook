@@ -1402,6 +1402,14 @@ export interface PublicFeedbackForm {
 }
 
 /** A request's feedback, as officers read it on the request. */
+/** An events manager's record that a low rating was followed up. */
+export interface FeedbackFollowUp {
+  followed_up_at: string;
+  /** Null once that member's account is gone. */
+  followed_up_by_name: string | null;
+  note: string | null;
+}
+
 /** One requester's response in the officers' feedback list. */
 export interface OutreachFeedbackListItem {
   request_id: string;
@@ -1414,6 +1422,8 @@ export interface OutreachFeedbackListItem {
   rating: number | null;
   /** In the bottom three-fifths of the rating's scale, as the coordinator notice flags it. */
   low_rating: boolean;
+  /** Null until the low rating is marked as followed up. */
+  follow_up: FeedbackFollowUp | null;
 }
 
 /** The responses received in a period, low ratings first, then newest. */
@@ -1429,4 +1439,9 @@ export interface EventRequestFeedback {
   answers: { question: string; answer: string }[];
   /** Answers to Sensitive questions, kept with the submission in Forms. */
   sensitive_answers: number;
+  rating_scale_max: number | null;
+  /** In the bottom three-fifths of the scale; only such a rating can be followed up. */
+  low_rating: boolean;
+  /** Null until the low rating is marked as followed up. */
+  follow_up: FeedbackFollowUp | null;
 }

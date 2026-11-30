@@ -26,6 +26,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pydantic import ValidationError
 
 from app.api.v1.endpoints import admin_hours as admin_hours_endpoint
 
@@ -289,3 +290,36 @@ class TestParseOptionalDate:
             admin_hours_endpoint._parse_optional_date("not-a-date", "start_date")
         assert exc.value.status_code == 400
         assert "start_date" in exc.value.detail
+
+
+class TestBulkApproveRequestIsBounded:
+    """``AdminHoursBulkApproveRequest.entry_ids`` (security-review pass 17,
+    AH-19).
+
+    ``bulk_approve`` locks and processes one entry per id in a sequential
+    loop (``admin_hours_service.py``'s ``for entry_id in sorted(entry_ids)``)
+    inside a single request/transaction, with no page size of its own to
+    bound it — unlike every sibling bulk-id request schema in this codebase
+    (``shift_completion.CrewMemberIds``, ``nfc_tag.TagIds``,
+    ``equipment_check.ItemIds``, ``minute.ItemIds``), which all pair
+    ``min_length=1`` with a ``max_length``. An uncapped list let an
+    ``admin_hours.manage`` holder submit an arbitrarily large id array in one
+    call, holding row locks on that many ``AdminHoursEntry`` rows (plus every
+    distinct owning member's ``User`` row) for the life of one transaction.
+    Pure schema validation — no DB, no endpoint.
+    """
+
+    def test_at_the_cap_is_accepted(self):
+        admin_hours_endpoint.AdminHoursBulkApproveRequest(
+            entry_ids=[f"entry-{i}" for i in range(200)]
+        )
+
+    def test_over_the_cap_is_rejected(self):
+        with pytest.raises(ValidationError, match="entry_ids"):
+            admin_hours_endpoint.AdminHoursBulkApproveRequest(
+                entry_ids=[f"entry-{i}" for i in range(201)]
+            )
+
+    def test_empty_list_is_still_rejected(self):
+        with pytest.raises(ValidationError, match="entry_ids"):
+            admin_hours_endpoint.AdminHoursBulkApproveRequest(entry_ids=[])

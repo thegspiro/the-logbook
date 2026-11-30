@@ -396,6 +396,10 @@ class EventRequestFeedback(Base):
     ``rating`` is the answer to the question the department named as the
     rating, copied here when the response arrived, so the report's average
     does not move when the form is later edited or a question removed.
+
+    A low rating can be marked as followed up by an events manager
+    (``followed_up_at``, ``followed_up_by``, ``follow_up_note``), and the mark
+    cleared again if it was made in error.
     """
 
     __tablename__ = "event_request_feedback"
@@ -422,6 +426,21 @@ class EventRequestFeedback(Base):
     submitted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    # An events manager's record that a low rating was followed up. NULL
+    # ``followed_up_at`` means still open; only a low rating can be marked.
+    followed_up_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    followed_up_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_event_req_feedback_followed_up_by",
+        ),
+        nullable=True,
+    )
+    follow_up_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     __table_args__ = (
         Index(

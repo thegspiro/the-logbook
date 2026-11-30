@@ -587,6 +587,39 @@ class TestTheReport:
         assert data["previous"]["average_rating"] is None
         assert data["rating_scale_max"] == 5
 
+    async def test_responses_by_outreach_type_add_up_to_the_headline(
+        self, db_session, dept
+    ):
+        org, officer = dept
+        await _starter(db_session, org, officer)
+        for rating, outreach_type in (
+            (5, "station_tour"),
+            (2, "station_tour"),
+            (None, "station_tour"),
+            (4, "fire_safety_talk"),
+            (3, ""),
+        ):
+            req = await _answered(db_session, org, rating=rating)
+            req.outreach_type = outreach_type
+        old = await _answered(db_session, org, rating=1, days_ago=800)
+        old.outreach_type = "fire_safety_talk"
+        other, _ = await _org(db_session, "Other")
+        await _answered(db_session, other, rating=1)
+        await db_session.flush()
+
+        data = await CommunityEngagementService(db_session).report(
+            str(org.id), "rolling_12"
+        )
+
+        assert data["feedback_by_type"] == [
+            {"label": "Station Tour", "responses": 3, "average_rating": 3.5},
+            {"label": "Fire Safety Talk", "responses": 1, "average_rating": 4.0},
+            {"label": "Type not given", "responses": 1, "average_rating": 3.0},
+        ]
+        assert sum(t["responses"] for t in data["feedback_by_type"]) == (
+            data["current"]["feedback_responses"]
+        )
+
     def test_a_response_is_stamped_in_whole_seconds(self, monkeypatch):
         # MySQL 8 rounds a fraction on a DATETIME(0) column, so a stamp of
         # :52.7 is stored as :53 and lands after the report's "now" — the

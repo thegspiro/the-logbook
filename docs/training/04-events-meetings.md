@@ -4045,7 +4045,12 @@ once, and cannot change the answer afterwards. Their answers appear on the
 request under **Requester feedback**. An answer to a question marked
 **Sensitive** stays with the submission in **Forms**, and the request only says
 how many there are. **Outreach Impact** adds a **Requester feedback** line: the average rating and how many responded in the period. The
-printed summary adds the same row once anyone has answered. **Export CSV**
+printed summary adds the same row once anyone has answered. _(2026-11-30)_ Below the
+breakdown by type of outreach, **Requester feedback by type** lists each type of
+request that received feedback in the period, with how many responded and their
+average rating; the printed summary carries the same table. The counts add up
+to the headline figure. A request entered without a type is listed as **Type
+not given**, and a type whose responses carried no rating reads **No rating**. **Export CSV**
 adds two columns per event: **Requester rating**, a bare number a spreadsheet
 can average, and **Requester feedback**, a link to the request page where the
 answers are. Both are blank for an event whose requester has not answered, or
@@ -4071,6 +4076,19 @@ select **Feedback** above the list. It shows the responses received in the
 period you choose, low ratings first and marked **Low rating**, then the newest.
 Each row opens its request, where the answers are. **Requests** goes back to the
 list of requests.
+
+_(2026-11-30)_ A low rating can be marked as followed up once someone has been
+back in touch with the requester. On the request, under **Requester
+feedback**, a low rating shows **Not yet followed up**. Write what was done
+under **What was done** if you like, then select **Mark followed up**. The
+request then shows who marked it and when, with your note, and the change is
+listed in its **Comments & Activity**. Marking it again replaces the note. If
+it was marked by mistake, select **Not followed up after all**.
+
+In the **Feedback** list, low ratings not yet followed up come first, then the
+ones already followed up, marked **Low rating · followed up**. Only members
+who manage events can mark a rating, and only a low one: 3 or less out of 5, or
+the bottom three-fifths of whatever scale the rating question uses.
 
 When a requester sends feedback, the request's coordinator gets an email and a
 bell notification linking to the request. If the request has no coordinator,

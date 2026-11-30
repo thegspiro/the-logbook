@@ -1,0 +1,115 @@
+/**
+ * Following up a low feedback rating, on the request's Requester feedback
+ * section.
+ *
+ * Only a low rating is followed up (owner decision 2026-11-29); the backend
+ * says which ratings are low and refuses a mark on any other, so this panel
+ * renders nothing for a good one (pitfall #29). A mark records who, when and,
+ * optionally, what was done; one made in error can be cleared.
+ */
+
+import React, { useState } from 'react';
+import toast from 'react-hot-toast';
+import { CheckCircle2 } from 'lucide-react';
+import { outreachFeedbackService } from '../../services/outreachFeedbackServices';
+import type { EventRequestFeedback } from '../../types/event';
+import { FormField } from '../../components/ux/FormField';
+import { useConfirm } from '../../contexts/ConfirmContext';
+import { useTimezone } from '../../hooks/useTimezone';
+import { formatDateTime } from '../../utils/dateFormatting';
+import { getErrorMessage } from '../../utils/errorHandling';
+
+const NOTE_MAX = 2000;
+
+interface FeedbackFollowUpPanelProps {
+  requestId: string;
+  feedback: EventRequestFeedback;
+  onChange: (feedback: EventRequestFeedback) => void;
+}
+
+const FeedbackFollowUpPanel: React.FC<FeedbackFollowUpPanelProps> = ({ requestId, feedback, onChange }) => {
+  const tz = useTimezone();
+  const { confirm } = useConfirm();
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  if (!feedback.low_rating) return null;
+
+  const mark = async () => {
+    setSaving(true);
+    try {
+      onChange(await outreachFeedbackService.markFollowedUp(requestId, note.trim() || undefined));
+      setNote('');
+      toast.success('Marked as followed up');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'The follow-up could not be saved'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const clear = async () => {
+    const agreed = await confirm({
+      title: 'Not followed up after all?',
+      message: 'The low rating will read as still open, and the note on the follow-up is removed.',
+      confirmLabel: 'Mark as open',
+      cancelLabel: 'Keep it',
+    });
+    if (!agreed) return;
+    setSaving(true);
+    try {
+      onChange(await outreachFeedbackService.clearFollowUp(requestId));
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'The follow-up could not be cleared'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const followUp = feedback.follow_up;
+  return (
+    <div className="border-theme-surface-border rounded-lg border p-3">
+      {followUp ? (
+        <div className="space-y-2">
+          <p className="text-theme-text-primary flex items-center gap-2 font-medium">
+            <CheckCircle2 className="h-4 w-4 text-green-700 dark:text-green-400" aria-hidden="true" />
+            Followed up
+          </p>
+          <p className="text-theme-text-secondary text-xs">
+            {followUp.followed_up_by_name ? `${followUp.followed_up_by_name} · ` : ''}
+            {formatDateTime(followUp.followed_up_at, tz)}
+          </p>
+          {followUp.note && <p className="text-theme-text-primary whitespace-pre-wrap">{followUp.note}</p>}
+          <button type="button" className="btn-secondary text-sm" disabled={saving} onClick={() => void clear()}>
+            Not followed up after all
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-theme-text-primary font-medium">
+            <span className="mr-2 rounded-sm bg-red-800 px-1.5 py-0.5 text-xs font-medium text-white">Low rating</span>
+            Not yet followed up
+          </p>
+          <FormField label="What was done" optional maxLength={NOTE_MAX} count={note.length}>
+            {(field) => (
+              <textarea
+                {...field}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={NOTE_MAX}
+                rows={2}
+                className="form-input"
+                placeholder="For example: called the director and apologized for the late arrival"
+              />
+            )}
+          </FormField>
+          <button type="button" className="btn-primary text-sm" disabled={saving} onClick={() => void mark()}>
+            Mark followed up
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default FeedbackFollowUpPanel;

@@ -19,6 +19,8 @@ already keeps clear of the printer's edge and the binding
 
 from typing import Any, Callable, List, Optional, Tuple, Union
 
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
@@ -41,6 +43,15 @@ HEADER_BAND = _LOGO_HEIGHT + _RULE_GAP + 10
 _BANNER_SIZE = 8
 # Space a handling banner takes from the top of the frame on every page.
 BANNER_BAND = _BANNER_SIZE + 9
+
+# A page mark is drawn over the page, because a table row's opaque fill would
+# hide anything beneath it, and translucent so every word still reads through
+# it. PDF/A-2, which the record documents claim, permits transparency; PDF/A-1
+# would not.
+_MARK_INK = colors.HexColor("#9ca3af")
+_MARK_ALPHA = 0.18
+_MARK_SIZE = 110
+_MARK_NOTICE_SIZE = 40
 
 _SEPARATOR = " · "
 
@@ -150,6 +161,38 @@ def banner_painter(banner: str) -> Callable[[Any, Any], None]:
         canvas.setFillColor(INK)
         canvas.setFont(BOLD_FONT, _BANNER_SIZE)
         canvas.drawCentredString((left + right) / 2, baseline, text)
+        canvas.restoreState()
+
+    return draw
+
+
+def page_mark(word: str, notice: Optional[str] = None) -> Callable[[Any], None]:
+    """An overlay for :class:`HeadedDocTemplate`: *word* set pale and diagonal
+    across the middle of a letter page, with an optional smaller *notice*
+    under it.
+
+    For a document that is laid out as a record but is not one (draft
+    minutes, a template preview), so that a printed page separated from the
+    screen that showed its status still says so. One definition, so that
+    every such document is marked alike.
+    """
+
+    def draw(canvas: Any) -> None:
+        width, height = letter
+        canvas.saveState()
+        canvas.setFillColor(_MARK_INK)
+        canvas.setFillAlpha(_MARK_ALPHA)
+        canvas.setFont(BOLD_FONT, _MARK_SIZE)
+        canvas.translate(width / 2, height / 2)
+        canvas.rotate(45)
+        if notice:
+            canvas.drawCentredString(0, 0, word)
+            canvas.setFont(BOLD_FONT, _MARK_NOTICE_SIZE)
+            canvas.drawCentredString(0, -_MARK_NOTICE_SIZE * 1.4, notice)
+        else:
+            # Centred on its own baseline, lifted by a third of the size so
+            # the letters, not the baseline, sit on the page's centre.
+            canvas.drawCentredString(0, -_MARK_SIZE / 3, word)
         canvas.restoreState()
 
     return draw

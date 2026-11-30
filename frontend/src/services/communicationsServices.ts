@@ -285,6 +285,14 @@ export interface CommunityTypeBucket {
   people_reached: number;
 }
 
+/** Requester feedback received in the period for one outreach type. */
+export interface CommunityFeedbackType {
+  label: string;
+  responses: number;
+  /** Null when no response of this type carried a rating. */
+  average_rating: number | null;
+}
+
 export interface CommunityEventReach {
   event_id: string;
   title: string;
@@ -403,6 +411,8 @@ export interface CommunityEngagement {
   granularity: 'month' | 'year';
   /** Top of the rating question's scale, for "out of 5"; null when no rating question is set. */
   rating_scale_max?: number | null;
+  /** The period's responses by the request's outreach type, most first; they add up to current.feedback_responses. */
+  feedback_by_type?: CommunityFeedbackType[];
   by_period: CommunityReachBucket[];
   by_type: CommunityTypeBucket[];
   /** Everything handed out across the period, one line per item, most first. */
