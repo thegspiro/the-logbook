@@ -10,7 +10,7 @@
  * this page, so there is one way to confirm attendance, not two.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
@@ -49,7 +49,15 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
   const [board, setBoard] = useState<CrewBoard | null>(null);
   const [absent, setAbsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // One seat action at a time across the whole board. A per-seat slot let a
+  // second seat's action replace the first's and its `finally` clear the
+  // other's busy state, so an approve could be sent twice (the second refused
+  // as "already answered" beside the first's success).
   const [pendingSeat, setPendingSeat] = useState<string | null>(null);
+  const acting = useRef(false);
+  // Every load and action returns the whole board; only the newest may draw
+  // it, or a slower answer redraws a seat a later action already changed.
+  const boardSeq = useRef(0);
   const [assigning, setAssigning] = useState<{ unit: CrewUnit; seat: CrewSeat; label: string } | null>(null);
   const [editing, setEditing] = useState(false);
   const [emailing, setEmailing] = useState(false);
@@ -58,11 +66,15 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
   const [declineBusy, setDeclineBusy] = useState(false);
 
   const load = useCallback(async () => {
+    const seq = ++boardSeq.current;
     try {
-      setBoard(await apparatusEventService.getCrewBoard(eventId));
+      const fresh = await apparatusEventService.getCrewBoard(eventId);
+      if (seq !== boardSeq.current) return;
+      setBoard(fresh);
       setAbsent(false);
       setError(null);
     } catch (err) {
+      if (seq !== boardSeq.current) return;
       if (isAxiosError(err) && (err.response?.status === 404 || err.response?.status === 403)) {
         setAbsent(true);
       } else {
@@ -113,16 +125,20 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
     action: () => Promise<CrewBoard>,
     done: string | ((updated: CrewBoard) => string)
   ) => {
+    if (acting.current) return;
+    acting.current = true;
     setPendingSeat(seatId);
+    const seq = ++boardSeq.current;
     try {
       const updated = await action();
       updated.warnings.forEach((w) => toast(w.message, { icon: '⚠️' }));
       toast.success(typeof done === 'string' ? done : done(updated));
-      setBoard(updated);
+      if (seq === boardSeq.current) setBoard(updated);
     } catch (err) {
       toast.error(getErrorMessage(err, 'That did not go through.'));
       void load();
     } finally {
+      acting.current = false;
       setPendingSeat(null);
     }
   };
@@ -215,7 +231,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
           <button
             type="button"
             className="btn-secondary btn-sm"
-            disabled={pendingSeat === board.my_request.seat_id}
+            disabled={pendingSeat !== null}
             onClick={() => {
               const request = board.my_request;
               if (!request) return;
@@ -299,7 +315,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
               <ul className="space-y-2">
                 {unit.seats.map((seat) => {
                   const label = labels.get(seat.id) ?? seat.name;
-                  const busy = pendingSeat === seat.id;
+                  const busy = pendingSeat !== null;
                   return (
                     <li
                       key={seat.id}
@@ -431,7 +447,11 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
                         )}
                       </div>
                       {seat.requests.length > 0 && (
-                        <div className="border-theme-surface-border border-t pt-2 sm:col-span-3">
+                        <div
+                          role="group"
+                          aria-label={`Requests waiting for ${label}`}
+                          className="border-theme-surface-border basis-full border-t pt-2"
+                        >
                           <p className="text-theme-text-muted text-xs font-semibold">
                             Waiting for your answer, first asked first
                           </p>
