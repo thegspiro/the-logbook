@@ -53,7 +53,7 @@ class TestTheShapeIsTheModels:
 
     def test_the_switches_are_among_the_models(self):
         # A subset, not the whole: this revision is frozen and later ones add
-        # switches. test_public_site_events_join_migration.py holds the chain
+        # switches. test_public_site_migration_chain.py holds the chain
         # to the model exactly.
         assert set(MIGRATION.SWITCHES) <= set(SWITCHES)
 

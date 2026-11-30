@@ -1758,6 +1758,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     permissions: ['settings.manage'],
     expectText: 'Public Website',
   },
+  {
+    path: '/admin/public-website/news',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['settings.manage'],
+    expectText: 'Website News',
+  },
   //: The onboarding wizard is 22 routes and none was measured. It is also the
   //: one flow reached before any session exists — a chief standing in the
   //: apparatus bay with a phone, setting the department up — so it is the last

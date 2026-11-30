@@ -16,7 +16,7 @@
     {% endfor %}
   </section>
   {% endif %}
-  {% if href.about or events or href.join or (contact and contact.any) %}
+  {% if href.about or events or posts or href.join or (contact and contact.any) %}
   <div class="cards">
     {% if href.about %}
     <section class="card">
@@ -37,6 +37,20 @@
         {% endfor %}
       </ul>
       <p><a class="more" href="{{ href.events }}">All upcoming events</a></p>
+    </section>
+    {% endif %}
+    {% if posts %}
+    <section class="card">
+      <h2>Latest news</h2>
+      <ul class="event-brief">
+        {% for post in posts %}
+        <li>
+          <a class="event-brief-title" href="{{ base }}{{ post.path }}">{{ post.title }}</a>
+          <time datetime="{{ post.published_iso }}">{{ post.published }}</time>
+        </li>
+        {% endfor %}
+      </ul>
+      <p><a class="more" href="{{ href.news }}">All news</a></p>
     </section>
     {% endif %}
     {% if href.join %}

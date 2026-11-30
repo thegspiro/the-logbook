@@ -26,6 +26,7 @@ export interface PublicSiteSwitches {
   show_member_login: boolean;
   show_events: boolean;
   show_join: boolean;
+  show_news: boolean;
 }
 
 export interface PublicSiteText {
@@ -63,4 +64,32 @@ export interface PublicSiteSettings extends PublicSiteSwitches, PublicSiteText, 
 /** Every field the settings form owns, sent whole on each save. */
 export interface PublicSiteSettingsUpdate extends PublicSiteSwitches, PublicSiteText, PublicSiteFormLinks {
   theme: string;
+}
+
+export type PublicSitePostStatus = 'draft' | 'published';
+
+/** A news post for the public website. Its `slug` is its address, /news/<slug>. */
+export interface PublicSitePost {
+  id: string;
+  title: string;
+  slug: string;
+  body: string;
+  status: PublicSitePostStatus;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicSitePostList {
+  posts: PublicSitePost[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
+/** Every field the post editor owns, sent whole on each save. */
+export interface PublicSitePostValues {
+  title: string;
+  body: string;
+  status: PublicSitePostStatus;
 }

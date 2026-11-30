@@ -94,8 +94,17 @@ An installation can now publish a website for its department's community
 
 ### Accepted
 
-- **News, History, minutes and donations are not on the website yet.** Each
-  is planned as its own change. Events and Join us were added on 2026-11-30.
+- **History, minutes and donations are not on the website yet.** Each is
+  planned as its own change. Events, Join us and News were added on
+  2026-11-30.
+- **A news post is a title and plain text** (2026-11-30): no pictures, no
+  formatting, no publishing at a set future time, and no RSS feed.
+- **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
+  permission for a public information officer who should write news without
+  being able to change the organization's settings; adding one means a new
+  seeded grant and its migration (CLAUDE.md pitfall #23).
+- **A post's address never changes** (2026-11-30), so a corrected title leaves
+  the old wording in the address.
 - **An event is public by its type, with no per-event switch** (owner
   decision, 2026-11-30): public education, fundraiser, ceremony and social
   events are listed, as on the existing public calendar endpoint. A department
