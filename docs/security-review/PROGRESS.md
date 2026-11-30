@@ -16,7 +16,7 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR [#TBD](https://github.com/thegspiro/the-logbook/pull/TBD) (branch
+**PR [#4835](https://github.com/thegspiro/the-logbook/pull/4835) (branch
 `claude/friendly-babbage-ngodrj`)**: Feature 33 (Core infrastructure), pass 17.
 
 PR #4831 (Feature 32, Locations & kiosk, pass 16) was confirmed merged
