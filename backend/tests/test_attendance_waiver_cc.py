@@ -248,7 +248,11 @@ class TestOutcomes:
         _assert_private(*messages)
         assert not any("Family" in m for m in messages)
 
-    async def test_a_session_since_deleted_gets_no_link(self, db_session, dept, outbox):
+    async def test_a_denial_for_a_since_deleted_session_cannot_be_overridden(
+        self, db_session, dept, outbox
+    ):
+        """Owner decision 2026-11-30: no override for a session that is not
+        held, so no approval, and no copy, for one that never happened."""
         request = await _submit(db_session, dept)
         await _svc(db_session).deny(
             dept.org, dept.officer, request.id, "Not approved this time"
@@ -260,17 +264,49 @@ class TestOutcomes:
             ),
             {"id": str(request.id)},
         )
-        outbox.clear()
-        await _svc(db_session).chief_override(
-            dept.org, dept.chief, request.id, "Family emergency"
-        )
-        overrides = [
+        with pytest.raises(ValueError, match="cancelled or deleted"):
+            await _svc(db_session).chief_override(
+                dept.org, dept.chief, request.id, "Family emergency"
+            )
+        assert not [
             c
             for c in await _copies(db_session, dept.org)
             if "by the Chief on review" in c.message
         ]
-        assert overrides
-        assert all(c.action_url is None for c in overrides)
+
+    async def test_a_denial_whose_session_was_cancelled_earlier_is_not_offered(
+        self, db_session, dept, outbox
+    ):
+        """A denial left on a cancelled session before cancelling voided
+        denials too: the override is refused and not offered."""
+        request = await _submit(db_session, dept)
+        await _svc(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
+        await db_session.execute(
+            text("UPDATE events SET is_cancelled = 1 WHERE id = :id"),
+            {"id": str(request.event_id)},
+        )
+        service = _svc(db_session)
+        row = await service.get(dept.org, dept.chief, str(request.id))
+        (body,) = await service.describe(dept.org, dept.chief, [row])
+        assert body["can_override"] is False
+        with pytest.raises(ValueError, match="cancelled or deleted"):
+            await service.chief_override(
+                dept.org, dept.chief, request.id, "Family emergency"
+            )
+
+    async def test_a_denial_on_a_session_still_held_is_offered(
+        self, db_session, dept, outbox
+    ):
+        request = await _submit(db_session, dept)
+        await _svc(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
+        service = _svc(db_session)
+        row = await service.get(dept.org, dept.chief, str(request.id))
+        (body,) = await service.describe(dept.org, dept.chief, [row])
+        assert body["can_override"] is True
 
 
 class TestNotDecisions:

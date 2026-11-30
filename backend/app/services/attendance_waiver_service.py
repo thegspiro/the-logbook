@@ -1310,6 +1310,11 @@ class AttendanceWaiverService:
             raise PermissionError("You cannot override a decision on your own request.")
         if request.status != AttendanceWaiverStatus.DENIED:
             raise ValueError("Only a denied request can be overridden.")
+        if not await self._session_still_held(org_id, request):
+            raise ValueError(
+                "This session was cancelled or deleted, so there is nothing to "
+                "excuse and the denial cannot be overridden."
+            )
         if _clean(note) is None:
             raise ValueError("Give a reason for the override.")
         request.chief_override = True
@@ -1321,6 +1326,26 @@ class AttendanceWaiverService:
             note,
             action=AttendanceWaiverAction.CHIEF_OVERRIDE,
         )
+
+    async def _session_still_held(
+        self, org_id: str, request: AttendanceWaiverRequest
+    ) -> bool:
+        """Whether the request's session is still going to be held: its event
+        exists and is not cancelled (owner decision 2026-11-30). Cancelling
+        or deleting voids a denied request now, but one denied before that
+        rule, or reached between the two, must not be overridden into an
+        approval for a session that never happened."""
+        if not request.event_id:
+            return False
+        row = (
+            await self.db.execute(
+                select(Event.is_cancelled).where(
+                    Event.id == str(request.event_id),
+                    Event.organization_id == org_id,
+                )
+            )
+        ).first()
+        return row is not None and not row.is_cancelled
 
     async def _decide(
         self,
@@ -2004,6 +2029,29 @@ class AttendanceWaiverService:
         pool = await self._pool(org_id, policy)
         is_chief = holds_chief_position(viewer)
         expiries = await self._expiries(org_id, requests)
+        # A denial is overridable only while its session will still be held
+        # (``_session_still_held``): one query for the page's denied rows.
+        denied_events = sorted(
+            {
+                str(r.event_id)
+                for r in requests
+                if r.status == AttendanceWaiverStatus.DENIED and r.event_id
+            }
+        )
+        held: Set[str] = set()
+        if is_chief and denied_events:
+            held = {
+                str(e)
+                for e in (
+                    await self.db.execute(
+                        select(Event.id).where(
+                            Event.organization_id == org_id,
+                            Event.id.in_(denied_events),
+                            Event.is_cancelled.is_(False),
+                        )
+                    )
+                ).scalars()
+            }
         actions: Dict[str, List[AttendanceWaiverRequestAction]] = {}
         if with_actions:
             rows = await self.db.execute(
@@ -2097,7 +2145,8 @@ class AttendanceWaiverService:
                     and r.reconfirm_requested_at is None,
                     "can_override": is_chief
                     and not own
-                    and r.status == AttendanceWaiverStatus.DENIED,
+                    and r.status == AttendanceWaiverStatus.DENIED
+                    and str(r.event_id) in held,
                     "can_attach": own
                     and self.spec.takes_documents
                     and r.status == AttendanceWaiverStatus.PENDING
@@ -3398,8 +3447,8 @@ async def _settle_member_notice(
 async def void_pending_for_events(
     db: AsyncSession, org_id: str, event_ids: Sequence[str], cause: str
 ) -> List[MemberNotice]:
-    """Void every pending or approved request, of either workflow, for these
-    events.
+    """Void every pending, approved or denied request, of either workflow, for
+    these events.
 
     For the event's cancellation or deletion, inside the caller's
     transaction (it commits) while it holds the events exclusively. The
@@ -3412,8 +3461,9 @@ async def void_pending_for_events(
     once the caller commits, through the returned notices and
     ``send_member_notices`` (CLAUDE.md pitfall #18). A second run finds
     nothing left to void, so it owes no second notice (pitfall #36). A denied
-    request is the member's record and is kept (the row outlives the event,
-    see the model). ``cause`` is "cancelled" or "deleted", for the log and the
+    request is voided too (owner decision 2026-11-30), so no Chief's override
+    can later approve a session that was never held; its log keeps the
+    denial. ``cause`` is "cancelled" or "deleted", for the log and the
     notice.
     """
     ids = [str(e) for e in event_ids if e]
@@ -3426,10 +3476,15 @@ async def void_pending_for_events(
                 .where(
                     AttendanceWaiverRequest.organization_id == org_id,
                     AttendanceWaiverRequest.event_id.in_(ids),
+                    # Denied too (owner decision 2026-11-30): a denial for a
+                    # session that is not held must not stay overridable, or a
+                    # Chief's later override approves a session that never
+                    # happened and spends a waiver for good.
                     AttendanceWaiverRequest.status.in_(
                         [
                             AttendanceWaiverStatus.PENDING,
                             AttendanceWaiverStatus.APPROVED,
+                            AttendanceWaiverStatus.DENIED,
                         ]
                     ),
                 )
@@ -3443,7 +3498,8 @@ async def void_pending_for_events(
     notices: List[MemberNotice] = []
     for request in pending:
         spec = SPECS[request.workflow]
-        was_approved = request.status == AttendanceWaiverStatus.APPROVED
+        was = request.status
+        was_approved = was == AttendanceWaiverStatus.APPROVED
         if was_approved and request.workflow == MEETING_WORKFLOW:
             await _unapply_meeting_waiver(db, org_id, request)
         subject = f"Waiver request closed — {request.event_title_snapshot}"
@@ -3457,6 +3513,11 @@ async def void_pending_for_events(
             sentences.append(
                 "It had been approved; since nothing is held, it no longer "
                 "counts toward your limit of waivers."
+            )
+        elif was == AttendanceWaiverStatus.DENIED:
+            sentences.append(
+                "It had been denied; since nothing is held, the denial no "
+                "longer applies."
             )
         sentence = " ".join(sentences)
         logged = AttendanceWaiverService._action(
@@ -3510,11 +3571,7 @@ async def void_pending_for_events(
             event_data={
                 **AttendanceWaiverService._ids(request),
                 "cause": cause,
-                "previous_status": (
-                    AttendanceWaiverStatus.APPROVED.value
-                    if was_approved
-                    else AttendanceWaiverStatus.PENDING.value
-                ),
+                "previous_status": was.value,
             },
         )
     if pending:

@@ -207,15 +207,18 @@ class TestCancelling:
         assert "no longer counts toward your limit" in mail.text_body
         assert "Knee" not in mail.text_body
 
-    async def test_a_denied_request_is_left_alone(self, db_session, dept, outbox):
+    async def test_a_denied_request_is_closed_too(self, db_session, dept, outbox):
+        """Owner decision 2026-11-30: a denial for a session that is not held
+        is voided, so no later override can approve it."""
         request = await _submit(db_session, dept)
         await AttendanceWaiverService(db_session).deny(
             dept.org, dept.officer, request.id, "Not approved this time"
         )
         outbox.clear()
         await EventService(db_session).cancel_event(dept.drill, dept.org, "Snow")
-        assert _closing(outbox) == []
-        assert await _status(db_session, request.id) == AttendanceWaiverStatus.DENIED
+        assert await _status(db_session, request.id) == AttendanceWaiverStatus.VOIDED
+        (closing,) = _closing(outbox)
+        assert "had been denied" in closing.text_body
 
 
 class TestTheWaiverIsGivenBack:
