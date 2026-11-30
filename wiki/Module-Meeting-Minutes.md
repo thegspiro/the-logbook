@@ -296,7 +296,13 @@ period, waived meetings and meetings during leave, and a **Voting** column.
   (`waiver_request_id` set) cannot be removed — `remove_attendee` refuses it
   with a 400 (#4481). The meeting policy takes no documents: a direct
   `PUT /meetings/waiver-requests/policy` with `attachment` other than `off` is
-  refused, and a stored one reads as off. The member guide is
+  refused, and a stored one reads as off. _(2026-11-30, #4801)_ A member's
+  Not going to a meeting they could ask about requires a reason (unless the
+  policy's `reason_text` is `off`) and opens the request with it, from the
+  event page, the dashboard or the events list; one left on Not going
+  without a request is reminded once, 24 hours before the deadline, in the
+  app and by email (Event reminders), by the
+  `attendance_waiver_decline_reminders` task. The member guide is
   [Events & Meetings](https://github.com/thegspiro/the-logbook/blob/main/docs/training/04-events-meetings.md#business-meeting-waiver-requests-the-screens-2026-11-13).
 - **Waiver rules of 2026-11-23** (owner decisions, #4608, #4619), shared with
   the training workflow:

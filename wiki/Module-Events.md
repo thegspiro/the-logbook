@@ -349,6 +349,21 @@ all read `getEventUrgency`, so they agree.
   phone.
 - **Fields:** guest count (only when `allow_guests` is on), notes, dietary
   restrictions and accessibility needs.
+- **Declining a session that counts** _(2026-11-29, #4771; 2026-11-30,
+  #4788, #4801)_. On a training session or business meeting whose waiver
+  eligibility answer is `allowed`, a change to Not going requires the note
+  (labelled "Why can't you attend?") unless the policy's `reason_text` is
+  `off` (`declineNeedsNote`), then opens the request-to-be-excused dialog
+  with the note as its explanation. The list card's **Not Going** and the
+  dashboard's **Can't** route through the same form (`useDeclineWithWaiver` →
+  lazily loaded `DeclineWithWaiverFlow`); on any other event, or when
+  eligibility cannot be read, they still save in one tap. **Leave Waitlist**
+  always saves in one tap (#4811): `useDeclineWithWaiver` skips a decline whose
+  current answer is `waitlisted`. The note rule is enforced in the form only; the RSVP endpoint does not
+  check it. A member left on Not going without a request is reminded once,
+  24 hours before the request deadline, by the 15-minute
+  `attendance_waiver_decline_reminders` task — see
+  `backend/app/docs/TRAINING_WAIVERS.md`, "Reminder after a decline".
 - **`requires_rsvp` means "a response is expected", not "responses are
   permitted".** It drives the Required badge, the deadline and the
   non-respondent reminder audience; members can respond to any event.
@@ -1321,8 +1336,9 @@ opt-out applies. `GET /member-audience/options` and `POST
   as **Requester feedback by type** once anyone has answered. _(2026-11-30)_ `GET /event-requests/feedback?period=` (the
   report's periods, `events.manage`) lists the department's responses, low
   ratings first (`low_rating`, the notice's bottom three-fifths rule) then
-  newest, at most 500; the Outreach Requests tab shows it under **Feedback**
-  (`?view=feedback&period=`). Each reminder sent is logged as an
+  newest, over the 500 most recently received (the cap is applied before the
+  reordering); the Outreach Requests tab shows it under **Feedback**
+  (`?view=feedback&period=`, **This year** when `period` is absent). Each reminder sent is logged as an
   `email_sent` activity row (`details.kind = "feedback_reminder"`), committed
   with its stamp.
   _(2026-11-30)_ A low rating can be marked as followed up:
@@ -1330,9 +1346,12 @@ opt-out applies. `GET /member-audience/options` and `POST
 NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
   `PUT /event-requests/{id}/feedback/follow-up` (`{"note"}`, at most 2000
   characters) marks it, replacing an earlier mark, and `DELETE` clears it;
-  both need `events.manage`, are org-scoped, lock the row, refuse a rating
-  that is not low with 400, and log `feedback_followed_up` /
-  `feedback_follow_up_cleared` in the request's activity. The request's
+  both need `events.manage`, are org-scoped, lock the row, and log
+  `feedback_followed_up` / `feedback_follow_up_cleared` in the request's
+  activity (the note is in the activity row's text). `PUT` refuses a rating
+  that is not low with 400; `DELETE` on an unmarked response changes and
+  logs nothing. The screen (`FeedbackFollowUpPanel`) offers no re-mark: a
+  changed note is cleared (confirmed, **Mark as open**) and marked again. The request's
   feedback and each list row carry `low_rating` and `follow_up`; the list
   orders open low ratings, then followed-up ones, then the rest.
 
@@ -1571,9 +1590,13 @@ points to its own page, below.
   sentence rather than a 500.
 - **Repeat visits** _(2026-11-29)_: for a `crr.view_contact` holder, the log
   form says when a street address and ZIP code match a home visited before
-  (how many times, and when last), and each activity's card says **Repeat
-  visit**. Addresses match after tidying case, punctuation and the common
-  abbreviations, within one ZIP; the lookup is audited by activity id.
+  (how many times, and when last), checked when the street-address or ZIP box
+  is left, and each activity's card on **CRR Activities** says **Repeat
+  visit** with its count of earlier visits (the first visit has none).
+  Addresses match after tidying case, punctuation and the common
+  abbreviations (unit words and `#` read alike), within one ZIP; the lookup
+  is audited by activity id. Only the create form checks; **Edit** does not,
+  and the event page's **CRR activities** card shows no badge.
 
 **Reporting.** **Outreach Impact** adds a **Community risk reduction** section for the
 period: counts **By activity** (with the change since the same point last
@@ -1595,12 +1618,19 @@ intervention referrals apart from CRR activities, because they concern
 children. A case holds the referral date and source, the child's first name and
 age (never a surname or birth date), a guardian's contact, notes, the sessions
 held (date, minutes, who delivered it; no Admin Hours), where the child was
-referred on to, and the close date and outcome. The name, age, guardian contact
-and notes are encrypted and cleared a department-set period after the case
-closes (24 months by default); a cleared case is read-only. The permission is
-held by the seeded **Youth Firesetter Interventionist** position and the Chief.
-Outreach Impact and its print summary show referrals, sessions and cases closed
-as counts only, when there are any. Endpoints are in
+referred on to, and the close date and outcome. The child's first name, the
+guardian's name, phone and email and the notes are encrypted at rest (the age
+is a plain number). Those details and the age are cleared a department-set
+period after the case closes (24 months by default, 1-120, set on the page by
+a holder; the `youth_firesetter_retention` task runs daily); open cases are
+never cleared, and a cleared case is read-only but can still be deleted.
+The permission is held by the seeded **Youth Firesetter Interventionist**
+position (assigned to nobody until the department chooses) and the Chief, and
+by the IT Manager through `*`; `events.*` does not reach it. Every list and
+case read and every change is audited by case id, the responses are excluded
+from the frontend API cache, and nothing is exported. Outreach Impact
+(`events.manage`) and its print summary show referrals, sessions and cases
+closed as counts only, when there are any. Endpoints are in
 [Events — Developer](Module-Events-Developer#community-risk-reduction-crr).
 
 ### Outreach goals

@@ -537,6 +537,14 @@ that renamed it keeps its own name). The Compliance Officer and Assistant
 Membership Coordinator positions were added 2026-09-24; EMS Supply Officer was
 already seeded and missing from this list. Re-record the positions scroll.]**
 
+**[PRODUCTION NOTE (2026-11-30): the specialist list on screen now also shows
+**Youth Firesetter Interventionist** (#4783), after Community Outreach
+Manager; it is the only position that opens juvenile firesetter cases besides
+the Chief and the IT Manager. Its one extra grant has no checkbox in this step and is kept
+whatever the boxes say. The narration's list was already short of Community
+Outreach Manager and Historian; if the line is re-recorded, say "and the
+outreach, history and youth firesetter positions" rather than naming each.]**
+
 ### CUSTOMIZING PERMISSIONS (15:00 – 15:30)
 
 > "You can customize which positions get 'view' versus 'manage' access for each

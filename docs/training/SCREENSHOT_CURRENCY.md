@@ -1,5 +1,51 @@
 # Screenshot currency
 
+## Queued by the November 29 – 30 documentation pass
+
+Source: [CHANGE_AUDIT_2026-11](../CHANGE_AUDIT_2026-11.md#change-audit-november-29--30-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide. Ids were checked against `images/` and the guides.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | Log a CRR activity with resident details ticked, after leaving the address box: the "visited 2 times before…" note (#4769). As a `crr.view_contact` holder, demo data only | Create `04-126-crr-repeat-visit` |
+| 04 | **CRR Activities** cards, one reading **Repeat visit** and "1 earlier visit to this address" (#4769) | Create `04-127-crr-repeat-visit-card` |
+| 04 | **Outreach Requests → Feedback**, **This year**: the count line, a **Low rating**, a **Low rating · followed up** and ordinary rows (#4782, #4785) | Create `04-128-outreach-feedback-list` |
+| 04 | A request's **Requester feedback** rated 2: **Not yet followed up**, **What was done**, **Mark followed up** (#4785) | Create `04-129-feedback-follow-up-open` |
+| 04 | The same after marking: **Followed up**, who and when, the note, **Not followed up after all** (#4785) | Create `04-130-feedback-followed-up` |
+| 04 | **Outreach Impact** with the **Requester feedback** line and the **Requester feedback by type** table (#4786) | Create `04-131-feedback-by-type` |
+| 04 | **Youth Firesetter Cases → Open a case** dialog, made-up child (#4793) | Create `04-132-youth-firesetter-open-case` |
+| 04 | A case's dialog: **Sessions** and **Close the case** (#4793) | Create `04-133-youth-firesetter-case-sessions` |
+| 04 | The **Juvenile firesetter** section on Outreach Impact (#4793) | Create `04-134-youth-firesetter-impact` |
+| 04 | A business meeting's RSVP form at **Not Going**, **Why can't you attend?** with its error (#4801) | Create `04-137-meeting-rsvp-decline-note` |
+| 04 | The meeting's ask-to-be-excused dialog after the decline, note filled, no documents field (#4801) | Create `04-138-meeting-waiver-dialog-after-decline` |
+| 04 | The Waiver Reminder email for a meeting (#4801) | Create `04-139-meeting-decline-reminder-email` |
+| 02 | A counting session's RSVP form at **Not Going**, the reason required (#4771) | Create `02-182-rsvp-decline-note-required` |
+| 02 | The ask-to-be-excused dialog opened after the decline, note prefilled (#4771) | Create `02-183-waiver-dialog-after-decline` |
+| 02 | Dashboard **Can't** on a counting session opening the RSVP form (#4788) | Create `02-184-dashboard-cant-opens-rsvp` |
+| 02 | The bell row for the decline reminder (#4801) | Create `02-185-decline-reminder-notification` |
+| 02 | The Waiver Reminder email for a training session (#4801) | Create `02-186-decline-reminder-email` |
+| 08 | **Public Website** settings: the Events, News and Join sections and **Website address** (#4791, #4802) | Create `08-133-public-website-events-join-settings` |
+| 08 | The published **Events** page (#4791) | Create `08-134-public-website-events` |
+| 08 | The published **Join us** page (#4791) | Create `08-135-public-website-join` |
+| 08 | **Website News** list (#4802) | Create `08-136-public-website-news-list` |
+| 08 | **New post** dialog (#4802) | Create `08-137-public-website-news-editor` |
+| 08 | The published **News** page (#4802) | Create `08-138-public-website-news-page` |
+| 08 | **IP Security → All Exceptions** with page buttons under the list (#4796, SEC2-5) | Create `08-139-ip-security-paging` |
+| 08 | **Public Portal → Access Logs** filtered to **Suspicious Activity: Not Flagged** (#4800, PP2-4) | Create `08-140-portal-access-logs-not-flagged` |
+| 04 | `04-115-requester-feedback`: rated 3, which is now a low rating, so the follow-up panel sits between the header and the answers. Rewrite the alt text too (#4785) | Replace |
+| 04 | `04-20-event-requests`: the list now has the **Requests / Feedback** toggle above it (#4782) | Replace |
+| 04 | `04-100-community-engagement`: the by-type feedback table and the Juvenile firesetter section appear when the demo has feedback or cases (#4786, #4793) | Check |
+| 04 | `04-125-youth-firesetter-cases` (placeholder): its description matches the screen as built | Check when taken |
+| 04 | `04-01-events-list`: a Chief or IT Manager capture now has **Youth Firesetter Cases** in the strip (#4793) | Check |
+| 04 | `04-09-rsvp-modal`: fine if it shows an ordinary event; a counting session now requires a reason at **Not Going** (#4771) | Check |
+| 00 | `00-18-rsvp-modal`: as `04-09` | Check |
+| 08 | `08-87-dashboard-next-30-days`: **Can't** on a counting session now opens the form (#4788) | Check |
+| 08 | `08-131`, `08-132` (placeholders): the settings page now has more sections, and Home shows Upcoming events and News previews when those pages are on; film with them off or widen the description (#4791, #4802) | Check when taken |
+| 08 | `08-11-error-monitor`: **Export Errors** shows only with `audit.export` (#4796) | Check |
+| 08 | `08-08-public-portal`, `08-92-portal-create-api-key`: unchanged when the page loads normally (#4800) | Check |
+| 09 | `09-10-member-awaiting-validation`, `09-21-my-skill-test-results`: no row may show **Voided** for a void before validation (#4781) | Check |
+
 ## Queued by the November 28 – 29 documentation pass
 
 Source: [CHANGE_AUDIT_2026-11](../CHANGE_AUDIT_2026-11.md#change-audit-november-28--29-2026).

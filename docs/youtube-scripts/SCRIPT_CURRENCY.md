@@ -1,5 +1,55 @@
 # Script currency
 
+## 2026-11-30 pass
+
+**Edited:** each needs re-recording.
+
+- **02 First-time setup, the onboarding positions list.** A dated production
+  note: the list now shows **Youth Firesetter Interventionist**, whose grant has
+  no checkbox and is kept whatever the boxes say (#4783). The narrated list was
+  already short of Community Outreach Manager and Historian.
+- **04 Fire Chief, the Events administration pan.** A dated production note:
+  the Chief's Events row ends with **Youth Firesetter Cases**, between CRR
+  Activities and Outreach Impact (#4793). Re-shoot with a test department.
+- **06 Member guide, "RSVPing to an Event".** "If you choose No, you can
+  optionally add a reason" is wrong on a training session or business meeting
+  that counts: the reason is required, and the ask-to-be-excused dialog opens
+  (#4771, #4801). Replacement narration in a dated note, which also corrects
+  the choices to Going / Not Going / Maybe.
+- **07 Secretary, the Public Portal beat.** The narration said the website has
+  a home, About and Contact page, and the 2026-11-26 note said not to film
+  events, news or a Join page; all three now exist (#4791, #4802). One line,
+  about five seconds longer.
+- **15 Skills testing, "Rejecting one".** "The candidate sees the reason" is
+  wrong for a void before validation: the candidate still sees **Awaiting
+  validation** (#4781).
+
+**Flagged, not edited:** nothing they say is wrong.
+
+- **03 IT Manager.** The "Social Media Coordinator" example: `settings.manage`
+  now also lets that person write website news. The dated upgrade chapters
+  could add a November 29 beat: a new, unassigned Interventionist office, and
+  the Chief gaining access to children's records. IP Security could show the
+  list's page buttons (#4796).
+- **04 Fire Chief.** Prospective Members could show the Join page feeding the
+  pipeline (#4791). "Using data for decisions" could show **Requester feedback
+  by type** and the CSV's rating column (#4770, #4786). The CRR Activities pan
+  could show the **Repeat visit** badge (#4769).
+- **05 Training Officer.** Has no session-waivers beat at all; the decline
+  flow (#4771) would belong there.
+- **06 Member guide.** The "Counts toward attendance" beat could show the
+  required reason.
+- **07 Secretary.** The Outreach Requests beat could add the **Requests /
+  Feedback** toggle and following up a low rating (#4782, #4785). The meeting
+  attendance and waiver section could show declining a meeting (#4801). Its
+  Community Outreach page list omits **CRR Activities**, a gap older than this
+  range.
+- **08 Quick Tips.** Short 8A (RSVP in 30 seconds) is still right for an
+  ordinary event; a counting session now asks for a reason. Following up a low
+  rating is a candidate short.
+- **16 Training Officer part 2.** Test Records' date range is now the
+  department's own days, not UTC (#4792, CS6-5).
+
 ## 2026-11-29 pass
 
 **Edited:** each needs re-recording.

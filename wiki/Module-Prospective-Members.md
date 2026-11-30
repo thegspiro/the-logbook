@@ -216,6 +216,11 @@ it with its documents, interviews and form answers
   An inactive or withdrawn application is not reactivated by a new submission;
   a coordinator reactivates it. A "Membership Type" question maps to the
   applicant's desired membership type.
+- **From the public website** _(2026-11-30)_ — the [Public Website](Public-Website)'s
+  Join us page can link to such a form (**Membership interest form** on its
+  settings). The website only links; the form's submission does the rest, as
+  above. It lands in the pipeline whose stage names that form, or the default
+  pipeline when none does.
 
 ### Day to day
 

@@ -207,7 +207,8 @@ From left to right, the bar holds five items:
 The bar at the top of a phone screen shows your department's logo and name.
 Selecting it takes you to your dashboard. **There is no menu button in the top
 bar.** To open the full navigation menu, select **More** on the bottom bar.
-Tap outside the menu to close it.
+To close it, tap outside the menu, select **More** again, or press **Escape**
+on a keyboard _(2026-11-30)_.
 
 ![Phone header with the department logo and name, and no menu button](./images/10-13-mobile-header-menu.png)
 
@@ -825,6 +826,10 @@ The Logbook reaches you three ways:
 Push and in-app notices are added on top of email. Turning one off never leaves
 you without the notice itself.
 
+Push goes only to current members _(2026-11-30)_. Once a member's account is
+no longer active or probationary, their phone stops receiving The Logbook's
+pushes, even if they never turned them off.
+
 ### Enabling Notifications
 
 Open **My Account → Notifications**. The screen has:
@@ -1040,7 +1045,11 @@ Forms work well on a phone:
 
 RSVP straight from the events list: select **Going** or **Not Going** on the
 event's card, without opening the event. To change your answer, select
-**Change RSVP**.
+**Change RSVP**. _(2026-11-30)_ On a training session or business meeting you
+could ask to be excused from, **Not Going** (and **Can't** on the dashboard)
+opens the RSVP form instead, which usually asks **Why can't you attend?** and
+then offers the request to be excused. See
+[Training → Asking to be excused from a training session](./02-training.md#asking-to-be-excused-from-a-training-session-2026-11-11).
 
 ### Pull to Refresh
 

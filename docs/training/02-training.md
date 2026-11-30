@@ -3255,18 +3255,43 @@ Requests".
 3. Select **Send request**.
 
 **Declining a session that counts** _(2026-11-29)_. Answering **Not going**
-on the session's RSVP does not excuse you. When you could ask to be excused,
-and your department asks for an explanation, the RSVP form asks **Why can't
-you attend?** and will not save without an answer (up to 500 characters). The event organizers see that note. Once the RSVP saves, the **Ask to
-be excused** dialog opens with your note as the **Explanation**; edit it if
-it says more than the officers who decide need, then **Send request**, or
-**Cancel** and use the card later. Declining a whole series opens the dialog
-for the session you are on; ask about the others from their own pages.
-The **Can't** button on the Dashboard and **Not going** on the Events list do
-the same _(2026-11-30)_: on a session you could ask to be excused from they
-open this RSVP form rather than saving at once. On any other event they still
-save in one tap, and so does **Leave Waitlist** on every event: a member on
-the waitlist never held a seat, so leaving it asks for nothing.
+on the session's RSVP does not excuse you. When you could ask to be excused
+(the card above offers **Request to be excused**) and **Written explanation**
+is **Optional** or **Required**, the RSVP form's **Notes** box becomes **Why
+can't you attend?**, with the hint that the event organizers see the note and
+that it starts your request to be excused. The form will not save without an
+answer (up to 500 characters): it says _"Say briefly why you cannot
+attend."_ Once the RSVP saves, the **Ask to be excused** dialog opens, saying
+_"Your RSVP is saved as Not going. That does not excuse you"_, with your note
+as the **Explanation**; edit it if it says more than the officers who decide
+need, then **Send request**, or **Cancel** and use the card later. When
+**Written explanation** is **Not asked**, the note stays optional and the
+dialog still opens, without an **Explanation** box. The dialog opens only
+when your answer changes to **Not going**: saving the form again while it
+already says Not going opens nothing. Declining a whole series opens the
+dialog for the session you are on; ask about the others from their own
+pages. The **Can't** button on the Dashboard and **Not Going** on an Events
+list card do the same _(2026-11-30)_: on a session you could ask to be excused
+from they open this RSVP form, set to Not going, rather than saving at once.
+On any other event, or if the app cannot tell whether the session counts, they
+still save in one tap, and so does **Leave Waitlist** on every event: a member
+on the waitlist never held a seat, so leaving it asks for nothing. Business meetings
+work the same way _(2026-11-30)_: see
+[Events & Meetings](./04-events-meetings.md#declining-a-business-meeting-that-counts-2026-11-30).
+
+> **Screenshot needed** (`02-182-rsvp-decline-note-required.png`): a training
+> session's RSVP dialog with **Not Going** chosen and the note box labelled
+> **Why can't you attend?** with its hint, showing _"Say briefly why you
+> cannot attend."_ under the empty box.
+
+> **Screenshot needed** (`02-183-waiver-dialog-after-decline.png`): the **Ask
+> to be excused** dialog opened straight after the RSVP saved, reading
+> _"Your RSVP is saved as Not going. That does not excuse you…"_, with the
+> RSVP note already in **Explanation**.
+
+> **Screenshot needed** (`02-184-dashboard-cant-opens-rsvp.png`): the
+> Dashboard timeline after **Can't** on a counting training session: the RSVP
+> dialog open over it with **Not Going** already chosen.
 
 The card then shows the request as waiting, approved or not approved, with
 who decided and their note. While it is waiting you can **Withdraw request**
@@ -3349,13 +3374,27 @@ decides their own request. The member is emailed the decision.
 
 If your RSVP to a session that counts against you says **Not going** and you
 have not asked to be excused, you are reminded 24 hours before requests for
-the session close: in the app and by email, with the deadline, how many
-waivers you have left and an **Ask to Be Excused** button. Decline later than
-that and the reminder comes within 15 minutes. You are reminded once per
-session, and never if you change your answer, ask to be excused, check in, or
-have no waivers left. The email is a **Training reminders** email, so you can
-turn it off in your notification settings unless your department requires it;
-the reminder in the app stays. It never repeats your RSVP note.
+the session close: in the app and by email, headed **Waiver Reminder** and
+titled _"You declined "*session*" — ask to be excused by_ date _"_, with the
+deadline, how many waivers you have left (when your department sets a
+limit) and an **Ask to Be Excused** button that opens the session's event
+page. Decline later than that, while requests are still open, and the
+reminder comes within 15 minutes. You are reminded once per session, and
+never if you change your answer, ask to be excused, check in, have no
+waivers left, or the deadline has passed, or while the department has
+session waivers turned off. A member who never answered the RSVP is not
+reminded. The email is a **Training and certification reminders** email, so
+you can turn it off under **Settings → Notifications** unless your
+department requires it; the reminder in the app stays. It never repeats your
+RSVP note.
+
+> **Screenshot needed** (`02-185-decline-reminder-notification.png`): the
+> notification bell open on a **You declined "…" — ask to be excused by …**
+> row for a training session.
+
+> **Screenshot needed** (`02-186-decline-reminder-email.png`): the **Waiver
+> Reminder** email for a training session: the deadline sentence, "You have
+> used 1 of 3 waivers (2 left).", and the **Ask to Be Excused** button.
 
 ### Requests nobody decides close after seven days _(2026-11-13)_
 
@@ -4077,6 +4116,12 @@ and program progress only when the skill is defined here. Open **Training Admin
 
 Each skill card shows who can sign it off, how many criteria it has, and how
 many sign-offs have been recorded.
+
+> **Who can sign this skill off is not yet enforced** _(found 2026-11-30)_.
+> The choice is saved and shown on the card, but a shift report filed by an
+> officer outside it still records a passed sign-off. Until that changes,
+> check the filer yourself when it matters. The decision is open with the
+> project owner.
 
 > **Renaming a skill unlinks it.** The match is by name. Renaming "Pump
 > Operations" turns every apparatus skill still spelled the old way amber until
