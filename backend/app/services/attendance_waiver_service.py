@@ -3197,6 +3197,12 @@ async def reconfirm_for_rescheduled_events(
             db=db,
             event_type="attendance_waiver_request_rescheduled",
             event_category=spec.audit_category,
+            # No acting user reaches this path (the event's own audit entry,
+            # written by the endpoint in the same request, names the
+            # officer), and the audit log takes the department only from a
+            # user; without this the entry has no department and is missing
+            # from the department's trail.
+            organization_id=org_id,
             severity="info",
             event_data={
                 **AttendanceWaiverService._ids(request),
@@ -3441,6 +3447,12 @@ async def void_pending_for_events(
             db=db,
             event_type="attendance_waiver_request_voided",
             event_category=spec.audit_category,
+            # No acting user reaches this path (the event's own audit entry,
+            # written by the endpoint in the same request, names the
+            # officer), and the audit log takes the department only from a
+            # user; without this the entry has no department and is missing
+            # from the department's trail.
+            organization_id=org_id,
             severity="info",
             event_data={
                 **AttendanceWaiverService._ids(request),
