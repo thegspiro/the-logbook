@@ -12,7 +12,7 @@
  * Requires: events.manage permission
  */
 
-import React, { Suspense, useCallback, useState } from 'react';
+import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Plus, QrCode, Settings } from 'lucide-react';
 import { AdminHubFrame } from '../components/admin';
@@ -22,7 +22,7 @@ import { AdminHubAreaNav } from '../components/admin/AdminHubAreaNav';
 import type { AdminHubSummary } from '../types/adminHub';
 import {
   EVENTS_ADMIN_AREA_ID_PREFIX,
-  EVENTS_ADMIN_AREAS,
+  eventsAdminAreasFor,
   eventsAdminTabId,
   eventsAdminTabPanelId,
   resolveEventsAdminLocation,
@@ -31,6 +31,7 @@ import {
 } from './eventsAdminTabs';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { EventsSectionStrip } from '../components/events/EventsPageHeader';
+import { useAuthStore } from '../stores/authStore';
 
 const HUB_PATH = '/events/admin';
 
@@ -41,6 +42,7 @@ const PastEventsTab = lazyWithRetry(() => import('./PastEventsTab'));
 const EventRequestsTab = lazyWithRetry(() => import('./EventRequestsTab'));
 const OutreachOverviewTab = lazyWithRetry(() => import('./outreach-overview/OutreachOverviewTab'));
 const CrrActivitiesPage = lazyWithRetry(() => import('./crr/CrrActivitiesPage'));
+const YouthFiresetterCasesPage = lazyWithRetry(() => import('./youth-firesetter/YouthFiresetterCasesPage'));
 const EventsSettingsTab = lazyWithRetry(() => import('./EventsSettingsTab'));
 const EventCardCheckinsTab = lazyWithRetry(() => import('./EventCardCheckinsTab'));
 const ApparatusEventsTab = lazyWithRetry(() => import('./ApparatusEventsTab'));
@@ -63,6 +65,8 @@ const TabContent: React.FC<{ tab: EventsAdminTab; onMetricsSaved: () => void }> 
       return <EventRequestsTab />;
     case 'crr_activities':
       return <CrrActivitiesPage embedded />;
+    case 'youth_firesetter':
+      return <YouthFiresetterCasesPage embedded />;
     case 'analytics':
       return <AnalyticsDashboardPage embedded />;
     case 'community':
@@ -81,7 +85,12 @@ export const EventsAdminHub: React.FC = () => {
   const navigate = useNavigate();
   // Derived from the URL on every render rather than mirrored into state, so
   // browser back/forward and in-app links can never leave the two disagreeing.
-  const { area: activeArea, tab: activeTab } = resolveEventsAdminLocation(searchParams.get('tab'));
+  // A page needing more than events.manage is offered only to a viewer who
+  // holds it; reading `user` recomputes the list when the user reloads.
+  const user = useAuthStore((s) => s.user);
+  const checkPermission = useAuthStore((s) => s.checkPermission);
+  const areas = useMemo(() => eventsAdminAreasFor(user ? checkPermission : () => false), [checkPermission, user]);
+  const { area: activeArea, tab: activeTab } = resolveEventsAdminLocation(searchParams.get('tab'), areas);
   // Bumped when the settings tab saves, so the metrics row above it reflects
   // the new selection without a page reload.
   const [frameToken, setFrameToken] = useState(0);
@@ -95,7 +104,7 @@ export const EventsAdminHub: React.FC = () => {
   );
 
   const handleAreaChange = (areaId: EventsAdminAreaId) => {
-    const area = EVENTS_ADMIN_AREAS.find((candidate) => candidate.id === areaId);
+    const area = areas.find((candidate) => candidate.id === areaId);
     const landing = area?.destinations[0];
     if (landing) handleTabChange(landing.id);
   };
@@ -123,7 +132,7 @@ export const EventsAdminHub: React.FC = () => {
       }}
       nav={
         <AdminHubAreaNav
-          areas={EVENTS_ADMIN_AREAS}
+          areas={areas}
           activeArea={activeArea}
           activeTab={activeTab}
           onAreaChange={handleAreaChange}

@@ -2395,8 +2395,9 @@ Catalogue: activity types, their counts, and risk and priority-population
 tags, each department's own copy of the defaults, seeded the first time the
 catalogue is read. A built-in row is retired, never deleted. Managed with
 `events.manage`. The ZIP lookup (`GET /crr/zip-lookup/{zip}`) and its bundled
-data ship with it. Juvenile firesetter intervention shows as "Coming soon" with
-nothing stored.
+data ship with it. Juvenile firesetter intervention is not a catalogue type:
+it is kept on its own page (see "Juvenile Firesetter Intervention" below), and
+the catalogue says so where the "Coming soon" card was.
 
 **Part 2 — activity logging (built 2026-11-22).** Events → CRR Activities
 (`/events/crr-activities`, also the hub's CRR Activities tab), a "Record an
@@ -2557,10 +2558,20 @@ because it concerns children. Owner decisions of 2026-11-29:
 | Reporting         | Outreach Impact and its print summary show **counts only**: referrals, sessions and cases closed for the period                                                                                                                |
 | Where             | Its own page under Community Outreach, apart from CRR Activities                                                                                                                                                               |
 
-**Backend built 2026-11-29** (the screen follows in a separate change; until
-then the catalogue still shows the option as "Coming soon"). Boundaries drawn
-without a ruling:
+**Built 2026-11-29.** **Events → Youth Firesetter Cases**
+(`/events/youth-firesetter`), and the same page as a Community Outreach tab in
+Events Administration, offered there only to a holder of the permission. The
+CRR catalogue's "Coming soon" card now points to it. Boundaries drawn without a
+ruling:
 
+- **The hub tab is hidden, not just refused.** Events Administration needs
+  `events.manage`; its Youth Firesetter Cases tab is left out of the area, the
+  command palette and the request page's strip for a viewer without
+  `youth_firesetter.manage`, and a `?tab=youth_firesetter` link opens Create
+  Event for them instead.
+- **Outreach Impact shows the counts only when there are any** in the period
+  or the one before it, so a department that does not run the programme is
+  not shown a row of zeros.
 - **Its own module.** `youth_firesetter.manage` is not under `events.` or
   `crr.`, so `events.*` and the CRR grants do not reach it; only `*` does. An
   events manager who is not an interventionist or the Chief sees the counts on

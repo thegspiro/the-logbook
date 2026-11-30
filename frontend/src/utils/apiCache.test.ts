@@ -713,6 +713,7 @@ describe('apiCache', () => {
       expect(isCacheable('/notifications/my')).toBe(false); // user notifications
       expect(isCacheable('/meetings')).toBe(false); // attendee PII + minutes
       expect(isCacheable('/event-requests')).toBe(false); // external contact PII
+      expect(isCacheable('/youth-firesetter/cases')).toBe(false); // minors' details
       expect(isCacheable('/forms')).toBe(false); // form defs: admin notification emails (Codex-round precedent)
       expect(isCacheable('/grants')).toBe(false); // grant/donor PII
       // Sub-paths stay excluded too...

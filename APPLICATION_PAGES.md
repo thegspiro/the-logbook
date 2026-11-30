@@ -338,6 +338,12 @@ Member Management lists every member except the archived and dropped (voluntary 
 
 > The community risk reduction log, also drawn as the Community Outreach area's **CRR Activities** page in Events Administration (`?tab=crr_activities`). A page of its own because the Community Outreach Team records activities without holding `events.manage` (owner decision, 2026-11-22). A resident's address, contact and the notes come back only with `crr.view_contact`.
 
+| URL                        | Page                   | Permission                |
+| -------------------------- | ---------------------- | ------------------------- |
+| `/events/youth-firesetter` | Youth Firesetter Cases | `youth_firesetter.manage` |
+
+> Juvenile firesetter intervention referrals, their sessions and outcomes (owner decisions, 2026-11-29). Also the Community Outreach area's **Youth Firesetter Cases** page in Events Administration (`?tab=youth_firesetter`), offered there only to a holder of `youth_firesetter.manage`. A page of its own because the Youth Firesetter Interventionist position holds that permission without `events.manage`. Every list and case read is audited by case id.
+
 ### Check-In Settings _(2026-08-09)_
 
 Set per event on **Edit Event → Check-In Settings**. Both default to off.
@@ -360,18 +366,19 @@ Set per event on **Edit Event → Check-In Settings**. Both default to off.
 
 Requires `events.manage` permission. Drawn with the same two-level navigation as Training, Scheduling and Inventory Administration: area cards above a strip of the chosen area's pages (the shared AdminHubAreaNav, with the areas declared in eventsAdminTabs). The URL is `?tab=<page>`; the area is derived from the page, so a link never names it.
 
-| Area               | `?tab=`            | Label             |
-| ------------------ | ------------------ | ----------------- |
-| Events             | `create`           | Create Event      |
-| Events             | `past_events`      | Past Events       |
-| Community Outreach | `overview`         | Overview          |
-| Community Outreach | `requests`         | Outreach Requests |
-| Community Outreach | `crr_activities`   | CRR Activities    |
-| Community Outreach | `community`        | Outreach Impact   |
-| Community Outreach | `apparatus_events` | Apparatus Events  |
-| Check-ins          | `analytics`        | QR Code Analytics |
-| Check-ins          | `card_checkins`    | Card Check-ins    |
-| Settings           | `settings`         | Settings          |
+| Area               | `?tab=`            | Label                                                   |
+| ------------------ | ------------------ | ------------------------------------------------------- |
+| Events             | `create`           | Create Event                                            |
+| Events             | `past_events`      | Past Events                                             |
+| Community Outreach | `overview`         | Overview                                                |
+| Community Outreach | `requests`         | Outreach Requests                                       |
+| Community Outreach | `crr_activities`   | CRR Activities                                          |
+| Community Outreach | `youth_firesetter` | Youth Firesetter Cases (also `youth_firesetter.manage`) |
+| Community Outreach | `community`        | Outreach Impact                                         |
+| Community Outreach | `apparatus_events` | Apparatus Events                                        |
+| Check-ins          | `analytics`        | QR Code Analytics                                       |
+| Check-ins          | `card_checkins`    | Card Check-ins                                          |
+| Settings           | `settings`         | Settings                                                |
 
 A missing or unknown `?tab=` opens Create Event.
 

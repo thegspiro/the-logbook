@@ -20,7 +20,7 @@ import AdminPageHeader from '../components/admin/AdminPageHeader';
 import { EventsSectionStrip } from '../components/events/EventsPageHeader';
 import { SectionStrip } from '../components/layout/SectionPageHeader';
 import type { SectionNavItem } from '../components/layout/sectionNavigation';
-import { EVENTS_ADMIN_AREAS } from './eventsAdminTabs';
+import { EVENTS_ADMIN_AREAS, EVENTS_ADMIN_TAB_PERMISSIONS } from './eventsAdminTabs';
 
 const HUB_PATH = '/events/admin';
 const BOARD_PATH = `${HUB_PATH}?tab=requests`;
@@ -31,11 +31,16 @@ const BOARD_PATH = `${HUB_PATH}?tab=requests`;
  */
 const OUTREACH_PAGES: SectionNavItem[] = (
   EVENTS_ADMIN_AREAS.find((area) => area.id === 'outreach')?.destinations ?? []
-).map((destination) => ({
-  label: destination.label,
-  path: `${HUB_PATH}?tab=${destination.id}`,
-  icon: destination.icon,
-}));
+).map((destination) => {
+  // The strip hides a page whose gate the viewer does not hold, as the hub does.
+  const permission = EVENTS_ADMIN_TAB_PERMISSIONS[destination.id];
+  return {
+    label: destination.label,
+    path: `${HUB_PATH}?tab=${destination.id}`,
+    icon: destination.icon,
+    ...(permission ? { permission } : {}),
+  };
+});
 
 const EventRequestPage: React.FC = () => {
   const { requestId } = useParams<{ requestId: string }>();
