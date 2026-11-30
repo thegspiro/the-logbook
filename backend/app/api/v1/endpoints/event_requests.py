@@ -64,6 +64,7 @@ from app.schemas.event_request import (
     EventRequestStatusUpdate,
     EventRequestVolunteerCall,
     EventRequestVolunteerCallResult,
+    FeedbackFollowUpMark,
     FeedbackList,
     PublicFeedbackForm,
     PublicFeedbackSent,
@@ -1132,6 +1133,58 @@ async def get_event_request_feedback(
     return await OutreachFeedbackService(db).for_request(
         str(current_user.organization_id), str(request_id)
     )
+
+
+@router.put(
+    "/{request_id}/feedback/follow-up", response_model=EventRequestFeedbackResponse
+)
+async def mark_feedback_followed_up(
+    request_id: str,
+    body: FeedbackFollowUpMark,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("events.manage")),
+):
+    """
+    Mark this request's low rating as followed up, with an optional note of
+    what was done. Marking again replaces the note. 400 when the rating is not
+    low; 404 when the request is not this department's or has no feedback.
+
+    **Requires permission: events.manage**
+    """
+    org = await db.get(Organization, current_user.organization_id)
+    if org is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Organization not found")
+    service = OutreachFeedbackService(db)
+    try:
+        marked = await service.mark_followed_up(
+            org, str(request_id), str(current_user.id), body.note
+        )
+    except FeedbackError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    if not marked:
+        raise HTTPException(status_code=404, detail="Feedback not found")
+    return await service.for_request(str(org.id), str(request_id))
+
+
+@router.delete(
+    "/{request_id}/feedback/follow-up", response_model=EventRequestFeedbackResponse
+)
+async def clear_feedback_follow_up(
+    request_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("events.manage")),
+):
+    """
+    Clear a follow-up mark made in error, so the low rating reads as open
+    again. 404 when the request is not this department's or has no feedback.
+
+    **Requires permission: events.manage**
+    """
+    org_id = str(current_user.organization_id)
+    service = OutreachFeedbackService(db)
+    if not await service.clear_follow_up(org_id, str(request_id), str(current_user.id)):
+        raise HTTPException(status_code=404, detail="Feedback not found")
+    return await service.for_request(org_id, str(request_id))
 
 
 @router.patch("/{request_id}/status")

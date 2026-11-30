@@ -49,6 +49,11 @@ const communityEngagement = {
   granularity: 'month',
   by_period: [{ period: '2026-10', events: 4, signed_in: 4960, estimated: 0 }],
   by_type: [{ label: 'Public education and fire prevention outreach', events: 4, people_reached: 4960 }],
+  rating_scale_max: 5,
+  feedback_by_type: [
+    { label: 'Public education and fire prevention outreach', responses: 1240, average_rating: 4.6 },
+    { label: 'Station tour and apparatus display for a scout troop', responses: 3, average_rating: null },
+  ],
   recent_events: [0, 1, 2, 3].map((i) => ({
     event_id: `event-${i}`,
     title: 'Fire prevention week open house, apparatus display and smoke trailer demonstration',
@@ -104,6 +109,26 @@ test.describe('Recent outreach events table fits its card', () => {
       const table = page.getByRole('table', { name: 'Recent outreach events' });
       await table.waitFor();
       await expectTableFitsItsCard(table, 'Recent outreach events table');
+    });
+  }
+});
+
+// Requester feedback by outreach type: a long type label, the response count
+// and the average rating against the scale. Three short columns, so the base
+// reflow; measured at the phone width too, where it is cards.
+test.describe('Requester feedback by type table fits its card', () => {
+  for (const viewport of [{ name: 'iPhone 390x844', width: 390, height: 844 }, ...TABLE_FIT_VIEWPORTS]) {
+    test(`/events/admin?tab=community — ${viewport.name}`, async ({ page }) => {
+      await openSignedIn(page, viewport);
+      await page.route(
+        '**/api/v1/dashboard/community-engagement**',
+        (route) => void route.fulfill(json(communityEngagement))
+      );
+      await page.goto('/events/admin?tab=community');
+
+      const table = page.getByRole('table', { name: 'Requester feedback by type' });
+      await table.waitFor();
+      await expectTableFitsItsCard(table, 'Requester feedback by type table');
     });
   }
 });
