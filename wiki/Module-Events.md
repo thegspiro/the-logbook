@@ -1313,7 +1313,13 @@ opt-out applies. `GET /member-audience/options` and `POST
   and `feedback_rating`, read in one department-scoped query over the
   period's requests, and the CSV adds **Requester rating** and **Requester
   feedback** (a link to `/events/admin/requests/{id}` on the reader's own
-  origin).
+  origin). _(2026-11-30)_ `GET /event-requests/feedback?period=` (the
+  report's periods, `events.manage`) lists the department's responses, low
+  ratings first (`low_rating`, the notice's bottom three-fifths rule) then
+  newest, at most 500; the Outreach Requests tab shows it under **Feedback**
+  (`?view=feedback&period=`). Each reminder sent is logged as an
+  `email_sent` activity row (`details.kind = "feedback_reminder"`), committed
+  with its stamp.
 
 ---
 

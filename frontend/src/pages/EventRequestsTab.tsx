@@ -76,6 +76,8 @@ import RequestApparatusCrewSection from './event-requests/RequestApparatusCrewSe
 import ApparatusConflictNotice from './event-requests/ApparatusConflictNotice';
 import { conflictsFrom } from './event-requests/apparatusConflicts';
 import RequestFeedbackSection from './event-requests/RequestFeedbackSection';
+import RequestFeedbackList from './event-requests/RequestFeedbackList';
+import { parseCommunityPeriod } from './community-engagement/communityEngagement';
 import MemberAudiencePicker from '../components/member-audience/MemberAudiencePicker';
 import { EMPTY_AUDIENCE, type MemberAudienceChoice } from '../types/memberAudience';
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -221,6 +223,19 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
   const [searchParams, setSearchParams] = useSearchParams();
   const [showNewRequest, setShowNewRequest] = useState(() => !requestId && searchParams.get('new') === '1');
   const [outreachLabels, setOutreachLabels] = useState<Record<string, string>>({});
+  // The board's two views, mirrored to ?view= and ?period= so an officer can
+  // link to the feedback list or come back to it from a request with Back.
+  const view = searchParams.get('view') === 'feedback' ? 'feedback' : 'requests';
+  const feedbackPeriod = parseCommunityPeriod(searchParams.get('period'));
+  const setBoardParam = useCallback(
+    (key: string, value: string | null) => {
+      const next = new URLSearchParams(searchParams);
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
 
   const requestTitle = expandedDetail ? expandedDetail.organization_name || expandedDetail.contact_name : null;
   useEffect(() => {
@@ -1740,7 +1755,28 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
           </button>
         </div>
 
-        {requests.length === 0 ? (
+        <div className="segmented-group flex w-fit gap-1" role="group" aria-label="Show">
+          {(
+            [
+              { key: 'requests', label: 'Requests' },
+              { key: 'feedback', label: 'Feedback' },
+            ] as const
+          ).map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              onClick={() => setBoardParam('view', v.key === 'feedback' ? 'feedback' : null)}
+              aria-pressed={view === v.key}
+              className={`settings-section-tab justify-center ${view === v.key ? 'settings-nav-item-active' : ''}`}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+
+        {view === 'feedback' ? (
+          <RequestFeedbackList period={feedbackPeriod} onPeriodChange={(p) => setBoardParam('period', p)} />
+        ) : requests.length === 0 ? (
           <div className="bg-theme-surface-secondary rounded-lg py-16 text-center">
             <ClipboardList className="text-theme-text-muted mx-auto mb-4 h-12 w-12" aria-hidden="true" />
             <h3 className="text-theme-text-primary mb-1 text-lg font-medium">No event requests yet</h3>

@@ -14,7 +14,7 @@ their workflow.
 import copy
 import html as _html
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from loguru import logger
@@ -64,6 +64,7 @@ from app.schemas.event_request import (
     EventRequestStatusUpdate,
     EventRequestVolunteerCall,
     EventRequestVolunteerCallResult,
+    FeedbackList,
     PublicFeedbackForm,
     PublicFeedbackSent,
     SendTemplateEmail,
@@ -1063,6 +1064,25 @@ async def list_event_request_forms(
         skip=pagination.skip,
         limit=pagination.limit,
     )
+
+
+# Declared before "/{request_id}", which would otherwise take "feedback" as an id.
+@router.get("/feedback", response_model=FeedbackList)
+async def list_request_feedback(
+    period: Literal["month", "quarter", "year", "rolling_12", "all"] = Query("all"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("events.manage")),
+):
+    """
+    Every requester's feedback received in the period, low ratings first.
+
+    Requires ``events.manage``. Only the caller's department's responses are
+    listed; the answers themselves stay on each request's page.
+    """
+    org = await db.get(Organization, current_user.organization_id)
+    if org is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Organization not found")
+    return FeedbackList(**await OutreachFeedbackService(db).list_responses(org, period))
 
 
 @router.get("/{request_id}", response_model=EventRequestResponse)

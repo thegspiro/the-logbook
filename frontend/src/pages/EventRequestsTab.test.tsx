@@ -66,6 +66,14 @@ vi.mock('../services/api', () => ({
   locationsService: { getLocations: () => Promise.resolve([]) },
 }));
 
+const listFeedback = vi.fn();
+vi.mock('../services/outreachFeedbackServices', () => ({
+  outreachFeedbackService: {
+    listFeedback: (...args: unknown[]) => listFeedback(...args) as unknown,
+    getRequestFeedback: () => Promise.resolve(null),
+  },
+}));
+
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
 vi.mock('../hooks/useRanks', () => ({
   useRanks: () => ({
@@ -266,6 +274,52 @@ const QUEUE = [
   },
   { ...request, id: 'done-1', contact_name: 'Greg Holt', organization_name: 'Holt Auto Group', status: 'completed' },
 ];
+
+describe('EventRequestsTab feedback view', () => {
+  beforeEach(() => {
+    listRequests.mockReset();
+    listFeedback.mockReset();
+    listRequests.mockResolvedValue([request]);
+    listFeedback.mockResolvedValue({
+      rating_scale_max: 5,
+      responses: [
+        {
+          request_id: 'req-1',
+          contact_name: 'Pat Requester',
+          organization_name: null,
+          outreach_type: 'Station Tour',
+          event_date: null,
+          submitted_at: '2026-11-24T17:00:00Z',
+          rating: 2,
+          low_rating: true,
+        },
+      ],
+    });
+  });
+
+  it('switches the board to the feedback list and back', async () => {
+    const user = userEvent.setup();
+    renderBoard();
+
+    await user.click(await screen.findByRole('button', { name: 'Feedback' }));
+
+    expect(await screen.findByText('Low rating')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Feedback' })).toHaveAttribute('aria-pressed', 'true');
+    expect(listFeedback).toHaveBeenCalledWith('year');
+
+    await user.click(screen.getByRole('button', { name: 'Requests' }));
+    expect(screen.queryByText('Low rating')).not.toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Search requests' })).toBeInTheDocument();
+  });
+
+  it('opens on the view and period a link names', async () => {
+    renderBoard('/events/admin?view=feedback&period=quarter');
+
+    expect(await screen.findByText('Low rating')).toBeInTheDocument();
+    expect(listFeedback).toHaveBeenCalledWith('quarter');
+    expect(screen.getByLabelText('Period')).toHaveValue('quarter');
+  });
+});
 
 describe('EventRequestsTab triage list', () => {
   beforeEach(() => {

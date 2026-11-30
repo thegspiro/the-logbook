@@ -1,6 +1,7 @@
 /**
  * Outreach feedback calls: the requester's survey on the status page, the
- * officer's view of an answer, and the Events settings picker.
+ * officer's view of an answer, the officers' list of every response, and the
+ * Events settings picker.
  *
  * Kept out of eventServices.ts on purpose. That file is re-exported by the
  * services/api barrel, which the entry chunk imports, so anything added there
@@ -10,7 +11,13 @@
  */
 import api from './apiClient';
 import { asArray } from '../utils/asArray';
-import type { EventRequestFeedback, FeedbackFormOption, PublicFeedbackForm } from '../types/event';
+import type { CommunityPeriod } from './communicationsServices';
+import type {
+  EventRequestFeedback,
+  FeedbackFormOption,
+  OutreachFeedbackList,
+  PublicFeedbackForm,
+} from '../types/event';
 
 export interface StarterFeedbackForm {
   form_id: string;
@@ -38,6 +45,11 @@ export const outreachFeedbackService = {
   async getRequestFeedback(requestId: string): Promise<EventRequestFeedback | null> {
     const response = await api.get<EventRequestFeedback | null>(`/event-requests/${requestId}/feedback`);
     return response.data;
+  },
+  /** Every response received in the period, low ratings first, then newest (events.manage). */
+  async listFeedback(period: CommunityPeriod): Promise<OutreachFeedbackList> {
+    const response = await api.get<OutreachFeedbackList>('/event-requests/feedback', { params: { period } });
+    return { ...response.data, responses: asArray(response.data.responses) };
   },
   /** Published forms that can be the outreach feedback form (events.manage). */
   async getFeedbackFormOptions(): Promise<FeedbackFormOption[]> {

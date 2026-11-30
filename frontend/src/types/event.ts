@@ -1402,6 +1402,26 @@ export interface PublicFeedbackForm {
 }
 
 /** A request's feedback, as officers read it on the request. */
+/** One requester's response in the officers' feedback list. */
+export interface OutreachFeedbackListItem {
+  request_id: string;
+  contact_name: string;
+  organization_name: string | null;
+  /** The outreach type's label, as the department names it. */
+  outreach_type: string;
+  event_date: string | null;
+  submitted_at: string;
+  rating: number | null;
+  /** In the bottom three-fifths of the rating's scale, as the coordinator notice flags it. */
+  low_rating: boolean;
+}
+
+/** The responses received in a period, low ratings first, then newest. */
+export interface OutreachFeedbackList {
+  rating_scale_max: number | null;
+  responses: OutreachFeedbackListItem[];
+}
+
 export interface EventRequestFeedback {
   rating: number | null;
   submitted_at: string;

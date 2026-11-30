@@ -128,6 +128,29 @@ class TestWhoIsReminded:
         await db_session.refresh(req)
         assert req.feedback_reminder_sent_at is not None
 
+    async def test_the_reminder_is_logged_in_the_requests_activity(
+        self, db_session, org, send_email
+    ):
+        req = await _request(db_session, org)
+
+        await _run(db_session, org)
+
+        (logged,) = (
+            (
+                await db_session.execute(
+                    select(EventRequestActivity).where(
+                        EventRequestActivity.request_id == req.id,
+                        EventRequestActivity.action == "email_sent",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert logged.notes == "Feedback reminder emailed to the requester"
+        assert logged.details == {"kind": "feedback_reminder"}
+        assert logged.performed_by is None
+
     async def test_not_before_three_days(self, db_session, org, send_email):
         await _request(db_session, org, completed_days_ago=REMINDER_DAYS - 1)
 
@@ -225,6 +248,14 @@ class TestOnce:
         send_email.assert_not_awaited()
         await db_session.refresh(req)
         assert req.feedback_reminder_sent_at is None
+        assert (
+            await db_session.scalar(
+                select(EventRequestActivity).where(
+                    EventRequestActivity.request_id == req.id,
+                    EventRequestActivity.action == "email_sent",
+                )
+            )
+        ) is None
 
     async def test_a_failed_send_is_not_stamped_and_does_not_stop_the_next(
         self, db_session, org

@@ -20,7 +20,8 @@ Each request is reminded at most once: ``feedback_reminder_sent_at`` is set
 after the send and committed with it, request by request. That is "send, then
 stamp" (pitfall #36), so a crash between the two can at worst send a second
 reminder, which for a reminder is a nuisance and not harm. A department that
-switched the template off sends nothing and stamps nothing.
+switched the template off sends nothing and stamps nothing. Each send is
+also logged in the request's activity, committed with the stamp.
 
 The recipient is a member of the public, so the template carries the public
 footer, and the link is the requester's own status page, whose token is the
@@ -116,6 +117,17 @@ class OutreachFeedbackReminderService:
                 organization, template_svc, event_request, token, address
             ):
                 event_request.feedback_reminder_sent_at = _now()
+                # Logged as an email send so the request's activity shows it
+                # beside the officers' own sends; no performer, as the system
+                # sent it. Committed with the stamp, so the two agree.
+                self.db.add(
+                    EventRequestActivity(
+                        request_id=event_request.id,
+                        action="email_sent",
+                        notes="Feedback reminder emailed to the requester",
+                        details={"kind": "feedback_reminder"},
+                    )
+                )
                 await self.db.commit()
                 sent += 1
         return sent

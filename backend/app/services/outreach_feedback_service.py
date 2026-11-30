@@ -56,9 +56,15 @@ from app.services.follow_up_form_service import display_answer
 from app.services.forms_service import FormsService, as_plain_number
 from app.services.outreach_feedback_notice_service import (
     OutreachFeedbackNoticeService,
+    is_low_rating,
 )
 
 FORM_SETTING = "feedback_form_id"
+
+# The officers' list shows at most this many responses per period. One per
+# completed request, so a department reaches it only over several years on
+# "All time", and the newest are the ones kept.
+LIST_LIMIT = 500
 RATING_SETTING = "feedback_rating_field_id"
 
 STARTER_FORM_NAME = "Outreach feedback"
@@ -506,6 +512,66 @@ class OutreachFeedbackService:
             "answers": answers,
             "sensitive_answers": sensitive_count,
         }
+
+    async def list_responses(
+        self, organization: Organization, period: str
+    ) -> Dict[str, Any]:
+        """Every response received in the period, for the officers' list:
+        low ratings first (the coordinator notice's rule, so the list and the
+        "Low rating:" subject agree), then newest. Periods are the report's,
+        bounded the same way (``report_bounds``), so the list counts the
+        responses the report's average is taken over."""
+        from app.services.community_engagement_service import (
+            REPORT_PERIODS,
+            report_bounds,
+        )
+        from app.services.event_request_service import outreach_type_label
+        from app.utils.org_timezone import scheduling_timezone
+
+        if period not in REPORT_PERIODS:
+            raise ValueError(f"Unknown period: {period}")
+        start, end, _previous = report_bounds(
+            period, datetime.now(timezone.utc), scheduling_timezone(organization)
+        )
+        conditions = [
+            EventRequestFeedback.organization_id == str(organization.id),
+            EventRequestFeedback.submitted_at < end,
+        ]
+        if start is not None:
+            conditions.append(EventRequestFeedback.submitted_at >= start)
+        rows = (
+            await self.db.execute(
+                select(EventRequestFeedback, EventRequest)
+                .join(EventRequest, EventRequest.id == EventRequestFeedback.request_id)
+                .where(
+                    *conditions,
+                    EventRequest.organization_id == str(organization.id),
+                )
+                .order_by(EventRequestFeedback.submitted_at.desc())
+                .limit(LIST_LIMIT)
+            )
+        ).all()
+
+        found = await self.configured(organization)
+        scale = rating_scale_max(found[1]) if found is not None and found[1] else None
+        responses = [
+            {
+                "request_id": str(req.id),
+                "contact_name": req.contact_name,
+                "organization_name": req.organization_name,
+                "outreach_type": outreach_type_label(
+                    organization, req.outreach_type or ""
+                ),
+                "event_date": req.event_date,
+                "submitted_at": feedback.submitted_at,
+                "rating": feedback.rating,
+                "low_rating": is_low_rating(feedback.rating, scale),
+            }
+            for feedback, req in rows
+        ]
+        # Stable: within each half the newest-first order from the query holds.
+        responses.sort(key=lambda r: not r["low_rating"])
+        return {"rating_scale_max": scale, "responses": responses}
 
     async def rating_totals(
         self, organization_id: str, start: Optional[datetime], end: datetime
