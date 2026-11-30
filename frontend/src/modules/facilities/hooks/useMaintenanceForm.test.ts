@@ -199,6 +199,28 @@ describe('useMaintenanceForm paging (FAC2-5)', () => {
     expect(getMaintenancePage).toHaveBeenLastCalledWith({ skip: 100, limit: 50 });
   });
 
+  // App review B4 pass 7, FAC2-15: deleting the last row on the last page
+  // left the page past the end, and the pager hides once one page fits all.
+  it('moves back to the new last page when the page it is on comes back empty', async () => {
+    getMaintenancePage.mockImplementation((params: { skip: number }) =>
+      Promise.resolve(
+        params.skip >= 100
+          ? { items: [], total: 100, skip: params.skip, limit: 50 }
+          : { items: [existing], total: 100, skip: params.skip, limit: 50 }
+      )
+    );
+    const { result } = renderHook(() => useMaintenanceForm());
+    await waitFor(() => expect(result.current.total).toBe(100));
+
+    await act(async () => {
+      result.current.setPage(3);
+    });
+
+    await waitFor(() => expect(result.current.page).toBe(2));
+    expect(getMaintenancePage).toHaveBeenLastCalledWith({ skip: 50, limit: 50 });
+    expect(result.current.allRecords).toHaveLength(1);
+  });
+
   it('sends the search to the server and goes back to the first page', async () => {
     const { result } = renderHook(() => useMaintenanceForm());
     await act(async () => {

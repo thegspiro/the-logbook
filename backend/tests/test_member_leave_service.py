@@ -12,7 +12,19 @@ from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
 from app.services.member_leave_service import MemberLeaveService
+
+
+@pytest.fixture(autouse=True)
+def _audit(monkeypatch):
+    """The linked waiver's audit entries (since 2026-11-30) are checked
+    against a real database in test_leave_linked_waiver_audit.py; here the
+    session is a mock, so the call is stood in for and recorded."""
+    monkeypatch.setattr(
+        "app.services.member_leave_service.log_audit_event", AsyncMock()
+    )
 
 
 class TestCreateLeave:
@@ -102,7 +114,9 @@ class TestUpdateLeaveWaiverSync:
         )
 
     async def test_becoming_exempt_deactivates_linked_waiver(self):
-        waiver = SimpleNamespace(active=True, updated_at=None)
+        waiver = SimpleNamespace(
+            id="waiver-1", user_id="u1", active=True, updated_at=None
+        )
         leave = self._existing_leave(exempt=False, waiver_id="w-1")
         service, _ = self._service(leave, waiver)
 
@@ -123,7 +137,11 @@ class TestUpdateLeaveWaiverSync:
 
     async def test_date_change_syncs_to_linked_waiver(self):
         waiver = SimpleNamespace(
-            start_date=date(2026, 6, 1), end_date=date(2026, 8, 31), updated_at=None
+            id="waiver-1",
+            user_id="u1",
+            start_date=date(2026, 6, 1),
+            end_date=date(2026, 8, 31),
+            updated_at=None,
         )
         leave = self._existing_leave(exempt=False, waiver_id="w-1")
         service, _ = self._service(leave, waiver)
@@ -135,7 +153,9 @@ class TestUpdateLeaveWaiverSync:
     async def test_patching_inactive_deactivates_linked_waiver(self):
         """PATCH active=false must end the waiver the leave created, in the
         same commit -- as the DELETE route's deactivate_leave already does."""
-        waiver = SimpleNamespace(active=True, updated_at=None)
+        waiver = SimpleNamespace(
+            id="waiver-1", user_id="u1", active=True, updated_at=None
+        )
         leave = self._existing_leave(exempt=False, waiver_id="w-1")
         service, db = self._service(leave, waiver)
 
@@ -146,7 +166,9 @@ class TestUpdateLeaveWaiverSync:
         db.commit.assert_awaited_once()
 
     async def test_patching_active_again_restores_linked_waiver(self):
-        waiver = SimpleNamespace(active=False, updated_at=None)
+        waiver = SimpleNamespace(
+            id="waiver-1", user_id="u1", active=False, updated_at=None
+        )
         leave = self._existing_leave(exempt=False, waiver_id="w-1")
         leave.active = False
         service, _ = self._service(leave, waiver)
@@ -176,7 +198,9 @@ class TestUpdateLeaveWaiverSync:
 
 class TestDeactivateLeave:
     async def test_deactivates_leave_and_linked_waiver(self):
-        waiver = SimpleNamespace(active=True, updated_at=None)
+        waiver = SimpleNamespace(
+            id="waiver-1", user_id="u1", active=True, updated_at=None
+        )
         leave = SimpleNamespace(
             active=True, linked_training_waiver_id="w-1", updated_at=None
         )

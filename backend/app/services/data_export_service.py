@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.admin_hours import AdminHoursEntry
 from app.models.attendance_waiver import (
     AttendanceWaiverAttachment,
+    AttendanceWaiverDeclineReminder,
     AttendanceWaiverRequest,
     AttendanceWaiverRequestAction,
 )
@@ -81,6 +82,13 @@ _EXPORT_SECTIONS: list[tuple[str, type, str]] = [
     ("training_submissions", TrainingSubmission, "submitted_by"),
     ("training_waivers", TrainingWaiver, "user_id"),
     ("attendance_waiver_requests", AttendanceWaiverRequest, "user_id"),
+    # Which sessions the member was reminded about after declining: a record
+    # of their own answers (2026-11-30).
+    (
+        "attendance_waiver_decline_reminders",
+        AttendanceWaiverDeclineReminder,
+        "user_id",
+    ),
     ("competencies", MemberCompetency, "user_id"),
     ("instructor_qualifications", InstructorQualification, "user_id"),
     ("shift_attendance", ShiftAttendance, "user_id"),

@@ -152,6 +152,8 @@ from app.services.training_compliance import (
     ComplianceGrading,
     _load_compliance_config,
     is_session_attendance,
+    member_join_date,
+    session_counts_for,
 )
 from app.utils.org_scoping import assert_all_in_org
 from app.utils.org_timezone import (
@@ -807,7 +809,9 @@ class AttendanceWaiverService:
                     "You are exempt from training requirements, so this session "
                     "does not count against you.",
                 )
-            if not await self._counting_requirements(org_id, member, event):
+            if not await self._counting_requirements(
+                org_id, member, event, session_day
+            ):
                 return (
                     "not_counted",
                     "This session does not count toward an attendance "
@@ -848,9 +852,11 @@ class AttendanceWaiverService:
         )
 
     async def _counting_requirements(
-        self, org_id: str, member: User, event: Event
+        self, org_id: str, member: User, event: Event, session_day: date
     ) -> List[TrainingRequirement]:
-        """The member's attendance requirements this session is linked to.
+        """The member's attendance requirements this session is linked to
+        and would be graded under: inside the requirement's period and not
+        before the member joined (``session_counts_for``, the grader's rule).
 
         ``member.positions`` must be loaded: compliance profiles match on them.
         """
@@ -889,10 +895,13 @@ class AttendanceWaiverService:
         grading = ComplianceGrading.from_config(
             await _load_compliance_config(self.db, org_id)
         )
+        joined = member_join_date(member)
         return [
             req
             for req in grading.for_member(member, requirements).requirements
-            if is_session_attendance(req) and str(req.id) in linked
+            if is_session_attendance(req)
+            and str(req.id) in linked
+            and session_counts_for(req, session_day, joined)
         ]
 
     async def _checked_in(self, org_id: str, user_id: str, event_id: str) -> bool:
@@ -1233,6 +1242,7 @@ class AttendanceWaiverService:
         await self._require_decider(org_id, actor, request, policy)
         if request.status != AttendanceWaiverStatus.PENDING:
             raise ValueError(self._settled_message(request))
+        await self._refuse_if_overdue(org_id, request)
         self._refuse_while_reconfirming(request)
         if policy.cap is not None:
             # The member's row is already locked (_locked_request), and this
@@ -1268,6 +1278,7 @@ class AttendanceWaiverService:
         await self._require_decider(org_id, actor, request, policy)
         if request.status != AttendanceWaiverStatus.PENDING:
             raise ValueError(self._settled_message(request))
+        await self._refuse_if_overdue(org_id, request)
         self._refuse_while_reconfirming(request)
         return await self._decide(
             org_id, actor, request, AttendanceWaiverStatus.DENIED, note
@@ -1409,6 +1420,7 @@ class AttendanceWaiverService:
         await self._require_decider(org_id, actor, request, policy)
         if request.status != AttendanceWaiverStatus.PENDING:
             raise ValueError(self._settled_message(request))
+        await self._refuse_if_overdue(org_id, request)
         if request.reconfirm_requested_at is not None:
             raise ValueError(
                 "This request is waiting for the member to confirm the new date."
@@ -1447,6 +1459,7 @@ class AttendanceWaiverService:
             raise AttendanceWaiverNotFound("Request not found")
         if request.status != AttendanceWaiverStatus.PENDING:
             raise ValueError(self._settled_message(request))
+        await self._refuse_if_overdue(org_id, request)
         if request.info_requested_at is None:
             raise ValueError("There is no question waiting on your answer.")
         text = self._message(answer, "Write your answer.")
@@ -1475,6 +1488,29 @@ class AttendanceWaiverService:
     # ------------------------------------------------------------------
     # A rescheduled session: the member confirms it still needs a waiver
     # ------------------------------------------------------------------
+
+    async def _refuse_if_overdue(
+        self, org_id: str, request: AttendanceWaiverRequest
+    ) -> None:
+        """Nothing more happens to a request past the moment it closes
+        undecided (owner decision, 2026-11-13). The sweep that marks it
+        expired runs hourly, so without this a request whose page already
+        said it had closed could still be approved, denied or answered for
+        up to an hour. ``expires_at_for`` is the one definition of the
+        moment, as the sweep and the page read it (pitfall #29)."""
+        tz = await resolve_scheduling_timezone(self.db, org_id)
+        event = (
+            await self.db.get(Event, str(request.event_id))
+            if request.event_id
+            else None
+        )
+        if _now() >= expires_at_for(
+            request.session_date, tz, event, request.reconfirm_requested_at
+        ):
+            raise ValueError(
+                "This request closed undecided and can no longer be acted on. "
+                "The session counts as missed."
+            )
 
     @staticmethod
     def _refuse_while_reconfirming(request: AttendanceWaiverRequest) -> None:
@@ -1513,6 +1549,7 @@ class AttendanceWaiverService:
             raise AttendanceWaiverNotFound("Request not found")
         if request.status != AttendanceWaiverStatus.PENDING:
             raise ValueError(self._settled_message(request))
+        await self._refuse_if_overdue(org_id, request)
         if request.reconfirm_requested_at is None:
             raise ValueError("This request is not waiting for you to confirm a date.")
         refusal = await self._reconfirm_refusal(org_id, request)
@@ -2008,6 +2045,11 @@ class AttendanceWaiverService:
             # protected text, as the attachment download already refuses
             # them. A note they wrote themselves stays theirs to read.
             sees_text = own or decider
+            # Past its close time a pending request waits only for the sweep
+            # to mark it expired: nothing more can be done to it
+            # (``_refuse_if_overdue``), so nothing is offered.
+            closes = expiries.get(str(r.id))
+            open_ = closes is None or _now() < closes
             bodies.append(
                 {
                     "id": str(r.id),
@@ -2032,14 +2074,17 @@ class AttendanceWaiverService:
                     "info_requested_at": r.info_requested_at,
                     "can_withdraw": own and r.status == AttendanceWaiverStatus.PENDING,
                     "can_respond": own
+                    and open_
                     and r.status == AttendanceWaiverStatus.PENDING
                     and r.info_requested_at is not None,
-                    "can_request_info": decider and self.may_ask(r),
+                    "can_request_info": decider and open_ and self.may_ask(r),
                     "reconfirm_requested_at": r.reconfirm_requested_at,
                     "can_confirm": own
+                    and open_
                     and r.status == AttendanceWaiverStatus.PENDING
                     and r.reconfirm_requested_at is not None,
                     "can_decide": decider
+                    and open_
                     and r.status == AttendanceWaiverStatus.PENDING
                     and r.reconfirm_requested_at is None,
                     "can_override": is_chief
@@ -3197,6 +3242,12 @@ async def reconfirm_for_rescheduled_events(
             db=db,
             event_type="attendance_waiver_request_rescheduled",
             event_category=spec.audit_category,
+            # No acting user reaches this path (the event's own audit entry,
+            # written by the endpoint in the same request, names the
+            # officer), and the audit log takes the department only from a
+            # user; without this the entry has no department and is missing
+            # from the department's trail.
+            organization_id=org_id,
             severity="info",
             event_data={
                 **AttendanceWaiverService._ids(request),
@@ -3441,6 +3492,12 @@ async def void_pending_for_events(
             db=db,
             event_type="attendance_waiver_request_voided",
             event_category=spec.audit_category,
+            # No acting user reaches this path (the event's own audit entry,
+            # written by the endpoint in the same request, names the
+            # officer), and the audit log takes the department only from a
+            # user; without this the entry has no department and is missing
+            # from the department's trail.
+            organization_id=org_id,
             severity="info",
             event_data={
                 **AttendanceWaiverService._ids(request),

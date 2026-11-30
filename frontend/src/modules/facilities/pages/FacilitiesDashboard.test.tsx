@@ -186,3 +186,34 @@ describe('FacilitiesDashboard upcoming inspections', () => {
     expect(`${window.location.pathname}${window.location.search}`).toBe('/facilities/inspections?dueWithin=30');
   });
 });
+
+// App review B4 pass 7, FAC2-14: a failed load left the tiles at zero, which
+// read "All caught up" and "No inspections in the next 30 days".
+describe('FacilitiesDashboard when the dashboard fails to load', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useFacilitiesStore.setState({ facilities: [], facilitiesTotal: 0, dashboardStats: null, error: null });
+    useAuthStore.setState({
+      user: { permissions: ['facilities.view', 'facilities.manage'] } as never,
+      isAuthenticated: true,
+    });
+    mockGetFacilitiesPage.mockReset();
+    mockGetFacilitiesPage.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 24 });
+    mockGetComplianceChecklists.mockReset();
+    mockGetComplianceChecklists.mockResolvedValue([]);
+    mockGetDashboard.mockReset();
+    mockGetDashboard.mockRejectedValue(new Error('Server error'));
+  });
+
+  afterEach(() => {
+    window.history.pushState({}, '', '/');
+  });
+
+  it('says the counts could not be loaded instead of showing zeros', async () => {
+    renderAt('/facilities');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByText('All caught up')).not.toBeInTheDocument();
+    expect(screen.queryByText(/No inspections in the next 30 days/)).not.toBeInTheDocument();
+  });
+});
