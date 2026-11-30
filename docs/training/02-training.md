@@ -3262,10 +3262,11 @@ be excused** dialog opens with your note as the **Explanation**; edit it if
 it says more than the officers who decide need, then **Send request**, or
 **Cancel** and use the card later. Declining a whole series opens the dialog
 for the session you are on; ask about the others from their own pages.
-The **Can't** button on the Dashboard and **Not going** (or **Leave
-Waitlist**) on the Events list do the same _(2026-11-30)_: on a session you
-could ask to be excused from they open this RSVP form rather than saving at
-once. On any other event they still save in one tap.
+The **Can't** button on the Dashboard and **Not going** on the Events list do
+the same _(2026-11-30)_: on a session you could ask to be excused from they
+open this RSVP form rather than saving at once. On any other event they still
+save in one tap, and so does **Leave Waitlist** on every event: a member on
+the waitlist never held a seat, so leaving it asks for nothing.
 
 The card then shows the request as waiting, approved or not approved, with
 who decided and their note. While it is waiting you can **Withdraw request**

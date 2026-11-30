@@ -3151,7 +3151,8 @@ attend?** (when your department asks for an explanation) and will not save
 without an answer; the organizers see that note. Once the RSVP saves, the
 **Ask to be excused** dialog opens with your note as the explanation. The
 **Can't** button on the Dashboard and **Not going** on the Events list open the
-same form for such a meeting instead of saving at once.
+same form for such a meeting instead of saving at once; **Leave Waitlist**
+still saves in one tap.
 
 ### A reminder when you declined a meeting and have not asked _(2026-11-30)_
 
