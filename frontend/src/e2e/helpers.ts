@@ -4652,6 +4652,48 @@ const routes = ({
       widget_websites: empty ? [] : ['https://www.example-fd.org'],
     }),
   ],
+  // Its news posts: one published, one draft that was published before, one
+  // never published.
+  [
+    '**/api/v1/public-site/posts**',
+    () => ({
+      posts: [
+        {
+          id: 'post-3',
+          title: 'Smoke alarm giveaway this Saturday',
+          slug: 'smoke-alarm-giveaway-this-saturday',
+          body: 'Free smoke alarms for residents, while supplies last.',
+          status: 'published',
+          published_at: '2026-11-20T15:00:00Z',
+          created_at: '2026-11-19T12:00:00Z',
+          updated_at: '2026-11-20T15:00:00Z',
+        },
+        {
+          id: 'post-2',
+          title: 'Thank you for a record pancake breakfast',
+          slug: 'thank-you-for-a-record-pancake-breakfast',
+          body: 'More than four hundred neighbours came out.',
+          status: 'draft',
+          published_at: '2026-10-04T13:00:00Z',
+          created_at: '2026-10-03T12:00:00Z',
+          updated_at: '2026-11-01T09:00:00Z',
+        },
+        {
+          id: 'post-1',
+          title: 'Winter driving reminders',
+          slug: 'winter-driving-reminders',
+          body: 'Slow down and leave room for apparatus.',
+          status: 'draft',
+          published_at: null,
+          created_at: '2026-09-28T12:00:00Z',
+          updated_at: '2026-09-28T12:00:00Z',
+        },
+      ],
+      total: 3,
+      skip: 0,
+      limit: 50,
+    }),
+  ],
   // The department's own public website: published, with the About page on
   // and one contact detail the record does not hold.
   [
@@ -4671,6 +4713,7 @@ const routes = ({
       show_member_login: false,
       show_events: true,
       show_join: true,
+      show_news: true,
       join_text: 'We are an all-volunteer department and we are always glad to hear from new people.',
       join_form_id: 'form-join',
       program_request_form_id: null,

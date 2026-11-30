@@ -11,7 +11,15 @@ from datetime import datetime
 from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -34,6 +42,17 @@ TAGLINE_MAX_LENGTH = 200
 EMERGENCY_NOTICE_MAX_LENGTH = 200
 THEME_MAX_LENGTH = 20
 PUBLIC_URL_MAX_LENGTH = 255
+POST_TITLE_MAX_LENGTH = 200
+# A slug is cut from the title and may gain a "-12" to stay unique.
+POST_SLUG_MAX_LENGTH = 100
+POST_STATUS_MAX_LENGTH = 20
+
+
+class PublicSitePostStatus(str, Enum):
+    """Whether a news post is on the website."""
+
+    DRAFT = "draft"
+    PUBLISHED = "published"
 
 
 class PublicSiteSettings(Base):
@@ -103,6 +122,9 @@ class PublicSiteSettings(Base):
     show_join: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
+    show_news: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     join_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     # The public forms the website links to: one to join the department, one
     # to ask it for a visit or a program. A form that is deleted, unpublished
@@ -141,3 +163,69 @@ class PublicSiteSettings(Base):
             f"<PublicSiteSettings(org_id={self.organization_id}, "
             f"enabled={self.enabled})>"
         )
+
+
+class PublicSitePost(Base):
+    """A news post a department writes for its public website.
+
+    A post is on the website only while it is ``published`` and the News page
+    is switched on. Its ``slug`` is its address (``/news/<slug>``): cut from
+    the title when the post is made and never changed after, so a link shared
+    once keeps working when the title is corrected.
+
+    The body is plain text, like every other text on the website.
+    """
+
+    __tablename__ = "public_site_posts"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "slug", name="uq_public_site_posts_org_slug"
+        ),
+        Index(
+            "ix_public_site_posts_org_status_published",
+            "organization_id",
+            "status",
+            "published_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    title: Mapped[str] = mapped_column(String(POST_TITLE_MAX_LENGTH), nullable=False)
+    slug: Mapped[str] = mapped_column(String(POST_SLUG_MAX_LENGTH), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    # A string validated against PublicSitePostStatus, not a SQL enum, for the
+    # reason the theme is: a new state is then a code change, not an ALTER.
+    status: Mapped[str] = mapped_column(
+        String(POST_STATUS_MAX_LENGTH),
+        nullable=False,
+        default=PublicSitePostStatus.DRAFT.value,
+        server_default=PublicSitePostStatus.DRAFT.value,
+    )
+    # When the post first went on the website. Kept when a post is taken back
+    # to draft, so publishing it again does not move it to the top.
+    published_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    updated_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    def __repr__(self) -> str:
+        return f"<PublicSitePost(id={self.id}, status={self.status})>"

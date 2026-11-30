@@ -5,6 +5,7 @@ Field names are snake_case on the wire, as the model names them.
 
 import ipaddress
 import re
+from datetime import datetime
 from typing import Literal, Optional
 from urllib.parse import urlsplit
 
@@ -12,9 +13,11 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.models.public_site import (
     EMERGENCY_NOTICE_MAX_LENGTH,
+    POST_TITLE_MAX_LENGTH,
     PUBLIC_URL_MAX_LENGTH,
     TAGLINE_MAX_LENGTH,
 )
+from app.schemas.base import UTCResponseBase
 
 WELCOME_TEXT_MAX_LENGTH = 2_000
 ABOUT_TEXT_MAX_LENGTH = 20_000
@@ -105,6 +108,7 @@ class PublicSiteSettingsView(BaseModel):
     show_member_login: bool
     show_events: bool
     show_join: bool
+    show_news: bool
     join_text: Optional[str] = None
     join_form_id: Optional[str] = None
     program_request_form_id: Optional[str] = None
@@ -139,6 +143,7 @@ class PublicSiteSettingsUpdate(BaseModel):
     show_member_login: Optional[bool] = None
     show_events: Optional[bool] = None
     show_join: Optional[bool] = None
+    show_news: Optional[bool] = None
     join_text: Optional[str] = Field(None, max_length=JOIN_TEXT_MAX_LENGTH)
     join_form_id: Optional[str] = Field(None, max_length=36)
     program_request_form_id: Optional[str] = Field(None, max_length=36)
@@ -148,3 +153,56 @@ class PublicSiteSettingsUpdate(BaseModel):
     @classmethod
     def _public_url_is_an_origin(cls, value: Optional[str]) -> Optional[str]:
         return normalize_public_url(value)
+
+
+POST_BODY_MAX_LENGTH = 20_000
+
+PostStatusName = Literal["draft", "published"]
+
+
+def _not_blank(value: Optional[str]) -> Optional[str]:
+    if value is not None and not value.strip():
+        raise ValueError("This cannot be blank")
+    return value.strip() if value is not None else None
+
+
+class PublicSitePostCreate(BaseModel):
+    title: str = Field(..., max_length=POST_TITLE_MAX_LENGTH)
+    body: str = Field(..., max_length=POST_BODY_MAX_LENGTH)
+    status: PostStatusName = "draft"
+
+    @field_validator("title", "body")
+    @classmethod
+    def _has_text(cls, value: str) -> Optional[str]:
+        return _not_blank(value)
+
+
+class PublicSitePostUpdate(BaseModel):
+    """Only the fields sent change. None of them can be cleared."""
+
+    title: Optional[str] = Field(None, max_length=POST_TITLE_MAX_LENGTH)
+    body: Optional[str] = Field(None, max_length=POST_BODY_MAX_LENGTH)
+    status: Optional[PostStatusName] = None
+
+    @field_validator("title", "body")
+    @classmethod
+    def _has_text(cls, value: Optional[str]) -> Optional[str]:
+        return _not_blank(value)
+
+
+class PublicSitePostView(UTCResponseBase):
+    id: str
+    title: str
+    slug: str
+    body: str
+    status: str
+    published_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class PublicSitePostList(BaseModel):
+    posts: list[PublicSitePostView]
+    total: int
+    skip: int
+    limit: int

@@ -7,7 +7,10 @@ page and each contact detail. The pages themselves are served anonymously by
 ``app/api/public/site.py``, on the installation's public website port.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,16 +19,21 @@ from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip
 from app.core.utils import safe_error_detail
-from app.models.public_site import PublicSiteSettings
+from app.models.public_site import PublicSitePost, PublicSiteSettings
 from app.models.user import Organization, User
 from app.schemas.public_site import (
     PublicSiteContactOnRecord,
     PublicSiteFormOption,
+    PublicSitePostCreate,
+    PublicSitePostList,
+    PublicSitePostUpdate,
+    PublicSitePostView,
     PublicSiteSettingsUpdate,
     PublicSiteSettingsView,
     PublicSiteThemeOption,
 )
 from app.services.organization_service import OrganizationService
+from app.services.public_site_news_service import PublicSiteNewsService
 from app.services.public_site_service import (
     FORM_LINKS,
     FORMS_MODULE,
@@ -132,3 +140,170 @@ async def update_public_site_settings(
     await db.commit()
     row = await PublicSiteService(db).settings(organization_id)
     return await _view(db, organization_id, row)
+
+
+# ============================================================================
+# News posts
+# ============================================================================
+
+_POST_NOT_FOUND = "Post not found"
+
+
+def _post_audit_data(post: PublicSitePost) -> dict[str, str]:
+    # The post's id, address and state. Not its title or text: what a
+    # department publishes is its own, and the audit log needs only to say
+    # which post changed.
+    return {"post_id": str(post.id), "slug": post.slug, "status": post.status}
+
+
+@router.get("/posts", response_model=PublicSitePostList)
+async def list_public_site_posts(
+    skip: int = Query(0, ge=0, le=100_000),
+    limit: int = Query(50, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("settings.manage")),
+):
+    """
+    The department's news posts, drafts included, newest first.
+
+    **Requires permission: settings.manage**
+    """
+    posts, total = await PublicSiteNewsService(db).list_posts(
+        str(current_user.organization_id), skip=skip, limit=limit
+    )
+    return PublicSitePostList(
+        posts=[
+            PublicSitePostView.model_validate(p, from_attributes=True) for p in posts
+        ],
+        total=total,
+        skip=skip,
+        limit=limit,
+    )
+
+
+@router.post(
+    "/posts", response_model=PublicSitePostView, status_code=status.HTTP_201_CREATED
+)
+async def create_public_site_post(
+    payload: PublicSitePostCreate,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("settings.manage")),
+):
+    """
+    Write a news post, as a draft unless it is sent as published. Its address
+    is cut from the title now and does not change afterwards.
+
+    **Requires permission: settings.manage**
+    """
+    organization_id = str(current_user.organization_id)
+    try:
+        post = await PublicSiteNewsService(db).create_post(
+            organization_id, payload.model_dump(), str(current_user.id)
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=safe_error_detail(e))
+    await log_audit_event(
+        db,
+        "public_site.post_created",
+        "administration",
+        "info",
+        _post_audit_data(post),
+        user_id=str(current_user.id),
+        organization_id=organization_id,
+        ip_address=get_client_ip(request),
+    )
+    await db.commit()
+    await db.refresh(post)
+    return PublicSitePostView.model_validate(post, from_attributes=True)
+
+
+@router.get("/posts/{post_id}", response_model=PublicSitePostView)
+async def get_public_site_post(
+    post_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("settings.manage")),
+):
+    """
+    One of the department's news posts.
+
+    **Requires permission: settings.manage**
+    """
+    post = await PublicSiteNewsService(db).get_post(
+        str(current_user.organization_id), str(post_id)
+    )
+    if post is None:
+        raise HTTPException(status_code=404, detail=_POST_NOT_FOUND)
+    return PublicSitePostView.model_validate(post, from_attributes=True)
+
+
+@router.patch("/posts/{post_id}", response_model=PublicSitePostView)
+async def update_public_site_post(
+    post_id: UUID,
+    payload: PublicSitePostUpdate,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("settings.manage")),
+):
+    """
+    Change a news post's title or text, publish it, or take it back to draft.
+    Only the fields sent change, and its address stays as it is.
+
+    **Requires permission: settings.manage**
+    """
+    organization_id = str(current_user.organization_id)
+    values = payload.model_dump(exclude_unset=True)
+    try:
+        post = await PublicSiteNewsService(db).update_post(
+            organization_id, str(post_id), values, str(current_user.id)
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    if post is None:
+        raise HTTPException(status_code=404, detail=_POST_NOT_FOUND)
+    await log_audit_event(
+        db,
+        "public_site.post_updated",
+        "administration",
+        "info",
+        {**_post_audit_data(post), "changed": sorted(values)},
+        user_id=str(current_user.id),
+        organization_id=organization_id,
+        ip_address=get_client_ip(request),
+    )
+    await db.commit()
+    await db.refresh(post)
+    return PublicSitePostView.model_validate(post, from_attributes=True)
+
+
+@router.delete("/posts/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_public_site_post(
+    post_id: UUID,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("settings.manage")),
+):
+    """
+    Delete a news post. Its address stops answering at once.
+
+    **Requires permission: settings.manage**
+    """
+    organization_id = str(current_user.organization_id)
+    service = PublicSiteNewsService(db)
+    post = await service.get_post(organization_id, str(post_id))
+    if post is None:
+        raise HTTPException(status_code=404, detail=_POST_NOT_FOUND)
+    audit_data = _post_audit_data(post)
+    await service.delete_post(organization_id, str(post_id))
+    await log_audit_event(
+        db,
+        "public_site.post_deleted",
+        "administration",
+        "warning",
+        audit_data,
+        user_id=str(current_user.id),
+        organization_id=organization_id,
+        ip_address=get_client_ip(request),
+    )
+    await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -6,7 +6,8 @@ migrates an empty database; an installation does not, pitfall #35). Pinned:
 
 * the row that was there keeps its values and reads the new pages as off;
 * upgrade, downgrade, upgrade, and a re-run of either step changes nothing;
-* after both revisions the columns are exactly the model's;
+* after both revisions the columns are among the model's (the whole chain is
+  held to the model exactly in ``test_public_site_migration_chain.py``);
 * deleting a linked form clears the link and keeps the row;
 * the step is skipped where the table does not exist, and adds no second
   foreign key where one is already there under another name.
@@ -48,8 +49,11 @@ class TestTheShapeIsTheModels:
     def test_it_follows_the_revision_that_creates_the_table(self):
         assert MIGRATION.SETTINGS == CREATE.SETTINGS == PublicSiteSettings.__tablename__
 
-    def test_the_two_revisions_switches_are_the_models(self):
-        assert {*CREATE.SWITCHES, *MIGRATION.SWITCHES} == set(SWITCHES)
+    def test_the_two_revisions_switches_are_among_the_models(self):
+        # A subset: both revisions are frozen and later ones add switches.
+        # test_public_site_migration_chain.py holds the whole chain to the
+        # model exactly.
+        assert {*CREATE.SWITCHES, *MIGRATION.SWITCHES} <= set(SWITCHES)
 
     def test_the_form_links_are_the_models(self):
         assert MIGRATION.FORM_LINKS == FORM_LINKS
@@ -151,9 +155,9 @@ class TestAgainstARealDatabase:
             None,
         )
 
-    def test_the_columns_are_then_exactly_the_models(self, published):
+    def test_the_columns_are_then_among_the_models(self, published):
         _run(published.engine, MIGRATION.upgrade)
-        assert _columns(published.engine, published.settings) == {
+        assert _columns(published.engine, published.settings) <= {
             c.name for c in PublicSiteSettings.__table__.columns
         }
 

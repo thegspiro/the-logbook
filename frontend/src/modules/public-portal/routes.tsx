@@ -11,6 +11,7 @@ import { lazyWithRetry } from '../../utils/lazyWithRetry';
 
 const PublicPortalAdmin = lazyWithRetry(() => import('./pages/PublicPortalAdmin'));
 const PublicWebsiteSettingsPage = lazyWithRetry(() => import('./pages/PublicWebsiteSettingsPage'));
+const PublicWebsiteNewsPage = lazyWithRetry(() => import('./pages/PublicWebsiteNewsPage'));
 
 export const getPublicPortalRoutes = () => {
   return (
@@ -39,6 +40,20 @@ export const getPublicPortalRoutes = () => {
           >
             <Suspense fallback={null}>
               <PublicWebsiteSettingsPage />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/public-website/news"
+        element={
+          <ProtectedRoute
+            requiredModule="public_info"
+            moduleLabel="Public Information"
+            requiredPermission="settings.manage"
+          >
+            <Suspense fallback={null}>
+              <PublicWebsiteNewsPage />
             </Suspense>
           </ProtectedRoute>
         }

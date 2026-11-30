@@ -35,6 +35,7 @@ SWITCHES = (
     "show_member_login",
     "show_events",
     "show_join",
+    "show_news",
 )
 
 TEXT_FIELDS = (

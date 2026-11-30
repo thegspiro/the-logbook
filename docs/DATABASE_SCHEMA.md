@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**435 tables · 6680 columns · 1441 foreign keys**
+**436 tables · 6692 columns · 1444 foreign keys**
 
 ---
 
@@ -743,7 +743,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 23 | What a department's public website shows, one row per department. |
+| [`public_site_posts`](#public_site_posts) | `PublicSitePost` | 11 | A news post a department writes for its public website. |
+| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 24 | What a department's public website shows, one row per department. |
 
 ### Qualification
 
@@ -10812,6 +10813,34 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 ## Public_Site
 
+### `public_site_posts`
+
+**PublicSitePost** · `app/models/public_site.py`
+
+> A news post a department writes for its public website. A post is on the website only while it is ``published`` and the News page is switched on. Its ``slug`` is its address (``/news/<slug>``): cut from the title when the post is made and never changed after, so a link shared once keeps working when the title is corrected. The body is plain text, like every other text on the website.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `title` | VARCHAR(200) | no |  |  |  |
+| `slug` | VARCHAR(100) | no |  |  |  |
+| `body` | TEXT | no |  |  |  |
+| `status` | VARCHAR(20) | no |  | `draft` |  |
+| `published_at` | DATETIME | yes |  |  |  |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_public_site_posts_org_status_published` (`organization_id`, `status`, `published_at`)
+
+**Constraints**
+
+- UNIQUE `uq_public_site_posts_org_slug` (`organization_id`, `slug`)
+
 ### `public_site_settings`
 
 **PublicSiteSettings** · `app/models/public_site.py`
@@ -10836,6 +10865,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `show_member_login` | BOOL | no |  | `0` |  |
 | `show_events` | BOOL | no |  | `0` |  |
 | `show_join` | BOOL | no |  | `0` |  |
+| `show_news` | BOOL | no |  | `0` |  |
 | `join_text` | TEXT | yes |  |  |  |
 | `join_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
 | `program_request_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
@@ -14585,7 +14615,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (514 references)
+### → `users` (516 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -14970,6 +15000,8 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `prospective_members` | `referred_by` | SET NULL | yes |
 | `prospective_members` | `transferred_user_id` | SET NULL | yes |
 | `public_portal_api_keys` | `created_by` | SET NULL | yes |
+| `public_site_posts` | `created_by` | SET NULL | yes |
+| `public_site_posts` | `updated_by` | SET NULL | yes |
 | `public_site_settings` | `updated_by` | SET NULL | yes |
 | `purchase_requests` | `approved_by` | SET NULL | yes |
 | `purchase_requests` | `first_approved_by` | SET NULL | yes |
@@ -15104,7 +15136,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (348 references)
+### → `organizations` (349 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15366,6 +15398,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `public_portal_api_keys` | `organization_id` | CASCADE | no |
 | `public_portal_config` | `organization_id` | CASCADE | no |
 | `public_portal_data_whitelist` | `organization_id` | CASCADE | no |
+| `public_site_posts` | `organization_id` | CASCADE | no |
 | `public_site_settings` | `organization_id` | CASCADE | no |
 | `purchase_requests` | `organization_id` | CASCADE | no |
 | `push_subscriptions` | `organization_id` | CASCADE | no |

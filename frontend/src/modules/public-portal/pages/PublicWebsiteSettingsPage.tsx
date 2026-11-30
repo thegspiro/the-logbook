@@ -73,6 +73,7 @@ const SWITCH_FIELDS: readonly SwitchField[] = [
   'show_member_login',
   'show_events',
   'show_join',
+  'show_news',
 ];
 
 const TEXT_FIELDS: readonly TextField[] = [
@@ -92,6 +93,7 @@ function toForm(settings: PublicSiteSettings): FormState {
   return {
     show_events: settings.show_events,
     show_join: settings.show_join,
+    show_news: settings.show_news,
     join_text: settings.join_text ?? '',
     public_url: settings.public_url ?? '',
     join_form_id: offered(settings.join_form_id),
@@ -193,6 +195,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
         show_member_login: form.show_member_login,
         show_events: form.show_events,
         show_join: form.show_join,
+        show_news: form.show_news,
         join_text: blankToNull(form.join_text),
         public_url: blankToNull(form.public_url),
         join_form_id: blankToNull(form.join_form_id),
@@ -506,6 +509,29 @@ const PublicWebsiteSettingsPage: React.FC = () => {
             'Program request form',
             'Adds a "Request a visit or program" button under the list.'
           )}
+        </section>
+
+        <section aria-labelledby="public-site-news" className="card space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="public-site-news" className="text-theme-text-primary text-lg font-semibold">
+              News page
+            </h2>
+            <SettingsToggle
+              checked={form.show_news}
+              onChange={(next) => setSwitch('show_news', next)}
+              disabled={saving}
+              label="Show the News page"
+            />
+          </div>
+          <p className="text-theme-text-secondary text-sm">
+            Lists the posts you have published, newest first, each on a page of its own. The latest three also appear on
+            the home page. Drafts are never shown.
+          </p>
+          <p>
+            <Link to="/admin/public-website/news" className="btn-secondary inline-flex items-center">
+              Write and manage posts
+            </Link>
+          </p>
         </section>
 
         <section aria-labelledby="public-site-join" className="card space-y-4 p-4">

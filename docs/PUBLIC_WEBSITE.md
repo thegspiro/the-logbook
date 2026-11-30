@@ -8,7 +8,7 @@ installation of The Logbook. It is separate from two things with similar names:
 - **thelogbook.us** is the project's own documentation site and has nothing to
   do with any department.
 
-It has five pages: Home, About, Events, Join us and Contact. See
+It has six pages: Home, About, Events, News, Join us and Contact. See
 [What is not built yet](#what-is-not-built-yet).
 
 ## How it is served
@@ -83,6 +83,29 @@ Each event shows its title, its time in the department's timezone, its
 location and location details, its type and its description. The home page
 previews the next three.
 
+### News
+
+**Administration → Public Website → Write and manage posts**
+(`/admin/public-website/news`). A post is a title and plain text, and is either
+a draft or published.
+
+- A post is on the website only while it is **published** and the **News page
+  switch** is on. A draft is never shown.
+- The News page lists posts newest first, ten to a page. Each post has a page
+  of its own, the home page previews the latest three, and the sitemap names
+  each published post.
+- A post's address (`/news/<slug>`) is made from its title when it is first
+  saved and **never changes**, so a link that has been shared keeps working
+  when the title is corrected. Two posts with the same title get `-2`, `-3`.
+- A post is dated the first time it is published. Taking it back to draft and
+  publishing it again keeps that date, so it does not jump to the top.
+- Deleting a post removes it for good; its address then answers "Page not
+  found".
+
+Posts are written by holders of `settings.manage`, the same permission as the
+rest of these settings. Creating, changing and deleting a post are written to
+the audit log by post id, address and state, not by title or text.
+
 ### Forms the website links to
 
 The Join page and the Events page can each link to one of the department's
@@ -151,12 +174,13 @@ off it serves nothing either way.
 
 Decided with the owner on 2026-11-26 and planned as separate changes:
 
-- **News:** posts written by the department, as plain paragraphs.
 - **History, minutes and donations:** published History records and photos,
   the public minutes, and a fundraising campaign page.
 
 Also not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a
-per-event "show on the website" switch, forms shown on the website itself
+per-event "show on the website" switch, pictures in a news post, a post
+published at a set future time, a permission of its own for writing posts, an
+RSS feed, forms shown on the website itself
 rather than linked, and a preview of the website from inside the members'
 application.

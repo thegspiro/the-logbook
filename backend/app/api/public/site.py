@@ -37,11 +37,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.models.event import EventType
-from app.models.public_site import PublicSiteSettings
+from app.models.public_site import PublicSitePost, PublicSiteSettings
 from app.models.user import Organization
 from app.services import branding_service
 from app.services.organization_service import OrganizationService
 from app.services.public_events import upcoming_public_events
+from app.services.public_site_news_service import PublicSiteNewsService
 from app.services.public_site_service import (
     FORMS_MODULE,
     PUBLIC_SITE_MODULE,
@@ -111,6 +112,7 @@ _PAGES: tuple[_PageInfo, ...] = (
     _PageInfo("home", "Home", "/", None),
     _PageInfo("about", "About", "/about", "show_about"),
     _PageInfo("events", "Events", "/events", "show_events"),
+    _PageInfo("news", "News", "/news", "show_news"),
     _PageInfo("join", "Join us", "/join", "show_join"),
     _PageInfo("contact", "Contact", "/contact", "show_contact"),
 )
@@ -124,6 +126,26 @@ _EVENT_KIND_LABELS = {
 
 #: How many events the home page previews before linking to the full list.
 _HOME_EVENTS = 3
+
+#: How many news posts the home page previews, and how many a News page lists.
+_HOME_POSTS = 3
+_POSTS_PER_PAGE = 10
+
+#: The most posts the sitemap names. A department with more is still crawled
+#: through the News pages' own links.
+_SITEMAP_POSTS = 1000
+
+_EXCERPT_LENGTH = 220
+
+
+@dataclass(frozen=True)
+class _PostView:
+    title: str
+    path: str
+    published: str
+    published_iso: str
+    excerpt: str
+    body: list[str]
 
 
 @dataclass(frozen=True)
@@ -227,6 +249,36 @@ async def _events(db: AsyncSession, site: _Site) -> list[_EventView]:
     return views
 
 
+def _excerpt(text: str) -> str:
+    """The opening of a post, cut at a word, for a list of posts."""
+    opening = " ".join((paragraphs(text) or [""])[0].split())
+    if len(opening) <= _EXCERPT_LENGTH:
+        return opening
+    return opening[:_EXCERPT_LENGTH].rsplit(" ", 1)[0].rstrip(",;:.") + "…"
+
+
+def _post_view(post: PublicSitePost, zone: tzinfo) -> _PostView:
+    published = _aware(post.published_at or post.created_at).astimezone(zone)
+    return _PostView(
+        title=post.title,
+        path=f"/news/{post.slug}",
+        published=_day(published),
+        published_iso=published.date().isoformat(),
+        excerpt=_excerpt(post.body),
+        body=paragraphs(post.body),
+    )
+
+
+async def _posts(
+    db: AsyncSession, site: _Site, skip: int = 0, limit: int = _POSTS_PER_PAGE
+) -> tuple[list[_PostView], int]:
+    zone = scheduling_timezone(site.org)
+    posts, total = await PublicSiteNewsService(db).published(
+        str(site.org.id), skip=skip, limit=limit
+    )
+    return [_post_view(post, zone) for post in posts], total
+
+
 async def _form_url(
     db: AsyncSession, site: _Site, form_id: Optional[str]
 ) -> Optional[str]:
@@ -253,10 +305,15 @@ async def _logo_version(db: AsyncSession) -> Optional[str]:
 
 
 async def _context(
-    request: Request, db: AsyncSession, site: _Site, page: Optional[str]
+    request: Request,
+    db: AsyncSession,
+    site: _Site,
+    page: Optional[str],
+    path: Optional[str] = None,
 ) -> dict[str, Any]:
     """What every page needs. ``page`` is the key of the page being drawn, or
-    ``None`` for the Not Found page, which has no address of its own."""
+    ``None`` for the Not Found page, which has no address of its own. ``path``
+    is the address of a page beneath one of those, such as a single post."""
     row = site.row
     base = _base_path(request)
     logo_version = await _logo_version(db)
@@ -269,8 +326,11 @@ async def _context(
     return {
         "page": page,
         "href": {item.key: f"{base}{item.path}" for item in pages},
+        "base": base,
         "canonical_url": (
-            f"{row.public_url}{current.path}" if row.public_url and current else None
+            f"{row.public_url}{path or current.path}"
+            if row.public_url and current
+            else None
         ),
         "name": site.org.name,
         "tagline": row.tagline,
@@ -323,6 +383,11 @@ async def home(request: Request, db: AsyncSession = Depends(get_db)) -> Response
             **context,
             "welcome": paragraphs(site.row.welcome_text),
             "events": events[:_HOME_EVENTS],
+            "posts": (
+                (await _posts(db, site, limit=_HOME_POSTS))[0]
+                if site.row.show_news
+                else []
+            ),
             "contact": (
                 public_contact(site.org, site.row) if site.row.show_contact else None
             ),
@@ -384,6 +449,64 @@ async def events(request: Request, db: AsyncSession = Depends(get_db)) -> Respon
             ),
         },
     )
+
+
+@_page("/news")
+async def news(
+    request: Request,
+    page: int = Query(1, ge=1, le=10_000),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The department's news, newest first, while the page is switched on."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not site.row.show_news:
+        return await _not_found(request, db, site)
+    posts, total = await _posts(db, site, skip=(page - 1) * _POSTS_PER_PAGE)
+    if page > 1 and not posts:
+        return await _not_found(request, db, site)
+    # Only the first page is the News page's own address; a later page is
+    # told apart by its number, so it names no canonical address.
+    context = await _context(request, db, site, "news" if page == 1 else None)
+    base = context["base"]
+    return _html(
+        "news.html",
+        {
+            **context,
+            "page": "news",
+            "posts": posts,
+            "page_number": page,
+            "newer_href": (
+                None
+                if page == 1
+                else f"{base}/news" + ("" if page == 2 else f"?page={page - 1}")
+            ),
+            "older_href": (
+                f"{base}/news?page={page + 1}"
+                if page * _POSTS_PER_PAGE < total
+                else None
+            ),
+        },
+    )
+
+
+@_page("/news/{slug}")
+async def news_post(
+    slug: str, request: Request, db: AsyncSession = Depends(get_db)
+) -> Response:
+    """One published post, at the address it was given when it was written."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not site.row.show_news:
+        return await _not_found(request, db, site)
+    post = await PublicSiteNewsService(db).published_by_slug(str(site.org.id), slug)
+    if post is None:
+        return await _not_found(request, db, site)
+    view = _post_view(post, scheduling_timezone(site.org))
+    context = await _context(request, db, site, "news", path=view.path)
+    return _html("news_post.html", {**context, "post": view})
 
 
 @_page("/join")
@@ -480,9 +603,13 @@ async def sitemap(db: AsyncSession = Depends(get_db)) -> Response:
     site = await _site(db)
     if site is None or not site.row.public_url:
         return _bare_not_found()
+    paths = [page.path for page in _pages_on(site.row)]
+    if site.row.show_news:
+        posts, _ = await _posts(db, site, limit=_SITEMAP_POSTS)
+        paths.extend(post.path for post in posts)
     urls = "".join(
-        f"<url><loc>{xml_escape(site.row.public_url + page.path)}</loc></url>"
-        for page in _pages_on(site.row)
+        f"<url><loc>{xml_escape(site.row.public_url + path)}</loc></url>"
+        for path in paths
     )
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
