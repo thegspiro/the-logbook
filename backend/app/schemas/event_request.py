@@ -635,6 +635,21 @@ class FeedbackAnswer(BaseModel):
     answer: str
 
 
+class FeedbackFollowUp(UTCResponseBase):
+    """An events manager's record that a low rating was followed up."""
+
+    followed_up_at: datetime
+    # None once that member's account is gone (the column is SET NULL).
+    followed_up_by_name: Optional[str] = None
+    note: Optional[str] = None
+
+
+class FeedbackFollowUpMark(BaseModel):
+    """Marking a low rating as followed up; the note says what was done."""
+
+    note: Optional[str] = Field(None, max_length=2000)
+
+
 class FeedbackListItem(UTCResponseBase):
     """One requester's response, as a row of the officers' feedback list."""
 
@@ -648,6 +663,7 @@ class FeedbackListItem(UTCResponseBase):
     # The bottom three-fifths of the rating's scale, as the coordinator notice
     # flags it; False when there is no rating or no scale to judge it by.
     low_rating: bool = False
+    follow_up: Optional[FeedbackFollowUp] = None
 
 
 class FeedbackList(UTCResponseBase):
@@ -666,3 +682,7 @@ class EventRequestFeedbackResponse(UTCResponseBase):
     answers: List[FeedbackAnswer]
     # Answers to questions marked Sensitive stay with the submission in Forms.
     sensitive_answers: int = 0
+    rating_scale_max: Optional[int] = None
+    low_rating: bool = False
+    # None until an events manager marks the low rating as followed up.
+    follow_up: Optional[FeedbackFollowUp] = None

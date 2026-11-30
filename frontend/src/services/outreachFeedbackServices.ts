@@ -46,6 +46,18 @@ export const outreachFeedbackService = {
     const response = await api.get<EventRequestFeedback | null>(`/event-requests/${requestId}/feedback`);
     return response.data;
   },
+  /** Mark the request's low rating as followed up; marking again replaces the note (events.manage). */
+  async markFollowedUp(requestId: string, note: string | undefined): Promise<EventRequestFeedback> {
+    const response = await api.put<EventRequestFeedback>(`/event-requests/${requestId}/feedback/follow-up`, {
+      note,
+    });
+    return response.data;
+  },
+  /** Clear a follow-up mark made in error (events.manage). */
+  async clearFollowUp(requestId: string): Promise<EventRequestFeedback> {
+    const response = await api.delete<EventRequestFeedback>(`/event-requests/${requestId}/feedback/follow-up`);
+    return response.data;
+  },
   /** Every response received in the period, low ratings first, then newest (events.manage). */
   async listFeedback(period: CommunityPeriod): Promise<OutreachFeedbackList> {
     const response = await api.get<OutreachFeedbackList>('/event-requests/feedback', { params: { period } });

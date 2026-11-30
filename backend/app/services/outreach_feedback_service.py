@@ -51,7 +51,11 @@ from app.models.forms import (
 )
 from app.models.user import Organization
 from app.schemas.membership_pipeline import PublicFollowUpFormField
-from app.services.event_request_service import get_pipeline_settings
+from app.services.event_request_service import (
+    get_pipeline_settings,
+    get_user_name,
+    user_names_by_id,
+)
 from app.services.follow_up_form_service import display_answer
 from app.services.forms_service import FormsService, as_plain_number
 from app.services.outreach_feedback_notice_service import (
@@ -505,20 +509,128 @@ class OutreachFeedbackService:
                 answers.append(
                     {"question": field.label, "answer": display_answer(field, raw)}
                 )
+        organization = await self.db.get(Organization, str(organization_id))
+        scale = await self._scale(organization) if organization else None
         return {
             "rating": found.rating,
             "submitted_at": found.submitted_at,
             "form_name": form.name if form else None,
             "answers": answers,
             "sensitive_answers": sensitive_count,
+            "rating_scale_max": scale,
+            "low_rating": is_low_rating(found.rating, scale),
+            "follow_up": await self._follow_up(found),
         }
+
+    async def _scale(self, organization: Organization) -> Optional[int]:
+        """The top of the rating question's scale, while one is set."""
+        found = await self.configured(organization)
+        return rating_scale_max(found[1]) if found is not None and found[1] else None
+
+    async def _follow_up(
+        self, feedback: EventRequestFeedback, names: Optional[Dict[str, str]] = None
+    ) -> Optional[Dict[str, Any]]:
+        if feedback.followed_up_at is None:
+            return None
+        by = feedback.followed_up_by
+        if names is not None:
+            by_name = names.get(str(by)) if by else None
+        else:
+            by_name = await get_user_name(self.db, by) if by else None
+        return {
+            "followed_up_at": feedback.followed_up_at,
+            "followed_up_by_name": by_name,
+            "note": feedback.follow_up_note,
+        }
+
+    async def _feedback_in_org(
+        self, organization_id: str, request_id: str, *, lock: bool = False
+    ) -> Optional[EventRequestFeedback]:
+        query = (
+            select(EventRequestFeedback)
+            .join(EventRequest, EventRequest.id == EventRequestFeedback.request_id)
+            .where(
+                EventRequestFeedback.request_id == str(request_id),
+                EventRequest.organization_id == str(organization_id),
+                EventRequestFeedback.organization_id == str(organization_id),
+            )
+        )
+        if lock:
+            query = query.with_for_update(of=EventRequestFeedback)
+        return (await self.db.execute(query)).scalar_one_or_none()
+
+    async def mark_followed_up(
+        self,
+        organization: Organization,
+        request_id: str,
+        user_id: str,
+        note: Optional[str],
+    ) -> bool:
+        """Record that a low rating was followed up; commits. False when the
+        request has no response in this department. Marking again replaces
+        the note and who and when, so a correction is one more mark.
+
+        Only a low rating is marked (owner decision 2026-11-29): the follow-up
+        exists to close the loop on a requester who was unhappy, and a mark on
+        a good rating would only clutter the list's open/followed-up split."""
+        feedback = await self._feedback_in_org(
+            str(organization.id), request_id, lock=True
+        )
+        if feedback is None:
+            return False
+        if not is_low_rating(feedback.rating, await self._scale(organization)):
+            raise FeedbackError("Only a low rating can be marked as followed up")
+        text = (note or "").strip() or None
+        feedback.followed_up_at = _now()
+        feedback.followed_up_by = str(user_id)
+        feedback.follow_up_note = text
+        self.db.add(
+            EventRequestActivity(
+                request_id=feedback.request_id,
+                action="feedback_followed_up",
+                notes=(
+                    f"Followed up the low rating: {text}"
+                    if text
+                    else "Followed up the low rating"
+                ),
+                performed_by=str(user_id),
+            )
+        )
+        await self.db.commit()
+        return True
+
+    async def clear_follow_up(
+        self, organization_id: str, request_id: str, user_id: str
+    ) -> bool:
+        """Clear a follow-up mark made in error; commits. False when the
+        request has no response in this department. Clearing an unmarked
+        response changes nothing and logs nothing."""
+        feedback = await self._feedback_in_org(organization_id, request_id, lock=True)
+        if feedback is None:
+            return False
+        if feedback.followed_up_at is None:
+            return True
+        feedback.followed_up_at = None
+        feedback.followed_up_by = None
+        feedback.follow_up_note = None
+        self.db.add(
+            EventRequestActivity(
+                request_id=feedback.request_id,
+                action="feedback_follow_up_cleared",
+                notes="Marked the low rating as not yet followed up",
+                performed_by=str(user_id),
+            )
+        )
+        await self.db.commit()
+        return True
 
     async def list_responses(
         self, organization: Organization, period: str
     ) -> Dict[str, Any]:
         """Every response received in the period, for the officers' list:
         low ratings first (the coordinator notice's rule, so the list and the
-        "Low rating:" subject agree), then newest. Periods are the report's,
+        "Low rating:" subject agree), those not yet followed up ahead of those
+        that were, then newest. Periods are the report's,
         bounded the same way (``report_bounds``), so the list counts the
         responses the report's average is taken over."""
         from app.services.community_engagement_service import (
@@ -552,8 +664,12 @@ class OutreachFeedbackService:
             )
         ).all()
 
-        found = await self.configured(organization)
-        scale = rating_scale_max(found[1]) if found is not None and found[1] else None
+        scale = await self._scale(organization)
+        names = await user_names_by_id(
+            self.db,
+            str(organization.id),
+            [feedback.followed_up_by for feedback, _req in rows],
+        )
         responses = [
             {
                 "request_id": str(req.id),
@@ -566,11 +682,14 @@ class OutreachFeedbackService:
                 "submitted_at": feedback.submitted_at,
                 "rating": feedback.rating,
                 "low_rating": is_low_rating(feedback.rating, scale),
+                "follow_up": await self._follow_up(feedback, names),
             }
             for feedback, req in rows
         ]
-        # Stable: within each half the newest-first order from the query holds.
-        responses.sort(key=lambda r: not r["low_rating"])
+        # Low ratings still waiting on a follow-up first, then the low ones
+        # already followed up, then the rest. Stable, so within each group the
+        # newest-first order from the query holds.
+        responses.sort(key=lambda r: (not r["low_rating"], r["follow_up"] is not None))
         return {"rating_scale_max": scale, "responses": responses}
 
     async def rating_totals(

@@ -20,6 +20,7 @@ const response = (overrides: Record<string, unknown>) => ({
   submitted_at: '2026-11-24T17:00:00Z',
   rating: 5,
   low_rating: false,
+  follow_up: null,
   ...overrides,
 });
 
@@ -53,8 +54,28 @@ describe('RequestFeedbackList', () => {
     expect(within(first ?? document.body).getByText('Rated 2 of 5')).toBeInTheDocument();
     expect(within(second ?? document.body).queryByText('Low rating')).not.toBeInTheDocument();
     expect(within(first ?? document.body).getByRole('link')).toHaveAttribute('href', '/events/admin/requests/low');
-    expect(screen.getByText('2 responses, 1 with a low rating, listed first')).toBeInTheDocument();
+    expect(
+      screen.getByText('2 responses, 1 with a low rating (1 not yet followed up, listed first)')
+    ).toBeInTheDocument();
     expect(listFeedback).toHaveBeenCalledWith('year');
+  });
+
+  it('tells a followed-up low rating from an open one', async () => {
+    listFeedback.mockResolvedValue({
+      rating_scale_max: 5,
+      responses: [
+        response({
+          request_id: 'done',
+          rating: 1,
+          low_rating: true,
+          follow_up: { followed_up_at: '2026-11-25T15:00:00Z', followed_up_by_name: 'Sarah Chen', note: null },
+        }),
+      ],
+    });
+    renderList();
+
+    expect(await screen.findByText('Low rating · followed up')).toBeInTheDocument();
+    expect(screen.getByText('1 response, 1 with a low rating, all followed up')).toBeInTheDocument();
   });
 
   it('says when nothing was received', async () => {

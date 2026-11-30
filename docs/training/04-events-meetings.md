@@ -4024,6 +4024,19 @@ period you choose, low ratings first and marked **Low rating**, then the newest.
 Each row opens its request, where the answers are. **Requests** goes back to the
 list of requests.
 
+_(2026-11-30)_ A low rating can be marked as followed up once someone has been
+back in touch with the requester. On the request, under **Requester
+feedback**, a low rating shows **Not yet followed up**. Write what was done
+under **What was done** if you like, then select **Mark followed up**. The
+request then shows who marked it and when, with your note, and the change is
+listed in its **Comments & Activity**. Marking it again replaces the note. If
+it was marked by mistake, select **Not followed up after all**.
+
+In the **Feedback** list, low ratings not yet followed up come first, then the
+ones already followed up, marked **Low rating · followed up**. Only members
+who manage events can mark a rating, and only a low one: 3 or less out of 5, or
+the bottom three-fifths of whatever scale the rating question uses.
+
 When a requester sends feedback, the request's coordinator gets an email and a
 bell notification linking to the request. If the request has no coordinator,
 or the coordinator has left or can no longer manage events, it goes to the
