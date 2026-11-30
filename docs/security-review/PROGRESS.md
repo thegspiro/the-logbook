@@ -16,18 +16,18 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Open — pending PR number.** Feature 22 (Grants & fundraising), pass 17 —
-watchdog pickup. 0 fixed, 0 new findings; the window's one real delta was an
-app-review correctness commit (`ccb2a9144f`, "app-review B14 pass 6") that
-had already landed with its own tests before this pass began — re-verified
-against all seven checklist dimensions (a new `update_pledge` row lock, a
-dashboard date-bound fix, a frontend permission-gating and race-condition
-polish), no security regression or new finding. Route surface re-enumerated
-by AST: 46 routes in `grants.py`, 9 in `zeffy.py`, 1 public webhook route —
+**Open.** PR [#4794](https://github.com/thegspiro/the-logbook/pull/4794)
+(branch `claude/friendly-babbage-ngodrj`): Feature 22 (Grants &
+fundraising), pass 17 — watchdog pickup. 0 fixed, 0 new findings; the
+window's one real delta was an app-review correctness commit
+(`ccb2a9144f`, "app-review B14 pass 6") that had already landed with its
+own tests before this pass began — re-verified against all seven
+checklist dimensions (a new `update_pledge` row lock, a dashboard
+date-bound fix, a frontend permission-gating and race-condition polish),
+no security regression or new finding. Route surface re-enumerated by
+AST: 46 routes in `grants.py`, 9 in `zeffy.py`, 1 public webhook route —
 all unchanged from pass 16. Full write-up:
-`docs/security-review/GF-22-grants-fundraising.md` → Pass 17. This note will
-be replaced with the PR link in a follow-up commit on the same branch once
-the PR is opened.
+`docs/security-review/GF-22-grants-fundraising.md` → Pass 17.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 17, PR #4787, merged), preserved for history</summary>
