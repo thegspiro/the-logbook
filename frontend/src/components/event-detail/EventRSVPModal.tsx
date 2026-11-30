@@ -3,7 +3,7 @@ import { Modal } from '../Modal';
 import { FormField } from '../ux';
 import type { Event } from '../../types/event';
 import type { RSVPStatus } from '../../constants/enums';
-import { RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
+import { EventType, RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
 import { getRSVPStatusLabel } from '../../utils/eventHelpers';
 
 /** The server refuses a longer RSVP note (schemas/event.py, RSVP notes). */
@@ -137,7 +137,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
           count={rsvpNotes.length}
           hint={
             notesRequired
-              ? 'This session counts toward your attendance requirement. Your note is seen by the event organizers and starts your request to be excused, where you can edit it before sending.'
+              ? `This ${event.event_type === EventType.BUSINESS_MEETING ? 'meeting' : 'session'} counts toward your attendance. Your note is seen by the event organizers and starts your request to be excused, where you can edit it before sending.`
               : undefined
           }
           labelClassName="text-theme-text-secondary block text-sm font-medium"

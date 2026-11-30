@@ -15,7 +15,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Archive, ArchiveRestore, Hourglass, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Flame, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router';
+import { useAuthStore } from '../../stores/authStore';
 import { crrService } from '../../services/crrServices';
 import type { CrrActivityType, CrrCatalogue, CrrTag, CrrTagKind } from '../../types/crr';
 import { CrrTagKind as TAG_KIND } from '../../types/crr';
@@ -54,6 +56,7 @@ const Badge: React.FC<{ tone: 'neutral' | 'muted'; children: React.ReactNode }> 
 );
 
 const CrrCatalogueSection: React.FC = () => {
+  const canSeeFiresetterCases = useAuthStore((st) => Boolean(st.user) && st.checkPermission('youth_firesetter.manage'));
   const { confirm } = useConfirm();
   const [catalogue, setCatalogue] = useState<CrrCatalogue | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -458,17 +461,26 @@ const CrrCatalogueSection: React.FC = () => {
               </div>
             </li>
           ))}
-          <li className="card-secondary border-dashed p-4 opacity-80" aria-labelledby="crr-type-firesetter">
-            <div className="flex flex-wrap items-center gap-2">
-              <Hourglass className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
-              <span id="crr-type-firesetter" className="text-theme-text-primary font-semibold">
-                Juvenile firesetter intervention
+          {/* Not a catalogue type: its records concern children, so they are
+              kept on a page of their own behind youth_firesetter.manage (owner
+              decisions, 2026-11-29). Named here so nobody looks for it as one. */}
+          <li className="card-secondary border-dashed p-4" aria-labelledby="crr-type-firesetter">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <Flame className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
+                <span id="crr-type-firesetter" className="text-theme-text-primary font-semibold">
+                  Juvenile firesetter intervention
+                </span>
               </span>
-              <Badge tone="neutral">Coming soon</Badge>
+              {canSeeFiresetterCases && (
+                <Link to="/events/youth-firesetter" className="btn-secondary btn-sm">
+                  Youth Firesetter Cases
+                </Link>
+              )}
             </div>
             <p className="text-theme-text-secondary mt-1 text-sm">
-              A separate option your department will be able to turn on. Its records concern minors, so it will come
-              with its own access rules.
+              Kept on its own page, Youth Firesetter Cases, because its records concern children. Only the Youth
+              Firesetter Interventionist position and the Chief can open it; Outreach Impact shows its counts.
             </p>
           </li>
         </ul>

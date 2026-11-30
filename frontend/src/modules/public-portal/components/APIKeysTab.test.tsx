@@ -171,4 +171,51 @@ describe('APIKeysTab', () => {
       expect(within(dialog).getByRole('alert')).toHaveTextContent('Enter a name for the key.');
     });
   });
+
+  // App review B26 pass 6, PP2-3: a refresh that failed after creating a key
+  // swapped the tab for its error box, which held none of the dialogs, so the
+  // key's secret (shown once) was never seen.
+  describe('when the list fails to reload after a create', () => {
+    beforeEach(() => {
+      mockListAPIKeys.mockReset();
+      mockListAPIKeys.mockResolvedValueOnce(KEYS).mockRejectedValue(new Error('502 Bad Gateway'));
+    });
+
+    it('still shows the new key', async () => {
+      const user = userEvent.setup();
+      await renderTab();
+
+      const dialog = await openCreateDialog(user);
+      await user.type(within(dialog).getByLabelText(/Key Name/), 'Station sign');
+      await user.click(within(dialog).getByRole('button', { name: 'Create API Key' }));
+
+      expect(await screen.findByRole('dialog', { name: 'API Key Created' })).toHaveTextContent('logbook_secret');
+      expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load API keys");
+    });
+  });
+
+  // PP2-6: the revoke button stayed live while the request ran, and a failure
+  // was re-thrown into a voided promise.
+  describe('revoking a key', () => {
+    it('keeps the dialog, disabled, while the request runs, and open after a failure', async () => {
+      let fail: (reason: Error) => void = () => undefined;
+      mockRevokeAPIKey.mockReset();
+      mockRevokeAPIKey.mockReturnValue(
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        })
+      );
+      const user = userEvent.setup();
+      await renderTab();
+
+      await user.click(within(tableRowFor('Website')).getByRole('button', { name: /revoke/i }));
+      const dialog = screen.getByRole('dialog', { name: 'Revoke API Key?' });
+      await user.click(within(dialog).getByRole('button', { name: 'Revoke Key' }));
+
+      expect(within(dialog).getByRole('button', { name: 'Revoking...' })).toBeDisabled();
+      fail(new Error('403 step-up required'));
+      expect(await within(dialog).findByRole('button', { name: 'Revoke Key' })).toBeEnabled();
+      expect(mockRevokeAPIKey).toHaveBeenCalledTimes(1);
+    });
+  });
 });

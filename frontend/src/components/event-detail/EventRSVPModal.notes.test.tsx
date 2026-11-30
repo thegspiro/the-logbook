@@ -28,6 +28,7 @@ const event = {
 } as unknown as Event;
 
 const renderModal = (props: {
+  eventType?: string;
   notesRequired?: boolean;
   notesError?: string | null;
   allowGuests?: boolean;
@@ -36,7 +37,7 @@ const renderModal = (props: {
 }) =>
   renderWithRouter(
     <Modal
-      event={{ ...event, allow_guests: props.allowGuests ?? false }}
+      event={{ ...event, allow_guests: props.allowGuests ?? false, event_type: props.eventType ?? 'training' } as Event}
       rsvpStatus={props.allowGuests ? 'going' : 'not_going'}
       onRsvpStatusChange={vi.fn()}
       guestCount={props.guestCount ?? 0}
@@ -71,6 +72,13 @@ describe('EventRSVPModal notes', () => {
     const notes = screen.getByRole('textbox', { name: /Why can't you attend\?/ });
     expect(notes).toHaveAttribute('aria-required', 'true');
     expect(notes).toHaveAccessibleDescription(/seen by the event organizers/);
+  });
+
+  it('calls a business meeting a meeting', () => {
+    renderModal({ notesRequired: true, eventType: 'business_meeting' });
+    expect(screen.getByRole('textbox', { name: /Why can't you attend\?/ })).toHaveAccessibleDescription(
+      /This meeting counts toward your attendance/
+    );
   });
 
   it('shows and announces the refusal on the field', () => {

@@ -22,7 +22,7 @@ const MIN_RATE_LIMIT = 1;
 const MAX_RATE_LIMIT = 100000;
 
 const ConfigurationTab: React.FC = () => {
-  const { config, loading, updateConfig } = usePortalConfig();
+  const { config, loading, error, refetch, updateConfig } = usePortalConfig();
 
   // Held as the text in the box, not a number. As a number the field had two
   // ways to stop being a controlled input: a cleared box parsed to NaN, and a
@@ -60,6 +60,30 @@ const ConfigurationTab: React.FC = () => {
 
   if (loading) {
     return <div>Loading...</div>;
+  }
+
+  // A failed load drew the form from its default of 1000, and Save wrote that
+  // over whatever limit the department had stored.
+  if (!config) {
+    return (
+      <div
+        role="alert"
+        className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10"
+      >
+        <p className="text-red-800 dark:text-red-400">
+          Couldn&apos;t load the portal configuration{error ? `: ${error}` : '.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            void refetch();
+          }}
+          className="btn-secondary mt-3"
+        >
+          Try again
+        </button>
+      </div>
+    );
   }
 
   return (
