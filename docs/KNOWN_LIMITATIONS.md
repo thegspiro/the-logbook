@@ -13918,6 +13918,50 @@ consumers), or document the data URI.
 event stays listed until it ends. Both change what a department's website
 shows.
 
+## Frontend Shared — Decisions From App Review B27 Pass 6 (2026-11-30)
+
+Details in `docs/app-review/frontend-shared.md` → Pass 6.
+
+### FE2-10 — The Testing Home menu entry is hidden from the members it was opened to
+
+The Testing Home route has no permission gate, on purpose, so testers can sign
+in as a firefighter, a lieutenant and a chief in turn. Both menus show the entry
+only with `settings.manage`, so a firefighter tester reaches it only by typing
+the address.
+
+**The decision:** show the entry whenever the module is on, or keep it as an
+administrator's entry point.
+
+### FE2-11 — A due date reads overdue on its own day
+
+`isPastDate`, `isFutureDate` and `daysUntil` read a date-only value
+(`YYYY-MM-DD`) as midnight UTC. A compliance due date or a warranty end
+therefore turns red on the day itself, and from 19:00 the evening before in New
+York. Grants already works around it locally.
+
+**The decision:** read date-only values in the department's zone (this changes
+which items are coloured overdue), or leave it.
+
+### FE2-12 — After one recovery reload, the next deployment shows the error page
+
+`lazyWithRetry` reloads once when a page's code is missing after a deployment,
+and remembers the path for the rest of the tab's life so it cannot loop. A
+station terminal left open on the same page goes straight to the error page on
+the next deployment.
+
+**The decision:** allow another reload after a time window (for example 10
+minutes), accepting a rare second reload, or keep the once-per-tab rule.
+
+### FE2-13 — A list can be left past its last page
+
+The shared pager does nothing when the current page is beyond the last one. It
+shows "Showing 41 – 40 of 40" with Next enabled. On Action Items, completing the
+only item on the last page leaves an empty page whose pager has gone with the
+rows. Deleting already steps back a page there; completing does not.
+
+**The decision:** have the shared pager move back to the last page by itself
+(this touches every list that uses it), or fix each page as found.
+
 ## Security & Audit — Decisions From App Review B23 Pass 6 (2026-11-30)
 
 Details in `docs/app-review/security-audit-ip.md` → Pass 6.

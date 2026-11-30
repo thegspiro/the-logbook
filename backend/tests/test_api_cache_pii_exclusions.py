@@ -157,6 +157,12 @@ PINNED_EXCLUSIONS = {
         "a named member's qualification verdict; validateInstructor is "
         "declared on the cached client with zero call sites today"
     ),
+    "/youth-firesetter/cases": (
+        "a child's first name and age, the guardian's name, phone and email, "
+        "and case notes; none of those fields are in PII_FIELDS, so the "
+        "ratchet cannot see this route (app review B27 pass 6, FE2-6)"
+    ),
+    "/youth-firesetter/cases/{case_id}": ("the same case record, one at a time"),
 }
 
 

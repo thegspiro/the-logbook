@@ -105,7 +105,9 @@ const UNCACHEABLE_PREFIXES = [
   '/errors', // error logs (incl. GET /errors list) may contain user context and tracebacks
   '/organization/', // org settings including auth config, API keys
   '/elections', // voter lists, ballots, election results (no trailing slash so the list endpoint GET /elections is covered too)
-  '/minutes-records/', // meeting minutes with potentially sensitive discussions
+  '/minutes-records', // meeting minutes with potentially sensitive discussions; no
+  // trailing slash so GET /minutes-records (the list — titles can name a member,
+  // e.g. a disciplinary matter) is covered too, not just a specific record's detail
   '/meetings', // meeting list + detail: attendee PII, notes/motions/agenda (no trailing slash covers both)
   '/event-requests', // external event-request intake: contact name/email/phone, venue address (PII)
   '/crr/', // CRR activities carry residents' addresses and contact details (PII), and the activity form's member list
@@ -357,6 +359,10 @@ const RELATED_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   // Goals are shown on Outreach Impact and the Overview, both of which read
   // them from the community-engagement report.
   '/outreach-goals': ['/dashboard'],
+  // Claiming or leaving a seat marks the member going or not on the event, and
+  // scheduling nights creates events, so the event page and the calendar
+  // answered from cache for 90 seconds afterwards.
+  '/apparatus-events': ['/events', '/dashboard'],
 };
 
 /**
