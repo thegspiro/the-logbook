@@ -506,11 +506,23 @@ class PushService:
             # otherwise still fan every notification out to all of them.
             # Newest-first, so a trim always drops the same devices a
             # member would expect to be least current.
+            #
+            # Joined against User.is_active (CLAUDE.md pitfall #32: a
+            # current-member check, not `== ACTIVE`) so this one choke point
+            # covers every caller -- `log_notification`'s ~55 direct
+            # `NotificationLog` writers included -- rather than depending on
+            # each of them to filter the roster before notifying. Without
+            # it, a member who left kept receiving department pushes to
+            # their phone indefinitely: nothing else in the send path checks
+            # account status, and a subscription row outlives the member's
+            # access.
             result = await self.db.execute(
                 select(PushSubscription)
+                .join(User, User.id == PushSubscription.user_id)
                 .where(
                     PushSubscription.organization_id == str(organization_id),
                     PushSubscription.user_id == str(user_id),
+                    User.is_active,
                 )
                 .order_by(PushSubscription.created_at.desc())
                 .limit(_MAX_PUSH_SUBSCRIPTIONS_PER_USER)
