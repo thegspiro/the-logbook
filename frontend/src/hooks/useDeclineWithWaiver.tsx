@@ -10,7 +10,11 @@
 
 import { Suspense, useCallback, useState } from 'react';
 import { eventService } from '../services/api';
-import { attendanceWaiverService, type AttendanceWaiverService } from '../services/attendanceWaiverService';
+import {
+  attendanceWaiverService,
+  meetingWaiverService,
+  type AttendanceWaiverService,
+} from '../services/attendanceWaiverService';
 import { EventType } from '../constants/enums';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
@@ -22,8 +26,11 @@ import type { Event } from '../types/event';
 const DeclineWithWaiverFlow = lazyWithRetry(() => import('../components/event-detail/DeclineWithWaiverFlow'));
 
 /** The eligibility service a quick decline of this event type asks, if any. */
-const serviceFor = (eventType: string): AttendanceWaiverService | null =>
-  eventType === EventType.TRAINING ? attendanceWaiverService : null;
+const serviceFor = (eventType: string): AttendanceWaiverService | null => {
+  if (eventType === EventType.TRAINING) return attendanceWaiverService;
+  if (eventType === EventType.BUSINESS_MEETING) return meetingWaiverService;
+  return null;
+};
 
 export interface DeclineTarget {
   id: string;

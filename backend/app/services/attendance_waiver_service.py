@@ -245,6 +245,11 @@ class WorkflowSpec:
     # event changes off is still told (CLAUDE.md pitfall #18; owner, 2026-11-23
     # for meetings). A void is not one: its session is not held.
     member_record_email_kind: EmailKind
+    # The reminder to a member who declined a session that counts and has
+    # not asked to be excused (attendance_waiver_decline_reminders). A
+    # reminder the member may turn off (owner decision 2026-11-30), unless
+    # the department made the kind required.
+    decline_reminder_email_kind: EmailKind
     # Whether a request may carry documents. Only training has the upload
     # routes and the retention sweep; a meeting policy cannot ask for them.
     takes_documents: bool
@@ -265,6 +270,7 @@ TRAINING_SPEC = WorkflowSpec(
     decider_email_kind=EmailKind.TRAINING_DUTIES,
     member_email_kind=EmailKind.TRAINING_REMINDERS,
     member_record_email_kind=EmailKind.TRAINING_RECORD_CHANGES,
+    decline_reminder_email_kind=EmailKind.TRAINING_REMINDERS,
     takes_documents=True,
 )
 
@@ -285,6 +291,7 @@ MEETING_SPEC = WorkflowSpec(
     # Owner decision 2026-11-23: required, as for training, because each of
     # these notices can end in a charged absence on the minutes.
     member_record_email_kind=EmailKind.TRAINING_RECORD_CHANGES,
+    decline_reminder_email_kind=EmailKind.EVENT_REMINDERS,
     takes_documents=False,
 )
 
@@ -2649,58 +2656,13 @@ class AttendanceWaiverService:
         path: Optional[str],
         button: str,
     ) -> Optional[bool]:
-        """Email a notice that an in-app row also carries.
-
-        The one way this workflow sends email, for every notice (CLAUDE.md
-        pitfall #18). ``sentences`` are the same plain words as the in-app
-        row: never the member's reason, a decider's note, or a question or
-        answer, which may be medical and stay on the request page behind
-        sign-in. Each recipient's email preferences decide, under ``kind``.
-        ``path`` None sends no button, for a notice with nowhere to lead.
-        Called after the commit and never allowed to fail the action: a
-        failure is logged by request id and swallowed. Returns True once
-        sent, False when the send failed, and None when nobody was owed it
-        (no address, or every recipient's preferences said no).
-        """
+        """Email a notice that an in-app row also carries, through
+        ``send_waiver_email`` (which states the rules). Called after the commit
+        and never allowed to fail the action: a failure is logged by request
+        id and swallowed, and reported as False."""
         try:
-            org = (
-                await self.db.execute(
-                    select(Organization).where(Organization.id == org_id)
-                )
-            ).scalar_one_or_none()
-            required = department_required_kinds(org)
-            to_emails = sorted(
-                {
-                    str(user.email)
-                    for user in recipients
-                    if user.email
-                    and member_receives_email(
-                        user.notification_preferences, kind, required
-                    )
-                }
-            )
-            if not to_emails:
-                return None
-            from app.services.email_service import EmailService, wrap_email_body
-
-            body = "".join(f"<p>{html.escape(line)}</p>" for line in sentences)
-            text_body = "\n\n".join(sentences)
-            if path is not None:
-                url = f"{app_settings.FRONTEND_URL}{path}"
-                body += (
-                    '<p style="text-align: center;">'
-                    f'<a href="{html.escape(url)}" class="button" role="link">'
-                    f"{html.escape(button)}</a></p>"
-                )
-                text_body += f"\n\n{button}: {url}"
-            html_body = wrap_email_body(org, "Waiver Request", body)
-            return bool(
-                await EmailService(organization=org).send_email(
-                    to_emails=to_emails,
-                    subject=subject,
-                    html_body=html_body,
-                    text_body=text_body,
-                )
+            return await send_waiver_email(
+                self.db, org_id, recipients, kind, subject, sentences, path, button
             )
         except Exception:
             logger.exception("Failed to email about waiver request {}", request.id)
@@ -2761,6 +2723,67 @@ def attachment_row(
 def decider_action_url(request: AttendanceWaiverRequest) -> str:
     """Where a decider's prompt leads: the request's own page."""
     return f"{SPECS[request.workflow].decider_path}/{request.id}"
+
+
+async def send_waiver_email(
+    db: AsyncSession,
+    org_id: str,
+    recipients: Iterable[User],
+    kind: EmailKind,
+    subject: str,
+    sentences: Sequence[str],
+    path: Optional[str],
+    button: str,
+    heading: str = "Waiver Request",
+) -> Optional[bool]:
+    """Email a waiver notice whose in-app row says the same thing.
+
+    The one way waiver email is sent (CLAUDE.md pitfall #18), for a notice
+    about a request (``AttendanceWaiverService._email_notice``) and for the
+    reminder sent before one exists (``attendance_waiver_decline_reminders``).
+    ``sentences`` are the same plain words as the in-app row: never a
+    member's reason, a decider's note, or a question or answer, which may be
+    medical and stay behind sign-in. Each recipient's email preferences
+    decide, under ``kind``. ``path`` None sends no button. Returns True once
+    sent, False when the send failed, None when nobody was owed it (no
+    address, or every recipient's preferences said no). Raises on anything
+    else; each caller logs by the id it has and swallows it.
+    """
+    org = (
+        await db.execute(select(Organization).where(Organization.id == org_id))
+    ).scalar_one_or_none()
+    required = department_required_kinds(org)
+    to_emails = sorted(
+        {
+            str(user.email)
+            for user in recipients
+            if user.email
+            and member_receives_email(user.notification_preferences, kind, required)
+        }
+    )
+    if not to_emails:
+        return None
+    from app.services.email_service import EmailService, wrap_email_body
+
+    body = "".join(f"<p>{html.escape(line)}</p>" for line in sentences)
+    text_body = "\n\n".join(sentences)
+    if path is not None:
+        url = f"{app_settings.FRONTEND_URL}{path}"
+        body += (
+            '<p style="text-align: center;">'
+            f'<a href="{html.escape(url)}" class="button" role="link">'
+            f"{html.escape(button)}</a></p>"
+        )
+        text_body += f"\n\n{button}: {url}"
+    html_body = wrap_email_body(org, heading, body)
+    return bool(
+        await EmailService(organization=org).send_email(
+            to_emails=to_emails,
+            subject=subject,
+            html_body=html_body,
+            text_body=text_body,
+        )
+    )
 
 
 def member_action_url(request: AttendanceWaiverRequest) -> str:

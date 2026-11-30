@@ -64,7 +64,7 @@ from its open list.
 | B23 | security, audit & IP       | SEC2   | ⬜     |
 | B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ⬜     |
-| B26 | public-portal              | PP2    | ⬜     |
+| B26 | public-portal              | PP2    | ✅     |
 | B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
@@ -3897,6 +3897,24 @@ secrets redacted for non-admins. See
   guard), FE2-13 (a list past its last page). Gate clean. See
   frontend-shared.md → Pass 6. **The last Tier B item of pass 6**; pass 7
   opens once B23, B25, B26 and B27 have merged.
+
+- **B26 public-portal ✅ (pass 6).** Read the delta since pass 5 (the new
+  public website, guest, calendar and legal changes), the in-scope public
+  routes in full, and the admin screens against their endpoints. **5 fixes**,
+  each test red first.
+  - PP2-3: a new API key's secret could be lost when the list failed to
+    reload.
+  - PP2-4: Access Logs filters lost focus on each keystroke, fetched twice,
+    and could not pick "Not Flagged".
+  - PP2-5: a failed config load read as "Portal Disabled" and could save the
+    default limit.
+  - PP2-6: the revoke dialog stayed live in flight.
+  - PP2-7: an over-long Referer turned a valid portal request into a 500.
+
+  **4 flagged** to KNOWN_LIMITATIONS: PP2-8 (a former member's shift feed),
+  PP2-9 (public lockouts only without Redis), PP2-10 (the portal `logo` is a
+  data URI), PP2-11 (public counts and listings). Gate clean. See
+  public-portal.md → Pass 6. Next: B27 frontend shared.
 
 - **B24 core infra ✅ (pass 6).** Read the delta in `core/` and the shared
   `utils/` since pass 5, with the code each change touches. **3 fixes**, each

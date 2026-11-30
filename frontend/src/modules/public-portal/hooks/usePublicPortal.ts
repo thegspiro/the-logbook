@@ -164,18 +164,24 @@ export const useAccessLogs = (filters: AccessLogFilters = {}) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtersKey]);
 
+  // Only the latest request may write: filters change as an administrator
+  // types, and an earlier, slower answer would otherwise replace a newer one.
+  const requestSeq = useRef(0);
+
   const fetchLogs = useCallback(async () => {
+    const seq = ++requestSeq.current;
     try {
       setLoading(true);
       setError(null);
       const data = await api.getAccessLogs(filtersRef.current);
-      setLogs(data);
+      if (seq === requestSeq.current) setLogs(data);
     } catch (err: unknown) {
+      if (seq !== requestSeq.current) return;
       const message = getErrorMessage(err, 'Failed to load access logs');
       setError(message);
       toast.error(message);
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtersKey]);

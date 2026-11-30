@@ -16,6 +16,7 @@ import {
   CalendarDays,
   CalendarPlus,
   CalendarRange,
+  Flame,
   History,
   Inbox,
   Megaphone,
@@ -34,6 +35,7 @@ export type EventsAdminTab =
   | 'overview'
   | 'requests'
   | 'crr_activities'
+  | 'youth_firesetter'
   | 'analytics'
   | 'community'
   | 'apparatus_events'
@@ -72,6 +74,12 @@ export const EVENTS_ADMIN_TABS: AdminHubCardTab<EventsAdminTab>[] = [
     label: 'CRR Activities',
     description: 'Alarm installs, safety surveys, car seat checks and classes',
     icon: ShieldCheck,
+  },
+  {
+    id: 'youth_firesetter',
+    label: 'Youth Firesetter Cases',
+    description: 'Juvenile firesetter intervention referrals and sessions',
+    icon: Flame,
   },
   {
     id: 'community',
@@ -138,6 +146,7 @@ export const EVENTS_ADMIN_AREAS: EventsAdminArea[] = [
       tabById('overview'),
       tabById('requests'),
       tabById('crr_activities'),
+      tabById('youth_firesetter'),
       tabById('community'),
       tabById('apparatus_events'),
     ],
@@ -158,22 +167,45 @@ export const EVENTS_ADMIN_AREAS: EventsAdminArea[] = [
   },
 ];
 
-const DEFAULT_TAB: EventsAdminTab = 'create';
+/**
+ * Pages that need more than the hub's own `events.manage`. Juvenile firesetter
+ * cases concern children (owner decisions, 2026-11-29): an events manager who
+ * does not hold `youth_firesetter.manage` is not offered the page at all.
+ */
+export const EVENTS_ADMIN_TAB_PERMISSIONS: Readonly<Partial<Record<EventsAdminTab, string>>> = {
+  youth_firesetter: 'youth_firesetter.manage',
+};
 
-const isEventsAdminTab = (value: string | null): value is EventsAdminTab =>
-  value !== null && EVENTS_ADMIN_TABS.some((tab) => tab.id === value);
+/** The areas this viewer sees: each one's pages, less those it may not open. */
+export const eventsAdminAreasFor = (checkPermission: (permission: string) => boolean): EventsAdminArea[] =>
+  EVENTS_ADMIN_AREAS.map((area) => ({
+    ...area,
+    destinations: area.destinations.filter((destination) => {
+      const needed = EVENTS_ADMIN_TAB_PERMISSIONS[destination.id];
+      return needed === undefined || checkPermission(needed);
+    }),
+  }));
+
+const DEFAULT_TAB: EventsAdminTab = 'create';
 
 export interface EventsAdminLocation {
   area: EventsAdminArea;
   tab: EventsAdminTab;
 }
 
-/** Resolve `?tab=` to its area and page; a missing or unknown tab opens Create Event. */
-export const resolveEventsAdminLocation = (tabParam: string | null): EventsAdminLocation => {
-  const tab = isEventsAdminTab(tabParam) ? tabParam : DEFAULT_TAB;
-  const area =
-    EVENTS_ADMIN_AREAS.find((candidate) => candidate.destinations.some((destination) => destination.id === tab)) ??
-    EVENTS_ADMIN_AREAS[0];
+/**
+ * Resolve `?tab=` to its area and page among the areas given; a missing or
+ * unknown tab, or one the viewer is not offered, opens Create Event.
+ */
+export const resolveEventsAdminLocation = (
+  tabParam: string | null,
+  areas: EventsAdminArea[] = EVENTS_ADMIN_AREAS
+): EventsAdminLocation => {
+  const offered = (tab: string | null) =>
+    areas.find((candidate) => candidate.destinations.some((destination) => destination.id === tab));
+  const requested = offered(tabParam);
+  const tab = requested ? (tabParam as EventsAdminTab) : DEFAULT_TAB;
+  const area = requested ?? offered(DEFAULT_TAB) ?? areas[0];
   if (!area) throw new Error('Events admin hub has no areas');
   return { area, tab };
 };

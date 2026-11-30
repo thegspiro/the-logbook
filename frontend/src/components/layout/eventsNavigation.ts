@@ -1,4 +1,4 @@
-import { BarChart3, Calendar, FileText, Hand, ShieldCheck } from 'lucide-react';
+import { BarChart3, Calendar, FileText, Flame, Hand, ShieldCheck } from 'lucide-react';
 import type { SectionNavItem } from './sectionNavigation';
 
 /**
@@ -20,5 +20,11 @@ export const EVENTS_NAV_ITEMS: SectionNavItem[] = [
     path: '/events/crr-activities',
     icon: ShieldCheck,
     anyPermission: ['crr.record', 'events.manage'],
+  },
+  {
+    label: 'Youth Firesetter Cases',
+    path: '/events/youth-firesetter',
+    icon: Flame,
+    permission: 'youth_firesetter.manage',
   },
 ];

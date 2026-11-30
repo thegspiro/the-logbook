@@ -109,6 +109,7 @@ const UNCACHEABLE_PREFIXES = [
   '/meetings', // meeting list + detail: attendee PII, notes/motions/agenda (no trailing slash covers both)
   '/event-requests', // external event-request intake: contact name/email/phone, venue address (PII)
   '/crr/', // CRR activities carry residents' addresses and contact details (PII), and the activity form's member list
+  '/youth-firesetter/', // juvenile firesetter cases: a child's first name and age, a guardian's contact (minors' PII)
   '/apparatus-events/', // crew boards and seat pickers: which member holds which seat, member names (PII)
   '/youth-firesetter/', // a child's case file: first name, age, guardian contact details, case notes (PII)
   '/events/missed-mandatory', // caller's own missed mandatory attendance (per-member compliance)

@@ -3344,6 +3344,18 @@ The first decision stands. The Chief alone can approve a request that was
 denied, with a **Reason for the override**, under **Chief override**. Nobody
 decides their own request. The member is emailed the decision.
 
+### A reminder when you declined and have not asked _(2026-11-30)_
+
+If your RSVP to a session that counts against you says **Not going** and you
+have not asked to be excused, you are reminded 24 hours before requests for
+the session close: in the app and by email, with the deadline, how many
+waivers you have left and an **Ask to Be Excused** button. Decline later than
+that and the reminder comes within 15 minutes. You are reminded once per
+session, and never if you change your answer, ask to be excused, check in, or
+have no waivers left. The email is a **Training reminders** email, so you can
+turn it off in your notification settings unless your department requires it;
+the reminder in the app stays. It never repeats your RSVP note.
+
 ### Requests nobody decides close after seven days _(2026-11-13)_
 
 A member's request to be excused that nobody has approved or denied by seven

@@ -296,6 +296,70 @@ const CRR_CATALOGUE = {
   ],
 };
 
+// Juvenile firesetter cases: one open with a session, one closed, one whose
+// details were cleared, so every state the case card draws renders.
+const youthFiresetterCases = () => {
+  const day = (offset: number) => new Date(Date.now() - offset * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  return [
+    {
+      id: 'yfs-1',
+      referred_on: day(20),
+      referral_source: 'school',
+      child_first_name: 'Maximiliano-Alejandro',
+      child_age: 11,
+      guardian_name: 'Theodora Montgomery-Okafor',
+      guardian_phone: '703-555-0177',
+      guardian_email: 'theodora.montgomery@example.test',
+      notes: 'Lighter found in backpack twice; guardian asked for the home safety visit too.',
+      referred_on_to: 'mental_health',
+      status: 'open',
+      closed_on: null,
+      outcome: null,
+      details_cleared: false,
+      sessions: [
+        { id: 'yfs-s1', held_on: day(10), minutes: 60, delivered_by: 'user-1', delivered_by_name: 'Alex Rivera' },
+      ],
+      created_at: new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString(),
+    },
+    {
+      id: 'yfs-2',
+      referred_on: day(120),
+      referral_source: 'parent_guardian',
+      child_first_name: 'Ana',
+      child_age: 7,
+      guardian_name: null,
+      guardian_phone: null,
+      guardian_email: null,
+      notes: null,
+      referred_on_to: 'none',
+      status: 'closed',
+      closed_on: day(60),
+      outcome: 'completed',
+      details_cleared: false,
+      sessions: [],
+      created_at: new Date(Date.now() - 120 * 24 * 3600 * 1000).toISOString(),
+    },
+    {
+      id: 'yfs-3',
+      referred_on: day(1000),
+      referral_source: 'juvenile_court',
+      child_first_name: null,
+      child_age: null,
+      guardian_name: null,
+      guardian_phone: null,
+      guardian_email: null,
+      notes: null,
+      referred_on_to: 'juvenile_justice',
+      status: 'closed',
+      closed_on: day(900),
+      outcome: 'referred_on',
+      details_cleared: true,
+      sessions: [],
+      created_at: new Date(Date.now() - 1000 * 24 * 3600 * 1000).toISOString(),
+    },
+  ];
+};
+
 const crrActivities = () => [
   {
     id: 'crr-a1',
@@ -5894,6 +5958,31 @@ const routes = ({
     }),
   ],
   ['**/api/v1/crr/activities**', () => (empty ? { items: [], total: 0 } : { items: crrActivities(), total: 2 })],
+  [
+    '**/api/v1/youth-firesetter/form-options',
+    () => ({
+      referral_sources: [
+        { value: 'parent_guardian', label: 'Parent or guardian' },
+        { value: 'school', label: 'School' },
+        { value: 'juvenile_court', label: 'Juvenile court' },
+      ],
+      referred_on_to: [
+        { value: 'none', label: 'Not referred on' },
+        { value: 'mental_health', label: 'Mental health services' },
+        { value: 'juvenile_justice', label: 'Juvenile justice' },
+      ],
+      outcomes: [
+        { value: 'completed', label: 'Completed the programme' },
+        { value: 'referred_on', label: 'Referred on' },
+      ],
+      members: [{ id: 'user-1', name: 'Alex Rivera' }],
+      retention_months: 24,
+    }),
+  ],
+  [
+    '**/api/v1/youth-firesetter/cases**',
+    () => (empty ? { items: [], total: 0 } : { items: youthFiresetterCases(), total: 3 }),
+  ],
   ['**/api/v1/admin-hub/events/metrics', eventMetricSettings],
   ['**/api/v1/admin-hub/training/metrics', trainingMetricSettings],
   // The notifications page lists rules and needs a list, not the catch-all
