@@ -2,9 +2,96 @@
 
 **Prefix:** `SEC2` · **Iteration:** B23 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-26 (pass 5)
+2026-10-26 (pass 5), 2026-11-30 (pass 6)
 
 ---
+
+## Pass 6 (2026-11-30) — times, renewals and the admin screens, read end to end (10 fixed, 4 flagged)
+
+Lens for this pass: the behaviour passes 1–5 did not read line by line. On the backend
+that was alert and audit serialization, download activity, the exception request and
+member list, the status checks and the audit-log paging. On the frontend it was the IP
+Security admin page, the weekly report card, the Error Monitor and the alert and audit
+screens, each against the endpoints it calls. Each fix has a test that went red on the
+unfixed code first.
+
+### Fixed
+
+- **SEC2-3 — MED — security alert and download-activity times had no UTC offset, and
+  the download Member column was always empty.** `_iso` and four endpoint fields used a
+  bare `isoformat()`. MySQL returns these columns naive, so an alert raised at 14:00Z
+  reached the browser as `2026-11-30T14:00:00`, which the browser reads as local time.
+  They now go through `utc_isoformat` (alerts, download activity, checkpoint
+  `created_at`, `/audit-log/entries`, weekly report `last_sent_at`). The middleware
+  records an export with the member's id only, so the name is now resolved through an
+  org-scoped join, as `audit_logs.py` does (`test_security_alert_times.py`,
+  `test_security_ip_pass7_integration.py`).
+- **SEC2-4 — LOW/MED — a lapsed approval still counted as live for up to a day.** The
+  request duplicate check and the member's own list treated any `APPROVED` row as
+  active. The daily sweep is what marks it `EXPIRED`, so a member renewing the same
+  address the morning it lapsed was told "an active or pending exception already
+  exists". Both now require `valid_until` in the future, as the allow decision already
+  did. The duplicate check also stops using `scalar_one_or_none` on a query that could
+  match two rows.
+- **SEC2-5 — MED — a failed IP Security list load read as an empty queue.** The page
+  toasted the store's error and cleared it, leaving "No requests are waiting for
+  review" on screen. The load error now stays in the card, in place of the table,
+  with a Try again button.
+- **SEC2-6 — MED — the Approve, Reject and Revoke dialogs kept a cancelled record's
+  text.** A rejection reason or an approval duration typed for one request was
+  pre-filled for the next. Each dialog now opens empty.
+- **SEC2-7 — MED — All Exceptions and Blocked Attempts stopped at the newest 50.** The
+  totals were fetched but never shown, so an older approved exception could not be
+  revoked from the screen. Both lists now page.
+- **SEC2-8 — LOW — a failed action was toasted twice** (the store's error and the
+  handler's). It is now toasted once.
+- **SEC2-9 — LOW/MED — the weekly report card showed invented settings when its load
+  failed.** It fell through to its defaults (on, Monday, 07:00), which read as the
+  stored schedule. It now shows the error and a Try again button.
+- **SEC2-10 — LOW — Export Errors was offered without `audit.export`.** The endpoint
+  requires it, so the button only ever failed. It is now shown only with the
+  permission.
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **SEC2-11 — LOW/MED.** Every security-status read re-verifies the whole audit chain
+  with no row cap. While the chain is broken, each read files another CRITICAL
+  `LOG_TAMPERING` alert, and brute-force detection behaves the same way
+  (`security_monitoring.py:1175`, `verify_log_integrity`). No screen calls
+  `/security/status` today.
+- **SEC2-12 — LOW.** Viewing the audit log records a read, and that row sorts first. So
+  page 2 repeats the last row of page 1, and the total grows on every view
+  (`audit_logs.py:150`).
+- **SEC2-13 — LOW.** The Error Monitor route is gated on `settings.manage`, while its
+  endpoints require `audit.view`, `audit.export` and `audit.manage`.
+- **SEC2-14 — LOW.** The weekly report sends on the next hourly tick after it is
+  re-enabled, or after its slot is moved earlier in the week.
+
+### Not done
+
+- Stale responses can overwrite newer ones when filters change quickly on the audit
+  log, security alerts and the IP lists (a request-sequence guard). Behaviour is
+  unchanged, and it is left for the next pass.
+- The Error Monitor list shows 100 rows under a header total that can be larger, and
+  the Pending tab and its badge are capped at 50.
+- The audit-log `start_date`/`end_date` filters (API only; the screen sends none)
+  compare naive times and exclude the named end day.
+- IP exception matching compares strings, so an IPv4-mapped peer (`::ffff:1.2.3.4`)
+  would not match `1.2.3.4`. This was not seen in a real deployment.
+- `DELETE /errors` needs no step-up, while its export does.
+
+**Completion gate (pass 6):**
+
+- Backend: `flake8`, `black --check` and `isort` clean on the changed files. The mypy
+  ratchet is at 0, matching the baseline, and `check_endpoint_permissions.py --strict`
+  reports 0 warnings.
+- 2,190 backend tests selected by
+  `ip_|_ip|security|audit|geo|alert|error_log` pass. The new unit file collects under
+  the unit job's marker expression and the integration file does not.
+- Frontend: `typecheck` and `typecheck:tests` clean, and eslint and prettier clean on
+  the changed files. 4,580 Vitest tests in `src/modules/ip-security`, `src/pages` and
+  `src/components/settings` pass.
+- No existing test changed.
 
 ## Pass 5 (2026-10-26) — IP exception approve, reject and revoke were unlocked check-then-writes (1 fixed)
 

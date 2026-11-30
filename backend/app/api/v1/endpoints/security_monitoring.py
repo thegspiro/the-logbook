@@ -14,7 +14,7 @@ import hashlib
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import require_permission, require_stepup
@@ -28,7 +28,7 @@ from app.core.config import settings
 from app.core.constants import AUDIT_EVENT_DATA_EXPORT
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip
-from app.core.utils import safe_error_detail
+from app.core.utils import safe_error_detail, utc_isoformat
 from app.models.audit import AuditLog
 from app.models.user import Organization, User
 from app.schemas.security_alert import (
@@ -265,34 +265,38 @@ async def list_monitored_exports(
     who, which route, when, from where and how many bytes — never the exported
     content or the query string, which can carry search terms naming members.
     """
+    org_id = str(current_user.organization_id)
+    # The middleware records the member's id and no username, so the name is
+    # resolved here, through an org-scoped join as audit_logs.py does; the
+    # Member column read "—" on every row.
     rows = (
-        (
-            await db.execute(
-                select(AuditLog)
-                .where(
-                    AuditLog.event_type == AUDIT_EVENT_DATA_EXPORT,
-                    AuditLog.organization_id == str(current_user.organization_id),
-                )
-                .order_by(AuditLog.id.desc())
-                .limit(limit)
+        await db.execute(
+            select(AuditLog, User.username)
+            .outerjoin(
+                User,
+                and_(User.id == AuditLog.user_id, User.organization_id == org_id),
             )
+            .where(
+                AuditLog.event_type == AUDIT_EVENT_DATA_EXPORT,
+                AuditLog.organization_id == org_id,
+            )
+            .order_by(AuditLog.id.desc())
+            .limit(limit)
         )
-        .scalars()
-        .all()
-    )
+    ).all()
     return {
         "exports": [
             {
                 "id": row.id,
-                "timestamp": row.timestamp.isoformat() if row.timestamp else None,
+                "timestamp": utc_isoformat(row.timestamp),
                 "user_id": row.user_id,
-                "username": row.username,
+                "username": row.username or member_name,
                 "ip_address": row.ip_address,
                 "endpoint": (row.event_data or {}).get("endpoint"),
                 "method": (row.event_data or {}).get("method"),
                 "bytes": (row.event_data or {}).get("bytes"),
             }
-            for row in rows
+            for row, member_name in rows
         ]
     }
 
@@ -388,9 +392,7 @@ async def create_audit_checkpoint(
             "total_entries": checkpoint.total_entries,
             "merkle_root": checkpoint.merkle_root,
             "checkpoint_hash": checkpoint.checkpoint_hash,
-            "created_at": (
-                checkpoint.created_at.isoformat() if checkpoint.created_at else None
-            ),
+            "created_at": utc_isoformat(checkpoint.created_at),
         }
 
     except ValueError as e:
@@ -535,7 +537,7 @@ async def get_audit_log_entries(
         "entries": [
             {
                 "id": log.id,
-                "timestamp": log.timestamp.isoformat() if log.timestamp else None,
+                "timestamp": utc_isoformat(log.timestamp),
                 "event_type": log.event_type,
                 "event_category": log.event_category,
                 "severity": (
@@ -785,9 +787,7 @@ async def _weekly_report_view(db: AsyncSession, organization: Organization) -> d
         "enabled": schedule.enabled,
         "weekday": schedule.weekday,
         "hour": schedule.hour,
-        "last_sent_at": (
-            schedule.last_sent_at.isoformat() if schedule.last_sent_at else None
-        ),
+        "last_sent_at": utc_isoformat(schedule.last_sent_at),
         "timezone": getattr(reporting_timezone(organization), "key", "UTC"),
         "recipient_count": len(recipients),
         "recipients_are_fallback": fallback,

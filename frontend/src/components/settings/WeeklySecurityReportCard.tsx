@@ -26,6 +26,10 @@ export const WeeklySecurityReportCard: React.FC = () => {
   const [enabled, setEnabled] = useState(true);
   const [weekday, setWeekday] = useState(0);
   const [hour, setHour] = useState(7);
+  // A failed load used to fall through to the form drawn from these
+  // defaults (on, Monday, 07:00), which read as the stored schedule.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const apply = (settings: WeeklySecurityReportSettings) => {
     setSaved(settings);
@@ -36,12 +40,14 @@ export const WeeklySecurityReportCard: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
     void (async () => {
       try {
         const settings = await securityAlertsService.getWeeklyReport();
         if (!cancelled) apply(settings);
       } catch (err) {
-        if (!cancelled) toast.error(getErrorMessage(err, 'Failed to load the security report settings'));
+        if (!cancelled) setLoadError(getErrorMessage(err, 'Failed to load the security report settings'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -49,7 +55,7 @@ export const WeeklySecurityReportCard: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadAttempt]);
 
   const dirty = saved !== null && (saved.enabled !== enabled || saved.weekday !== weekday || saved.hour !== hour);
 
@@ -69,6 +75,18 @@ export const WeeklySecurityReportCard: React.FC = () => {
     return (
       <div className="card p-5">
         <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
+      </div>
+    );
+  }
+
+  if (loadError || saved === null) {
+    return (
+      <div className="card p-5" role="alert">
+        <p className="text-theme-text-primary font-medium">The security report settings could not be loaded.</p>
+        {loadError && <p className="text-theme-text-muted mt-1 text-sm">{loadError}</p>}
+        <button type="button" onClick={() => setLoadAttempt((n) => n + 1)} className="btn-secondary mt-4">
+          Try again
+        </button>
       </div>
     );
   }

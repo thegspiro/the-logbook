@@ -91,4 +91,20 @@ describe('WeeklySecurityReportCard', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mockSet).toHaveBeenCalledWith({ enabled: false, weekday: 0, hour: 7 }));
   });
+
+  // A failed load drew the form from its defaults (on, Monday, 07:00), which
+  // read as the department's stored schedule.
+  it('shows a failed load with a retry, not a default schedule', async () => {
+    mockGet.mockReset();
+    mockGet.mockRejectedValueOnce(new Error('503')).mockResolvedValue({ ...settings });
+    const user = userEvent.setup();
+    render(<WeeklySecurityReportCard />);
+
+    expect(await screen.findByText('The security report settings could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('The security report settings could not be loaded.')).not.toBeInTheDocument();
+  });
 });

@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Set
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.geoip import get_geoip_service
@@ -31,6 +31,24 @@ from app.services.separation_of_duties import assert_different_person
 
 # Maximum allowed exception duration (in days)
 MAX_EXCEPTION_DURATION_DAYS = 90
+
+
+def _live_or_pending() -> Any:
+    """A request still waiting, or an approval whose window has not ended.
+
+    The daily sweep is what marks an approval EXPIRED, so for up to a day
+    after ``valid_until`` an approval still reads APPROVED. Treating that as
+    live refused a member's renewal for the same address ("an active or
+    pending exception already exists") and listed the lapsed one as current.
+    The allow decision itself already compares ``valid_until``.
+    """
+    return or_(
+        IPException.approval_status == IPExceptionApprovalStatus.PENDING,
+        and_(
+            IPException.approval_status == IPExceptionApprovalStatus.APPROVED,
+            IPException.valid_until > datetime.now(timezone.utc),
+        ),
+    )
 
 
 class IPSecurityService:
@@ -102,17 +120,11 @@ class IPSecurityService:
 
         # Check for existing active/pending exception for same IP and user
         existing = await db.execute(
-            select(IPException)
+            select(IPException.id)
             .where(IPException.user_id == str(user_id))
             .where(IPException.ip_address == ip_address)
-            .where(
-                IPException.approval_status.in_(
-                    [
-                        IPExceptionApprovalStatus.PENDING,
-                        IPExceptionApprovalStatus.APPROVED,
-                    ]
-                )
-            )
+            .where(_live_or_pending())
+            .limit(1)
         )
         if existing.scalar_one_or_none():
             raise ValueError(
@@ -508,14 +520,7 @@ class IPSecurityService:
         query = select(IPException).where(IPException.user_id == str(user_id))
 
         if not include_expired:
-            query = query.where(
-                IPException.approval_status.in_(
-                    [
-                        IPExceptionApprovalStatus.PENDING,
-                        IPExceptionApprovalStatus.APPROVED,
-                    ]
-                )
-            )
+            query = query.where(_live_or_pending())
 
         query = query.order_by(IPException.created_at.desc()).limit(limit)
 
