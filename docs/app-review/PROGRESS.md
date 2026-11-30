@@ -42,7 +42,7 @@ from its open list.
 | B1  | medical-screening          | MS2    | ✅     |
 | B2  | apparatus                  | AP2    | ✅     |
 | B3  | inventory                  | INV2   | ✅     |
-| B4  | facilities                 | FAC2   | ⬜     |
+| B4  | facilities                 | FAC2   | ✅     |
 | B5  | elections                  | ELEC2  | ⬜     |
 | B6  | meetings & minutes         | MM2    | ✅     |
 | B7  | equipment-check            | EC2    | ⬜     |
@@ -3905,6 +3905,33 @@ secrets redacted for non-admins. See
 
   Gate clean. See meetings-minutes.md → Pass 7. Next: B7 equipment-check
   (carry B3's three equipment-check findings).
+
+- **B4 facilities ✅ (pass 7).** Read what pass 6 left unread: the photo and
+  document endpoints, the whole store, and pass 6's open list. **10 fixes**,
+  each test red first except the prose one.
+  - FAC2-14 (MED): a failed dashboard read as "All caught up", and an old error
+    was toasted on every visit.
+  - FAC2-15: deleting the last row on the last page stranded the list.
+  - FAC2-16: a checklist due tomorrow read as overdue from 7 PM Eastern.
+  - FAC2-17: a hidden corrective-action deadline was still saved.
+  - FAC2-18: a delete-only role got no Delete on the maintenance list.
+  - FAC2-19: reopened work kept its completion, and redone work kept the first
+    date.
+  - FAC2-20: an update could clear a historic entry's date.
+  - FAC2-21: a restored system kept its archive date.
+  - FAC2-22: rooms, photos and documents paged without a tie-break.
+  - FAC2-23: the `due_within_days` description was wrong.
+
+  **5 flagged** to KNOWN_LIMITATIONS:
+  - FAC2-24 (MED): a deleted file stays readable in Documents;
+  - FAC2-25: a file cannot be opened from the facility page;
+  - FAC2-26: no date pairs are validated;
+  - FAC2-27: inactive types are accepted on create;
+  - FAC2-28: a record created complete names no completer.
+
+  Two MEDIUM items stay open: failed section loads read as empty, and a failed
+  detail load reads "not found". Gate clean. See facilities.md → Pass 7.
+  Next: B5 elections.
 
 - **B3 inventory ✅ (pass 7).** Read what pass 6 left unread:
   - on the backend: transfer, write-offs, retire, the summary, the medical
