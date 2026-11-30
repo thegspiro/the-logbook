@@ -16,8 +16,8 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Open.** PR (branch `claude/friendly-babbage-ngodrj`; number recorded in a
-follow-up commit on this same branch once opened): Feature 30 (Onboarding),
+**Open.** PR [#4825](https://github.com/thegspiro/the-logbook/pull/4825)
+(branch `claude/friendly-babbage-ngodrj`): Feature 30 (Onboarding),
 pass 16. Baseline `2aa03ecdc` (pass 15's own merge, PR #4707). Real delta: six
 files inside this feature's declared scope (`onboarding.py`,
 `services/onboarding.py`, and four frontend files) changed since pass 15 —
