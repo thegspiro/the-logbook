@@ -864,7 +864,10 @@ class InventoryService:
         appears in any member's equipment list.
 
         For individual items the active assignment is ended and the item is
-        unassigned. For pool items every open issuance is marked returned and
+        unassigned, and any open checkout is closed: a checkout does not set
+        ``assigned_to_user_id``, and one left open kept counting as overdue
+        and, checked in later, returned the written-off item to service. For
+        pool items every open issuance is marked returned and
         ``quantity_issued`` is reduced — but the units are NOT added back to
         ``quantity`` because written-off stock is gone, not recovered.
         """
@@ -882,6 +885,19 @@ class InventoryService:
                 assignment.return_condition = ItemCondition.OUT_OF_SERVICE
             item.assigned_to_user_id = None
             item.assigned_date = None
+
+        checkout_result = await self.db.execute(
+            select(CheckOutRecord).where(
+                CheckOutRecord.item_id == item.id,
+                CheckOutRecord.organization_id == str(organization_id),
+                CheckOutRecord.is_returned.is_(False),
+            )
+        )
+        for checkout in checkout_result.scalars().all():
+            checkout.is_returned = True
+            checkout.is_overdue = False
+            checkout.checked_in_at = now
+            checkout.return_condition = ItemCondition.OUT_OF_SERVICE
 
         if item.tracking_type == TrackingType.POOL:
             iss_result = await self.db.execute(
@@ -4026,6 +4042,7 @@ class InventoryService:
         organization_id: UUID | str,
         notes: Optional[str] = None,
         required_item_types: Optional[Iterable[ItemType]] = None,
+        retired_by: Optional[UUID | str] = None,
     ) -> Tuple[bool, Optional[str]]:
         """Retire an item (soft delete). Blocks if item has active checkouts or assignments.
 
@@ -4087,6 +4104,8 @@ class InventoryService:
                     "item_name": item.name,
                     "notes": notes,
                 },
+                user_id=str(retired_by) if retired_by else None,
+                organization_id=str(organization_id),
             )
 
             await self.db.commit()
@@ -7827,6 +7846,9 @@ class InventoryService:
                     else:
                         item.status = ItemStatus.RETIRED
                         item.condition = ItemCondition.RETIRED
+                        # As retire_item does: an inactive item drops out of
+                        # the summary totals and the active lists.
+                        item.active = False
                     item.notes = (
                         item.notes or ""
                     ) + f"\n[Write-off approved: {wo.reason}] {wo.description}"

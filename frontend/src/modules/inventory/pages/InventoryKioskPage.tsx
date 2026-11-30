@@ -155,10 +155,20 @@ export const InventoryKioskPage: React.FC = () => {
       greet(card, await inventoryService.kioskIdentify(card));
     });
 
-  const refreshMember = async () => {
+  // Re-reads the member's list after a checkout or return. The action has
+  // already been recorded by then, so a failure here must not be reported as
+  // the action failing: the member would tap again and be refused.
+  const refreshMember = async (): Promise<boolean> => {
     const card = cardRef.current;
-    if (card) setMember(await inventoryService.kioskIdentify(card));
+    if (!card) return true;
+    try {
+      setMember(await inventoryService.kioskIdentify(card));
+      return true;
+    } catch {
+      return false;
+    }
   };
+  const STALE_LIST = ' The list below could not be refreshed.';
 
   const onTag = (tag: { serialNumber: string; payload: string | null }) => {
     if (busyRef.current) return;
@@ -217,14 +227,15 @@ export const InventoryKioskPage: React.FC = () => {
     touch();
     void run(async () => {
       const result = await inventoryService.kioskCheckout({ card, item: pending.item });
-      await refreshMember();
+      const refreshed = await refreshMember();
       setPending(null);
       go('member');
       setMessage({
         kind: 'ok',
-        text: result.due_at
-          ? `${result.item_name} is yours until ${formatDate(result.due_at, tz)}.`
-          : `${result.item_name} is checked out to you.`,
+        text:
+          (result.due_at
+            ? `${result.item_name} is yours until ${formatDate(result.due_at, tz)}.`
+            : `${result.item_name} is checked out to you.`) + (refreshed ? '' : STALE_LIST),
       });
     });
   };
@@ -240,15 +251,16 @@ export const InventoryKioskPage: React.FC = () => {
         damaged,
         damage_notes: damaged ? damageNote.trim() || undefined : undefined,
       });
-      await refreshMember();
+      const refreshed = await refreshMember();
       setPending(null);
       setDamageNote('');
       go('member');
       setMessage({
         kind: 'ok',
-        text: result.damaged
-          ? `${result.item_name} is returned. Thanks for reporting the damage.`
-          : `${result.item_name} is returned. Thank you.`,
+        text:
+          (result.damaged
+            ? `${result.item_name} is returned. Thanks for reporting the damage.`
+            : `${result.item_name} is returned. Thank you.`) + (refreshed ? '' : STALE_LIST),
       });
     });
   };

@@ -58,6 +58,7 @@ from app.models.inventory import (
     RequestStatus,
     ReturnRequestStatus,
     StorageArea,
+    WriteOffStatus,
 )
 from app.models.location import Location
 from app.models.operational_rank import OperationalRank
@@ -2002,7 +2003,9 @@ async def import_items_csv(
         )
 
         if error:
-            errors.append({"row": row_num, "error": error})
+            # create_item's catch-all returns str(e): a value past a column's
+            # length reaches here as the driver's DataError, SQL included.
+            errors.append({"row": row_num, "error": sanitize_error_message(error)})
             failed += 1
         else:
             imported += 1
@@ -2288,6 +2291,7 @@ async def retire_item(
         item_id=item_id,
         organization_id=current_user.organization_id,
         notes=retire_data.notes,
+        retired_by=current_user.id,
     )
 
     if error:
@@ -3817,7 +3821,11 @@ async def transfer_inventory_item(
         performed_by=current_user.id,
     )
     if error:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=error)
+        # The service's catch-all returns str(exc), which can carry SQL.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=sanitize_error_message(error),
+        )
     return result
 
 
@@ -5628,7 +5636,7 @@ async def create_write_off_request(
 
 @router.get("/write-offs", response_model=list[WriteOffRequestResponse])
 async def list_write_off_requests(
-    write_off_status: str | None = Query(None, alias="status"),
+    write_off_status: WriteOffStatus | None = Query(None, alias="status"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
@@ -5643,7 +5651,7 @@ async def list_write_off_requests(
     service = InventoryService(db)
     return await service.get_write_off_requests(
         organization_id=str(current_user.organization_id),
-        status_filter=write_off_status,
+        status_filter=write_off_status.value if write_off_status else None,
     )
 
 
