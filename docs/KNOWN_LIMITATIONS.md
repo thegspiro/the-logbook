@@ -13873,6 +13873,51 @@ cap lockouts per address, or use a plain window (as the address backstop does)
 for the per-account key while Redis is down. Either change alters the
 brute-force posture decided on 2026-11-01.
 
+## Public Portal — Decisions From App Review B26 Pass 6 (2026-11-30)
+
+Details in `docs/app-review/public-portal.md` → Pass 6.
+
+### PP2-8 — A former member's shift feed keeps working
+
+The personal shift calendar feed resolves its token with only "not deleted". A
+member set to dropped or inactive keeps receiving their remaining shift
+assignments, with the department's shift notes, until someone rotates the
+token or the account is anonymized.
+
+**The decision:** limit the feed to current members (`ACTIVE_ACCOUNT_STATUSES`,
+Pitfall #32), or clear the token when a member leaves.
+
+### PP2-9 — Public lockouts apply only without Redis
+
+Guest lookup is documented as "10 a minute, then a 10-minute lockout", and badge
+taps as having a 5-minute lockout. `public_rate_limit` passes the lockout only to
+the in-memory fallback; the Redis limiter is a plain 60-second window. In
+production, a caller pacing at about 10 a minute is never locked out.
+
+**The decision:** add a Redis lockout key (stricter throttling, including on a
+venue's shared wi-fi), or correct the documentation to the window it enforces.
+
+### PP2-10 — The portal API's `logo` is a data URI, not a URL
+
+`GET /public/v1/organization/info` returns the stored logo, which for an
+uploaded logo is a base64 data URI of up to a few megabytes. The public API
+documentation and the field catalogue promise a URL.
+
+**The decision:** return the logo's URL (this changes the shape for existing
+consumers), or document the data URI.
+
+### PP2-11 — Public counts and listings
+
+- The public `apparatus` stat counts archived (sold or disposed) apparatus. The
+  sibling `stations` stat excludes archived facilities.
+- `/events/public` lists events from their start time, so an open house drops
+  off the moment it begins. The organization calendar feed keeps an event until
+  it ends.
+
+**The decision:** whether to exclude archived apparatus, and whether a public
+event stays listed until it ends. Both change what a department's website
+shows.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

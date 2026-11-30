@@ -265,18 +265,20 @@ const KeyDisplayModal: React.FC<KeyDisplayModalProps> = ({ isOpen, apiKey, onClo
 interface RevokeConfirmModalProps {
   isOpen: boolean;
   keyName: string;
+  revoking: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-const RevokeConfirmModal: React.FC<RevokeConfirmModalProps> = ({ isOpen, keyName, onConfirm, onCancel }) => {
+const RevokeConfirmModal: React.FC<RevokeConfirmModalProps> = ({ isOpen, keyName, revoking, onConfirm, onCancel }) => {
   const footer = (
     <>
-      <button onClick={onConfirm} className="btn-primary rounded-md text-center">
-        Revoke Key
+      <button onClick={onConfirm} disabled={revoking} className="btn-primary rounded-md text-center">
+        {revoking ? 'Revoking...' : 'Revoke Key'}
       </button>
       <button
         onClick={onCancel}
+        disabled={revoking}
         className="text-theme-text-secondary bg-theme-surface-secondary hover:bg-theme-surface-hover rounded-md px-4 py-2 sm:mr-3"
       >
         Keep Key
@@ -296,10 +298,11 @@ const RevokeConfirmModal: React.FC<RevokeConfirmModalProps> = ({ isOpen, keyName
 
 export const APIKeysTab: React.FC = () => {
   const tz = useTimezone();
-  const { apiKeys, loading, error, createKey, revokeKey } = useAPIKeys(true);
+  const { apiKeys, loading, error, refetch, createKey, revokeKey } = useAPIKeys(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newApiKey, setNewApiKey] = useState<string | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<{ id: string; name: string } | null>(null);
+  const [revoking, setRevoking] = useState(false);
 
   const handleCreateKey = async (data: CreateAPIKeyRequest) => {
     const result = await createKey(data);
@@ -307,9 +310,17 @@ export const APIKeysTab: React.FC = () => {
   };
 
   const handleRevokeKey = async () => {
-    if (!revokeTarget) return;
-    await revokeKey(revokeTarget.id);
-    setRevokeTarget(null);
+    if (!revokeTarget || revoking) return;
+    setRevoking(true);
+    try {
+      await revokeKey(revokeTarget.id);
+      setRevokeTarget(null);
+    } catch {
+      // revokeKey has already toasted the reason; the dialog stays open so
+      // the administrator can try again or keep the key.
+    } finally {
+      setRevoking(false);
+    }
   };
 
   const getStatusBadge = (key: PublicPortalAPIKey) => {
@@ -334,20 +345,66 @@ export const APIKeysTab: React.FC = () => {
     );
   };
 
+  // The dialogs render in every state. Creating a key refreshes the list,
+  // and a refresh that failed swapped the tab for the error box; the new
+  // key's secret, shown once and only in its dialog, was then never seen,
+  // leaving a live key nobody could read.
+  const modals = (
+    <>
+      <CreateKeyModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onCreate={handleCreateKey}
+      />
+
+      <KeyDisplayModal isOpen={!!newApiKey} apiKey={newApiKey || ''} onClose={() => setNewApiKey(null)} />
+
+      <RevokeConfirmModal
+        isOpen={!!revokeTarget}
+        keyName={revokeTarget?.name || ''}
+        revoking={revoking}
+        onConfirm={() => {
+          void handleRevokeKey();
+        }}
+        onCancel={() => {
+          if (!revoking) setRevokeTarget(null);
+        }}
+      />
+    </>
+  );
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
-        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
-        <span className="sr-only">Loading API keys...</span>
-      </div>
+      <>
+        <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
+          <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
+          <span className="sr-only">Loading API keys...</span>
+        </div>
+        {modals}
+      </>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
-        <p className="text-red-800 dark:text-red-400">Couldn't load API keys: {error}</p>
-      </div>
+      <>
+        <div
+          role="alert"
+          className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10"
+        >
+          <p className="text-red-800 dark:text-red-400">Couldn't load API keys: {error}</p>
+          <button
+            type="button"
+            onClick={() => {
+              void refetch();
+            }}
+            className="btn-secondary mt-3"
+          >
+            Try again
+          </button>
+        </div>
+        {modals}
+      </>
     );
   }
 
@@ -518,23 +575,7 @@ export const APIKeysTab: React.FC = () => {
         </>
       )}
 
-      {/* Modals */}
-      <CreateKeyModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onCreate={handleCreateKey}
-      />
-
-      <KeyDisplayModal isOpen={!!newApiKey} apiKey={newApiKey || ''} onClose={() => setNewApiKey(null)} />
-
-      <RevokeConfirmModal
-        isOpen={!!revokeTarget}
-        keyName={revokeTarget?.name || ''}
-        onConfirm={() => {
-          void handleRevokeKey();
-        }}
-        onCancel={() => setRevokeTarget(null)}
-      />
+      {modals}
     </div>
   );
 };

@@ -20,11 +20,13 @@ export const AccessLogsTab: React.FC = () => {
 
   const { logs, loading, error, refetch } = useAccessLogs(filters);
   const [expandedLog, setExpandedLog] = useState<string | null>(null);
-
-  // Refetch when filters change
+  // The hook refetches when the filter values change. The full-tab spinner is
+  // for the first load only: shown on every refetch, it unmounted the filter
+  // form, so the field being typed in lost focus after each character.
+  const [loadedOnce, setLoadedOnce] = useState(false);
   useEffect(() => {
-    void refetch();
-  }, [filters, refetch]);
+    if (!loading) setLoadedOnce(true);
+  }, [loading]);
 
   const getStatusColor = (statusCode: number) => {
     if (statusCode >= 200 && statusCode < 300) return 'text-green-700 dark:text-green-600';
@@ -53,7 +55,8 @@ export const AccessLogsTab: React.FC = () => {
   const handleFilterChange = (key: keyof AccessLogFilters, value: string | number | boolean | undefined) => {
     setFilters((prev) => ({
       ...prev,
-      [key]: value || undefined,
+      // `|| undefined` turned the "Not Flagged" choice (false) into "All".
+      [key]: value === '' ? undefined : value,
       offset: 0, // Reset to first page when filters change
     }));
   };
@@ -86,18 +89,10 @@ export const AccessLogsTab: React.FC = () => {
     filters.status_code ||
     filters.flagged_suspicious !== undefined;
 
-  if (loading) {
+  if (loading && !loadedOnce) {
     return (
       <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
         <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
-        <p className="text-red-800 dark:text-red-400">Couldn't load access logs: {error}</p>
       </div>
     );
   }
@@ -216,7 +211,23 @@ export const AccessLogsTab: React.FC = () => {
       </div>
 
       {/* Logs Table */}
-      {logs.length === 0 ? (
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10"
+        >
+          <p className="text-red-800 dark:text-red-400">Couldn't load access logs: {error}</p>
+          <button
+            type="button"
+            onClick={() => {
+              void refetch();
+            }}
+            className="btn-secondary mt-3"
+          >
+            Try again
+          </button>
+        </div>
+      ) : logs.length === 0 ? (
         <div className="card-secondary p-8 text-center">
           <svg
             className="text-theme-text-muted mx-auto h-12 w-12"

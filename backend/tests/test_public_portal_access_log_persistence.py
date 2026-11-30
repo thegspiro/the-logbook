@@ -144,3 +144,30 @@ def test_dependency_teardown_rolls_back_on_httpexception():
         assert client.get("/boom").status_code == 503
 
     assert events == ["rollback"]
+
+
+async def test_an_over_long_referer_and_path_are_cut_to_their_columns():
+    """App review B26 pass 6, PP2-7: ``referer`` is String(500) and the path
+    String(255), both caller-controlled. Stored whole, a 600-character Referer
+    failed the flush under strict sql_mode, outside the handler's commit guard,
+    so a valid request answered 500 and wrote no access row."""
+    from app.core.public_portal_security import log_access
+
+    session = _RecordingSession()
+    request = _fake_request()
+    request.headers = {"user-agent": "curl/8", "referer": "https://x.test/" + "a" * 600}
+    request.url.path = "/api/public/v1/" + "b" * 400
+
+    await log_access(
+        request=request,
+        organization_id="org-1",
+        config_id="cfg-1",
+        api_key_id="key-1",
+        status_code=200,
+        response_time_ms=5,
+        db=session,
+    )
+
+    row = session.added[0]
+    assert len(row.referer) == 500
+    assert len(row.endpoint) == 255
