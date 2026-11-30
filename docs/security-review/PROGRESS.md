@@ -16,7 +16,7 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Open.** PR [#PENDING](https://github.com/thegspiro/the-logbook/pull/PENDING)
+**Open.** PR [#4819](https://github.com/thegspiro/the-logbook/pull/4819)
 (branch `claude/friendly-babbage-ngodrj`): Feature 28 (Security, audit & IP),
 pass 16. Baseline `264bf154c` (PR #4705, pass 15's own merge). Real delta:
 three backend files and two frontend files carried a genuine diff, every one
