@@ -502,6 +502,20 @@ class TestLapsing:
                 event_id, request.id, w.org.id, w.coordinator
             )
 
+    async def test_a_started_night_takes_no_new_request(self, db_session):
+        """App review B2 pass 7, AP2-18: a request made after the start could
+        never be approved (approval refuses from the start), so the organizer
+        was emailed to answer it and it lapsed within the quarter hour."""
+        w = await _world(db_session)
+        event_id = await _approval_night(w, db_session)
+        seat = await _seat(w, event_id, "Santa")
+        await self._start_now(db_session, event_id)
+
+        with pytest.raises(ValueError, match="can no longer be requested"):
+            await w.service.claim_seat(event_id, seat.id, w.org.id, w.santa)
+        assert await _requests(db_session, event_id) == []
+        assert w.service.new_request_ids == []
+
     async def test_the_sweep_is_a_scheduled_task(self):
         from app.services import scheduled_tasks
 

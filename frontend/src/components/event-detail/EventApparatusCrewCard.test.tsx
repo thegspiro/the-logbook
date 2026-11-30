@@ -11,6 +11,7 @@ const mockDecline = vi.fn();
 const mockWithdraw = vi.fn();
 const mockAudienceOptions = vi.fn();
 const mockAudiencePreview = vi.fn();
+const mockDriverCandidates = vi.fn();
 
 vi.mock('../../services/api', () => ({
   apparatusEventService: {
@@ -25,7 +26,7 @@ vi.mock('../../services/api', () => ({
     declineRequest: (...args: unknown[]) => mockDecline(...args) as unknown,
     withdrawRequest: (...args: unknown[]) => mockWithdraw(...args) as unknown,
     getAssignableMembers: () => Promise.resolve([]),
-    getDriverCandidates: () => Promise.resolve(null),
+    getDriverCandidates: (...args: unknown[]) => mockDriverCandidates(...args) as unknown,
     getEditorOptions: (...args: unknown[]) => mockEditorOptions(...args) as unknown,
   },
   memberAudienceService: {
@@ -175,6 +176,8 @@ describe('EventApparatusCrewCard', () => {
     mockEditorOptions.mockResolvedValue({ apparatus: [], categories: [], mapped_event_types: [] });
     mockSendSeatCall.mockReset();
     mockApprove.mockReset();
+    mockDriverCandidates.mockReset();
+    mockDriverCandidates.mockResolvedValue(null);
     mockDecline.mockReset();
     mockWithdraw.mockReset();
     mockAudienceOptions.mockReset();
@@ -503,6 +506,71 @@ describe('EventApparatusCrewCard', () => {
 
       await screen.findByText('Sign-ups need approval');
       expect(screen.queryByText(/requests? waiting/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('app review B2 pass 7', () => {
+    /** Waiting requests on two different seats: Santa and the second Elf. */
+    const twoSeatsWaiting = (): CrewBoard => {
+      const base = board({ require_signup_approval: true, can_manage: true });
+      const unit = nth(base.units, 0);
+      return {
+        ...base,
+        units: [
+          {
+            ...unit,
+            seats: unit.seats.map((s) =>
+              s.id === 'seat-santa'
+                ? { ...s, requests: [nth(REQUESTS, 0)] }
+                : s.id === 'seat-elf-2'
+                  ? {
+                      ...s,
+                      requests: [{ id: 'req-3', user_id: 'u-ray', user_name: 'C. Ray', requested_at: FUTURE_START }],
+                    }
+                  : s
+            ),
+          },
+        ],
+      };
+    };
+
+    // AP2-19: one pending slot per board, set per action, let a second
+    // seat's action free the first's buttons while it was still in flight.
+    it('holds every seat action while one is answering', async () => {
+      mockGetBoard.mockResolvedValue(twoSeatsWaiting());
+      mockApprove.mockReturnValue(new Promise(() => undefined));
+      const user = userEvent.setup();
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
+      await user.click(await screen.findByRole('button', { name: 'Approve A. Kim for Santa' }));
+
+      expect(screen.getByRole('button', { name: /^Approve C\. Ray for Elf/ })).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: /^Approve C\. Ray for Elf/ }));
+      expect(mockApprove).toHaveBeenCalledTimes(1);
+    });
+
+    // AP2-20: the requests block kept a grid span from before the row became
+    // a flex row, so it sat beside the seat on a wide card.
+    it('sets the waiting requests out under the seat, full width', async () => {
+      mockGetBoard.mockResolvedValue(withRequests(REQUESTS, { can_manage: true }));
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
+      const block = await screen.findByRole('group', { name: 'Requests waiting for Santa' });
+      expect(block).toHaveClass('basis-full');
+    });
+
+    // AP2-21: a failed driver check left the list reading "Checking…" for good.
+    it('says the driver check failed instead of checking forever', async () => {
+      mockGetBoard.mockResolvedValue(board({ can_manage: true }));
+      mockRelease.mockResolvedValue(board({ can_manage: true }));
+      mockDriverCandidates.mockRejectedValue(new Error('500'));
+      const user = userEvent.setup();
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
+      await user.click(await screen.findByRole('button', { name: 'Change…' }));
+
+      expect(await screen.findByText('Could not check who can drive. Assigning still checks it.')).toBeInTheDocument();
+      expect(screen.queryByText('Checking…')).not.toBeInTheDocument();
     });
   });
 });

@@ -2,7 +2,117 @@
 
 **Prefix:** `AP2` · **Iteration:** B2 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-05 (pass 5), 2026-11-20 (pass 6)
+2026-10-05 (pass 5), 2026-11-20 (pass 6), 2026-11-30 (pass 7)
+
+---
+
+## Pass 7 (2026-11-30) — the apparatus nights and their crew board
+
+**Backend:** `services/apparatus_event_service.py` (crew plans, seats, seat
+requests), its endpoints in `endpoints/events.py`
+**Frontend:** `components/event-detail/EventApparatusCrewCard.tsx` and
+`components/event-detail/apparatus-crew/*`
+
+### Scope
+
+Pass 6 read the apparatus module itself. The apparatus nights (a holiday parade
+or a Santa run with crew seats on named units) had changed most since then and
+no pass had read them for concurrency, so this pass read the service in full
+and every crew screen. Each fix below has a test that was red on the unfixed
+code.
+
+### Fixed
+
+#### AP2-16 — MED — An edit or a removal could delete a seat a member had just claimed — ✅ FIXED
+
+`update_night_plan` and `remove_plan` lock the event row and then ask "is
+anyone seated?" of seats loaded by a plain SELECT. Under REPEATABLE READ that
+SELECT answers from the snapshot taken at the request's first read (pitfall
+#27). So a claim that committed while the edit waited on the lock still read as
+an empty seat, and the edit deleted it. The member then held a seat that no
+longer existed. Both paths now call `_lock_night_seats`, which re-reads every
+seat on the night with `with_for_update()` and `populate_existing` after the
+event lock. Test: `test_capacity_locking.py::TestApparatusNightOccupancyCheck`.
+
+#### AP2-17 — LOW — A night whose engine was archived could not be edited — ✅ FIXED
+
+`_assert_apparatus` refused archived units. An engine archived after the crew
+went on made every later save of that night answer "Invalid apparatus", even
+a seat rename. A unit already on the night is now accepted whether or not it
+is archived; a new one must still be live. Test:
+`test_apparatus_event_service.py::test_a_night_whose_engine_was_archived_can_still_be_edited`.
+
+#### AP2-18 — LOW — A seat request could be made after the night had started — ✅ FIXED
+
+`approve_request` refuses from the start of the night, but `claim_seat` took a
+request up to the end. A request made during the night could only lapse, and
+the organizer was emailed to approve something nobody could approve. Under
+approval, a request after the start is now refused with a message that says to
+ask the coordinator. Test:
+`test_apparatus_event_seat_requests.py::TestLapsing::test_a_started_night_takes_no_new_request`.
+
+#### AP2-19 — LOW — A second seat's buttons worked while the first was still answering — ✅ FIXED
+
+The crew card kept one pending-seat slot, set per action. A tap on a second
+seat's Approve while the first was in flight replaced the slot, re-enabled the
+first seat's buttons, and let the older response overwrite the newer board.
+Actions now go through one in-flight guard. Every seat's buttons are held while
+one answers, and a board response that arrives late is dropped. Test:
+`EventApparatusCrewCard.test.tsx` → "holds every seat action while one is
+answering".
+
+#### AP2-20 — LOW — Waiting requests sat beside the seat on a wide card — ✅ FIXED
+
+The requests block kept `sm:col-span-3` from before the seat row became a flex
+row. The class did nothing in a flex row, so on a wide card the block sat
+beside the seat instead of under it. It is now `basis-full`, and is a named group
+("Requests waiting for <seat>") for screen readers. Test: "sets the
+waiting requests out under the seat, full width".
+
+#### AP2-21 — LOW — A failed driver check read "Checking…" for good — ✅ FIXED
+
+When the driver-candidates call failed, the assign dialog never left its
+loading state. It now says "Could not check who can drive. Assigning still
+checks it." The server enforces the driver rule on assign either way. The
+effect also ignores a response that arrives after the dialog closes. Test:
+"says the driver check failed instead of checking forever".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **AP2-22 — MED —** Crew seats and the event's RSVPs are counted separately.
+  A crew member's RSVP takes an audience place, `is_volunteer` is not set, and
+  a seat released does not promote anyone from the event's waitlist.
+- **AP2-23 — LOW —** A member can hold seats on two nights that overlap.
+- **AP2-24 — LOW —** The event's RSVP screen does not know about crew seats,
+  so a member seated on a unit is still asked to RSVP.
+- **AP2-25 — LOW —** A member can leave their seat after the night has ended,
+  which removes them from the record of who rode.
+
+### Not done
+
+- **Unit swap that hits the unique seat key answers 500.** Two units swapped in
+  one save can collide on `(event_id, apparatus_id, label)` mid-flush and raise
+  an `IntegrityError`. Fixing it needs a flush-order change or a two-phase
+  write; that is larger than a review fix.
+- **A manager releasing a member's seat is not audited.** A self-release has no
+  audit row either, and whether this should be audited is the owner's call.
+- **The edit-night dialog** does not warn that requests are waiting on a seat
+  being removed, and its `isDirty` is always true.
+- **Touch targets.** The crew card, `VolunteerSeatBoard` and `CrewBoardSlot`
+  use desktop-size buttons on a touch screen (`touch:min-h-11` is missing).
+  This is a layout sweep across three components. It needs a WebKit table-fit
+  run to check it, and this sandbox cannot install WebKit.
+
+### Completion gate
+
+- Backend: `flake8`, `black --check` and `isort --check-only` on the changed
+  files, clean. `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  `check_endpoint_permissions.py --strict`: 0 warnings.
+  `pytest -k "apparatus or capacity"`: 1,118 passed, 1 skipped (the optional
+  `py_vapid`).
+- Frontend: `npm run typecheck` and `npm run typecheck:tests` clean.
+  `eslint --max-warnings 0` and `prettier --check` on the changed files, clean.
+  `vitest run src/components/event-detail`: 241 passed.
 
 ---
 
