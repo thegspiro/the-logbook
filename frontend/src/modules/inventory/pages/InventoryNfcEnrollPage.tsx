@@ -115,9 +115,14 @@ export const InventoryNfcEnrollPage: React.FC = () => {
   const onTag = useCallback(
     (tag: { serialNumber: string }) => {
       const serial = normalizeSerial(tag.serialNumber);
-      if (serial.length < 4 || serial === lastSerialRef.current) return;
+      // A read that arrives while the previous link is saving is dropped, so
+      // it must not count as seen; nor may one whose link failed. Either way
+      // the same tag tapped again would be ignored as a repeat read for good.
+      if (serial.length < 4 || serial === lastSerialRef.current || linkingRef.current) return;
       lastSerialRef.current = serial;
-      void link(serial, NfcCredentialType.SERIAL);
+      void link(serial, NfcCredentialType.SERIAL).then((linked) => {
+        if (!linked && lastSerialRef.current === serial) lastSerialRef.current = null;
+      });
     },
     [link]
   );

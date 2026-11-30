@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.audit import AuditLog
 from app.models.inventory import (
     AssignmentType,
     CheckOutRecord,
@@ -25,6 +26,7 @@ from app.models.inventory import (
     InventoryNotificationQueue,
     IssuanceAllowance,
     ItemAssignment,
+    ItemCondition,
     ItemIssuance,
     ItemStatus,
     NFPAInspectionDetail,
@@ -822,6 +824,93 @@ class TestWriteOffReleasesHolders:
         )
         assert all(i.is_returned for i in result.scalars().all())
 
+    async def _approve_write_off(self, svc, org_id, user_id, item_id, reason):
+        wo, err = await svc.create_write_off_request(
+            item_id=item_id,
+            organization_id=org_id,
+            requested_by=user_id,
+            reason=reason,
+            description="Written off",
+        )
+        assert err is None
+        review = (await svc.get_write_off_requests(org_id))[0]
+        _, err = await svc.review_write_off(
+            write_off_id=wo["id"],
+            organization_id=org_id,
+            reviewed_by=user_id,
+            decision="approved",
+            review_notes="Confirmed",
+            acknowledgement=True,
+            expected_item_status=review["current_status"],
+            expected_holder_signature=review["holder_signature"],
+        )
+        assert err is None
+
+    @pytest.mark.asyncio
+    async def test_checkout_is_closed_on_writeoff(self, db_session, setup_org_and_user):
+        """App review B3 pass 7, INV2-18: a checkout does not set
+        ``assigned_to_user_id``, so the release skipped it. The open checkout
+        then counted as overdue, and checking it in later made the
+        written-off item available again."""
+        org_id, user_id, member_id = setup_org_and_user
+        svc = InventoryService(db_session)
+        item, _ = await svc.create_item(
+            organization_id=uuid.UUID(org_id),
+            item_data={"name": "Thermal Camera", "condition": "good"},
+            created_by=uuid.UUID(user_id),
+        )
+        checkout, err = await svc.checkout_item(
+            item_id=uuid.UUID(item.id),
+            user_id=uuid.UUID(member_id),
+            organization_id=uuid.UUID(org_id),
+            checked_out_by=uuid.UUID(user_id),
+        )
+        assert err is None
+
+        await self._approve_write_off(svc, org_id, user_id, item.id, "lost")
+
+        record = (
+            await db_session.execute(
+                select(CheckOutRecord).where(CheckOutRecord.id == checkout.id)
+            )
+        ).scalar_one()
+        assert record.is_returned is True
+        assert record.checked_in_at is not None
+        assert record.return_condition == ItemCondition.OUT_OF_SERVICE
+
+        _, err = await svc.checkin_item(
+            checkout_id=uuid.UUID(checkout.id),
+            organization_id=uuid.UUID(org_id),
+            checked_in_by=uuid.UUID(user_id),
+            return_condition=ItemCondition.GOOD,
+        )
+        assert err is not None
+        refreshed = await svc.get_item_by_id(uuid.UUID(item.id), uuid.UUID(org_id))
+        assert refreshed.status == ItemStatus.LOST
+
+    @pytest.mark.asyncio
+    async def test_retiring_writeoff_takes_the_item_out_of_the_active_set(
+        self, db_session, setup_org_and_user
+    ):
+        """App review B3 pass 7, INV2-19: ``retire_item`` clears ``active``
+        and an approved "damaged beyond repair" write-off did not, so the
+        written-off item still counted in the summary's totals."""
+        org_id, user_id, _ = setup_org_and_user
+        svc = InventoryService(db_session)
+        item, _ = await svc.create_item(
+            organization_id=uuid.UUID(org_id),
+            item_data={"name": "Ladder", "condition": "good"},
+            created_by=uuid.UUID(user_id),
+        )
+
+        await self._approve_write_off(
+            svc, org_id, user_id, item.id, "damaged_beyond_repair"
+        )
+
+        refreshed = await svc.get_item_by_id(uuid.UUID(item.id), uuid.UUID(org_id))
+        assert refreshed.status == ItemStatus.RETIRED
+        assert refreshed.active is False
+
     @pytest.mark.asyncio
     async def test_concurrent_status_change_rejects_stale_writeoff_review(
         self, db_session, setup_org_and_user
@@ -861,6 +950,47 @@ class TestWriteOffReleasesHolders:
 
 
 # ── NFPA Inspection Write Path ─────────────────────────────────────
+
+
+class TestRetireAuditActor:
+    @pytest.mark.asyncio
+    async def test_the_retire_event_names_who_and_which_department(
+        self, db_session, setup_org_and_user
+    ):
+        """App review B3 pass 7, INV2-23: the service's own event carried no
+        user, so the audit log could not say who retired the item, nor scope
+        the row to the department."""
+        org_id, user_id, _ = setup_org_and_user
+        svc = InventoryService(db_session)
+        item, _ = await svc.create_item(
+            organization_id=uuid.UUID(org_id),
+            item_data={"name": "Old Hose", "condition": "good"},
+            created_by=uuid.UUID(user_id),
+        )
+
+        ok, err = await svc.retire_item(
+            item_id=uuid.UUID(item.id),
+            organization_id=org_id,
+            notes="Burst",
+            retired_by=user_id,
+        )
+        assert ok
+        assert err is None
+
+        rows = (
+            (
+                await db_session.execute(
+                    select(AuditLog).where(
+                        AuditLog.event_type == "inventory_item_retired"
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        row = next(r for r in rows if r.event_data["item_id"] == str(item.id))
+        assert row.user_id == user_id
+        assert row.organization_id == org_id
 
 
 class TestNFPAInspectionWritePath:

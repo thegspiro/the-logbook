@@ -14142,6 +14142,81 @@ still stored and silently means "never due".
 a grace period of at most 3,650 days, dates before 2200). That refuses input the
 API accepts today.
 
+## Inventory — Decisions From App Review B3 Pass 7 (2026-11-30)
+
+Details in `docs/app-review/inventory.md` → Pass 7.
+
+### INV2-26 — A write-off has no quantity
+
+`create_write_off_request` accepts a pool item. Approving one writes off the
+whole row and marks every member's issuance returned, without crediting it.
+One lost box of gloves can close twenty members' issuances. No screen files a
+write-off on a pool item today, so this is reachable only through the API.
+
+**The decision:** refuse pool items, or give a write-off a quantity and close
+only the issuances it covers.
+
+### INV2-27 — A transfer skips what every other return does
+
+A transfer writes the return condition onto the old record only. It does not:
+
+- quarantine a damaged item, so the item passes straight to the new holder;
+- mark the old holder's return notices received;
+- queue notifications;
+- run the old holder's auto-archive.
+
+**The decision:** whether a damaged return should refuse the transfer, or
+transfer the item and quarantine it.
+
+### INV2-28 — The impact planner repeats its effect when run twice
+
+- **Bulk issue** targets members without a related item, and that is computed
+  from the related category only. A retry therefore issues a second unit to
+  every member.
+- **Reorder** subtracts on-hand stock but not pending or ordered reorders, so
+  each run creates a full new set.
+
+**The decision:** what counts as "already has one" for bulk issue, and whether
+open reorders reduce the shortfall.
+
+### INV2-29 — The inventory summary disagrees with its screens
+
+- `maintenance_due_count` adds items due within 7 days to items in
+  maintenance, so an item that is both is counted twice. The Maintenance page
+  the badge opens lists a 90-day window.
+- `total_value` includes medical stock and uses the item's quantity column,
+  which lot-stocked items do not maintain.
+
+**The decision:** which windows and populations the summary should report.
+
+### INV2-30 — The maintenance lists show medical items to `inventory.view`
+
+`/maintenance/due` and `/maintenance/never-inspected` return medical items,
+which `/items` keeps behind `inventory.view_medical`.
+
+**The decision:** whether to carve medical items out of these lists.
+
+### INV2-31 — Write-off integrity
+
+- Nothing stops two pending write-offs for one item.
+- A Lost item can be written off again: it becomes Retired and the note is
+  appended twice.
+- The requester can approve their own request, though the docstring says a
+  supervisor approves.
+- A Lost or Stolen item stays active, which keeps it in the summary's totals.
+
+**The decision:** whether to refuse duplicates and self-approval, and whether
+Lost or Stolen items leave the active set.
+
+### INV2-32 — An online shelf audit can be filed twice
+
+`createNfcAudit` carries no idempotency key. On a network error after the
+server committed, the page re-files the audit through the offline replay path
+with a new key, which duplicates its missing and unexpected lines.
+
+**The decision:** add a `client_submission_id` to the online create, which is
+an API change.
+
 ## Elections — Decisions From App Review B5 Pass 8 (2026-11-30)
 
 Details in `docs/app-review/elections.md` → Pass 8.

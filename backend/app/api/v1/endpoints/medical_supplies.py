@@ -1887,6 +1887,7 @@ async def retire_medical_item(
         organization_id=current_user.organization_id,
         notes=retire_data.notes,
         required_item_types=MEDICAL_ITEM_TYPES,
+        retired_by=current_user.id,
     )
     if error:
         raise HTTPException(
@@ -1953,6 +1954,7 @@ async def bulk_retire_medical_items(
             organization_id=current_user.organization_id,
             notes=data.notes,
             required_item_types=MEDICAL_ITEM_TYPES,
+            retired_by=current_user.id,
         )
         if error:
             failed.append(
