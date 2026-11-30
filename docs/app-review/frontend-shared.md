@@ -39,8 +39,9 @@ first.
 - **FE2-6 — MED — `/youth-firesetter/` was cacheable.** The case routes return a
   child's first name and age, the guardian's contact details and case notes. None of
   those fields are in the PII ratchet's field list, so it could not see them, and no
-  screen calls the routes yet. They are now in `UNCACHEABLE_PREFIXES` and pinned in
-  `test_api_cache_pii_exclusions.py`.
+  screen calls the routes yet. The Youth Firesetter screen (#4793) added the same `UNCACHEABLE_PREFIXES` entry while
+  this pass was open; this pass pins the case routes in
+  `test_api_cache_pii_exclusions.py`, so dropping the entry fails the backend suite.
 - **FE2-7 — LOW/MED — a seat claim on an apparatus event left the event page and the
   dashboard stale for 90 seconds.** Claiming or leaving a seat changes the member's
   RSVP, and scheduling nights creates events, so `/apparatus-events` now also

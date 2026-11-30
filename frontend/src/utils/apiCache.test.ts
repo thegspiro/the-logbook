@@ -716,7 +716,6 @@ describe('apiCache', () => {
       expect(isCacheable('/youth-firesetter/cases')).toBe(false); // minors' details
       expect(isCacheable('/forms')).toBe(false); // form defs: admin notification emails (Codex-round precedent)
       expect(isCacheable('/grants')).toBe(false); // grant/donor PII
-      expect(isCacheable('/youth-firesetter/cases')).toBe(false); // a child's case file (FE2-6)
       // Sub-paths stay excluded too...
       expect(isCacheable('/users/123')).toBe(false);
       expect(isCacheable('/meetings/123')).toBe(false);
