@@ -3154,14 +3154,102 @@ def _correction_keeps_decision(
     return local_date(event.start_datetime, tz) == request.session_date
 
 
+async def _supersede_denial(
+    db: AsyncSession,
+    org_id: str,
+    request: AttendanceWaiverRequest,
+    event: Event,
+    tz: ZoneInfo,
+    old_when: str,
+    new_when: str,
+) -> MemberNotice:
+    """Close a denial its session's move has overtaken (owner decision
+    2026-11-30). The denial answered the old date; voiding frees the
+    session's slot, so the member may ask about the new date, and the log
+    keeps the denial beside the reason it closed. Part of
+    ``reconfirm_for_rescheduled_events``, inside its caller's transaction."""
+    spec = SPECS[request.workflow]
+    noun = spec.session_noun
+    old_date = request.session_date
+    request.event_title_snapshot = (event.title or spec.default_title)[:255]
+    request.event_start_snapshot = _utc(event.start_datetime)
+    request.session_date = local_date(event.start_datetime, tz)
+    request.status = AttendanceWaiverStatus.VOIDED
+    request.live_key = None
+    request.info_requested_at = None
+    request.reconfirm_requested_at = None
+    logged = AttendanceWaiverService._action(
+        request,
+        AttendanceWaiverAction.VOIDED,
+        None,
+        f"The {noun} moved from {old_when} to {new_when}; the denial was for "
+        f"the old date.",
+    )
+    db.add(logged)
+    title = request.event_title_snapshot
+    subject = f"Waiver request closed — {title}"
+    sentences = (
+        f'The {noun} "{title}" moved from {old_when} to {new_when}.',
+        "Your request to be excused was denied for the old date, so it is "
+        "closed. If you cannot attend on the new date, you may ask again.",
+    )
+    db.add(
+        NotificationLog(
+            id=generate_uuid(),
+            organization_id=org_id,
+            recipient_id=str(request.user_id),
+            channel=NotificationChannel.IN_APP,
+            category=MEMBER_UPDATE_CATEGORY,
+            subject=subject,
+            message=" ".join(sentences),
+            action_url=member_action_url(request),
+            notification_metadata={PROMPT_METADATA_KEY: str(request.id)},
+            delivered=True,
+        )
+    )
+    await log_audit_event(
+        db=db,
+        event_type="attendance_waiver_request_voided",
+        event_category=spec.audit_category,
+        organization_id=org_id,
+        severity="info",
+        event_data={
+            **AttendanceWaiverService._ids(request),
+            "cause": "moved",
+            "previous_session_date": old_date.isoformat(),
+            "previous_status": AttendanceWaiverStatus.DENIED.value,
+        },
+    )
+    return MemberNotice(
+        request_id=str(request.id),
+        workflow=request.workflow,
+        subject=subject,
+        sentences=sentences,
+        action_id=str(logged.id),
+    )
+
+
 async def reconfirm_for_rescheduled_events(
-    db: AsyncSession, org_id: str, event_ids: Sequence[str]
+    db: AsyncSession,
+    org_id: str,
+    event_ids: Sequence[str],
+    *,
+    postponed: bool = False,
 ) -> List[MemberNotice]:
     """Send every pending or approved request for a moved session back to its
     member (owner decision, 2026-11-13), except an approval the move does not
     unsettle: a correction to a session already held, or a new start on the
     same local date, keeps it and only updates its snapshot
     (``_correction_keeps_decision``, owner decision 2026-11-23).
+
+    Owner decisions 2026-11-30: a postponement (``postponed``, from
+    ``EventService.postpone_event``) is never a correction: the session did
+    not happen and its attendance is wiped, so its approvals always reopen,
+    even when the old start has passed. A denied request whose session moves
+    in a way that unsettles decisions is closed (VOIDED, the denial kept in
+    its log): it answered the old date, so the member may ask again about the
+    new one, and no Chief's override can approve a date nobody was asked
+    about. A move that keeps decisions keeps a denial too, as an approval.
 
     For every path that changes an event's start, inside the caller's
     transaction (it commits) while it holds the events exclusively; like
@@ -3205,6 +3293,7 @@ async def reconfirm_for_rescheduled_events(
                         [
                             AttendanceWaiverStatus.PENDING,
                             AttendanceWaiverStatus.APPROVED,
+                            AttendanceWaiverStatus.DENIED,
                         ]
                     ),
                 )
@@ -3233,8 +3322,14 @@ async def reconfirm_for_rescheduled_events(
         spec = SPECS[request.workflow]
         noun = spec.session_noun
         was = request.status
-        if was == AttendanceWaiverStatus.APPROVED and _correction_keeps_decision(
-            request, event, tz, now
+        decided = was in (
+            AttendanceWaiverStatus.APPROVED,
+            AttendanceWaiverStatus.DENIED,
+        )
+        if (
+            decided
+            and not postponed
+            and _correction_keeps_decision(request, event, tz, now)
         ):
             # Only the snapshot follows the event, so a second run for the
             # same edit finds nothing moved (pitfall #36).
@@ -3245,6 +3340,13 @@ async def reconfirm_for_rescheduled_events(
         old_date = request.session_date
         old_when = _when_label(request.event_start_snapshot, tz)
         new_when = _when_label(event.start_datetime, tz)
+        if was == AttendanceWaiverStatus.DENIED:
+            notices.append(
+                await _supersede_denial(
+                    db, org_id, request, event, tz, old_when, new_when
+                )
+            )
+            continue
         if was == AttendanceWaiverStatus.APPROVED and (
             request.workflow == MEETING_WORKFLOW
         ):

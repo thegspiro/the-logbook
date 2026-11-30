@@ -287,19 +287,64 @@ class TestTheMove:
         assert row.status == AttendanceWaiverStatus.PENDING
         assert row.reconfirm_requested_at is not None
 
-    async def test_a_denied_request_is_left_alone(self, db_session, dept):
+    async def test_a_denied_request_is_closed_and_may_be_asked_again(
+        self, db_session, dept, outbox
+    ):
+        """Owner decision 2026-11-30: the denial answered the old date."""
         request = await _submit(db_session, dept)
         await _training(db_session).deny(
             dept.org, dept.officer, request.id, "Not approved this time"
         )
+        outbox.clear()
         await _move(db_session, dept, dept.drill)
 
         row = await _row(db_session, request.id)
-        assert row.status == AttendanceWaiverStatus.DENIED
-        assert row.reconfirm_requested_at is None
-        assert row.session_date == date(2030, 1, 10)
+        assert row.status == AttendanceWaiverStatus.VOIDED
+        assert row.live_key is None
+        assert row.session_date == date(2030, 1, 17)
         kinds = [a.action for a in await _actions(db_session, request.id)]
-        assert AttendanceWaiverAction.RESCHEDULED not in kinds
+        assert AttendanceWaiverAction.DENIED in kinds
+        assert AttendanceWaiverAction.VOIDED in kinds
+        (mail,) = [m for m in outbox if m.to_emails == [dept.member.email]]
+        assert "you may ask again" in mail.text_body
+        again = await _training(db_session).eligibility(
+            dept.org, dept.member, dept.drill
+        )
+        assert again.allowed is True
+
+    async def test_a_correction_keeps_a_denial(self, db_session, dept, monkeypatch):
+        request = await _submit(db_session, dept)
+        await _training(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
+        monkeypatch.setattr(engine, "_now", lambda: DRILL + timedelta(days=2))
+        await _move(db_session, dept, dept.drill, start=DRILL + timedelta(days=1))
+
+        row = await _row(db_session, request.id)
+        assert row.status == AttendanceWaiverStatus.DENIED
+        assert row.session_date == date(2030, 1, 11)
+
+    async def test_a_late_postponement_reopens_an_approval(
+        self, db_session, dept, monkeypatch, outbox
+    ):
+        """Owner decision 2026-11-30: a postponed session did not happen, so
+        its approval reopens even though the old start has passed."""
+        request = await _submit(db_session, dept)
+        await _training(db_session).approve(dept.org, dept.officer, request.id)
+        monkeypatch.setattr(engine, "_now", lambda: DRILL + timedelta(hours=1))
+        await EventService(db_session).postpone_event(
+            dept.drill,
+            dept.org,
+            MOVED,
+            MOVED + timedelta(hours=2),
+            "Rained out",
+            send_notifications=False,
+        )
+
+        row = await _row(db_session, request.id)
+        assert row.status == AttendanceWaiverStatus.PENDING
+        assert row.reconfirm_requested_at is not None
+        assert row.session_date == date(2030, 1, 17)
 
     async def test_a_title_only_edit_does_nothing(self, db_session, dept, outbox):
         request = await _submit(db_session, dept)

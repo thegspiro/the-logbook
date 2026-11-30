@@ -2289,8 +2289,11 @@ class EventService:
             for rsvp in event.rsvps
             if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
         ]
+        # A postponement is never a correction of a held session: it did not
+        # happen, so its waiver approvals always reopen (owner decision
+        # 2026-11-30).
         waiver_notices = await self._reconfirm_waiver_requests_if_moved(
-            {str(event.id): old_start}, [event], organization_id
+            {str(event.id): old_start}, [event], organization_id, postponed=True
         )
 
         await self._move_own_staffing(event, organization_id)
@@ -4351,6 +4354,8 @@ class EventService:
         previous_starts: Dict[str, Optional[datetime]],
         events: List[Event],
         organization_id: UUID | str,
+        *,
+        postponed: bool = False,
     ) -> List[Any]:
         """Send the waiver requests of events whose start moved back to their
         members (attendance_waiver_service.reconfirm_for_rescheduled_events).
@@ -4373,7 +4378,9 @@ class EventService:
         )
 
         return list(
-            await reconfirm_for_rescheduled_events(self.db, str(organization_id), moved)
+            await reconfirm_for_rescheduled_events(
+                self.db, str(organization_id), moved, postponed=postponed
+            )
         )
 
     async def _send_waiver_notices(
