@@ -6,7 +6,7 @@
 
 ---
 
-## Pass 6 (2026-11-30) — times, renewals and the admin screens, read end to end (10 fixed, 4 flagged)
+## Pass 6 (2026-11-30) — times, renewals and the admin screens, read end to end (8 fixed, 4 flagged)
 
 Lens for this pass: the behaviour passes 1–5 did not read line by line. On the backend
 that was alert and audit serialization, download activity, the exception request and
