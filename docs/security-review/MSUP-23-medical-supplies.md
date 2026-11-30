@@ -8,7 +8,124 @@
 2026-10-24 (pass 16, PR #3635), 2026-10-27 (pass 17, PR #3766),
 2026-10-30 (pass 18, PR #3848), 2026-11-03 (pass 19, PR #3976),
 2026-11-11 (pass 20, PR #4228), 2026-11-21 (pass 21, PR #4504),
-2026-11-25 (pass 22, this PR)
+2026-11-25 (pass 22, PR #4698), 2026-11-30 (pass 23, this PR)
+
+## Pass 23 (2026-11-30) — 0 fixed, 0 new findings (watchdog pickup)
+
+**Watchdog pickup.** PR #4794 (Feature 22, Grants & fundraising, pass 17) had
+just merged (`pull_request.closed`/`outcome: merged`, CI green on the final
+head SHA). A fresh `list_pull_requests` (state=open) found no
+`claude/security-review-` head branch among the open PRs (#4788, #4791,
+#4793, #4795–#4798, all unrelated). Row 23 (Medical supplies) confirmed as
+the first `⬜` row in `PROGRESS.md`'s rotation table on a freshly fetched
+`origin/main`.
+
+**Scope check — re-enumerated by AST, not diffed.** Walked every `@router.`
+decorator in `medical_supplies.py` directly via an AST script that also
+extracts each route's `Depends(...)` default: **29 routes**, unchanged from
+pass 22. Every one of the 29 carries a `require_permission(...)` dependency,
+and every gate matches the sensitivity split this router has used since pass
+1 — a `.view_medical`/`.view` OR-gate on every `GET`, a
+`.manage_medical`/`.manage` OR-gate on every `POST`/`PATCH`/`DELETE` and on
+both CSV export routes (`export_medical_items_csv`, `export_medical_lots_csv`
+— exports require `.manage`, not merely `.view`, which is the one place this
+router intentionally diverges from "reads get `.view`").
+
+`git diff --stat 6ecb751804..origin/main` (pass 22's own merge commit,
+`6ecb751804`, PR #4698) restricted to this feature's own files and the
+shared service methods its router calls
+(`medical_supplies.py`, `app/mcp/tools/medical_supplies.py`,
+`models/inventory.py`, `schemas/inventory.py`, `inventory_service.py`,
+`equipment_check_service.py`, `scheduled_tasks.py`,
+`frontend/src/modules/medical-supplies/`) found **zero** changes to
+`medical_supplies.py`, `app/mcp/tools/medical_supplies.py`,
+`models/inventory.py`, `schemas/inventory.py` or `inventory_service.py` —
+confirmed by an empty diffstat for all five, not assumed. The real delta is
+confined to three files, none of them this feature's own backend surface:
+
+- **`equipment_check_service.py` (+138/−35 lines, 173 changed) — traced call-by-call
+  against this feature's own router, not the whole file.** `medical_supplies.py`
+  calls exactly two methods on this service: `apparatus_expiring_stock`
+  (line 4455) and `get_item_deployments` (line 4331). Every hunk in this
+  window (`@@` markers at lines 9, 1538-1552, 1861, 2524, 2558, 2637, 2676,
+  2902 of the pre-image) sits strictly above line 4331, inside
+  `_resolve_expiration`, the new `_failure_alert_items` helper,
+  `submit_standalone_check`, the new `_standalone_replay`, and
+  `complete_incomplete_check` — the equipment-check-failure-alert and
+  idempotent-replay work (EC2-15/16/17, Pitfall #36's shape: a
+  `client_submission_id` is looked up before any write, and a duplicate
+  `IntegrityError` on the unique key replays to the row the first attempt
+  already filed rather than erroring or double-filing). None of these
+  methods is in either of the two this feature's router calls — confirmed by
+  line position, not by trusting the commit message. Belongs to Equipment
+  check/shifts (Feature 14, already ✅). **No finding against this feature.**
+- **`scheduled_tasks.py` (+220/−83 lines, 303 changed):** every `@@` hunk in this window
+  falls inside `run_action_item_reminders`, `run_event_reminders`,
+  `run_guest_headcount_reminders`, `run_end_of_shift_checklist_reminders`,
+  `run_crr_resident_details_retention`, `run_publish_scheduled_messages` and
+  `run_rolling_recurrence_extend` — action items, events, CRR retention,
+  messages and recurrence, none of which is a medical-supplies task. `grep
+-c "medical\|suppl\|lot_recall"` against the diff text itself: 0 hits.
+- **Frontend (1 file) — the card-mode sort control pass (Pitfall #39),
+  already reviewed on other modules:** `MedicalSuppliesPage.tsx` (+15
+  lines) adds a `CardSortControl` (`tier="wide"`) above the stock table so
+  the existing sort state/handler is reachable in card mode on a phone or a
+  tablet with the sidebar open — the same `7d2ec055d9` commit that did the
+  impact planner and grant applications. Read the full diff: no new API
+  call, no new `fetch`/`axios`, no `window.confirm`/`alert`/`prompt`, no
+  `dangerouslySetInnerHTML`, no `localStorage` use (`grep -niE
+"fetch\(|axios|api\.|window\.\(confirm\|alert\|prompt\)|
+dangerouslySetInnerHTML|localStorage"` over the diff: 0 hits). Pure
+  layout/UX, no behavior or security-relevant change.
+
+**Re-verified directly against current code, not re-cited from pass 22's
+prose** (all five scope files byte-identical to pass 22, so these are
+guaranteed unchanged, confirmed rather than assumed by direct read/grep):
+
+- **Tenant isolation (§3):** `InventoryService.record_lot_recall`/
+  `lift_lot_recall` (`inventory_service.py:2569-2657`) re-read directly:
+  both filter `organization_id`, and both lock the row before the
+  snapshot-sensitive duplicate/already-lifted check — the Pitfall #27 shape.
+  `delete_lot` (`:10316`) resolves its target through the already-org-scoped
+  `_get_lot(lot_id, organization_id)`. File byte-identical to pass 22, so
+  this is a direct re-read, not a re-citation.
+- **CSV safety (§4):** all three CSV endpoints/template route still
+  construct through `SafeCsvWriter` (`grep -n "SafeCsvWriter"
+medical_supplies.py`: 4 hits — the import plus 3 call sites — unchanged).
+- **MCP tools:** `app/mcp/tools/medical_supplies.py` re-read in full — all
+  tools remain read-only, gated on `VIEW_PERMISSIONS`, and every query is
+  pinned to `MEDICAL_ITEM_TYPES` and the caller's own `organization_id`.
+- **Frontend (HIPAA/PII, §5):** `UNCACHEABLE_PREFIXES`
+  (`frontend/src/utils/apiCache.ts`) still excludes `/medical-screening/`
+  and not `/medical-supplies/` — unchanged, still the correct split
+  (department stock data here, not member PHI).
+
+**0 new findings.** MSUP-1 through MSUP-27 all re-verified intact (file
+byte-identical to pass 22, so line citations are unchanged). MSUP-4 and
+MSUP-11 remain the only open items, both owner-accepted (2026-10-05,
+`docs/KNOWN_LIMITATIONS.md`) and unchanged.
+
+### Completion gate (pass 23)
+
+| Check                                                                                  | Result                                                           |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (flake8 7.4.1, CI's pinned version)                      | ✅ clean                                                         |
+| `black --check app/ tests/ alembic/` (black 26.10.1, CI's pinned version)              | ✅ clean — 3599 files unchanged                                  |
+| `isort --check-only app/ tests/ alembic/` (isort 9.0.2, CI's pinned version)           | ✅ clean                                                         |
+| `python3 scripts/validate_migrations.py --strict`                                      | ✅ 849 revisions, single head `88464fe57186`                     |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                      | ✅ 345 routes, 0 errors, 0 warnings                              |
+| `python3 scripts/generate_schema_docs.py --check`                                      | ✅ `DATABASE_SCHEMA.md` up to date                               |
+| `python3.13 -m pytest tests/ -q -k "medical_supplies or medical_supply or lot_recall"` | ✅ 216 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                     | ✅ 0 errors                                                      |
+| `cd frontend && npm run lint`                                                          | ✅ 0 errors, 0 warnings                                          |
+| `npx vitest run src/modules/medical-supplies`                                          | ✅ 210 passed (10 files)                                         |
+
+No source file was modified by this pass itself — a true re-verification
+pass. The real delta since pass 22 (an equipment-check failure-alert/replay
+idempotency fix belonging to a different, already-✅ feature, six unrelated
+scheduled-tasks reminder functions, and a one-file card-mode sort control
+addition) was already merged to `main` by other, non-rotation work and is
+reviewed clean above.
 
 ## Pass 22 (2026-11-25) — 0 fixed, 0 new findings (watchdog pickup)
 
@@ -79,7 +196,7 @@ frontend files:
   of forcing the row wide, plus one `card-grid`/`break-words` swap on the
   categories list. Read every diff line: zero new API calls, zero banned
   patterns (`grep -riE "fetch\(|axios|api\.|window\.(confirm|alert|prompt)|
-  dangerouslySetInnerHTML|localStorage"` over the diff — no hits). Pure
+dangerouslySetInnerHTML|localStorage"` over the diff — no hits). Pure
   layout, no behavior change.
 
 **Re-verified directly against current code, not re-cited from pass 21's
@@ -102,18 +219,18 @@ MSUP-11 remain the only open items, both owner-accepted (2026-10-05,
 
 ### Completion gate (pass 22)
 
-| Check                                                                                  | Result                                                           |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `flake8 app/ tests/ alembic/` (flake8 7.4.1, CI's pinned version)                      | ✅ clean                                                                  |
-| `black --check app/ tests/ alembic/` (black 26.10.1, CI's pinned version)              | ✅ clean                                                                  |
-| `isort --check-only app/ tests/ alembic/` (isort 9.0.2, CI's pinned version)           | ✅ clean                                                                  |
-| `python3 scripts/validate_migrations.py --strict`                                      | ✅ 844 revisions, single head `e9cf8ab7e4e4`                             |
-| `python3 scripts/check_route_permissions.py --strict` (repo root)                      | ✅ 344 routes, 0 errors, 0 warnings                                       |
-| `python3 scripts/generate_schema_docs.py --check`                                      | ✅ `DATABASE_SCHEMA.md` up to date                                        |
+| Check                                                                                  | Result                                                                                |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (flake8 7.4.1, CI's pinned version)                      | ✅ clean                                                                              |
+| `black --check app/ tests/ alembic/` (black 26.10.1, CI's pinned version)              | ✅ clean                                                                              |
+| `isort --check-only app/ tests/ alembic/` (isort 9.0.2, CI's pinned version)           | ✅ clean                                                                              |
+| `python3 scripts/validate_migrations.py --strict`                                      | ✅ 844 revisions, single head `e9cf8ab7e4e4`                                          |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                      | ✅ 344 routes, 0 errors, 0 warnings                                                   |
+| `python3 scripts/generate_schema_docs.py --check`                                      | ✅ `DATABASE_SCHEMA.md` up to date                                                    |
 | `python3.13 -m pytest tests/ -q -k "medical_supplies or medical_supply or lot_recall"` | ✅ passed (see PR for exact count), 1 pre-existing environment-only skip (`py_vapid`) |
-| `cd frontend && npm run typecheck`                                                     | ✅ 0 errors                                                               |
-| `cd frontend && npm run lint`                                                          | ✅ 0 errors, 0 warnings                                                   |
-| `npx vitest run src/modules/medical-supplies`                                          | ✅ passed (see PR for exact count)                                        |
+| `cd frontend && npm run typecheck`                                                     | ✅ 0 errors                                                                           |
+| `cd frontend && npm run lint`                                                          | ✅ 0 errors, 0 warnings                                                               |
+| `npx vitest run src/modules/medical-supplies`                                          | ✅ passed (see PR for exact count)                                                    |
 
 No source file was modified by this pass itself — a true re-verification
 pass. The real delta since pass 21 (a dry-run-friendly `create_item` refactor,
