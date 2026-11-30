@@ -3256,12 +3256,16 @@ Requests".
 
 **Declining a session that counts** _(2026-11-29)_. Answering **Not going**
 on the session's RSVP does not excuse you. When you could ask to be excused,
-the RSVP form asks **Why can't you attend?** and will not save without an
-answer. The event organizers see that note. Once the RSVP saves, the **Ask to
+and your department asks for an explanation, the RSVP form asks **Why can't
+you attend?** and will not save without an answer (up to 500 characters). The event organizers see that note. Once the RSVP saves, the **Ask to
 be excused** dialog opens with your note as the **Explanation**; edit it if
 it says more than the officers who decide need, then **Send request**, or
 **Cancel** and use the card later. Declining a whole series opens the dialog
 for the session you are on; ask about the others from their own pages.
+The **Can't** button on the Dashboard and **Not going** (or **Leave
+Waitlist**) on the Events list do the same _(2026-11-30)_: on a session you
+could ask to be excused from they open this RSVP form rather than saving at
+once. On any other event they still save in one tap.
 
 The card then shows the request as waiting, approved or not approved, with
 who decided and their note. While it is waiting you can **Withdraw request**

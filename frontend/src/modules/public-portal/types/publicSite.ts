@@ -24,6 +24,8 @@ export interface PublicSiteSwitches {
   show_email: boolean;
   show_address: boolean;
   show_member_login: boolean;
+  show_events: boolean;
+  show_join: boolean;
 }
 
 export interface PublicSiteText {
@@ -31,17 +33,34 @@ export interface PublicSiteText {
   welcome_text: string | null;
   about_text: string | null;
   emergency_notice: string | null;
+  join_text: string | null;
+  public_url: string | null;
 }
 
-export interface PublicSiteSettings extends PublicSiteSwitches, PublicSiteText {
+/** The public forms the website links to, by id; null links none. */
+export interface PublicSiteFormLinks {
+  join_form_id: string | null;
+  program_request_form_id: string | null;
+}
+
+/** A published, public form the website may link to. */
+export interface PublicSiteFormOption {
+  id: string;
+  name: string;
+}
+
+export interface PublicSiteSettings extends PublicSiteSwitches, PublicSiteText, PublicSiteFormLinks {
   theme: string;
   themes: PublicSiteThemeOption[];
+  form_options: PublicSiteFormOption[];
+  /** False while no form can be linked: Forms is off, or the members' address is not public. */
+  form_links_available: boolean;
   contact_on_record: PublicSiteContactOnRecord;
   /** False when the installation holds more than one department. */
   servable: boolean;
 }
 
 /** Every field the settings form owns, sent whole on each save. */
-export interface PublicSiteSettingsUpdate extends PublicSiteSwitches, PublicSiteText {
+export interface PublicSiteSettingsUpdate extends PublicSiteSwitches, PublicSiteText, PublicSiteFormLinks {
   theme: string;
 }

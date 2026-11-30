@@ -16,13 +16,34 @@
     {% endfor %}
   </section>
   {% endif %}
-  {% if show_about or (contact and contact.any) %}
+  {% if href.about or events or href.join or (contact and contact.any) %}
   <div class="cards">
-    {% if show_about %}
+    {% if href.about %}
     <section class="card">
       <h2>About us</h2>
       <p>Who we are and the community we serve.</p>
-      <p><a class="more" href="{{ nav | selectattr('key', 'equalto', 'about') | map(attribute='href') | first }}">About {{ name }}</a></p>
+      <p><a class="more" href="{{ href.about }}">About {{ name }}</a></p>
+    </section>
+    {% endif %}
+    {% if events %}
+    <section class="card">
+      <h2>Upcoming events</h2>
+      <ul class="event-brief">
+        {% for event in events %}
+        <li>
+          <span class="event-brief-title">{{ event.title }}</span>
+          <time datetime="{{ event.starts_iso }}">{{ event.when }}</time>
+        </li>
+        {% endfor %}
+      </ul>
+      <p><a class="more" href="{{ href.events }}">All upcoming events</a></p>
+    </section>
+    {% endif %}
+    {% if href.join %}
+    <section class="card">
+      <h2>Join us</h2>
+      <p>Find out how to become a member of {{ name }}.</p>
+      <p><a class="more" href="{{ href.join }}">How to join</a></p>
     </section>
     {% endif %}
     {% if contact and contact.any %}

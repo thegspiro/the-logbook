@@ -112,11 +112,15 @@ class EncryptedEnum(EncryptedText):
     cache_ok = True
     comparator_factory = _NoComparison
 
-    def __init__(self, enum_class, *args, **kwargs):
+    def __init__(self, python_enum, *args, **kwargs):
         # Not ``enum_class``: that is SQLAlchemy ``Enum``'s attribute, and the
         # schema tests take a type carrying it for a database enum with an
         # ``enums`` list, which ciphertext in a TEXT column does not have.
-        self.python_enum = enum_class
+        # The parameter carries the attribute's name because a ``cache_ok``
+        # type's statement-cache key is built from the attributes named like
+        # its ``__init__`` parameters; under another name the enum was left
+        # out, and every EncryptedEnum shared one key.
+        self.python_enum = python_enum
         super().__init__(*args, **kwargs)
 
     def _member(self, value):

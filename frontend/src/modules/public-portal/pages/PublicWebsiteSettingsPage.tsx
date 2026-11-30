@@ -23,10 +23,11 @@ import { useFieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
 import { getPublicSiteSettings, updatePublicSiteSettings } from '../services/publicSiteApi';
-import type { PublicSiteSettings, PublicSiteSwitches, PublicSiteText } from '../types/publicSite';
+import type { PublicSiteFormLinks, PublicSiteSettings, PublicSiteSwitches, PublicSiteText } from '../types/publicSite';
 
 type TextField = keyof PublicSiteText;
 type SwitchField = keyof PublicSiteSwitches;
+type FormLinkField = keyof PublicSiteFormLinks;
 
 interface FormState extends PublicSiteSwitches {
   theme: string;
@@ -34,6 +35,11 @@ interface FormState extends PublicSiteSwitches {
   welcome_text: string;
   about_text: string;
   emergency_notice: string;
+  join_text: string;
+  public_url: string;
+  /** A form's id, or '' for none: what a <select> holds. */
+  join_form_id: string;
+  program_request_form_id: string;
 }
 
 // Mirrors the limits in backend/app/schemas/public_site.py.
@@ -42,14 +48,20 @@ const MAX_LENGTH: Record<TextField, number> = {
   welcome_text: 2000,
   about_text: 20000,
   emergency_notice: 200,
+  join_text: 5000,
+  public_url: 255,
 };
 
 const FIELDS: FieldSpecs<TextField> = {
+  public_url: { id: 'public-site-public-url', label: 'Website address' },
   emergency_notice: { id: 'public-site-emergency-notice', label: 'Emergency notice' },
   tagline: { id: 'public-site-tagline', label: 'Tagline' },
   welcome_text: { id: 'public-site-welcome-text', label: 'Welcome text' },
   about_text: { id: 'public-site-about-text', label: 'About text' },
+  join_text: { id: 'public-site-join-text', label: 'Join text' },
 };
+
+const FORM_LINK_FIELDS: readonly FormLinkField[] = ['join_form_id', 'program_request_form_id'];
 
 const SWITCH_FIELDS: readonly SwitchField[] = [
   'enabled',
@@ -59,12 +71,31 @@ const SWITCH_FIELDS: readonly SwitchField[] = [
   'show_email',
   'show_address',
   'show_member_login',
+  'show_events',
+  'show_join',
 ];
 
-const TEXT_FIELDS: readonly TextField[] = ['tagline', 'welcome_text', 'about_text', 'emergency_notice'];
+const TEXT_FIELDS: readonly TextField[] = [
+  'tagline',
+  'welcome_text',
+  'about_text',
+  'emergency_notice',
+  'join_text',
+  'public_url',
+];
 
 function toForm(settings: PublicSiteSettings): FormState {
+  // A linked form that has since been unpublished or made private is no
+  // longer among the options. It reads as "none", so the next save clears the
+  // stale link instead of sending back an id the server would refuse.
+  const offered = (id: string | null) => (id && settings.form_options.some((form) => form.id === id) ? id : '');
   return {
+    show_events: settings.show_events,
+    show_join: settings.show_join,
+    join_text: settings.join_text ?? '',
+    public_url: settings.public_url ?? '',
+    join_form_id: offered(settings.join_form_id),
+    program_request_form_id: offered(settings.program_request_form_id),
     enabled: settings.enabled,
     show_about: settings.show_about,
     show_contact: settings.show_contact,
@@ -84,6 +115,7 @@ function isDirty(form: FormState, saved: FormState): boolean {
   return (
     form.theme !== saved.theme ||
     SWITCH_FIELDS.some((name) => form[name] !== saved[name]) ||
+    FORM_LINK_FIELDS.some((name) => form[name] !== saved[name]) ||
     TEXT_FIELDS.some((name) => form[name].trim() !== saved[name].trim())
   );
 }
@@ -114,6 +146,10 @@ const PublicWebsiteSettingsPage: React.FC = () => {
   }, []);
 
   const setSwitch = (name: SwitchField, value: boolean) => {
+    setForm((prev) => (prev ? { ...prev, [name]: value } : prev));
+  };
+
+  const setFormLink = (name: FormLinkField, value: string) => {
     setForm((prev) => (prev ? { ...prev, [name]: value } : prev));
   };
 
@@ -155,6 +191,12 @@ const PublicWebsiteSettingsPage: React.FC = () => {
         show_email: form.show_email,
         show_address: form.show_address,
         show_member_login: form.show_member_login,
+        show_events: form.show_events,
+        show_join: form.show_join,
+        join_text: blankToNull(form.join_text),
+        public_url: blankToNull(form.public_url),
+        join_form_id: blankToNull(form.join_form_id),
+        program_request_form_id: blankToNull(form.program_request_form_id),
         theme: form.theme,
         tagline: blankToNull(form.tagline),
         welcome_text: blankToNull(form.welcome_text),
@@ -214,6 +256,39 @@ const PublicWebsiteSettingsPage: React.FC = () => {
   ];
   const dirty = isDirty(form, toForm(settings));
 
+  // One of the two "which public form does this page link to" pickers. A
+  // function, not a component declared in this body: a component type made
+  // afresh on every render would remount the <select> and drop its focus.
+  const formLinkSelect = (name: FormLinkField, label: string, effect: string) => (
+    <FormField
+      id={`public-site-${name}`}
+      label={label}
+      optional
+      hint={
+        settings.form_links_available
+          ? `${effect} The form opens at the address members sign in at, so that address becomes public.`
+          : 'No form can be linked right now: the Forms module is off, or the address members sign in at is not one the public can reach.'
+      }
+    >
+      {(field) => (
+        <select
+          {...field}
+          className="form-input"
+          value={form[name]}
+          disabled={saving || !settings.form_links_available}
+          onChange={(event) => setFormLink(name, event.target.value)}
+        >
+          <option value="">No form</option>
+          {settings.form_options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
+            </option>
+          ))}
+        </select>
+      )}
+    </FormField>
+  );
+
   return (
     <div className="mx-auto max-w-4xl">
       {header}
@@ -256,6 +331,27 @@ const PublicWebsiteSettingsPage: React.FC = () => {
             The website is served on this installation&rsquo;s public website port, not at the address members sign in
             at. Whoever runs the server points your public address at that port.
           </p>
+          <FormField
+            id={FIELDS.public_url.id}
+            label={FIELDS.public_url.label}
+            optional
+            hint="Where the public reaches the website, for example https://www.example-fd.org. Once it is set, each page tells search engines its own address and the website publishes a sitemap."
+            error={errors.public_url}
+            maxLength={MAX_LENGTH.public_url}
+          >
+            {(field) => (
+              <input
+                {...field}
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                className="form-input"
+                value={form.public_url}
+                disabled={saving}
+                onChange={(event) => setText('public_url', event.target.value)}
+              />
+            )}
+          </FormField>
         </section>
 
         <section aria-labelledby="public-site-look" className="card space-y-3 p-4">
@@ -386,6 +482,69 @@ const PublicWebsiteSettingsPage: React.FC = () => {
               />
             )}
           </FormField>
+        </section>
+
+        <section aria-labelledby="public-site-events" className="card space-y-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="public-site-events" className="text-theme-text-primary text-lg font-semibold">
+              Events page
+            </h2>
+            <SettingsToggle
+              checked={form.show_events}
+              onChange={(next) => setSwitch('show_events', next)}
+              disabled={saving}
+              label="Show the Events page"
+            />
+          </div>
+          <p className="text-theme-text-secondary text-sm">
+            Lists upcoming events of four types: public education, fundraiser, ceremony and social. Drafts, cancelled
+            events and every other type, such as training and business meetings, are never shown. The next three also
+            appear on the home page.
+          </p>
+          {formLinkSelect(
+            'program_request_form_id',
+            'Program request form',
+            'Adds a "Request a visit or program" button under the list.'
+          )}
+        </section>
+
+        <section aria-labelledby="public-site-join" className="card space-y-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="public-site-join" className="text-theme-text-primary text-lg font-semibold">
+              Join page
+            </h2>
+            <SettingsToggle
+              checked={form.show_join}
+              onChange={(next) => setSwitch('show_join', next)}
+              disabled={saving}
+              label="Show the Join page"
+            />
+          </div>
+          <FormField
+            id={FIELDS.join_text.id}
+            label={FIELDS.join_text.label}
+            optional
+            hint="Plain text. Leave a blank line between paragraphs."
+            error={errors.join_text}
+            maxLength={MAX_LENGTH.join_text}
+            count={form.join_text.length}
+          >
+            {(field) => (
+              <textarea
+                {...field}
+                rows={6}
+                className="form-input"
+                value={form.join_text}
+                disabled={saving}
+                onChange={(event) => setText('join_text', event.target.value)}
+              />
+            )}
+          </FormField>
+          {formLinkSelect(
+            'join_form_id',
+            'Membership interest form',
+            'Adds a "Tell us you are interested" button under the text.'
+          )}
         </section>
 
         <section aria-labelledby="public-site-contact" className="card space-y-4 p-4">

@@ -1,7 +1,7 @@
 """The department's public website (``/public-site``).
 
 Server-rendered HTML for the community a department serves: a home page, and
-an About and a Contact page the department switches on separately. Anonymous
+About, Events, Join and Contact pages the department switches on separately. Anonymous
 and read-only.
 
 Reached on the installation's public website port, where the web server maps
@@ -23,8 +23,10 @@ for every template and no value is marked safe.
 
 import hashlib
 from dataclasses import dataclass
+from datetime import datetime, timezone, tzinfo
 from pathlib import Path
 from typing import Any, Callable, Optional
+from xml.sax.saxutils import escape as xml_escape
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
@@ -32,20 +34,24 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip, public_rate_limit
+from app.models.event import EventType
 from app.models.public_site import PublicSiteSettings
 from app.models.user import Organization
 from app.services import branding_service
 from app.services.organization_service import OrganizationService
+from app.services.public_events import upcoming_public_events
 from app.services.public_site_service import (
+    FORMS_MODULE,
     PUBLIC_SITE_MODULE,
     PublicSiteService,
+    members_address,
     paragraphs,
     public_contact,
     theme_of,
 )
+from app.utils.org_timezone import scheduling_timezone
 
 ROUTE_PREFIX = "/public-site"
 
@@ -87,6 +93,48 @@ _BARE_NOT_FOUND = (
 class _Site:
     org: Organization
     row: PublicSiteSettings
+    modules: frozenset[str]
+
+
+@dataclass(frozen=True)
+class _PageInfo:
+    key: str
+    label: str
+    path: str
+    #: The settings column that switches the page on; the home page has none.
+    switch: Optional[str]
+
+
+#: Every page of the website, in menu order. The menu, the sitemap and the
+#: canonical links are all read from this one list.
+_PAGES: tuple[_PageInfo, ...] = (
+    _PageInfo("home", "Home", "/", None),
+    _PageInfo("about", "About", "/about", "show_about"),
+    _PageInfo("events", "Events", "/events", "show_events"),
+    _PageInfo("join", "Join us", "/join", "show_join"),
+    _PageInfo("contact", "Contact", "/contact", "show_contact"),
+)
+
+_EVENT_KIND_LABELS = {
+    EventType.PUBLIC_EDUCATION.value: "Public education",
+    EventType.FUNDRAISER.value: "Fundraiser",
+    EventType.CEREMONY.value: "Ceremony",
+    EventType.SOCIAL.value: "Social",
+}
+
+#: How many events the home page previews before linking to the full list.
+_HOME_EVENTS = 3
+
+
+@dataclass(frozen=True)
+class _EventView:
+    title: str
+    kind: Optional[str]
+    when: str
+    starts_iso: str
+    location: Optional[str]
+    location_details: Optional[str]
+    description: list[str]
 
 
 async def _rate_limit_site(request: Request) -> None:
@@ -124,7 +172,68 @@ async def _site(db: AsyncSession) -> Optional[_Site]:
     row = await PublicSiteService(db).settings(str(org.id))
     if not row.enabled:
         return None
-    return _Site(org=org, row=row)
+    return _Site(org=org, row=row, modules=frozenset(enabled))
+
+
+def _pages_on(row: PublicSiteSettings) -> list[_PageInfo]:
+    return [page for page in _PAGES if page.switch is None or getattr(row, page.switch)]
+
+
+def _clock(moment: datetime) -> str:
+    hour = moment.hour % 12 or 12
+    return f"{hour}:{moment.minute:02d} {'AM' if moment.hour < 12 else 'PM'}"
+
+
+def _day(moment: datetime) -> str:
+    # The day number is formatted by hand: strftime's unpadded day is spelled
+    # differently on different platforms.
+    return f"{moment.strftime('%A, %B')} {moment.day}, {moment.year}"
+
+
+def _when(start: datetime, end: datetime, zone: tzinfo) -> str:
+    """An event's start and end in the department's own time."""
+    local_start = _aware(start).astimezone(zone)
+    local_end = _aware(end).astimezone(zone)
+    opening = f"{_day(local_start)}, {_clock(local_start)}"
+    if local_end <= local_start:
+        return opening
+    if local_end.date() == local_start.date():
+        return f"{opening} to {_clock(local_end)}"
+    return f"{opening} to {_day(local_end)}, {_clock(local_end)}"
+
+
+def _aware(moment: datetime) -> datetime:
+    # Stored as UTC; MySQL hands it back without a zone.
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+async def _events(db: AsyncSession, site: _Site) -> list[_EventView]:
+    zone = scheduling_timezone(site.org)
+    events = await upcoming_public_events(db, str(site.org.id))
+    views = []
+    for event in events:
+        kind = getattr(event.event_type, "value", event.event_type)
+        views.append(
+            _EventView(
+                title=event.title,
+                kind=_EVENT_KIND_LABELS.get(str(kind)),
+                when=_when(event.start_datetime, event.end_datetime, zone),
+                starts_iso=_aware(event.start_datetime).astimezone(zone).isoformat(),
+                location=(event.location or "").strip() or None,
+                location_details=(event.location_details or "").strip() or None,
+                description=paragraphs(event.description),
+            )
+        )
+    return views
+
+
+async def _form_url(
+    db: AsyncSession, site: _Site, form_id: Optional[str]
+) -> Optional[str]:
+    """A linked form's address, while the Forms module that serves it is on."""
+    if FORMS_MODULE not in site.modules:
+        return None
+    return await PublicSiteService(db).form_url(str(site.org.id), form_id)
 
 
 def _base_path(request: Request) -> str:
@@ -134,10 +243,8 @@ def _base_path(request: Request) -> str:
 
 
 def _member_login_url() -> Optional[str]:
-    url = (settings.FRONTEND_URL or "").strip().rstrip("/")
-    if not url.startswith(("https://", "http://")):
-        return None
-    return f"{url}/login"
+    base = members_address()
+    return f"{base}/login" if base else None
 
 
 async def _logo_version(db: AsyncSession) -> Optional[str]:
@@ -145,16 +252,26 @@ async def _logo_version(db: AsyncSession) -> Optional[str]:
     return rendered[0] if rendered else None
 
 
-async def _context(request: Request, db: AsyncSession, site: _Site) -> dict[str, Any]:
+async def _context(
+    request: Request, db: AsyncSession, site: _Site, page: Optional[str]
+) -> dict[str, Any]:
+    """What every page needs. ``page`` is the key of the page being drawn, or
+    ``None`` for the Not Found page, which has no address of its own."""
     row = site.row
     base = _base_path(request)
     logo_version = await _logo_version(db)
-    nav = [{"key": "home", "label": "Home", "href": f"{base}/"}]
-    if row.show_about:
-        nav.append({"key": "about", "label": "About", "href": f"{base}/about"})
-    if row.show_contact:
-        nav.append({"key": "contact", "label": "Contact", "href": f"{base}/contact"})
+    pages = _pages_on(row)
+    nav = [
+        {"key": item.key, "label": item.label, "href": f"{base}{item.path}"}
+        for item in pages
+    ]
+    current = next((item for item in pages if item.key == page), None)
     return {
+        "page": page,
+        "href": {item.key: f"{base}{item.path}" for item in pages},
+        "canonical_url": (
+            f"{row.public_url}{current.path}" if row.public_url and current else None
+        ),
         "name": site.org.name,
         "tagline": row.tagline,
         "emergency_notice": row.emergency_notice,
@@ -164,8 +281,6 @@ async def _context(request: Request, db: AsyncSession, site: _Site) -> dict[str,
         "stylesheet_href": f"{base}/assets/site.css?v={_STYLESHEET_VERSION}",
         "logo_href": (f"{base}/assets/logo?v={logo_version}" if logo_version else None),
         "member_login_url": _member_login_url() if row.show_member_login else None,
-        "show_about": row.show_about,
-        "show_contact": row.show_contact,
     }
 
 
@@ -179,8 +294,8 @@ def _bare_not_found() -> Response:
 
 
 async def _not_found(request: Request, db: AsyncSession, site: _Site) -> Response:
-    context = await _context(request, db, site)
-    return _html("not_found.html", {**context, "page": None}, status_code=404)
+    context = await _context(request, db, site, None)
+    return _html("not_found.html", context, status_code=404)
 
 
 def _page(path: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
@@ -200,13 +315,14 @@ async def home(request: Request, db: AsyncSession = Depends(get_db)) -> Response
     site = await _site(db)
     if site is None:
         return _bare_not_found()
-    context = await _context(request, db, site)
+    context = await _context(request, db, site, "home")
+    events = await _events(db, site) if site.row.show_events else []
     return _html(
         "home.html",
         {
             **context,
-            "page": "home",
             "welcome": paragraphs(site.row.welcome_text),
+            "events": events[:_HOME_EVENTS],
             "contact": (
                 public_contact(site.org, site.row) if site.row.show_contact else None
             ),
@@ -222,12 +338,11 @@ async def about(request: Request, db: AsyncSession = Depends(get_db)) -> Respons
         return _bare_not_found()
     if not site.row.show_about:
         return await _not_found(request, db, site)
-    context = await _context(request, db, site)
+    context = await _context(request, db, site, "about")
     return _html(
         "about.html",
         {
             **context,
-            "page": "about",
             "about": paragraphs(site.row.about_text),
             "founded_year": site.org.founded_year,
             "county": site.org.county,
@@ -243,13 +358,49 @@ async def contact(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         return _bare_not_found()
     if not site.row.show_contact:
         return await _not_found(request, db, site)
-    context = await _context(request, db, site)
+    context = await _context(request, db, site, "contact")
     return _html(
         "contact.html",
+        {**context, "contact": public_contact(site.org, site.row)},
+    )
+
+
+@_page("/events")
+async def events(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
+    """Upcoming public events, while the department has the page switched on."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not site.row.show_events:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, "events")
+    return _html(
+        "events.html",
         {
             **context,
-            "page": "contact",
-            "contact": public_contact(site.org, site.row),
+            "events": await _events(db, site),
+            "program_request_url": await _form_url(
+                db, site, site.row.program_request_form_id
+            ),
+        },
+    )
+
+
+@_page("/join")
+async def join(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
+    """The Join page, while the department has it switched on."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not site.row.show_join:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, "join")
+    return _html(
+        "join.html",
+        {
+            **context,
+            "join": paragraphs(site.row.join_text),
+            "join_form_url": await _form_url(db, site, site.row.join_form_id),
         },
     )
 
@@ -304,8 +455,41 @@ async def logo(
 async def robots(db: AsyncSession = Depends(get_db)) -> Response:
     """Invite search engines in while the website is on, and keep them out of
     an address that is serving nothing."""
-    rule = "Allow: /" if await _site(db) is not None else "Disallow: /"
-    return PlainTextResponse(f"User-agent: *\n{rule}\n", headers=_NO_STORE)
+    site = await _site(db)
+    if site is None:
+        return PlainTextResponse("User-agent: *\nDisallow: /\n", headers=_NO_STORE)
+    lines = ["User-agent: *", "Allow: /"]
+    if site.row.public_url:
+        lines.append(f"Sitemap: {site.row.public_url}/sitemap.xml")
+    return PlainTextResponse("\n".join(lines) + "\n", headers=_NO_STORE)
+
+
+@router.api_route(
+    "/sitemap.xml",
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def sitemap(db: AsyncSession = Depends(get_db)) -> Response:
+    """The pages that are switched on, for search engines.
+
+    A sitemap lists full addresses, so there is none until the department has
+    said what the website's public address is.
+    """
+    site = await _site(db)
+    if site is None or not site.row.public_url:
+        return _bare_not_found()
+    urls = "".join(
+        f"<url><loc>{xml_escape(site.row.public_url + page.path)}</loc></url>"
+        for page in _pages_on(site.row)
+    )
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"{urls}</urlset>\n"
+    )
+    return Response(body, media_type="application/xml", headers=_NO_STORE)
 
 
 @_page("/{path:path}")

@@ -28,6 +28,7 @@ _PAIRS = (
     ("muted-text", "page-bg"),
     ("accent", "page-bg"),
     ("surface-text", "surface-bg"),
+    ("muted-text", "surface-bg"),
     ("accent", "surface-bg"),
     ("header-text", "header-bg"),
     ("hero-text", "hero-bg"),

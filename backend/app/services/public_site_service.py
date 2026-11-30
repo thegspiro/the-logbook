@@ -9,15 +9,20 @@ published page cannot disagree about what the record holds.
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings as app_settings
+from app.models.forms import Form, FormStatus
 from app.models.public_site import PublicSiteSettings, PublicSiteTheme
 from app.models.user import Organization
 from app.utils.model_updates import apply_updates
 
 #: The module a department must have on for its website to answer.
 PUBLIC_SITE_MODULE = "public_info"
+
+#: The module that serves the public forms the website links to.
+FORMS_MODULE = "forms"
 
 #: Every on/off column on the settings row.
 SWITCHES = (
@@ -28,9 +33,21 @@ SWITCHES = (
     "show_email",
     "show_address",
     "show_member_login",
+    "show_events",
+    "show_join",
 )
 
-TEXT_FIELDS = ("tagline", "welcome_text", "about_text", "emergency_notice")
+TEXT_FIELDS = (
+    "tagline",
+    "welcome_text",
+    "about_text",
+    "emergency_notice",
+    "join_text",
+    "public_url",
+)
+
+#: The columns that point at a public form the website links to.
+FORM_LINKS = ("join_form_id", "program_request_form_id")
 
 THEMES: tuple[dict[str, str], ...] = (
     {
@@ -134,6 +151,31 @@ def public_contact(org: Organization, row: PublicSiteSettings) -> ContactDetails
     )
 
 
+def members_address() -> Optional[str]:
+    """Where members sign in, as a link the public could follow, or ``None``.
+
+    Public forms are pages of the members' application, so a link to one is a
+    link to this address.
+    """
+    url = (app_settings.FRONTEND_URL or "").strip().rstrip("/")
+    if not url.startswith(("https://", "http://")):
+        return None
+    return url
+
+
+def _linkable(organization_id: str) -> Select[Form]:
+    """The department's forms a member of the public can open: published,
+    public, and not a starter template."""
+    return (
+        select(Form)
+        .where(Form.organization_id == str(organization_id))
+        .where(Form.status == FormStatus.PUBLISHED)
+        .where(Form.is_public.is_(True))
+        .where(Form.is_template.is_not(True))
+        .where(Form.public_slug.is_not(None))
+    )
+
+
 def paragraphs(text: Optional[str]) -> list[str]:
     """Plain text as paragraphs, split on blank lines."""
     if not text:
@@ -168,15 +210,49 @@ class PublicSiteService:
         cleared; a null for a switch or the theme is refused."""
         row = await self.settings(organization_id)
         updates = dict(values)
-        for name in TEXT_FIELDS:
+        for name in (*TEXT_FIELDS, *FORM_LINKS):
             if name in updates:
                 updates[name] = _clean(updates[name])
+        for name in FORM_LINKS:
+            # A form's id arrives from the client: it is stored only when it
+            # names one of this department's own linkable forms.
+            form_id = updates.get(name)
+            if form_id and await self._linkable_form(organization_id, form_id) is None:
+                raise ValueError("Choose one of your published public forms")
         apply_updates(row, updates)
         row.updated_by = actor_id
         if row.id is None:
             self.db.add(row)
         await self.db.flush()
         return row
+
+    async def _linkable_form(
+        self, organization_id: str, form_id: str
+    ) -> Optional[Form]:
+        return await self.db.scalar(
+            _linkable(organization_id).where(Form.id == str(form_id))
+        )
+
+    async def linkable_forms(self, organization_id: str) -> list[Form]:
+        """The forms the settings screen may offer, by name."""
+        result = await self.db.execute(_linkable(organization_id).order_by(Form.name))
+        return list(result.scalars().all())
+
+    async def form_url(
+        self, organization_id: str, form_id: Optional[str]
+    ) -> Optional[str]:
+        """The public address of a linked form, or ``None``.
+
+        Decided on every request, not when the form was chosen: a form that
+        has since been unpublished, made private or deleted is not linked.
+        """
+        base = members_address()
+        if not form_id or base is None:
+            return None
+        form = await self._linkable_form(organization_id, form_id)
+        if form is None:
+            return None
+        return f"{base}/f/{form.public_slug}"
 
     async def is_servable(self) -> bool:
         """Whether this installation has exactly one department.

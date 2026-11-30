@@ -40,6 +40,7 @@ import { useRSVPForm } from '../hooks/useRSVPForm';
 import { useEventNotifications } from '../hooks/useEventNotifications';
 import { useOverrideAttendance } from '../hooks/useOverrideAttendance';
 import { EventType as EventTypeEnum, RSVPStatus as RSVPStatusEnum } from '../constants/enums';
+import { declineNeedsNote } from '../utils/attendanceWaivers';
 import {
   BookOpen,
   Calendar,
@@ -315,10 +316,6 @@ export const EventDetailPage: React.FC = () => {
   const canApproveTraining = checkPermission('training.manage');
   const { confirm } = useConfirm();
 
-  // Extracted hooks for RSVP form, notifications, and override attendance
-  // Refreshes the shared roster alongside the event after the member responds.
-  // fetchAttendees otherwise runs only on mount, so a member who joined stayed
-  // absent from the list they were looking at until a reload.
   // A member who declines a training session that counts against them is
   // taken straight to the request to be excused (owner decision, 2026-11-29).
   // Held here rather than in the card: the event reloads after the RSVP saves,
@@ -327,15 +324,18 @@ export const EventDetailPage: React.FC = () => {
   const clearDeclinePrompt = useCallback(() => setDeclinePrompt(null), []);
   // What the training card last heard from the server. A decline from a
   // session the member may ask to be excused from needs a note, which becomes
-  // the request's explanation (owner decision, 2026-11-29).
+  // the request's explanation (owner decision, 2026-11-29); declineNeedsNote
+  // has the rule.
   const [waiverEligibility, setWaiverEligibility] = useState<AttendanceWaiverEligibility | null>(null);
+
+  // Extracted hooks for RSVP form, notifications, and override attendance
+  // Refreshes the shared roster alongside the event after the member responds.
+  // fetchAttendees otherwise runs only on mount, so a member who joined stayed
+  // absent from the list they were looking at until a reload.
   const rsvpForm = useRSVPForm({
     eventId,
     event,
-    requireNoteOnDecline:
-      event?.event_type === EventTypeEnum.TRAINING &&
-      waiverEligibility?.event_id === event.id &&
-      waiverEligibility.allowed,
+    requireNoteOnDecline: event?.event_type === EventTypeEnum.TRAINING && declineNeedsNote(event.id, waiverEligibility),
     onDeclined: (note) => {
       if (event?.event_type === EventTypeEnum.TRAINING) setDeclinePrompt({ note });
     },

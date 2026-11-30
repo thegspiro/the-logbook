@@ -28,6 +28,17 @@ const saved: PublicSiteSettings = {
   show_email: false,
   show_address: false,
   show_member_login: false,
+  show_events: false,
+  show_join: true,
+  join_text: 'We need you.',
+  join_form_id: 'form-join',
+  program_request_form_id: null,
+  public_url: null,
+  form_options: [
+    { id: 'form-join', name: 'Join us' },
+    { id: 'form-visit', name: 'Request a visit' },
+  ],
+  form_links_available: true,
   themes: [
     { value: 'classic', label: 'Classic', description: 'White pages under a deep red header.' },
     { value: 'modern', label: 'Modern', description: 'Cool greys under a navy header.' },
@@ -45,6 +56,12 @@ const everyFieldOf = (settings: PublicSiteSettings) => ({
   show_email: settings.show_email,
   show_address: settings.show_address,
   show_member_login: settings.show_member_login,
+  show_events: settings.show_events,
+  show_join: settings.show_join,
+  join_text: settings.join_text,
+  join_form_id: settings.join_form_id,
+  program_request_form_id: settings.program_request_form_id,
+  public_url: settings.public_url,
   theme: settings.theme,
   tagline: settings.tagline,
   welcome_text: settings.welcome_text,
@@ -161,6 +178,77 @@ describe('PublicWebsiteSettingsPage', () => {
     expect(await screen.findByText('The server is unavailable')).toBeInTheDocument();
     expect(screen.getByLabelText(/^Welcome text/)).toHaveValue('Hello');
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  });
+
+  it('sends the events switch, the chosen forms and the website address', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    expect(screen.getByLabelText(/^Membership interest form/)).toHaveValue('form-join');
+    await user.click(screen.getByRole('switch', { name: 'Show the Events page' }));
+    await user.selectOptions(screen.getByLabelText(/^Program request form/), 'Request a visit');
+    await user.selectOptions(screen.getByLabelText(/^Membership interest form/), 'No form');
+    await user.type(screen.getByLabelText(/^Website address/), 'https://www.example-fd.org');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith({
+        ...everyFieldOf(saved),
+        show_events: true,
+        program_request_form_id: 'form-visit',
+        join_form_id: null,
+        public_url: 'https://www.example-fd.org',
+      })
+    );
+  });
+
+  it('clears a link to a form that is no longer offered on the next save', async () => {
+    mockGet.mockResolvedValue({ ...structuredClone(saved), join_form_id: 'form-unpublished' });
+    const user = userEvent.setup();
+    await renderPage();
+
+    expect(screen.getByLabelText(/^Membership interest form/)).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    await user.type(screen.getByLabelText(/^Join text/), '!');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith({
+        ...everyFieldOf(saved),
+        join_text: 'We need you.!',
+        join_form_id: null,
+      })
+    );
+  });
+
+  it('puts a refused website address on its own field', async () => {
+    mockUpdate.mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        status: 422,
+        data: {
+          detail: [{ loc: ['body', 'public_url'], msg: 'Enter only the website\u2019s address', type: 'value_error' }],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.type(screen.getByLabelText(/^Website address/), 'https://example.org/about');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    const field = await screen.findByLabelText(/^Website address/);
+    await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'));
+    expect(field).toHaveValue('https://example.org/about');
+  });
+
+  it('disables the form pickers and says why when no form can be linked', async () => {
+    mockGet.mockResolvedValue({ ...structuredClone(saved), form_links_available: false });
+    await renderPage();
+
+    expect(screen.getByLabelText(/^Membership interest form/)).toBeDisabled();
+    expect(screen.getByLabelText(/^Program request form/)).toBeDisabled();
+    expect(screen.getAllByText(/No form can be linked right now/)).toHaveLength(2);
   });
 
   it('warns that nothing is served where there is more than one department', async () => {
