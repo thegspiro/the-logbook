@@ -65,7 +65,7 @@ from its open list.
 | B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
-| B27 | frontend shared            | FE2    | ⬜     |
+| B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
 
@@ -3877,6 +3877,26 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B27 frontend shared ✅ (pass 6).** Read the shared layer's delta since
+  pass 5: services, cache, stores, hooks and utilities, and the shared `ux` and
+  `layout` components. **8 fixes**, each test red first.
+  - FE2-2: the layout switch erased the department logo.
+  - FE2-3: FileDropzone ignored `accept` on a drop and kept several files in a
+    single-file zone.
+  - FE2-4: the same file could not be chosen twice.
+  - FE2-5: the phone side drawer had no Escape, a dead "More", and hidden
+    links in the tab order.
+  - FE2-6: `/youth-firesetter/` (a child's case file) was cacheable.
+  - FE2-7: an apparatus-event seat change left the event and dashboard stale.
+  - FE2-8: an expired MFA challenge signed the member out.
+  - FE2-9: training linkage data never settled under StrictMode.
+
+  **4 flagged** to KNOWN_LIMITATIONS: FE2-10 (the Testing Home menu entry),
+  FE2-11 (date-only values overdue a day early), FE2-12 (the chunk-reload
+  guard), FE2-13 (a list past its last page). Gate clean. See
+  frontend-shared.md → Pass 6. **The last Tier B item of pass 6**; pass 7
+  opens once B23, B25, B26 and B27 have merged.
 
 - **B24 core infra ✅ (pass 6).** Read the delta in `core/` and the shared
   `utils/` since pass 5, with the code each change touches. **3 fixes**, each

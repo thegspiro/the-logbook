@@ -2,9 +2,88 @@
 
 **Prefix:** `FE` · **Iteration:** B27 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-31 (pass 5) · **(final Tier B item)**
+2026-10-31 (pass 5), 2026-11-30 (pass 6) · **(final Tier B item)**
 
 ---
+
+## Pass 6 (2026-11-30) — the shared layer's delta: a child's case file cacheable, drops that ignored `accept`, and a drawer with no way out (8 fixed, 4 flagged)
+
+Lens for this pass: what changed since 2026-10-31 in the shared services, cache, stores,
+hooks and utilities, and in the shared `components/ux` and `components/layout`, each
+read against the routes and backend endpoints it touches. Feature component folders
+belong to their features' reviews. Each fix has a test that went red on the unfixed code
+first.
+
+### Fixed
+
+- **FE2-2 — MED — changing the navigation layout erased the department logo.** The
+  layout switch sends `branding-updated` with `{ navigationLayout }` alone. The shell
+  read the missing logo as "no logo" and showed the stock one until a reload. Only an
+  event carrying the logo now changes it (`AppLayout.navigationLayout.test.tsx`).
+- **FE2-3 — MED — FileDropzone ignored `accept` on a drop, and kept several files in a
+  single-file zone.** The browser applies `accept` only in the picker, so a PDF
+  dropped on a photo zone went to the photo upload. A single-file zone listed three
+  dropped files, while its consumers take the first. A dropped file is now checked
+  against `accept` (MIME wildcard, exact type or extension), and a single-file zone
+  keeps one and says so (`FileDropzone.test.tsx`, new). The waiver document field keeps a wrong-type file in its list with its own reason, by design, so it opts out with `enforceAccept={false}`.
+- **FE2-4 — LOW/MED — the same file could not be chosen twice** (after removing it,
+  or after a failed upload): the input's value was never cleared. It now is.
+- **FE2-5 — MED — the phone side drawer had no way out but a page.**
+  - Escape did nothing, although its focus trap kept Tab inside.
+  - "More" opened it but could not close it (the bottom bar sits above the drawer's
+    backdrop).
+  - A closed drawer was only moved off-screen, so its links stayed in the tab order
+    and were read out.
+  - It now matches TopNavigation: Escape closes it, "More" toggles, and a closed
+    drawer is invisible on a phone (`SideNavigation.mobileDrawer.test.tsx`, new).
+- **FE2-6 — MED — `/youth-firesetter/` was cacheable.** The case routes return a
+  child's first name and age, the guardian's contact details and case notes. None of
+  those fields are in the PII ratchet's field list, so it could not see them, and no
+  screen calls the routes yet. They are now in `UNCACHEABLE_PREFIXES` and pinned in
+  `test_api_cache_pii_exclusions.py`.
+- **FE2-7 — LOW/MED — a seat claim on an apparatus event left the event page and the
+  dashboard stale for 90 seconds.** Claiming or leaving a seat changes the member's
+  RSVP, and scheduling nights creates events, so `/apparatus-events` now also
+  invalidates `/events` and `/dashboard` (`apiCache.test.ts`).
+- **FE2-8 — LOW/MED — an expired MFA challenge signed the member out.**
+  `/auth/mfa/challenge` answers 401 for an expired temp token, mid-MFA, when there is
+  no session to refresh. It was missing from the global client's auth-endpoint list,
+  so the 401 went to refresh, failed, and hard-redirected to the login page. This is
+  the sibling of the `/auth/mfa/login` fix (`apiClient.test.ts`).
+- **FE2-9 — LOW — `useTrainingLinkageData` never settled under StrictMode.** Its
+  answers counted down from 3, StrictMode runs the effect twice, and the count reached
+  -3. The template form's reconciliation therefore never ran in development or on the
+  E2E server. It now records which loads answered (`useTrainingLinkageData.test.ts`,
+  new).
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **FE2-10 — LOW.** The Testing Home menu entry is gated on `settings.manage`, but the
+  route is deliberately open to every member who tests.
+- **FE2-11 — LOW.** `isPastDate`, `isFutureDate` and `daysUntil` read a date-only
+  value as midnight UTC, so a due date reads overdue on its own due day (from 19:00
+  the evening before in New York).
+- **FE2-12 — LOW.** `lazyWithRetry`'s reload guard is never cleared after a successful
+  recovery, so a terminal left open goes to the error page on the next deployment
+  instead of reloading.
+- **FE2-13 — LOW.** The shared pager has no fallback past the last page. On Action
+  Items, completing the only item on the last page leaves an empty page with no pager
+  back. 27 of 37 pages never clamp.
+
+### Not done
+
+- `useInventoryWebSocket` stops reconnecting after a dropped connection (close code
+  1006 on an open socket is read as a refused upgrade). A late close of an old socket
+  can also clear the newer one's reference.
+- The global client does not decode a JSON error body on a blob download, so a failed
+  export reports "Request failed" without its detail or support code. The module
+  clients do decode it.
+- FileDropzone does not revoke preview URLs on replace or unmount, and its remove
+  button is under the 44px touch minimum.
+
+**Completion gate (pass 6):** see the PR. Existing test files gained cases, and the
+`AppLayout` test's navigation mocks now render the `logoPreview` prop. No existing
+assertion changed.
 
 ## Pass 5 (2026-10-31) — the cache exclusion list, measured against the API (FE2-1)
 

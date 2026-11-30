@@ -81,6 +81,9 @@ export const WaiverAttachmentField: React.FC<WaiverAttachmentFieldProps> = ({
       <FileDropzone
         onFilesSelected={handleFiles}
         accept={WAIVER_ATTACHMENT_ACCEPT}
+        // A GIF stays in the list with this field's own reason beside it,
+        // rather than being refused by the dropzone (see the header).
+        enforceAccept={false}
         multiple
         maxSizeMB={WAIVER_ATTACHMENT_MAX_MB}
         label="Drop a document here or click to choose one"

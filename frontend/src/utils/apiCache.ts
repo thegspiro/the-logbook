@@ -110,6 +110,7 @@ const UNCACHEABLE_PREFIXES = [
   '/event-requests', // external event-request intake: contact name/email/phone, venue address (PII)
   '/crr/', // CRR activities carry residents' addresses and contact details (PII), and the activity form's member list
   '/apparatus-events/', // crew boards and seat pickers: which member holds which seat, member names (PII)
+  '/youth-firesetter/', // a child's case file: first name, age, guardian contact details, case notes (PII)
   '/events/missed-mandatory', // caller's own missed mandatory attendance (per-member compliance)
   '/forms', // form defs carry admin notification emails + creator id; no trailing slash so GET /forms list is covered too
   '/inventory/users/', // member-specific inventory, issuances & history (PII)
@@ -356,6 +357,10 @@ const RELATED_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   // Goals are shown on Outreach Impact and the Overview, both of which read
   // them from the community-engagement report.
   '/outreach-goals': ['/dashboard'],
+  // Claiming or leaving a seat marks the member going or not on the event, and
+  // scheduling nights creates events, so the event page and the calendar
+  // answered from cache for 90 seconds afterwards.
+  '/apparatus-events': ['/events', '/dashboard'],
 };
 
 /**
