@@ -5,13 +5,15 @@ stored as a JPEG, so the request page can show it and any browser can open
 it. Decoding is done by pi-heif, the decode-only build of pillow-heif whose
 wheels bundle libheif and libde265 under the LGPLv3. pillow-heif itself was
 ruled out: its binary wheels include the x265 encoder and are GPLv2 as a
-whole, and no GPL code is loaded into the backend's Python process. (Debian's
-ffmpeg, run as a separate program for the History module, does bring GPL
-libraries into the image; see docs/KNOWN_LIMITATIONS.md.)
+whole, and no GPL code is loaded into any Python process the backend runs,
+the decoder's child included. (Debian's ffmpeg, run as a separate program for
+the History module, does bring GPL libraries into the image; see
+docs/KNOWN_LIMITATIONS.md.)
 
-**The decoder runs in a child process, never in the server's.** libheif is
-native code parsing a member's bytes, and a one-byte change to a valid photo
-was found to segfault ``pi_heif.open_heif``. In-process, that killed the
+**The decoder runs in a child process, never in the server's.** libheif,
+libde265 and pi-heif's binding to them are native code handling a member's
+bytes, and a one-byte change to a valid photo was found to segfault
+``pi_heif.open_heif`` (in the binding). In-process, that killed the
 uvicorn worker, and with it every request it was serving; a thread gives no
 protection. ``heic_decode_worker.py`` runs under ``python -I`` with a minimal
 environment and no application code. Whatever happens to it (a crash, an

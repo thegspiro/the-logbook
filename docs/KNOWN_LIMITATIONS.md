@@ -21,9 +21,8 @@ converted to a metadata-free JPEG (#4720); that path is unchanged.
 Left open:
 
 - ~~**Waiver photos stored before 2026-11-26 keep their metadata.**~~ ✅
-  **Owner decision 2026-11-30: no backfill.** No installation was running
-  when the change shipped, so no waiver photo was ever stored with its
-  metadata and there is nothing to strip.
+  **Owner decision 2026-11-30: no backfill.** No installation exists yet
+  (owner, 2026-11-30), so there are no stored waiver photos to strip.
 - ~~**PDFs filed with a waiver request are stored as filed.**~~ ✅ **Owner
   decision 2026-11-30: accepted as is.** A PDF can carry its own metadata
   (author, the producing app, and JPEG images inside it with EXIF of their
@@ -12009,8 +12008,10 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     so the kernel kills it before the server, caps its address space at
     640 MiB, turns core dumps off (a dump would hold the photo in plaintext,
     outside the encrypted store and retention) and runs in the temp
-    directory, not the application's. Where the crash is, what upstream did
-    about it and how it was reported are in the next three items.
+    directory, not the application's. Where the crash is and what upstream
+    did about it are in the next item; the report to the maintainer is two
+    items below. The item between them is a separate, open problem: the
+    libheif bundled with pi-heif has a published heap overflow.
   - **The crash is in pi-heif's own binding, and pi-heif will never get the
     fix** _(investigated 2026-11-30)_. A HEIC names each metadata item with a
     four-character type such as `Exif`. When one byte makes that type, or a
@@ -12029,8 +12030,11 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     libheif 1.23.2). The maintainer's README tells anyone decoding untrusted
     files to move off pi-heif. The child process contains a **crash**, not
     code execution: the child runs as the same user as the server. Nothing
-    in CI will report it, because OSV has no record of the advisory and
-    `pip-audit` reads OSV. No installation exists (owner, 2026-11-30), so
+    in CI will report it, and nothing ever will: the advisory is against
+    libheif, which is bundled inside the pi-heif wheel, while `pip-audit`
+    (on PyPI's advisory feed, its default and what CI uses) reports only
+    advisories filed against the Python package. PyPI lists none for
+    pi-heif 1.4.0. No installation exists (owner, 2026-11-30), so
     nothing is exposed today; anything installed from `main` before the
     decoder is replaced would be. **Which decoder replaces it is with the
     owner.** The options investigated: build the maintainer's current
@@ -12041,10 +12045,12 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     patch pi-heif and rebuild it (the same build work, plus a discontinued
     binding of our own to maintain). The PyPI `pillow-heif` wheels stay ruled
     out; see "Why `pi-heif`" below.
-  - **Reported upstream** _(owner decision 2026-11-30)_. The maintainer's
-    `SECURITY.md` asks for security reports through GitHub's private
-    vulnerability reporting rather than a public issue. A report was prepared
-    on 2026-11-30 for the owner to submit from their own account. It says
+  - **To be reported upstream** _(owner decision 2026-11-30; prepared, not
+    yet submitted)_. The maintainer's `SECURITY.md` asks for security reports
+    through GitHub's private vulnerability reporting rather than a public
+    issue. A report was prepared on 2026-11-30 for the owner to submit from
+    their own account; record its date and the maintainer's answer here once
+    it is sent. It says
     pi-heif 1.4.0 still crashes, gives a reproducer that builds its own file,
     offers the backport, and asks whether a final 1.4.1 or a notice on
     pi-heif's PyPI page is possible. Nothing from this repository is attached,
@@ -12083,7 +12089,7 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
       can code a large image and crop it (`clap`) to a small one, and the
       cap sees only the crop. libheif 1.23.0, in pi-heif, happens to refuse
       the one such file tested (10000 × 10000 coded, cropped to 32 × 16);
-      libheif 1.23.7 decodes it, peaking at 365 MB, inside the child's
+      libheif 1.23.7 decodes it, peaking at 365 MiB, inside the child's
       640 MiB address-space cap. That cap and the 10-second timeout still
       bound such a file, but whichever decoder replaces pi-heif must check
       the coded size too.
@@ -12091,9 +12097,10 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     same repository (`bigcat88/pillow_heif`) and bundles only libheif and
     libde265, under the **LGPLv3** (the Python binding is BSD-3-Clause).
     `pillow-heif`'s binary wheels include the x265 encoder and are **GPLv2**
-    as a whole, and were not used, so that no GPL code is loaded into the
-    backend's Python process. That is the line actually held, not "no GPL in
-    the image" as this item first said: Debian's `ffmpeg`, installed for the
+    as a whole, and were not used, so that no GPL code is loaded into any
+    Python process the backend runs, the decoder's child process included.
+    That is the line actually held, not "no GPL in the image" as this item
+    first said: Debian's `ffmpeg`, installed for the
     History module and run as a separate program, already brings libx264 and
     libx265 into the image _(found 2026-11-30)_. Whether that changes the
     choice is an owner question, and none of this is a legal reading. The
@@ -12104,8 +12111,8 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     pools whose terms are separate from any copyright licence. The owner
     accepted this with the decision; nothing in the code addresses it.
   - ~~**HEIC files stored before 2026-11-26 stay as filed.**~~ ✅ **Owner
-    decision 2026-11-30: nothing to convert.** No installation was running
-    before conversion began, so no HEIC was ever stored as filed.
+    decision 2026-11-30: nothing to convert.** No installation exists yet
+    (owner, 2026-11-30), so there are no stored HEIC files to convert.
   - **The JPEG can be larger than the HEIC was.** It is written at quality
     85, and once more at 60 if that is over the 10 MB limit; a photo still
     over is a 400.
@@ -12125,7 +12132,7 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
 blob:` in the backend middleware and every `nginx.conf` policy, or a PDF.js
   dependency: both owner decisions. A HEIC stored as filed would have no
   view, but none exists: HEIC is converted to JPEG at upload, and no
-  installation was running before that began (owner, 2026-11-30).
+  installation exists yet (owner, 2026-11-30).
 
 ## Meetings — Business-Meeting Waiver Requests: Choices Made Without An Owner Ruling (2026-11-11)
 
