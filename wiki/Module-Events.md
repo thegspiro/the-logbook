@@ -1313,7 +1313,12 @@ opt-out applies. `GET /member-audience/options` and `POST
   and `feedback_rating`, read in one department-scoped query over the
   period's requests, and the CSV adds **Requester rating** and **Requester
   feedback** (a link to `/events/admin/requests/{id}` on the reader's own
-  origin). _(2026-11-30)_ `GET /event-requests/feedback?period=` (the
+  origin). _(2026-11-30)_ The report adds `feedback_by_type`
+  (`label`, `responses`, `average_rating`): the period's responses grouped by
+  the request's outreach type, under the department's label (an empty type is
+  "Type not given"), most first, over the same responses as
+  `current.feedback_responses`. Outreach Impact and the printed summary show it
+  as **Requester feedback by type** once anyone has answered. _(2026-11-30)_ `GET /event-requests/feedback?period=` (the
   report's periods, `events.manage`) lists the department's responses, low
   ratings first (`low_rating`, the notice's bottom three-fifths rule) then
   newest, at most 500; the Outreach Requests tab shows it under **Feedback**

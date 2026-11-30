@@ -3997,7 +3997,12 @@ once, and cannot change the answer afterwards. Their answers appear on the
 request under **Requester feedback**. An answer to a question marked
 **Sensitive** stays with the submission in **Forms**, and the request only says
 how many there are. **Outreach Impact** adds a **Requester feedback** line: the average rating and how many responded in the period. The
-printed summary adds the same row once anyone has answered. **Export CSV**
+printed summary adds the same row once anyone has answered. _(2026-11-30)_ Below the
+breakdown by type of outreach, **Requester feedback by type** lists each type of
+request that received feedback in the period, with how many responded and their
+average rating; the printed summary carries the same table. The counts add up
+to the headline figure. A request entered without a type is listed as **Type
+not given**, and a type whose responses carried no rating reads **No rating**. **Export CSV**
 adds two columns per event: **Requester rating**, a bare number a spreadsheet
 can average, and **Requester feedback**, a link to the request page where the
 answers are. Both are blank for an event whose requester has not answered, or
