@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { InventoryItem, MaintenanceRecord } from '../types';
@@ -251,6 +251,36 @@ describe('InventoryMaintenancePage', () => {
     await user.click(firstButton('Helmet'));
     await waitFor(() => expect(mockGetItemMaintenanceHistory).toHaveBeenCalledWith('it-1'));
     expect(await screen.findByText('Annual inspection')).toBeInTheDocument();
+  });
+
+  // App review B3 pass 7, INV2-17: a slower response for the item picked
+  // first listed its records under the item picked second.
+  it("never lists an earlier item's history under the item picked after it", async () => {
+    mockGetMaintenanceDueItems.mockResolvedValue([makeItem(), makeItem({ id: 'it-2', name: 'Radio' })]);
+    let releaseHelmet: (records: MaintenanceRecord[]) => void = () => undefined;
+    mockGetItemMaintenanceHistory.mockImplementation((id: string) =>
+      id === 'it-1'
+        ? new Promise<MaintenanceRecord[]>((resolve) => {
+            releaseHelmet = resolve;
+          })
+        : Promise.resolve([makeRecord({ id: 'm-2', item_id: 'it-2', description: 'Battery swap' })])
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryMaintenancePage />);
+    await screen.findAllByText('Helmet');
+
+    await user.click(firstButton('Helmet'));
+    await user.click(screen.getByRole('button', { name: /Due Items/ }));
+    await user.click(firstButton('Radio'));
+    expect(await screen.findByText('Battery swap')).toBeInTheDocument();
+
+    await act(async () => {
+      releaseHelmet([makeRecord({ description: 'Shell cracked' })]);
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText('Shell cracked')).not.toBeInTheDocument();
+    expect(screen.getByText('Battery swap')).toBeInTheDocument();
   });
 
   it('prompts to pick an item when opening history with no selection', async () => {
@@ -671,6 +701,31 @@ describe('InventoryMaintenancePage — items never inspected', () => {
     expect((await screen.findAllByText('Helmet')).length).toBeGreaterThan(0);
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('button', { name: 'Never Inspected (0)' })).toBeInTheDocument();
+  });
+
+  // App review B3 pass 7, INV2-16: the tab read "Every item that needs
+  // inspecting has had one." after the list failed to load.
+  it('says the list failed to load rather than that nothing needs inspecting', async () => {
+    mockGetNeverInspectedItems.mockRejectedValue(new Error('offline'));
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryMaintenancePage />);
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole('button', { name: 'Never Inspected (0)' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load the items never inspected');
+    expect(screen.queryByText('Every item that needs inspecting has had one.')).not.toBeInTheDocument();
+  });
+
+  it('does not say nothing needs inspecting while the list is still loading', async () => {
+    mockGetNeverInspectedItems.mockReturnValue(new Promise(() => undefined));
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryMaintenancePage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Never Inspected (0)' }));
+
+    expect(screen.queryByText('Every item that needs inspecting has had one.')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading items never inspected')).toBeInTheDocument();
   });
 
   it("names a due item's category rather than its station", async () => {

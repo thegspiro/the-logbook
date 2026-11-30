@@ -16,6 +16,109 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**Open.** PR [#4825](https://github.com/thegspiro/the-logbook/pull/4825)
+(branch `claude/friendly-babbage-ngodrj`): Feature 30 (Onboarding),
+pass 16. Baseline `2aa03ecdc` (pass 15's own merge, PR #4707). Real delta: six
+files inside this feature's declared scope (`onboarding.py`,
+`services/onboarding.py`, and four frontend files) changed since pass 15 —
+all landed by the **application-review** rotation's own PR (`67fc3af5c0`,
+"B25 onboarding pass 6"), not by this rotation. Every one reviewed in full
+against all seven checklist dimensions and verified good: a shared,
+length-capped `_slug_from_name` helper; a status-row lock closing a
+double-submission race on `/complete` and `/session/roles` (the same class
+`ONB3-30-3`/`ONB4-30-1` already closed elsewhere in this file); an optional
+IT-contact phone stored as `NULL` instead of an encrypted empty string; a
+frontend fix so a skipped IT-team step no longer inflates the send-off
+summary; a session-restart fix that restores the `has_session` hint only
+when the restore proves the browser still carries the owner's auth cookie;
+and a new onboarding-wizard template for a position another feature's
+migration already seeds, verified to keep its `manage` grant through the
+same registry-merge path `ONB-7`'s 2026-10-11 fix already built for every
+other such grant. 0 fixed by this rotation (nothing needed fixing), 0 new
+findings, 1 documentation correction (a mislabeled `ONB-7` carried in this
+file's own "Still OPEN" summaries since pass 11 — see the pass-16 section).
+Full write-up: `docs/security-review/ONB5-30-onboarding.md`'s **Pass 16**
+section; log entry below.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 29, Reports & analytics, pass 18, PR #4822, merged; originally opened as PR #4821 on a stray branch and corrected onto the assigned branch mid-pass), preserved for history</summary>
+
+**Open.** PR [#4822](https://github.com/thegspiro/the-logbook/pull/4822)
+(branch `claude/friendly-babbage-ngodrj`; re-opened from the same two
+commits after the delegated review subagent initially pushed them to a
+stray branch, `claude/security-review-reports-analytics-p18`/PR #4821 —
+fast-forwarded across with no content change, #4821 closed as superseded):
+Feature 29 (Reports & analytics), pass 18 — watchdog pickup. Baseline `fd57d95fb` (pass 17's own squash
+merge, PR #4706). Real delta, both reviewed in full and clean: a new
+`POST /crr/repeat-visits` route (gated `crr.view_contact`, org-scoped,
+audited by id only, address sent in a POST body rather than a query string);
+and a brand-new standalone module, `youth_firesetter.py`/
+`youth_firesetter_service.py` (juvenile firesetter intervention cases, owner
+decisions 2026-11-29), not named in this feature's declared scope but folded
+in for the same reason pass 17 folded in `crr.py`/`outreach_goals.py` — it
+feeds this feature's own `GET /dashboard/community-engagement` response
+directly. All 10 of its routes are gated `youth_firesetter.manage` with no
+OR-alternative, every by-id/aggregate query is org-scoped, the five
+identifying fields are `EncryptedText`, both `ondelete="SET NULL"` columns
+are `nullable=True`, the seeded-grant migration follows Pitfall #23, and the
+retention sweep is registered in `scheduled_tasks.py` (Pitfall #19/#36). The
+dashboard's unconditional inclusion of youth-firesetter _counts_ (never an
+identifying field) behind the broader `events.manage` gate matches the
+owner's own stated decision, not a gap. **0 fixed, 0 new findings.** Full
+write-up: `docs/security-review/RPT6-29-reports-analytics.md`'s **Pass 18**
+section; log entry below.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 28, Security/audit/IP, pass 16, PR #4819, merged, nothing further to record), preserved for history</summary>
+
+**None.** PR [#4819](https://github.com/thegspiro/the-logbook/pull/4819)
+(Feature 28, Security/audit/IP, pass 16) merged via the repo's auto-merge —
+confirmed via the `pull_request.closed` / `outcome: merged` webhook event
+this watchdog session received while subscribed to it (the one earlier
+`check_run.completed` failure was on a since-superseded commit, cancelled
+by the PR's own second push, not a real failure — same recurring pattern
+as every merge this rotation). Row 28 is already `✅` in the table above.
+The session's assigned branch (`claude/friendly-babbage-ngodrj`) had its
+remote ref deleted by the merge again (confirmed via `git ls-remote`), so
+it was restarted fresh from `origin/main` and re-pushed as a plain
+(non-force) push, same as after every prior merge.
+
+Next feature: **29 (Reports & analytics)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 28, Security/audit/IP, pass 16, PR #4819, before it merged), preserved for history</summary>
+
+**Open.** PR [#4819](https://github.com/thegspiro/the-logbook/pull/4819)
+(branch `claude/friendly-babbage-ngodrj`): Feature 28 (Security, audit & IP),
+pass 16. Baseline `264bf154c` (PR #4705, pass 15's own merge). Real delta:
+three backend files and two frontend files carried a genuine diff, every one
+of them already fixed and shipped by other review tracks before this pass
+read them — most notably an app-review (ORU6-12) fix for all five
+CRITICAL-severity security-alert audit writes (brute-force, session-hijack,
+data-exfiltration, privilege-escalation) silently failing to serialize
+(`alert.__dict__` held a raw `datetime`/`Enum`, now `to_audit_data()` dumps
+through `json.dumps(default=str)` first) plus a `utc_isoformat()` fix for
+alerts displaying in the wrong timezone; an `IPException` renewal logic bug
+(`_live_or_pending()` — a lapsed-but-not-yet-swept `APPROVED` row no longer
+blocks a same-address renewal); and two frontend UX fixes (real pagination on
+the admin exceptions/blocked-attempts tabs; the error-export button hidden
+from `audit.export`-less viewers). SEC2-28-6 (TOCTOU on the IP-exception
+duplicate-request check) and the dead-detector-code note remain open,
+unchanged — the renewal-logic fix changes which rows count as "already
+exists," not the race itself. 0 fixed, 0 new findings this pass. Full
+write-up: `docs/security-review/SEC2-28-security-audit-ip.md`'s **Pass 16**
+section; log entry below.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 27, Integrations, pass 16, PR #4807, merged), preserved for history</summary>
+
 **Open.** PR [#4807](https://github.com/thegspiro/the-logbook/pull/4807)
 (branch `claude/friendly-babbage-ngodrj`): Feature 27 (Integrations), pass 16. Baseline `1bb6c27b8` (PR #4704, pass 15's own merge). Real delta: two new
 routes for hand-pairing leftover staffing seats/hours
@@ -25,6 +128,8 @@ security-neutral-to-positive correctness fixes (secret-redaction false
 positives; a `client_id` read fallback for Microsoft 365). 0 fixed, 0 new
 findings. Full write-up: `docs/security-review/INT-27-integrations.md`'s
 **Pass 16** section; log entry above.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note ("None" after PR #4806's merge, Feature 26 pass 16 pickup, Feature 27 next), preserved for history</summary>
@@ -30330,10 +30435,10 @@ commit" rule.
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 17; `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                                    | ✅ (pending PR merge) |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 16; `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                      | ✅ (pending PR merge) |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 16; `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                           | ✅ (pending PR merge) |
-| 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ✅ (pending PR merge) |
-| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                    |
-| 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (17+4 routes, folded in pass 17 — see below)                                                                                                                                                                                                                                                                                                                                                                              | ⬜                    |
-| 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                    |
+| 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ✅                    |
+| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py` — 37 routes across the four endpoint files, re-enumerated by AST pass 16                                                                                                                                                                                                                                                                                                                                                             | ✅                    |
+| 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below)                                                                                                                                                                                                                                                                                                                        | ✅                    |
+| 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 16); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ✅ (pending PR merge) |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py`, `services/scheduled_tasks.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜                    |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜                    |
 | 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                    |
@@ -30392,6 +30497,21 @@ it feeds this feature's own `dashboard.py` directly — so it is folded into
 row 29's scope above rather than left as a dangling module. Full write-up in
 this addendum's own subsection of `RPT6-29-reports-analytics.md`'s **Pass
 17** section.
+
+**A third such gap, `youth_firesetter.py` (10 routes), caught and closed in
+pass 18 the same way CRR was in pass 17.** Juvenile firesetter intervention
+cases (owner decisions, 2026-11-29) landed as a standalone resource (first
+commit `9eb3b7c66f`, 2026-11-30), named in no feature doc, with its own
+permission (`youth_firesetter.manage`) rather than reusing CRR's. It has an
+obvious home for the same reason CRR did: it feeds this feature's own
+`GET /dashboard/community-engagement` response directly
+(`community_engagement_service.py`'s new `_youth_firesetter` method). Read
+in full against all seven checklist dimensions in pass 18 — every by-id/
+aggregate query org-scoped, the one client-supplied FK validated in-org, the
+five identifying fields `EncryptedText`, both `SET NULL` FKs nullable, the
+seeded-grant migration following Pitfall #23, the retention sweep registered
+and idempotent (Pitfall #19/#36). **0 findings.** Folded into row 29's scope
+above; full write-up in `RPT6-29-reports-analytics.md`'s **Pass 18** section.
 
 **Three more `history.py` siblings, same situation:** `history_documents.py`
 (17 routes), `history_media.py` (23 routes) and `history_import.py` (9
@@ -30493,6 +30613,227 @@ whole.
 ---
 
 ## Log
+
+### 2026-11-30 — Feature 30 (Onboarding, pass 16): six independently-landed app-review fixes reviewed in full and verified good; 0 fixed, 0 new findings, 1 documentation correction
+
+Picked up per this task's own stated state: PR #4822 (Feature 29, Reports &
+analytics, pass 18) had already merged and row 30 (Onboarding) had already
+been flipped to `🔄` in a prior commit on this same session
+(`b82e529b89`). Loaded all five prior findings files for this feature
+(`ONB-30`, `ONB2-30`, `ONB3-30`, `ONB4-30`, `ONB5-30-onboarding.md`, the
+latter covering passes 7–15) plus `docs/module-audit/onboarding.md` and
+`docs/app-review/onboarding.md` before reading any code, per the skill.
+
+**Scope check against pass 15's baseline (`2aa03ecdc`, PR #4707)** found a
+real diff in six files inside this feature's declared scope — unlike the
+near-zero deltas of passes 14 and 15 — all attributable to one commit,
+`67fc3af5c0` ("docs(app-review): B25 onboarding pass 6"), landed by the
+**application-review** rotation between this feature's pass 15 and this
+pickup. Reviewed every one in full against all seven checklist dimensions
+rather than taken on the commit message:
+
+1. A shared `_slug_from_name(name)` helper (`onboarding.py:1403-1413`),
+   replacing two duplicated inline slugifiers, now capped to the `slug`
+   column's 100 characters. Fixes a self-inflicted 500 on a long legitimate
+   organization name; no new exposure (the regex stayed an allow-list).
+2. `_lock_onboarding_status(db)` now also guards `/complete`
+   (`onboarding.py:1725`) and `/session/roles` (`onboarding.py:2824`),
+   before each route's `needs_onboarding()` check — closing a genuine
+   double-submission race (two concurrent retries of a slow POST both pass
+   the stale check) the same way `ONB3-30-3`/`ONB4-30-1` already closed it
+   for the System-Owner and Organization singletons. Pure hardening.
+3. `services/onboarding.py:1416` — `user.phone = phone or None` for an
+   IT-team contact's optional phone, so a blank submission stores `NULL`
+   rather than an encrypted empty string.
+4. `ITTeamBackupAccess.tsx` — Skip now clears the owner-prefilled contact
+   from client state, so the send-off summary stops over-counting IT
+   contacts. Frontend display bug only; backend payload was already
+   correct.
+5. `api-client.ts:337-349` — the 401 session-restart retry now restores the
+   `has_session` localStorage hint, but only after a successful restart —
+   traced end to end against `_require_owner_authority`
+   (`onboarding.py:785-816`) to confirm a successful restart, once a System
+   Owner exists, is proof the browser still carries that owner's valid auth
+   cookie, so restoring the hint cannot make an unauthenticated browser
+   appear signed in. The failure path (restart itself refused) leaves the
+   hint cleared.
+6. `seededPositionGrants.ts` + `positionTemplates.ts` — a new
+   `youth_firesetter_interventionist` wizard template for a position another
+   feature's own migration already seeds into existing orgs. Verified the
+   wizard's checkbox editor cannot strip its `youth_firesetter.manage`
+   grant: `youth_firesetter` is confirmed absent from
+   `ONBOARDING_POSITION_EDITOR_MODULE_IDS`
+   (`services/onboarding.py:141-143`), so `save_session_roles`'s
+   new-role branch takes the grant from the `DEFAULT_ROLES` registry
+   regardless of what the editor's checkboxes expand to — the same
+   registry-merge mechanism `ONB-7`'s 2026-10-11 fix (clamp and allowlist)
+   already built for `it_manager`'s wildcard and every other grant the
+   checkboxes cannot represent. No Pitfall #23 gap: the other feature's own
+   migration is responsible for existing organizations, and onboarding's
+   job — not letting a new org's submission strip a registry grant — holds.
+
+**Documentation correction:** this file's own "Still OPEN" summaries at
+passes 11 through 15 re-used the closed `ONB-7` finding's id (privilege
+escalation via client-controlled `permissions`/`priority`/`is_system`,
+resolved 2026-10-11 per `KNOWN_LIMITATIONS.md` and re-confirmed fixed at this
+feature's own pass 9) for an unrelated, never-actually-open, by-design
+observation about `/session/roles` having no numeric request-rate limiter
+beyond its size caps. Renamed that observation the "`/session/roles`
+rate-cap note" in this pass's write-up so a future reader cannot mistake it
+for the real `ONB-7` reopening. No code changed by the correction.
+
+**Route inventory re-enumerated by AST from source:** 26 routes, identical
+method/path/function set and auth-dependency shape to passes 7–15 — the two
+new lock call sites are statements inside existing handlers, not new routes.
+`check_route_permissions.py --strict`: 347 routes repo-wide (grew from 344 —
+other features), 0 errors/warnings.
+
+**Also re-confirmed by direct read, dropped from the open list:** `POST
+/organization` now carries the same `except Exception` fallback its twin
+`/session/organization` has (`onboarding.py:1513-1518`) — the gap passes 4–9
+tracked as open is fixed in the current code; no prior pass's text claimed
+the fix, so it is recorded here rather than left silently stale.
+
+**Still OPEN (by design), unchanged:** the "`/session/roles` rate-cap note"
+(above); `ITTeamMemberRequest.email` (`onboarding.py:511`) still `str`, not
+`EmailStr`, intentionally; `/test/email`'s self-hosted SMTP path still makes
+no private-address distinction (`ONB-30-3`, resolved 2026-10-11 to a
+uniform-error-message mitigation only, by owner decision — blocking private
+IPs would break legitimate on-premises SMTP relays).
+
+**Completion gate:** `flake8`/`black`/`isort` on `app/ tests/ alembic/` all
+clean; `validate_migrations.py --strict` — 852 revisions, single head
+`d2f6a8c4e1b7`; `check_route_permissions.py --strict` — 347 routes, 0
+errors; scoped pytest (`onboard or org_template or template_service or
+key_custody or system_notices or gmail_service_account or email_provider or
+encrypt_email or position_kind or position_seeding or drive_restore or
+relink`) — 759 passed, 1 skipped (env-only); `npm run typecheck` — 0 errors;
+`npm run lint` — 0 errors/warnings; `npx vitest run src/modules/onboarding`
+— 512 passed (44 files, up from 509 — the new app-review tests).
+
+Full write-up: `docs/security-review/ONB5-30-onboarding.md`'s **Pass 16**
+section.
+
+No `KNOWN_LIMITATIONS.md` change needed — nothing here reopens or changes
+the status of any resolved item there. Row 30 → ✅ (pending this PR's
+merge). Next: Feature 31 (Scheduled tasks).
+
+---
+
+### 2026-11-30 — Feature 29 (Reports & analytics, pass 18): CRR repeat-visit lookup, a new Youth Firesetter module folded into scope; 0 fixed, 0 new findings
+
+Picked up per this task's own stated state: PR #4819 (Feature 28,
+Security/audit/IP, pass 16) had already merged; row 29 (Reports & analytics)
+was already flipped to `🔄` by this session's own prior turn, and this
+branch had already been restarted fresh from `origin/main` after that merge.
+
+**Baseline `fd57d95fb`** (pass 17's own squash merge, PR #4706). Route
+inventory re-enumerated by AST from source rather than trusted from the
+header: 70 routes total (up from 59 at pass 17), all of the delta accounted
+for by two real changes.
+
+**`crr.py`/`crr_activity_service.py` — a new `POST /repeat-visits` route**
+(owner decisions, 2026-11-29), gated `crr.view_contact` specifically because
+that an address is already in the records is itself resident information.
+Every address lookup filters `organization_id` before the (pure-Python,
+post-decryption) address comparison; a match is audited by activity id only;
+the address is sent in a POST body rather than a query string so it stays
+out of URLs and access logs. **No finding.**
+
+**A brand-new standalone module, `youth_firesetter.py`/
+`youth_firesetter_service.py`/`models/youth_firesetter.py`** (juvenile
+firesetter intervention cases, owner decisions 2026-11-29) — not named in
+this feature's declared scope, but folded in and reviewed end-to-end for the
+same reason pass 17 folded in `crr.py`/`outreach_goals.py`: it feeds this
+feature's own `GET /dashboard/community-engagement` response directly
+(`community_engagement_service.py`'s new `_youth_firesetter` method). All 10
+routes carry `Depends(require_permission("youth_firesetter.manage"))` with
+no OR-alternative; every by-id/aggregate query in the service filters
+`organization_id`; the one client-supplied FK (`delivered_by`) is validated
+in-org before storage; the five identifying columns (child's first name,
+age, guardian contact, notes) are `EncryptedText`; both `ondelete="SET NULL"`
+columns are `nullable=True`; the migration guards its `create_table`s on
+`_has_table` and the seeded-grant migration follows Pitfall #23 (frozen slug
+set, a new unassigned seeded office); the retention sweep
+(`youth_firesetter_retention`) is registered in `scheduled_tasks.py`'s
+`TASK_RUNNERS`/`TASK_INTERVALS_SECONDS` and is idempotent. The dashboard's
+unconditional inclusion of youth-firesetter _counts_ (referrals, sessions,
+closed — never an identifying field) behind the broader `events.manage` gate
+matches the owner's own stated decision ("counts only on Outreach Impact"),
+confirmed by reading the method in full rather than assumed from the commit
+message alone. **No finding.**
+
+The remaining diff since the baseline (`reports_service.py`,
+`crr_catalogue_service.py`, `crr_impact_service.py`, `outreach_goal_service.py`,
+and the rest of `dashboard.py`/`community_engagement_service.py`) is
+correctness work from a sibling review track (app-review B16 pass 6) and
+small CRR/outreach-goals refinements — read in full against the checklist
+rather than assumed clean because another track touched it; every query
+still filters `organization_id`, nothing weakens a permission gate, and
+`crr_impact_service.py`'s own change _narrows_ what the impact report
+decrypts (`load_only`, no resident field selected at all).
+
+`platform_analytics.py` re-confirmed byte-identical to pass 17: despite its
+name, every one of its 16 aggregate queries filters `organization_id` under
+`settings.manage`, consistent with the one-department-per-installation
+policy — a single-org report, not a missing superadmin gate. CSV export
+still routes through `SafeCsvWriter`. No new banned frontend pattern across
+this pass's diff. All six previously-standing flagged items
+(`RPT2-29-2`, `LBL-29-2`, `LBL-29-4`, `RPT-5c`/`RPT-6`/`RPT-7`, `DASH-2`,
+`RPT5-29-1`/`RPT5-29-5`) re-confirmed unchanged, carried forward.
+
+Completion gate: `flake8`/`black --check`/`isort --check-only` on
+`app/ tests/ alembic/` — clean. `validate_migrations.py --strict` — 852
+revisions, single head. `generate_schema_docs.py --check` — up to date (run
+under `python3.13`, since the sandbox's bare `python3` is 3.11 and lacks
+SQLAlchemy). `check_route_permissions.py --strict` — 347 routes, 0
+errors/warnings. Backend pytest (reports/label/analytics/dashboard/crr/
+outreach/youth_firesetter keywords) — 5403 passed, 1 pre-existing skip;
+`test_youth_firesetter*.py`/`test_crr_activities.py` run directly — 73
+passed. Frontend `typecheck`/`lint` — 0 errors. `vitest run` (reports module,
+dashboard/analytics/platform-analytics/labels pages, `pages/crr`) — 534
+passed. Full write-up:
+`docs/security-review/RPT6-29-reports-analytics.md`'s **Pass 18** section.
+Row 29 → ✅ (pending this PR's merge); next is Feature 30 (Onboarding).
+
+### 2026-11-30 — Feature 28 (Security, audit & IP, pass 16): real delta, every change already fixed and shipped by other tracks; 0 fixed, 0 new findings
+
+Picked up per this task's own stated state: PR #4807 (Feature 27,
+Integrations, pass 16) had already merged clean via the repo's auto-merge;
+row 28 was already flipped to `🔄` by this session's own prior turn, and this
+branch had already been restarted fresh from `origin/main` after that merge.
+
+**Baseline `264bf154c`** (pass 15's own merge, PR #4705). Per-file content
+diff across all nine declared backend files plus the three frontend surfaces
+found real content in five: `security_monitoring.py`'s endpoint
+(`list_monitored_exports` now resolves the exporting member's name through an
+org-scoped `User` join instead of a bare, usually-empty `AuditLog.username`
+column, plus four call sites deduplicated onto the shared `utc_isoformat()`
+helper); its service (every `SecurityAlert`-to-audit-log write for the five
+CRITICAL detectors — brute-force ×2, session-hijack, data-exfiltration,
+privilege-escalation — now serializes through a new `to_audit_data()` instead
+of `alert.__dict__`, fixing a genuine, more-severe-than-anything-this-pass-
+found-on-its-own bug: the raw dataclass carried a `datetime`/`Enum` the JSON
+column couldn't hold, so every one of those five audit writes was silently
+rolled back; a second, independent `utc_isoformat()` fix also corrects every
+alert in the admin screen displaying in the viewer's local offset instead of
+UTC); `ip_security_service.py` (`request_ip_exception`'s/
+`get_my_exceptions`'s "already exists" check now treats a lapsed-but-not-yet-
+swept `APPROVED` row as no longer live, fixing a real renewal-blocking bug —
+confirmed this does **not** narrow SEC2-28-6, since the lookup is still a
+plain `select()` immediately followed by an `INSERT`, no lock, no unique
+constraint); and two frontend files (`IPSecurityAdminPage.tsx` gained real
+pagination against the server's already-bounded `limit`/`offset` params, plus
+a retry panel on a failed list load; `ErrorMonitoringPage.tsx` hides the
+error-export button from viewers who lack the `audit.export` the backend
+already requires). All five read in full and confirmed security-neutral-to-
+positive: no change to an `organization_id` filter, a permission string, or
+what fields a response carries. Full re-enumeration by AST: 37 routes,
+unchanged from pass 15, every one carrying a `Depends(...)`-bearing auth
+dependency and its documented permission string. SEC2-28-6 and the
+dead-detector-code note re-verified unchanged, still open, still awaiting
+their respective owner/product decision. Full write-up:
+`docs/security-review/SEC2-28-security-audit-ip.md`'s **Pass 16** section.
 
 ### 2026-11-30 — Feature 27 (Integrations, pass 16): hand-pairing for leftover staffing seats/hours, two secret-redaction correctness fixes; 0 fixed, 0 new findings
 

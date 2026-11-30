@@ -40,8 +40,8 @@ from its open list.
 | #   | Feature                    | Prefix | Status |
 | --- | -------------------------- | ------ | ------ |
 | B1  | medical-screening          | MS2    | ✅     |
-| B2  | apparatus                  | AP2    | ⬜     |
-| B3  | inventory                  | INV2   | ⬜     |
+| B2  | apparatus                  | AP2    | ✅     |
+| B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ⬜     |
 | B5  | elections                  | ELEC2  | ⬜     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
@@ -3884,6 +3884,55 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B3 inventory ✅ (pass 7).** Read what pass 6 left unread:
+  - on the backend: transfer, write-offs, retire, the summary, the medical
+    import, NFC, kiosk, labels, CSV import and export, and the impact planner;
+  - on the frontend: NFC, kiosk, put-away, shelf audit and the remaining
+    modals.
+
+  **10 fixes**, each test red first.
+  - INV2-16 (MED): the Never Inspected tab read "all inspected" while loading
+    or after a failure.
+  - INV2-17: maintenance history could show the wrong item's records.
+  - INV2-18 (MED): an approved write-off left an open checkout, and checking
+    it in put the item back in service.
+  - INV2-19 (MED): a Retired write-off left the item active.
+  - INV2-20: an unknown write-off status filter answered 500.
+  - INV2-21 and INV2-22: transfer and the CSV import returned raw database
+    error text.
+  - INV2-23: the retire audit event named no one.
+  - INV2-24: the kiosk reported a recorded loan or return as failed.
+  - INV2-25: bulk tag enrollment ignored a tag for good after a failed read.
+
+  **7 flagged** to KNOWN_LIMITATIONS:
+  - INV2-26 (MED): a write-off has no quantity;
+  - INV2-27 (MED): transfer skips the return side effects;
+  - INV2-28 (MED): the impact planner repeats when run twice;
+  - INV2-29: the summary disagrees with its screens;
+  - INV2-30: maintenance lists show medical items;
+  - INV2-31: write-off integrity;
+  - INV2-32: a shelf audit can be filed twice.
+
+  Three equipment-check findings are recorded for B7. Gate clean. See
+  inventory.md → Pass 7. Next: B4 facilities.
+
+- **B2 apparatus ✅ (pass 7).** Read the apparatus nights in full: crew plans,
+  seats and seat requests, plus every crew screen. **6 fixes**, each test red
+  first.
+  - AP2-16 (MED): an edit or a removal could delete a seat a member had just
+    claimed. Seats are now re-read with a lock (pitfall #27).
+  - AP2-17: a night whose engine was archived could not be edited.
+  - AP2-18: seat requests were taken after the night started.
+  - AP2-19: a second seat's buttons worked while the first was answering.
+  - AP2-20: waiting requests sat beside the seat on a wide card.
+  - AP2-21: a failed driver check read "Checking…" for good.
+
+  **4 flagged** to KNOWN_LIMITATIONS: AP2-22 (MED, crew seats and RSVPs count
+  separately), AP2-23 (overlapping nights), AP2-24 (the RSVP screen ignores
+  seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
+  unaudited release, the edit dialog's notes, and touch targets. Gate clean.
+  See apparatus.md → Pass 7. Next: B3 inventory.
 
 - **B1 medical-screening ✅ (pass 7).** Pass 7 opened (all 27 read ✅ for
   pass 6 on `main`). The delta since pass 6 was one page change, so the pass

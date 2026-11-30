@@ -138,6 +138,52 @@ describe('InventoryNfcEnrollPage', () => {
     expect(await screen.findByText('End of the list.')).toBeInTheDocument();
   });
 
+  // App review B3 pass 7, INV2-25: the serial was recorded as seen before the
+  // link ran, so the same tag tapped again after a failed or dropped link was
+  // discarded as a repeat read, silently and for good.
+  it('takes the same tag again after its link failed', async () => {
+    const user = userEvent.setup();
+    service.linkItemNfcTag.mockRejectedValueOnce(new Error('Network Error'));
+    renderWithRouter(<InventoryNfcEnrollPage />);
+    await user.click(await screen.findByRole('button', { name: /Read serials/ }));
+
+    await tap('04:A2:24:5B');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    await tap('04:A2:24:5B');
+
+    await waitFor(() => expect(service.linkItemNfcTag).toHaveBeenCalledTimes(2));
+    expect(service.linkItemNfcTag).toHaveBeenNthCalledWith(2, 'item-1', {
+      tag_uid: '04A2245B',
+      credential_type: 'serial',
+    });
+  });
+
+  it('takes a tag read while the previous link was saving when it is tapped again', async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    service.linkItemNfcTag.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      })
+    );
+    renderWithRouter(<InventoryNfcEnrollPage />);
+    await user.click(await screen.findByRole('button', { name: /Read serials/ }));
+
+    await tap('04:A2:24:5B');
+    await tap('04:99:88:77');
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
+    await tap('04:99:88:77');
+
+    await waitFor(() => expect(service.linkItemNfcTag).toHaveBeenCalledTimes(2));
+    expect(service.linkItemNfcTag).toHaveBeenNthCalledWith(2, 'item-2', {
+      tag_uid: '04998877',
+      credential_type: 'serial',
+    });
+  });
+
   it('stays on the item when the link is refused, and says why', async () => {
     const user = userEvent.setup();
     service.linkItemNfcTag.mockRejectedValue(new Error('This tag is already linked to "Radio".'));

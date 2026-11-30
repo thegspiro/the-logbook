@@ -354,11 +354,12 @@ all read `getEventUrgency`, so they agree.
   eligibility answer is `allowed`, a change to Not going requires the note
   (labelled "Why can't you attend?") unless the policy's `reason_text` is
   `off` (`declineNeedsNote`), then opens the request-to-be-excused dialog
-  with the note as its explanation. The list card's **Not Going** / **Leave
-  Waitlist** and the dashboard's **Can't** route through the same form
-  (`useDeclineWithWaiver` → lazily loaded `DeclineWithWaiverFlow`); on any
-  other event, or when eligibility cannot be read, they still save in one
-  tap. The note rule is enforced in the form only; the RSVP endpoint does not
+  with the note as its explanation. The list card's **Not Going** and the
+  dashboard's **Can't** route through the same form (`useDeclineWithWaiver` →
+  lazily loaded `DeclineWithWaiverFlow`); on any other event, or when
+  eligibility cannot be read, they still save in one tap. **Leave Waitlist**
+  always saves in one tap (#4811): `useDeclineWithWaiver` skips a decline whose
+  current answer is `waitlisted`. The note rule is enforced in the form only; the RSVP endpoint does not
   check it. A member left on Not going without a request is reminded once,
   24 hours before the request deadline, by the 15-minute
   `attendance_waiver_decline_reminders` task — see
