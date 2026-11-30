@@ -619,4 +619,19 @@ export const SEEDED_POSITION_GRANTS: Readonly<Record<string, SeededPositionGrant
     ],
     manage: ['members', 'elections', 'minutes', 'reports', 'prospective_members'],
   },
+  youth_firesetter_interventionist: {
+    view: [
+      'members',
+      'events',
+      'documents',
+      'forms',
+      'training',
+      'inventory',
+      'scheduling',
+      'storefront',
+      'elections',
+      'minutes',
+    ],
+    manage: [],
+  },
 };

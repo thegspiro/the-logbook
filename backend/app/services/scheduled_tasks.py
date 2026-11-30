@@ -612,6 +612,12 @@ SCHEDULE = {
         "recommended_time": "03:55",
         "cron": "55 3 * * *",
     },
+    "youth_firesetter_retention": {
+        "description": "Clear the child's first name and age, the guardian's contact and the notes from juvenile firesetter intervention cases closed longer ago than the department's retention period (24 months by default). The referral and close dates, the codes and the sessions are kept, so the counts stay.",
+        "frequency": "daily",
+        "recommended_time": "04:05",
+        "cron": "5 4 * * *",
+    },
     "attendance_waiver_attachment_retention": {
         "description": "Delete documents filed with attendance waiver requests once the request has been closed (decided, withdrawn or voided) for longer than the department's retention period (the waiver policy's attachment_retention_days, a year by default). The request and its decision log are kept.",
         "frequency": "daily",
@@ -4925,6 +4931,65 @@ async def run_crr_resident_details_retention(db: AsyncSession) -> Dict[str, Any]
     }
 
 
+async def run_youth_firesetter_retention(db: AsyncSession) -> Dict[str, Any]:
+    """Clear juvenile firesetter case details past each department's period.
+
+    The reader of ``settings["youth_firesetter"]["retention_months"]`` (owner
+    decision, 2026-11-29). Works from organization ids and commits each
+    department's clearing with its audit row, as the CRR task does: a rollback
+    expires loaded rows, and the scheduler does not commit after a task.
+    """
+    from app.core.audit import log_audit_event
+    from app.models.user import Organization
+    from app.services.youth_firesetter_service import YouthFiresetterService
+
+    organization_ids = [
+        str(org_id)
+        for org_id in (
+            await db.execute(
+                select(Organization.id).where(Organization.active.isnot(False))
+            )
+        ).scalars()
+    ]
+    cleared_total = 0
+    failed = 0
+    for organization_id in organization_ids:
+        try:
+            organization = await db.get(Organization, organization_id)
+            if organization is None:
+                continue
+            cleared = await YouthFiresetterService(db).clear_expired_details(
+                organization
+            )
+            if cleared:
+                await log_audit_event(
+                    db=db,
+                    event_type="youth_firesetter_retention",
+                    event_category="events",
+                    severity="info",
+                    event_data={
+                        "organization_id": organization_id,
+                        "cases_cleared": cleared,
+                    },
+                )
+            await db.commit()
+        except Exception as exc:
+            failed += 1
+            await db.rollback()
+            logger.error(
+                "Youth firesetter retention failed for organization {}: {}",
+                organization_id,
+                exc,
+            )
+            continue
+        cleared_total += cleared
+    return {
+        "task": "youth_firesetter_retention",
+        "cases_cleared": cleared_total,
+        "organizations_failed": failed,
+    }
+
+
 async def run_attendance_waiver_attachment_retention(
     db: AsyncSession,
 ) -> Dict[str, Any]:
@@ -8981,6 +9046,7 @@ TASK_RUNNERS = {
     "retention_enforcement": run_retention_enforcement,
     "self_report_attachment_retention": run_self_report_attachment_retention,
     "crr_resident_details_retention": run_crr_resident_details_retention,
+    "youth_firesetter_retention": run_youth_firesetter_retention,
     "attendance_waiver_attachment_retention": (
         run_attendance_waiver_attachment_retention
     ),
@@ -9185,6 +9251,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "retention_enforcement": 86400,
     "self_report_attachment_retention": 86400,
     "crr_resident_details_retention": 86400,
+    "youth_firesetter_retention": 86400,
     # Idempotent: the file goes first, then its row, and a missing file
     # counts as deleted (attendance_waiver_attachments.sweep).
     "attendance_waiver_attachment_retention": 86400,
