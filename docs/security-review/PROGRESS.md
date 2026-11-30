@@ -16,6 +16,25 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4822](https://github.com/thegspiro/the-logbook/pull/4822)
+(Feature 29, Reports & analytics, pass 18) merged via the repo's
+auto-merge — confirmed via the `pull_request.closed` / `outcome: merged`
+webhook event this watchdog session received while subscribed to it (the
+one earlier `check_run.completed` failure was on a since-superseded
+commit, cancelled by the PR's own follow-up push, not a real failure —
+same recurring pattern as every merge this rotation). Row 29 is already
+`✅` in the table above. The session's assigned branch
+(`claude/friendly-babbage-ngodrj`) had its remote ref deleted by the
+merge again (confirmed via `git ls-remote`), so it was restarted fresh
+from `origin/main` and re-pushed as a plain (non-force) push, same as
+after every prior merge.
+
+Next feature: **30 (Onboarding)** — `⬜` in the table above, confirmed
+against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 29, Reports & analytics, pass 18, PR #4822, merged; originally opened as PR #4821 on a stray branch and corrected onto the assigned branch mid-pass), preserved for history</summary>
+
 **Open.** PR [#4822](https://github.com/thegspiro/the-logbook/pull/4822)
 (branch `claude/friendly-babbage-ngodrj`; re-opened from the same two
 commits after the delegated review subagent initially pushed them to a
@@ -41,7 +60,7 @@ owner's own stated decision, not a gap. **0 fixed, 0 new findings.** Full
 write-up: `docs/security-review/RPT6-29-reports-analytics.md`'s **Pass 18**
 section; log entry below.
 
-Next feature after this merges: **30 (Onboarding)** — `⬜` in the table above.
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 28, Security/audit/IP, pass 16, PR #4819, merged, nothing further to record), preserved for history</summary>
@@ -30410,8 +30429,8 @@ commit" rule.
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 16; `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                           | ✅ (pending PR merge) |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ✅                    |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py` — 37 routes across the four endpoint files, re-enumerated by AST pass 16                                                                                                                                                                                                                                                                                                                                                             | ✅                    |
-| 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below)                                                                                                                                                                                                                                                                                                                        | ✅ (pending PR merge) |
-| 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                    |
+| 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below)                                                                                                                                                                                                                                                                                                                        | ✅                    |
+| 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 🔄                    |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py`, `services/scheduled_tasks.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜                    |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜                    |
 | 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                    |
