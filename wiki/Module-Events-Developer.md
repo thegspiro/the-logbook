@@ -195,7 +195,7 @@ POST   /youth-firesetter/cases/{id}/sessions       # Record a session (youth_fir
 DELETE /youth-firesetter/cases/{id}/sessions/{sid} # Remove a session (youth_firesetter.manage)
 GET    /youth-firesetter/settings                  # Months a closed case keeps its details (youth_firesetter.manage)
 PUT    /youth-firesetter/settings                  # Set it, 1-120 (youth_firesetter.manage)
-POST   /crr/repeat-visits                        # Earlier visits to a street address + ZIP; body, not query string (view_contact)
+POST   /crr/repeat-visits                        # Earlier visits to a street address + ZIP; body, not query string; audited when matched (view_contact)
 PUT    /crr/settings                             # How many months resident details are kept, 1-120, default 24 (manage)
 GET    /crr/form-options                         # Active types, tags, members, the department's city and state, can_view_contact (record or manage)
 GET    /crr/activities                           # Newest first; start, end, activity_type_id, event_id, limit, offset (record or manage)
@@ -208,7 +208,12 @@ DELETE /crr/activities/{id}                      # Removes it and the Admin Hour
 "record or manage" is `crr.record` or `events.manage`. Resident details
 (address, name, phone, email) and notes are `EncryptedText`, returned only to
 `crr.view_contact` holders, and each response that discloses any is audited as
-`crr.resident_details_viewed` with activity ids only. Changing details needs
+`crr.resident_details_viewed` with activity ids only. Each activity row also
+carries `earlier_visits` (visits to the same `app/utils/address_match.py` key
+before it) for `crr.view_contact` holders, null for everyone else and for a
+row without both a street address and a ZIP; addresses
+are decrypted per ZIP in memory, since the encrypted column cannot be compared
+in SQL. Changing details needs
 `crr.view_contact` too. The daily `crr_resident_details_retention` task clears
 them after the department's period and stamps `resident_details_cleared_at`,
 keeping ZIP, city, state, county and counts. A log entry's Admin Hours entries
@@ -417,6 +422,7 @@ POST   /event-requests/status/{token}/feedback        # One response per request
 GET    /event-requests                                # List (admin)
 POST   /event-requests                                # Enter a request taken by phone, email or in person (manage; no CAPTCHA or public limits)
 GET    /event-requests/outreach-roles                 # Outreach role vocabulary
+GET    /event-requests/feedback?period=               # Responses received in the period, open low ratings first, then followed-up, then newest; 500 newest (manage)
 GET    /event-requests/forms                          # Connected request forms (manage)
 POST   /event-requests/generate-form                  # Generate the public form (manage)
 GET    /event-requests/{id}                           # Detail (admin)
@@ -432,6 +438,8 @@ POST   /event-requests/{id}/staffing                  # Open volunteer signup sh
 POST   /event-requests/{id}/volunteer-call            # Email members for volunteers (manage)
 POST   /event-requests/{id}/apparatus-crew            # Put an apparatus event template's crew on the request's event (manage + apparatus_events.manage)
 GET    /event-requests/{id}/feedback                  # The requester's response, question by question; Sensitive answers only counted (manage)
+PUT    /event-requests/{id}/feedback/follow-up        # Mark a low rating followed up, {"note"} <= 2000 chars; 400 when not low (manage)
+DELETE /event-requests/{id}/feedback/follow-up        # Clear a mark made in error; a no-op when unmarked (manage)
 GET    /events/settings/feedback-forms                # Published forms usable as the feedback form (manage)
 POST   /events/settings/feedback-forms/starter        # Create the starter feedback form; returns the existing one on a repeat (manage)
 

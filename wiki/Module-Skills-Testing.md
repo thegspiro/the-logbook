@@ -27,13 +27,13 @@ under **Training Admin → Settings & Data → Practical Skills**.
 
 ## Where to find it
 
-| Who                 | Where                                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Every member        | **Training → Skills Testing** (`/training/skills-testing`): **Available Tests** and **My Results**                       |
-| Every member        | **My Training → Skills Tests**, each result opening read-only at `/training/my-skill-tests/:testId`                      |
-| Training officers   | **Training Admin → Evaluations → Skills Test Templates** (the skill sheets plus the summary cards)                       |
-| Training officers   | **Training Admin → Evaluations → Skills Test Records** (every official test, the validation queue and the export)        |
-| Visibility settings | **My Training → Member Visibility Settings → Skills-Test Results** (department default for what members see of a result) |
+| Who                 | Where                                                                                                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every member        | **Training → Skills Testing** (`/training/skills-testing`): **Available Tests** and **My Results** (a finished or voided result opens `/training/my-skill-tests/:testId`; one still running resumes) |
+| Every member        | **My Training → Skills Tests**, each result opening read-only at `/training/my-skill-tests/:testId`                                                                                                  |
+| Training officers   | **Training Admin → Evaluations → Skills Test Templates** (the skill sheets plus the summary cards)                                                                                                   |
+| Training officers   | **Training Admin → Evaluations → Skills Test Records** (every official test, the validation queue and the export)                                                                                    |
+| Visibility settings | **My Training → Member Visibility Settings → Skills-Test Results** (department default for what members see of a result)                                                                             |
 
 Training Admin is `/training/admin`, which requires `training.manage`.
 
@@ -146,6 +146,12 @@ are exempt.
 
 On **Finish & Review**, every step needs a result; a non-critical step can be
 recorded **Not observed** with a reason. **Submit Test** locks the marks.
+After that only notes can be added through the API; a save that changes a mark
+is refused with "A completed test's marks cannot be changed…" _(2026-11-30)_.
+
+Results are matched to steps by position, not by name, so two steps (or two
+sections) may share a label and each is graded on its own mark _(2026-11-30;
+before, the second read the first one's mark)_.
 
 The candidate **passes** when both hold:
 
@@ -175,7 +181,10 @@ To work the queue: **Skills Test Records**, status filter **Needs Validation**
 - **Accept result** — the result counts. Several rows can be accepted together.
 - **Send back to examiner** — reopens an unvalidated submission with every mark
   intact (reason of at least 10 characters). The candidate is not told.
-- **Void result** — the rejection path (see below).
+- **Void result** — the rejection path (see below). The candidate is not told
+  either: an unvalidated submission that is voided keeps reading **Awaiting
+  validation** to them, in the list rows as well as on the result page
+  _(2026-11-30, SKT17-1)_.
 
 ## Practice mode
 
@@ -254,6 +263,9 @@ Both open in a new tab, so a pop-up blocker can stop them silently.
 - **Pass Rate / Avg Score show "—"** — no validated official test yet; both
   count validated results only and lag a review queue.
 - **Export is greyed out** — it needs a date range of a year or less (366 days).
+- **Date range uses the department's days** _(2026-11-30)_ — the filter and the
+  export count a test on the date in the department's time zone, as the list
+  shows it, not on its UTC date.
 - **Passing Points disappeared** — it only shows on critical Numeric Score
   steps; unticking Critical keeps the stored value.
 - **A test started offline** is refused on reconnect if the sheet was edited in

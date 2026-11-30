@@ -1341,15 +1341,24 @@ tabs:
   does not set its own. Which websites may read the portal from a browser is
   set by whoever runs the server.
 - **API Keys** — "Websites and apps use these keys to read your public data."
-  A new key is shown once (**API Key Created**). Revoking a key cuts off
-  whatever uses it immediately.
+  A new key is shown once (**API Key Created**). That dialog opens even if
+  the key list then fails to reload _(2026-11-30)_, so copy the key before
+  you close it. Revoking a key cuts off whatever uses it immediately. While
+  the revoke runs the button reads **Revoking...**; if it fails, the dialog
+  stays open so you can try again or keep the key.
 - **Access Logs** — every request to the portal, refused ones included, newest
-  first. A request using one of **your** keys that has been revoked or has
+  first. Filter by **IP Address**, **Endpoint**, **Status Code** and
+  **Suspicious Activity** (**All**, **Flagged Only** or **Not Flagged**). A
+  request using one of **your** keys that has been revoked or has
   expired is listed as refused ("Revoked API key", "Expired API key"). A
   request with a key that belongs to no department — a guess, a typo, a key
   from another system — is recorded where only the server's operator can see
   it. It still counts towards the suspicious-activity check, so a run of failed
   keys from one address is flagged.
+
+  > **Screenshot needed** (`08-140-portal-access-logs-not-flagged.png`):
+  > **Access Logs** with **Suspicious Activity** set to **Not Flagged**.
+
 - **Statistics** — traffic over the last 24 hours and 7 days, error rate,
   rate-limit hits and suspicious requests. An **Attention Required** banner
   appears when one crosses its limit. With no traffic the error rate reads "—",
@@ -1369,6 +1378,11 @@ created, and the fields turned on under Data Control.
 
 Only officers with **settings.manage** can change any of it.
 
+If the portal's settings cannot be loaded, the header says **Couldn't load the
+portal status** and the **Configuration** tab says **Couldn't load the portal
+configuration**, each with **Try again** _(2026-11-30)_. Neither means the
+portal is off, and there is nothing to save until it loads.
+
 ![Public Portal page on the Configuration tab, with the Enable Portal button and the default rate limit](./images/08-08-public-portal.png)
 
 ![The Create API Key dialog with Department website typed as the key name and the rate limit and expiry left blank](./images/08-92-portal-create-api-key.png)
@@ -1384,9 +1398,10 @@ _(2026-11-26)_ **Who can use it:** officers with **settings.manage**, with the
 
 The Public Portal above feeds a website your department hosts somewhere else.
 The **Public Website** is different: The Logbook draws the pages itself and
-serves them for your community. The first version has three pages, **Home**,
-**About** and **Contact**. Events, recruitment, news, History, minutes and
-donations are planned but are not on it yet.
+serves them for your community. It has six pages: **Home**, **About**,
+**Events**, **News**, **Join us** and **Contact** _(Events, News and Join us
+added 2026-11-30)_. Each page except Home has its own switch. History, minutes
+and donations are planned but are not on it yet.
 
 Open **Administration > Organization Settings > Public Website**. Everything
 on the page is off until you turn it on.
@@ -1396,7 +1411,11 @@ on the page is off until you turn it on.
 | **Publish the website**          | The master switch. Until it is on, every page answers "Not found" and names nobody                                                                                |
 | **Look**                         | **Classic** (white pages under a deep red header), **Modern** (cool greys under a navy header) or **Heritage** (cream pages, serif headings, a dark green header) |
 | **Every page and the home page** | **Emergency notice** (a band at the top of every page, such as "In an emergency, call 911."), **Tagline** (one line under the name) and **Welcome text**          |
+| **Website address**              | Optional. The address the public reaches the website at, such as `https://www.yourdepartment.org`, with nothing after the domain name. See below                  |
 | **About page**                   | **Show the About page**, and its text. The founding year and county from the department's record are shown above it                                               |
+| **Events page**                  | **Show the Events page**, and an optional **Program request form**                                                                                                |
+| **News page**                    | **Show the News page**, and **Write and manage posts**                                                                                                            |
+| **Join page**                    | **Show the Join page**, its **Join text**, and an optional **Membership interest form**                                                                           |
 | **Contact page**                 | **Show the Contact page**, and one switch each for **Phone number**, **Email address** and **Address**                                                            |
 | **Member sign-in link**          | A footer link to the address members sign in at. Leave it off to keep that address off the public website                                                         |
 
@@ -1422,6 +1441,83 @@ preview inside The Logbook. The steps for the server are in
 If the installation holds more than one department, the page says the website
 is not served for any of them.
 
+#### The Events page _(2026-11-30)_
+
+The Events page lists your upcoming events of four types: **public
+education**, **fundraiser**, **ceremony** and **social**. There is nothing to
+tick on each event: an event of one of those types is on the website as soon as
+it is saved, unless it is a draft or cancelled. Training, business meetings and
+every other type are never shown. Each event shows its title, when it runs (in
+the department's time zone), where, its type and its description. The home
+page shows the next three.
+
+To hold an event of a public type back, leave it a draft until you want it
+seen.
+
+**Program request form** is optional. Choose one of your published public forms
+(for example a copy of the **Community Event Request** starter template) and
+the page gains a **Request a visit or program** button under the list.
+
+#### The Join page _(2026-11-30)_
+
+1. Turn on **Show the Join page**.
+2. Type the **Join text**: who can join, what is expected, how to start.
+3. Optionally choose a **Membership interest form**. The page then shows a
+   **Tell us you are interested** button that opens the form.
+4. Press **Save changes**.
+
+The website collects nothing itself; the form does. If the form you link has
+the **Membership Interest** integration (as the **Membership Interest Form**
+starter template does), each submission becomes an applicant in
+**Prospective Members**. See
+[Prospective Members → Creating an Applicant](./15-prospective-members.md#creating-an-applicant).
+
+**About the two form pickers.** They offer only forms that are published and
+public. A public form opens at the address members sign in at, so linking one
+makes that address public; the hint under each picker says so. When the Forms
+module is off, or the members' address is not a web address the public can
+reach, the pickers are greyed out and say no form can be linked right now. A
+form that is later unpublished or made private simply loses its button.
+
+#### News posts _(2026-11-30)_
+
+1. Turn on **Show the News page** and press **Save changes**.
+2. Select **Write and manage posts**. The **Website News** page opens.
+3. Select **New post**. Type a **Title** and the **Text** (plain text; leave a
+   blank line between paragraphs).
+4. Leave **Status** on **Draft** to keep working on it, or choose **Published**
+   to put it on the website. Select **Save**.
+
+Each post in the list shows whether it is published or a draft, the date it was
+first published, and its address (`/news/` followed by words from the title).
+Use **Edit** to change it, **Publish** or **Take back to draft** to put it on or
+off the website, and **Delete** to remove it for good (you are asked first).
+
+- **The address never changes.** It is made from the title the first time the
+  post is saved. Correcting the title later keeps the old address, so a link
+  someone has shared keeps working.
+- **The date is the first time it was published.** Taking a post back to draft
+  and publishing it again keeps that date.
+- **A post is on the website only while it is published and the News page is
+  switched on.** If either the website or the News page is off, **Website
+  News** says no post is on the website.
+- The News page lists posts newest first, ten to a page, each on a page of its
+  own. The home page shows the latest three.
+- Posts have no pictures, no formatting and no scheduled publishing.
+- **Website News lists only the 50 most recently written posts.** Past that,
+  the older ones cannot be opened from the screen
+  (see [Known limitations](../KNOWN_LIMITATIONS.md)).
+
+#### The website's address _(2026-11-30)_
+
+The Logbook cannot tell what address the public uses to reach the website.
+Once whoever runs the server has pointed your public address at it, type that
+address into **Website address** (for example `https://www.yourdepartment.org`,
+with nothing after the domain name) and press **Save changes**. Each page then
+tells search engines its own address, and the website publishes a sitemap for
+them. Leaving it empty does not stop the website working; it only leaves those
+out. Typing the address here does not change where the website is served.
+
 > **Screenshot needed** (`08-131-public-website-settings.png`):
 > **Administration > Organization Settings > Public Website** with **Publish
 > the website** off, the **Classic** look chosen, and the Contact page's three
@@ -1430,6 +1526,34 @@ is not served for any of them.
 > **Screenshot needed** (`08-132-public-website-home.png`): the published
 > Home page in the Classic look, opened at the public website's own address,
 > with an emergency notice band, a tagline and two paragraphs of welcome text.
+
+> **Screenshot needed** (`08-133-public-website-events-join-settings.png`):
+> **Public Website** settings scrolled to the **Events page**, **News page**
+> and **Join page** sections, with **Show the Events page** and **Show the Join
+> page** on, a **Membership interest form** chosen, and the hint naming the
+> address members sign in at.
+
+> **Screenshot needed** (`08-134-public-website-events.png`): the published
+> Events page in the Classic look, at the public website's own address, listing
+> two upcoming events (a public education class and a fundraiser) with When,
+> Where and Type, and the **Request a visit or program** button below.
+
+> **Screenshot needed** (`08-135-public-website-join.png`): the published
+> Join us page with two paragraphs of join text and the **Tell us you are
+> interested** button.
+
+> **Screenshot needed** (`08-136-public-website-news-list.png`): **Website
+> News** with one published post and one draft, each showing its status line,
+> its `/news/...` address and the **Edit**, **Publish** / **Take back to
+> draft** and **Delete** buttons.
+
+> **Screenshot needed** (`08-137-public-website-news-editor.png`): the **New
+> post** dialog with a title and two paragraphs typed, the hint saying the
+> address is made from the title, and **Status** on **Draft**.
+
+> **Screenshot needed** (`08-138-public-website-news-page.png`): the
+> published News page in the Classic look, listing two posts newest first with
+> their dates and opening lines.
 
 ---
 
@@ -2374,7 +2498,9 @@ where.
 
 ## Error Monitoring
 
-**Who can open it:** officers with **settings.manage**.
+**Who can open it:** officers with **settings.manage**. Reading the list also
+needs **audit.view**; an officer without it sees only "Could not load error
+data". Which permission should own the page is an open decision.
 
 Open **Administration > Organization Settings > Error Monitor**. It lists
 failures members ran into, so you can investigate "the site is broken for Dave"
@@ -2384,7 +2510,9 @@ The page shows:
 
 - **Total Errors**, and the three most common error types;
 - a filter by error type (**All Errors** or one type);
-- **Export Errors**, to download the list;
+- **Export Errors**, to download the list, for officers who also hold
+  **audit.export** ("Export audit logs"); without it the button is not shown
+  _(2026-11-30)_;
 - **Clear All**, for officers with **audit.manage** ("Manage and clear diagnostic
   error logs").
 
@@ -2549,7 +2677,9 @@ email means the scheduler or mail is broken, not that the week was calm.
 - **On by default, Monday 07:00** on the department's clock. Change the day and
   hour, or turn it off, under **Organization Settings → Authentication →
   Security Report**, then **Save**. A department that has never saved the page
-  still receives it.
+  still receives it. If the settings cannot be loaded, the card says _"The
+  security report settings could not be loaded."_ with **Try again**, rather
+  than showing a schedule _(2026-11-30)_.
 - **Who gets it:** active members who hold the **IT Manager** position. If no one
   does, active full administrators receive it, and the page says so and shows how
   many people it goes to and when it last went. It is a required email, so a
@@ -2626,6 +2756,18 @@ parts the department lets trainees see, and never the reviewer's notes.
 - **Officers with security.manage** ("Manage IP security and access controls")
   or **settings.manage** approve or reject requests on the **Pending Requests**
   tab, revoke exceptions, and block countries.
+
+**All Exceptions** and **Blocked Attempts** show 50 rows at a time, with page
+buttons under the list when there are more _(2026-11-30)_; before, only the
+newest 50 could be reached. A tab whose list fails to load says _"This list
+could not be loaded."_ with **Try again**, instead of an empty list. An
+approval stops counting as current once its end date passes, so a member can
+file a new request for the same address straight away rather than the next
+day.
+
+> **Screenshot needed** (`08-139-ip-security-paging.png`): **IP Security** on
+> **All Exceptions** with more than 50 exceptions, the page buttons under the
+> list.
 
 The blocked-countries list says: "Countries blocked in the server's
 BLOCKED_COUNTRIES setting are not listed." Those are set by whoever runs the

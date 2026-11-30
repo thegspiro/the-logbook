@@ -254,6 +254,11 @@ are recorded, so **every** existing source (event reminders, training expiry,
 schedule changes, maintenance due, elections) is covered with no per-source
 configuration.
 
+Push goes only to current members — status active or probationary, and not
+deleted _(2026-11-30)_. A member who leaves keeps their subscription rows, but
+nothing is sent to them; before, a departed member's phone went on receiving
+department pushes.
+
 | Variable            | Description                                                                            | Default |
 | ------------------- | -------------------------------------------------------------------------------------- | ------- |
 | `PUSH_ENABLED`      | Enable Web Push delivery                                                               | `false` |

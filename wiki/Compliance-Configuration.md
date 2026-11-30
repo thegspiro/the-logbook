@@ -59,7 +59,10 @@ saved** — the Profiles tab says so.
 
 **At-Risk may not be higher than Compliant.** The save is refused with the
 server's reason — "at_risk_threshold must be less than or equal to
-compliant_threshold" — rather than a generic failure.
+compliant_threshold" — rather than a generic failure. Since 2026-11-30 the
+check is made against the values that will be stored, so a change to one of
+the two (through the API, or a profile override) cannot invert the pair
+either.
 
 **All Requirements Must Be Met** makes a member compliant only when every
 requirement that grades them is met. The screen then hides the two percentage
@@ -128,16 +131,16 @@ not sent either, unless the department made that email kind required.
 A profile grades one group of members differently from the rest of the
 department.
 
-| Field                                  | Effect                                                                                                                           |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Profile Name, Description              | Labels only (name up to 100 characters)                                                                                          |
-| Priority                               | **Higher number wins** when a member matches more than one profile; on a tie the older profile wins, and the editor warns        |
-| Applies to Membership Types            | `active`, `probationary`, `administrative`, `life`, `retired`, `honorary`, `associate`, `junior`; none ticked matches every type |
-| Compliant / At-Risk Threshold Override | Replaces the department value for this group; empty uses the department default                                                  |
-| Required Training Requirements         | The requirements that grade this group — **only these**                                                                          |
-| Optional Requirements                  | Listed on the member's training page, marked Optional; never graded, reminded or counted                                         |
-| Required Admin Hours                   | Approved [Admin Hours](Module-Admin-Hours) per category and period (annual, biannual or quarterly)                               |
-| Active                                 | Inactive profiles are skipped                                                                                                    |
+| Field                                  | Effect                                                                                                                                                                                                                                                                 |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile Name, Description              | Labels only (name up to 100 characters)                                                                                                                                                                                                                                |
+| Priority                               | **Higher number wins** when a member matches more than one profile; on a tie the older profile wins, and the editor warns                                                                                                                                              |
+| Applies to Membership Types            | `active`, `probationary`, `administrative`, `life`, `retired`, `honorary`, `associate`, `junior`; none ticked matches every type                                                                                                                                       |
+| Compliant / At-Risk Threshold Override | Replaces the department value for this group; empty uses the department default. The pair the profile ends up with must keep At-Risk at or below Compliant, counting a department value it inherits; otherwise the save is refused with the same reason _(2026-11-30)_ |
+| Required Training Requirements         | The requirements that grade this group — **only these**                                                                                                                                                                                                                |
+| Optional Requirements                  | Listed on the member's training page, marked Optional; never graded, reminded or counted                                                                                                                                                                               |
+| Required Admin Hours                   | Approved [Admin Hours](Module-Admin-Hours) per category and period (annual, biannual or quarterly)                                                                                                                                                                     |
+| Active                                 | Inactive profiles are skipped                                                                                                                                                                                                                                          |
 
 ### How a member's profile is chosen
 
