@@ -402,3 +402,88 @@ class TestTemplateListBound:
                 await client.get("/skills-testing/templates", params={"limit": 1})
             ).json()
         assert [t["id"] for t in first] == [dept["ladder"].id]
+
+
+class TestVoidedBeforeValidationStaysUndisclosedInTheList:
+    """SKT17-1: ``GET /tests`` must disguise an unvalidated void exactly as
+
+    ``GET /tests/{id}`` already does. ``resolve_result_view`` resolves a
+    completed-but-unvalidated test an officer then voids to the same
+    ``RESULT_VIEW_PENDING`` tier as an ordinary pending submission — the
+    rejection stays undisclosed to the very reader it was taken from, per
+    ``void_test``'s own docstring and ``notify_candidate_result_voided``'s
+    policy. ``redact_test_for_view`` (the single-test detail path) disguises
+    ``status``/``voided_at``/``pending_validation`` to match; the paginated
+    list built for SKT3-2 never did, and sent the real ``status="voided"``
+    and a non-null ``voided_at`` straight to the candidate's own list —
+    exactly the fields ``MySkillTestsList.tsx`` reads to render a "Voided" /
+    "Withdrawn" badge on the member's own My Training page.
+    """
+
+    async def test_candidate_sees_an_awaiting_validation_row_not_a_voided_one(
+        self, db_session, dept
+    ):
+        officer = dept["officer"]
+        member = dept["member"]
+        voided = SkillTest(
+            organization_id=dept["org_id"],
+            template_id=dept["scba"].id,
+            candidate_id=member.id,
+            examiner_id=officer.id,
+            status="voided",
+            result="incomplete",
+            voided_at=datetime.now(timezone.utc),
+            voided_by=officer.id,
+            void_reason="Examiner's seal check could not be verified",
+            validated_at=None,
+            created_at=datetime.now(timezone.utc),
+        )
+        db_session.add(voided)
+        await db_session.flush()
+
+        async with _client(db_session, member) as client:
+            body = (
+                await client.get(
+                    "/skills-testing/tests", params={"candidate_id": member.id}
+                )
+            ).json()
+
+        row = next(i for i in body["items"] if i["id"] == voided.id)
+        # Reads exactly like an ordinary pending result — not a rejected one.
+        assert row["status"] == "completed"
+        assert row["voided_at"] is None
+        assert row["pending_validation"] is True
+        assert row["result"] == "incomplete"
+        assert row["overall_score"] is None
+
+    async def test_the_examiner_and_an_officer_still_see_the_real_void(
+        self, db_session, dept
+    ):
+        officer = dept["officer"]
+        member = dept["member"]
+        voided = SkillTest(
+            organization_id=dept["org_id"],
+            template_id=dept["scba"].id,
+            candidate_id=member.id,
+            examiner_id=officer.id,
+            status="voided",
+            result="incomplete",
+            voided_at=datetime.now(timezone.utc),
+            voided_by=officer.id,
+            void_reason="Examiner's seal check could not be verified",
+            validated_at=None,
+            created_at=datetime.now(timezone.utc),
+        )
+        db_session.add(voided)
+        await db_session.flush()
+
+        async with _client(db_session, officer) as client:
+            body = (
+                await client.get(
+                    "/skills-testing/tests", params={"candidate_id": member.id}
+                )
+            ).json()
+
+        row = next(i for i in body["items"] if i["id"] == voided.id)
+        assert row["status"] == "voided"
+        assert row["voided_at"] is not None

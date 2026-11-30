@@ -1435,6 +1435,22 @@ async def list_tests(
         # applies, repeated here because a list row carries the score too.
         awaiting_review = view == RESULT_VIEW_PENDING
 
+        # SKT17-1: resolve_result_view returns RESULT_VIEW_PENDING for an
+        # unvalidated void exactly as it does for an ordinary pending result
+        # (see its own SKT4-6 comment), so a voided-before-validation test
+        # reaches this branch too. redact_test_for_view already disguises
+        # that case on GET /tests/{id} — status reads as "completed" and
+        # pending_validation as True, so the reader cannot tell a withdrawn
+        # submission from one still awaiting sign-off. This list predates
+        # that disguise: without it, status="voided" and a non-null
+        # voided_at passed straight through to the candidate's own "My
+        # Training" list (MySkillTestsList.tsx's `isVoided` badge reads
+        # exactly this field), disclosing the one thing the policy exists to
+        # withhold. Mirror the detail endpoint's disguise here too.
+        voided_before_validation = (
+            awaiting_review and t.status == SkillTestStatus.VOIDED.value
+        )
+
         items.append(
             SkillTestListResponse(
                 id=t.id,
@@ -1444,7 +1460,11 @@ async def list_tests(
                 candidate_name=candidate_name,
                 examiner_id=t.examiner_id,
                 examiner_name=examiner_name,
-                status=t.status,
+                status=(
+                    SkillTestStatus.COMPLETED.value
+                    if voided_before_validation
+                    else t.status
+                ),
                 result=(
                     SkillTestResult.INCOMPLETE.value if awaiting_review else t.result
                 ),
@@ -1453,9 +1473,11 @@ async def list_tests(
                 started_at=t.started_at,
                 completed_at=t.completed_at,
                 created_at=t.created_at,
-                voided_at=t.voided_at,
+                voided_at=None if voided_before_validation else t.voided_at,
                 validated_at=t.validated_at,
-                pending_validation=is_pending_validation(t),
+                pending_validation=(
+                    True if voided_before_validation else is_pending_validation(t)
+                ),
             )
         )
 
