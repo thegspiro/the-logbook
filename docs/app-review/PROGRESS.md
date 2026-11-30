@@ -40,7 +40,7 @@ from its open list.
 | #   | Feature                    | Prefix | Status |
 | --- | -------------------------- | ------ | ------ |
 | B1  | medical-screening          | MS2    | ✅     |
-| B2  | apparatus                  | AP2    | ⬜     |
+| B2  | apparatus                  | AP2    | ✅     |
 | B3  | inventory                  | INV2   | ⬜     |
 | B4  | facilities                 | FAC2   | ⬜     |
 | B5  | elections                  | ELEC2  | ⬜     |
@@ -3884,6 +3884,23 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B2 apparatus ✅ (pass 7).** Read the apparatus nights in full: crew plans,
+  seats and seat requests, plus every crew screen. **6 fixes**, each test red
+  first.
+  - AP2-16 (MED): an edit or a removal could delete a seat a member had just
+    claimed. Seats are now re-read with a lock (pitfall #27).
+  - AP2-17: a night whose engine was archived could not be edited.
+  - AP2-18: seat requests were taken after the night started.
+  - AP2-19: a second seat's buttons worked while the first was answering.
+  - AP2-20: waiting requests sat beside the seat on a wide card.
+  - AP2-21: a failed driver check read "Checking…" for good.
+
+  **4 flagged** to KNOWN_LIMITATIONS: AP2-22 (MED, crew seats and RSVPs count
+  separately), AP2-23 (overlapping nights), AP2-24 (the RSVP screen ignores
+  seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
+  unaudited release, the edit dialog's notes, and touch targets. Gate clean.
+  See apparatus.md → Pass 7. Next: B3 inventory.
 
 - **B1 medical-screening ✅ (pass 7).** Pass 7 opened (all 27 read ✅ for
   pass 6 on `main`). The delta since pass 6 was one page change, so the pass

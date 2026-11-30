@@ -1097,3 +1097,26 @@ class TestLotRecallDuplicateCheck:
             "the pre-lock snapshot and a concurrent recall slips past it "
             "(CLAUDE.md pitfall #27)."
         )
+
+
+class TestApparatusNightOccupancyCheck:
+    """App review B2 pass 7, AP2-16: editing a crew night or removing
+    the crew asks "is anyone seated?" before deleting seats. The seats were
+    read by a plain SELECT after the event lock, so under REPEATABLE READ they
+    answered from the pre-lock snapshot: a claim committed while the edit
+    waited read as an empty seat, and the edit deleted the member's seat."""
+
+    @pytest.mark.parametrize("method", ["update_night_plan", "remove_plan"])
+    def test_the_seats_are_reread_with_a_lock_before_the_check(self, method):
+        from app.services.apparatus_event_service import ApparatusEventService
+
+        source = _source_of(getattr(ApparatusEventService, method))
+        assert "_lock_night_seats(" in source
+        assert source.index("_lock_night_seats(") < source.index("seat.user_id")
+
+    def test_the_seat_reread_is_a_locking_read(self):
+        from app.services.apparatus_event_service import ApparatusEventService
+
+        source = _source_of(ApparatusEventService._lock_night_seats)
+        assert "with_for_update()" in source
+        assert "populate_existing" in source

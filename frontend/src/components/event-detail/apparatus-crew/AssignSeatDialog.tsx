@@ -31,24 +31,40 @@ interface AssignSeatDialogProps {
 export const AssignSeatDialog: React.FC<AssignSeatDialogProps> = ({ eventId, target, onClose, onAssigned }) => {
   const [members, setMembers] = useState<AssignableMember[]>([]);
   const [drivers, setDrivers] = useState<DriverCandidates | null>(null);
+  // A failed check left `drivers` null, which reads "Checking…" for good.
+  const [driversFailed, setDriversFailed] = useState(false);
   const [chosen, setChosen] = useState('');
   const [saving, setSaving] = useState(false);
   const isDriver = target?.seat.seat_type === ApparatusEventSeatType.DRIVER;
 
   useEffect(() => {
-    if (!target) return;
+    if (!target) return undefined;
+    // An answer for the dialog's previous seat must not land on this one.
+    let cancelled = false;
     setChosen('');
     setDrivers(null);
+    setDriversFailed(false);
     void apparatusEventService
       .getAssignableMembers()
-      .then(setMembers)
-      .catch((err: unknown) => toast.error(getErrorMessage(err, 'Could not load members.')));
+      .then((list) => {
+        if (!cancelled) setMembers(list);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) toast.error(getErrorMessage(err, 'Could not load members.'));
+      });
     if (target.seat.seat_type === ApparatusEventSeatType.DRIVER) {
       void apparatusEventService
         .getDriverCandidates(eventId, target.unit.id)
-        .then(setDrivers)
-        .catch(() => setDrivers(null));
+        .then((found) => {
+          if (!cancelled) setDrivers(found);
+        })
+        .catch(() => {
+          if (!cancelled) setDriversFailed(true);
+        });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [eventId, target]);
 
   const verdicts = useMemo(() => new Map((drivers?.candidates ?? []).map((c) => [c.user_id, c])), [drivers]);
@@ -130,7 +146,11 @@ export const AssignSeatDialog: React.FC<AssignSeatDialogProps> = ({ eventId, tar
               </ul>
             ) : (
               <p className="text-theme-text-muted text-sm">
-                {drivers ? 'Nobody holds an operator certification or driver exception yet.' : 'Checking…'}
+                {driversFailed
+                  ? 'Could not check who can drive. Assigning still checks it.'
+                  : drivers
+                    ? 'Nobody holds an operator certification or driver exception yet.'
+                    : 'Checking…'}
               </p>
             )}
           </section>

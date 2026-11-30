@@ -190,9 +190,19 @@ class ApparatusEventService:
     # ------------------------------------------------------------------
 
     async def _assert_apparatus(
-        self, apparatus_ids: Sequence[str], organization_id: str
+        self,
+        apparatus_ids: Sequence[str],
+        organization_id: str,
+        already_on_night: Sequence[str] = (),
     ) -> Dict[str, Apparatus]:
-        """Every apparatus in the caller's org and not archived (XC-1)."""
+        """Every apparatus in the caller's org and not archived (XC-1).
+
+        ``already_on_night`` may be archived: an engine archived after the
+        crew went on is still the one on the night, and refusing it made every
+        later save of that night, even a seat rename, answer "Invalid
+        apparatus" (as ``check_move_conflicts`` already allows).
+        """
+        kept = [str(a) for a in already_on_night]
         result = await self.db.execute(
             select(Apparatus)
             .options(
@@ -202,7 +212,7 @@ class ApparatusEventService:
             .where(
                 Apparatus.id.in_([str(a) for a in apparatus_ids]),
                 Apparatus.organization_id == str(organization_id),
-                Apparatus.is_archived.is_(False),
+                or_(Apparatus.is_archived.is_(False), Apparatus.id.in_(kept)),
             )
         )
         found = {str(a.id): a for a in result.scalars().all()}
@@ -761,6 +771,7 @@ class ApparatusEventService:
         if plan is None:
             return False
         self._assert_night_open(event)
+        await self._lock_night_seats(event_id, organization_id)
         if any(seat.user_id for unit in plan.units for seat in unit.seats):
             raise ValueError(
                 "Someone already has a seat on this crew. Clear the seats "
@@ -969,6 +980,26 @@ class ApparatusEventService:
         )
         return result.scalar_one_or_none()
 
+    async def _lock_night_seats(self, event_id: str, organization_id: str) -> None:
+        """Re-read every seat on the night with a locking read.
+
+        Taken after the event row lock, before an edit or a removal asks "is
+        anyone seated?". The plan's seats were loaded by a plain SELECT, which
+        answers from the snapshot the request's first read took (pitfall #27),
+        so a member's claim committed while the edit waited on the lock read
+        as an empty seat, and the edit deleted it. ``populate_existing``
+        refreshes the plan's own seat objects.
+        """
+        await self.db.execute(
+            select(EventApparatusSeat)
+            .where(
+                EventApparatusSeat.event_id == str(event_id),
+                EventApparatusSeat.organization_id == str(organization_id),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
     async def _locked_seat_of(
         self, event_id: str, user_id: str, organization_id: str
     ) -> Optional[EventApparatusSeat]:
@@ -1122,8 +1153,17 @@ class ApparatusEventService:
         self._assert_night_open(event)
         if not plan.allow_self_signup:
             raise ValueError("Seats on this night are assigned by the coordinator")
-        if _utc(event.end_datetime) <= datetime.now(dt_timezone.utc):
+        now = datetime.now(dt_timezone.utc)
+        if _utc(event.end_datetime) <= now:
             raise ValueError("This night has already happened")
+        # A request is answered before the night starts (``approve_request``
+        # refuses from then on), so one made after the start could only lapse:
+        # the organizer was emailed to approve what nobody could approve.
+        if plan.require_signup_approval and _utc(event.start_datetime) <= now:
+            raise ValueError(
+                "This night has started, so seats can no longer be requested. "
+                "Ask the coordinator to assign you."
+            )
 
         seat = await self._locked_seat(event_id, seat_id, organization_id)
         if seat is None:
@@ -1814,8 +1854,11 @@ class ApparatusEventService:
         if plan is None:
             return None
         self._assert_night_open(event)
+        await self._lock_night_seats(event_id, organization_id)
         apparatus = await self._assert_apparatus(
-            [unit.apparatus_id for unit in data.units], organization_id
+            [unit.apparatus_id for unit in data.units],
+            organization_id,
+            already_on_night=[str(unit.apparatus_id) for unit in plan.units],
         )
         await self._assert_category(data.admin_hours_category_id, organization_id)
 
