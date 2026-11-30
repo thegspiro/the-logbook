@@ -16,9 +16,12 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Open.** PR [#4821](https://github.com/thegspiro/the-logbook/pull/4821)
-(branch `claude/security-review-reports-analytics-p18`): Feature 29 (Reports
-& analytics), pass 18 — watchdog pickup. Baseline `fd57d95fb` (pass 17's own squash
+**Open.** PR [#4822](https://github.com/thegspiro/the-logbook/pull/4822)
+(branch `claude/friendly-babbage-ngodrj`; re-opened from the same two
+commits after the delegated review subagent initially pushed them to a
+stray branch, `claude/security-review-reports-analytics-p18`/PR #4821 —
+fast-forwarded across with no content change, #4821 closed as superseded):
+Feature 29 (Reports & analytics), pass 18 — watchdog pickup. Baseline `fd57d95fb` (pass 17's own squash
 merge, PR #4706). Real delta, both reviewed in full and clean: a new
 `POST /crr/repeat-visits` route (gated `crr.view_contact`, org-scoped,
 audited by id only, address sent in a POST body rather than a query string);
