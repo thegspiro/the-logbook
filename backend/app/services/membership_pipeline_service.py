@@ -3166,9 +3166,11 @@ class MembershipPipelineService:
                 # email. /transfer redacts it deliberately and so must this:
                 # /approve-step reaches here for any member holding a stage's
                 # approval role, not only members.manage holders.
+                # Ids only: the message itself names the member (pitfall #33).
                 logger.warning(
-                    f"Auto-transfer refused for prospect {prospect_id}: "
-                    f"{transfer.get('message')}"
+                    "Auto-transfer refused for prospect {}; matched member {}",
+                    prospect_id,
+                    (transfer.get("existing_member_match") or {}).get("user_id"),
                 )
                 raise ValueError(
                     DUPLICATE_MEMBER_REFUSAL
@@ -3641,14 +3643,27 @@ class MembershipPipelineService:
             expected_reference = expected_reference.split("?", 1)[0]
             if not expected_reference or expected_reference != event_reference:
                 continue
-            await self.complete_step(
-                prospect_id=str(prospect.id),
-                organization_id=organization_id,
-                step_id=str(step.id),
-                completed_by=completed_by,
-                action_result=action_result,
-                automated=True,
-            )
+            # A stage gate refusing the step (its other requirements are not
+            # met) is an answer, not a failure. Raised, it reached the webhook
+            # as a 500 and the provider retried a delivery that will be
+            # refused every time. The gate raises before anything is written.
+            try:
+                await self.complete_step(
+                    prospect_id=str(prospect.id),
+                    organization_id=organization_id,
+                    step_id=str(step.id),
+                    completed_by=completed_by,
+                    action_result=action_result,
+                    automated=True,
+                )
+            except ValueError:
+                logger.info(
+                    "Integration event did not advance prospect {} on step {}: "
+                    "the stage gate refused it",
+                    prospect.id,
+                    step.id,
+                )
+                continue
             return {"prospect_id": str(prospect.id), "step_id": str(step.id)}
 
         return None

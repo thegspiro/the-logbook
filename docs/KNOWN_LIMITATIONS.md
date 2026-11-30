@@ -14254,6 +14254,57 @@ themselves from the record of who rode after the night is over.
 **The decision:** whether leaving should end at the night's start or end, the
 same as claiming.
 
+## Membership Pipeline — Decisions From App Review B9 Pass 7 (2026-11-30)
+
+Details in `docs/app-review/membership-pipeline.md` → Pass 7.
+
+### MP2-30 — Automatic probationary enrollment skips what an enrollment sets up (escalated)
+
+`_auto_enroll_probationary` creates the `ProgramEnrollment` row by hand rather
+than through `TrainingProgramService.enroll_member`. The converted member's
+enrollment therefore has:
+
+- no `RequirementProgress` rows;
+- no `current_phase_id` on a phase-based program;
+- no target completion or cycle dates.
+
+`_is_phase_complete` treats a missing row as unfinished, so the enrollment
+shows no requirements and can never complete a phase, though the conversion
+message says "Auto-enrolled in…". The configured program is also looked up
+without checking that it is active.
+
+**What is needed:** move `enroll_member`'s row building into a helper that does
+not commit, and have both callers use it. `enroll_member` itself commits and
+sends a notice, so it cannot be called mid-conversion. This changes the
+training module, so it is escalated rather than made a review fix.
+
+### MP2-31 — The delete-stage warning undercounts who is on the stage
+
+The warning reads the stats' `by_step`, which counts active applicants.
+`delete_step` moves active and on-hold applicants, and inactive ones lose their
+stage to the foreign key's SET NULL.
+
+**The decision:** count on-hold applicants in `by_step`, or reword the warning.
+
+### MP2-32 — A required stage added ahead of existing applicants blocks their conversion
+
+A new stage is required by default. Placed before applicants' current stage,
+it makes `_incomplete_required_steps` refuse their conversion, though they
+were never offered it.
+
+**The decision:** whether a new stage applies to applicants already past it,
+or is waived for them, as training's `apply_to_current_enrollments` asks.
+
+### MP2-33 — Viewing the status page resets the inactivity clock
+
+Each view slides the status link's timestamp, and the row's `updated_at` moves
+with it. The inactivity sweep and the list's days-since-activity both read
+`updated_at`, so an applicant who only views their page is never marked
+inactive.
+
+**The decision:** whether a page view counts as activity. If not, the link's
+timestamp can be written without touching `updated_at`.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

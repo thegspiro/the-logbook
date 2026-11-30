@@ -127,7 +127,7 @@ const mockUpcomingEvents = [
 const defaultProps = {
   isOpen: true,
   onClose: vi.fn(),
-  onSave: vi.fn(),
+  onSave: vi.fn().mockResolvedValue(true),
 };
 
 describe('StageConfigModal', () => {
@@ -576,7 +576,7 @@ describe('StageConfigModal', () => {
 
   it('saves custom sections in the stage config when submitting', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(true);
     render(<StageConfigModal {...defaultProps} onSave={onSave} />);
 
     // Set required fields
@@ -611,7 +611,7 @@ describe('StageConfigModal', () => {
     // arriving in between posted the stage twice, which is how a pipeline ends
     // up with two identically named columns.
     const user = userEvent.setup();
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(true);
     render(<StageConfigModal {...defaultProps} onSave={onSave} />);
 
     await user.click(screen.getByText('Meeting'));
@@ -625,7 +625,7 @@ describe('StageConfigModal', () => {
 
   it('omits sort_order on a new stage so the server places it', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(true);
     render(<StageConfigModal {...defaultProps} onSave={onSave} />);
 
     await user.click(screen.getByText('Meeting'));
@@ -643,7 +643,7 @@ describe('StageConfigModal', () => {
 
   it('includes section_order in saved config for automated email stages', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(true);
     render(<StageConfigModal {...defaultProps} onSave={onSave} />);
 
     await user.click(screen.getByText('Automated Email'));
@@ -662,7 +662,7 @@ describe('StageConfigModal', () => {
 
   it('adds custom section IDs to section_order when custom sections are added', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(true);
     render(<StageConfigModal {...defaultProps} onSave={onSave} />);
 
     await user.click(screen.getByText('Automated Email'));
@@ -685,7 +685,7 @@ describe('StageConfigModal', () => {
 
   it('removes custom section ID from section_order when section is deleted', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(true);
     render(<StageConfigModal {...defaultProps} onSave={onSave} />);
 
     await user.click(screen.getByText('Automated Email'));
@@ -705,7 +705,7 @@ describe('StageConfigModal', () => {
 
   it('handles editing a stage saved without section_order (backward compat)', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(true);
     const editingStage = {
       id: 'stage-old',
       pipeline_id: 'pipeline-1',
@@ -1406,7 +1406,7 @@ describe('StageConfigModal — linked email template', () => {
 
   it('saves the chosen template and no longer asks for a subject', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(true);
     render(<StageConfigModal {...defaultProps} onSave={onSave} />);
     await user.type(screen.getByLabelText(/stage name/i), 'Welcome Email');
     await user.click(screen.getByText('Automated Email'));
@@ -1426,7 +1426,7 @@ describe('StageConfigModal — linked email template', () => {
 
   it('sends an explicit null when the link is removed from an existing stage', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(true);
     render(<StageConfigModal {...defaultProps} onSave={onSave} editingStage={emailStage} />);
 
     const picker = await screen.findByLabelText('Email Template');
@@ -1442,7 +1442,7 @@ describe('StageConfigModal — linked email template', () => {
     mockGetTemplates.mockReset();
     mockGetTemplates.mockRejectedValue({ isAxiosError: true, response: { status: 403, data: {} } });
     const user = userEvent.setup();
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(true);
     render(<StageConfigModal {...defaultProps} onSave={onSave} editingStage={emailStage} />);
 
     expect(
