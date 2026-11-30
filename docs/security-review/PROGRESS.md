@@ -16,6 +16,26 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4807](https://github.com/thegspiro/the-logbook/pull/4807)
+(Feature 27, Integrations, pass 16) merged via the repo's auto-merge —
+confirmed via the `pull_request.closed` / `outcome: merged` webhook event
+this watchdog session received while subscribed to it (CI was green on
+the final head SHA: `mergeable_state: clean`, all check suites completed
+with no failures; the one earlier `check_run.completed` failure was on a
+since-superseded commit, cancelled by the PR's own second push, not a
+real failure — same recurring pattern as every merge this rotation). Row
+27 is already `✅` in the table above. The session's assigned branch
+(`claude/friendly-babbage-ngodrj`) had its remote ref deleted by the
+merge again (confirmed via `git ls-remote`), so it was restarted fresh
+from `origin/main` and re-pushed as a plain (non-force) push, same as
+after every prior merge.
+
+Next feature: **28 (Security, audit & IP)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 27, Integrations, pass 16, PR #4807, merged), preserved for history</summary>
+
 **Open.** PR [#4807](https://github.com/thegspiro/the-logbook/pull/4807)
 (branch `claude/friendly-babbage-ngodrj`): Feature 27 (Integrations), pass 16. Baseline `1bb6c27b8` (PR #4704, pass 15's own merge). Real delta: two new
 routes for hand-pairing leftover staffing seats/hours
@@ -25,6 +45,8 @@ security-neutral-to-positive correctness fixes (secret-redaction false
 positives; a `client_id` read fallback for Microsoft 365). 0 fixed, 0 new
 findings. Full write-up: `docs/security-review/INT-27-integrations.md`'s
 **Pass 16** section; log entry above.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note ("None" after PR #4806's merge, Feature 26 pass 16 pickup, Feature 27 next), preserved for history</summary>
@@ -30330,8 +30352,8 @@ commit" rule.
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 17; `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                                    | ✅ (pending PR merge) |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 16; `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                      | ✅ (pending PR merge) |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 16; `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                           | ✅ (pending PR merge) |
-| 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ✅ (pending PR merge) |
-| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                    |
+| 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ✅                    |
+| 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                      | 🔄                    |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (17+4 routes, folded in pass 17 — see below)                                                                                                                                                                                                                                                                                                                                                                              | ⬜                    |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                    |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py`, `services/scheduled_tasks.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜                    |
