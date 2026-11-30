@@ -165,6 +165,22 @@ describe('InventoryKioskPage', () => {
     expect(service.kioskIdentify).toHaveBeenCalledTimes(2);
   });
 
+  // App review B3 pass 7, INV2-24: the checkout had been recorded, but a
+  // failed re-read of the list reported it as failed, so the member tapped
+  // again and was refused.
+  it('reports a loan as made when only the refresh of the list fails', async () => {
+    const user = userEvent.setup();
+    await identified();
+    service.kioskIdentify.mockRejectedValue(new Error('offline'));
+    await tap(ITEM);
+    await user.click(await screen.findByRole('button', { name: 'Borrow it' }));
+
+    expect(
+      await screen.findByText(/Radio is yours until .* The list below could not be refreshed\./)
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Borrow Radio?')).not.toBeInTheDocument();
+  });
+
   it('takes an item back and records damage with a note', async () => {
     const user = userEvent.setup();
     service.kioskPreview.mockResolvedValue({ action: 'return', item_id: 'item-1', item_name: 'Radio', due_at: null });

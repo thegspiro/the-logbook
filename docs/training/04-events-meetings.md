@@ -3165,10 +3165,10 @@ Not going and that this does not excuse you, with your note as the
 explanation, which you can edit before **Send request**, or **Cancel** and
 ask from the meeting's page later. With **Written explanation** set to **Not
 asked**, the note stays optional and the dialog opens without an explanation
-box. The **Can't** button on the Dashboard and **Not Going** (or **Leave
-Waitlist**) on an Events list card open the same form, set to Not going, for
-such a meeting instead of saving at once; on any other event they still save
-in one tap. The full walk-through, written for training sessions, is under **Declining a
+box. The **Can't** button on the Dashboard and **Not Going** on an Events list
+card open the same form, set to Not going, for such a meeting instead of
+saving at once; on any other event they still save in one tap, and **Leave
+Waitlist** always does. The full walk-through, written for training sessions, is under **Declining a
 session that counts** in
 [Training → Asking to be excused from a training session](./02-training.md#asking-to-be-excused-from-a-training-session-2026-11-11).
 

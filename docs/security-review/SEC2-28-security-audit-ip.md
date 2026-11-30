@@ -5,7 +5,8 @@
 pass-4 addendum, PR #2515), 2026-10-04 (pass 5), 2026-10-07 (pass 6),
 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27
 (pass 10), 2026-10-30 (pass 11), 2026-11-04 (pass 12), 2026-11-11 (pass 13),
-2026-11-22 (pass 14), 2026-11-25 (pass 15) · **PR:** #1911 (pass 1)
+2026-11-22 (pass 14), 2026-11-25 (pass 15), 2026-11-30 (pass 16) · **PR:**
+#1911 (pass 1)
 
 **Backend:** `app/api/v1/endpoints/security_monitoring.py` (677 L),
 `app/api/v1/endpoints/ip_security.py` (555 L), `app/api/v1/endpoints/audit_logs.py`
@@ -2548,7 +2549,7 @@ same baseline:
 - **`ErrorMonitoringPage.tsx`** (+22/−13) — the same `min-w-0` wrapping on
   the error-type badge cell, plus a new "Reference" field in the detail
   panel that calls the existing, already-reviewed `contextText(error.context,
-  'reference')` helper — the same generic string-extractor already used
+'reference')` helper — the same generic string-extractor already used
   for `filename`/`method`/`path`/`error_code`/`traceback`/`userAgent` on
   this same panel. Confirmed no backend file in this feature's scope
   changed, so `reference` is an existing `context` key this page is simply
@@ -2606,18 +2607,238 @@ change needed.
 
 ### Completion gate (Pass 15)
 
-| Check                                                                                                | Result                                                             |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin)                                              | clean                                                                |
-| `black --check app/ tests/ alembic/` (`black==26.10.1`, CI's pin)                                      | clean, 3541 files unchanged                                         |
-| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, CI's pin)                                   | clean                                                                |
-| `python3.13 scripts/validate_migrations.py --strict`                                                  | PASSED — 844 revisions, single head `e9cf8ab7e4e4`                  |
-| `python3.13 scripts/generate_schema_docs.py --check`                                                  | up to date                                                           |
-| `python3.13 scripts/check_route_permissions.py --strict` (repo root)                                  | 344 routes, 0 errors/warnings                                       |
+| Check                                                                                                                                                                        | Result                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin)                                                                                                                    | clean                                                         |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`, CI's pin)                                                                                                            | clean, 3541 files unchanged                                   |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, CI's pin)                                                                                                         | clean                                                         |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                         | PASSED — 844 revisions, single head `e9cf8ab7e4e4`            |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                         | up to date                                                    |
+| `python3.13 scripts/check_route_permissions.py --strict` (repo root)                                                                                                         | 344 routes, 0 errors/warnings                                 |
 | Scoped backend pytest (`-k "security_monitoring or ip_security or ip_exception or audit_log or error_log or geoip or audit_ship or security_middleware or export_endpoint"`) | 293 passed, 1 pre-existing environment-only skip (`py_vapid`) |
-| `npm run typecheck`                                                                                    | 0 errors                                                             |
-| `npm run lint`                                                                                         | 0 errors/warnings                                                    |
-| `npx vitest run src/modules/ip-security src/pages/AuditLogPage.test.tsx src/pages/ErrorMonitoringPage.test.tsx` | 66 passed (5 files)                                 |
+| `npm run typecheck`                                                                                                                                                          | 0 errors                                                      |
+| `npm run lint`                                                                                                                                                               | 0 errors/warnings                                             |
+| `npx vitest run src/modules/ip-security src/pages/AuditLogPage.test.tsx src/pages/ErrorMonitoringPage.test.tsx`                                                              | 66 passed (5 files)                                           |
+
+Next in rotation: Feature 29 (Reports & analytics — `reports.py`,
+`analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`).
+
+## Pass 16 (2026-11-30) — real delta, all already-fixed-elsewhere, 0 new findings
+
+No open security-review PR when this pass started (PR #4807, Feature 27
+Integrations pass 16, had already merged clean, `645daa9ac3`). Row 28 was
+confirmed as the next `⬜` row on a freshly fetched `main`, and this session's
+own prior turn had already flipped it to `🔄` and recorded the Feature 27
+merge in `PROGRESS.md`.
+
+### Baseline and diff method
+
+Baseline: PR #4705's merge commit `264bf154c` (pass 15). Shallow-clone history
+loses old merge commits as every pass since 7 has documented, so that SHA was
+fetched directly and each of the nine declared backend files, plus the three
+frontend surfaces, diffed against it by content (`git diff --stat
+264bf154c..origin/main -- <file>`), not by path-filtered `git log`.
+
+**Six of the nine backend scope files are byte-identical to the baseline:**
+`app/api/v1/endpoints/ip_security.py`, `app/api/v1/endpoints/audit_logs.py`,
+`app/api/v1/endpoints/error_logs.py`, `app/core/audit.py`,
+`app/core/geoip.py`, `app/services/audit_ship_service.py`, and
+`app/core/security_middleware.py`'s `IPBlockingMiddleware`/
+`IPLoggingMiddleware`/`SecurityMonitoringMiddleware` classes (the file itself
+has zero diff this pass, unlike pass 13/14/15 which each saw
+`EXPORT_ENDPOINTS` grow).
+
+**Three files carry a real diff, all already-shipped bug fixes from other
+tracks, read in full:**
+
+- **`app/api/v1/endpoints/security_monitoring.py`** (24/24) —
+  `list_monitored_exports` previously read `row.username` off the bare
+  `AuditLog` scalar and showed "—" for every row whenever that column was
+  never populated at write time; it now left-outer-joins `User` (org-scoped
+  in the join condition: `User.id == AuditLog.user_id AND
+User.organization_id == org_id`, so it cannot resolve a name for a
+  cross-tenant user even if a row's `user_id` somehow pointed there — Pitfall
+  #14 consistent) and falls back to the joined `username` only when the
+  audit row's own value is empty. Also, four ad-hoc `x.isoformat() if x else
+None` call sites were replaced with the shared `utc_isoformat()` helper —
+  no behavior change for an already-UTC-aware value, just de-duplication.
+  Neither change touches auth, permission, or org-scoping.
+- **`app/services/security_monitoring.py`** (23/8) — every
+  `event_data=alert.__dict__` call site (five of them: brute-force ×2,
+  session-hijack, data-exfiltration, privilege-escalation) switched to a new
+  `SecurityAlert.to_audit_data()` that round-trips the dataclass through
+  `json.dumps(..., default=str)` first. `alert.__dict__` carries a raw
+  `datetime` and `Enum` members, which `log_audit_event`'s JSON-column write
+  cannot serialize — per the fix's own comment (citing app-review ORU6-12),
+  every one of these five CRITICAL-severity alert audit writes was silently
+  rolled back, so a blocked brute-force run, a suspected session hijack, or a
+  caught privilege-escalation attempt never reached `audit_logs` at all, with
+  only a log line marking it. This is a meaningfully more severe gap than
+  anything this pass found on its own — a hard failure of the exact
+  "critical security event" audit path SEC-7/SEC-9's hash-chain protections
+  exist to make trustworthy — but it was already fixed by the time this pass
+  read the file, with its own write-up elsewhere (app-review track); verified
+  the fix directly rather than re-deriving it. `_iso()` (the module's other
+  isoformat helper, used for the `SecurityAlertRecord` admin-screen read path)
+  also moved to `utc_isoformat()`, fixing a **second, independent** bug this
+  pass confirmed by direct read: `datetime.isoformat()` on a naive value (as
+  the async MySQL driver returns) carries no UTC offset, so the browser's
+  `Date` parser read it as local time — every alert in `SecurityAlertsPage`
+  displayed shifted by the viewer's own UTC offset. Both fixes verified
+  against `app/core/utils.py`'s `utc_isoformat()`, which stamps a naive value
+  `+00:00` before formatting; no change needed here since the helper already
+  existed and is now simply applied uniformly.
+- **`app/services/ip_security_service.py`** (23/18) — a new `_live_or_pending()`
+  predicate fixes a real logic bug in `request_ip_exception`'s and
+  `get_my_exceptions`'s "does an active exception already exist" checks: an
+  `APPROVED` row whose `valid_until` has passed still reads `APPROVED` until
+  the daily sweep marks it `EXPIRED` (per the fix's own comment), so a member
+  renewing an exception for the same address within that window was wrongly
+  told "an active or pending exception already exists" and the lapsed row
+  kept listing as current on `GET /ip-security/exceptions/me`. The predicate
+  now treats an `APPROVED` row as live only while `valid_until >
+datetime.now(timezone.utc)` still holds; `PENDING` is unconditionally live,
+  unchanged. **Read specifically for whether this narrows SEC2-28-6 (the
+  TOCTOU on this same check): it does not** — the existing-row lookup is
+  still a plain `select(IPException.id)....where(_live_or_pending()).limit(1)`
+  (now with `.limit(1)`, a minor efficiency change, not a lock) immediately
+  followed by an `INSERT`, no `.with_for_update()`, no DB-level unique
+  constraint. SEC2-28-6 stays open, unchanged in kind.
+
+**Frontend: two files carry a genuine post-pass-15 diff**, both read in
+full:
+
+- **`frontend/src/modules/ip-security/pages/IPSecurityAdminPage.tsx`**
+  (+220/−77, plus a new `IPSecurityAdminPage.test.tsx`) — the "All
+  Exceptions" and "Blocked Attempts" tabs gained real pagination
+  (`Pagination` from `components/ux`, 50/page) against the server's
+  already-existing, already-bounded `limit`/`offset` params (`GET
+/ip-security/exceptions` and `GET /ip-security/blocked-attempts`, neither
+  of which changed this pass — confirmed by the empty diff on
+  `ip_security.py` above): previously the page always requested the first 50
+  with no way to reach an older approved exception to revoke it. A failed
+  list load now renders a retry panel instead of silently showing an
+  always-empty table with a misleading "No requests are waiting for review"
+  message underneath a toast that had already cleared the error. Neither
+  change touches a query's `organization_id` filter, a permission string, or
+  what fields are requested — read directly against `ip_security.py`'s
+  unchanged `get_all_exceptions`/`get_blocked_attempts` (both still org-/
+  scope-correct exactly as documented in pass 4's route inventory). No
+  `window.confirm`/`alert`/`prompt`, no `dangerouslySetInnerHTML`, introduced.
+- **`frontend/src/pages/ErrorMonitoringPage.tsx`** (+13/−8) — the "Export
+  Errors" button is now hidden behind a client-side
+  `checkPermission('audit.export')` gate, matching `error_logs.py`'s
+  `export_errors` endpoint (`audit.export`, unchanged). Previously every
+  `audit.view`-only viewer of this page saw the button and got a generic
+  "Could not export errors" failure on every click — a UX/consistency fix in
+  the same vein as pass 2's "Minor note" on this page's own route gate, not a
+  security change in either direction: the backend was always the real
+  boundary and already 403'd correctly.
+
+No other commit touches any of the nine backend files or the three frontend
+surfaces since pass 15 — confirmed by the per-file `git diff --stat` above,
+each empty except the five listed.
+
+### Route inventory — re-enumerated by AST, 37 routes, unchanged from pass 15
+
+Walked every `@router.<method>(` decorator in the four endpoint files by AST
+(not grep, not trusted from the empty diff on three of the four files): 16
+(`security_monitoring.py`) + 12 (`ip_security.py`) + 3 (`audit_logs.py`) + 6
+(`error_logs.py`) = **37**, identical to pass 15. Also walked every handler's
+parameter defaults by AST for a `Depends(...)`-bearing default: all 37 carry
+one; permission strings compared against pass 4's/15's documented set,
+unchanged (`audit.view`/`audit.export`/`audit.manage` and
+`security.manage`/`settings.manage` OR-gates exactly as before; the two
+intentionally-self-scoped routes — `POST /ip-security/exceptions`, `GET
+/ip-security/exceptions/me` — still carry only `get_current_user`, by
+design).
+
+### Re-verified — both open items unchanged
+
+- **SEC2-28-6** (LOW, flagged — TOCTOU race in the IP-exception
+  duplicate-request check) — still open. Re-read
+  `request_ip_exception` (`ip_security_service.py:120-131`): the existing-row
+  check is `select(IPException.id)....where(_live_or_pending()).limit(1)`
+  followed by an `INSERT`, no `.with_for_update()`, no unique constraint —
+  the new `_live_or_pending()` predicate changes _which_ rows count as
+  "already exists," not the race itself (confirmed above). Not a security
+  bypass; left as an admin-UX nicety per the standing decision.
+- **Dead detector code** (pass 3, flagged) — `analyze_request`,
+  `_check_rate_limit`, `_check_injection_patterns` in
+  `app/services/security_monitoring.py` still have zero production callers
+  outside their own file (re-grepped `backend/app` and `tests/`, excluding
+  `__pycache__`; only self-references and the module's own tests match).
+
+All previously FIXED/RESOLVED items (SEC-1 through SEC-9, SEC2-28-1 through
+SEC2-28-11, pass 11's IP-exception approval locking) are unchanged — their
+specific mechanisms (tracking-dict caps, hash v4, genesis/tail chain checks,
+`BlockedAccessAttempt` dual write, `add_blocked_country` update-in-place,
+`security_alerts` org-scoping, rehash fail-closed/break-glass,
+`GEOIP_FAIL_CLOSED`/private-IP-first, `.with_for_update()` on
+approve/reject/revoke) sit in files either byte-identical to pass 15 or
+touched only by the three unrelated fixes read above.
+
+### Checklist dimensions re-checked directly against current code
+
+1. **Auth coverage** — all 37 routes carry a `Depends(...)`-bearing auth
+   dependency (AST-walked above, not spot-checked); none bare.
+2. **Authorization & role fit** — permission strings unchanged from pass
+   4's/15's AST-verified set; the new client-side `audit.export` gate on the
+   error-export button narrows the UI to match the backend's existing,
+   unchanged boundary — a UX fix, not an authorization change in either
+   direction.
+3. **Tenant isolation** — the org-scoped join pattern extended to
+   `list_monitored_exports`'s new `User` join (confirmed:
+   `User.organization_id == org_id` is part of the join condition itself,
+   not applied after); `get_all_exceptions`/`get_blocked_attempts` (now
+   paginated from the frontend) unchanged — still filter
+   `IPException.organization_id` on both the list and count query, and
+   `BlockedAccessAttempt` remains correctly org-agnostic by design (pre-auth
+   edge data, as pass 4 documented).
+4. **Injection & untrusted output** — unchanged file content on
+   `audit_logs.py`/`error_logs.py`; `like_pattern()`/`escape=LIKE_ESCAPE_CHAR`
+   and `safe_error_detail()` both untouched this pass.
+5. **Data exposure** — the alert-audit serialization fix
+   (`to_audit_data()`) is itself a data-exposure-adjacent fix: a JSON-safe
+   dump of a dataclass that holds only the alert's own fields (threat type,
+   level, ip, user id, timestamps, description) — no new field is added or
+   removed, confirmed by reading the `SecurityAlert` dataclass definition, so
+   this closes a durability gap without changing what is captured.
+   `/security/`, `/audit-logs/`, `/ip-security/`, `/errors` remain in
+   `UNCACHEABLE_PREFIXES` (unchanged file).
+6. **Abuse resistance** — n/a change this pass; SEC-1's tracking-dict caps
+   untouched; the new pagination is against already-bounded (`le=200`/
+   `le=500`) server-side `limit` params, not a new unbounded list.
+7. **Schema & migration integrity** — no migration in this feature's own
+   scope this pass; `validate_migrations.py --strict` passes clean at a
+   single head.
+
+### No new findings this pass
+
+**0 fixed, 0 new findings** in this feature's own scope. Every real change
+found was already fixed and shipped by other review tracks (the app-review
+ORU6-12 alert-serialization fix most notably — a genuine, more-severe-than-
+anything-this-doc-has-open gap that this pass's job was to verify, not
+re-derive, per the skill's Step 2 instruction); this pass's contribution is
+independently confirming each against current code and the route/permission
+inventory. SEC2-28-6 and the dead-detector-code note remain open, unchanged,
+still awaiting their respective owner/product decision. No
+`KNOWN_LIMITATIONS.md` change needed.
+
+### Completion gate (Pass 16)
+
+| Check                                                                                                                                                                        | Result                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`)                                                                                                                              | clean                                                         |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`)                                                                                                                      | clean, 3614 files unchanged                                   |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`)                                                                                                                   | clean                                                         |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                         | PASSED — 852 revisions, single head `d2f6a8c4e1b7`            |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                         | up to date                                                    |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                            | 347 routes, 0 errors/warnings                                 |
+| Scoped backend pytest (`-k "security_monitoring or ip_security or ip_exception or audit_log or error_log or geoip or audit_ship or security_middleware or export_endpoint"`) | 293 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `npm run typecheck`                                                                                                                                                          | 0 errors                                                      |
+| `npm run lint`                                                                                                                                                               | 0 errors/warnings                                             |
+| `npx vitest run src/modules/ip-security src/pages/AuditLogPage.test.tsx src/pages/ErrorMonitoringPage.test.tsx`                                                              | 70 passed (6 files)                                           |
 
 Next in rotation: Feature 29 (Reports & analytics — `reports.py`,
 `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`).

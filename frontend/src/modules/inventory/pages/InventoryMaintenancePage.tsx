@@ -110,6 +110,10 @@ const InventoryMaintenancePage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'due' | 'never' | 'history'>('due');
   const [neverInspected, setNeverInspected] = useState<InventoryItem[]>([]);
+  // Loaded after the due list, so it has a state of its own: without one the
+  // tab read "Every item that needs inspecting has had one." while the request
+  // was in flight, and for good after it failed.
+  const [neverStatus, setNeverStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
   const [categoriesById, setCategoriesById] = useState<Map<string, InventoryCategory>>(new Map());
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const [history, setHistory] = useState<MaintenanceRecord[]>([]);
@@ -143,12 +147,18 @@ const InventoryMaintenancePage: React.FC = () => {
     // Loaded apart from the due list so a failure here cannot blank it. The
     // categories name the Category column on both tabs (the item response
     // carries only category_id).
+    setNeverStatus('loading');
     const [neverRes, categoriesRes] = await Promise.allSettled([
       inventoryService.getNeverInspectedItems(),
       inventoryService.getCategories(undefined, false),
     ]);
-    if (neverRes.status === 'fulfilled') setNeverInspected(neverRes.value);
-    else toast.error(getErrorMessage(neverRes.reason, 'Failed to load items never inspected'));
+    if (neverRes.status === 'fulfilled') {
+      setNeverInspected(neverRes.value);
+      setNeverStatus('loaded');
+    } else {
+      toast.error(getErrorMessage(neverRes.reason, 'Failed to load items never inspected'));
+      setNeverStatus('failed');
+    }
     if (categoriesRes.status === 'fulfilled') {
       setCategoriesById(new Map(categoriesRes.value.map((c) => [c.id, c])));
     }
@@ -158,17 +168,22 @@ const InventoryMaintenancePage: React.FC = () => {
     void loadData();
   }, [loadData]);
 
+  // Only the latest item's history may land: a slower response for the item
+  // picked before would otherwise list its records under this item's name.
+  const historySeq = useRef(0);
   const loadHistory = useCallback(async (item: InventoryItem) => {
+    const seq = ++historySeq.current;
     setSelectedItem(item);
     setActiveTab('history');
     setHistoryLoading(true);
+    setHistory([]);
     try {
-      setHistory(await inventoryService.getItemMaintenanceHistory(item.id));
+      const records = await inventoryService.getItemMaintenanceHistory(item.id);
+      if (seq === historySeq.current) setHistory(records);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load maintenance history'));
-      setHistory([]);
+      if (seq === historySeq.current) toast.error(getErrorMessage(err, 'Failed to load maintenance history'));
     } finally {
-      setHistoryLoading(false);
+      if (seq === historySeq.current) setHistoryLoading(false);
     }
   }, []);
 
@@ -565,7 +580,19 @@ const InventoryMaintenancePage: React.FC = () => {
           </div>
         )
       ) : activeTab === 'never' ? (
-        neverInspected.length === 0 ? (
+        neverStatus === 'loading' ? (
+          <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
+            <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
+            <span className="sr-only">Loading items never inspected</span>
+          </div>
+        ) : neverStatus === 'failed' ? (
+          <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+            <p>Could not load the items never inspected, so this list may be incomplete.</p>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void loadData()}>
+              Try again
+            </button>
+          </div>
+        ) : neverInspected.length === 0 ? (
           <div className="py-16 text-center">
             <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-emerald-500" />
             <p className="text-theme-text-muted">Every item that needs inspecting has had one.</p>
