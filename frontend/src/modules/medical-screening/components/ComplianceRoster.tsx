@@ -147,7 +147,13 @@ export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen }) =>
                       )}
                     </p>
                     <p className="text-theme-text-muted text-xs">
-                      {row.compliant_count} of {roster.total_requirements} met
+                      {/* Out of the requirements that apply to this person (the
+                          backend grades each row on its position-scoped set),
+                          not the department's total: a non-driver meeting both
+                          of his read "2 of 3" beside "Compliant". */}
+                      {row.standing === 'not_applicable'
+                        ? 'No requirement applies'
+                        : `${row.compliant_count} of ${row.compliant_count + row.non_compliant_count} met`}
                       {row.non_compliant_count > 0 ? ` · ${row.non_compliant_count} not met` : ''}
                       {row.expiring_soon_count > 0 ? ` · ${row.expiring_soon_count} expiring soon` : ''}
                     </p>

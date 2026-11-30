@@ -95,7 +95,7 @@ describe('SubjectCompliancePanel', () => {
   it('reads a prospect through the prospect endpoint and does not call zero requirements compliant', async () => {
     render(<SubjectCompliancePanel subject={{ type: 'prospect', id: 'p-1', name: 'Alex Rivera' }} onClose={vi.fn()} />);
 
-    expect(await screen.findByText('No screening requirements are active.')).toBeInTheDocument();
+    expect(await screen.findByText('No active requirement applies to this person.')).toBeInTheDocument();
     expect(mockGetProspectCompliance).toHaveBeenCalledWith('p-1');
     expect(mockGetUserCompliance).not.toHaveBeenCalled();
     expect(screen.queryByText(/requirements met/)).not.toBeInTheDocument();
@@ -199,5 +199,34 @@ describe('SubjectCompliancePanel', () => {
 
     expect(await screen.findByText(/^Past due — grace period until/)).toBeInTheDocument();
     expect(screen.queryByText(/Expires in -5/)).not.toBeInTheDocument();
+  });
+
+  // App review B1 pass 7, MS2-13: a lapsed waiver has no completed date, so
+  // the label read "No qualifying record" although a waiver exists and only
+  // needs renewing.
+  it('says a lapsed waiver expired, not that there is no record', async () => {
+    mockGetUserCompliance.mockResolvedValue(
+      summary({
+        compliant_count: 0,
+        non_compliant_count: 1,
+        expiring_soon_count: 0,
+        total_requirements: 1,
+        items: [
+          {
+            requirement_id: 'req-1',
+            requirement_name: 'Annual physical',
+            screening_type: 'physical_exam',
+            is_compliant: false,
+            last_screening_date: undefined,
+            status: 'waived',
+            self_recorded: false,
+          },
+        ],
+      })
+    );
+    render(<SubjectCompliancePanel subject={{ type: 'user', id: 'u-1', name: 'Jake Thompson' }} onClose={vi.fn()} />);
+
+    expect(await screen.findByText('Waiver expired')).toBeInTheDocument();
+    expect(screen.queryByText('No qualifying record')).not.toBeInTheDocument();
   });
 });

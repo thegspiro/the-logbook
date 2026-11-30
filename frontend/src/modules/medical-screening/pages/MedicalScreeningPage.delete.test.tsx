@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { ScreeningRecord } from '../types';
@@ -18,12 +18,14 @@ import { useAuthStore } from '../../../stores/authStore';
 const listRequirements = vi.fn();
 const listRecords = vi.fn();
 const getExpiringScreenings = vi.fn();
+const deleteRecordCall = vi.fn();
 
 vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listRequirements: (...a: unknown[]) => listRequirements(...a) as unknown,
     listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
+    deleteRecord: (...a: unknown[]) => deleteRecordCall(...a) as unknown,
   },
 }));
 
@@ -84,6 +86,7 @@ describe('MedicalScreeningPage — deleting a record', () => {
       }),
     ]);
     getExpiringScreenings.mockResolvedValue([]);
+    deleteRecordCall.mockReset();
   });
 
   it.each([
@@ -103,5 +106,32 @@ describe('MedicalScreeningPage — deleting a record', () => {
     expect(
       within(dialog).getByText(`Delete ${name}'s Vision & Hearing record? You can't undo this.`)
     ).toBeInTheDocument();
+  });
+
+  // App review B1 pass 7, MS2-14: a second tap while the first DELETE ran
+  // sent another, which answered 404 and toasted a failure beside the success.
+  it('sends one delete however often the confirm button is pressed', async () => {
+    let finish: () => void = () => undefined;
+    deleteRecordCall.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/medical-screening?tab=records']}>
+        <MedicalScreeningPage />
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Devon Ellis Vision & Hearing record' }));
+    const dialog = screen.getByRole('dialog');
+    const confirmButton = within(dialog).getByRole('button', { name: 'Delete Record' });
+    await user.click(confirmButton);
+    await user.click(confirmButton);
+    finish();
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(deleteRecordCall).toHaveBeenCalledTimes(1);
   });
 });

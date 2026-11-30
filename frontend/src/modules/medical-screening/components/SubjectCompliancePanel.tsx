@@ -35,6 +35,9 @@ const itemState = (item: ComplianceItem): { label: string; tone: 'met' | 'soon' 
     // The latest result decides (W71b-1), so an unmet item may be a failure
     // rather than a lapse — different work for the officer reading it.
     if (item.status === ScreeningStatus.FAILED) return { label: 'Failed — not cleared', tone: 'unmet' };
+    // A lapsed waiver carries no completed date, so the date alone read it as
+    // "No qualifying record"; `status` is set exactly when a record decides.
+    if (item.status === ScreeningStatus.WAIVED) return { label: 'Waiver expired', tone: 'unmet' };
     return { label: item.last_screening_date ? 'Expired' : 'No qualifying record', tone: 'unmet' };
   }
   // MS-16: past due but inside the requirement's grace period still counts.
@@ -119,7 +122,9 @@ export const SubjectCompliancePanel: React.FC<SubjectCompliancePanelProps> = ({ 
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-theme-text-muted text-xs">{shown.subject_type === 'prospect' ? 'Prospect' : 'Member'}</p>
             {shown.total_requirements === 0 ? (
-              <p className="text-theme-text-muted text-sm">No screening requirements are active.</p>
+              // The count is of the requirements that apply to this person; the
+              // department may have active ones that apply to none of their positions.
+              <p className="text-theme-text-muted text-sm">No active requirement applies to this person.</p>
             ) : (
               <p className="text-theme-text-secondary text-sm">
                 {shown.compliant_count} of {shown.total_requirements} requirements met

@@ -9,8 +9,9 @@ import type { ExpiringScreening } from '../types';
 
 const fetchExpiringScreenings = vi.fn<(days?: number) => Promise<void>>();
 let expiringScreenings: ExpiringScreening[] = [];
+let expiringLoading = false;
 vi.mock('../store/medicalScreeningStore', () => ({
-  useMedicalScreeningStore: () => ({ expiringScreenings, fetchExpiringScreenings }),
+  useMedicalScreeningStore: () => ({ expiringScreenings, expiringLoading, fetchExpiringScreenings }),
 }));
 
 vi.mock('./SubjectCompliancePanel', () => ({ SubjectCompliancePanel: () => null }));
@@ -34,6 +35,7 @@ describe('Lapsing waivers on the expiring list (MS2-7)', () => {
     fetchExpiringScreenings.mockReset();
     fetchExpiringScreenings.mockResolvedValue(undefined);
     expiringScreenings = [];
+    expiringLoading = false;
   });
 
   it('marks only the waived row', () => {
@@ -72,5 +74,16 @@ describe('A date derived from the frequency (W71-1)', () => {
 
     expect(screen.getByText(/^Due .* \(by frequency\)$/)).toBeInTheDocument();
     expect(screen.getAllByText(/^Expires /)).toHaveLength(1);
+  });
+
+  // App review B1 pass 7, MS2-15: while the 60-day list loads, the store
+  // still holds the page's 30-day answer or nothing, which read as "No
+  // screenings expire in the next 60 days".
+  it('says it is loading, not that nothing expires, while the list loads', () => {
+    expiringLoading = true;
+    render(<ComplianceDashboard />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading screenings that expire soon');
+    expect(screen.queryByText('No screenings expire in the next 60 days.')).not.toBeInTheDocument();
   });
 });
