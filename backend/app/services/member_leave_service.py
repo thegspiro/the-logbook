@@ -13,6 +13,7 @@ from typing import Dict, List, Optional
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import log_audit_event
 from app.core.utils import generate_uuid
 from app.models.training import TrainingWaiver, TrainingWaiverType
 from app.models.user import LeaveType, MemberLeaveOfAbsence, User
@@ -62,28 +63,84 @@ class MemberLeaveService:
             active=True,
         )
         self.db.add(waiver)
+        await self._audit_linked_waiver(
+            "training_waiver_created",
+            waiver,
+            organization_id,
+            waiver_type=wt.value,
+            start_date=start_date.isoformat(),
+            end_date=end_date.isoformat() if end_date else None,
+        )
         return str(waiver.id)
 
-    async def _update_linked_waiver(self, waiver_id: str, **kwargs) -> None:
-        """Update an auto-linked training waiver."""
-        result = await self.db.execute(
-            select(TrainingWaiver).where(TrainingWaiver.id == waiver_id)
+    async def _audit_linked_waiver(
+        self,
+        event_type: str,
+        waiver: TrainingWaiver,
+        organization_id: str,
+        **detail: object,
+    ) -> None:
+        """The audit entry an officer's change to a waiver writes
+        (training_waivers._audit), for the waiver a leave creates, changes or
+        ends, so a search of the trail for the waiver id finds every change.
+
+        Ids, the type and dates only: never the reason, which may be medical.
+        No acting user reaches the service; the leave's own audit entry,
+        written by the endpoint, names them, so the department is passed
+        explicitly (the audit log otherwise takes it from the user).
+        """
+        await log_audit_event(
+            db=self.db,
+            event_type=event_type,
+            event_category="training",
+            severity="info",
+            event_data={
+                "waiver_id": str(waiver.id),
+                "member_id": str(waiver.user_id),
+                "source": "leave_of_absence",
+                **detail,
+            },
+            organization_id=organization_id,
         )
-        waiver = result.scalar_one_or_none()
+
+    async def _linked_waiver(
+        self, organization_id: str, waiver_id: str
+    ) -> Optional[TrainingWaiver]:
+        result = await self.db.execute(
+            select(TrainingWaiver).where(
+                TrainingWaiver.id == waiver_id,
+                TrainingWaiver.organization_id == organization_id,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def _update_linked_waiver(
+        self, organization_id: str, waiver_id: str, **kwargs
+    ) -> None:
+        """Update an auto-linked training waiver."""
+        waiver = await self._linked_waiver(organization_id, waiver_id)
         if not waiver:
             return
         apply_updates(waiver, kwargs)
         waiver.updated_at = datetime.now(timezone.utc)
-
-    async def _deactivate_linked_waiver(self, waiver_id: str) -> None:
-        """Deactivate an auto-linked training waiver."""
-        result = await self.db.execute(
-            select(TrainingWaiver).where(TrainingWaiver.id == waiver_id)
+        await self._audit_linked_waiver(
+            "training_waiver_updated",
+            waiver,
+            organization_id,
+            changed_fields=sorted(kwargs),
         )
-        waiver = result.scalar_one_or_none()
+
+    async def _deactivate_linked_waiver(
+        self, organization_id: str, waiver_id: str
+    ) -> None:
+        """Deactivate an auto-linked training waiver."""
+        waiver = await self._linked_waiver(organization_id, waiver_id)
         if waiver:
             waiver.active = False
             waiver.updated_at = datetime.now(timezone.utc)
+            await self._audit_linked_waiver(
+                "training_waiver_deactivated", waiver, organization_id
+            )
 
     # ------------------------------------------------------------------
     # CRUD
@@ -243,7 +300,9 @@ class MemberLeaveService:
         if exempt_changed:
             if leave.exempt_from_training_waiver and leave.linked_training_waiver_id:
                 # Was not exempt, now is → deactivate linked waiver
-                await self._deactivate_linked_waiver(leave.linked_training_waiver_id)
+                await self._deactivate_linked_waiver(
+                    organization_id, leave.linked_training_waiver_id
+                )
                 leave.linked_training_waiver_id = None
             elif (
                 not leave.exempt_from_training_waiver
@@ -279,7 +338,7 @@ class MemberLeaveService:
                 waiver_updates["end_date"] = leave.end_date
             if waiver_updates:
                 await self._update_linked_waiver(
-                    leave.linked_training_waiver_id, **waiver_updates
+                    organization_id, leave.linked_training_waiver_id, **waiver_updates
                 )
 
         # The waiver exists because of the leave, so it follows the leave's
@@ -292,7 +351,9 @@ class MemberLeaveService:
             and leave.linked_training_waiver_id
         ):
             await self._update_linked_waiver(
-                leave.linked_training_waiver_id, active=bool(leave.active)
+                organization_id,
+                leave.linked_training_waiver_id,
+                active=bool(leave.active),
             )
 
         leave.updated_at = datetime.now(timezone.utc)
@@ -310,7 +371,9 @@ class MemberLeaveService:
 
         # Deactivate linked training waiver
         if leave.linked_training_waiver_id:
-            await self._deactivate_linked_waiver(leave.linked_training_waiver_id)
+            await self._deactivate_linked_waiver(
+                organization_id, leave.linked_training_waiver_id
+            )
 
         await self.db.commit()
         return True

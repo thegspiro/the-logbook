@@ -15,7 +15,7 @@ DELETE /training/waivers/{id}     - Deactivate a waiver (training officers)
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,22 +45,50 @@ _OWN_WAIVER = (
 # ==================== Schemas ====================
 
 
+_NO_REQUIREMENTS = (
+    "Choose at least one requirement, or leave the requirements out to cover "
+    "every requirement."
+)
+
+
+def _lower_type(value: object) -> object:
+    """Accept "MEDICAL" as "medical" (CLAUDE.md pitfall #5). Anything that is
+    not a waiver type is then refused with a 422: it used to be stored as
+    "other", which quietly lost a medical waiver's classification."""
+    return value.strip().lower() if isinstance(value, str) else value
+
+
+def _some_requirements(value: list[str] | None) -> list[str] | None:
+    """None means every requirement; an empty list would mean the same to
+    every reader of the waiver, while saying "no requirements", so it is
+    refused rather than stored as a blanket waiver."""
+    if value is not None and len(value) == 0:
+        raise ValueError(_NO_REQUIREMENTS)
+    return value
+
+
 class TrainingWaiverCreate(BaseModel):
     user_id: str
-    waiver_type: str = "leave_of_absence"
+    waiver_type: TrainingWaiverType = TrainingWaiverType.LEAVE_OF_ABSENCE
     reason: str | None = None
     start_date: date
     end_date: date | None = None  # None = permanent waiver
     requirement_ids: list[str] | None = None
 
+    _type = field_validator("waiver_type", mode="before")(_lower_type)
+    _requirements = field_validator("requirement_ids")(_some_requirements)
+
 
 class TrainingWaiverUpdate(BaseModel):
-    waiver_type: str | None = None
+    waiver_type: TrainingWaiverType | None = None
     reason: str | None = None
     start_date: date | None = None
     end_date: date | None = None
     requirement_ids: list[str] | None = None
     active: bool | None = None
+
+    _type = field_validator("waiver_type", mode="before")(_lower_type)
+    _requirements = field_validator("requirement_ids")(_some_requirements)
 
 
 class TrainingWaiverResponse(BaseModel):
@@ -122,12 +150,7 @@ async def create_training_waiver(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
 
-    # Validate waiver type
-    try:
-        waiver_type = TrainingWaiverType(data.waiver_type)
-    except ValueError:
-        waiver_type = TrainingWaiverType.OTHER
-
+    waiver_type = data.waiver_type
     waiver = TrainingWaiver(
         id=generate_uuid(),
         organization_id=str(current_user.organization_id),
@@ -230,11 +253,13 @@ async def update_training_waiver(
         raise HTTPException(status_code=403, detail=_OWN_WAIVER)
 
     updates = data.model_dump(exclude_unset=True)
-    if "waiver_type" in updates:
-        try:
-            updates["waiver_type"] = TrainingWaiverType(updates["waiver_type"])
-        except ValueError:
-            updates["waiver_type"] = TrainingWaiverType.OTHER
+    # The dates as they will stand, so an edit to either one cannot leave the
+    # end before the start; create refuses that, and a waiver stored that way
+    # excuses nothing while every screen lists it as granted.
+    start = updates.get("start_date", waiver.start_date)
+    end = updates.get("end_date", waiver.end_date)
+    if start is not None and end is not None and end < start:
+        raise HTTPException(status_code=400, detail="End date must be after start date")
 
     try:
         await assert_all_in_org(

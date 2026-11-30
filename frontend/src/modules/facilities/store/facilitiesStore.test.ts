@@ -207,6 +207,26 @@ describe('facilitiesStore', () => {
       });
     });
 
+    // App review B4 pass 7, FAC2-14: the dashboard toasts `error` on mount and
+    // this load never cleared it, so an earlier failure was toasted on every visit.
+    it('clears an earlier error when the dashboard loads', async () => {
+      useFacilitiesStore.setState({ error: 'Failed to load facilities' });
+      mockGetFacilitiesPage.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 24 });
+      mockGetDashboard.mockResolvedValue({
+        totalFacilities: 0,
+        operationalFacilities: 0,
+        overdueMaintenance: 0,
+        upcomingInspections: 0,
+        overdueMaintenanceRecords: [],
+        upcomingInspectionRecords: [],
+        recentMaintenanceCompletions: [],
+      });
+
+      await useFacilitiesStore.getState().loadDashboardStats();
+
+      expect(useFacilitiesStore.getState().error).toBeNull();
+    });
+
     it('uses server-provided previews with facility names', async () => {
       mockGetFacilitiesPage.mockResolvedValue({ items: [], total: 1, skip: 0, limit: 24 });
       mockGetDashboard.mockResolvedValue({

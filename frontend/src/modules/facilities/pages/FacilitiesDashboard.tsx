@@ -59,6 +59,7 @@ export default function FacilitiesDashboard() {
     facilityTypes,
     facilityStatuses,
     dashboardStats,
+    dashboardError,
     isLoadingDashboard,
     error,
     loadDashboardStats,
@@ -275,8 +276,15 @@ export default function FacilitiesDashboard() {
         </section>
       )}
 
-      {/* Loading */}
-      {isLoadingDashboard && !stats ? (
+      {/* Loading, or failed with nothing to show: zeros would read as "all caught up" */}
+      {dashboardError && !stats && !isLoadingDashboard ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The facilities dashboard could not be loaded, so its counts are not shown.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadDashboardStats()}>
+            Try again
+          </button>
+        </div>
+      ) : isLoadingDashboard && !stats ? (
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
