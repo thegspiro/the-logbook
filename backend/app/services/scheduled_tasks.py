@@ -630,6 +630,12 @@ SCHEDULE = {
         "recommended_time": "every hour",
         "cron": "35 * * * *",
     },
+    "attendance_waiver_decline_reminders": {
+        "description": "Remind members who answered Not going to a training session or business meeting that counts against them, and have not asked to be excused, 24 hours before the request deadline, or at once for a later decline (owner decisions 2026-11-29 and 2026-11-30). Once per member per session, in-app and by email under Training reminders or Event reminders. Nothing for a department whose waiver policy is off.",
+        "frequency": "every 15 minutes",
+        "recommended_time": "every 15 minutes",
+        "cron": "*/15 * * * *",
+    },
     "stored_file_malware_scan": {
         "description": "Malware-scan files and images stored before upload scanning covered them (owner decision 2026-11-01), a bounded batch per run, until each has been scanned once. Does nothing while CLAMAV_ENABLED is false; an infected file is removed and audited as upload_malware_detected.",
         "frequency": "hourly",
@@ -5022,6 +5028,21 @@ async def run_attendance_waiver_expiry(db: AsyncSession) -> Dict[str, Any]:
     return result
 
 
+async def run_attendance_waiver_decline_reminders(db: AsyncSession) -> Dict[str, Any]:
+    """Remind members who declined a session that counts to ask to be excused.
+
+    See app/services/attendance_waiver_decline_reminders.py. Sweeps every
+    department and claims each reminder itself; a second run sends nothing.
+    """
+    from app.services.attendance_waiver_decline_reminders import (
+        AttendanceWaiverDeclineReminders,
+    )
+
+    result = await AttendanceWaiverDeclineReminders(db).sweep()
+    result["task"] = "attendance_waiver_decline_reminders"
+    return result
+
+
 async def run_stored_file_malware_scan(db: AsyncSession) -> Dict[str, Any]:
     """Scan stored files and images that never met the upload scanner.
 
@@ -9051,6 +9072,7 @@ TASK_RUNNERS = {
         run_attendance_waiver_attachment_retention
     ),
     "attendance_waiver_expiry": run_attendance_waiver_expiry,
+    "attendance_waiver_decline_reminders": run_attendance_waiver_decline_reminders,
     "stored_file_malware_scan": run_stored_file_malware_scan,
     "pending_file_deletions": run_pending_file_deletions,
     "scheduled_emails": run_scheduled_emails,
@@ -9260,6 +9282,11 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # hour in each timezone. Idempotent: the expiry is guarded on status
     # pending under the request's lock (attendance_waiver_expiry.sweep).
     "attendance_waiver_expiry": 3600,
+    # Every 15 minutes, so a decline inside the last 24 hours before the
+    # deadline is reminded within 15 minutes. Idempotent: each reminder claims
+    # its unique (event, member, workflow) row before it sends
+    # (attendance_waiver_decline_reminders.sweep).
+    "attendance_waiver_decline_reminders": 900,
     # Hourly, a bounded batch per run; once every stored object has a ledger
     # row a run only compares references (stored_file_rescan).
     "stored_file_malware_scan": 3600,
