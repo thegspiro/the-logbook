@@ -10078,7 +10078,7 @@ export const SHOTS = [
     line: 462,
     anchor:
       "Screenshot of the Training Officer Dashboard showing summary cards (completion rate, pending",
-    alt: "Training Officer Dashboard with summary cards and pending review queue",
+    alt: "Training Administration's Dashboard: summary cards and the Needs Attention list with submissions awaiting approval",
     route: "/training/admin?page=dashboard&tab=overview",
     fullPage: true,
     // "No capacity-limited sessions are upcoming." is one widget among many.
@@ -11538,8 +11538,12 @@ export const SHOTS = [
     line: 261,
     anchor:
       "Screenshot of the Reports page showing the category filter buttons at the",
-    alt: "Reports page with category filters and date range presets",
+    alt: "The Reports page: category filters and the grid of report cards, Hours by Position among them",
     route: "/reports",
+    // Full page: the card grid runs past one screen, and a viewport shot cut
+    // the second row off and left Hours by Position out.
+    fullPage: true,
+    expect: "Hours by Position",
   },
   {
     id: "08-07-analytics-dashboard",
@@ -12623,7 +12627,7 @@ export const SHOTS = [
     line: 93,
     anchor:
       "The Finance Dashboard showing budget health summary cards at the top (total",
-    alt: "Finance dashboard with budget health cards and recent transactions",
+    alt: "The Finance dashboard: four summary figures, Budget Health bars, the counts awaiting approval and Quick Links",
     route: "/finance",
     // The Treasurer holds finance.approve, so the Approvals quick link and the
     // linked Pending Approvals card both show.
@@ -13076,7 +13080,7 @@ export const SHOTS = [
     line: 773,
     anchor:
       "Grants & Fundraising, Zeffy page as a fundraising manager with Zeffy connected",
-    alt: "The Zeffy page: the Connection panel with Instant updates on, the last sync and one payment needing attention; four Zeffy campaigns, two linked (Fill the Boot to the Fill the Boot campaign, Annual Membership to the year's Annual Member Dues) and two Not linked; and the Payments list with its status filter and payments that are Applied, Campaign not linked, No member match, Processing and Reversed",
+    alt: "The Zeffy page: the Connection panel with Instant updates on, the last sync and one payment needing attention; four Zeffy campaigns, two linked (Fill the Boot to the Fill the Boot campaign, Annual Membership to the year's Annual Member Dues) and two Not linked; and the Payments list with its status filter and payments that are Applied, Campaign not linked, Awaiting confirmation, Processing and Reversed",
     route: "/grants/zeffy",
     beforeNavigate: mockZeffyConnected,
     expect: "Needs attention",
@@ -14886,7 +14890,7 @@ export const SHOTS = [
     line: 633,
     anchor:
       "Screenshot of the Event Requests tab showing a list of requests with",
-    alt: "Event requests tab listing incoming requests with status badges",
+    alt: "The Outreach Requests page: requests grouped under status headings such as Needs a reply, In progress and Scheduled",
     // The triage list's first group heading: present only once the list has
     // loaded with a new request in it, which the seeder guarantees.
     expect: "Needs a reply",
@@ -20426,7 +20430,7 @@ export const SHOTS = [
     line: 2618,
     anchor:
       "Screenshot of the Compliance Matrix showing a grid with member names on rows",
-    alt: "The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 44 of 24 hours, Not recorded, 1 of 1 shifts",
+    alt: "The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 44 of 24 hours, Not recorded, 0 of 1 shifts",
     // Re-shot 2026-09-24: the icon grid this pictured was replaced by the
     // triage rail. Opened through the dashboard's deep link so the status chip
     // it adds is in frame; the same image fills the two placeholders that asked
@@ -21425,7 +21429,7 @@ export const SHOTS = [
     doc: "04-events-meetings.md",
     line: 170,
     anchor: "04-122-event-detail-tabs.png",
-    alt: "A capped event's page as an officer who manages events: Edit and More beside the title, the summary strip with Responses and Capacity reading 3 / 3 spots filled, and the tab bar with Overview selected beside Attendance, Staffing & outreach and Messages",
+    alt: "A capped event's page as an officer who manages events: Going, Edit and More beside the title, the summary strip with Responses and Capacity reading 3 / 3 spots filled, and the tab bar with Overview selected beside Attendance, Staffing & outreach and Messages",
     route: "/events",
     expect: "spots filled",
     prepare: async (page, helpers) => {
@@ -21536,7 +21540,7 @@ export const SHOTS = [
     doc: "04-events-meetings.md",
     line: 373,
     anchor: "__paired-with-04-79__",
-    alt: "The same event page after check-in: You're checked in in place of the Check In button",
+    alt: "An event's page after the member has checked in: You're checked in in place of the Check In button",
     route: "/events",
     auth: "member",
     expect: "You're checked in",
@@ -22997,7 +23001,7 @@ export const SHOTS = [
     doc: "08-admin-reports.md",
     line: 2726,
     anchor: "the rebuilt My Admin Hours page",
-    alt: "My Admin Hours over all time: the category breakdown with share bars, the requirement-progress section, and the muted line naming the categories with nothing logged",
+    alt: "My Admin Hours for this month: the category breakdown with share bars, the requirement-progress section, and the muted line naming the categories with nothing logged",
     route: "/admin-hours",
     auth: "member",
     fullPage: true,

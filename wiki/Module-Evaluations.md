@@ -193,7 +193,7 @@ made of, on the evaluation, in the builder's preview and in the PDF:
 | Calls responded to       | "Across 12 shifts"                                                   |
 | Shift performance rating | "4 rated shift reports"                                              |
 | Administrative hours     | "3 approved entries"                                                 |
-| Skills tests passed      | the tests by name, "SCBA Donning (2); Hose Lay"                      |
+| Skills tests passed      | the tests by name, "Hose Lay; SCBA Donning (2)"                      |
 
 A training record with no hours is not counted in the Training hours line.
 For **Shift hours** and **Shifts worked** the line goes on to say what was
@@ -288,7 +288,7 @@ signature table lists the approvals and acknowledgement the steps collect,
 unsigned. It follows the tab's choices of form, review period and figures, and
 includes unsaved changes. Every page is marked **PREVIEW – NOT A RECORD** and
 nothing is stored. With a member chosen, the screen first asks **Download with
-a member's figures?**, because the file then holds that member's figures
+a member’s figures?**, because the file then holds that member's figures
 outside the Logbook; that download is recorded in the audit log. Choose
 **Sample figures** for a copy that is safe to pass round.
 

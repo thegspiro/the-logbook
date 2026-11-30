@@ -288,8 +288,8 @@ seconds.]**
 > and check-ins automatically, but you may need to add late arrivals or correct
 > errors."
 
-**[SCREEN: Open an event and its **Attendance** tab. Show editing attendance —
-adding a member who arrived late, excusing an absence.]**
+**[SCREEN: Open an event. Add a member who arrived late with **Check In**
+beside the title, then open the **Attendance** tab and show a row's menu.]**
 
 > "You can mark members as Present, Absent, or Excused. Add notes if needed —
 > 'arrived 20 minutes late,' 'excused for work conflict.'"

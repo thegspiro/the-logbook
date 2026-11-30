@@ -115,6 +115,35 @@ Create row of those queues.
 **YouTube scripts:** 04, 06, 07 and 08 edited; 02, 03, 04, 05, 06 and 07
 flagged in `docs/youtube-scripts/SCRIPT_CURRENCY.md`.
 
+**Corrected 2026-11-30, after a re-check of this pass.** Every line the pass
+added to the module guides and wiki was checked again against the code by
+reviewers who had not written it, and 33 of the re-taken images were opened
+and compared with their alt text.
+
+- **Wrong, now corrected.** Guide 08 said both training reports count
+  completed hours only: the summary's per-course **Total Hours** still counts
+  every record. Guide 04 said the calendar file now carries a listed
+  location: only the button beside the title does. Guide 04's table of
+  buttons beside the title left out the officer's own RSVP button. Guide 05
+  named a screen "Apparatus Compliance" that is the **Compliance** tab's
+  **Apparatus** section. Guides 07 and 16 said only completed training
+  records reach chat: a bulk add posts a summary whatever the status.
+- **Loose wording tightened** in guides 01, 02, 04, 07, 12 and 16, the
+  Prospective Members, Evaluations, Role System and Development-Frontend wiki
+  pages, scripts 04 and 07, and the webhook line in `UPGRADING.md`. A
+  paragraph in guide 16 that the pass had run into a blockquote is restored.
+- **Images.** The 62 images were committed uncompressed, about four times
+  their usual size, because `pngquant` was not installed where they were
+  captured; they are now compressed with the pipeline's settings. `08-06` was
+  a viewport shot that cut **Hours by Position** off, the card it was re-taken
+  to show: re-taken at full page. Eight alt texts described the old demo data
+  or the old screen (`02-17`, `02-66`, `04-20`, `04-80`, `04-122`, `11-01`,
+  `12-19`, `19-41`): rewritten to what is pictured.
+- **Three more defects in the code**, added to `docs/KNOWN_LIMITATIONS.md`:
+  the calendar file under **More** and on the Events list still has no
+  location; the summary report's per-course hours; the bulk training
+  announcement.
+
 ## Change audit: November 25 – 26, 2026
 
 The last 25 hours of `main`: the 29 first-parent merges after `13b59d5d`

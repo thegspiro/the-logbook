@@ -215,7 +215,7 @@ modules/<module>/
   flex container (`inline-flex items-center justify-center`) so the icon
   centres, and give a button whose label can wrap `text-left`.
   `e2e/button-alignment.spec.ts` holds the cases a route-by-route audit found
-  out of line _(2026-11-24)_. With a mouse, a `btn-icon` / `btn-icon-sm` that
+  out of line _(2026-11-24)_. With a mouse at 768px or wider, a `btn-icon` / `btn-icon-sm` that
   is a direct sibling of a standard text button stretches to the row's height
   and gets `min-width: 42px` (a rule in `index.css`, #4738). A menu trigger
   nested in the `relative` box its popover hangs from is out of that

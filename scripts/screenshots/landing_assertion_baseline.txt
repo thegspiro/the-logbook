@@ -253,7 +253,6 @@
 08-01-setup-checklist
 08-02-organization-settings
 08-04-role-management
-08-06-reports
 08-07-analytics-dashboard
 08-08-public-portal
 08-11-error-monitor

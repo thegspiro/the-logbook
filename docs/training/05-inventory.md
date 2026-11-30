@@ -3324,8 +3324,9 @@ item picker and **Catalog Links** allow for this:
   carry both. An expected check is one per shift per checklist that applies to
   the unit, the same count the fleet board and check log use. A day the rig was
   out of service, or a check not yet due, is not expected.
-- **An unfinished check reads Incomplete, not Fail** _(2026-11-26)_. Under
-  **Apparatus Compliance** a unit whose last check was filed part-way shows a
+- **An unfinished check reads Incomplete, not Fail** _(2026-11-26)_. On the
+  **Compliance** tab of Equipment Check Reports, under **Apparatus**, a unit
+  whose last check was filed part-way shows a
   grey **Incomplete** label; it used to show a red **Fail**. The printed check
   report says **INCOMPLETE** as well. In **My Checklists** history, opening such
   a check is titled **Checklist in progress** instead of **Completed

@@ -150,7 +150,7 @@ with an **Approvals** link ("Approve or deny requests waiting on a step"). It is
 hidden from everyone else, because the page behind it would only show them
 Access Denied.
 
-![Finance dashboard with budget health cards and recent transactions](./images/11-01-finance-dashboard.png)
+![The Finance dashboard: four summary figures, Budget Health bars, the counts awaiting approval and Quick Links](./images/11-01-finance-dashboard.png)
 
 > **Hint:** The dashboard automatically scopes to the active fiscal year. If no fiscal year is active, the budget health section displays zeroes. Set up your fiscal year first (see [Fiscal Years](#fiscal-years)).
 
