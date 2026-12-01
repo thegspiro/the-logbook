@@ -1669,3 +1669,44 @@ async def test_grant_migration_rewrites_only_seeded_rows(db_session):
         lambda s: migration._rewrite(s.connection(), migration._remove)
     )
     assert await perms(seeded) == ["members.view"]
+
+
+@pytest.mark.unit
+class TestPushFailureLogging:
+    async def test_a_push_failure_logs_its_type_and_not_its_message(self, monkeypatch):
+        """App review B10 pass 7: ``_push`` caught every failure itself and
+        logged the exception's text, which for a push library can carry the
+        subscription endpoint that identifies the device (pitfall #33). The
+        type-only handler around the call never saw it."""
+        from types import SimpleNamespace
+
+        from loguru import logger
+
+        from app.services import push_service, suggestion_service
+
+        class _FailingPush:
+            def __init__(self, _session):
+                pass
+
+            def is_configured(self):
+                return True
+
+            async def send_to_user(self, **_kwargs):
+                raise RuntimeError("https://push.example/endpoint/DEVICE-SECRET")
+
+        monkeypatch.setattr(push_service, "PushService", _FailingPush)
+        messages: list[str] = []
+        sink_id = logger.add(messages.append, level="WARNING")
+        try:
+            await suggestion_service._push(
+                None,
+                str(uuid.uuid4()),
+                [SimpleNamespace(id=uuid.uuid4())],
+                {"subject": "New suggestion"},
+            )
+        finally:
+            logger.remove(sink_id)
+
+        assert messages, "the failure was not logged at all"
+        assert not any("DEVICE-SECRET" in m for m in messages)
+        assert any("RuntimeError" in m for m in messages)

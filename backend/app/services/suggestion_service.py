@@ -2160,12 +2160,9 @@ async def send_suggestion_notice(
             # first and awaited each device in turn, so a failing or stalled
             # push service took the email with it.
             await _email(session, org, users, notice)
-            try:
-                await _push(session, str(organization_id), users, notice)
-            except Exception as exc:
-                # The type only: a push library's message can carry the
-                # subscription endpoint, which identifies the device (#33).
-                logger.warning("Suggestion box push failed: {}", type(exc).__name__)
+            # _push catches and logs its own failures, so a push that fails
+            # cannot take anything after it down.
+            await _push(session, str(organization_id), users, notice)
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning("Suggestion box notification failed: {}", exc)
 
@@ -2229,7 +2226,9 @@ async def _push(
                 tag="suggestions",
             )
     except Exception as exc:
-        logger.warning("Suggestion box web push failed: {}", exc)
+        # The type only: a push library's message can carry the subscription
+        # endpoint, which identifies the device (pitfall #33).
+        logger.warning("Suggestion box web push failed: {}", type(exc).__name__)
 
 
 async def _email(
