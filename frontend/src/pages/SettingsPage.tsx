@@ -581,6 +581,16 @@ export const SettingsPage: React.FC = () => {
       </button>
     </div>
   );
+  // The sections hold their defaults until the load answers, so a Save then
+  // would write them over the department's settings just the same.
+  const settingsLoadingNotice = (
+    <div className="flex items-center gap-2 py-8" role="status" aria-live="polite">
+      <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-700 dark:border-blue-400" />
+      <span className="text-theme-text-muted text-sm">Loading the department&apos;s settings...</span>
+    </div>
+  );
+  const settingsNotReady =
+    settingsLoad === 'failed' ? settingsLoadFailedNotice : settingsLoad === 'loading' ? settingsLoadingNotice : null;
 
   // ── Profile handlers ──
 
@@ -1373,7 +1383,7 @@ export const SettingsPage: React.FC = () => {
       // EMAIL
       // ════════════════════════════════════════════
       case 'email':
-        if (settingsLoad === 'failed') return settingsLoadFailedNotice;
+        if (settingsNotReady) return settingsNotReady;
         return (
           <EmailSettingsSection
             emailSettings={emailSettings}
@@ -1409,7 +1419,7 @@ export const SettingsPage: React.FC = () => {
       // STORAGE
       // ════════════════════════════════════════════
       case 'storage':
-        if (settingsLoad === 'failed') return settingsLoadFailedNotice;
+        if (settingsNotReady) return settingsNotReady;
         return (
           <StorageSettingsSection
             storageSettings={storageSettings}
@@ -1458,7 +1468,7 @@ export const SettingsPage: React.FC = () => {
           );
         }
 
-        if (settingsLoad === 'failed') return settingsLoadFailedNotice;
+        if (settingsNotReady) return settingsNotReady;
         return (
           <div>
             <SettingsPanelHead title="Sign-in" description="How members sign in." />

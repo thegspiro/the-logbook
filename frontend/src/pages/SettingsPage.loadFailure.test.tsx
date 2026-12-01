@@ -9,7 +9,7 @@
  * SSO provider and blanked the client secret.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockGetSettings = vi.fn();
@@ -65,6 +65,21 @@ describe('SettingsPage when the settings cannot be loaded', () => {
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByRole('button', { name: AUTH_SAVE })).toBeInTheDocument();
+  });
+
+  // Try again puts the load back in flight while the page is already shown,
+  // and the sections hold the same defaults until it answers, so they are not
+  // offered then either.
+  it.each(SECTIONS)('offers no Save on the %s section while Try again is loading', async (tab, saveLabel) => {
+    mockGetSettings.mockRejectedValueOnce(new Error('Server error')).mockReturnValueOnce(new Promise(() => undefined));
+    const user = userEvent.setup();
+    openSection(tab);
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: saveLabel })).not.toBeInTheDocument();
+    expect(screen.getByText(/loading the department's settings/i)).toBeInTheDocument();
   });
 
   // The three loads were one Promise.all, so a failed profile or module list

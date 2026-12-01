@@ -145,9 +145,7 @@ async def test_the_tier_scan_keeps_the_only_administrators_rank(db_session):
     result = await MembershipTierService(db_session).advance_all(org_id, "system")
 
     rank = (
-        await db_session.execute(
-            text("SELECT `rank` FROM users WHERE id=:i"), {"i": chief_id}
-        )
+        await db_session.execute(select(User.rank).where(User.id == chief_id))
     ).scalar_one()
     assert rank == "fire_chief"
     assert result["advanced"] == 0
