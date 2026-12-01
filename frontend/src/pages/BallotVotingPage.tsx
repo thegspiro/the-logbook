@@ -209,6 +209,10 @@ export const BallotVotingPage: React.FC = () => {
       setLoadErrorTone('error');
       setSubmitted(false);
       setSubmitResult(null);
+      // Nor may its form survive a failed lookup: its selections would then
+      // be submitted under the new token.
+      setElection(null);
+      setCandidates([]);
       const {
         election: electionData,
         candidates: candidateData,

@@ -198,6 +198,25 @@ describe('BallotVotingPage public error states (W50-44, W50-52)', () => {
     expect(screen.getByRole('button', { name: 'Submit Ballot' })).toBeInTheDocument();
   });
 
+  it('shows only the load error when a second token fails to load', async () => {
+    // The first ballot's form must not come back under the second token:
+    // its selections would be submitted with a token they were never for.
+    mockLookupBallot.mockResolvedValueOnce({ election: election(), candidates: [], is_test: false });
+    render(<BallotVotingPage />);
+    await screen.findByText('Adopt the new bylaws');
+
+    mockLookupBallot.mockRejectedValueOnce(apiError('This voting link is not valid'));
+    await act(async () => {
+      window.location.hash = '#token=broken-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await waitFor(() => expect(mockLookupBallot).toHaveBeenCalledWith('broken-token'));
+
+    expect(await screen.findByText('This voting link is not valid')).toBeInTheDocument();
+    expect(screen.queryByText('Adopt the new bylaws')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit Ballot' })).not.toBeInTheDocument();
+  });
+
   it('keeps the voter on the form, with the error announced, for any other refusal', async () => {
     mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
     mockSubmitBallot.mockRejectedValue(apiError('Something else went wrong'));
