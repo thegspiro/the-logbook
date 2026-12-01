@@ -312,6 +312,26 @@ class TestTheMove:
         )
         assert again.allowed is True
 
+    async def test_the_closed_denial_reaches_a_member_who_muted_reminders(
+        self, db_session, dept, outbox
+    ):
+        # Review finding on #4833: like every other notice about a moved
+        # session, it changes the member's record and goes under the
+        # record-changes kind, not the reminders a member can turn off.
+        request = await _submit(db_session, dept)
+        await _training(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
+        dept.member.notification_preferences = {
+            "email_kinds": {"training_reminders": False}
+        }
+        await db_session.flush()
+        outbox.clear()
+        await _move(db_session, dept, dept.drill)
+
+        (mail,) = [m for m in outbox if m.to_emails == [dept.member.email]]
+        assert "you may ask again" in mail.text_body
+
     async def test_a_correction_keeps_a_denial(self, db_session, dept, monkeypatch):
         request = await _submit(db_session, dept)
         await _training(db_session).deny(

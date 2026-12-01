@@ -3501,6 +3501,9 @@ async def _supersede_denial(
         workflow=request.workflow,
         subject=subject,
         sentences=sentences,
+        # A moved session, like the reopened requests beside it: the member's
+        # record changed, so the email is not one they can turn off.
+        changes_grading=True,
         action_id=str(logged.id),
     )
 
