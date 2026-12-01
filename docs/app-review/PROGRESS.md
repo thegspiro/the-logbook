@@ -47,7 +47,7 @@ from its open list.
 | B6  | meetings & minutes         | MM2    | ⬜     |
 | B7  | equipment-check            | EC2    | ⬜     |
 | B8  | documents                  | DOC2   | ✅     |
-| B9  | membership pipeline        | MP2    | ⬜     |
+| B9  | membership pipeline        | MP2    | ✅     |
 | B10 | messaging & communications | MSG2   | ⬜     |
 | B11 | notifications              | NOTIF2 | ✅     |
 | B12 | integrations               | INT2   | ⬜     |
@@ -3932,6 +3932,27 @@ secrets redacted for non-admins. See
   - FORM2-39: a reprocessed assignment can assign the item again.
 
   Gate clean. See forms.md → Pass 7. Next: B14 grants & fundraising.
+
+- **B9 membership pipeline ✅ (pass 7).** Read what pass 6 left unread:
+  event links, probationary auto-enrollment, the kanban and stats, follow-up
+  forms, the stage editor, the builder and the conversion modal. **6 fixes**,
+  each test red first.
+  - MP2-24 (MED): Escape closed the Convert dialog mid-conversion.
+  - MP2-26 (MED): a drag past a convert stage skipped the Convert dialog.
+  - MP2-27 (MED): a refused stage save threw away the stage form.
+  - MP2-28: a webhook refused by a stage gate answered 500.
+  - MP2-29: the auto-transfer refusal log named the member.
+  - MP2-25: the membership-type buttons ignored access.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - MP2-30 (MED-HIGH, escalated): auto-enrollment skips the requirement and
+    phase setup;
+  - MP2-31: the delete-stage warning undercounts;
+  - MP2-32: a new required stage blocks existing applicants;
+  - MP2-33: a status-page view resets the inactivity clock.
+
+  Three MED drawer races stay open. Gate clean. See membership-pipeline.md →
+  Pass 7. Next: B10 messaging & communications.
 
 - **B16 reports & analytics ✅ (pass 7).** Read what pass 6 left unread:
   - platform analytics and the call-volume helpers;

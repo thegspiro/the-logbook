@@ -556,6 +556,48 @@ def total_months_in_period(period_start: date, period_end: date) -> int:
     return max(months, 1)
 
 
+def _excused_share(
+    period_start: date,
+    period_end: date,
+    waivers: List[WaiverPeriod],
+    req_id: Optional[str],
+    period_months: Optional[int],
+) -> Tuple[int, float, int]:
+    """(months in the period, months of it excused, months touched), as
+    ``adjust_required`` and ``fully_excused`` both count them."""
+    total = (
+        period_months
+        if period_months
+        else total_months_in_period(period_start, period_end)
+    )
+    excused = month_waivers(waivers, period_start, period_end, req_id)
+    return total, sum(mw.share for mw in excused.values()), len(excused)
+
+
+def fully_excused(
+    period_start: Optional[date],
+    period_end: Optional[date],
+    waivers: List[WaiverPeriod],
+    req_id: Optional[str] = None,
+    period_months: Optional[int] = None,
+) -> bool:
+    """Whether waivers and leave excuse every month of the period.
+
+    Owner decision 2026-11-30: such a member owes nothing and the
+    requirement reads "Not applicable", rather than ``adjust_required``'s
+    floor of one active month leaving them owing a twelfth of the target and
+    short. The compliance grader and My Training's cards both ask this, so
+    the two screens agree (CLAUDE.md pitfall #29).
+    """
+    if not period_start or not period_end or not waivers:
+        return False
+    total, waived_share, _ = _excused_share(
+        period_start, period_end, waivers, req_id, period_months
+    )
+    # The epsilon absorbs float error in a sum of fractional month shares.
+    return total > 0 and waived_share >= total - 1e-9
+
+
 def adjust_required(
     base_required: float,
     period_start: date,
@@ -601,13 +643,9 @@ def adjust_required(
     if not period_start or not period_end or base_required <= 0:
         return base_required, 0, 0
 
-    total = (
-        period_months
-        if period_months
-        else total_months_in_period(period_start, period_end)
+    total, waived_share, waived_months = _excused_share(
+        period_start, period_end, waivers, req_id, period_months
     )
-    excused = month_waivers(waivers, period_start, period_end, req_id)
-    waived_share = sum(mw.share for mw in excused.values())
     active = max(total - waived_share, 1)
 
     adjusted = base_required * (active / total)
@@ -622,4 +660,4 @@ def adjust_required(
     active_months = round(active, 2)
     if active_months == int(active_months):
         active_months = int(active_months)
-    return adjusted, len(excused), active_months
+    return adjusted, waived_months, active_months
