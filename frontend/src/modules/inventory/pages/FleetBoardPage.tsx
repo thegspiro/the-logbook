@@ -218,8 +218,9 @@ export const FleetBoardPage: React.FC = () => {
           host both views is gone, and an officer's own checklists have a route
           of their own. */}
       {mineFailed && (
-        <p className="alert-warning text-sm" role="status">
-          Your checks could not be loaded, so any that are due are not shown here.{' '}
+        <p className="alert-warning text-sm">
+          {/* Only the sentence is announced; the link is not part of the live region. */}
+          <span role="status">Your checks could not be loaded, so any that are due are not shown here.</span>{' '}
           <Link to="/inventory/checklists/my" className="underline">
             Open My Checklists
           </Link>
