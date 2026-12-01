@@ -306,6 +306,23 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the November 30 – December 1 Documentation Pass (2026-12-01)
+
+Not a regression from the range: a gap the pass found while checking the
+guides against the code. The guide describes the behaviour as it stands.
+
+- **The public form page does not check a validation pattern before
+  sending.** `PublicFormFieldResponse` carries no `validation_pattern`, and
+  `PublicFormPage.tsx` does not check one, so on a form's link, which is how
+  members and the public fill in forms, a wrong answer is found only when the
+  whole form is sent, and is refused then with "Value for '…' does not match
+  the required format". **Preview & Submit** checks it when the box is left
+  (#4839). The field editor's hint used to claim a browser check everywhere;
+  this pass corrected the hint, not the behaviour. Sending the pattern to the
+  public page would let it mark the field as the member types, at the cost of
+  showing the department's pattern to anyone with the link. **Owner decision
+  needed:** send it, or keep checking on send only.
+
 ## Found by the November 29 – 30 Documentation Pass (2026-11-30)
 
 None of these is a regression from the range. Each is a gap the pass found
