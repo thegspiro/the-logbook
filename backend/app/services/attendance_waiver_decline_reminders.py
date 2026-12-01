@@ -11,7 +11,8 @@ member per session.
 Who is owed one is the engine's eligibility answer (``_assess``), the same one
 the event page's card and the RSVP form read (CLAUDE.md pitfall #29): the
 session counts for the member, they have no request, they have waivers left,
-they did not check in, and the deadline has not passed. This module only adds
+they did not check in, the deadline has not passed, and no leave of absence
+already covers the session (``on_leave``). This module only adds
 the time window and the RSVP.
 
 Driven every 15 minutes by ``scheduled_tasks.run_attendance_waiver_decline_
@@ -277,7 +278,9 @@ class AttendanceWaiverDeclineReminders:
             # Deleted or turned back into a draft since the candidates query.
             return False
         deadline = eligibility.deadline
-        if not eligibility.allowed or deadline is None:
+        # Already on leave for the session: the member may still ask, but is
+        # not nudged to (owner decision, 2026-11-30).
+        if not eligibility.allowed or eligibility.on_leave or deadline is None:
             return False
         if not (deadline - REMINDER_LEAD <= now < deadline):
             return False
