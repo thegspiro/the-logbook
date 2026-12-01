@@ -152,6 +152,22 @@ describe('ReviewSubmissionsPage', () => {
     expect(await screen.findByText('Approval Settings')).toBeInTheDocument();
   });
 
+  // Try again left the failure on screen until the answer came back, so the
+  // retry looked like it had done nothing.
+  it('shows the settings loading again while Try again is in flight', async () => {
+    getConfig.mockRejectedValue(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<ReviewSubmissionsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Settings' }));
+    expect(await screen.findByText(/settings could not be loaded/i)).toBeInTheDocument();
+
+    getConfig.mockReturnValue(new Promise(() => undefined));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Loading settings...')).toBeInTheDocument();
+    expect(screen.queryByText(/settings could not be loaded/i)).not.toBeInTheDocument();
+  });
+
   describe('certificate file retention', () => {
     const openSettings = async () => {
       const user = userEvent.setup();

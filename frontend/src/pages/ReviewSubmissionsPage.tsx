@@ -1176,6 +1176,8 @@ const ReviewSubmissionsPage: React.FC = () => {
     const seq = ++loadSeq.current;
     setLoading(true);
     setLoadFailed(false);
+    // Cleared so a retry shows the settings loading, not the last failure.
+    setConfigFailed(false);
     // The settings and the count load on their own, so a failure there does
     // not take the queue with it, and neither takes the other.
     void Promise.allSettled([trainingSubmissionService.getConfig(), trainingSubmissionService.getPendingCount()]).then(
