@@ -1441,7 +1441,8 @@ export const EventsPage: React.FC = () => {
                   Valid event types: business_meeting, public_education, training, social, fundraiser, ceremony,
                   recruitment, other. Dates can be in formats like{' '}
                   <code className="bg-theme-surface-hover rounded px-1 py-0.5">YYYY-MM-DD HH:MM</code> or{' '}
-                  <code className="bg-theme-surface-hover rounded px-1 py-0.5">MM/DD/YYYY HH:MM</code>.
+                  <code className="bg-theme-surface-hover rounded px-1 py-0.5">MM/DD/YYYY HH:MM</code>, and are read as
+                  the department&apos;s local time ({tz}).
                 </p>
 
                 <div className="mb-4">

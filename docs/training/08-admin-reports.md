@@ -2807,6 +2807,14 @@ program's own schedule), and remind training officers of a training session's
 sign-off still waiting 7 and 14 days after it was finalized (daily, email
 only; _2026-11-23_).
 
+**Detect Struggling Members** tells a member who is falling behind, and alerts
+their training officers in the app ("Training Alert: _name_ falling behind").
+_(2026-12-01)_ An officer's alert opens the program on its **Enrollments** tab;
+before, it opened a "not found" page. Only current members are flagged or
+given a deadline warning, and only current training officers are alerted: a
+member who has left keeps their enrollment, but is no longer reported as
+falling behind.
+
 **There is no Scheduled Tasks page for a department.** The tasks run across
 every department on the installation, so starting one by hand is for the
 installation's owner only. A department controls what a task does for it
