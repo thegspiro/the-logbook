@@ -14358,6 +14358,66 @@ emails every member again. This was open from pass 6.
 reminders at most), or confirm the current at-least-once behaviour and say so
 in the code (pitfall #36).
 
+## Scheduling — Decisions From App Review B19 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/scheduling.md` → Pass 7.
+
+### SCH2-39 (MED) — A report on a finalized shift still records attendance
+
+A shift report on a member with no attendance row records attendance from
+their seat. Since SCH2-29 that seat must be one they held, but on a finalized
+shift the missing row usually means they did not attend, or close-out did not
+credit them. The report then credits the shift after its close-out, outside
+the attendance lock that refuses other changes to a finalized shift.
+
+**The decision:** whether a report on a finalized shift may record attendance
+(the proposed rule: it may not, and the officer adds missed hours through the
+close-out correction instead).
+
+### SCH2-40 (LOW/MED) — An officer can approve their own outside shift
+
+`approve` and `restore` never compare the reviewer with the member who logged
+the entry. Pre-shift work does let managers approve their own time, so this
+may be intended, but under "approval required" it is self-vouching.
+
+**The decision:** whether an officer may approve or restore their own outside
+shift.
+
+### SCH2-41 (LOW/MED) — Logging an outside shift has no idempotency key
+
+A double submit, or a retried request, creates two entries. With approval off
+both count at once. Pitfall 36 asks for a key that makes a second run a no-op:
+a unique rule on member, date, unit and start time, or a client request id.
+
+**The decision:** which key, given that two genuine shifts on one unit on one
+day are possible.
+
+### SCH2-42 (LOW/MED) — A submitted shift evaluation can be rewritten without history
+
+Any `training.manage` holder, or that shift's officer, can save over a
+submitted evaluation. Each save replaces the evaluator, and for an outside
+shift the preceptor's name, so an outside preceptor's link-submitted ratings
+can be replaced and attributed to the officer with no trace.
+
+**The decision:** whether a submitted evaluation is final, editable with a
+history, or editable only by its author.
+
+### SCH2-43 (LOW) — A report's hours and calls follow different rules
+
+`create_report` replaces the officer's typed hours with the attendance hours
+but keeps an officer-edited call count. An unlinked batch applies one hours
+figure to the whole crew.
+
+**The decision:** whether an officer's hours correction is kept, as the call
+count's is.
+
+### SCH2-44 (LOW) — Flagging an approved report keeps its credit
+
+Moving an approved report to flagged hides it from the trainee but leaves the
+requirement credit it released.
+
+**The decision:** whether flagging an approved report withdraws its credit.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

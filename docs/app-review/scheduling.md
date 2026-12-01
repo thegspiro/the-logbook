@@ -14,6 +14,197 @@ left open.
 
 ---
 
+## Pass 7 (2026-12-01) — shift reports, close-out, outside shifts, history import and the screens pass 6 left unread: 10 fixed, 6 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the backend:
+  - `shift_completion_service.py` (reports, review, drafts);
+  - the shift evaluation, evaluation-template and preceptor-link services;
+  - outside shift hours (`external_shift_hours_service.py`);
+  - shift history import;
+  - standing shifts, pre-shift work, member release and eligibility;
+- the frontend:
+  - ShiftDetailPanel, ShiftCloseoutWizard, ShiftReportsTab, ShiftCheckInPage;
+  - the shift evaluation and print pages;
+  - PositionRosterPage, SchedulingPlatoonsPage;
+  - the planning, close-out and history-import administration pages;
+  - the External* outside-shift components;
+  - the ShiftSettingsPanel below its general section.
+
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. Each fix has a test that was red on the unfixed code.
+
+### Fixed — backend
+
+#### SCH2-29 — MED — A shift report gave attendance to a member who had given up their seat — ✅ FIXED
+
+A report on a member with no attendance row falls back to their assignment and
+records attendance from it. The fallback took any assignment, so a declined,
+cancelled or no-show member was given attendance by the report (reproduced),
+which shift-count requirements and the member-hours figures then counted. The
+crew list (`get_shift_crew_status`) already offered only members who held a
+seat. The fallback now accepts only an assigned or confirmed seat. Test:
+`test_shift_completion_report_attendance.py`.
+
+#### SCH2-30 — LOW/MED — An attendance edit stored a negative duration — ✅ FIXED
+
+`ShiftAttendanceUpdate.duration_minutes` was bounded only by the 32-bit range,
+so `-600` was stored (reproduced) and subtracted from every hours total. It is
+now 0 to 48 hours, close-out's ceiling for manual hours. Test:
+`test_shift_attendance_update_bounds.py`.
+
+#### SCH2-31 — LOW/MED — A member's edit of an outside shift could land on an approval — ✅ FIXED
+
+`update_own` and `delete_own` read the entry unlocked. An officer approving a
+pending 8-hour entry while the member saved 24 hours left the edit deciding
+from "pending", so it did not send the entry back for review and wrote 24 hours
+onto the approved row. Both now read with a lock that refreshes the row, as
+the review paths do (pitfall 27). Test: `test_external_shift_member_edit_locking.py`.
+
+#### SCH2-32 — LOW — One oversized cell turned a history import upload into a 500 — ✅ FIXED
+
+`read_csv` let `csv.Error` escape (a cell over the 128 KiB field limit, a NUL
+byte). It is not a `ValueError`, so the route answered "An unexpected error
+occurred". It is now refused with a reason. Test:
+`test_shift_history_import_read_csv.py`.
+
+### Fixed — frontend
+
+#### SCH2-33 — MED — Shift settings could be saved as the defaults over the department's own — ✅ FIXED
+
+A failed settings load fell back to the browser's mirror or the built-in
+defaults with no sign anything was wrong, and Save, a whole-object write, then
+put them over the department's custom positions and apparatus and resource
+defaults. Reset deleted the department-wide settings on a single tap. The
+panel now loads fail-closed: a failure is shown with Try again, Save and Reset
+are off until the settings load, and Reset asks first. Tests:
+`ShiftSettingsPanel.test.tsx` → "will not save defaults over settings it could
+not load", "asks before resetting".
+
+#### SCH2-34 — MED — A failed crew load read as an empty crew — ✅ FIXED
+
+ShiftDetailPanel showed a failed load as "No crew assigned yet" with an
+invitation to sign up, and close-out built its "add hours for members who
+didn't check in" list from the same empty crew. The failure is now shown with
+Try again, and close-out is not offered until the crew loads. Test:
+`ShiftDetailPanel.p7.test.tsx` → "says the crew could not be loaded".
+
+#### SCH2-35 — MED — Shift Reports showed a failed load as "All reports have been reviewed" — ✅ FIXED
+
+The same class as SCH2-24, in the tab rather than the page pass 6 fixed. A
+failed load left the list empty under the empty state; a reviewer by role
+arriving on the queue started on their own reports, and that first answer
+landing last put their own reports under the queue's heading. A failure is now
+shown with Try again, and only the newest load writes the list. Tests:
+`ShiftReportsTab.test.tsx` → "says the reports could not be loaded", "shows
+the queue, not the list it replaced".
+
+#### SCH2-36 — LOW/MED — A report's crew could be the previous shift's — ✅ FIXED
+
+Picking a second shift before the first's crew arrived put the first shift's
+crew under the second. The server skipped every one of them, the toast said
+"already reported", and the draft was deleted. Only the shift picked last
+writes the crew. Test: "shows the crew of the shift picked last".
+
+#### SCH2-37 — LOW — Editing an overnight shift added 24 UTC hours — ✅ FIXED
+
+The sibling of SCH2-20, in the edit form. A 19:00 to 07:00 shift saved on the
+night the clocks go back ended at 06:00. The end is now the next calendar day
+at its own wall-clock time. Test: "keeps an overnight end at its own
+wall-clock time across a clock change".
+
+#### SCH2-38 — LOW — The reviewer comment box had no label — ✅ FIXED
+
+Flagging a report requires a note, and its box was named only by its
+placeholder. The label is now tied to it.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **SCH2-39 (MED) —** A shift report on a finalized shift still records
+  attendance for a member who held a seat but has none, which credits the
+  shift after its close-out.
+- **SCH2-40 (LOW/MED) —** A `scheduling.manage` officer can approve or restore
+  their own outside shift.
+- **SCH2-41 (LOW/MED) —** Logging an outside shift has no idempotency key; with
+  approval off, a double submit credits the hours twice (pitfall 36).
+- **SCH2-42 (LOW/MED) —** A submitted shift evaluation can be rewritten by any
+  `training.manage` holder or the shift's officer, with no history, and is
+  then attributed to them.
+- **SCH2-43 (LOW) —** A report's hours are overwritten from attendance while an
+  officer-edited call count is kept.
+- **SCH2-44 (LOW) —** Flagging an approved report keeps its credit while hiding
+  it from the trainee.
+
+### Open (recorded here only)
+
+- **MED — A refused standing-claim seat expires the session.**
+  `create_assignment` rolls the whole session back on a refused seat (driver
+  block, seat not granted). `apply_to_shift` then reads expired objects, the
+  error is swallowed, and every later claim, and every later shift in a
+  pattern run, gets no standing seats. `create_shift` can then answer a 500
+  for a shift already committed, inviting a retry and a duplicate. The fix is
+  a savepoint in place of the full rollback, which changes the transaction
+  handling of every assignment path and needs its own change.
+- **LOW/MED — Two approvals of one shift report can both run its progress.**
+  `review_report` and `update_report` read the report unlocked, so a double
+  click or two reviewers in batch review both see it as unreleased and both
+  run the deferred progress; a competency can rise twice. Locking the report
+  first was tried and reverted: report edits must take the organization lock
+  before the report (the order `_reject_deleting_a_used_call_type` uses), and
+  a report-first lock deadlocked `test_call_type_deletion_race.py`. The fix
+  needs the lock order of every path through the deferred progress worked
+  out first.
+- `update_attendance` reads the attendance and the shift unlocked, and clearing
+  one end of a check-in/check-out pair keeps the old duration.
+- ShiftDetailPanel: a failed re-read after a successful write reports the
+  write as failed and reverts the optimistic status.
+- The shift evaluation page can paint a slower previous evaluation's form; the
+  close-out wizard renders nothing when its load fails; Platoons and Position
+  Roster render nothing on a failed load and Position Roster has no stale
+  guard; the outside-shift review and apparatus summary have no stale guard.
+- The shift edit form's labels are not tied to their inputs.
+
+### Verified good ✅
+
+- **Routes:** shift completion needs `training.manage` or the shift's own
+  officer; role reviewers are confined; reports stay hidden from trainees until
+  approved; evaluation templates, history import, platoons and the outside
+  agency and unit lists have gates that match what they do.
+- **Org scoping:** every by-id read checked is org-scoped (reports, shifts,
+  outside entries, import drafts and rows, templates, standing claims,
+  pre-shift sessions, preceptor links), and client-supplied ids are checked
+  in-org (#14c).
+- **Locking and idempotency:** report duplicates use a savepoint and a locking
+  re-read; a preceptor link is single-use under a lock; import commit locks the
+  draft and has a unique source ledger; pre-shift work and close-out lock the
+  shift first; outside-shift reviews lock the entry.
+- **Timezones:** report and outside-shift future-date checks, the
+  standing-claim day/night split and link expiry use the department's zone.
+- **Frontend:** ShiftCheckInPage explains a closed check-in and confirms an
+  early check-out; the outside-shift form sends `|| undefined` on create and
+  `blankToNull` on edit; history import shows only the backend's analysis and
+  confirms Commit and Discard; staffing gaps and the planning summary show
+  failures; no native dialogs or backdrop closes in scope.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - New tests: 4 files, each red on the unfixed code.
+  - The 50+ test files exercising the changed services (shift reports,
+    outside shifts, history import, attendance): 1,340 passed.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the scheduling pages and module: 1,317 passed in 81 files.
+- Docs link check: 0 broken links.
+
+---
+
 ## Pass 6 (2026-11-26) — swaps, check-out, time off, declines and the scheduling screens (15 fixed, 9 flagged)
 
 Pass 5 read the update payloads. This pass read how a seat moves (swaps, pick-ups,

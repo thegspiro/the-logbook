@@ -376,6 +376,9 @@ export const ShiftReportsTab: React.FC = () => {
         // is refused server-side, and offering the checkbox would only turn it
         // into a silently skipped row.
         const crew = (await shiftCompletionService.getShiftCrewStatus(shiftId)).filter((m) => m.user_id !== userId);
+        // Another shift was picked while this crew loaded; its crew is not
+        // this one's, and the server would skip every member of it.
+        if (rosterFor.current !== shiftId) return;
         setCrewMembers(crew);
         const eligible = crew.filter((m) => !m.has_existing_report);
         setSelectedCrewIds(new Set(eligible.map((m) => m.user_id)));
@@ -384,10 +387,11 @@ export const ShiftReportsTab: React.FC = () => {
         setMemberCalls({});
         setExpandedTraineeId(null);
       } catch {
+        if (rosterFor.current !== shiftId) return;
         setCrewLoadError(true);
         toast.error('Failed to load crew members');
       } finally {
-        setLoadingCrew(false);
+        if (rosterFor.current === shiftId) setLoadingCrew(false);
       }
       // Loaded on its own so a failure here leaves the crew list working; the
       // close-out check still names any evaluation that is missing.
@@ -431,31 +435,42 @@ export const ShiftReportsTab: React.FC = () => {
     };
   }, [linkedShiftId, viewMode, tz, loadCrewForShift]);
 
+  // Only the newest load writes the list: a role reviewer arriving on the
+  // queue starts on their own reports, and that first answer landing last
+  // put their own reports under the queue's heading.
+  const reportsSeq = useRef(0);
+  // A failed load is not an empty list: the queue read "All reports have been
+  // reviewed." while reports were waiting.
+  const [reportsLoadFailed, setReportsLoadFailed] = useState(false);
+
   const loadReports = useCallback(async () => {
+    const seq = ++reportsSeq.current;
+    const settle = (data: ShiftCompletionReport[]) => {
+      if (seq === reportsSeq.current) setReports(data);
+    };
     setLoading(true);
+    setReportsLoadFailed(false);
     try {
       if (viewMode === 'my-reports') {
-        const data = await shiftCompletionService.getMyReports();
-        setReports(data);
+        settle(await shiftCompletionService.getMyReports());
       } else if (viewMode === 'department') {
-        setReports([]);
+        settle([]);
       } else if (viewMode === 'filed-by-me') {
-        const data = await shiftCompletionService.getReportsByOfficer();
-        setReports(data);
+        settle(await shiftCompletionService.getReportsByOfficer());
       } else if (viewMode === 'pending-review') {
-        const data = await shiftCompletionService.getPendingReviewReports();
-        setReports(data);
+        settle(await shiftCompletionService.getPendingReviewReports());
       } else if (viewMode === 'flagged') {
-        const data = await shiftCompletionService.getFlaggedReports();
-        setReports(data);
+        settle(await shiftCompletionService.getFlaggedReports());
       } else if (viewMode === 'drafts') {
-        const data = await shiftCompletionService.getDraftReports();
-        setReports(data);
+        settle(await shiftCompletionService.getDraftReports());
       }
     } catch {
-      toast.error('Failed to load shift reports');
+      if (seq === reportsSeq.current) {
+        setReports([]);
+        setReportsLoadFailed(true);
+      }
     } finally {
-      setLoading(false);
+      if (seq === reportsSeq.current) setLoading(false);
     }
   }, [viewMode]);
 
@@ -2519,6 +2534,13 @@ export const ShiftReportsTab: React.FC = () => {
             <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
               <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
             </div>
+          ) : reportsLoadFailed ? (
+            <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+              <p>The reports could not be loaded, so any waiting are not shown.</p>
+              <button type="button" className="btn-secondary btn-sm" onClick={() => void loadReports()}>
+                Try again
+              </button>
+            </div>
           ) : reports.length === 0 && viewMode === 'my-reports' ? (
             <div className="border-theme-surface-border rounded-xl border border-dashed px-4 py-10 sm:px-8">
               <div className="mx-auto max-w-md text-center">
@@ -2879,8 +2901,14 @@ export const ShiftReportsTab: React.FC = () => {
 
                 {/* Reviewer notes */}
                 <div>
-                  <label className="text-theme-text-secondary mb-1 block text-sm font-medium">Reviewer Comment</label>
+                  <label
+                    htmlFor="shift-report-reviewer-comment"
+                    className="text-theme-text-secondary mb-1 block text-sm font-medium"
+                  >
+                    Reviewer Comment
+                  </label>
                   <textarea
+                    id="shift-report-reviewer-comment"
                     rows={3}
                     value={reviewNotes}
                     onChange={(e) => setReviewNotes(e.target.value)}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { ShiftReportsTab } from './ShiftReportsTab';
@@ -1048,5 +1048,107 @@ describe('ShiftReportsTab — the report draft survives a trip to an evaluation'
       traineeEvals?: Record<string, { areas_of_strength?: string }>;
     };
     expect(saved.traineeEvals?.u2?.areas_of_strength).toBe('Calm on scene');
+  });
+});
+
+describe('ShiftReportsTab — app review B19 pass 7', () => {
+  const report = (over: Partial<ShiftCompletionReport>): ShiftCompletionReport => ({
+    id: 'r-1',
+    organization_id: 'org-1',
+    shift_date: '2026-09-20',
+    trainee_id: 'user-2',
+    officer_id: 'user-3',
+    trainee_name: 'Alex Kim',
+    officer_name: 'Jo Park',
+    hours_on_shift: 12,
+    calls_responded: 3,
+    review_status: 'pending_review',
+    trainee_acknowledged: false,
+    created_at: '2026-09-20T20:00:00Z',
+    updated_at: '2026-09-20T20:00:00Z',
+    ...over,
+  });
+
+  // A failed load left the list empty, and the review queue read "All reports
+  // have been reviewed." while reports were waiting.
+  it('says the reports could not be loaded instead of that none are waiting', async () => {
+    searchParams = new URLSearchParams('view=pending-review');
+    mockGetPendingReview.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsTab />);
+
+    expect(await screen.findByText(/reports could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText('All reports have been reviewed.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('All reports have been reviewed.')).toBeInTheDocument();
+  });
+
+  // A role reviewer opening the queue from a notice starts on their own
+  // reports and is moved to the queue once the server confirms the role; the
+  // first list answering last put their own reports under the queue.
+  it('shows the queue, not the list it replaced, whichever answers last', async () => {
+    canManage = false;
+    mockGetReviewAccess.mockResolvedValue({ can_review: true, by_role: true });
+    searchParams = new URLSearchParams('view=pending-review');
+    let releaseMine: (reports: ShiftCompletionReport[]) => void = () => undefined;
+    mockGetMyReports.mockImplementationOnce(() => new Promise((resolve) => (releaseMine = resolve)));
+    mockGetPendingReview.mockResolvedValue([report({ id: 'r-pending' })]);
+    renderWithRouter(<ShiftReportsTab />);
+
+    expect(await screen.findByText(/Alex Kim/)).toBeInTheDocument();
+    await act(async () =>
+      releaseMine([
+        report({ id: 'r-mine', trainee_id: 'user-1', trainee_name: 'Morgan Late', officer_name: 'Morgan Late' }),
+      ])
+    );
+
+    expect(screen.getByText(/Alex Kim/)).toBeInTheDocument();
+    expect(screen.queryByText(/Morgan Late/)).not.toBeInTheDocument();
+  });
+
+  // Picking a second shift before the first's crew arrived put the first
+  // shift's crew under the second; the server then skipped all of them.
+  it('shows the crew of the shift picked last, whichever answers last', async () => {
+    const shiftRow = (id: string, apparatus: string) => ({
+      id,
+      shift_date: '2026-10-03',
+      start_time: '2026-10-03T11:00:00Z',
+      end_time: '2026-10-03T23:00:00Z',
+      apparatus_name: apparatus,
+      attendee_count: 2,
+      call_count: 0,
+      total_hours: 0,
+      shift_officer_id: 'user-1',
+    });
+    mockGetRecentShifts.mockResolvedValue({
+      shifts: [shiftRow('sh1', 'Engine 1'), shiftRow('sh2', 'Engine 2')],
+      total: 2,
+    });
+    let releaseFirst: (crew: unknown[]) => void = () => undefined;
+    mockGetShiftCrewStatus.mockReset();
+    mockGetShiftCrewStatus
+      .mockImplementationOnce(() => new Promise((resolve) => (releaseFirst = resolve)))
+      .mockResolvedValueOnce([
+        { user_id: 'u3', user_name: 'Second Crew', has_active_enrollment: false, has_existing_report: false },
+      ]);
+    searchParams = new URLSearchParams('view=create');
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsTab />);
+
+    await user.click(await screen.findByRole('button', { name: /Engine 1/ }));
+    await user.click(screen.getByRole('button', { name: 'Change shift' }));
+    await user.click(await screen.findByRole('button', { name: /Engine 2/ }));
+    expect(await screen.findByText('Second Crew')).toBeInTheDocument();
+
+    await act(async () =>
+      releaseFirst([
+        { user_id: 'u2', user_name: 'First Crew', has_active_enrollment: false, has_existing_report: false },
+      ])
+    );
+
+    expect(screen.queryByText('First Crew')).not.toBeInTheDocument();
+    expect(screen.getByText('Second Crew')).toBeInTheDocument();
   });
 });

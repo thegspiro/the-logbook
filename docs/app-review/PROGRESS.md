@@ -57,7 +57,7 @@ from its open list.
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ⬜     |
 | B18 | training                   | TR2    | ⬜     |
-| B19 | scheduling                 | SCH2   | ⬜     |
+| B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
 | B22 | compliance & skills        | CS2    | ⬜     |
@@ -3884,6 +3884,41 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B19 scheduling ✅ (pass 7).** Read what pass 6 left unread:
+  - shift reports, evaluations, outside shifts, history import and standing
+    shifts;
+  - the shift detail panel, close-out, Shift Reports, check-in, evaluation,
+    platoon, roster, planning and outside-shift screens, and shift settings.
+
+  **10 fixes**, each test red first.
+  - SCH2-29 (MED): a report gave attendance to a member who had given up
+    their seat.
+  - SCH2-30: an attendance edit stored a negative duration.
+  - SCH2-31: a member's outside-shift edit could land on an approval.
+  - SCH2-32: one oversized CSV cell made a history import a 500.
+  - SCH2-33 (MED): shift settings could be saved as the defaults over the
+    department's own, and Reset did not ask.
+  - SCH2-34 (MED): a failed crew load read as an empty crew.
+  - SCH2-35 (MED): Shift Reports read "All reports have been reviewed" on a
+    failed load.
+  - SCH2-36: a report's crew could be the previous shift's.
+  - SCH2-37: editing an overnight shift added 24 UTC hours.
+  - SCH2-38: the reviewer comment box had no label.
+
+  **6 flagged** to KNOWN_LIMITATIONS:
+  - SCH2-39 (MED): a report on a finalized shift records attendance;
+  - SCH2-40: an officer can approve their own outside shift;
+  - SCH2-41: logging an outside shift has no idempotency key;
+  - SCH2-42: a submitted evaluation can be rewritten without history;
+  - SCH2-43: report hours and calls follow different rules;
+  - SCH2-44: flagging an approved report keeps its credit.
+
+  Recorded as open: (MED) a refused standing-claim seat expires the session,
+  so later standing seats are silently skipped; two approvals of one report
+  can both run its progress (a report-first lock deadlocked the call-type
+  race test and was reverted). Gate clean. See
+  scheduling.md → Pass 7. Next: B20 finance.
 
 - **B11 notifications ✅ (pass 7).** Read what pass 6 left unread: the
   remaining senders, sensitive text in pushes, and the storefront's settings.
