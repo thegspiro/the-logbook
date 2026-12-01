@@ -235,6 +235,9 @@ async def send_event_volunteer_call(
     """
     if event.is_cancelled:
         raise ValueError("This event was cancelled.")
+    # The call links members to an event they cannot open until it is published.
+    if event.is_draft:
+        raise ValueError("This event has not been published yet.")
     if await linked_request(db, event) is not None:
         raise ValueError(
             "This event came from a public request. Email the membership from "

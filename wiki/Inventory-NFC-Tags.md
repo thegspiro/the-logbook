@@ -170,7 +170,9 @@ item whose only tag is marked lost counts as untagged. Narrow the list with
   moves on. One press per item, so a write only lands on the tag you meant.
 - **Read serials**: tap **Start reading tags**, then tap each item's tag in
   turn. The reader stays on and each tag links to the item shown, then moves
-  on. A tag read twice while held still is ignored.
+  on. A tag read twice while held still is ignored. A tag read while the
+  previous link is still saving, or whose link failed, is not remembered, so
+  tapping it again retries it _(2026-11-30)_.
 - A typed or USB-read serial works in either mode. **Skip this item** passes
   one over.
 
@@ -299,6 +301,11 @@ their card.
      damaged, with your note, for the quartermaster.
 3. Tap **Done**, or just walk away: after a minute without a tap the kiosk
    forgets you, so the next person cannot borrow in your name.
+
+If the loan or return is recorded but the member's list cannot be re-read
+afterwards, the confirmation ends "The list below could not be refreshed."
+_(2026-11-30)_. The loan or return went through; it used to be reported as a
+failure, and tapping again was refused.
 
 **What it will refuse, and says so:** an item whose category doesn't allow
 self-checkout; stock issued from a pool; an item that is assigned, checked out,

@@ -51,9 +51,19 @@ const EventRequestStatusPage: React.FC = () => {
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  // Kept apart from the page's load error, which replaces the whole page with
+  // "Request Not Found": a failed cancel is not a missing request.
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelledNotice, setCancelledNotice] = useState(false);
 
   useEffect(() => {
     if (!token) return;
+    // The router keeps this page mounted when only the token changes; one
+    // request's cancel state must not show on the next.
+    setCancelError(null);
+    setCancelledNotice(false);
+    setShowCancelConfirm(false);
+    setCancelReason('');
 
     const fetchStatus = async () => {
       try {
@@ -96,17 +106,26 @@ const EventRequestStatusPage: React.FC = () => {
   const handleCancel = async () => {
     if (!token) return;
     setCancelling(true);
+    setCancelError(null);
     try {
       await eventRequestService.publicCancelRequest(token, {
         reason: cancelReason || undefined,
       });
-      // Refresh status
-      const result = await eventRequestService.checkPublicStatus(token);
-      setData(result);
-      setShowCancelConfirm(false);
-      setCancelReason('');
     } catch {
-      setError('Failed to cancel request. Try again.');
+      setCancelError('We could not cancel your request. Try again.');
+      setCancelling(false);
+      return;
+    }
+    setShowCancelConfirm(false);
+    setCancelReason('');
+    setCancelledNotice(true);
+    // The cancel is done; a failed refresh only means the status shown is
+    // older than it, so it is marked cancelled here rather than reported as
+    // a failed cancel.
+    try {
+      setData(await eventRequestService.checkPublicStatus(token));
+    } catch {
+      setData((prev) => (prev ? { ...prev, status: 'cancelled', can_cancel: false } : prev));
     } finally {
       setCancelling(false);
     }
@@ -337,6 +356,12 @@ const EventRequestStatusPage: React.FC = () => {
             </div>
           )}
 
+          {cancelledNotice && (
+            <p className="alert-success mx-6 mt-6 text-sm" role="status">
+              Your request was cancelled.
+            </p>
+          )}
+
           {/* Cancel action */}
           {data.can_cancel && !isTerminal && (
             <div className="border-theme-surface-border border-t p-6">
@@ -358,8 +383,14 @@ const EventRequestStatusPage: React.FC = () => {
                     value={cancelReason}
                     onChange={(e) => setCancelReason(e.target.value)}
                     placeholder="Reason for cancelling (optional)"
+                    aria-label="Reason for cancelling (optional)"
                     className="form-input"
                   />
+                  {cancelError && (
+                    <p className="text-sm text-red-700 dark:text-red-400" role="alert">
+                      {cancelError}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"

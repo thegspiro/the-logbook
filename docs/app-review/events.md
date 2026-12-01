@@ -14,6 +14,186 @@ TypeError) left open.
 
 ---
 
+## Pass 7 (2026-12-01) — CSV import, notices on drafts, attachments, the event form and the request status page: 9 fixed, 4 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the backend:
+  - `list_events` and its annotations;
+  - analytics, CSV import and templates;
+  - the event-request intake;
+  - the staffing, attachment, guest-link, transfer and postpone routes;
+- the frontend:
+  - the event composer form and the edit page;
+  - the detail cards (attachments, staffing, guests, late attendees);
+  - the request status page and the requests tab;
+  - templates and the postpone and transfer dialogs.
+
+It also re-checked pass 6's open list. Both reads were delegated, and every
+finding was re-checked against the code before it was recorded. Each fix has a
+test that was red on the unfixed code.
+
+### Fixed — backend
+
+#### EV2-29 — MED — CSV import read every time as UTC — ✅ FIXED
+
+`import_events_from_csv` stamped a time with no zone as UTC. The import
+dialog's own example (`2026-04-01 18:00`) is an evening meeting, and nothing
+said UTC, so an Eastern department's 7 pm meeting was imported at 3 pm. West
+of UTC, an evening event could land on the previous day. Times are now read
+on the department's clock, and the dialog says so. Events imported before
+this are not corrected. Test: `test_event_csv_import.py` → "a time is read on
+the department's clock".
+
+#### EV2-30 — LOW-MED — A CSV row's database error was returned verbatim — ✅ FIXED
+
+A row that failed at the insert was reported as `str(exc)`. For a database
+error, that text includes the SQL statement and every bound parameter, which
+went to the client. The usual cause, a title over 200 characters or a
+location over 300, is now checked by name before the insert. Any other
+failure is reported as "This row could not be saved." and logged by row and
+type only. Tests: `test_event_csv_import.py` → "a title too long" and "a
+database error is not returned verbatim".
+
+#### EV2-31 — MED-LOW — `/notify` announced a draft — ✅ FIXED
+
+Send reminders refuses a draft (EV2-15), but `/notify` had no such check.
+With `target=all`, every member got a notice and an email about an
+unpublished event, whose link answered 404 to them. It now refuses a draft.
+Test: `test_event_change_emails.py` → "a draft is not announced".
+
+#### EV2-32 — LOW-MED — The volunteer call could be sent for a draft — ✅ FIXED
+
+`send_event_volunteer_call` checked for cancellation but not drafts. The call
+emailed the whole membership about an event none of them could open. It now
+refuses a draft. Test: `test_event_staffing.py` → the "draft" case of "it is
+refused where it cannot be sent".
+
+#### EV2-33 — LOW — The attachment list was rewritten without a lock — ✅ FIXED
+
+Upload and delete each read `Event.attachments`, changed one entry and wrote
+the whole list back, with no lock. Two uploads at once left one file stored
+but never listed, and two deletes at once brought a removed entry back after
+its file was gone. Both now re-read the event with `FOR UPDATE` before the
+rewrite. The upload takes the lock after the file is stored, so the scan does
+not hold it (pitfall #27). Test: `test_event_attachment_list_locking.py`.
+
+### Fixed — frontend
+
+#### EV2-34 — MED-LOW — Saving an event's edit wrote back the attachment list it loaded — ✅ FIXED
+
+The edit form copied `event.attachments` into its state and sent it back on
+every save. A file another officer attached while the form was open was
+dropped from the event, and one removed came back as a row whose download
+failed. The form only lists attachments, so an edit no longer sends them.
+Test: `EventEditPage.test.tsx` → "does not send the attachment list it loaded
+with the event".
+
+#### EV2-35 — MED-LOW — A failed public cancel replaced the request status page with "Request Not Found" — ✅ FIXED
+
+On the public status page, a failed cancel went into the page-level error,
+which replaced the whole page with "Request Not Found" and no way back. A
+cancel that worked, but whose refresh failed, said "Failed to cancel request".
+A failed cancel now shows its own error beside the button. A cancel that
+worked says so even when the refresh fails. The reason field now has a label.
+Tests: `EventRequestStatusPage.test.tsx` → "cancelling".
+
+#### EV2-36 — LOW-MED — An attached file was reported as failed when only the list reload failed — ✅ FIXED
+
+The upload and the list reload shared one `try`, so a reload failure said "The
+file could not be attached", and the officer attached it a second time.
+Remove had no in-flight guard, so a second tap answered "not found". The
+reload now reports its own failure, and Remove is disabled while it runs.
+Tests: `EventDetailPage.test.tsx` → "attaching a file" and
+`EventAttachmentsList.test.tsx` → "removes a file once".
+
+#### EV2-37 — LOW — A late attendee added without their times was not shown — ✅ FIXED
+
+When the member was added but their times were refused, the attendee list was
+not refreshed, so it did not show them as Going. It now is, and the error is
+shown. Test: `EventLateAttendeeForm.test.tsx` → "refreshes the list when the
+member was added".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **EV2-38 (LOW-MED) —** Volunteer signups can be opened for a draft. The sheet
+  becomes an open shift members can see, naming the unpublished event.
+- **EV2-39 (LOW) —** Event-change emails and the postponement notice reach
+  members who have left, while the reminder task now sends to current members
+  only (EV2-22).
+- **EV2-40 (LOW) —** A `?template=` link that resolves after the officer has
+  started typing remounts the form and loses the input.
+- **EV2-41 (LOW) —** The edit form also sends back the event's `custom_fields`
+  as it loaded them.
+
+### Open (recorded here only)
+
+- The requests tab keeps a typed comment, schedule details or postpone reason
+  when it moves to another request without unmounting, and has no
+  stale-response guard on opening one.
+- The request postpone picker has no accessible name and no `timezone`, nor
+  does the RSVP deadline picker.
+- Staffing role rows are keyed by role, so editing a role drops focus.
+- The public request status page has no per-IP rate limit, though its
+  feedback and cancel routes do. The token is long and the response is
+  `no-store`, so this is defence in depth only.
+- The attachment list returns each file's internal `file_path` to members who
+  can view the event.
+- Pass 6's open items still hold:
+  - the detail page keeps the previous event's data when moving to another
+    event;
+  - the officer Check In buttons have no in-flight guard.
+
+### Verified good ✅
+
+- **Routes:**
+  - `list_events` is org-scoped, and drafts follow `visible_draft_types`;
+  - counts use the same seat filter as promotion;
+  - paging is bounded.
+- **Templates:** every id is checked in-org (#14c), updates use
+  `apply_updates`, and delete is soft.
+- **Postpone and transfer:**
+  - both lock the row;
+  - postpone is safe to repeat (#36);
+  - transfer checks both organizers are current members and different people.
+- **Attachments:**
+  - uploads are typed, size-capped and scanned;
+  - downloads are confined to the department's storage area;
+  - delete keeps a file another event still references.
+- **Guest link:** issuing is idempotent, rotation is audited, and the public
+  lookup refuses drafts and cancelled events.
+- **Public intake:**
+  - the rate limit comes before CAPTCHA;
+  - opting out reads as an unknown department;
+  - field lengths are capped;
+  - status tokens are stored hashed.
+- **Frontend:**
+  - the form omits blanks on create and sends `null` on edit (#1);
+  - times convert in the department's zone;
+  - submit buttons have in-flight guards;
+  - dialogs use `useConfirm` (#16).
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` (all of `app/` and `tests/`) and
+    `isort --check-only` on the changed files: clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - The event, RSVP, recurrence, staffing, attachment and CSV test files:
+    2,091 passed under `-n 3`. The 3 that failed there (the workers share one
+    local database) pass serially.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the event pages, the detail and form components and the
+    events module: 932 passed in 70 files.
+- Docs link check: 0 broken links.
+
+---
+
 ## Pass 6 (2026-11-26) — recurrence, the waitlist, reminders and the event screens (14 fixed, 8 flagged)
 
 Pass 5 read the update, series and template paths. This pass read creation and
