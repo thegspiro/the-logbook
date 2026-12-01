@@ -13,6 +13,185 @@ AH-5 (minor scoping omissions, flagged not-exploitable) left open.
 
 ---
 
+## Pass 7 (2026-12-01) — the other writers and totals, the NFC cards, and the rest of the frontend: 9 fixed, 3 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- `nfc_tag_service` beyond the tap path, and the NFC card endpoints;
+- the admin-hours writers outside the service: the historical import (and
+  its undo), CRR activity credit, outreach-sheet credit and event credit;
+- other modules' admin-hours totals: the compliance officer's views and
+  reports, the reports service, the evaluation source and the dashboard;
+- `CategoryForm.tsx` in full, and the module's components, pages and store.
+
+It also re-checked pass 6's open list. Both reads were delegated, and every
+finding was re-checked against the code before it was recorded. Each fix has a
+test that was red on the unfixed code.
+
+### Fixed
+
+#### AH2-18 — MED — The next member on a shared computer saw the last one's hours — ✅ FIXED
+
+Signing out reset the scheduling store but not the admin-hours store, and
+logout does not reload the page. The next member's My Admin Hours showed the
+last member's summary cards until their own load returned. If that load
+failed, it showed the last member's entries, rejection reasons included, with
+no time limit. The store now has `reset()`, which runs beside
+`resetSettings()` on logout and at sign-in. It also drops any summary request
+still in flight. Tests: `authStore.test.ts` → "admin hours at the account
+boundary".
+
+#### AH2-19 — MED — A rejection reason carried over to the next entry — ✅ FIXED
+
+Reject on a second entry, opened while the first one's reason had been
+typed, opened with that reason already filled in. One tap then filed it
+against the wrong member. Opening Reject now starts from an empty reason.
+Test: `PendingReviewTab.edit.test.tsx` → "opens each entry's rejection with an
+empty reason".
+
+#### AH2-20 — MED — The compliance officer's admin hours counted UTC days, not the department's — ✅ FIXED
+
+The contributed-hours view and the annual and monthly compliance reports
+bounded admin hours by UTC calendar days, with an inclusive `<= 23:59:59` end.
+Every other admin-hours figure bounds them at the department's midnight. A
+New York member's session started at 22:00 on 31 December therefore counted
+in the next year's figures, and the report disagreed with the member's own
+card. Both now use `_admin_hours_bounds`, which gives the department's
+midnight with an exclusive end. This also closes pass 6's open `<= end_dt`
+item. Tests: `test_compliance_officer_admin_hours_local_year.py`.
+
+#### AH2-21 — LOW — The category breakdown counted members the total left out — ✅ FIXED
+
+The contributed-hours view's per-category totals had no member filter, while
+its overall total counted current members only. An archived member's hours
+made the breakdown add up to more than the total above it. The breakdown now
+counts the same members. Test: as AH2-20.
+
+#### AH2-22 — LOW-MED — The QR clock-in page stuck on a session that had already ended — ✅ FIXED
+
+This is AH2-16's defect on the QR page. A session ended by an officer or the
+stale-session sweep refused every later Clock Out. For another category's
+session it also kept Clock In disabled until a reload. A refused clock-out
+now asks the server what is still running. If nothing is, the page says the
+session had already ended and offers Clock In. Tests:
+`AdminHoursClockInPage.test.tsx` → "when the session already ended".
+
+#### AH2-23 — LOW-MED — A failed category load offered Load Default Categories — ✅ FIXED
+
+A failed load read "No categories yet" and offered the defaults. The seed
+matches by name, so it would re-create every default the department had
+renamed, with its event mappings. The tab now says the load failed, with Try
+again. Test: `CategoriesTab.test.tsx` → "when the categories could not be
+loaded".
+
+#### AH2-24 — LOW-MED — A historical import with an "inf" or "nan" hours cell — ✅ FIXED
+
+`float()` reads both. An infinite cell overflowed the minutes conversion and
+failed the whole upload (and every preview and commit) with a 500. A NaN cell
+compared false both ways and was dropped without a word. Both are now row
+errors, "is not a number of hours". Test: `test_historical_import_engine.py`
+→ "a non-finite hours cell is an error".
+
+#### AH2-25 — LOW — Editing a category: a stale field error, and no double-submit guard — ✅ FIXED
+
+An error flagged on one category stayed on the form when the officer moved on
+to edit another. Save changes also ran outside the form's submit guard, so a
+double tap sent the update twice. Both are fixed. Tests:
+`CategoriesTab.test.tsx` → "editing".
+
+#### AH2-26 — LOW — Retiring a category and changing a mapping were not audited — ✅ FIXED
+
+`DELETE /categories/{id}` and `PATCH /event-mappings/{id}` wrote no audit
+event, though their create and update or delete counterparts do. A mapping's
+percentage and active flag decide every later event's credit. Both now record
+who acted, with ids and field names only. Tests:
+`test_admin_hours_update_endpoints_integration.py` → "officer changes are
+audited".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **AH2-27 (LOW-MED) —** The historical import has no ceiling on a row's
+  hours. A cell of `1e7` writes one approved entry of 600,000,000 minutes.
+- **AH2-28 (LOW) —** An event-hour mapping's `event_type` is not checked
+  against the event types or the column's length. A typo is stored and never
+  matches, and a 51-character value is a 500.
+- **AH2-29 (LOW) —** The admin-hours free-text fields (description, rejection
+  reason, category description) have no length limit. A body over the
+  column's 64 KB is a 500 rather than a 400.
+
+### Open (recorded here only)
+
+- A failed load reads as empty in two more places: My Admin Hours' summary
+  ("No hours logged this month") and Pending Review ("No entries pending
+  review").
+- Ticking self-approval in Review Rules wipes a growth threshold typed but not
+  yet saved.
+- Pending Review's category select lists retired categories without marking
+  them; the server refuses one.
+- Pending Review's Category and Description labels are not tied to their
+  controls, and three error boxes (the QR page's two and Review Rules') have no
+  `role="alert"`.
+- Requirement progress on My Admin Hours is not re-read after a clock-out or a
+  manual entry.
+- The bulk-approve selection keeps entries already handled one by one, so its
+  button overstates the count.
+- Pass 6's open items still hold, except the `<= end_dt` bound (AH2-20).
+
+### Verified good ✅
+
+- **Endpoints:**
+  - all 33 routes are gated;
+  - officer routes require `admin_hours.manage`, and self routes use the
+    caller's id;
+  - `/summary` and `/compliance/{user_id}` narrow a non-officer to
+    themselves;
+  - every by-id query is org-scoped (#14).
+- **NFC cards:**
+  - every query is org-scoped, and registration calls `assert_in_org`;
+  - updates use `apply_updates` with a skip list;
+  - a lost or revoked card cannot be restored through an intermediate status.
+- **Historical import:**
+  - categories are checked in-org when the settings are saved;
+  - the commit locks the import and records each entry in its ledger;
+  - undo keeps any entry edited since the import.
+- **CRR, outreach and event credit:**
+  - members are filtered by `ACTIVE_ACCOUNT_STATUSES` (#32);
+  - CRR minutes are capped at 1,440;
+  - deletions remove only their own entry method's rows.
+- **Other totals:**
+  - the reports service and the evaluation source bound at the department's
+    midnight with an exclusive end;
+  - the dashboard and the public stats count approved hours only.
+- **Frontend:**
+  - every response type matches its schema's camelCase, and request types
+    are snake_case;
+  - a cleared category field is sent as `null` (#1);
+  - `CategoryForm` labels every field, and its swatches carry names and
+    `aria-pressed`;
+  - confirmations use `useConfirm` (#16), and no dialog closes on an outside
+    click (#31).
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - The admin-hours, compliance-officer, historical-import, report and audit
+    test files: 662 passed under `-n 3`. The 2 that failed in that run (the
+    workers share one local database) pass serially (38 passed in their
+    files).
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the module and the auth store: 204 passed in 19 files.
+- Docs link check: 0 broken links.
+
+---
+
 ## Pass 6 (2026-11-26) — clock-out, overlaps, event credit and the hours screens (12 fixed, 4 flagged)
 
 Pass 5 read the update, edit and mapping paths. This pass read clock-in and
