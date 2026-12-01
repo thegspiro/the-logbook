@@ -261,3 +261,36 @@ class TestNullForANullableColumn:
         await bench.reset()
         assert response.status_code == 200, response.text
         assert await bench.stored(kind, row_id, name) is None
+
+
+# App review B15 pass 7: retiring a category and changing a mapping's credit
+# percentage or active flag left no record of who did it, though creating,
+# updating and deleting their counterparts are all audited.
+class TestOfficerChangesAreAudited:
+    async def _audited(self, bench: _Bench, event_type: str, row_id: str) -> int:
+        await bench.reset()
+        return (
+            await bench.db.execute(
+                text(
+                    "SELECT COUNT(*) FROM audit_logs WHERE event_type = :t "
+                    "AND user_id = :u AND event_data LIKE :d"
+                ),
+                {"t": event_type, "u": str(bench.user.id), "d": f"%{row_id}%"},
+            )
+        ).scalar_one()
+
+    async def test_deactivating_a_category_is_audited(self, bench: _Bench) -> None:
+        row_id = await bench.make("category")
+        response = await bench.client.delete(f"/admin-hours/categories/{row_id}")
+        assert response.status_code == 204, response.text
+        assert await self._audited(bench, "admin_hours.category_deleted", row_id) == 1
+
+    async def test_updating_a_mapping_is_audited(self, bench: _Bench) -> None:
+        row_id = await bench.make("mapping")
+        response = await bench.client.patch(
+            f"/admin-hours/event-mappings/{row_id}", json={"percentage": 40}
+        )
+        assert response.status_code == 200, response.text
+        assert (
+            await self._audited(bench, "admin_hours.event_mapping_updated", row_id) == 1
+        )

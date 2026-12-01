@@ -177,6 +177,15 @@ async def delete_category(
             category_id=category_id,
             organization_id=str(current_user.organization_id),
         )
+        await log_audit_event(
+            db=db,
+            event_type="admin_hours.category_deleted",
+            event_category="administration",
+            severity="info",
+            event_data={"category_id": category_id},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:
@@ -1128,6 +1137,20 @@ async def update_event_hour_mapping(
             mapping_id=mapping_id,
             organization_id=str(current_user.organization_id),
             **data.model_dump(exclude_unset=True),
+        )
+        # A changed percentage or active flag changes every later event's
+        # credit, so who changed it is recorded as for create and delete.
+        await log_audit_event(
+            db=db,
+            event_type="admin_hours.event_mapping_updated",
+            event_category="administration",
+            severity="info",
+            event_data={
+                "mapping_id": mapping_id,
+                "fields_changed": list(data.model_dump(exclude_unset=True).keys()),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
         )
         cat = await service.get_category(
             mapping.admin_hours_category_id,

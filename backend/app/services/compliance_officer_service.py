@@ -57,7 +57,11 @@ from app.utils.hours import (
     meets_required_hours,
     round_hours_exact,
 )
-from app.utils.org_timezone import resolve_org_today
+from app.utils.org_timezone import (
+    local_day_start_utc,
+    resolve_org_today,
+    resolve_scheduling_timezone,
+)
 
 
 class IsoCategory(TypedDict):
@@ -686,6 +690,23 @@ class RecordCompletenessService:
         return incomplete
 
 
+async def _admin_hours_bounds(
+    db: AsyncSession, organization_id: str, start_date: date, end_date: date
+) -> tuple[datetime, datetime]:
+    """UTC bounds of ``start_date``..``end_date`` on the department's calendar.
+
+    The end is exclusive: the midnight that opens the day after ``end_date``.
+    Admin hours are stamped in UTC, and every other admin-hours figure
+    (``AdminHoursService.get_user_hours_compliance``, the Admin Hours report)
+    bounds them this way, so these reports agree with the member's own card.
+    """
+    tz = await resolve_scheduling_timezone(db, organization_id)
+    return (
+        local_day_start_utc(start_date, tz),
+        local_day_start_utc(end_date + timedelta(days=1), tz),
+    )
+
+
 class ContributedHoursService:
     """Provides a unified view of all hours (training + admin) for reporting.
 
@@ -747,9 +768,12 @@ class ContributedHoursService:
         for uid, hrs in training_result:
             training_by_user[str(uid)] = float(hrs)
 
-        # Admin hours (approved only for contributed totals)
-        start_dt = datetime(year, 1, 1, tzinfo=timezone.utc)
-        end_dt = datetime(year, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
+        # Admin hours (approved only for contributed totals), bounded by the
+        # department's midnight like every other admin-hours figure, so a
+        # session started on the evening of 31 December stays in its year.
+        start_dt, end_dt = await _admin_hours_bounds(
+            self.db, organization_id, start_date, end_date
+        )
 
         admin_result = await self.db.execute(
             select(
@@ -761,7 +785,7 @@ class ContributedHoursService:
                 AdminHoursEntry.status == AdminHoursEntryStatus.APPROVED,
                 AdminHoursEntry.duration_minutes.isnot(None),
                 AdminHoursEntry.clock_in_at >= start_dt,
-                AdminHoursEntry.clock_in_at <= end_dt,
+                AdminHoursEntry.clock_in_at < end_dt,
                 AdminHoursEntry.user_id.in_(member_ids),
             )
             .group_by(AdminHoursEntry.user_id)
@@ -787,7 +811,10 @@ class ContributedHoursService:
                 AdminHoursEntry.status == AdminHoursEntryStatus.APPROVED,
                 AdminHoursEntry.duration_minutes.isnot(None),
                 AdminHoursEntry.clock_in_at >= start_dt,
-                AdminHoursEntry.clock_in_at <= end_dt,
+                AdminHoursEntry.clock_in_at < end_dt,
+                # The same members as the total above, or the breakdown
+                # counts past members' hours the total leaves out.
+                AdminHoursEntry.user_id.in_(member_ids),
             )
             .group_by(AdminHoursCategory.id, AdminHoursCategory.name)
         )
@@ -1302,11 +1329,8 @@ class AnnualComplianceReportService:
                 "by_user": {},
             }
 
-        start_dt = datetime(
-            start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc
-        )
-        end_dt = datetime(
-            end_date.year, end_date.month, end_date.day, 23, 59, 59, tzinfo=timezone.utc
+        start_dt, end_dt = await _admin_hours_bounds(
+            self.db, organization_id, start_date, end_date
         )
 
         entries_result = await self.db.execute(
@@ -1320,7 +1344,7 @@ class AnnualComplianceReportService:
                 ),
                 AdminHoursEntry.duration_minutes.isnot(None),
                 AdminHoursEntry.clock_in_at >= start_dt,
-                AdminHoursEntry.clock_in_at <= end_dt,
+                AdminHoursEntry.clock_in_at < end_dt,
                 AdminHoursEntry.user_id.in_(member_ids),
             )
         )
