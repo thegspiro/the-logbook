@@ -598,7 +598,7 @@ export const MyChecklistsPage: React.FC = () => {
         ) : (
           <div className="space-y-3">
             {activeLoadFailed && (
-              <div className="alert-warning flex flex-wrap items-center justify-between gap-3" role="alert">
+              <div className="alert-warning flex flex-wrap items-center justify-between gap-3" role="status">
                 <p>Your checklists could not be refreshed, so this list may be out of date.</p>
                 <button type="button" className="btn-secondary btn-sm" onClick={() => void fetchActiveChecklists()}>
                   Try again
