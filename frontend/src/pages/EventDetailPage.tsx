@@ -40,7 +40,7 @@ import { useRSVPForm } from '../hooks/useRSVPForm';
 import { useEventNotifications } from '../hooks/useEventNotifications';
 import { useOverrideAttendance } from '../hooks/useOverrideAttendance';
 import { EventType as EventTypeEnum, RSVPStatus as RSVPStatusEnum } from '../constants/enums';
-import { declineNeedsNote, hasAttendanceWaivers } from '../utils/attendanceWaivers';
+import { declineNeedsNote, declineNoteDefault, hasAttendanceWaivers } from '../utils/attendanceWaivers';
 import {
   BookOpen,
   Calendar,
@@ -337,6 +337,9 @@ export const EventDetailPage: React.FC = () => {
     eventId,
     event,
     requireNoteOnDecline: hasAttendanceWaivers(event?.event_type) && declineNeedsNote(event?.id, waiverEligibility),
+    declineNoteDefault: hasAttendanceWaivers(event?.event_type)
+      ? declineNoteDefault(event?.id, waiverEligibility)
+      : undefined,
     onDeclined: (note) => {
       if (hasAttendanceWaivers(event?.event_type)) setDeclinePrompt({ note });
     },

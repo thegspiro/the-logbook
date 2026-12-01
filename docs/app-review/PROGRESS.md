@@ -51,7 +51,7 @@ from its open list.
 | B10 | messaging & communications | MSG2   | ⬜     |
 | B11 | notifications              | NOTIF2 | ✅     |
 | B12 | integrations               | INT2   | ⬜     |
-| B13 | forms                      | FORM2  | ⬜     |
+| B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ⬜     |
 | B15 | admin-hours                | AH2    | ⬜     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
@@ -3908,6 +3908,30 @@ secrets redacted for non-admins. See
   - NOTIF2-27: one failing event re-sends an organization's reminders.
 
   Gate clean. See notifications.md → Pass 7. Next: B12 integrations.
+
+- **B13 forms ✅ (pass 7).** Read what pass 6 left unread:
+  - field and form management;
+  - the follow-up emails;
+  - the embed.
+
+  **9 fixes**, each test red first.
+  - FORM2-27 (MED): a field change threw away hand-set integration mappings.
+  - FORM2-28 (MED): a Follow-up Form stage's form could be deleted.
+  - FORM2-29: the validation pattern checked the start of an answer only.
+  - FORM2-30: a duplicate application logged the applicant's email.
+  - FORM2-31: a failed Preview load read "no fields yet".
+  - FORM2-32: deleting a later page's last submission stranded the viewer.
+  - FORM2-33: the error summary outlived the errors and was never focused.
+  - FORM2-34: the public page called every failure "removed".
+  - FORM2-35: "Submit Another" dropped the default values.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - FORM2-36 (MED): nginx's CSP would block the CAPTCHA widget;
+  - FORM2-37: no time limit on matching a pattern;
+  - FORM2-38: archiving a form does not check pipeline steps;
+  - FORM2-39: a reprocessed assignment can assign the item again.
+
+  Gate clean. See forms.md → Pass 7. Next: B14 grants & fundraising.
 
 - **B17 events ✅ (pass 7).** Read what pass 6 left unread:
   - the list, CSV import, templates and the request intake;
