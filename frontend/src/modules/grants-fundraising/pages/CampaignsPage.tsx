@@ -184,8 +184,9 @@ const CampaignsPage: React.FC = () => {
 
   // ---- Data fetching ----
 
-  // Only the newest request may set the list (a search fires per keystroke),
-  // and a failure is said, not shown as an empty directory.
+  // Only the newest request may set the list (changing a filter, or a retry,
+  // can start one before the last answers), and a failure is said, not shown
+  // as an empty directory.
   const loadRequest = useRef(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const loadCampaigns = useCallback(async () => {

@@ -48,7 +48,7 @@ Effects by link target:
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any, Dict, List, Optional, overload
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, overload
 
 from loguru import logger
 from sqlalchemy import or_, select
@@ -84,6 +84,10 @@ from app.services.integration_services.zeffy_service import (
     parse_payment,
     redact_payment,
 )
+
+if TYPE_CHECKING:
+    # For annotations only, matching the call-time imports below.
+    from app.services.fundraising_service import FundraisingService
 
 # Each sync re-reads this far behind where it got to, so a payment Zeffy
 # finished processing (or partly refunded) shortly after it was created is
@@ -444,7 +448,7 @@ class ZeffySyncService:
 
     async def _create_zeffy_donation(
         self,
-        service: Any,
+        service: "FundraisingService",
         row: ZeffyPayment,
         parsed: ParsedPayment,
         link: ZeffyCampaignLink,
@@ -452,7 +456,7 @@ class ZeffySyncService:
         donor_id: Optional[str],
         interval: str,
         notes: str,
-    ) -> Any:
+    ) -> Donation:
         return await service.create_donation(
             row.organization_id,
             {
