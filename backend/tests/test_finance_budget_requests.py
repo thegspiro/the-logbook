@@ -28,7 +28,6 @@ Pinned here:
   ``my-lines``, and the active year's comparison figures.
 """
 
-import gc
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -1957,9 +1956,9 @@ class TestADecisionSeesTheRowItLocked:
         self, db_session, dept, audit, monkeypatch
     ):
         request_id = await _submitted(db_session, dept)
-        # Drop the objects the setup left in the session, so the only stale
-        # copy is the one the decision itself loads.
-        gc.collect()
+        # Clear the session of what the setup loaded, so the only stale copy
+        # is the one the decision itself loads.
+        db_session.expunge_all()
         original = FinanceBudgetRequestService._year_or_404
 
         async def withdrawn_while_waiting(self, fy_id, org_id, lock=False):

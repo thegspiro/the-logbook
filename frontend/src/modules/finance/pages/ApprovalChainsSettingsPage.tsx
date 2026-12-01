@@ -590,14 +590,18 @@ const ApprovalChainsSettingsPage: React.FC = () => {
         title="Approval Chains"
         description="Set who approves purchase requests, expense reports, and check requests"
         actions={
-          <button
-            type="button"
-            onClick={() => setShowCreateForm(!showCreateForm)}
-            className="btn-primary inline-flex items-center gap-2 text-sm"
-          >
-            <Plus className="h-4 w-4" />
-            New Chain
-          </button>
+          // Not while the chains failed to load: a chain added beside ones that
+          // cannot be seen is the duplicate default chain FIN2-31 guards against.
+          approvalChainsLoad === 'failed' && approvalChains.length === 0 ? undefined : (
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(!showCreateForm)}
+              className="btn-primary inline-flex items-center gap-2 text-sm"
+            >
+              <Plus className="h-4 w-4" />
+              New Chain
+            </button>
+          )
         }
       />
 

@@ -588,6 +588,8 @@ describe('ApprovalChainsSettingsPage', () => {
       expect(screen.queryByText('No approval chains configured')).not.toBeInTheDocument();
       // One alert for one failure: the page-wide banner said it again.
       expect(screen.queryByText('Server error')).not.toBeInTheDocument();
+      // Nor a way to add a chain beside ones that cannot be seen.
+      expect(screen.queryByRole('button', { name: 'New Chain' })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'Try again' }));
 
