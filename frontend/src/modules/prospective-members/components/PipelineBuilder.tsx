@@ -40,14 +40,16 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
       setStages(updated);
       onPipelineUpdated({ ...pipeline, stages: updated });
       toast.success('Stage added');
+      return true;
     } catch (err: unknown) {
       const message = getErrorMessage(err, 'Failed to add stage');
       toast.error(message);
+      return false;
     }
   };
 
   const handleUpdateStage = async (stageData: PipelineStageCreate) => {
-    if (!editingStage) return;
+    if (!editingStage) return false;
     try {
       // The modal builds one create-shaped payload for both modes, where a
       // blank description is omitted. On an edit an omitted key means "leave
@@ -59,11 +61,12 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
       const updated = stages.map((s) => (s.id === editingStage.id ? updatedStage : s));
       setStages(updated);
       onPipelineUpdated({ ...pipeline, stages: updated });
-      setEditingStage(null);
       toast.success('Stage updated');
+      return true;
     } catch (err: unknown) {
       const message = getErrorMessage(err, 'Failed to update stage');
       toast.error(message);
+      return false;
     }
   };
 
@@ -319,9 +322,7 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
           setModalOpen(false);
           setEditingStage(null);
         }}
-        onSave={(data) => {
-          void (editingStage ? handleUpdateStage(data) : handleAddStage(data));
-        }}
+        onSave={(data) => (editingStage ? handleUpdateStage(data) : handleAddStage(data))}
         editingStage={editingStage}
       />
     </div>

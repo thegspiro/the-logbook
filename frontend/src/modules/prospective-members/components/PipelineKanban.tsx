@@ -14,6 +14,7 @@ import type { PipelineStage, ApplicantListItem } from '../types';
 import { STAGE_TYPE_ICONS, STAGE_HEADER_COLORS } from '../constants';
 import { useProspectiveMembersStore } from '../store/prospectiveMembersStore';
 import { ApplicantCard } from './ApplicantCard';
+import { isConvertStage } from '../utils';
 import { ApplicantStatus as ApplicantStatusEnum } from '../../../constants/enums';
 import { getErrorMessage } from '../../../utils/errorHandling';
 
@@ -156,6 +157,16 @@ export const PipelineKanban: React.FC<PipelineKanbanProps> = ({
 
     if (draggedApplicant.status !== ApplicantStatusEnum.ACTIVE) {
       toast.error('Only active applicants can be moved between stages');
+      setDraggedApplicant(null);
+      return;
+    }
+
+    // An applicant on the convert stage is converted through the Convert
+    // dialog, which asks for the class, status and how the password is sent.
+    // A drag forward either converted them on the pipeline's defaults (with
+    // auto-transfer on) or moved them past the stage that offers Convert.
+    if (delta > 0 && isConvertStage(sortedStages, draggedApplicant.current_stage_id)) {
+      toast.error(`${draggedApplicant.first_name} is ready to convert — open them to convert to a member.`);
       setDraggedApplicant(null);
       return;
     }
