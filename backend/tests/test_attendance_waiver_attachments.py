@@ -763,7 +763,9 @@ class TestDownloading:
     ):
         request_id, attachment_id = await self._first(as_user, dept)
         async with as_user(dept.officer) as client:
-            await client.post(f"{BASE}/{request_id}/deny", json={})
+            await client.post(
+                f"{BASE}/{request_id}/deny", json={"note": "Not approved this time"}
+            )
         await db_session.execute(
             text("DELETE FROM user_positions WHERE user_id = :u"),
             {"u": str(dept.officer.id)},
