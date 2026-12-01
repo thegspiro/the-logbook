@@ -3513,7 +3513,8 @@ async def reconfirm_for_rescheduled_events(
     postponed: bool = False,
 ) -> List[MemberNotice]:
     """Send every pending or approved request for a moved session back to its
-    member (owner decision, 2026-11-13), except an approval the move does not
+    member (owner decision, 2026-11-13), and close every denied one (owner
+    decision 2026-11-30, below), except a decision the move does not
     unsettle: a correction to a session already held, or a new start on the
     same local date, keeps it and only updates its snapshot
     (``_correction_keeps_decision``, owner decision 2026-11-23).
@@ -3538,8 +3539,8 @@ async def reconfirm_for_rescheduled_events(
     Each moved request takes the new title, start and local date, goes back to
     PENDING with its decision cleared (the log keeps it) and waits on the
     member (``reconfirm_requested_at``); an approved meeting request's waiver
-    comes off the minutes record. A denied request is not touched: the first
-    decision is final. The deciders' prompts are archived, and the member gets
+    comes off the minutes record. A denied request is voided instead
+    (``_supersede_denial``), as above. The deciders' prompts are archived, and the member gets
     an in-app notice now and an email once the caller commits: the returned
     notices, for ``send_member_notices``.
 
