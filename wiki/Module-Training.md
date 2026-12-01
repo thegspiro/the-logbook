@@ -1576,14 +1576,16 @@ switch and the officer's duty-email setting).
   `list_for_decider`, with `total` for that list only; the queue page loads
   and pages each list 50 at a time (`status=` is unchanged).
 - **Cancel or delete gives an approval back.** `void_pending_for_events` voids
-  pending **and approved** requests (denied are kept), clears
+  pending **and approved** requests (denied too since 2026-11-30, #4833), clears
   `reconfirm_requested_at`, takes a meeting waiver off the minutes, adds a
   sentence to the member's notice and records `previous_status` on the void
   audit entry. A second run finds nothing to void.
 - **Held corrections keep an approval.** `_correction_keeps_decision`: when the
   session had started before the edit, or the new start keeps the local date,
   an approved request only updates its title, start and date snapshots. A
-  pending request still reopens on any move.
+  pending request still reopens on any move. _(2026-11-30, #4833)_ A denial
+  is kept the same way; otherwise it is voided (`_supersede_denial`). A
+  postponement (`postponed=True` from `postpone_event`) is never a correction.
 - **Removing a document.** `DELETE /training/waivers/requests/{id}/attachments/{attachment_id}`:
   submitter only, pending only, never the last document under a required
   policy, 200 with the current request for an id already gone; the file is
@@ -1628,6 +1630,39 @@ switch and the officer's duty-email setting).
   Python, no dependency. Files stored earlier, and
   PDFs, stay as filed; other upload paths are not covered (see
   `docs/KNOWN_LIMITATIONS.md`).
+
+**Waiver requests, 2026-11-30** (#4829 defect fixes; #4833 owner decisions):
+
+- **Denials.** `deny()` requires a note in the service (400 without one,
+  through the API or an email link). The member's decision email puts
+  "Shown on the request page after you sign in" (or "None") in the note's
+  place; a meeting decision email is `TRAINING_RECORD_CHANGES`, like
+  training's.
+- **The cap counts an approval only while it excuses something**
+  (`_still_excuses`): not once its event is gone or cancelled, the member is
+  exempt, or the session no longer counts for them.
+- **Reversal copies.** `_ReversalCopies` sends the CC holders an in-app notice
+  when an approval is voided by a cancel or delete, or reopened by a move;
+  only the member is left out. Pending and denied requests are not copied.
+- **Training on leave.** Eligibility returns `on_leave` and `leave_notice`
+  (leave, or a training waiver covering every counting requirement; names
+  the cap when there is one). The member may still ask; no decline reminder
+  is sent.
+- **Overdue requests.** `_refuse_if_overdue` refuses approve, deny, ask,
+  answer and confirm once `expires_at_for` passes, before the hourly sweep
+  marks the request expired.
+- **Eligibility follows grading.** `session_counts_for`
+  (`training_compliance.py`) drops sessions before the member joined and
+  outside the requirement's window, for both.
+- **Officer-granted waivers** (`training_waivers.py`): `waiver_type` is an
+  enum read in any case (anything else 422, no longer stored as "other"); an
+  empty `requirement_ids` is refused (omit it for all); an edit that leaves
+  the end before the start is a 400. Leave-linked waivers now write the
+  `training_waiver_*` audit entries, and void and reschedule audit entries
+  carry the department.
+- **Settings.** The Session Waivers panel shows "Loading positions…" until
+  the positions arrive, so a save in that moment cannot clear **Who decides**
+  or **Copy decisions to**.
 
 ## Former members in pickers _(2026-11-19, #4380, #4432)_
 

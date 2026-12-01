@@ -331,8 +331,15 @@ deactivates it instead of erasing progress.]**
 
 ### FALLING-BEHIND ALERTS (18:45 – 19:45)
 
-**[SCREEN: A notification: "Recruit Jane Doe is falling behind in Recruit School
-— 20% complete, deadline in 5 days".]**
+**[SCREEN: The officer's notification: "Training Alert: Jane Doe falling
+behind", reading "Jane Doe is at 20% in 'Recruit School'." and the issues
+found. Click it: it opens the program's Enrollments tab.]**
+
+> **PRODUCTION NOTE (2026-12-01):** the on-screen text above replaces an
+> invented "falling behind in Recruit School — 20% complete, deadline in 5
+> days", which is not what the app sends. Before 2026-11-30 the alert opened a
+> Not Found page; it now opens **Enrollments** (#4836). Alerts go only to
+> current training officers, and only about current members.
 
 > "You can't watch every recruit every day, so the system watches for you. A
 > weekly check flags anyone who's behind pace or approaching a deadline, and it
