@@ -301,7 +301,9 @@ class TestTheMove:
         row = await _row(db_session, request.id)
         assert row.status == AttendanceWaiverStatus.VOIDED
         assert row.live_key is None
-        assert row.session_date == date(2030, 1, 17)
+        # The record keeps the date that was denied; the log names the move.
+        assert row.session_date == date(2030, 1, 10)
+        assert engine._utc(row.event_start_snapshot) == DRILL
         kinds = [a.action for a in await _actions(db_session, request.id)]
         assert AttendanceWaiverAction.DENIED in kinds
         assert AttendanceWaiverAction.VOIDED in kinds

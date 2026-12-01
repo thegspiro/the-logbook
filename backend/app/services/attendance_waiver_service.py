@@ -3435,7 +3435,6 @@ async def _supersede_denial(
     org_id: str,
     request: AttendanceWaiverRequest,
     event: Event,
-    tz: ZoneInfo,
     old_when: str,
     new_when: str,
 ) -> MemberNotice:
@@ -3447,9 +3446,9 @@ async def _supersede_denial(
     spec = SPECS[request.workflow]
     noun = spec.session_noun
     old_date = request.session_date
-    request.event_title_snapshot = (event.title or spec.default_title)[:255]
-    request.event_start_snapshot = _utc(event.start_datetime)
-    request.session_date = local_date(event.start_datetime, tz)
+    # The snapshot keeps the date that was denied: the record shows what was
+    # decided, and the log entry below names the new date. A voided request
+    # is not selected by a later move, so the next run still writes nothing.
     request.status = AttendanceWaiverStatus.VOIDED
     request.live_key = None
     request.info_requested_at = None
@@ -3462,7 +3461,7 @@ async def _supersede_denial(
         f"the old date.",
     )
     db.add(logged)
-    title = request.event_title_snapshot
+    title = (event.title or spec.default_title)[:255]
     subject = f"Waiver request closed — {title}"
     sentences = (
         f'The {noun} "{title}" moved from {old_when} to {new_when}.',
@@ -3623,9 +3622,7 @@ async def reconfirm_for_rescheduled_events(
         new_when = _when_label(event.start_datetime, tz)
         if was == AttendanceWaiverStatus.DENIED:
             notices.append(
-                await _supersede_denial(
-                    db, org_id, request, event, tz, old_when, new_when
-                )
+                await _supersede_denial(db, org_id, request, event, old_when, new_when)
             )
             continue
         if was == AttendanceWaiverStatus.APPROVED and (
