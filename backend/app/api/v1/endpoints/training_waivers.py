@@ -207,6 +207,27 @@ async def list_training_waivers(
     result = await db.execute(query)
     waivers = result.scalars().all()
 
+    # The reason is often medical: reading other members' is access the
+    # audit trail must answer for, as leave reads are (owner decision
+    # 2026-11-30, HIPAA §164.312(b)). Ids only, never the text, and not the
+    # officer's own waivers.
+    read = [str(w.id) for w in waivers if str(w.user_id) != str(current_user.id)]
+    if read:
+        await log_audit_event(
+            db=db,
+            event_type="training_waivers_listed",
+            event_category="training",
+            severity="info",
+            event_data={
+                "waiver_ids": read,
+                "member_id": user_id,
+                "active_only": active_only,
+                "record_count": len(read),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+            organization_id=str(current_user.organization_id),
+        )
     return [_to_response(w) for w in waivers]
 
 
