@@ -130,6 +130,18 @@ describe('RevisionsPanel', () => {
     expect(screen.queryByText('Replaced')).not.toBeInTheDocument();
   });
 
+  it('says nothing about the new minutes until their versions have loaded', async () => {
+    const view = renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+    expect(await screen.findByText('Replaced')).toBeInTheDocument();
+
+    mockRevisions.mockReturnValue(new Promise(() => {}));
+    mockVerify.mockReturnValue(new Promise(() => {}));
+    view.rerender(<RevisionsPanel minutesId="m2" status="approved" version="t9" />);
+
+    await waitFor(() => expect(mockRevisions).toHaveBeenCalledWith('m2'));
+    expect(screen.queryByText(/No approved version is on file yet/)).not.toBeInTheDocument();
+  });
+
   it('names a change to the closed sessions or the adoption record in words', async () => {
     mockVerify.mockResolvedValue({
       verified: false,

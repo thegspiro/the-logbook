@@ -70,6 +70,9 @@ export const RevisionsPanel: React.FC<RevisionsPanelProps> = ({ minutesId, statu
       setRevisions([]);
       setVerification(null);
       setLoadFailed(false);
+      // Hidden until these minutes answer: an empty list read "No approved
+      // version is on file yet" while the request was still in flight.
+      setLoaded(false);
     }
     try {
       const next = await minutesService.getRevisions(minutesId);
