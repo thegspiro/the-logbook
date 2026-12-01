@@ -41,6 +41,9 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
   // No session held yet: nothing to have attended, so neither met nor owed,
   // and not "0/0 - Complete" (workflow review W80-9).
   const notYetHeld = req.not_applicable === true;
+  // Not graded for one of two reasons (owner decision 2026-11-30): a session
+  // requirement with nothing held yet, or a period excused entirely.
+  const excusedWhole = notYetHeld && req.requirement_type !== 'session_attendance';
   const isOverdue = !optional && !notYetHeld && req.days_until_due != null && req.days_until_due < 0 && !req.is_met;
   const isDueSoon =
     !optional &&
@@ -102,7 +105,9 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
             }`}
           >
             {notYetHeld ? (
-              <span className="text-theme-text-muted font-normal">No sessions held yet</span>
+              <span className="text-theme-text-muted font-normal">
+                {excusedWhole ? 'Not applicable: excused for the whole period' : 'No sessions held yet'}
+              </span>
             ) : nothingOwed ? (
               <>Nothing owed (on leave)</>
             ) : certState === 'on_file' ? (
@@ -210,7 +215,7 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
         </span>
         <div className="flex items-center space-x-2">
           {notYetHeld ? (
-            <span>Not graded until a session is held</span>
+            <span>{excusedWhole ? 'Nothing owed for this period' : 'Not graded until a session is held'}</span>
           ) : req.is_met ? (
             <span className="text-green-700 dark:text-green-400">Complete</span>
           ) : optional ? (
