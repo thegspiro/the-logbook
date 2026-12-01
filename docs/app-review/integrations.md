@@ -2,7 +2,172 @@
 
 **Prefix:** `INT2` · **Iteration:** B12 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-16 (pass 5), 2026-11-26 (pass 6)
+2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7)
+
+---
+
+## Pass 7 (2026-12-01) — OAuth, payment webhooks, chat delivery, and pass 6's open list: 7 fixed, 3 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the OAuth endpoints and `calendar_oauth_common.py`;
+- the PayPal and Zeffy webhooks and services;
+- the Discord and Teams send functions;
+- the historical-import pages.
+
+It also re-checked every item on pass 6's open list; all are still present.
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### INT2-18 — MED — Microsoft 365 settings could not be saved — ✅ FIXED
+
+The client ID is stored encrypted (INT2-16), so the settings form never shows
+it and sent it blank. The schema required it, and a save merges only the
+public config, so every settings save on a directory connected through the
+screen was refused with 422.
+
+- The client ID is now optional on a save, where an omitted key keeps the
+  stored one.
+- Connecting still requires it (`_CREDENTIALS_REQUIRED_TO_CONNECT`).
+- The form sends a blank ID as omitted, and says "Leave blank to keep the
+  saved ID".
+
+Tests: `test_microsoft_365_settings_save.py`, and `IntegrationsPage.test.tsx`
+→ "saves settings without the client ID it is never shown".
+
+#### INT2-19 — MED — A failing integration read green "Connected" — ✅ FIXED
+
+The list carries the backend's `health` verdict, which the frontend type did
+not declare (pitfall #29). The card now shows "Failing" or "Recent failure",
+with the same labels as the detail page, in place of "Connected". Test:
+"does not call a failing integration connected".
+
+#### INT2-20 — LOW-MED — A failed integrations load read "No integrations match your search" — ✅ FIXED
+
+The list now says it could not be loaded, with Try again. Test: "says the
+integrations could not be loaded instead of that none match".
+
+#### INT2-21 — LOW-MED — A failed Cal.com bookings load read "No upcoming bookings", for good — ✅ FIXED
+
+The failure was cached as an empty list, so reopening the panel never asked
+again until a page reload. The panel now says the load failed, and the next
+open asks again. Test: "says the bookings could not be loaded, and asks again
+on the next open".
+
+#### INT2-22 — LOW-MED — Delivered Teams and Discord messages were reported failed — ✅ FIXED
+
+- Teams counted only 200. A Workflows (Power Automate) trigger answers 202,
+  and Workflows is what replaces the retiring connector webhooks.
+- Discord counted only 204, and a URL ending `?wait=true` answers 200.
+
+The message posted, but Test said it failed and every send counted against
+health. Both now accept any 2xx, as the generic webhook does. The 202 comes
+from Microsoft's documentation; it was not reproduced, as this environment
+has no network. Tests: `test_integration_delivery_p7.py`.
+
+#### INT2-23 — LOW — A failed generic webhook logged its full URL — ✅ FIXED
+
+These URLs often carry a token in the path, and a failure logged up to four
+lines per event (pitfall #33). The log now names the host only. Test:
+`test_integration_delivery_p7.py`.
+
+#### INT2-24 — LOW — The calendar connection test dropped tokens it refreshed — ✅ FIXED
+
+The test refreshes an expired access token and then threw the service away.
+A refresh token the provider rotated on use was lost with it. The test now
+stores what it refreshed, as a sync pass does. Test:
+`test_integration_delivery_p7.py`.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **INT2-25 (MED, payments) —** A PayPal webhook that fails partway is
+  answered as a duplicate when PayPal retries it, so the payment is not
+  recorded by the webhook.
+- **INT2-26 (LOW, auth) —** The Salesforce OAuth flow is weaker than the
+  calendar flows:
+  - the state names no administrator;
+  - the callback does not re-check the permission;
+  - the state is not single-use;
+  - the audit event has no user.
+- **INT2-27 (LOW) —** A rotated Salesforce refresh token is thrown away.
+
+### Open (not flagged)
+
+Still open from pass 6:
+
+- **MED:**
+  - INT2-13 (a calendar outage strands events);
+  - INT2-14 (health reads healthy);
+  - "Connect with Salesforce" can leave the admin on a raw JSON page.
+- **LOW-MED:**
+  - chat times print as raw UTC;
+  - a sync pass writes back settings changed while it ran. A disconnect
+    during a pass also restores the cleared tokens, which for Outlook leaves
+    a live refresh token stored after the disconnect.
+- **LOW:**
+  - an Outlook create whose response was lost, followed by a delete,
+    orphans the copy;
+  - generic webhook retries carry no delivery id.
+- **LOW, frontend:**
+  - the Salesforce error toast prints the URL parameter;
+  - one Test disables every Test button, and Test does not refresh the card;
+  - closing a dialog mid-save can reset another form;
+  - five operation ids render raw on the detail page;
+  - the iCal and webhook URLs use the page's origin.
+
+New this pass:
+
+- **LOW —** a failed historical-import list load reads "No imports yet".
+
+### Verified good ✅
+
+- **Calendar OAuth:**
+  - the state is signed, purpose-bound and expiring, with a nonce
+    double-submitted in an httpOnly cookie;
+  - the pending attempt is single-use and encrypted;
+  - PKCE uses S256;
+  - the administrator's permission is re-checked against current members;
+  - the redirect URIs are pinned;
+  - a failed connect revokes the grant.
+- **Tokens:** stored through `set_secret`, and `invalid_grant` maps to
+  "reconnect required".
+- **PayPal:** the signature is verified through PayPal's API and fails closed,
+  the API host comes from an allowlist, a currency mismatch never
+  auto-settles, and the unique key handles the race.
+- **Zeffy:**
+  - the HMAC is checked in constant time within a 5-minute window;
+  - the payment is re-read with the department's key, the row is locked, and
+    there is a savepoint plus a unique key;
+  - stale reads are refused, and an outage answers 503.
+- **Discord and Teams:** the URL is checked at send time with a pinned
+  address, the size and time are capped, and no URL is logged.
+- **Frontend:**
+  - the connect dialog has an inert scrim (#31) and a reachable height (#21);
+  - there is no `window.confirm`;
+  - double submits are guarded;
+  - optional fields use `||` (#1);
+  - permissions are gated as the backend gates them.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - The 54 integration, Microsoft 365, Teams, Discord, webhook, calendar,
+    Salesforce, PayPal, Zeffy, Cal.com, Documenso and directory test files:
+    860 passed.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the integrations pages and components: 196 passed in 16
+    files.
+- Docs link check: 0 broken links.
 
 ---
 
