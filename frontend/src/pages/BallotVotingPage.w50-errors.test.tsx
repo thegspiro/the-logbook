@@ -217,6 +217,24 @@ describe('BallotVotingPage public error states (W50-44, W50-52)', () => {
     expect(screen.queryByRole('button', { name: 'Submit Ballot' })).not.toBeInTheDocument();
   });
 
+  it('does not carry an open confirmation over to a new token', async () => {
+    mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
+    const user = userEvent.setup();
+    render(<BallotVotingPage />);
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    expect(screen.getByRole('button', { name: 'Cast Ballot' })).toBeInTheDocument();
+
+    await act(async () => {
+      window.location.hash = '#token=next-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await waitFor(() => expect(mockLookupBallot).toHaveBeenCalledWith('next-token'));
+    await screen.findByRole('radio', { name: 'Approve' });
+
+    expect(screen.queryByRole('button', { name: 'Cast Ballot' })).not.toBeInTheDocument();
+  });
+
   it('keeps the voter on the form, with the error announced, for any other refusal', async () => {
     mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
     mockSubmitBallot.mockRejectedValue(apiError('Something else went wrong'));

@@ -42,8 +42,10 @@ interface RecordPaperBallotsModalProps {
 const parseCount = (raw: string): number | null | 'invalid' => {
   const text = raw.trim();
   if (!text) return null;
+  // Digits only: Number() also reads "1e2" and "0x10" as whole numbers.
+  if (!/^\d+$/.test(text)) return 'invalid';
   const n = Number(text);
-  return Number.isInteger(n) && n >= 0 ? n : 'invalid';
+  return Number.isSafeInteger(n) ? n : 'invalid';
 };
 
 const ordinal = (n: number): string => {

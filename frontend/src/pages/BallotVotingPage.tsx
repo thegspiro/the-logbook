@@ -213,6 +213,7 @@ export const BallotVotingPage: React.FC = () => {
       // be submitted under the new token.
       setElection(null);
       setCandidates([]);
+      setShowConfirmation(false);
       const {
         election: electionData,
         candidates: candidateData,

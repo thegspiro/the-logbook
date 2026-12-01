@@ -107,6 +107,25 @@ describe('RecordPaperBallotsModal counts and closing', () => {
     expect(screen.getByRole('button', { name: /^Record/ })).toBeDisabled();
   });
 
+  it('refuses exponent notation, which Number() reads as a whole number', async () => {
+    const user = userEvent.setup();
+    render(
+      <RecordPaperBallotsModal
+        candidates={candidates}
+        ballotItems={ballotItems}
+        recording={false}
+        error={null}
+        onSubmit={onSubmit}
+        onClose={onClose}
+      />
+    );
+
+    await user.type(screen.getByLabelText('Casey Chief (Chief)'), '1e2');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('whole number');
+    expect(screen.getByRole('button', { name: /^Record/ })).toBeDisabled();
+  });
+
   it('records a whole-number count', async () => {
     const user = userEvent.setup();
     render(
