@@ -81,6 +81,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
     try {
       setLoading(true);
       setError(null);
+      setLoadFailedRetryable(false);
       const data = await publicFormsService.getForm(slug);
       setForm(data);
       // Initialize form data with defaults

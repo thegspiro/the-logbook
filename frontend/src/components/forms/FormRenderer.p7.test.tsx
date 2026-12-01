@@ -93,4 +93,22 @@ describe('FormRenderer, pass 7', () => {
     expect(await screen.findAllByText("Doesn't match the required format")).not.toHaveLength(0);
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it('shows the error count, not a previous refusal, on a failed check', async () => {
+    // The summary read `error || "Fix N errors"`, so a server refusal from an
+    // earlier submit replaced the count on the next failed check.
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockRejectedValueOnce(new Error('Server refused'));
+    render(<FormRenderer fields={[unit]} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText(/Unit/), 'E-1');
+    await user.click(screen.getByRole('button', { name: /submit/i }));
+    expect(await screen.findByText('Server refused')).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText(/Unit/));
+    await user.click(screen.getByRole('button', { name: /submit/i }));
+
+    expect(await screen.findByText(/Fix 1 error below/)).toBeInTheDocument();
+    expect(screen.queryByText('Server refused')).not.toBeInTheDocument();
+  });
 });

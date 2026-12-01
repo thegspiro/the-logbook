@@ -263,6 +263,8 @@ const FormRenderer = ({
       // The summary counts the errors itself. A message set here outlived
       // them, as a standalone banner once the last one was fixed. It is
       // focused once it has rendered (the effect below), for screen readers.
+      // A refusal from an earlier submit no longer describes the form.
+      setError(null);
       setSubmitAttempt((n) => n + 1);
       return;
     }
