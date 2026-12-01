@@ -44,7 +44,10 @@ class TestErrorSanitization:
         db.rollback.assert_awaited_once()
 
     async def test_log_notification_sanitizes_db_error(self):
-        svc, _ = _svc_with_failing_commit(Exception(self._RAW_DB_ERROR))
+        svc, db = _svc_with_failing_commit(Exception(self._RAW_DB_ERROR))
+        # The insert runs in a SAVEPOINT; give the mock one so the failure
+        # under test is the commit's, not a missing context manager.
+        db.begin_nested = _db_with_savepoint()[0].begin_nested
         log, err = await svc.log_notification("org1", {"channel": "in_app"})
         assert log is None
         assert err == _GENERIC_ERROR

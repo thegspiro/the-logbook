@@ -27,6 +27,7 @@ import { invalidateRanksCache } from '../hooks/ranksCache';
 // Safe to import here: the scheduling store reaches only the API services and
 // shared utils, none of which import this store, so there is no cycle.
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
+import { useNotificationCountStore } from '../hooks/useNotificationCount';
 
 /** Number of failed attempts before client-side lockout kicks in. */
 const LOGIN_LOCKOUT_THRESHOLD = 5;
@@ -609,6 +610,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // possibly from another department — read the previous one's until the
     // tab was reloaded. `claimDeviceForMember` covers the sign-in side.
     useSchedulingStore.getState().resetSettings();
+    // The unread badge is the signing-out member's; the next member's first
+    // poll may fail, and the poller keeps the last count when it does.
+    useNotificationCountStore.getState().clear();
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     // SEC (FE-6/FE-7): shift-report drafts (localStorage) and the offline

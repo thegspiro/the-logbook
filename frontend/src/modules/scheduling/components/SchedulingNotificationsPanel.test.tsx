@@ -146,4 +146,26 @@ describe('SchedulingNotificationsPanel — CC addresses', () => {
     expect(await screen.findByRole('button', { name: 'Remove chief@dept.org' })).toBeInTheDocument();
     expect(input).not.toHaveAttribute('aria-invalid');
   });
+
+  it('offers no control to save when the settings failed to load', async () => {
+    // Defaults on screen after a failed read are not what is stored, and one
+    // click used to save a whole section of them over it.
+    mockGetSettings.mockRejectedValue(new Error('500'));
+    render(<SchedulingNotificationsPanel />);
+
+    expect(await screen.findByText(/could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Enable decline/drop notifications' })).toBeNull();
+    expect(mockUpdateSettings).not.toHaveBeenCalled();
+  });
+
+  it('loads the settings again from Try again', async () => {
+    mockGetSettings.mockRejectedValueOnce(new Error('500'));
+    const user = userEvent.setup();
+    render(<SchedulingNotificationsPanel />);
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('checkbox', { name: 'Enable decline/drop notifications' })).toBeInTheDocument();
+    expect(mockGetSettings).toHaveBeenCalledTimes(2);
+  });
 });
