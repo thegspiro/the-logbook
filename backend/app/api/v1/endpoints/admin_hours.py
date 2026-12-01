@@ -179,7 +179,7 @@ async def delete_category(
         )
         await log_audit_event(
             db=db,
-            event_type="admin_hours.category_deleted",
+            event_type="admin_hours.category_deactivated",
             event_category="administration",
             severity="info",
             event_data={"category_id": category_id},

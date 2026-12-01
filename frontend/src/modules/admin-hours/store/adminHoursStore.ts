@@ -115,7 +115,16 @@ interface AdminHoursState {
 let summaryRequestToken = 0;
 let mySummaryRequestToken = 0;
 
-const initialState = {
+/** The store's data, without its actions: everything `reset()` must restore. */
+type AdminHoursData = {
+  [
+    K in keyof AdminHoursState as AdminHoursState[K] extends (...args: never[]) => unknown ? never : K
+  ]: AdminHoursState[K];
+};
+
+// A factory, and typed as the whole data slice, so a field added to the state
+// later cannot be left out of `reset()` and survive into the next account.
+const makeInitialState = (): AdminHoursData => ({
   categories: [],
   categoriesLoading: false,
   categoriesLoadFailed: false,
@@ -133,10 +142,10 @@ const initialState = {
   mySummaryLoading: false,
   pendingCount: 0,
   error: null,
-} satisfies Partial<AdminHoursState>;
+});
 
 export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
-  ...initialState,
+  ...makeInitialState(),
 
   // =========================================================================
   // Categories
@@ -393,6 +402,6 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
     // A summary request still in flight belongs to the previous member.
     summaryRequestToken += 1;
     mySummaryRequestToken += 1;
-    set(initialState);
+    set(makeInitialState());
   },
 }));
