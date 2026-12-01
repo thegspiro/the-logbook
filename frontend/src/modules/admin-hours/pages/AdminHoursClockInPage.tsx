@@ -98,6 +98,35 @@ const AdminHoursClockInPage: React.FC = () => {
     }
   };
 
+  /**
+   * After a refused clock-out, ask the server what is still running. A session
+   * an officer or the stale-session sweep already ended refuses every later
+   * Clock Out, so without this the page offered only a button that kept
+   * failing (and, for another category, kept Clock In disabled).
+   */
+  const settleAfterRefusedClockOut = async (fallback: string) => {
+    const session = await adminHoursClockService.getActiveSession().catch(() => undefined);
+    if (session === undefined) {
+      setError(fallback);
+      return;
+    }
+    if (session && session.categoryId === categoryId) {
+      setActiveSession(session);
+      setShowClockOutPrompt(true);
+      setOtherSession(null);
+      setError(fallback);
+      return;
+    }
+    setActiveSession(null);
+    setShowClockOutPrompt(false);
+    setOtherSession(session);
+    if (session) {
+      setError(fallback);
+    } else {
+      setNotice('That session had already ended, so there was nothing to clock out.');
+    }
+  };
+
   const handleClockOut = async () => {
     if (!categoryId) return;
     try {
@@ -109,7 +138,7 @@ const AdminHoursClockInPage: React.FC = () => {
       setShowClockOutPrompt(false);
     } catch (err: unknown) {
       const appError = toAppError(err);
-      setError(appError.message || 'Failed to clock out');
+      await settleAfterRefusedClockOut(appError.message || 'Failed to clock out');
     } finally {
       setProcessing(false);
     }
@@ -125,7 +154,7 @@ const AdminHoursClockInPage: React.FC = () => {
       setOtherSession(null);
     } catch (err: unknown) {
       const appError = toAppError(err);
-      setError(appError.message || 'Failed to clock out');
+      await settleAfterRefusedClockOut(appError.message || 'Failed to clock out');
     } finally {
       setProcessing(false);
     }

@@ -27,6 +27,7 @@ import { invalidateRanksCache } from '../hooks/ranksCache';
 // Safe to import here: the scheduling store reaches only the API services and
 // shared utils, none of which import this store, so there is no cycle.
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
+import { useAdminHoursStore } from '../modules/admin-hours/store/adminHoursStore';
 
 /** Number of failed attempts before client-side lockout kicks in. */
 const LOGIN_LOCKOUT_THRESHOLD = 5;
@@ -254,6 +255,7 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   // refetch when the member is unchanged, which is what a page load does
   // anyway.
   useSchedulingStore.getState().resetSettings();
+  useAdminHoursStore.getState().reset();
   // After the purge, which keeps each examiner's unsent skills evaluations:
   // the member signing in gets their own back, and none of anyone else's.
   await releaseHeldWorkFor(userId);
@@ -609,6 +611,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // possibly from another department — read the previous one's until the
     // tab was reloaded. `claimDeviceForMember` covers the sign-in side.
     useSchedulingStore.getState().resetSettings();
+    // The admin-hours store holds the member's own summary, entries and
+    // rejection reasons, which the next member on a shared terminal would
+    // otherwise see until their own loads replaced them.
+    useAdminHoursStore.getState().reset();
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     // SEC (FE-6/FE-7): shift-report drafts (localStorage) and the offline

@@ -115,3 +115,46 @@ describe('AdminHoursClockInPage with a session in another category (W70-5)', () 
     expect(await screen.findByText("You're still clocked in to Truck check")).toBeInTheDocument();
   });
 });
+
+// App review B15 pass 7: a session already ended elsewhere (by an officer or
+// the stale-session sweep) refused every Clock Out, and in the other-category
+// branch it also held Clock In disabled until a reload.
+describe('AdminHoursClockInPage when the session already ended', () => {
+  const notFound = {
+    isAxiosError: true,
+    response: { status: 404, data: { detail: 'No active session found for this category' } },
+    message: 'Request failed',
+  };
+
+  beforeEach(() => {
+    for (const fn of [getQRData, getActiveSession, clockIn, clockOut, clockOutByCategory]) fn.mockReset();
+    getQRData.mockResolvedValue(RADIO_ROOM);
+    clockIn.mockResolvedValue({});
+  });
+
+  it('lets the member clock in once the other session is found to have ended', async () => {
+    const user = userEvent.setup();
+    getActiveSession.mockResolvedValueOnce(TRUCK_CHECK_SESSION).mockResolvedValue(null);
+    clockOut.mockRejectedValue(notFound);
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Clock out of Truck check' }));
+
+    expect(await screen.findByText(/had already ended/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clock In' })).toBeEnabled();
+  });
+
+  it("returns to Clock In when this category's session had already ended", async () => {
+    const user = userEvent.setup();
+    getActiveSession
+      .mockResolvedValueOnce({ ...TRUCK_CHECK_SESSION, id: 'entry-radio', categoryId: 'cat-radio' })
+      .mockResolvedValue(null);
+    clockOutByCategory.mockRejectedValue(notFound);
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Clock Out' }));
+
+    expect(await screen.findByText(/had already ended/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clock In' })).toBeEnabled();
+  });
+});

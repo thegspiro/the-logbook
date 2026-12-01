@@ -48,6 +48,7 @@ vi.mock('../services/apiClient', () => ({
 // ---- Import store AFTER mocks are in place ----
 import { lockedUntilFor, markSignInPending, useAuthStore } from './authStore';
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
+import { useAdminHoursStore } from '../modules/admin-hours/store/adminHoursStore';
 
 // ---- Helpers ----
 
@@ -823,6 +824,59 @@ describe('authStore', () => {
 
       expect(useSchedulingStore.getState().settingsLoaded).toBe(false);
       expect(useSchedulingStore.getState().membersLoaded).toBe(false);
+    });
+  });
+
+  // App review B15 pass 7: the admin-hours store kept the previous member's
+  // summary and entries, rejection reasons included, and showed them to the
+  // next member signing in on the same tab.
+  describe('admin hours at the account boundary', () => {
+    const seedHours = () =>
+      useAdminHoursStore.setState({
+        mySummary: { totalApprovedHours: 12 } as never,
+        myEntries: [{ id: 'e-1', rejectionReason: 'Not on the roster' }] as never,
+        myEntriesTotal: 1,
+        allEntries: [{ id: 'e-2' }] as never,
+        activeSession: { id: 's-1' } as never,
+        pendingCount: 3,
+      });
+
+    const hoursState = () => {
+      const s = useAdminHoursStore.getState();
+      return {
+        mySummary: s.mySummary,
+        myEntries: s.myEntries,
+        myEntriesTotal: s.myEntriesTotal,
+        allEntries: s.allEntries,
+        activeSession: s.activeSession,
+        pendingCount: s.pendingCount,
+      };
+    };
+    const cleared = {
+      mySummary: null,
+      myEntries: [],
+      myEntriesTotal: 0,
+      allEntries: [],
+      activeSession: null,
+      pendingCount: 0,
+    };
+
+    it("drops the previous member's hours on logout", async () => {
+      seedHours();
+      await act(async () => {
+        await getState().logout();
+      });
+      expect(hoursState()).toEqual(cleared);
+    });
+
+    it("drops the previous member's hours when a member signs in", async () => {
+      seedHours();
+      mockLogin.mockResolvedValue({ token_type: 'bearer', expires_in: 1800 });
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      await act(async () => {
+        await getState().login({ username: 'testuser', password: 'password123' });
+      });
+      expect(hoursState()).toEqual(cleared);
     });
   });
 

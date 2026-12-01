@@ -21,6 +21,8 @@ interface AdminHoursState {
   // Categories
   categories: AdminHoursCategory[];
   categoriesLoading: boolean;
+  /** The last category load failed: an empty list is then not "no categories". */
+  categoriesLoadFailed: boolean;
 
   // Entries
   myEntries: AdminHoursEntry[];
@@ -103,6 +105,8 @@ interface AdminHoursState {
   forceClockOut: (entryId: string) => Promise<void>;
 
   clearError: () => void;
+  /** Back to the signed-out state; called at the account boundary. */
+  reset: () => void;
 }
 
 // Monotonically increasing token for summary requests. The Summary tab fires
@@ -111,9 +115,10 @@ interface AdminHoursState {
 let summaryRequestToken = 0;
 let mySummaryRequestToken = 0;
 
-export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
+const initialState = {
   categories: [],
   categoriesLoading: false,
+  categoriesLoadFailed: false,
   myEntries: [],
   myEntriesTotal: 0,
   allEntries: [],
@@ -128,6 +133,10 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
   mySummaryLoading: false,
   pendingCount: 0,
   error: null,
+} satisfies Partial<AdminHoursState>;
+
+export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
+  ...initialState,
 
   // =========================================================================
   // Categories
@@ -137,11 +146,12 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
     set({ categoriesLoading: true, error: null });
     try {
       const categories = await adminHoursCategoryService.list({ includeInactive });
-      set({ categories, categoriesLoading: false });
+      set({ categories, categoriesLoading: false, categoriesLoadFailed: false });
     } catch (error) {
       set({
         error: handleStoreError(error, 'Failed to load categories'),
         categoriesLoading: false,
+        categoriesLoadFailed: true,
       });
     }
   },
@@ -378,4 +388,11 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  reset: () => {
+    // A summary request still in flight belongs to the previous member.
+    summaryRequestToken += 1;
+    mySummaryRequestToken += 1;
+    set(initialState);
+  },
 }));
