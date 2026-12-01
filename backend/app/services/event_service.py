@@ -2080,20 +2080,21 @@ class EventService:
 
         # Send cancellation notifications if requested
         if send_notifications and rsvps_to_notify:
-            notify_ids = await self.current_member_ids(
-                [
-                    str(rsvp.user_id)
-                    for rsvp in rsvps_to_notify
-                    if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
-                ],
-                organization_id,
-            )
+            notify_ids = [
+                str(rsvp.user_id)
+                for rsvp in rsvps_to_notify
+                if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
+            ]
             # Bell first, then email, each non-fatal: the event is already
             # cancelled and committed, and a failed notice must not turn that
             # into an error response.
             try:
+                # Inside the guard: the lookup runs after the commit, and a
+                # failure here must not report an error for a cancelled event.
+                # The email below filters to current members on its own.
+                bell_ids = await self.current_member_ids(notify_ids, organization_id)
                 notifications_service = NotificationsService(self.db)
-                for uid in notify_ids:
+                for uid in bell_ids:
                     await notifications_service.log_notification(
                         organization_id=organization_id,
                         log_data={
@@ -2287,14 +2288,11 @@ class EventService:
             event.updated_by = str(postponed_by)
         event.updated_at = now
 
-        notify_ids = await self.current_member_ids(
-            [
-                str(rsvp.user_id)
-                for rsvp in event.rsvps
-                if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
-            ],
-            organization_id,
-        )
+        notify_ids = [
+            str(rsvp.user_id)
+            for rsvp in event.rsvps
+            if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
+        ]
         waiver_notices = await self._reconfirm_waiver_requests_if_moved(
             {str(event.id): old_start}, [event], organization_id
         )
@@ -2330,8 +2328,10 @@ class EventService:
         was = format_in_org_timezone(old_start, org)
         now_at = format_in_org_timezone(event.start_datetime, org)
         try:
+            # Current members only; the email filters on its own.
+            bell_ids = await self.current_member_ids(user_ids, organization_id)
             notifications_service = NotificationsService(self.db)
-            for uid in user_ids:
+            for uid in bell_ids:
                 await notifications_service.log_notification(
                     organization_id=organization_id,
                     log_data={
