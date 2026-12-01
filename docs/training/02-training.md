@@ -3634,6 +3634,50 @@ excuses nothing.
 > the training-management permission to another officer, or have the Chief
 > submit a leave request on **Leave Requests**.
 
+**The member is told** _(2026-11-30)_. Granting, changing or ending a
+member's training waiver sends them a notification titled **Training waiver
+granted**, **changed** or **ended**, and an email headed **Training Waiver**
+with a **View My Training** button. Both name the officer, the dates and the
+requirements covered ("all of your training requirements" when none were
+picked). Neither gives the reason or the waiver's type. The email is a
+**Changes to your training record** email, which members cannot turn off.
+Saving a waiver without changing its dates, requirements or whether it is
+active sends nothing, and neither does deactivating one that was already
+inactive. An officer's own waiver sends them nothing.
+
+**A leave's waiver follows its leave** _(2026-11-30)_. The training waiver a
+leave of absence creates (**Auto (LOA)**) cannot be changed or deactivated on
+its own. Change or end the leave instead. An attempt through the API is
+refused with _"This waiver follows a leave of absence. Change or end the
+leave instead."_ Before, such an edit was saved but changed nothing, because
+the leave itself still excused the member.
+
+**Without the training permission** _(2026-11-30)_. The Waivers page needs
+the members-management permission, but listing training waivers needs
+**Manage training**. An officer without it now sees _"Training waivers are
+not listed: viewing them needs the Manage training permission. Leaves of
+absence are shown."_ instead of an empty list. If the list fails to load for
+any other reason, the page says _"Training waivers could not be loaded.
+Refresh the page to try again."_ A department that does not run the Training
+module sees neither.
+
+**Excused for the whole period** _(2026-11-30)_. When waivers and leave
+excuse every month of a requirement's period, the member owes nothing for it.
+The requirement reads **Not applicable** and counts in neither side of their
+percentage, as a session requirement with no session held yet already did.
+Before, the member still owed a twelfth of an annual target and showed as
+short. My Training's card says _"Not applicable: excused for the whole
+period"_ and _"Nothing owed for this period"_. The Compliance Matrix cell says
+_"Excused for the whole period"_, its legend calls both cases **Not graded**,
+and the printed matrix marks the cell **Excused**. A requirement with even
+part of one month left still prorates as before.
+
+**Reading waiver reasons is logged** _(2026-11-30)_. Listing training waivers
+on the Waivers page, and opening the waiver requests you decide (the list or
+one request), writes an entry to the audit log when it shows another member's
+reason or notes. The entry names the records read, never their text. Reading
+your own request is not logged. Leave reads were already logged this way.
+
 ### Training Waivers Tab (Officer View)
 
 Training officers also have a **Training Waivers** tab under **Training Admin →

@@ -225,7 +225,12 @@ const percentOf = (cell: ComplianceMatrixCell, tone: CellTone): number => {
 };
 
 const progressLabelOf = (cell: ComplianceMatrixCell, tone: CellTone, asOf: string): string => {
-  if (tone === CellTone.NOT_YET_HELD) return 'No sessions held yet';
+  // Not graded is the backend's decision for two reasons: a session
+  // requirement with nothing held yet, or a period waivers and leave excuse
+  // entirely (owner decision 2026-11-30). Only a session cell counts sessions.
+  if (tone === CellTone.NOT_YET_HELD) {
+    return cell.progress_unit === 'sessions' ? 'No sessions held yet' : 'Excused for the whole period';
+  }
   const required = cell.progress_required ?? 0;
   if (required > 0) {
     const current = cell.progress_current ?? 0;
