@@ -16,6 +16,86 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR [#4835](https://github.com/thegspiro/the-logbook/pull/4835) (branch
+`claude/friendly-babbage-ngodrj`)**: Feature 33 (Core infrastructure), pass 17.
+
+PR #4831 (Feature 32, Locations & kiosk, pass 16) was confirmed merged
+(`fcb6839cb6`, merge commit) and a fresh open-PR check returned 0 results
+before this iteration continued to Step 1; row 33 (Core infrastructure) was
+already marked 🔄 by the prior turn of this same session (commit
+`15f88fc3b0`), which this iteration re-confirmed rather than re-picked.
+
+Baseline `ce354045be` (pass 16's own merge, PR #4710). All three declared
+scope files (`security_middleware.py`, `database.py`, `config.py`) are
+byte-identical to that baseline — 0 lines of diff each, across 539
+intervening commits — and four adjacent files prior passes track for context
+(`cache.py`, `websocket_manager.py`, `security.py`, `captcha.py`) are also
+unchanged. Every mechanism this pass's task briefing asked to be re-checked
+(pure-ASGI middleware with no `BaseHTTPMiddleware`; CSP applied on every
+response; CAPTCHA widget-origin wiring; CORS wildcard-with-credentials
+refusal; `DEBUG`/`ENABLE_DOCS` safe defaults and production boot-blocking;
+secret masking in `__repr__`/`__str__`; bounded connection-pool sizing;
+session rollback-on-error and always-close; no raw-SQL interpolation; the
+fail-open/fail-closed brute-force table) was independently re-verified
+against the current file content, not merely inferred from the empty diff.
+**0 fixed, 0 new findings.** Every prior pass's open/flagged/accepted item
+re-confirmed at its same disposition. Full write-up:
+[`CI17-33-core-infra.md`](./CI17-33-core-infra.md).
+
+Row 33 → ✅ (pending this PR's merge); next is Feature 34 (Frontend shared).
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 32, Locations & kiosk, pass 16, PR #4831, merged), preserved for history</summary>
+
+**None.** PR [#4831](https://github.com/thegspiro/the-logbook/pull/4831)
+(Feature 32, Locations & kiosk, pass 16) merged via the repo's auto-merge —
+confirmed via the `pull_request.closed` / `outcome: merged` webhook event
+this watchdog session received while subscribed to it (the one earlier
+`check_run.completed` failure was on a since-superseded commit, cancelled
+by the PR's own follow-up push, not a real failure — same recurring
+pattern as every merge this rotation). Row 32 is already `✅` in the
+table above. The session's assigned branch (`claude/friendly-babbage-ngodrj`)
+had its remote ref deleted by the merge again (confirmed via
+`git ls-remote`), so it was restarted fresh from `origin/main` and
+re-pushed as a plain (non-force) push, same as after every prior merge.
+
+Next feature: **33 (Core infrastructure)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 31, Scheduled tasks, pass 16, PR #4827, merged), preserved for history</summary>
+
+**PR [#4831](https://github.com/thegspiro/the-logbook/pull/4831) (branch
+`claude/friendly-babbage-ngodrj`)**: Feature 32 (Locations & kiosk), pass 16.
+
+PR #4827 (Feature 31, Scheduled tasks, pass 16) was confirmed merged on a
+freshly fetched `main` before this iteration started, and `list_pull_requests`
+(state=open) returned 0 results, so this iteration continued to Step 1 and
+confirmed row 32 (Locations & kiosk) was the next `⬜` row.
+
+Baseline `8b8febfbf2` (pass 15's own merge, PR #4709). Of this feature's
+entire declared scope — 10 backend files and 7 frontend files — only one
+file differs from pass 15: `AdminHubFrame.tsx` gained an optional
+`sectionNav` prop, used by other modules (Events, Scheduling) and consumed
+by none of this feature's own pages, confirmed by checking every consumer of
+both the prop and the component. Every backend file (`locations.py`,
+`display.py`, `admin_hub.py`, `location_service.py`, `location_display.py`,
+`guest_check_in_service.py`, `models/location.py`, `models/admin_hub.py`,
+`schemas/location.py`, `schemas/admin_hub.py`) is byte-identical to pass
+15 — confirmed by an empty `git diff` and by reading `locations.py`,
+`display.py` and `admin_hub.py` directly end-to-end. All 17 routes
+re-enumerated fresh from the decorators: unchanged. **0 fixed, 0 new
+findings; both pass-15 FLAGGED items (LOC10-2, LOC10-4) re-confirmed open at
+their same locations.** Full write-up:
+[`LOC16-32-locations-kiosk.md`](./LOC16-32-locations-kiosk.md).
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 31, Scheduled tasks, pass 16, PR #4827, merged), preserved for history</summary>
+
 **Open.** PR [#4827](https://github.com/thegspiro/the-logbook/pull/4827)
 (branch `claude/friendly-babbage-ngodrj`): Feature 31 (Scheduled tasks, pass
 16): 3 new tasks
@@ -35,9 +115,7 @@ and was correctly carried into the new `youth_firesetter_retention` task
 from the start — re-verified, not re-reported. Full write-up:
 [`CRON16-31-scheduled-tasks.md`](./CRON16-31-scheduled-tasks.md).
 
-Row 31 → ✅ (pending this PR's merge). Next feature: **32 (Locations &
-kiosk)** — `⬜` in the table above, confirmed against
-`docs/security-review/CHECKLIST.md`.
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 30, Onboarding, pass 16, PR #4825, merged), preserved for history</summary>
@@ -30467,9 +30545,9 @@ commit" rule.
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py` — 37 routes across the four endpoint files, re-enumerated by AST pass 16                                                                                                                                                                                                                                                                                                                                                             | ✅                    |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below)                                                                                                                                                                                                                                                                                                                        | ✅                    |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 16); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ✅                    |
-| 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅ (pending PR merge) |
-| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜                    |
-| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                    |
+| 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅                    |
+| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated pass 16                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅                    |
+| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅ (pending PR merge) |
 | 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜                    |
 
 **35 iterations per full pass.** After 34 the rotation wraps to 00, which
@@ -30641,6 +30719,107 @@ whole.
 ---
 
 ## Log
+
+### 2026-11-30 — Feature 33 (Core infrastructure, pass 17): true zero delta, 0 fixed, 0 new findings
+
+Picked up per this task's own stated state: PR #4831 (Feature 32, Locations &
+kiosk, pass 16) had already merged (`fcb6839cb6`) and row 33 (Core
+infrastructure) had already been flipped to `🔄` in a prior commit on this
+same branch (`15f88fc3b0`). Re-confirmed both facts fresh (a GitHub open-PR
+check and a direct read of the table) rather than trusting the prior turn's
+note, then loaded `CI16-33-core-infra.md` (and, via its own carried-forward
+section, the full prior history back through CI) before reading any code, per
+the skill.
+
+**Scope check against pass 16's baseline (`ce354045be`, PR #4710)**: all
+three declared scope files (`security_middleware.py`, `database.py`,
+`config.py`) are byte-identical — 0 lines of diff each, and 0 commits touching
+any of them across the 539 commits that landed on `main` in between. Four
+adjacent files prior passes track for context (`cache.py`,
+`websocket_manager.py`, `security.py`, `captcha.py`) are also unchanged.
+
+Rather than stop at "no diff", independently re-verified every mechanism this
+pass's task briefing called out by name, against the current file content:
+all five middleware classes are pure ASGI with no `BaseHTTPMiddleware`
+import anywhere in the backend; `SecurityHeadersMiddleware` wraps `send` on
+every HTTP request so headers reach every response, including errors;
+CAPTCHA's `_VERIFY_URLS`/`_WIDGET_ORIGINS` share an identical key set so a
+configured provider always has a widget-origin entry, and CSP widens only for
+it; `ALLOWED_ORIGINS` is a config field with an explicit `"*" in origins`
+CRITICAL check; `DEBUG`/`ENABLE_DOCS` default safely and escalate to
+boot-blocking CRITICAL warnings in production/staging; `Settings.__repr__`/
+`__str__` mask all four secret fields; the DB engine caps `pool_size`/
+`max_overflow` at a fixed ceiling (10/30 by default); `get_session` rolls
+back on exception and always closes in `finally`; no raw-SQL f-string
+interpolation anywhere in the three files; and the four brute-force controls
+still match CLAUDE.md's documented fail-open (rate limiting, suspicious-IP)
+vs. fail-closed (CAPTCHA) table.
+
+**0 fixed, 0 new findings.** Every prior pass's carried-forward item
+(Redis/DB TLS `CERT_NONE` + cache tenant-namespacing, owner-accepted;
+`optimize_image` decompression-bomb handling, resolved; WebSocket
+`accept()`-before-auth, out of scope; MFA recovery-code entropy, resolved;
+S3 endpoint allowlist and per-account sign-in limits, closed; the pass-14
+migration-chain fork, resolved at pass 15) re-confirmed at its same
+disposition, with `KNOWN_LIMITATIONS.md`'s matching entry re-read in full and
+found unchanged since pass 16. Full write-up:
+[`CI17-33-core-infra.md`](./CI17-33-core-infra.md).
+
+Completion gate: backend `flake8`/`black`/`isort` all clean; migration chain
+single head (852 revisions, `d2f6a8c4e1b7`, purely additive growth from 844);
+route-permission registry clean (347 routes, 0 errors/warnings, up from 344);
+feature-scoped pytest 681 passed + 1 pre-existing skip; cross-cutting guard
+tests 258 passed; frontend `typecheck`/`lint` both clean.
+
+Row 33 → ✅ (pending this PR's merge); next is Feature 34 (Frontend shared).
+
+### 2026-11-30 — Feature 32 (Locations & kiosk, pass 16): near-zero delta, 0 fixed, 0 new findings
+
+Picked up per this task's own stated state: PR #4827 (Feature 31, Scheduled
+tasks, pass 16) had already merged and row 32 (Locations & kiosk) had
+already been flipped to `🔄` in a prior commit on this same branch
+(`fcea0fd392`). Loaded all 15 prior passes' findings files
+(`LOC-32` through `LOC15-32-locations-kiosk.md`) before reading any code,
+per the skill.
+
+**Scope check against pass 15's baseline (`8b8febfbf2`, PR #4709)**: of the
+feature's entire declared scope (10 backend files, 7 frontend files), only
+`AdminHubFrame.tsx` differs — a new optional `sectionNav` prop, forwarded
+into the page header's `belowTrail` slot. Traced every consumer of the prop
+and of the component itself: it is used only by other modules' admin pages
+(`EventsAdminHub.tsx`/`EventRequestPage.tsx`/`SchedulingPageHeader.tsx`),
+and none of this feature's own pages render through `AdminHubFrame` with
+the prop set. No security-relevant change.
+
+Every backend file in scope (`locations.py`, `display.py`, `admin_hub.py`,
+`location_service.py`, `location_display.py`, `guest_check_in_service.py`,
+`models/location.py`, `models/admin_hub.py`, `schemas/location.py`,
+`schemas/admin_hub.py`) is byte-identical to pass 15 — confirmed by an
+empty `git diff` and by reading `locations.py`, `display.py` and
+`admin_hub.py` directly end to end rather than trusting the diff alone. All
+17 routes re-enumerated fresh from each file's `@router.<verb>` decorators:
+unchanged (8 in `locations.py`, 6 in `display.py`, 3 in `admin_hub.py`),
+same auth dependencies and permission strings as pass 15. Re-confirmed
+against all seven checklist dimensions by reading the source directly
+(auth coverage, rate limiting ordered before expensive work and before the
+daily cap, org-scoping via the display code rather than any client-supplied
+value, 404/400 parity against enumeration on every guest-facing failure
+path, single-head migration chain).
+
+**0 fixed, 0 new findings.** Both pass-15 FLAGGED items re-confirmed open
+at their same locations: `LOC10-2` (`tests/test_guest_email_first_sign_in.py`'s
+raw-`text()` member fixture, a test-convention decision) and `LOC10-4`
+(`membership_pipeline_service.py:1937`'s f-string email log, out of scope
+for this feature and unreachable from its kiosk/guest-lookup path). Full
+write-up: [`LOC16-32-locations-kiosk.md`](./LOC16-32-locations-kiosk.md).
+
+Completion gate: backend `flake8`/`black`/`isort` all clean; migration
+chain single head (852 revisions, `d2f6a8c4e1b7`); scoped pytest 781
+passed, 1 pre-existing skip; frontend `typecheck`/`lint` both clean;
+relevant vitest 106 passed (6 files).
+
+Row 32 → ✅ (pending this PR's merge); next is Feature 33 (Core
+infrastructure).
 
 ### 2026-11-30 — Feature 30 (Onboarding, pass 16): six independently-landed app-review fixes reviewed in full and verified good; 0 fixed, 0 new findings, 1 documentation correction
 

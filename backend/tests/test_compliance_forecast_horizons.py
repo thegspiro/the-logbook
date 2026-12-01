@@ -222,19 +222,19 @@ class TestProjectionIsTheMatrixOnThatDay:
         # 30 days that record has left the window. Before: 100% at every
         # horizon, because no certificate expires.
         #
-        # The window is whole calendar months (``rolling_window``), so "340
-        # days old" is inside it and gone 30 days later only mid-month. On
-        # the 1st, 340 days back is already in the 13th month, and on the 1st
-        # of a 31-day month, 30 days later is still the same month. This
-        # failed on 2026-12-01 for that reason, so today is pinned to a
-        # mid-month day: the day the test was written.
-        org_id, _ = await _org(db_session)
-        today = date(2026, 11, 21)
+        # The window is whole calendar months, so "340 days old" is inside
+        # it only from about the 10th of the month on: on the 1st it lands
+        # in the month just before the window and the member is already
+        # out. The forecast's day is pinned to the 15th of this month, where
+        # the record is always in the window's first month and the next
+        # month's window always drops it (pitfall 40).
+        org_id, real_today = await _org(db_session)
+        today = real_today.replace(day=15)
 
-        async def pinned(_db, _org_id):
+        async def mid_month(_db, _org_id):
             return today
 
-        monkeypatch.setattr(enhancement_service, "resolve_org_today", pinned)
+        monkeypatch.setattr(enhancement_service, "resolve_org_today", mid_month)
         _requirement(
             db_session,
             org_id,

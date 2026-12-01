@@ -39,6 +39,7 @@ from app.models.history import (
     MediaFileRole,
     PublicationLevel,
 )
+from app.schemas.documents import DocumentFolderCreate, DocumentFolderUpdate
 from app.schemas.documents import DocumentUpdate as DocumentsModuleUpdate
 from app.services import file_storage_service
 from app.services.documents_service import DocumentsService
@@ -501,6 +502,38 @@ class TestTheDocumentsModule:
             )
         assert caught.value.status_code == 409
         assert _stored_files(uploads) == []
+
+    async def test_no_folder_is_made_inside_history_from_documents(
+        self, db_session, dept
+    ):
+        """App review B8 pass 7, DOC2-23: uploads and document moves refused
+        the History tree, but a folder could still be created there, or moved
+        into it, from Documents."""
+        root = await DocumentsService(db_session).ensure_history_folder(dept.org_id)
+        with pytest.raises(HTTPException) as caught:
+            await documents_endpoint.create_folder(
+                folder=DocumentFolderCreate(name="Loose papers", parent_id=root.id),
+                db=db_session,
+                current_user=dept.historian,
+            )
+        assert caught.value.status_code == 409
+
+    async def test_no_folder_is_moved_into_history_from_documents(
+        self, db_session, dept
+    ):
+        service = DocumentsService(db_session)
+        root = await service.ensure_history_folder(dept.org_id)
+        elsewhere = DocumentFolder(organization_id=dept.org_id, name="Elsewhere")
+        db_session.add(elsewhere)
+        await db_session.flush()
+        with pytest.raises(HTTPException) as caught:
+            await documents_endpoint.update_folder(
+                folder_id=uuid.UUID(elsewhere.id),
+                folder=DocumentFolderUpdate(parent_id=root.id),
+                db=db_session,
+                current_user=dept.historian,
+            )
+        assert caught.value.status_code == 409
 
     async def test_delete_folder_will_not_bulk_delete_a_history_document(
         self, db_session, dept

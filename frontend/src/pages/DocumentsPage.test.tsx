@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithRouter } from '../test/utils';
+import { createMockApiError, renderWithRouter } from '../test/utils';
 import type { DocumentRecord } from '../services/formsServices';
 
 const mockGetFolders = vi.fn();
@@ -365,6 +365,37 @@ describe('DocumentsPage', () => {
 
     await waitFor(() => expect(mockGetFolders).toHaveBeenCalledWith({ parent_id: 'f2', skip: 0, limit: 12 }));
     expect(mockGetDocuments).toHaveBeenCalledWith({ folder_id: 'f2', skip: 0, limit: 50 });
+  });
+
+  // App review B8 pass 7, DOC2-17: any failed folder load ejected the user
+  // with "It may have been deleted, or you no longer have access", a network
+  // blip or a 503 included.
+  it('stays in a folder whose contents failed to load, rather than calling it deleted', async () => {
+    const user = userEvent.setup();
+    mockGetFolders.mockImplementation((params?: { parent_id?: string }) =>
+      params?.parent_id === 'f1'
+        ? Promise.reject(createMockApiError('Service unavailable', 503))
+        : Promise.resolve({ folders: [{ id: 'f1', name: 'SOPs', document_count: 0 }], total: 1 })
+    );
+    renderWithRouter(<DocumentsPage />);
+    await user.click(await screen.findByRole('button', { name: /sops/i }));
+
+    await waitFor(() => expect(mockGetFolders).toHaveBeenCalledWith({ parent_id: 'f1', skip: 0, limit: 12 }));
+    expect(screen.queryByText(/It may have been deleted/)).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: /breadcrumb/i })).toHaveTextContent('SOPs');
+  });
+
+  it('leaves a folder the server says is gone', async () => {
+    const user = userEvent.setup();
+    mockGetFolders.mockImplementation((params?: { parent_id?: string }) =>
+      params?.parent_id === 'f1'
+        ? Promise.reject(createMockApiError('Folder not found', 404))
+        : Promise.resolve({ folders: [{ id: 'f1', name: 'SOPs', document_count: 0 }], total: 1 })
+    );
+    renderWithRouter(<DocumentsPage />);
+    await user.click(await screen.findByRole('button', { name: /sops/i }));
+
+    expect(await screen.findByText(/It may have been deleted/)).toBeInTheDocument();
   });
 
   it('traverses ancestors with accessible breadcrumb labels', async () => {
