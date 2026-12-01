@@ -78,7 +78,17 @@ import html
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from datetime import timezone as dt_timezone
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import (
+    Any,
+    Dict,
+    Iterable,
+    List,
+    Literal,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+)
 from zoneinfo import ZoneInfo
 
 from loguru import logger
@@ -433,6 +443,11 @@ def expires_at_for(
     if reconfirm_requested_at is not None:
         candidates.append(_utc(reconfirm_requested_at) + timedelta(days=EXPIRY_DAYS))
     return max(candidates)
+
+
+#: What already covers a training session for a member on leave
+#: (``_training_leave_covers``): a leave of absence, or a training waiver.
+LeaveCover = Literal["leave", "waiver"]
 
 
 def _cap_period_label(period: CapPeriod, day: date, noun: str = "session") -> str:
@@ -826,7 +841,7 @@ class AttendanceWaiverService:
         member: User,
         session_day: date,
         counting_requirements: Sequence[TrainingRequirement],
-    ) -> Optional[str]:
+    ) -> Optional[LeaveCover]:
         """``"leave"`` when a leave of absence covers the session's day,
         ``"waiver"`` when a training waiver covering every requirement this
         session counts toward does, else None. ``counting_requirements`` are
