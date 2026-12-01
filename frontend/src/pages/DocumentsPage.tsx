@@ -164,43 +164,56 @@ const DocumentsPage: React.FC = () => {
   const currentFolder = folderPath[folderPath.length - 1];
   const selectedFolder = showAllDocuments ? ALL_DOCUMENTS : currentFolder?.id;
 
-  const fetchFolders = useCallback(async (parentId: string | undefined, generation: number, skip = 0) => {
-    setFoldersLoading(true);
-    setFoldersError(null);
-    try {
-      const response = await documentsService.getFolders({
-        ...(parentId ? { parent_id: parentId } : {}),
-        skip,
-        limit: FOLDER_PAGE_SIZE,
-      });
-      // Envelope responses put the array a level down, where the service's
-      // asArray guard does not reach — and `folders` is mapped and measured
-      // without checking, so an envelope missing the key crashes the page.
-      if (generation !== levelGeneration.current) return false;
-      const page = asArray(response.folders);
-      // A page past the end comes back empty (its last folder deleted or
-      // moved), and the pager hides once the level fits on one page — which
-      // left "No folders yet" with no way back. Step to the last page that has
-      // folders; the level effect fetches it (DOC2-10).
-      if (page.length === 0 && skip > 0 && response.total > 0) {
-        setFolderSkip(Math.floor((response.total - 1) / FOLDER_PAGE_SIZE) * FOLDER_PAGE_SIZE);
-        return true;
+  // Bumped after an upload or delete. The effects then reload whatever folder
+  // and search are current when the change finishes: calling the loaders with
+  // the values captured when the handler started put the first folder's
+  // contents under the second's heading if the user moved on meanwhile.
+  const [listsReload, setListsReload] = useState(0);
+
+  // 'gone' only for a 403 or 404: the level effect leaves a folder that is
+  // gone, and a network blip or a 503 must not eject the user under a message
+  // saying the folder may have been deleted.
+  const fetchFolders = useCallback(
+    async (parentId: string | undefined, generation: number, skip = 0): Promise<'ok' | 'stale' | 'gone' | 'failed'> => {
+      setFoldersLoading(true);
+      setFoldersError(null);
+      try {
+        const response = await documentsService.getFolders({
+          ...(parentId ? { parent_id: parentId } : {}),
+          skip,
+          limit: FOLDER_PAGE_SIZE,
+        });
+        // Envelope responses put the array a level down, where the service's
+        // asArray guard does not reach — and `folders` is mapped and measured
+        // without checking, so an envelope missing the key crashes the page.
+        if (generation !== levelGeneration.current) return 'stale';
+        const page = asArray(response.folders);
+        // A page past the end comes back empty (its last folder deleted or
+        // moved), and the pager hides once the level fits on one page — which
+        // left "No folders yet" with no way back. Step to the last page that has
+        // folders; the level effect fetches it (DOC2-10).
+        if (page.length === 0 && skip > 0 && response.total > 0) {
+          setFolderSkip(Math.floor((response.total - 1) / FOLDER_PAGE_SIZE) * FOLDER_PAGE_SIZE);
+          return 'ok';
+        }
+        setFolders(page);
+        // The server's count, not the page length: the page is capped at
+        // FOLDER_PAGE_SIZE, so measuring it here would report a full page as the
+        // whole level and hide every folder past the first page.
+        setFolderTotal(response.total);
+        return 'ok';
+      } catch (err: unknown) {
+        if (generation === levelGeneration.current) {
+          setFoldersError(getLoadFailureMessage(err, 'folders'));
+        }
+        const status = toAppError(err).status;
+        return status === 403 || status === 404 ? 'gone' : 'failed';
+      } finally {
+        if (generation === levelGeneration.current) setFoldersLoading(false);
       }
-      setFolders(page);
-      // The server's count, not the page length: the page is capped at
-      // FOLDER_PAGE_SIZE, so measuring it here would report a full page as the
-      // whole level and hide every folder past the first page.
-      setFolderTotal(response.total);
-      return true;
-    } catch (err: unknown) {
-      if (generation === levelGeneration.current) {
-        setFoldersError(getLoadFailureMessage(err, 'folders'));
-      }
-      return false;
-    } finally {
-      if (generation === levelGeneration.current) setFoldersLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   const fetchSummary = useCallback(async () => {
     try {
@@ -252,8 +265,8 @@ const DocumentsPage: React.FC = () => {
     if (showAllDocuments) return;
     const generation = ++levelGeneration.current;
     const loadFolders = async () => {
-      const succeeded = await fetchFolders(currentFolder?.id, generation, folderSkip);
-      if (!succeeded && generation === levelGeneration.current && currentFolder) {
+      const outcome = await fetchFolders(currentFolder?.id, generation, folderSkip);
+      if (outcome === 'gone' && generation === levelGeneration.current && currentFolder) {
         setError(
           `Unable to open “${currentFolder.name}”. It may have been deleted, or you no longer have access. You're back in the folder above it.`
         );
@@ -265,7 +278,7 @@ const DocumentsPage: React.FC = () => {
     return () => {
       levelGeneration.current += 1;
     };
-  }, [currentFolder, folderSkip, showAllDocuments, fetchFolders]);
+  }, [currentFolder, folderSkip, showAllDocuments, fetchFolders, listsReload]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), SEARCH_DEBOUNCE_MS);
@@ -285,7 +298,7 @@ const DocumentsPage: React.FC = () => {
       setDocumentsLoading(false);
       setMoreDocumentsLoading(false);
     }
-  }, [selectedFolder, debouncedSearch, fetchDocuments]);
+  }, [selectedFolder, debouncedSearch, fetchDocuments, listsReload]);
 
   // -------------------------------------------------------
   // Handlers
@@ -385,11 +398,8 @@ const DocumentsPage: React.FC = () => {
         folder: currentFolder?.id ?? '',
         file: null,
       });
-      if (!showAllDocuments) await fetchFolders(currentFolder?.id, ++levelGeneration.current, folderSkip);
+      setListsReload((n) => n + 1);
       await fetchSummary();
-      if (selectedFolder) {
-        await fetchDocuments(selectedFolder, debouncedSearch);
-      }
     } catch (err: unknown) {
       // Shown in the dialog, on the field it concerns where the server names
       // one, rather than on the page behind the dialog.
@@ -402,17 +412,7 @@ const DocumentsPage: React.FC = () => {
     } finally {
       setActionLoading(false);
     }
-  }, [
-    uploadForm,
-    selectedFolder,
-    currentFolder,
-    folderSkip,
-    showAllDocuments,
-    debouncedSearch,
-    fetchFolders,
-    fetchSummary,
-    fetchDocuments,
-  ]);
+  }, [uploadForm, currentFolder, fetchSummary]);
 
   const deleteTarget = deleteConfirm ? documents.find((doc) => doc.id === deleteConfirm) : undefined;
   const closeDeleteDialog = () => {
@@ -427,27 +427,15 @@ const DocumentsPage: React.FC = () => {
       try {
         await documentsService.deleteDocument(documentId);
         setDeleteConfirm(null);
-        if (!showAllDocuments) await fetchFolders(currentFolder?.id, ++levelGeneration.current, folderSkip);
+        setListsReload((n) => n + 1);
         await fetchSummary();
-        if (selectedFolder) {
-          await fetchDocuments(selectedFolder, debouncedSearch);
-        }
       } catch (err: unknown) {
         setDeleteError(getActionFailureMessage(err, 'delete the document'));
       } finally {
         setActionLoading(false);
       }
     },
-    [
-      selectedFolder,
-      currentFolder,
-      folderSkip,
-      showAllDocuments,
-      debouncedSearch,
-      fetchFolders,
-      fetchSummary,
-      fetchDocuments,
-    ]
+    [fetchSummary]
   );
 
   const handleDownloadDocument = useCallback(async (doc: DocumentRecord) => {
@@ -935,6 +923,7 @@ const DocumentsPage: React.FC = () => {
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    setDeleteError(null);
                                     setDeleteConfirm(doc.id);
                                   }}
                                   className="text-theme-text-muted touch-target-phone p-1 transition-all hover:text-red-800 dark:hover:text-red-400 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
@@ -1054,7 +1043,10 @@ const DocumentsPage: React.FC = () => {
                               )}
                               {canManage && doc.source_type !== HISTORY_DOCUMENT_SOURCE && (
                                 <button
-                                  onClick={() => setDeleteConfirm(doc.id)}
+                                  onClick={() => {
+                                    setDeleteError(null);
+                                    setDeleteConfirm(doc.id);
+                                  }}
                                   className="text-theme-text-muted p-1 transition-colors hover:text-red-800 dark:hover:text-red-400"
                                   title="Delete document"
                                 >
@@ -1463,7 +1455,14 @@ const DocumentsPage: React.FC = () => {
           >
             <div className="flex min-h-screen items-center justify-center px-4">
               <div className="modal-overlay" aria-hidden="true" />
-              <DialogPanel onClose={closeDeleteDialog} className="relative w-full max-w-sm">
+              {/* Held open while the delete runs: closing it did not stop the
+                  delete, and a refusal then landed on the next document's
+                  dialog. */}
+              <DialogPanel
+                onClose={closeDeleteDialog}
+                closeOnEscape={!actionLoading}
+                className="relative w-full max-w-sm"
+              >
                 <div className="px-6 pt-5 pb-4">
                   <div className="flex items-start space-x-3">
                     <div className="rounded-full bg-red-500/10 p-2">
@@ -1495,7 +1494,8 @@ const DocumentsPage: React.FC = () => {
                 <div className="bg-theme-surface-secondary flex justify-end space-x-3 rounded-b-lg px-6 py-3">
                   <button
                     onClick={closeDeleteDialog}
-                    className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-4 py-2 transition-colors"
+                    disabled={actionLoading}
+                    className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-4 py-2 transition-colors disabled:opacity-50"
                   >
                     Cancel
                   </button>
