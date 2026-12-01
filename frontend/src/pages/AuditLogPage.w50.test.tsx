@@ -6,7 +6,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
 const mockList = vi.fn();
@@ -58,5 +59,30 @@ describe('AuditLogPage actor column (W50-45)', () => {
     const systems = screen.getAllByText(/\bsystem\b/);
     expect(systems).toHaveLength(names.length);
     for (const el of systems) expect(el).not.toHaveTextContent('jordan.avery');
+  });
+});
+
+describe('AuditLogPage load failure', () => {
+  beforeEach(() => {
+    mockList.mockReset();
+    mockGetStats.mockReset();
+    mockGetStats.mockResolvedValue({ total: 1, by_severity: {}, by_category: {} });
+    mockList.mockResolvedValue({ logs: [entry(1, 'vote_cast', 'u1', 'jordan.avery')], total: 1, skip: 0, limit: 25 });
+  });
+
+  it('announces a failed load and offers a retry beside it', async () => {
+    mockList.mockRejectedValueOnce(new Error('Gateway timeout'));
+    const user = userEvent.setup();
+    renderWithRouter(<AuditLogPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Gateway timeout');
+    expect(mockList).toHaveBeenCalledTimes(1);
+
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    expect((await screen.findAllByText(/jordan\.avery/)).length).toBeGreaterThan(0);
+    expect(mockList).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

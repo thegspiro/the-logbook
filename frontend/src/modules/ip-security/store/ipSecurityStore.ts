@@ -18,7 +18,7 @@ import type {
   IPExceptionRevoke,
 } from '../types';
 
-interface IPSecurityState {
+interface IPSecurityData {
   // Data
   myExceptions: IPException[];
   pendingExceptions: IPException[];
@@ -36,7 +36,9 @@ interface IPSecurityState {
 
   // Active tab tracking
   activeTab: 'pending' | 'all' | 'blocked-attempts' | 'blocked-countries' | 'my-requests';
+}
 
+interface IPSecurityState extends IPSecurityData {
   // Actions
   setActiveTab: (tab: IPSecurityState['activeTab']) => void;
   fetchMyExceptions: (includeExpired?: boolean) => Promise<void>;
@@ -52,9 +54,11 @@ interface IPSecurityState {
   addBlockedCountry: (data: CountryBlockRuleCreate) => Promise<void>;
   removeBlockedCountry: (countryCode: string) => Promise<void>;
   clearError: () => void;
+  /** Back to the initial state, for the account boundary (see authStore). */
+  reset: () => void;
 }
 
-export const useIPSecurityStore = create<IPSecurityState>((set) => ({
+const initialState = (): IPSecurityData => ({
   myExceptions: [],
   pendingExceptions: [],
   allExceptions: [],
@@ -67,16 +71,36 @@ export const useIPSecurityStore = create<IPSecurityState>((set) => ({
   isSaving: false,
   error: null,
   activeTab: 'pending',
+});
+
+// Numbers each load of the caller's own list, and only the latest may write:
+// the Show expired toggle starts a second load while the first is in flight,
+// and a slower first answer would otherwise replace the list the member asked
+// for. `reset` advances it too, so a load that answers after sign-out cannot
+// put the previous member's rows back.
+let myExceptionsRequest = 0;
+
+export const useIPSecurityStore = create<IPSecurityState>((set) => ({
+  ...initialState(),
 
   setActiveTab: (tab) => set({ activeTab: tab }),
 
+  fetchMyExceptions: async (includeExpired?: boolean) => {
+    const request = ++myExceptionsRequest;
+    // Cleared up front so nothing from an earlier load, or an earlier member,
+    // stays on screen while this one is answered or after it fails.
+    set({ myExceptions: [], isLoading: true, error: null });
+    try {
+      const rows = await ipSecurityService.getMyExceptions(includeExpired ?? false);
+      if (request !== myExceptionsRequest) return;
+      set({ myExceptions: rows, isLoading: false });
+    } catch (err: unknown) {
+      if (request !== myExceptionsRequest) return;
+      set({ error: handleStoreError(err, 'Failed to load your IP exceptions'), isLoading: false });
+    }
+  },
+
   // Simple fetches — use createFetchAction
-  fetchMyExceptions: createFetchAction(
-    set,
-    (includeExpired?: boolean) => ipSecurityService.getMyExceptions(includeExpired ?? false),
-    'myExceptions',
-    'Failed to load your IP exceptions'
-  ),
 
   fetchPendingExceptions: createFetchAction(
     set,
@@ -216,4 +240,9 @@ export const useIPSecurityStore = create<IPSecurityState>((set) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  reset: () => {
+    myExceptionsRequest += 1;
+    set(initialState());
+  },
 }));

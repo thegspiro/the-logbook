@@ -138,6 +138,32 @@ describe('SecurityAlertsPage', () => {
     expect(screen.queryByText('Nothing waiting')).not.toBeInTheDocument();
   });
 
+  // The count tiles read 0 over a failed load, which says "nothing open" as
+  // plainly as an empty list would.
+  const tileValue = (label: string) => screen.getByText(label, { selector: 'p' }).nextElementSibling?.textContent;
+
+  it('shows a dash, not 0, in the count tiles when the alerts never loaded', async () => {
+    mockGetAlerts.mockRejectedValue(new Error('Gateway timeout'));
+    renderWithRouter(<SecurityAlertsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Gateway timeout/);
+    expect(tileValue('Open')).toBe('—');
+    expect(tileValue('Resolved')).toBe('—');
+  });
+
+  it('shows a dash, not the stale count, once a reload fails', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<SecurityAlertsPage />);
+    await screen.findByText('Brute-force sign-in');
+    expect(tileValue('Open')).toBe('1');
+
+    mockGetAlerts.mockRejectedValue(new Error('Gateway timeout'));
+    await user.click(screen.getByRole('button', { name: 'Refresh security alerts' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Gateway timeout/);
+    expect(tileValue('Open')).toBe('—');
+  });
+
   it('lists recorded exports on the second tab', async () => {
     const user = userEvent.setup();
     mockGetDownloadActivity.mockResolvedValue({

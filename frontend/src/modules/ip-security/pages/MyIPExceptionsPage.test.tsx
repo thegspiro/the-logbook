@@ -121,3 +121,53 @@ describe('MyIPExceptionsPage request form', () => {
     expect(mockRequestException).not.toHaveBeenCalled();
   });
 });
+
+describe('MyIPExceptionsPage list load', () => {
+  beforeEach(() => {
+    mockGetMyExceptions.mockReset();
+    mockRequestException.mockReset();
+    mockToastError.mockReset();
+    mockToastSuccess.mockReset();
+    mockGetMyExceptions.mockResolvedValue([]);
+    useIPSecurityStore.setState({ myExceptions: [], isLoading: false, isSaving: false, error: null });
+  });
+
+  it('keeps a failed load in place of the table, with a retry, instead of saying there is nothing', async () => {
+    mockGetMyExceptions.mockRejectedValueOnce(new Error('Gateway timeout'));
+    const user = userEvent.setup();
+    render(<MyIPExceptionsPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Gateway timeout');
+    expect(screen.queryByText(/You have no pending or approved IP exceptions/)).not.toBeInTheDocument();
+    expect(mockToastError).not.toHaveBeenCalled();
+
+    mockGetMyExceptions.mockResolvedValueOnce([created]);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('203.0.113.50')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(mockGetMyExceptions).toHaveBeenLastCalledWith(false);
+  });
+
+  it('keeps the newer list when the earlier load answers last', async () => {
+    let releaseFirst: (rows: IPException[]) => void = () => undefined;
+    mockGetMyExceptions
+      .mockReturnValueOnce(
+        new Promise<IPException[]>((resolve) => {
+          releaseFirst = resolve;
+        })
+      )
+      .mockResolvedValueOnce([{ ...created, id: 'ex-2', ipAddress: '198.51.100.2', approvalStatus: 'expired' }]);
+    const user = userEvent.setup();
+    render(<MyIPExceptionsPage />);
+
+    await user.click(screen.getByLabelText(/Show expired/));
+    expect(await screen.findByText('198.51.100.2')).toBeInTheDocument();
+
+    releaseFirst([created]);
+    await waitFor(() => expect(useIPSecurityStore.getState().isLoading).toBe(false));
+    expect(screen.getByText('198.51.100.2')).toBeInTheDocument();
+    expect(screen.queryByText('203.0.113.50')).not.toBeInTheDocument();
+  });
+});

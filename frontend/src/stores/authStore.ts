@@ -27,6 +27,9 @@ import { invalidateRanksCache } from '../hooks/ranksCache';
 // Safe to import here: the scheduling store reaches only the API services and
 // shared utils, none of which import this store, so there is no cycle.
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
+// Safe for the same reason: the IP security store reaches only its API service
+// and shared utils.
+import { useIPSecurityStore } from '../modules/ip-security/store/ipSecurityStore';
 import { useNotificationCountStore } from '../hooks/useNotificationCount';
 
 /** Number of failed attempts before client-side lockout kicks in. */
@@ -255,6 +258,10 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   // refetch when the member is unchanged, which is what a page load does
   // anyway.
   useSchedulingStore.getState().resetSettings();
+  // SEC: the same boundary for the IP security store, which holds the
+  // member's own IP exceptions (addresses and justifications) and, for an
+  // admin, the department's queue and blocked attempts.
+  useIPSecurityStore.getState().reset();
   // After the purge, which keeps each examiner's unsent skills evaluations:
   // the member signing in gets their own back, and none of anyone else's.
   await releaseHeldWorkFor(userId);
@@ -610,6 +617,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // possibly from another department — read the previous one's until the
     // tab was reloaded. `claimDeviceForMember` covers the sign-in side.
     useSchedulingStore.getState().resetSettings();
+    // SEC: the IP security store keeps the signing-out member's own IP
+    // exceptions (and, for an admin, the department's queue and blocked
+    // attempts) in module state, so on a shared terminal the next member read
+    // them on My IP Exceptions. `claimDeviceForMember` covers the sign-in side.
+    useIPSecurityStore.getState().reset();
     // The unread badge is the signing-out member's; the next member's first
     // poll may fail, and the poller keeps the last count when it does.
     useNotificationCountStore.getState().clear();

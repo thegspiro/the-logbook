@@ -119,16 +119,28 @@ class GeoIPService:
         Returns:
             Dict with country_code, country_name, is_private, etc.
         """
-        # Check cache first
-        if ip_address in self._ip_cache:
-            return self._ip_cache[ip_address]
+        cached = self._ip_cache.get(ip_address)
+        if cached is None:
+            cached = self._resolve_country(ip_address)
+            self._cache_result(ip_address, cached)
+        # Only the country is cached. Whether that country is blocked is read
+        # from the list in force now: caching the verdict left an address seen
+        # before add_blocked_country / remove_blocked_country (or a sync from
+        # the database) on its old verdict for as long as it stayed cached.
+        result = dict(cached)
+        country_code = result["country_code"]
+        result["is_blocked"] = bool(
+            country_code and country_code in self.blocked_countries
+        )
+        return result
 
-        result = {
+    def _resolve_country(self, ip_address: str) -> dict[str, Any]:
+        """Resolve an address's country. Carries no blocked verdict."""
+        result: dict[str, Any] = {
             "ip_address": ip_address,
             "country_code": None,
             "country_name": None,
             "is_private": False,
-            "is_blocked": False,
             "lookup_time": datetime.now(timezone.utc).isoformat(),
             "lookup_source": "unknown",
         }
@@ -139,7 +151,6 @@ class GeoIPService:
             result["lookup_source"] = "private_range"
             result["country_code"] = "PRIVATE"
             result["country_name"] = "Private Network"
-            self._cache_result(ip_address, result)
             return result
 
         # Try GeoIP lookup
@@ -157,11 +168,6 @@ class GeoIPService:
         else:
             result["lookup_source"] = "no_database"
 
-        # Check if blocked
-        if result["country_code"] and result["country_code"] in self.blocked_countries:
-            result["is_blocked"] = True
-
-        self._cache_result(ip_address, result)
         return result
 
     def _cache_result(self, ip_address: str, result: dict[str, Any]) -> None:

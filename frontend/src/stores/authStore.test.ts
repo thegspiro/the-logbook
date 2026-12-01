@@ -49,8 +49,23 @@ vi.mock('../services/apiClient', () => ({
 import { lockedUntilFor, markSignInPending, useAuthStore } from './authStore';
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
 import { useNotificationCountStore } from '../hooks/useNotificationCount';
+import { useIPSecurityStore } from '../modules/ip-security/store/ipSecurityStore';
+import type { IPException } from '../modules/ip-security/types';
 
 // ---- Helpers ----
+
+const previousMemberException: IPException = {
+  id: 'ex-previous',
+  ipAddress: '203.0.113.9',
+  exceptionType: 'country_block',
+  reason: 'Deployed overseas',
+  userId: 'u-previous',
+  organizationId: 'org1',
+  requestedDurationDays: 7,
+  validUntil: '2026-12-31T00:00:00Z',
+  approvalStatus: 'approved',
+  requestedBy: 'u-previous',
+};
 
 function getState() {
   return useAuthStore.getState();
@@ -423,6 +438,19 @@ describe('authStore', () => {
       });
 
       expect(useNotificationCountStore.getState().unreadCount).toBe(0);
+    });
+
+    it('drops the signing-out member’s IP exceptions', async () => {
+      // On a shared terminal the next member opened My IP Exceptions and read
+      // the previous member's addresses and justifications.
+      useAuthStore.setState({ user: fakeUser, isAuthenticated: true });
+      useIPSecurityStore.setState({ myExceptions: [previousMemberException] });
+
+      await act(async () => {
+        await getState().endSessionLocally();
+      });
+
+      expect(useIPSecurityStore.getState().myExceptions).toEqual([]);
     });
   });
 
@@ -837,6 +865,19 @@ describe('authStore', () => {
 
       expect(useSchedulingStore.getState().settingsLoaded).toBe(false);
       expect(useSchedulingStore.getState().membersLoaded).toBe(false);
+    });
+
+    it('drops the previous member’s IP exceptions when a member signs in', async () => {
+      // An expired session replaced by a new sign-in never runs logout().
+      useIPSecurityStore.setState({ myExceptions: [previousMemberException] });
+
+      mockLogin.mockResolvedValue({ token_type: 'bearer', expires_in: 1800 });
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      await act(async () => {
+        await getState().login({ username: 'testuser', password: 'password123' });
+      });
+
+      expect(useIPSecurityStore.getState().myExceptions).toEqual([]);
     });
   });
 

@@ -14410,6 +14410,39 @@ old submission creates a new assignment and sends another notice
 **The decision:** keep a previous successful result on reprocess, as FORM2-10
 did for event requests, or refuse to reprocess a successful assignment.
 
+## Security, Audit & IP — Decisions From App Review B23 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/security-audit-ip.md` → Pass 7.
+
+### SEC7-6 (MED) — The daily IP-exception expiry sweep has never expired anything
+
+`expire_old_exceptions` records each expiry in `ip_exception_audit_log` with
+`performed_by="system"`. That column is `NOT NULL` with a foreign key to
+`users.id`, so the first lapsed approval raises `IntegrityError 1452` and the
+scheduled task fails on every run (reproduced against the database; the only
+existing test mocks the session). Lapsed approvals therefore stay `APPROVED`
+forever in All Exceptions, and Revoke still accepts them. Access is unaffected:
+enforcement compares `valid_until` itself, and since pass 7 the screens report a
+lapsed approval as expired (SEC7-F3).
+
+**The decision:** a migration making `performed_by` nullable (loosening a column
+needs no backfill), with the sweep writing `None` and the response schema
+`Optional[str]`. Recommended; it is flagged rather than done because it is a
+schema change.
+
+### SEC7-7 (LOW) — An approved exception outlives the member it was granted for
+
+`approve_exception` does not check that the member is current, and nothing in
+deactivating, archiving or a member leaving touches `ip_exceptions`. The
+middleware's allow decision is keyed on the address alone and runs before
+sign-in, so a departed member's address keeps its pass past the country block
+for up to 90 days. Sign-in is still required, so the exposure is the geo-block
+only.
+
+**The decision:** whether to refuse approval for a member who is not current
+(`ACTIVE_ACCOUNT_STATUSES`), revoke a member's exceptions when they leave, check
+the member in the allow decision, or some combination.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

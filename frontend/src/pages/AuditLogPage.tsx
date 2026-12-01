@@ -255,8 +255,14 @@ const AuditLogPage: React.FC = () => {
 
       {/* Table */}
       {error ? (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
-          {error}
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300"
+        >
+          <p className="min-w-0">{error}</p>
+          <button type="button" onClick={() => void load()} className="btn-secondary btn-md text-sm">
+            Try again
+          </button>
         </div>
       ) : loading && entries.length === 0 ? (
         <div className="card text-theme-text-muted p-12 text-center">Loading audit log…</div>

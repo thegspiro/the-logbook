@@ -61,7 +61,7 @@ from its open list.
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
 | B22 | compliance & skills        | CS2    | ⬜     |
-| B23 | security, audit & IP       | SEC2   | ⬜     |
+| B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
@@ -3884,6 +3884,31 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B23 security, audit & IP ✅ (pass 7).** Read what pass 6 left unread:
+  - the GeoIP lookup and its cache, audit checkpoints, the integrity window, the
+    audit export, error-log ingest and the IP-exception expiry sweep;
+  - the member's My IP Exceptions page, the exception table, the IP security store
+    across sign-outs, the Security Alerts tiles and the Audit Log's load error.
+
+  **10 fixes**, each test red first.
+  - SEC7-1 (MED): blocking or unblocking a country did not apply to an address
+    already seen.
+  - SEC7-2: a mistyped checkpoint raised a permanent truncation alarm and stalled
+    archival.
+  - SEC7-3, SEC7-4, SEC7-5: zero integrity bounds skipped the anchors; the export
+    could not be verified offline; oversized text was a 500.
+  - SEC7-F1 (MED): My IP Exceptions read a failed load as none.
+  - SEC7-F2 (MED): the previous member's IP exceptions were shown to the next one.
+  - SEC7-F3: a lapsed approval read Approved, with Revoke offered.
+  - SEC7-F4, SEC7-F5: the alert tiles read 0, and the Audit Log's error had no
+    alert or retry.
+
+  **2 flagged** to KNOWN_LIMITATIONS:
+  - SEC7-6 (MED): the daily expiry sweep has never worked (needs a migration);
+  - SEC7-7: an approved exception outlives a departed member.
+
+  Gate clean. See security-audit-ip.md → Pass 7. Next: B24 core infra.
 
 - **B11 notifications ✅ (pass 7).** Read what pass 6 left unread: the
   remaining senders, sensitive text in pushes, and the storefront's settings.

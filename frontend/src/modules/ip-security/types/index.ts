@@ -14,6 +14,13 @@ export interface IPException {
   validFrom?: string | null;
   validUntil: string;
   approvalStatus: string;
+  /**
+   * `approvalStatus` as it stands now: the server reports a lapsed approval
+   * as `expired` before the daily sweep stores it. Optional because a
+   * response built before the field existed lacks it; the table falls back
+   * to `approvalStatus`.
+   */
+  effectiveStatus?: string | null;
   requestedBy: string;
   requestedAt?: string | null;
   approvedBy?: string | null;
