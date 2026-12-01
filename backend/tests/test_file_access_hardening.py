@@ -70,6 +70,7 @@ def _upload(content: bytes, filename: str, content_type: str) -> UploadFile:
 def _result(value):
     result = MagicMock()
     result.scalar_one_or_none = MagicMock(return_value=value)
+    result.scalar_one = MagicMock(return_value=value)
     result.first = MagicMock(return_value=value)
     result.scalars = MagicMock(
         return_value=MagicMock(first=MagicMock(return_value=value))
@@ -304,8 +305,19 @@ class TestEventAttachmentReads:
 class TestEventAttachmentUpload:
     async def _upload(self, uploads, upload):
         event = _event()
+        # The endpoint reads the event, stores the file (which reads the
+        # department's storage settings: none, so defaults apply), then
+        # re-reads the event under a row lock before adding to its list
+        # (pitfall #27). The settings are cached per worker, so the cache is
+        # cleared to keep that read, and the queue's order, the same in any
+        # test order.
+        file_storage_service.forget_org_storage()
         response = await events_endpoint.upload_event_attachment(
-            UUID(event.id), upload, None, _db_returning(event), _user("events.manage")
+            UUID(event.id),
+            upload,
+            None,
+            _db_returning(event, None, event),
+            _user("events.manage"),
         )
         return event, response
 
