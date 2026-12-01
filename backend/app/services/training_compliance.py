@@ -45,6 +45,7 @@ from app.services.training_waiver_service import (
     adjust_required,
     excused_month_reasons,
     fetch_org_waivers,
+    fully_excused,
     get_rolling_period_months,
     month_waivers,
     override_covers,
@@ -1164,6 +1165,22 @@ class RequirementEvaluation:
     monthly_needed: Optional[float] = None
 
 
+def _excused_for_whole_period(
+    req, start_date, end_date, waivers, waived_months: int
+) -> bool:
+    """Whether waivers and leave excuse every month of ``req``'s period, so
+    the member owes nothing and the requirement is not graded at all (owner
+    decision 2026-11-30), as a session requirement with nothing held yet is
+    not. The one check every prorated branch of the grader makes."""
+    return bool(waived_months) and fully_excused(
+        start_date,
+        end_date,
+        waivers,
+        str(req.id),
+        period_months=get_rolling_period_months(req),
+    )
+
+
 def evaluate_member_requirement_detail(
     req,
     member_records,
@@ -1373,6 +1390,10 @@ def _grade_member_requirement(
             "base": base_required,
             "waived": waived_months,
         }
+        if _excused_for_whole_period(
+            req, start_date, end_date, _waivers, waived_months
+        ):
+            return _ev(NOT_YET_HELD_STATUS, None, None, **progress)
         if start_date and end_date:
             # Measured on the same month rows My Training's breakdown lists,
             # through the evaluation date rather than the window's far end.
@@ -1528,6 +1549,10 @@ def _grade_member_requirement(
             "base": base_required,
             "waived": waived_months,
         }
+        if _excused_for_whole_period(
+            req, start_date, end_date, _waivers, waived_months
+        ):
+            return _ev(NOT_YET_HELD_STATUS, None, None, **progress)
 
         latest = (
             max(type_matched, key=lambda r: r.completion_date or date.min)
@@ -1579,6 +1604,10 @@ def _grade_member_requirement(
             "base": base_required,
             "waived": waived_months,
         }
+        if _excused_for_whole_period(
+            req, start_date, end_date, _waivers, waived_months
+        ):
+            return _ev(NOT_YET_HELD_STATUS, None, None, **progress)
 
         latest = (
             max(type_matched, key=lambda r: r.completion_date or date.min)
@@ -1628,6 +1657,10 @@ def _grade_member_requirement(
             "base": base_required,
             "waived": waived_months,
         }
+        if _excused_for_whole_period(
+            req, start_date, end_date, _waivers, waived_months
+        ):
+            return _ev(NOT_YET_HELD_STATUS, None, None, **progress)
         latest_evaluated = max((d for d, _ in counted), default=None)
         latest_comp = latest_evaluated.isoformat() if latest_evaluated else None
 

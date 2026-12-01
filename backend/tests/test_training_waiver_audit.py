@@ -12,13 +12,16 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
+from fastapi import BackgroundTasks
 from sqlalchemy import select
 
+from app.api.dependencies import PaginationParams
 from app.api.v1.endpoints.training_waivers import (
     TrainingWaiverCreate,
     TrainingWaiverUpdate,
     create_training_waiver,
     delete_training_waiver,
+    list_training_waivers,
     update_training_waiver,
 )
 from app.models.audit import AuditLog
@@ -83,16 +86,23 @@ async def test_create_edit_and_deactivate_are_audited_without_the_reason(
             start_date=date(2026, 1, 1),
             end_date=date(2026, 3, 31),
         ),
+        background_tasks=BackgroundTasks(),
         db=db_session,
         current_user=actor,
     )
     await update_training_waiver(
         created.id,
         TrainingWaiverUpdate(end_date=date(2026, 4, 30), reason=REASON + " (ext)"),
+        background_tasks=BackgroundTasks(),
         db=db_session,
         current_user=actor,
     )
-    await delete_training_waiver(created.id, db=db_session, current_user=actor)
+    await delete_training_waiver(
+        created.id,
+        background_tasks=BackgroundTasks(),
+        db=db_session,
+        current_user=actor,
+    )
 
     [create_entry] = await _entries(db_session, org.id, "training_waiver_created")
     [update_entry] = await _entries(db_session, org.id, "training_waiver_updated")
@@ -106,3 +116,53 @@ async def test_create_edit_and_deactivate_are_audited_without_the_reason(
         assert "Knee" not in json.dumps(entry.event_data)
     assert create_entry.event_data["waiver_type"] == "medical"
     assert update_entry.event_data["changed_fields"] == ["end_date", "reason"]
+
+
+async def test_listing_other_members_waivers_is_audited_without_the_reason(
+    db_session,
+):
+    # Owner decision 2026-11-30: reading a waiver's reason, which can be
+    # medical, is access the trail answers for, as leave reads are.
+    org, actor, member = await _setup(db_session)
+    created = await create_training_waiver(
+        TrainingWaiverCreate(
+            user_id=str(member.id),
+            waiver_type="medical",
+            reason=REASON,
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 3, 31),
+        ),
+        background_tasks=BackgroundTasks(),
+        db=db_session,
+        current_user=actor,
+    )
+
+    listed = await list_training_waivers(
+        user_id=None,
+        active_only=True,
+        pagination=PaginationParams(skip=0, limit=50),
+        db=db_session,
+        current_user=actor,
+    )
+
+    assert [w.id for w in listed] == [created.id]
+    (entry,) = await _entries(db_session, org.id, "training_waivers_listed")
+    assert entry.user_id == str(actor.id)
+    data = entry.event_data
+    if isinstance(data, str):
+        data = json.loads(data)
+    assert data["waiver_ids"] == [created.id]
+    assert data["record_count"] == 1
+    assert REASON not in json.dumps(data)
+
+
+async def test_listing_nothing_writes_no_read_entry(db_session):
+    org, actor, _member = await _setup(db_session)
+    await list_training_waivers(
+        user_id=None,
+        active_only=True,
+        pagination=PaginationParams(skip=0, limit=50),
+        db=db_session,
+        current_user=actor,
+    )
+    assert await _entries(db_session, org.id, "training_waivers_listed") == []
