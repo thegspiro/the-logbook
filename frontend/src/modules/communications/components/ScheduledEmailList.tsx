@@ -25,9 +25,10 @@ const ScheduledEmailList: React.FC = () => {
   const { scheduledEmails, isLoading, fetchScheduledEmails, cancelScheduledEmail, isSaving } =
     useScheduledEmailsStore();
   const [cancelTarget, setCancelTarget] = useState<string | null>(null);
-  // Read from the load itself rather than the store's shared `error`, which a
-  // failed cancel also sets. A failed load read "No scheduled emails yet", so
-  // an admin scheduled a duplicate or left a queued one uncancelled.
+  // Snapshotted from the store's `error` straight after a load, and kept
+  // apart from it: a failed cancel sets that error too, and must not turn the
+  // list into "could not be loaded". A failed load read "No scheduled emails
+  // yet", so an admin scheduled a duplicate or left a queued one uncancelled.
   const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {

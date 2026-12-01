@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { DepartmentMessageRecord } from '../../../services/adminServices';
@@ -97,7 +97,8 @@ describe('MessagesAdminPage delete and report', () => {
 
   // MSG2-18: a double tap on Delete sent two deletes.
   it('deletes once however fast Delete is pressed', async () => {
-    mockDeleteMessage.mockReturnValue(new Promise(() => undefined));
+    let finishDelete: (value: unknown) => void = () => undefined;
+    mockDeleteMessage.mockReturnValue(new Promise((resolve) => (finishDelete = resolve)));
     const user = userEvent.setup();
     renderWithRouter(<MessagesAdminPage />);
 
@@ -107,6 +108,9 @@ describe('MessagesAdminPage delete and report', () => {
     await user.click(confirm);
 
     expect(mockDeleteMessage).toHaveBeenCalledTimes(1);
+    // Let the delete finish, so nothing is left in flight for later tests.
+    finishDelete(undefined);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument());
   });
 
   // MSG2-19: the first message's report, arriving after the second was opened,

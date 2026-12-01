@@ -2162,7 +2162,9 @@ async def send_suggestion_notice(
             await _email(session, org, users, notice)
             try:
                 await _push(session, str(organization_id), users, notice)
-            except Exception as exc:  # pragma: no cover - defensive
+            except Exception as exc:
+                # The type only: a push library's message can carry the
+                # subscription endpoint, which identifies the device (#33).
                 logger.warning("Suggestion box push failed: {}", type(exc).__name__)
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning("Suggestion box notification failed: {}", exc)
