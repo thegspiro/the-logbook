@@ -14461,6 +14461,51 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
+## Events — Decisions From App Review B17 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/events.md` → Pass 7.
+
+### EV2-38 (LOW-MED) — Volunteer signups can be opened for a draft
+
+`open_event_staffing` checks for cancellation but not drafts. The sheet
+becomes an open shift in Scheduling, with the note "Community outreach:
+{title}", which members can see before the event is published. Sending the
+volunteer call for a draft is now refused (EV2-32); opening the sheet is not,
+because setting one up before publishing may be intended.
+
+**The decision:** refuse to open a sheet for a draft, or keep the shift hidden
+until the event is published.
+
+### EV2-39 (LOW) — Event-change notices reach members who have left
+
+`_event_email_recipients` filters only `deleted_at`, not
+`ACTIVE_ACCOUNT_STATUSES`. A retired or dropped member who still holds a Going
+or Maybe RSVP is emailed cancellations, postponements and changes, and
+`_notify_postponement` sends them a bell notice too. The reminder task now
+sends to current members only (EV2-22), so the two disagree.
+
+**The decision:** whether members on leave should still get change notices;
+otherwise these paths take the current-member rule.
+
+### EV2-40 (LOW) — A template link can wipe early typing
+
+`EventCreatePage` remounts the composer when a `?template=` link resolves. If
+the officer has started typing by then, the input is lost.
+
+**The decision:** skip the template once the form has changed, or show the
+form only after the template has loaded.
+
+### EV2-41 (LOW) — The edit form sends back the event's custom fields as loaded
+
+As with the attachment list (fixed in EV2-34), the edit form copies
+`custom_fields` in and sends it back unchanged on every save. A change made
+elsewhere while the form was open is overwritten. Unlike attachments, which
+the form only lists, whether other paths rely on the save carrying these
+fields was not traced, so leaving them out is a decision.
+
+**The decision:** send `custom_fields` only when the form changes them, or
+keep them as part of the save.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →
