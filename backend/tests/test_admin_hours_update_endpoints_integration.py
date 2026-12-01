@@ -283,7 +283,9 @@ class TestOfficerChangesAreAudited:
         row_id = await bench.make("category")
         response = await bench.client.delete(f"/admin-hours/categories/{row_id}")
         assert response.status_code == 204, response.text
-        assert await self._audited(bench, "admin_hours.category_deactivated", row_id) == 1
+        assert (
+            await self._audited(bench, "admin_hours.category_deactivated", row_id) == 1
+        )
 
     async def test_updating_a_mapping_is_audited(self, bench: _Bench) -> None:
         row_id = await bench.make("mapping")
