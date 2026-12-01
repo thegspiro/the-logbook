@@ -99,7 +99,9 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
   // other count: parseInt took "2.5" as 2 without a word.
   const parsedBallotsCast = parseCount(ballotsCastInput);
   const ballotsCast = typeof parsedBallotsCast === 'number' && parsedBallotsCast > 0 ? parsedBallotsCast : undefined;
-  const hasInvalidCount = parsedCounts.some((e) => e.count === 'invalid') || parsedBallotsCast === 'invalid';
+  // The ballots-cast field's minimum is 1: a 0 was accepted and then dropped unsaid.
+  const hasInvalidCount =
+    parsedCounts.some((e) => e.count === 'invalid') || parsedBallotsCast === 'invalid' || parsedBallotsCast === 0;
   const entries = parsedCounts.flatMap((e) =>
     typeof e.count === 'number' && e.count > 0 ? [{ candidate_id: e.candidate_id, count: e.count }] : []
   );
