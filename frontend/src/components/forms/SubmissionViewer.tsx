@@ -154,7 +154,14 @@ const SubmissionViewer = ({
     try {
       setDeleting(submissionId);
       await formsService.deleteSubmission(formId, submissionId);
-      setSubmissions((prev) => prev.filter((s) => s.id !== submissionId));
+      // The last row of a later page: step back, or the list reads "No
+      // submissions yet" with Previous gone while earlier pages still hold
+      // some. Changing the page reloads it.
+      if (page > 0 && submissions.length === 1) {
+        setPage((p) => Math.max(0, p - 1));
+      } else {
+        setSubmissions((prev) => prev.filter((s) => s.id !== submissionId));
+      }
       setTotal((prev) => prev - 1);
       onDelete?.(submissionId);
     } catch (err: unknown) {
