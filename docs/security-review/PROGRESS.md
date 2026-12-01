@@ -16,6 +16,28 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4835](https://github.com/thegspiro/the-logbook/pull/4835)
+(Feature 33, Core infrastructure, pass 17) merged via the repo's
+auto-merge — confirmed via the `pull_request.closed` / `outcome: merged`
+webhook event this watchdog session received while subscribed to it (the
+one earlier `check_run.completed` failure was on a since-superseded
+commit, cancelled by the PR's own follow-up push, not a real failure —
+same recurring pattern as every merge this rotation). Row 33 is already
+`✅` in the table above. The session's assigned branch
+(`claude/friendly-babbage-ngodrj`) had its remote ref deleted by the
+merge again (confirmed via `git ls-remote`), so it was restarted fresh
+from `origin/main` and re-pushed as a plain (non-force) push, same as
+after every prior merge.
+
+Next feature: **34 (Frontend shared)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`. This is the last
+row of the current lap (00–34); once it merges, per the rotation's own
+lap-boundary rule, the next iteration resets all 35 rows to `⬜` and
+wraps to Feature 00.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 33, Core infrastructure, pass 17, PR #4835, merged), preserved for history</summary>
+
 **PR [#4835](https://github.com/thegspiro/the-logbook/pull/4835) (branch
 `claude/friendly-babbage-ngodrj`)**: Feature 33 (Core infrastructure), pass 17.
 
@@ -42,7 +64,7 @@ against the current file content, not merely inferred from the empty diff.
 re-confirmed at its same disposition. Full write-up:
 [`CI17-33-core-infra.md`](./CI17-33-core-infra.md).
 
-Row 33 → ✅ (pending this PR's merge); next is Feature 34 (Frontend shared).
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 32, Locations & kiosk, pass 16, PR #4831, merged), preserved for history</summary>
@@ -30547,8 +30569,8 @@ commit" rule.
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 16); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ✅                    |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅                    |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated pass 16                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅                    |
-| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅ (pending PR merge) |
-| 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜                    |
+| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅                    |
+| 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                               | 🔄                    |
 
 **35 iterations per full pass.** After 34 the rotation wraps to 00, which
 re-runs the whole-codebase sweeps against whatever has landed since.
