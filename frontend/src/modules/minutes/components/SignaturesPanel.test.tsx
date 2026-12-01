@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockStatus = vi.fn();
@@ -101,6 +101,27 @@ describe('SignaturesPanel', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The signatures could not be loaded.');
     expect(screen.queryByText('Recording Secretary')).not.toBeInTheDocument();
+  });
+
+  // App review B6 pass 7: a load for the previous minutes that answered
+  // after the panel had moved on put that minutes' slots under these.
+  it('ignores an answer for the previous minutes that lands late', async () => {
+    let answerFirst: (v: SignatureStatus) => void = () => undefined;
+    mockStatus.mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)));
+    mockStatus.mockResolvedValueOnce({
+      version: 1,
+      slots: [{ key: 'chief', title: 'Fire Chief', can_sign: false, signature: null }],
+    });
+    const view = show();
+    view.rerender(
+      <SignaturesPanel minutesId="m2" minutesTitle="November meeting" status="approved" version="v1" defaultOpen />
+    );
+    expect(await screen.findByText('Fire Chief')).toBeInTheDocument();
+
+    await act(async () => answerFirst(unsigned));
+
+    expect(screen.getByText('Fire Chief')).toBeInTheDocument();
+    expect(screen.queryByText('Presiding Officer')).not.toBeInTheDocument();
   });
 
   it('lists each slot and how many are signed', async () => {

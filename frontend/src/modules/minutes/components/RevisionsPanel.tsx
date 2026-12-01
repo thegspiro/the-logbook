@@ -60,7 +60,11 @@ export const RevisionsPanel: React.FC<RevisionsPanelProps> = ({ minutesId, statu
   // What is kept on a failed refresh belongs to the minutes it was loaded for;
   // other minutes start from nothing.
   const loadedFor = useRef<string | null>(null);
+  // Only the newest request may land: one for the previous minutes that
+  // answers late must not overwrite these.
+  const requestSeq = useRef(0);
   const load = useCallback(async () => {
+    const request = ++requestSeq.current;
     if (loadedFor.current !== minutesId) {
       loadedFor.current = minutesId;
       setRevisions([]);
@@ -68,20 +72,26 @@ export const RevisionsPanel: React.FC<RevisionsPanelProps> = ({ minutesId, statu
       setLoadFailed(false);
     }
     try {
-      setRevisions(await minutesService.getRevisions(minutesId));
+      const next = await minutesService.getRevisions(minutesId);
+      if (request !== requestSeq.current) return;
+      setRevisions(next);
       setLoadFailed(false);
     } catch {
+      if (request !== requestSeq.current) return;
       setLoadFailed(true);
     }
     if (status === 'approved') {
       try {
-        setVerification(await minutesService.verify(minutesId));
+        const verdict = await minutesService.verify(minutesId);
+        if (request !== requestSeq.current) return;
+        setVerification(verdict);
       } catch {
         // Keep the last answer rather than drop the notice without a word.
       }
     } else {
       setVerification(null);
     }
+    if (request !== requestSeq.current) return;
     setLoaded(true);
   }, [minutesId, status]);
 

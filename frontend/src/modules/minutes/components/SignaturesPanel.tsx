@@ -43,16 +43,23 @@ export const SignaturesPanel: React.FC<SignaturesPanelProps> = ({
   // A failed reload keeps the slots shown, but only for the same minutes:
   // another set of minutes' slots must not stand in for these.
   const loadedFor = useRef<string | null>(null);
+  // Only the newest request may land: one for the previous minutes that
+  // answers late must not overwrite these.
+  const requestSeq = useRef(0);
   const load = useCallback(async () => {
+    const request = ++requestSeq.current;
     if (loadedFor.current !== minutesId) {
       loadedFor.current = minutesId;
       setState(null);
       setLoadFailed(false);
     }
     try {
-      setState(await minutesService.getSignatureStatus(minutesId));
+      const next = await minutesService.getSignatureStatus(minutesId);
+      if (request !== requestSeq.current) return;
+      setState(next);
       setLoadFailed(false);
     } catch {
+      if (request !== requestSeq.current) return;
       setLoadFailed(true);
     }
   }, [minutesId]);

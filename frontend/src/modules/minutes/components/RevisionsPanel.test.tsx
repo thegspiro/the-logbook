@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 
 const mockRevisions = vi.fn();
 const mockVerify = vi.fn();
@@ -113,6 +113,21 @@ describe('RevisionsPanel', () => {
     expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();
     expect(screen.queryByText('Replaced')).not.toBeInTheDocument();
     expect(screen.queryByText(/These minutes match/)).not.toBeInTheDocument();
+  });
+
+  it('ignores an answer for the previous minutes that lands late', async () => {
+    let answerFirst: (v: unknown) => void = () => undefined;
+    mockRevisions
+      .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValueOnce([{ ...v2, id: 'r9', minutes_id: 'm2', version: 9 }]);
+    const view = renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+    view.rerender(<RevisionsPanel minutesId="m2" status="approved" version="t9" />);
+    expect(await screen.findByText(/Version 9/)).toBeInTheDocument();
+
+    await act(async () => answerFirst([v2, v1]));
+
+    expect(screen.getByText(/Version 9/)).toBeInTheDocument();
+    expect(screen.queryByText('Replaced')).not.toBeInTheDocument();
   });
 
   it('names a change to the closed sessions or the adoption record in words', async () => {
