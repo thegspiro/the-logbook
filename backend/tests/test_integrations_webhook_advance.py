@@ -207,3 +207,6 @@ async def test_a_stage_gate_refusal_is_not_advanced_rather_than_raised():
     )
 
     assert advanced is None
+    # The refusal came from the stage gate on the matched step, not from the
+    # match failing to find one.
+    svc.complete_step.assert_awaited_once()

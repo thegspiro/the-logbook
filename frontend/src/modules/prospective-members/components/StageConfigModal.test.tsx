@@ -633,9 +633,13 @@ describe('StageConfigModal', () => {
     await user.click(screen.getByText('Meeting'));
     await user.type(screen.getByLabelText(/stage name/i), 'Interest Meeting');
     await user.click(screen.getByText('Add Stage'));
-    await user.click(screen.getByText('Add Stage'));
-
-    expect(onSave).toHaveBeenCalledTimes(2);
+    // The click handler does not await the save, so the guard resets a few
+    // microtasks after the first click; keep clicking until it does, which a
+    // stuck guard never allows.
+    await waitFor(async () => {
+      await user.click(screen.getByText('Add Stage'));
+      expect(onSave).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('omits sort_order on a new stage so the server places it', async () => {
