@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import toast from 'react-hot-toast';
 import {
   Clock,
@@ -1162,30 +1162,48 @@ const ReviewSubmissionsPage: React.FC = () => {
   const [pendingCount, setPendingCount] = useState(0);
   const [statusFilter, setStatusFilter] = useState<string>('');
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [configData, countData] = await Promise.all([
-        trainingSubmissionService.getConfig(),
-        trainingSubmissionService.getPendingCount(),
-      ]);
-      setConfig(configData);
-      setPendingCount(countData.pending_count);
+  // A failed list is not an empty one: "All caught up!" told the reviewer
+  // nothing was waiting while members' entries were.
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Only the newest request may set the list: switching view or filter could
+  // otherwise let a slower, older answer land last under the new filter.
+  const loadSeq = useRef(0);
 
+  const loadData = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    setLoading(true);
+    setLoadFailed(false);
+    // The settings and the count load on their own, so a failure there does
+    // not take the queue with it.
+    void Promise.all([trainingSubmissionService.getConfig(), trainingSubmissionService.getPendingCount()])
+      .then(([configData, countData]) => {
+        if (seq !== loadSeq.current) return;
+        setConfig(configData);
+        setPendingCount(countData.pending_count);
+      })
+      .catch(() => {
+        if (seq === loadSeq.current) toast.error('The review settings could not be loaded');
+      });
+    try {
+      let data: TrainingSubmission[] = [];
       if (activeView === 'pending') {
-        const data = await trainingSubmissionService.getPendingSubmissions();
-        setSubmissions(data);
+        data = await trainingSubmissionService.getPendingSubmissions();
       } else if (activeView === 'all') {
-        const data = await trainingSubmissionService.getAllSubmissions({
+        data = await trainingSubmissionService.getAllSubmissions({
           ...(statusFilter ? { status: statusFilter } : {}),
           limit: 100,
         });
-        setSubmissions(data);
+      } else {
+        return;
       }
+      if (seq !== loadSeq.current) return;
+      setSubmissions(data);
     } catch (_error) {
-      toast.error('Failed to load submissions');
+      if (seq !== loadSeq.current) return;
+      setSubmissions([]);
+      setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [activeView, statusFilter]);
 
@@ -1314,6 +1332,13 @@ const ReviewSubmissionsPage: React.FC = () => {
           <div className="py-12 text-center">
             <div className="inline-block h-8 w-8 animate-spin rounded-full border-b-2 border-red-500" />
             <p className="text-theme-text-muted mt-4">Loading submissions...</p>
+          </div>
+        ) : loadFailed ? (
+          <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+            <p>The submissions could not be loaded, so some may be waiting that are not shown.</p>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void loadData()}>
+              Try again
+            </button>
           </div>
         ) : submissions.length === 0 ? (
           <div className="card">

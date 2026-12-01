@@ -73,6 +73,20 @@ describe('ReviewSubmissionsPage', () => {
     expect(screen.getByRole('textbox', { name: 'Reason for the member (required)' })).toBeInTheDocument();
   });
 
+  // App review B18 pass 7: a failed load left the list empty, and the queue
+  // read "All caught up!" while members' entries were waiting.
+  it('says the queue could not be loaded instead of that it is empty', async () => {
+    getPendingSubmissions.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<ReviewSubmissionsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/);
+    expect(screen.queryByText('All caught up!')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /Hazmat Awareness Refresher/ })).toBeInTheDocument();
+  });
+
   describe('crew-recorded training', () => {
     const crewEntry = (id: string, name: string) => ({
       id,
