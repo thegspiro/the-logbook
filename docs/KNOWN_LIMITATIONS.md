@@ -14575,3 +14575,53 @@ Storage pickers.
 
 **The decision:** whether facility changes should carry through to room
 Locations, and whether archiving should deactivate them.
+
+## PERM-13 — The Unattended Membership-Tier Advancement Scan Can Clear the Organization's Last Administrator's Rank Without Checking (2026-12-01, security review PERM-02 pass 19)
+
+Every writer that can clear `User.rank` guards against leaving the
+organization with no administrator — `update_user_profile`'s rank/class
+change (`app/api/v1/endpoints/users.py:2419-2430`) and
+`member_status.py`'s tier-change endpoint (`:1443-1454`) both call
+`assert_rank_change_retains_administrator` — except one:
+`MembershipTierService._advance_members`
+(`app/services/membership_tier_service.py:922-924`), the scan behind the
+unattended scheduled tier-advancement task
+(`app/services/scheduled_tasks.py:1447`) and the on-demand `POST
+/users/advance-membership-tiers` endpoint (any `members.manage` holder may
+trigger it). It clears a member's rank on a move into a tier resolving to
+the legacy `administrative` class with no continuity check at all.
+
+`MembershipTier.id` (`app/schemas/organization.py:883-888`) is a free-form
+1-50 character string with no reserved-word validation, so an organization
+is free to name a tier `administrative` with a `years_required` threshold —
+a plausible real label ("after 25 years, move to an administrative/emeritus
+status"). If that organization's sole administrator holds `members.manage`
+only through their rank (e.g. `captain`, `fire_chief`) rather than through a
+position, the next scan run — scheduled, or triggered by that same
+administrator — silently clears their rank. Per
+`admin_continuity_service.py`'s own module docstring, there is no in-app
+recovery from that state: "Recovery from that state needs a database
+administrator."
+
+`tests/test_administrative_rank_restriction.py`'s
+`TestAutomaticTierAdvancement::test_advancing_into_an_administrative_tier_clears_the_rank`
+already exercises this exact code path (its own class docstring calls this
+writer "the dangerous one," for the unrelated reason that an administrative
+member must not silently keep rank-derived permissions) but only asserts
+the rank clears — it does not check whether the member being advanced was
+the organization's last administrator, so it would not catch this gap.
+
+**The decision:** the fix changes the scan's control flow, not just its
+wiring — it is not a drop-in guard call. `member_status.py`'s sibling guard
+aborts the whole request (nothing is written) when continuity would break;
+an unattended batch over the whole roster cannot raise out of its loop the
+same way without abandoning every other member it would otherwise advance.
+Needed: (a) moving the check before `_move_to_tier` so a protected member's
+tier is left where it was too (matching every sibling writer's
+all-or-nothing semantics, rather than leaving the tier moved with the rank
+intact), and (b) how the skip should be surfaced, since the whole point of
+this writer is that nobody is watching it run — a counter in the returned
+summary (alongside the existing `off_ladder` count), a log line, an audit
+event, or a notification to the department. Full finding:
+`docs/security-review/PERM-02-permissions-roles.md`'s **Pass 19** section
+(PERM-13).
