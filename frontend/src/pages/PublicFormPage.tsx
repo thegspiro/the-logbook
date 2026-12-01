@@ -47,6 +47,9 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
   // Honeypot ref - hidden from real users, bots will fill it
   const honeypotRef = useRef<HTMLInputElement>(null);
   const submitInFlight = useRef(false);
+  // The fields' default values, which "Submit Another Response" starts from.
+  const defaultsRef = useRef<Record<string, string>>({});
+  const [loadFailedRetryable, setLoadFailedRetryable] = useState(false);
   const captcha = useCaptcha('form_submit');
 
   // This page is outside ProtectedRoute, so nothing else resolves the session
@@ -87,9 +90,18 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
           defaults[f.id] = f.default_value;
         }
       });
+      defaultsRef.current = defaults;
       setFormData(defaults);
-    } catch {
-      setError("It may have been removed, or it hasn't been published yet.");
+    } catch (err: unknown) {
+      // Only a 404 is a form that is not there. A network failure, a 429 or
+      // a 5xx read as "removed" too, with no way to try again.
+      const missing = toAppError(err).status === 404;
+      setLoadFailedRetryable(!missing);
+      setError(
+        missing
+          ? "It may have been removed, or it hasn't been published yet."
+          : 'The form could not be loaded. Check your connection and try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -373,6 +385,11 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
           </div>
           <h2 className="text-theme-text-primary mb-2 text-xl font-bold">Form Not Available</h2>
           <p className="text-theme-text-secondary">{error}</p>
+          {loadFailedRetryable && (
+            <button type="button" className="btn-secondary mt-4" onClick={() => void loadForm()}>
+              Try again
+            </button>
+          )}
         </div>
       </main>
     );
@@ -398,7 +415,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
             <button
               onClick={() => {
                 setSubmitted(false);
-                setFormData({});
+                setFormData({ ...defaultsRef.current });
               }}
               className="btn-info mt-6 px-6"
             >
@@ -483,7 +500,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
             </div>
           )}
           {error && (
-            <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
+            <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4" role="alert">
               <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
             </div>
           )}

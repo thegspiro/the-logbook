@@ -1,0 +1,83 @@
+/**
+ * App review B13 pass 7: the renderer's load failure, its error summary and
+ * "Submit Another Response".
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+const mockGetForm = vi.fn();
+const mockSubmitForm = vi.fn();
+vi.mock('../../services/api', () => ({
+  formsService: {
+    getForm: (...a: unknown[]) => mockGetForm(...a) as unknown,
+    submitForm: (...a: unknown[]) => mockSubmitForm(...a) as unknown,
+    memberLookup: vi.fn(),
+  },
+}));
+vi.mock('../../hooks/useRanks', () => ({
+  useRanks: () => ({ formatRank: (r: string) => r, ranks: [], loading: false }),
+}));
+
+import FormRenderer from './FormRenderer';
+import type { FieldDefinition } from './FieldRenderer';
+
+const unit: FieldDefinition = {
+  id: 'unit',
+  label: 'Unit',
+  field_type: 'text',
+  required: true,
+  sort_order: 0,
+  width: 'full',
+};
+
+beforeEach(() => {
+  mockGetForm.mockReset();
+  mockSubmitForm.mockReset();
+});
+
+describe('FormRenderer, pass 7', () => {
+  it('says the form could not be loaded instead of that it has no fields', async () => {
+    mockGetForm.mockRejectedValueOnce(new Error('Server error'));
+    render(<FormRenderer formId="f1" />);
+
+    expect(await screen.findByText(/failed to load form/i)).toBeInTheDocument();
+    expect(screen.queryByText(/has no fields yet/)).not.toBeInTheDocument();
+
+    mockGetForm.mockResolvedValueOnce({ id: 'f1', name: 'Gear', fields: [unit] });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByLabelText(/Unit/)).toBeInTheDocument();
+  });
+
+  it('drops the error summary once the errors are fixed, and focuses it on a failed submit', async () => {
+    const user = userEvent.setup();
+    render(<FormRenderer fields={[unit]} onSubmit={vi.fn().mockResolvedValue(true)} />);
+
+    await user.click(screen.getByRole('button', { name: /submit/i }));
+    await screen.findByText(/errors? below\./i);
+    const summary = screen.getAllByRole('alert').find((el) => within(el).queryByText(/errors? below\./i));
+    await waitFor(() => expect(summary).toHaveFocus());
+
+    await user.type(screen.getByLabelText(/Unit/), 'E-1');
+
+    expect(screen.queryByText(/errors? below\./i)).not.toBeInTheDocument();
+  });
+
+  it('starts another response with the default values', async () => {
+    mockGetForm.mockResolvedValue({
+      id: 'f1',
+      name: 'Gear',
+      fields: [{ ...unit, default_value: 'Engine 1' }],
+    });
+    mockSubmitForm.mockResolvedValue({ id: 's1' });
+    const user = userEvent.setup();
+    render(<FormRenderer formId="f1" allowResubmit />);
+
+    const input = await screen.findByLabelText(/Unit/);
+    expect(input).toHaveValue('Engine 1');
+    await user.click(screen.getByRole('button', { name: /submit/i }));
+    await user.click(await screen.findByRole('button', { name: 'Submit Another Response' }));
+
+    expect(screen.getByLabelText(/Unit/)).toHaveValue('Engine 1');
+  });
+});

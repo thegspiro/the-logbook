@@ -5,6 +5,7 @@ Request and response schemas for forms-related endpoints,
 including public forms and cross-module integrations.
 """
 
+import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 from uuid import UUID
@@ -113,6 +114,18 @@ class FormFieldBase(BaseModel):
     applicant_field: Optional[str] = None
 
 
+def _check_pattern(value: Optional[str]) -> Optional[str]:
+    """A validation pattern must compile. One that did not was saved and
+    then skipped at submission without a word, so the rule the officer wrote
+    was never applied."""
+    if value:
+        try:
+            re.compile(value)
+        except re.error as exc:
+            raise ValueError(f"validation_pattern is not a valid pattern: {exc}")
+    return value
+
+
 class FormFieldCreate(FormFieldBase):
     """Schema for creating a form field"""
 
@@ -124,6 +137,7 @@ class FormFieldCreate(FormFieldBase):
     _check_applicant_field = field_validator("applicant_field")(
         _enum_check(_APPLICANT_FIELDS, "applicant_field")
     )
+    _check_validation_pattern = field_validator("validation_pattern")(_check_pattern)
 
 
 class FormFieldUpdate(BaseModel):
@@ -164,6 +178,7 @@ class FormFieldUpdate(BaseModel):
     _check_required = field_validator("required")(_reject_null)
     _check_width = field_validator("width")(_reject_null)
     _check_is_sensitive = field_validator("is_sensitive")(_reject_null)
+    _check_validation_pattern = field_validator("validation_pattern")(_check_pattern)
 
 
 class FormFieldResponse(FormFieldBase):

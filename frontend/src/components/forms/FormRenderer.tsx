@@ -86,6 +86,13 @@ const FormRenderer = ({
   const [error, setError] = useState<string | null>(null);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const isDirtyRef = useRef(false);
+  const defaultsRef = useRef<Record<string, string>>({});
+  // Counts failed submits so the summary is focused after it renders; the
+  // ref is still null in the handler that first shows it.
+  const [submitAttempt, setSubmitAttempt] = useState(0);
+  useEffect(() => {
+    if (submitAttempt > 0) errorSummaryRef.current?.focus();
+  }, [submitAttempt]);
 
   // Track dirty state for unsaved changes warning
   useEffect(() => {
@@ -132,6 +139,8 @@ const FormRenderer = ({
       data.fields.forEach((f) => {
         if (f.default_value) defaults[f.id] = f.default_value;
       });
+      // Kept for "Submit Another Response", which starts from them again.
+      defaultsRef.current = defaults;
       setFormData((prev) => ({ ...defaults, ...prev, ...(initialValues || {}) }));
     } catch {
       setError('Failed to load form. Please try again.');
@@ -249,9 +258,10 @@ const FormRenderer = ({
     if (readOnly || submitting) return;
 
     if (!validate()) {
-      setError('Fix the errors below.');
-      // Focus the error summary for screen readers
-      errorSummaryRef.current?.focus();
+      // The summary counts the errors itself. A message set here outlived
+      // them, as a standalone banner once the last one was fixed. It is
+      // focused once it has rendered (the effect below), for screen readers.
+      setSubmitAttempt((n) => n + 1);
       return;
     }
 
@@ -294,7 +304,7 @@ const FormRenderer = ({
 
   const handleReset = () => {
     setSubmitted(false);
-    setFormData(initialValues || {});
+    setFormData({ ...defaultsRef.current, ...(initialValues || {}) });
     setFieldErrors({});
     setTouchedFields(new Set());
     setError(null);
@@ -323,6 +333,19 @@ const FormRenderer = ({
             Submit Another Response
           </button>
         )}
+      </div>
+    );
+  }
+
+  // A failed load is not an empty form: the officer was told to go and add
+  // fields to one that has them.
+  if (error && fields.length === 0 && formId) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p>{error}</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={() => void loadForm()}>
+          Try again
+        </button>
       </div>
     );
   }

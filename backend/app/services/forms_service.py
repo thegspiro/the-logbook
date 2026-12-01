@@ -509,7 +509,9 @@ class FormsService:
             if field.validation_pattern and str_value.strip():
                 try:
                     raw_value = html_lib.unescape(str_value)
-                    if not re.match(field.validation_pattern, raw_value):
+                    # The whole answer, as the browser's pattern attribute
+                    # checks it; re.match anchored the start only.
+                    if not re.fullmatch(field.validation_pattern, raw_value):
                         return (
                             {},
                             f"Value for '{field.label}' does not match the required format",
@@ -1075,15 +1077,27 @@ class FormsService:
                 return None, "Form not found"
 
             # Check whether any pipeline step references this form.
+            # A Follow-up Form stage names its form under follow_up_form_id;
+            # missing it left every emailed link pointing at a deleted form.
             step_result = await self.db.execute(
                 select(
                     MembershipPipelineStep.id,
                     MembershipPipelineStep.name,
                 ).where(
-                    func.json_unquote(
-                        func.json_extract(MembershipPipelineStep.config, "$.form_id")
+                    or_(
+                        func.json_unquote(
+                            func.json_extract(
+                                MembershipPipelineStep.config, "$.form_id"
+                            )
+                        )
+                        == str(form_id),
+                        func.json_unquote(
+                            func.json_extract(
+                                MembershipPipelineStep.config, "$.follow_up_form_id"
+                            )
+                        )
+                        == str(form_id),
                     )
-                    == str(form_id)
                 )
             )
             referencing_steps = step_result.all()
@@ -1253,10 +1267,22 @@ class FormsService:
             if not label_map:
                 continue
 
+            # Mappings already stored win, for every field that still
+            # exists: an admin may have set them by hand in the Integrations
+            # dialog, and rebuilding from the label maps alone threw those
+            # away, after which every submission failed for want of them.
+            # The label maps only fill targets nothing is mapped to yet.
+            field_ids = {str(f.id) for f in fields}
             new_mappings: Dict[str, str] = {}
             used_targets: set = set()
+            for field_id, stored in (integration.field_mappings or {}).items():
+                if field_id in field_ids and stored not in used_targets:
+                    new_mappings[field_id] = stored
+                    used_targets.add(stored)
 
             for field in fields:
+                if str(field.id) in new_mappings:
+                    continue
                 normalised = field.label.strip().lower()
                 target = label_map.get(normalised)
                 if target and target not in used_targets:
