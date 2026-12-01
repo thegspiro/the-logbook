@@ -100,6 +100,21 @@ describe('RevisionsPanel', () => {
     expect(screen.getByText('Replaced')).toBeInTheDocument();
   });
 
+  // App review B6 pass 7: moving to other minutes kept the previous minutes'
+  // versions and verdict when the new load failed.
+  it("does not show one set of minutes' versions on another", async () => {
+    const view = renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+    expect(await screen.findByText('Replaced')).toBeInTheDocument();
+
+    mockRevisions.mockRejectedValue(new Error('Server error'));
+    mockVerify.mockRejectedValue(new Error('Server error'));
+    view.rerender(<RevisionsPanel minutesId="m2" status="approved" version="t9" />);
+
+    expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText('Replaced')).not.toBeInTheDocument();
+    expect(screen.queryByText(/These minutes match/)).not.toBeInTheDocument();
+  });
+
   it('names a change to the closed sessions or the adoption record in words', async () => {
     mockVerify.mockResolvedValue({
       verified: false,

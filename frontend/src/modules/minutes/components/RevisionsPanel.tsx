@@ -9,7 +9,7 @@
  * version's hash; it is not a claim about the files, the minutes alone.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { History, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime } from '../../../utils/dateFormatting';
@@ -57,7 +57,16 @@ export const RevisionsPanel: React.FC<RevisionsPanelProps> = ({ minutesId, statu
   // version is on file yet" is a statement about the record's integrity.
   const [loadFailed, setLoadFailed] = useState(false);
 
+  // What is kept on a failed refresh belongs to the minutes it was loaded for;
+  // other minutes start from nothing.
+  const loadedFor = useRef<string | null>(null);
   const load = useCallback(async () => {
+    if (loadedFor.current !== minutesId) {
+      loadedFor.current = minutesId;
+      setRevisions([]);
+      setVerification(null);
+      setLoadFailed(false);
+    }
     try {
       setRevisions(await minutesService.getRevisions(minutesId));
       setLoadFailed(false);
