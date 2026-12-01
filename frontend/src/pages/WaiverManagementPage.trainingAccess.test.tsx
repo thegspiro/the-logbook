@@ -61,8 +61,8 @@ const officer = (permissions: string[]): CurrentUser => ({
   must_change_password: false,
 });
 
-const httpError = (status: number, detail: string) =>
-  Object.assign(new Error(detail), { isAxiosError: true, response: { status, data: { detail } } });
+const httpError = (status: number, detail: string, code?: string) =>
+  Object.assign(new Error(detail), { isAxiosError: true, response: { status, data: { detail, code } } });
 
 describe('WaiverManagementPage when training waivers cannot be listed', () => {
   beforeEach(() => {
@@ -91,9 +91,7 @@ describe('WaiverManagementPage when training waivers cannot be listed', () => {
 
   it('says nothing when the department does not run Training', async () => {
     useAuthStore.setState({ user: officer(['members.manage', 'training.*']) });
-    mockListWaivers.mockRejectedValue(
-      httpError(403, 'The Training module is not enabled for this organization. Ask an administrator.')
-    );
+    mockListWaivers.mockRejectedValue(httpError(403, 'Training is switched off here.', 'LB-ORG-002'));
     renderWithRouter(<WaiverManagementPage />);
 
     await vi.waitFor(() => expect(mockListWaivers).toHaveBeenCalled());

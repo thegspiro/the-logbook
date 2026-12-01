@@ -84,6 +84,10 @@ interface UnifiedWaiver {
  * management down with it, on a Membership screen. A department that does
  * not run Training gets an empty list and no note.
  */
+// The backend's support code for a module the department switched off
+// (ErrorCode.ORG_MODULE_DISABLED): stable, unlike the message's wording.
+const MODULE_DISABLED_CODE = 'LB-ORG-002';
+
 const loadTrainingWaivers = async (): Promise<{ waivers: TrainingWaiverResponse[]; note: string | null }> => {
   if (!useAuthStore.getState().checkPermission('training.manage')) {
     return {
@@ -95,7 +99,7 @@ const loadTrainingWaivers = async (): Promise<{ waivers: TrainingWaiverResponse[
     return { waivers: await memberStatusService.listTrainingWaivers({ active_only: false }), note: null };
   } catch (err: unknown) {
     const appError = toAppError(err);
-    const moduleOff = appError.status === 403 && /module is not enabled/i.test(appError.message);
+    const moduleOff = appError.code === MODULE_DISABLED_CODE;
     return {
       waivers: [],
       note: moduleOff ? null : 'Training waivers could not be loaded. Refresh the page to try again.',
