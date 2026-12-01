@@ -105,6 +105,8 @@ export const ApparatusDetailPage: React.FC = () => {
         setSupply(overview.items.filter((item: SupplyExpiringItem) => item.apparatusId === apparatusId));
         setSupplyFailed(false);
       } catch (err: unknown) {
+        // An earlier answer, or another apparatus's, is not this load's list.
+        setSupply([]);
         setSupplyFailed(true);
         toast.error(getErrorMessage(err, 'Failed to load supply items'));
       }
@@ -343,7 +345,7 @@ export const ApparatusDetailPage: React.FC = () => {
 
             <section>
               <h2 className="text-theme-text-primary mb-2 text-sm font-semibold">Expiring or short</h2>
-              {supplyFailed && supply.length === 0 ? (
+              {supplyFailed ? (
                 <p className="alert-danger text-sm" role="alert">
                   The supply list could not be loaded, so expiring or short items are not shown.
                 </p>

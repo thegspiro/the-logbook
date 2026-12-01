@@ -3,8 +3,9 @@
  * Findings tab said "Nothing aboard this apparatus is expiring within 30 days
  * or reported short", an all-clear about expiring stock nobody had checked.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 const mockGetFleetReadiness = vi.fn();
@@ -62,7 +63,14 @@ const renderFindings = () =>
     </MemoryRouter>
   );
 
+const initialAuth = useAuthStore.getState();
+
 describe('ApparatusDetailPage findings', () => {
+  afterEach(() => {
+    // The auth store is global to the worker; hand it back as it was found.
+    useAuthStore.setState(initialAuth, true);
+  });
+
   beforeEach(() => {
     useAuthStore.setState({
       user: { permissions: ['inventory.check_view'] } as never,
@@ -88,5 +96,21 @@ describe('ApparatusDetailPage findings', () => {
     renderFindings();
 
     expect(await screen.findByText(/Nothing aboard this apparatus is expiring/)).toBeInTheDocument();
+  });
+
+  it('drops the old list when a later load fails', async () => {
+    mockGetSupply.mockResolvedValueOnce({
+      items: [{ templateItemId: 't-1', itemName: 'Narcan', apparatusId: 'a-1', isExpired: false }],
+    });
+    renderFindings();
+    expect(await screen.findByText('Narcan')).toBeInTheDocument();
+
+    mockGetSupply.mockRejectedValue(new Error('Server error'));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'Checks' }));
+    await user.click(screen.getByRole('tab', { name: 'Findings' }));
+
+    expect(await screen.findByText(/supply list could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText('Narcan')).not.toBeInTheDocument();
   });
 });
