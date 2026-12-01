@@ -465,7 +465,9 @@ const SkillsTestingTemplatesTab: React.FC = () => {
                     onView={() => void navigate(`/training/skills-testing/templates/${template.id}`)}
                     onPublish={() => setPublishTarget(template)}
                     onDuplicate={() => void handleDuplicate(template.id)}
-                    duplicating={duplicatingId === template.id}
+                    // One copy at a time: every row's button is disabled
+                    // while one runs, matching the guard in handleDuplicate.
+                    duplicating={duplicatingId !== null}
                     // A new tab: the print view calls window.print() on load,
                     // and navigating the current tab would drop an officer out
                     // of the templates list to get back to a print dialog.

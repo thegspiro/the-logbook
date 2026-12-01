@@ -116,6 +116,9 @@ const MemberTrainingStatusPage: React.FC = () => {
       setRows([]);
       setRowsPeriod(null);
       setLoading(false);
+      // No load is attempted, so an earlier load's failure notice no longer
+      // describes the screen.
+      setLoadFailed(false);
       toast.error('End date must be on or after the start date');
       return;
     }

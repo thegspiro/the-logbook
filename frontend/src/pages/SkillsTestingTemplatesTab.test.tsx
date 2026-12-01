@@ -165,6 +165,33 @@ describe('SkillsTestingTemplatesTab archiving', () => {
     await waitFor(() => expect(duplicate).not.toBeDisabled());
   });
 
+  // One duplication at a time, and every row says so: a button that looks
+  // ready but ignores the tap reads as broken.
+  it('disables every Duplicate while one copy is being made', async () => {
+    let finish: (value: { id: string }) => void = () => undefined;
+    storeState.templates = [
+      structuredClone(template),
+      { ...structuredClone(template), id: 'tpl-2', name: 'Ladder Raise' },
+    ];
+    storeState.duplicateTemplate.mockReset();
+    storeState.duplicateTemplate.mockReturnValue(
+      new Promise<{ id: string }>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<SkillsTestingTemplatesTab />);
+
+    const buttons = screen.getAllByTitle('Duplicate');
+    expect(buttons).toHaveLength(2);
+    const [first = document.body, second = document.body] = buttons;
+    await user.click(first);
+
+    expect(second).toBeDisabled();
+    finish({ id: 'tpl-copy' });
+    await waitFor(() => expect(second).not.toBeDisabled());
+  });
+
   it('closes the dialog once the archive succeeds', async () => {
     storeState.deleteTemplate.mockResolvedValue(undefined);
     const user = userEvent.setup();

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockToastError = vi.fn();
@@ -167,6 +167,22 @@ describe('MemberTrainingStatusPage', () => {
       await user.click(screen.getByRole('button', { name: 'Try again' }));
       expect(await screen.findByText('Previous Month Member')).toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    // An invalid range is answered by its own message; the failure notice from
+    // an earlier load would claim a load failed that was never attempted.
+    it('drops an earlier load failure when the range entered is invalid', async () => {
+      getMemberPeriodStatus.mockRejectedValue(new Error('offline'));
+      const user = userEvent.setup();
+      renderWithRouter(<MemberTrainingStatusPage />);
+      expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load member training status');
+
+      await user.click(screen.getByRole('button', { name: 'Custom range' }));
+      const start = screen.getByLabelText('Start date');
+      fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2000-01-01' } });
+
+      expect((start as HTMLInputElement).value > '2000-01-01').toBe(true);
+      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     });
   });
 });
