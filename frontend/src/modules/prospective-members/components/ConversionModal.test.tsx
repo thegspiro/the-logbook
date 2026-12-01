@@ -8,7 +8,7 @@
  * the email option when email cannot send, and says what is left to do.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Applicant } from '../types';
 
@@ -186,6 +186,26 @@ describe('when email can send', () => {
     await user.click(convert());
 
     expect(await screen.findByText('Membership #: FF-104')).toBeInTheDocument();
+  });
+});
+
+// App review B9 pass 7, MP2-24: Escape and the header X closed the dialog
+// while a conversion was running, so its result panel was never seen.
+describe('while a conversion is running', () => {
+  it('does not close on Escape or the close button', async () => {
+    mockConvertToMember.mockReturnValue(new Promise(() => undefined));
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<ConversionModal isOpen onClose={onClose} applicant={applicant} />);
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await waitFor(() => expect(mockGetWelcomeEmailAvailability).toHaveBeenCalled());
+    await user.click(convert());
+    await waitFor(() => expect(mockConvertToMember).toHaveBeenCalled());
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Close dialog' })).toBeDisabled();
+
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

@@ -2,7 +2,145 @@
 
 **Prefix:** `MP2` · **Iteration:** B9 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-15 (pass 5), 2026-11-26 (pass 6)
+2026-10-15 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7)
+
+---
+
+## Pass 7 (2026-11-30) — enrollment, event links, the builder and the drawer: 6 fixed, 4 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the event-link code;
+- `_auto_enroll_probationary`;
+- the kanban and stats queries;
+- the follow-up form service;
+- the stage-config editor, the pipeline builder and the conversion modal.
+
+It also confirmed every item on pass 6's open list. Both reads were delegated,
+and every finding was re-checked against the code before it was recorded.
+Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### MP2-24 — MED — Escape and the header X closed the Convert dialog mid-conversion — ✅ FIXED
+
+The panel's own Escape guard was bypassed by `useDialog`'s document listener,
+and the X was never disabled. A coordinator who pressed Escape during a slow
+conversion, such as a Google account being created, never saw the result
+panel. That panel says whether the welcome email went and whether to retry
+from the member's profile. Both are now held while converting. Test:
+`ConversionModal.test.tsx` → "does not close on Escape or the close button".
+
+#### MP2-26 — MED — A drag past a mid-pipeline convert stage skipped the Convert dialog — ✅ FIXED
+
+Dragging an applicant forward off a convert stage had one of two results:
+
+- with auto-transfer on, it converted them on the pipeline's defaults, skipping
+  the dialog's class, status and password choices;
+- with it off, it moved them past the only stage that offers Convert.
+
+The board now refuses the drag and says to open the applicant to convert.
+Test: `PipelineKanban.test.tsx` → "sends an applicant on the convert stage to
+the drawer to convert".
+
+#### MP2-27 — MED — A refused stage save threw away the whole stage form — ✅ FIXED
+
+The stage editor called `onSave` and closed without waiting. A 400 or 422
+toasted and the long email-stage config typed into it was gone. `onSave` now
+resolves whether the stage saved, and the editor closes only on success.
+
+Tests:
+
+- `PipelineBuilder.test.tsx` → "keeps the stage dialog and what was typed when
+  the save is refused".
+- `StageConfigModal.test.tsx`'s mocks now resolve `true`, matching the new
+  contract; that file's double-click guard test is unchanged.
+
+#### MP2-28 — LOW — A signing or booking webhook refused by a stage gate answered 500 — ✅ FIXED
+
+The gate's `ValueError` escaped to the Documenso and Cal.com webhooks, so the
+provider retried a delivery that is refused every time, and no audit row was
+written. The shared helper now treats a refusal as not advanced, logs the
+prospect and stage ids, and moves on. Test:
+`test_integrations_webhook_advance.py` → `test_a_stage_gate_refusal_is_not_advanced_rather_than_raised`.
+
+#### MP2-29 — LOW — The auto-transfer refusal log named the matched member — ✅ FIXED
+
+The log line spliced in the transfer's message, which carries the member's
+name and email; the endpoint redacts the same message on purpose. It now logs
+the prospect id and the matched user id (pitfall #33). Test:
+`test_membership_pipeline_service.py::TestAutoTransferRefusalLog`.
+
+#### MP2-25 — LOW — The membership-type buttons ignored access — ✅ FIXED
+
+A read-only viewer pressed one and got a 403 toast; the server needs work
+access. The buttons are now disabled without it. Tests:
+`ApplicantDetailDialog.access.test.tsx` → "does not let an interviewer change
+the membership type", with a control for a case manager.
+
+### Flagged — owner decisions and escalations (`KNOWN_LIMITATIONS.md`)
+
+- **MP2-30 — MED-HIGH, escalated —** Automatic probationary enrollment builds
+  the enrollment row by hand. It skips the requirement progress rows, the
+  starting phase and the dates a normal enrollment sets, so a converted
+  member's enrollment can never finish a phase. The fix shares
+  `enroll_member`'s row building without its commit, which is a cross-module
+  change beyond a review fix.
+- **MP2-31 —** The delete-stage warning counts active applicants only, while
+  the delete moves on-hold ones too.
+- **MP2-32 —** A required stage added ahead of existing applicants blocks
+  their conversion.
+- **MP2-33 —** Viewing the status page resets the inactivity clock.
+
+### Open (not fixed this pass)
+
+- **MED:** `fetchApplicant` has no stale guard, and every refetch reopens the
+  drawer.
+- **MED:** the activity log, linked events and documents in the drawer race
+  when switching applicants. The documents race can tick one applicant's
+  requirement with another's document.
+- **MED:** Convert and Back are judged against the board's pipeline for an
+  applicant from another pipeline.
+- The table's Advance has the convert-stage problem MP2-26 fixed on the board.
+- Settings toggles re-seed the inactivity form.
+- A pipeline load failure reads "No pipelines yet".
+- `handleAddStage` builds from stale stages.
+- The stage editor's form check has no stale guard.
+- Two event links racing answer 500 (no `IntegrityError` handling).
+- A manually converted applicant keeps an in-progress final stage.
+- `ApplicantDetailDialog` carries an `exhaustive-deps` suppression.
+
+### Verified good ✅
+
+- **Event links:** org-scoped on both sides, deletes cascade, and the meeting
+  gate counts settled check-ins only.
+- **Kanban and stats:** grouped aggregates, the same exclusions as the list,
+  shared scope clauses.
+- **Follow-up forms:** submit locks the request and applicant, every id is
+  org-checked, cleared fields write NULL, and reminders send then stamp under a
+  locked recheck (#36).
+- **Frontend:**
+  - snake_case types match the backend;
+  - update paths send explicit nulls;
+  - double submits are guarded;
+  - dialogs follow #21 and #31, and deletes use `useConfirm`.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - `pytest -k "pipeline or prospect or webhook or log_call or follow_up"`:
+    1,203 passed, 1 skipped (the optional `py_vapid`).
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run src/modules/prospective-members`: 420 passed in 46 files.
+- Docs link check: 0 broken links.
 
 ---
 

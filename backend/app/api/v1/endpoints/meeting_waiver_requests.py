@@ -271,7 +271,9 @@ async def list_meeting_waiver_requests(
     return AttendanceWaiverRequestPage(
         items=[
             AttendanceWaiverRequestResponse(**body)
-            for body in await service.describe(org_id, current_user, requests)
+            for body in await service.describe(
+                org_id, current_user, requests, log_read=True
+            )
         ],
         total=total,
         skip=skip,
@@ -296,7 +298,7 @@ async def get_meeting_waiver_request(
         request = await service.get(
             str(current_user.organization_id), current_user, request_id
         )
-    return await _one(service, current_user, request)
+    return await _one(service, current_user, request, log_read=True)
 
 
 @router.post("/{request_id}/withdraw", response_model=AttendanceWaiverRequestResponse)

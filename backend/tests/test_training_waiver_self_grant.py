@@ -13,7 +13,7 @@ import uuid
 from datetime import date
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -90,7 +90,10 @@ async def _waivers(db: AsyncSession, user_id: str) -> int:
 
 async def _granted_to(db: AsyncSession, member: User, by: User) -> str:
     response = await create_training_waiver(
-        _body(str(member.id)), db=db, current_user=by
+        _body(str(member.id)),
+        background_tasks=BackgroundTasks(),
+        db=db,
+        current_user=by,
     )
     return response.id
 
@@ -103,7 +106,10 @@ class TestCreate:
 
         with pytest.raises(HTTPException) as caught:
             await create_training_waiver(
-                _body(str(officer.id)), db=db_session, current_user=officer
+                _body(str(officer.id)),
+                background_tasks=BackgroundTasks(),
+                db=db_session,
+                current_user=officer,
             )
 
         assert caught.value.status_code == 400
@@ -131,6 +137,7 @@ class TestUpdate:
             await update_training_waiver(
                 waiver_id,
                 TrainingWaiverUpdate(end_date=date(2027, 6, 30)),
+                background_tasks=BackgroundTasks(),
                 db=db_session,
                 current_user=officer,
             )
@@ -145,12 +152,18 @@ class TestUpdate:
     ):
         officer, colleague = officers["officer"], officers["colleague"]
         waiver_id = await _granted_to(db_session, officer, colleague)
-        await delete_training_waiver(waiver_id, db=db_session, current_user=colleague)
+        await delete_training_waiver(
+            waiver_id,
+            background_tasks=BackgroundTasks(),
+            db=db_session,
+            current_user=colleague,
+        )
 
         with pytest.raises(HTTPException) as caught:
             await update_training_waiver(
                 waiver_id,
                 TrainingWaiverUpdate(active=True),
+                background_tasks=BackgroundTasks(),
                 db=db_session,
                 current_user=officer,
             )
@@ -167,6 +180,7 @@ class TestUpdate:
         response = await update_training_waiver(
             waiver_id,
             TrainingWaiverUpdate(end_date=date(2027, 1, 31)),
+            background_tasks=BackgroundTasks(),
             db=db_session,
             current_user=colleague,
         )
@@ -181,7 +195,12 @@ class TestDeactivate:
         officer, colleague = officers["officer"], officers["colleague"]
         waiver_id = await _granted_to(db_session, officer, colleague)
 
-        await delete_training_waiver(waiver_id, db=db_session, current_user=officer)
+        await delete_training_waiver(
+            waiver_id,
+            background_tasks=BackgroundTasks(),
+            db=db_session,
+            current_user=officer,
+        )
 
         waiver = await db_session.get(TrainingWaiver, waiver_id)
         await db_session.refresh(waiver)
