@@ -517,7 +517,13 @@ class FormsService:
                             f"Value for '{field.label}' does not match the required format",
                         )
                 except (re.error, OverflowError):
-                    pass  # Skip invalid regex patterns
+                    # Field schemas now refuse such a pattern, so one here was
+                    # saved before that check. Skipped, but said: the field
+                    # is otherwise unvalidated without a trace.
+                    logger.warning(
+                        "Skipping an invalid validation pattern on form field {}",
+                        field.id,
+                    )
 
             sanitized[field_id] = str_value
 

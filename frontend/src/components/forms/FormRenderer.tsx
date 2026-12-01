@@ -204,7 +204,9 @@ const FormRenderer = ({
           // The whole answer, as the server (re.fullmatch) and the browser's
           // pattern attribute check it; an unanchored test passed 12345abc.
           const regex = new RegExp(`^(?:${field.validation_pattern})$`);
-          if (!regex.test(val)) {
+          // Tested untrimmed: the answer is sent as typed, and the server
+          // matches it exactly, so "12345 " must be refused here too.
+          if (!regex.test(formData[field.id] ?? '')) {
             return "Doesn't match the required format";
           }
         } catch {

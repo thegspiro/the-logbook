@@ -94,6 +94,21 @@ describe('FormRenderer, pass 7', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  // The server matches the answer exactly as sent; checking a trimmed copy
+  // passed "12345 " here and left the server to refuse it on submit.
+  it('checks the pattern against the answer as it will be sent', async () => {
+    const zip: FieldDefinition = { ...unit, id: 'zip', label: 'ZIP', validation_pattern: '\\d{5}' };
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    const user = userEvent.setup();
+    render(<FormRenderer fields={[zip]} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText(/ZIP/), '12345 ');
+    await user.click(screen.getByRole('button', { name: /submit/i }));
+
+    expect(await screen.findAllByText("Doesn't match the required format")).not.toHaveLength(0);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('shows the error count, not a previous refusal, on a failed check', async () => {
     // The summary read `error || "Fix N errors"`, so a server refusal from an
     // earlier submit replaced the count on the next failed check.
