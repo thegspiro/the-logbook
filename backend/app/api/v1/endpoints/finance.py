@@ -4727,8 +4727,8 @@ async def cancel_check_request(
 async def issue_check(
     cr_id: str,
     # 1 to 50: the column's width (a longer one was a 500), and a check is
-    # not issued without a number on it.
-    check_number: str = Query(..., min_length=1, max_length=50),
+    # not issued without a number on it, spaces alone included.
+    check_number: str = Query(..., min_length=1, max_length=50, pattern=r"\S"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("finance.manage")),
 ):

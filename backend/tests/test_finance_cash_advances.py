@@ -751,7 +751,7 @@ class TestIssueAndPaymentText:
         await db_session.flush()
         return cr
 
-    @pytest.mark.parametrize("number", ["9" * 51, ""])
+    @pytest.mark.parametrize("number", ["9" * 51, "", "   "])
     async def test_a_check_number_that_cannot_be_stored_is_refused(
         self, db_session, dept, number
     ):
