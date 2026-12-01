@@ -7,7 +7,7 @@
  * how everyone is doing at a glance.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -23,6 +23,7 @@ import { CardSortControl } from '../components/ux/CardSortControl';
 import { SortableHeader, type SortDirection } from '../components/ux/SortableHeader';
 import { expectArray } from '../utils/asArray';
 import { StatGrid } from '@/components/ux/StatGrid';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 
 const MONTHS = [
   'January',
@@ -88,6 +89,11 @@ const MemberTrainingStatusPage: React.FC = () => {
 
   const [rows, setRows] = useState<MemberPeriodStatusRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // The period `rows` were loaded for. The export names its file after this,
+  // not after the period selected, so the file and its contents always agree.
+  const [rowsPeriod, setRowsPeriod] = useState<{ start: string; end: string } | null>(null);
+  const loadSeq = useRef(0);
   const [sortField, setSortField] = useState<string | null>('member_name');
   const [sortDir, setSortDir] = useState<SortDirection>('asc');
 
@@ -102,21 +108,38 @@ const MemberTrainingStatusPage: React.FC = () => {
   }, [mode, year, month, rangeStart, rangeEnd]);
 
   const load = useCallback(async () => {
+    // Stepping through months fires a load per step, answered in any order.
+    // Only the latest may write the roster, or the screen shows one month's
+    // rows under another month's heading.
+    const seq = ++loadSeq.current;
     if (endDate < startDate) {
+      setRows([]);
+      setRowsPeriod(null);
+      setLoading(false);
       toast.error('End date must be on or after the start date');
       return;
     }
     setLoading(true);
+    setLoadFailed(false);
     try {
       const data = await trainingService.getMemberPeriodStatus(startDate, endDate);
       // Verified, not substituted: an empty roster here reads as "no member
       // trained this period", so a body that is not this shape (a captive
       // portal's HTML page) takes the load-failure path instead.
-      setRows(expectArray(data?.members, 'member training status'));
+      const members = expectArray(data?.members, 'member training status');
+      if (seq !== loadSeq.current) return;
+      setRows(members);
+      setRowsPeriod({ start: startDate, end: endDate });
     } catch {
+      if (seq !== loadSeq.current) return;
+      // Cleared, not kept: the last period's rows under this period's heading
+      // — and in an export named after it — would be a wrong answer.
+      setRows([]);
+      setRowsPeriod(null);
+      setLoadFailed(true);
       toast.error('Failed to load member training status');
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [startDate, endDate]);
 
@@ -186,6 +209,7 @@ const MemberTrainingStatusPage: React.FC = () => {
   }, [rows]);
 
   const exportCsv = () => {
+    if (!rowsPeriod) return;
     const header = [
       'Member',
       'Trainings Completed',
@@ -211,7 +235,7 @@ const MemberTrainingStatusPage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `training-status_${startDate}_to_${endDate}.csv`;
+    a.download = `training-status_${rowsPeriod.start}_to_${rowsPeriod.end}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -273,7 +297,7 @@ const MemberTrainingStatusPage: React.FC = () => {
 
         <button
           onClick={exportCsv}
-          disabled={loading || rows.length === 0}
+          disabled={loading || rows.length === 0 || !rowsPeriod}
           className="split-row-aside btn-primary inline-flex items-center gap-2 disabled:opacity-50"
         >
           <Download className="h-4 w-4" />
@@ -299,6 +323,8 @@ const MemberTrainingStatusPage: React.FC = () => {
       {/* Table */}
       {loading ? (
         <SkeletonCard />
+      ) : loadFailed ? (
+        <LoadFailedNotice message="Failed to load member training status" onRetry={() => void load()} />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={Users}

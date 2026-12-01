@@ -5,7 +5,7 @@
  * all skill test records across the organization.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Ban, CheckCircle2, CircleSlash, Download, Plus, Search, Send, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -21,6 +21,7 @@ import { MIN_VOID_REASON_LENGTH } from '../components/training/SkillTestOfficerA
 import { formatScore } from '../utils/skillScoreFormat';
 import { ClipboardList } from 'lucide-react';
 import { attributionName } from '../utils/memberName';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 
 /** Sentinel for the status dropdown. Not a SkillTestStatus — pending validation
  *  is a property of a *completed* test, so it maps to its own query param. */
@@ -86,6 +87,8 @@ const TestCard: React.FC<{
   onVoid: () => void;
   onCancel: () => void;
   onRelease: () => void;
+  /** A release for this row is on its way to the server. */
+  releasing?: boolean;
   onValidate: () => void;
   /** Selection is offered only in the review queue. Everywhere else the list
    *  mixes drafts, practice runs and closed records, and there is no one action
@@ -93,7 +96,19 @@ const TestCard: React.FC<{
   selectable?: boolean;
   selected?: boolean;
   onToggleSelected?: () => void;
-}> = ({ test, onClick, onDelete, onVoid, onCancel, onRelease, onValidate, selectable, selected, onToggleSelected }) => {
+}> = ({
+  test,
+  onClick,
+  onDelete,
+  onVoid,
+  onCancel,
+  onRelease,
+  releasing,
+  onValidate,
+  selectable,
+  selected,
+  onToggleSelected,
+}) => {
   const tz = useTimezone();
   return (
     // The card holds its own actions (select, validate, release, void…), so it
@@ -214,14 +229,18 @@ const TestCard: React.FC<{
               {/* Only meaningful under the on_release mode; the endpoint is
                   idempotent and refuses tests whose results are never shown,
                   so offering it on any unreleased result is safe and saves the
-                  officer working out which mode a template uses. */}
-              {!test.released_at && (
+                  officer working out which mode a template uses. Not on a
+                  result still waiting to be accepted: the scorecard refuses
+                  that ("Accept the result first."), as there is no decided
+                  outcome to release yet. */}
+              {!test.released_at && test.pending_validation !== true && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     onRelease();
                   }}
-                  className="text-theme-text-muted touch-target-phone rounded-lg p-2 transition-colors hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20"
+                  disabled={releasing}
+                  className="text-theme-text-muted touch-target-phone rounded-lg p-2 transition-colors hover:bg-green-50 hover:text-green-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-green-900/20"
                   aria-label={`Release results to ${test.candidate_name}`}
                 >
                   <Send className="h-4 w-4" />
@@ -265,6 +284,7 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
     tests,
     testsTotal,
     testsLoading,
+    testsError,
     loadTests,
     deleteTest,
     voidTest,
@@ -311,6 +331,12 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
   // candidate's result to another's.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkValidating, setBulkValidating] = useState(false);
+  // Releasing emails the candidate, so a second tap while the first request is
+  // out would send a second email. The ref is the guard — two taps can land
+  // before React re-renders with the button disabled — and the state drives
+  // the disabled button.
+  const releasingRef = useRef<Set<string>>(new Set());
+  const [releasingIds, setReleasingIds] = useState<ReadonlySet<string>>(new Set());
 
   // "Needs validation" is a filter over completed tests rather than another
   // status value, so it lives in the same dropdown but maps to its own param.
@@ -459,11 +485,17 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
   };
 
   const handleRelease = async (test: SkillTestListItem) => {
+    if (releasingRef.current.has(test.id)) return;
+    releasingRef.current.add(test.id);
+    setReleasingIds(new Set(releasingRef.current));
     try {
       await releaseTest(test.id);
       toast.success(`Results released to ${test.candidate_name}`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to release results'));
+    } finally {
+      releasingRef.current.delete(test.id);
+      setReleasingIds(new Set(releasingRef.current));
     }
   };
 
@@ -610,6 +642,10 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
         <div className="flex justify-center py-12" role="status" aria-live="polite">
           <div className="h-8 w-8 animate-spin rounded-full border-t-2 border-b-2 border-red-500" />
         </div>
+      ) : testsError ? (
+        // Ahead of the empty state: with the load failed, "Nothing waiting on
+        // you" would be a claim about a queue nobody has read.
+        <LoadFailedNotice message={testsError} onRetry={() => void reloadTests()} />
       ) : tests.length === 0 ? (
         <div className="card">
           <EmptyState
@@ -652,6 +688,7 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
               onVoid={() => setVoidTarget(test)}
               onCancel={() => setCancelTarget(test)}
               onRelease={() => void handleRelease(test)}
+              releasing={releasingIds.has(test.id)}
               onValidate={() => setValidateTarget(test)}
               selectable={!!(pendingOnly && test.pending_validation)}
               selected={selectedIds.has(test.id)}

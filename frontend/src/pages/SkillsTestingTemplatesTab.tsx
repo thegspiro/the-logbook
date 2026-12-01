@@ -5,7 +5,7 @@
  * Training officers use this to create, edit, publish, duplicate, and archive templates.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import {
@@ -32,6 +32,7 @@ import { FormStatus } from '../constants/enums';
 import { getErrorMessage } from '../utils/errorHandling';
 import { ConfirmDialog } from '../components/ux';
 import { SkillSheetLibraryModal } from '../components/training/SkillSheetLibraryModal';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 
 // ── Shared sub-components ──────────────────────────────────────
 
@@ -94,9 +95,11 @@ const TemplateRow: React.FC<{
   onView: () => void;
   onPublish: () => void;
   onDuplicate: () => void;
+  /** A duplicate of this template is on its way to the server. */
+  duplicating: boolean;
   onPrint: () => void;
   onDelete: () => void;
-}> = ({ template, onEdit, onView, onPublish, onDuplicate, onPrint, onDelete }) => (
+}> = ({ template, onEdit, onView, onPublish, onDuplicate, duplicating, onPrint, onDelete }) => (
   <tr className="hover:bg-theme-surface-hover transition-colors">
     <td data-label="Template" className="rwd-table-lead px-4 py-3">
       <div>
@@ -156,7 +159,8 @@ const TemplateRow: React.FC<{
         )}
         <button
           onClick={onDuplicate}
-          className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors"
+          disabled={duplicating}
+          className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
           title="Duplicate"
         >
           <Copy className="text-theme-text-muted h-4 w-4" />
@@ -195,6 +199,7 @@ const SkillsTestingTemplatesTab: React.FC = () => {
   const {
     templates,
     templatesLoading,
+    templatesError,
     loadTemplates,
     deleteTemplate,
     publishTemplate,
@@ -212,11 +217,18 @@ const SkillsTestingTemplatesTab: React.FC = () => {
   const [archiveTarget, setArchiveTarget] = useState<SkillTemplateListItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const duplicatingRef = useRef(false);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+  const reloadTemplates = useCallback(
+    () => loadTemplates(statusFilter ? { status: statusFilter } : undefined),
+    [loadTemplates, statusFilter]
+  );
 
   useEffect(() => {
-    void loadTemplates(statusFilter ? { status: statusFilter } : undefined);
+    void reloadTemplates();
     void loadSummary();
-  }, [loadTemplates, loadSummary, statusFilter]);
+  }, [reloadTemplates, loadSummary]);
 
   const filteredTemplates = templates.filter(
     (t) =>
@@ -240,11 +252,20 @@ const SkillsTestingTemplatesTab: React.FC = () => {
 
   const handleDuplicate = useCallback(
     async (id: string) => {
+      // Each request makes another copy, so a second tap while the first is out
+      // would leave two. The ref guards (two taps can land before the re-render
+      // that disables the button); the state disables it.
+      if (duplicatingRef.current) return;
+      duplicatingRef.current = true;
+      setDuplicatingId(id);
       try {
         const newTemplate = await duplicateTemplate(id);
         void navigate(`/training/skills-testing/templates/${newTemplate.id}/edit`);
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Failed to duplicate template'));
+      } finally {
+        duplicatingRef.current = false;
+        setDuplicatingId(null);
       }
     },
     [duplicateTemplate, navigate]
@@ -364,6 +385,10 @@ const SkillsTestingTemplatesTab: React.FC = () => {
         <div className="flex justify-center py-12" role="status" aria-live="polite">
           <div className="h-8 w-8 animate-spin rounded-full border-t-2 border-b-2 border-red-500" />
         </div>
+      ) : templatesError ? (
+        // Not the empty library: offering "Browse the sheet library" on a load
+        // that failed invites importing sheets the department already has.
+        <LoadFailedNotice message={templatesError} onRetry={() => void reloadTemplates()} />
       ) : filteredTemplates.length === 0 ? (
         <div className="card px-4 py-12 text-center">
           <ClipboardCheck className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
@@ -440,6 +465,7 @@ const SkillsTestingTemplatesTab: React.FC = () => {
                     onView={() => void navigate(`/training/skills-testing/templates/${template.id}`)}
                     onPublish={() => setPublishTarget(template)}
                     onDuplicate={() => void handleDuplicate(template.id)}
+                    duplicating={duplicatingId === template.id}
                     // A new tab: the print view calls window.print() on load,
                     // and navigating the current tab would drop an officer out
                     // of the templates list to get back to a print dialog.

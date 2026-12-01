@@ -21,6 +21,7 @@ import { PracticalSkillsMethod } from '../../constants/enums';
 import { trainingModuleConfigService } from '../../services/api';
 import { usePracticalSkillsStore } from '../../stores/practicalSkillsStore';
 import { getErrorMessage } from '../../utils/errorHandling';
+import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 
 interface MethodOption {
   value: PracticalSkillsMethod;
@@ -66,6 +67,10 @@ export const PracticalSkillsSettingsPanel: React.FC = () => {
   const [selected, setSelected] = useState<PracticalSkillsMethod | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // With the current setting unread there is nothing to compare a choice
+  // against, so the choice and Save are withheld rather than offered on a guess.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,7 +82,7 @@ export const PracticalSkillsSettingsPanel: React.FC = () => {
         setSelected(config.practical_skills_method);
       })
       .catch(() => {
-        if (!cancelled) toast.error('Failed to load settings');
+        if (!cancelled) setLoadFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -85,7 +90,13 @@ export const PracticalSkillsSettingsPanel: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadAttempt]);
+
+  const retryLoad = () => {
+    setLoadFailed(false);
+    setLoading(true);
+    setLoadAttempt((n) => n + 1);
+  };
 
   const handleSave = async () => {
     if (!selected || selected === saved) return;
@@ -129,6 +140,14 @@ export const PracticalSkillsSettingsPanel: React.FC = () => {
       <div className="flex h-48 items-center justify-center" aria-busy="true">
         <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-hidden="true" />
         <span className="sr-only">Loading settings</span>
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="py-6">
+        <LoadFailedNotice message="Failed to load settings" onRetry={retryLoad} />
       </div>
     );
   }

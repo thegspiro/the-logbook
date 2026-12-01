@@ -6,6 +6,120 @@
 
 ---
 
+## Pass 7 (2026-12-01) — the routes and screens pass 6 left unread (20 fixed, 2 flagged)
+
+Lens for this pass: what pass 6 did not read line by line. On the backend that was
+the remaining skills-test routes (save, release, cancel, return, email, duplicate,
+offline create, the response) and the compliance officer's reports. On the frontend
+it was the templates and records tabs, starting and retaking a test, the member's
+Skills Testing page, the officer dashboard, the requirements config page, Member
+Training Status, skill evaluations and the practical-skills setting. Each fix has a
+test that went red on the unfixed code first.
+
+### Fixed
+
+- **CS7-1 — MED — the emailed scorecard still matched results the way CS6-1 did.**
+  `email_test_results` matched each section and step by id _or_ name, so a failed
+  critical step behind a passed namesake was mailed as PASS under a FAIL result. It
+  now uses the service's `_find_section_result` / `_find_criterion_result`
+  (`test_compliance_skills_pass7.py`).
+- **CS7-2 — MED — a save read the test without a lock.** `PUT /tests/{id}` read the
+  row plainly, so a save running beside Complete, Validate or Void passed the
+  completed-test mark lock (CS6-2), `expected_version` and the not-yet-validated
+  check, then wrote its marks over the result just filed. It now reads through
+  `_lock_test_for_transition`, row only, so it cannot invert complete's order.
+  `_lock_test_for_transition` also re-reads with `populate_existing`, so a row the
+  session already held is not judged from its stale copy.
+- **CS7-3 — MED — Release read the test without a lock** (CS6-6's open half). Two
+  releases at once both saw `released_at` empty and both notified the candidate. It
+  now locks the row.
+- **CS7-4 — MED — returning a test kept its earlier release.** Release is allowed
+  before validation and return checked only `validated_at`, so under the "on
+  release" setting a returned test stayed visible to the candidate as pending, and
+  the re-scored result became visible the moment it was validated, with no officer
+  releasing it. Return now clears `released_at` / `released_by`. Recorded in
+  `docs/KNOWN_LIMITATIONS.md` for the owner to confirm.
+- **CS7-5 — LOW/MED — Cancel read the test without a lock.** A cancel racing an
+  officer's Complete could leave a test cancelled, passed, validated and credited. It
+  now locks the row. The cancel and save docstrings now say what
+  `_authorize_test_write` allows: a member examiner drives a practice or official
+  test until an officer validates it.
+- **CS7-6 — MED — the compliance officer's reports filed admin hours by UTC year and
+  month.** Contributed hours, the annual and monthly reports' admin-hours summary and
+  the effectiveness summary used UTC bounds with an inclusive `23:59:59` end, so an
+  evening shift on 31 December counted toward the next year, while the member's own
+  compliance (`admin_hours_service`) used the department's day. They now use the
+  department's midnight with a half-open end (`_department_period_bounds`;
+  `test_compliance_skills_pass7_integration.py`).
+- **CS7-7 — LOW — duplicating a template with a long name was a 500.**
+  `"<name> (Copy)"` overflowed `String(255)`. The base name is now trimmed to fit.
+- **CS7-8 — LOW — two deliveries of the same offline create at once gave one a 500.**
+  The loser's insert hit the primary key. The insert now runs in a savepoint, and on
+  a collision the loser re-reads the winner under a lock and answers as a replay,
+  through the same ownership check (409 for anything else).
+- **CS7-9 — LOW — the scorecard read a missing `require_all_critical` as true; the
+  grader read it as false.** The response now sends the value the grader uses,
+  `bool(...)` of the snapshot's field (Pitfall #29).
+- **CS7-F1 — MED/HIGH — a failed review-queue load read as "Nothing waiting on you".**
+  `loadTests` kept the previous rows and set only a global error no screen read, and
+  answered in arrival order. The Needs Validation deep link then told an officer the
+  queue was clear, and the shared store could show the department's tests on a
+  member's My Results. Loads are now sequenced, a failure clears the rows and sets
+  `testsError`, and both screens show the error with Try again
+  (`components/training/LoadFailedNotice.tsx`).
+- **CS7-F2 — MED — a failed templates load read as "No templates found"** and offered
+  the library import; a slow Draft list could land under Published. Same fix, for
+  the officer tab and the member's Available Tests.
+- **CS7-F3 — MED — Release on the records tab could be sent twice.** The row's
+  button is now disabled while its release is in flight.
+- **CS7-F4 — MED/LOW — the records tab offered Release on a result awaiting
+  acceptance**, which the scorecard refuses. It is now hidden there too.
+- **CS7-F5 — MED — two taps on Duplicate made two copies.** Guarded.
+- **CS7-F6 — MED/LOW — two taps on Retake started two practice tests.** Guarded.
+- **CS7-F7 — MED — Member Training Status could export one month under another's
+  name.** Loads are sequenced, a failure clears the rows and offers Try again, and
+  the export is named after the period the rows were loaded for.
+- **CS7-F8 — MED — a failed config load showed the built-in thresholds as the
+  department's.** The Thresholds, Profiles and Auto Reports tabs now show the error
+  and Try again in place of the form. The existing malformed-config test asserted
+  the defaults were shown; it now asserts the error, the change this fix makes.
+- **CS7-F9 — LOW/MED — the report Email dialog could send twice.** Send is disabled
+  while sending, and the dialog is now a labelled modal with a named close button.
+- **CS7-F10 — LOW/MED — a failed annual report took the year picker with it.** The
+  header and the labelled year picker stay, the error has `role="alert"` and a Try
+  again button, and year loads are sequenced.
+- **CS7-F11 — LOW — two more failed loads read as empty or editable.** Skill
+  evaluations said "No skills defined yet"; the practical-skills setting offered a
+  Save against an unknown current method. Both now show the error with Try again.
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **CS7-10 — LOW — "Email this report to…" also sends to every configured
+  recipient.** `_email_report` always adds `report_email_recipients`; the reply
+  counts only the typed addresses and `emailed_to` is overwritten.
+- **CS7-11 — LOW — `POST /tests` accepts a candidate of any account status.** The
+  picker filters to current members; a direct request can open an official test for
+  a separated member, which credits their pipeline once validated (Pitfall #32).
+
+### Not done
+
+- CS7-2, CS7-3 and CS7-5 are proven by the statement each route issues (as
+  `test_capacity_locking.py` does), not by two connections racing.
+- The attestation history colours on the officer dashboard use local 80/50 cut-offs,
+  the same pattern CS6-F9 records; left with that entry.
+
+### Completion gate
+
+- Backend, from `backend/`: flake8, black and isort clean on every changed file; the
+  new files (14 tests) and every test file covering skills testing, the compliance
+  officer, capacity locking, request bounds, the permission registry, org scoping,
+  log shape and import-time clocks: 1708 passed, serially, random order;
+  `scripts/check_endpoint_permissions.py --strict` 0 errors.
+- Frontend, from `frontend/`: `npm run typecheck`, `npm run typecheck:tests` and
+  `eslint src --max-warnings 0` clean; prettier clean on changed files; every
+  changed or added test file plus the integrity sweeps, 95 files / 930 tests passed;
+  each new test also passes alone with `-t`.
+
 ## Pass 6 (2026-11-30) — grading, locking and dates, read end to end (9 fixed, 8 flagged)
 
 Lens for this pass: the business logic passes 1–5 did not read line by line. On the

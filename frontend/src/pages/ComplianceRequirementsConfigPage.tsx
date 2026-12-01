@@ -10,7 +10,7 @@
  */
 
 import type { ChangeEvent, ReactElement } from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   Settings,
@@ -52,6 +52,7 @@ import type {
 } from '../types/training';
 import { useOverlaySurface } from '../hooks/useOverlaySurface';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 
 // Shared form input classes
 const inputClass = 'form-input';
@@ -129,6 +130,11 @@ export default function ComplianceRequirementsConfigPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [config, setConfig] = useState<ComplianceConfigData | null>(null);
+  // A failed read is not a department with no config. `config === null` means
+  // the latter, where the built-in defaults apply; drawn after a failure those
+  // defaults read as the department's own thresholds, and saving them would
+  // write 100/75 over the real ones.
+  const [configLoadFailed, setConfigLoadFailed] = useState(false);
   const [requirements, setRequirements] = useState<AvailableRequirement[]>([]);
   const [positions, setPositions] = useState<AvailablePosition[]>([]);
   const [reports, setReports] = useState<ComplianceReportSummary[]>([]);
@@ -180,6 +186,8 @@ export default function ComplianceRequirementsConfigPage() {
   // Takes the fixed mobile bottom bar off this overlay while it is open.
   useOverlaySurface(Boolean(emailModalReportId));
   const [emailRecipients, setEmailRecipients] = useState('');
+  const [emailing, setEmailing] = useState(false);
+  const emailingRef = useRef(false);
 
   const loadConfig = useCallback(async () => {
     try {
@@ -193,6 +201,7 @@ export default function ComplianceRequirementsConfigPage() {
         throw new TypeError('The compliance config response was not a config');
       }
       setConfig(data);
+      setConfigLoadFailed(false);
       if (data) {
         setThresholdType(data.thresholdType);
         setCompliantThreshold(data.compliantThreshold);
@@ -213,9 +222,16 @@ export default function ComplianceRequirementsConfigPage() {
         setNotifyDaysBefore(data.notifyDaysBeforeDeadline?.join(', ') ?? '');
       }
     } catch {
+      setConfigLoadFailed(true);
       toast.error('Failed to load compliance configuration');
     }
   }, []);
+
+  const retryLoadConfig = async () => {
+    setIsLoading(true);
+    await loadConfig();
+    setIsLoading(false);
+  };
 
   const loadRequirements = useCallback(async () => {
     try {
@@ -479,6 +495,12 @@ export default function ComplianceRequirementsConfigPage() {
       toast.error('Enter at least one email address');
       return;
     }
+    // Each request mails the report, so a second tap while the first is out
+    // would send it twice. The ref guards taps that land before the re-render
+    // that disables Send.
+    if (emailingRef.current) return;
+    emailingRef.current = true;
+    setEmailing(true);
     try {
       await complianceConfigService.emailReport(emailModalReportId, recipients);
       toast.success('Report emailed');
@@ -487,6 +509,9 @@ export default function ComplianceRequirementsConfigPage() {
       await loadReports();
     } catch (err: unknown) {
       toast.error(getSaveFailureMessage(err, 'email the report'));
+    } finally {
+      emailingRef.current = false;
+      setEmailing(false);
     }
   };
 
@@ -625,8 +650,15 @@ export default function ComplianceRequirementsConfigPage() {
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       {pageTop}
 
+      {/* Thresholds, Profiles and Auto Reports all edit the config and save it
+          whole, so none of them is drawn over a config that was never read.
+          Report History reads its own list and stays usable. */}
+      {configLoadFailed && activeTab !== 'reports' && (
+        <LoadFailedNotice message="Failed to load compliance configuration" onRetry={() => void retryLoadConfig()} />
+      )}
+
       {/* Tab Content */}
-      {activeTab === 'thresholds' && (
+      {activeTab === 'thresholds' && !configLoadFailed && (
         <div className="card space-y-6 p-6">
           <div className="flex items-center gap-2">
             <Settings className="text-theme-text-secondary h-5 w-5" />
@@ -858,7 +890,7 @@ export default function ComplianceRequirementsConfigPage() {
         </div>
       )}
 
-      {activeTab === 'profiles' && (
+      {activeTab === 'profiles' && !configLoadFailed && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -1357,7 +1389,7 @@ export default function ComplianceRequirementsConfigPage() {
         </div>
       )}
 
-      {activeTab === 'schedule' && (
+      {activeTab === 'schedule' && !configLoadFailed && (
         <div className="card space-y-6 p-6">
           <div className="flex items-center gap-2">
             <Clock className="text-theme-text-secondary h-5 w-5" />
@@ -1677,11 +1709,19 @@ export default function ComplianceRequirementsConfigPage() {
       {/* Email Modal */}
       {emailModalReportId && (
         <div className="modal-overlay z-50 flex items-center justify-center">
-          <div className="bg-theme-surface-modal modal-panel-scroll mx-4 w-full max-w-md rounded-lg p-6 shadow-xl">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="compliance-email-report-title"
+            className="bg-theme-surface-modal modal-panel-scroll mx-4 w-full max-w-md rounded-lg p-6 shadow-xl"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-theme-text-primary text-lg font-semibold">Email Report</h3>
+              <h3 id="compliance-email-report-title" className="text-theme-text-primary text-lg font-semibold">
+                Email Report
+              </h3>
               <button
                 onClick={() => setEmailModalReportId(null)}
+                aria-label="Close"
                 className="text-theme-text-secondary hover:bg-theme-surface-hover rounded p-1"
               >
                 <X className="h-5 w-5" />
@@ -1710,7 +1750,8 @@ export default function ComplianceRequirementsConfigPage() {
               </button>
               <button
                 onClick={() => void handleEmailReport()}
-                className="flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900"
+                disabled={emailing}
+                className="flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Send className="h-4 w-4" />
                 Send

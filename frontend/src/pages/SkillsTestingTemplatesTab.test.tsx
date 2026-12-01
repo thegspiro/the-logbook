@@ -142,6 +142,29 @@ describe('SkillsTestingTemplatesTab archiving', () => {
     expect(screen.getByRole('dialog', { name: 'Archive this template?' })).toBeInTheDocument();
   });
 
+  // Each tap made another copy of the template: a second tap while the first
+  // request was out left the department with two "Copy of …" drafts.
+  it('duplicates once however many times the button is tapped while it is pending', async () => {
+    let finish: (value: { id: string }) => void = () => undefined;
+    storeState.duplicateTemplate.mockReset();
+    storeState.duplicateTemplate.mockReturnValue(
+      new Promise<{ id: string }>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<SkillsTestingTemplatesTab />);
+
+    const duplicate = screen.getByTitle('Duplicate');
+    await user.click(duplicate);
+    await user.click(duplicate);
+
+    expect(storeState.duplicateTemplate).toHaveBeenCalledTimes(1);
+    expect(duplicate).toBeDisabled();
+    finish({ id: 'tpl-copy' });
+    await waitFor(() => expect(duplicate).not.toBeDisabled());
+  });
+
   it('closes the dialog once the archive succeeds', async () => {
     storeState.deleteTemplate.mockResolvedValue(undefined);
     const user = userEvent.setup();

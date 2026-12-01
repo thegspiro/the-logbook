@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
@@ -71,6 +72,8 @@ from app.services.separation_of_duties import (
 from app.services.skills_testing_service import (
     RESULT_VIEW_PENDING,
     AttemptLimitReached,
+    _find_criterion_result,
+    _find_section_result,
     apply_test_pass_to_pipeline,
     assert_attempts_remaining,
     build_score_breakdown,
@@ -945,6 +948,20 @@ async def publish_template(
     return template
 
 
+_COPY_SUFFIX = " (Copy)"
+# SkillTemplate.name is String(255).
+_TEMPLATE_NAME_MAX = 255
+
+
+def _copy_name(name: str) -> str:
+    """The duplicate's name, trimmed so the suffix still fits the column.
+
+    A source named at the limit otherwise fails the insert with a 500.
+    """
+    base = (name or "")[: _TEMPLATE_NAME_MAX - len(_COPY_SUFFIX)]
+    return f"{base}{_COPY_SUFFIX}"
+
+
 @router.post(
     "/templates/{template_id}/duplicate",
     response_model=SkillTemplateResponse,
@@ -979,7 +996,7 @@ async def duplicate_template(
     new_template = SkillTemplate(
         organization_id=current_user.organization_id,
         created_by=current_user.id,
-        name=f"{source.name} (Copy)",
+        name=_copy_name(source.name),
         description=source.description,
         category=source.category,
         version=1,
@@ -1529,6 +1546,45 @@ async def list_tests(
     return SkillTestListPage(items=items, total=total)
 
 
+async def _replay_offline_create(
+    db: AsyncSession,
+    existing: SkillTest,
+    test_data: SkillTestCreate,
+    template: SkillTemplate,
+    current_user: User,
+) -> SkillTestResponse:
+    """Answer a replayed offline create with the test it already made.
+
+    Anything else holding that id is refused with one message whoever owns it,
+    so the answer says nothing about another department's tests.
+    """
+    if not (
+        existing.organization_id == current_user.organization_id
+        and str(existing.examiner_id) == str(current_user.id)
+        and str(existing.template_id) == str(test_data.template_id)
+        and str(existing.candidate_id) == str(test_data.candidate_id)
+        and bool(existing.is_practice) == bool(test_data.is_practice)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="That test id is already in use",
+        )
+    replay_candidate = (
+        await db.execute(
+            select(User)
+            .where(User.id == existing.candidate_id)
+            .where(User.organization_id == current_user.organization_id)
+        )
+    ).scalar_one_or_none()
+    return _build_test_response(
+        existing,
+        template,
+        replay_candidate,
+        current_user,
+        org_config=await _org_training_config(db, current_user.organization_id),
+    )
+
+
 @router.post(
     "/tests",
     response_model=SkillTestResponse,
@@ -1593,26 +1649,8 @@ async def create_test(
             await db.execute(select(SkillTest).where(SkillTest.id == str(test_data.id)))
         ).scalar_one_or_none()
         if existing is not None:
-            if not (
-                existing.organization_id == current_user.organization_id
-                and str(existing.examiner_id) == str(current_user.id)
-                and str(existing.template_id) == str(test_data.template_id)
-                and str(existing.candidate_id) == str(test_data.candidate_id)
-                and bool(existing.is_practice) == bool(test_data.is_practice)
-            ):
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="That test id is already in use",
-                )
-            replay_candidate = (
-                await db.execute(select(User).where(User.id == existing.candidate_id))
-            ).scalar_one_or_none()
-            return _build_test_response(
-                existing,
-                template,
-                replay_candidate,
-                current_user,
-                org_config=await _org_training_config(db, current_user.organization_id),
+            return await _replay_offline_create(
+                db, existing, test_data, template, current_user
             )
 
     # After the replay check, not before it: a queued create that already
@@ -1728,7 +1766,33 @@ async def create_test(
         template_snapshot=build_template_snapshot(template),
     )
 
-    db.add(new_test)
+    # Two deliveries of the same offline create can both miss the replay
+    # lookup above; the loser's insert then hits the primary key. Inside a
+    # savepoint, so the collision unwinds only this insert, and the loser
+    # answers as a replay with the test the winner made instead of a 500.
+    try:
+        async with db.begin_nested():
+            db.add(new_test)
+            await db.flush()
+    except IntegrityError:
+        if test_data.id is None:
+            raise
+        # A locking read: under REPEATABLE READ a plain SELECT answers from
+        # this transaction's snapshot, taken by the lookup above, before the
+        # winner committed.
+        winner = (
+            await db.execute(
+                select(SkillTest)
+                .where(SkillTest.id == str(test_data.id))
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if winner is None:
+            raise
+        return await _replay_offline_create(
+            db, winner, test_data, template, current_user
+        )
     await db.commit()
     await db.refresh(new_test)
 
@@ -1851,17 +1915,17 @@ async def update_test(
     works through the evaluation. Only tests in draft or in_progress
     status can be updated.
 
-    Officers may update any test; a non-officer may only drive a practice
-    test they are running as examiner.
+    Officers may update any test; anyone else may update a test, practice or
+    official, that they are running as examiner, until an officer validates it.
 
     **Authentication required**
     """
-    result = await db.execute(
-        select(SkillTest)
-        .where(SkillTest.id == str(test_id))
-        .where(SkillTest.organization_id == current_user.organization_id)
-    )
-    test = result.scalar_one_or_none()
+    # Locked: an unlocked read let a save pass its status and validation
+    # guards while a concurrent complete, validate or void was committing, and
+    # then write marks under the result that call had just filed. Only the row
+    # is locked, never the attempt cap, so this cannot invert complete's order
+    # (attempt cap, then row).
+    test = await _lock_test_for_transition(db, test_id, current_user.organization_id)
 
     if not test:
         raise HTTPException(
@@ -2071,6 +2135,9 @@ async def _lock_test_for_transition(
         .where(SkillTest.id == str(test_id))
         .where(SkillTest.organization_id == organization_id)
         .with_for_update()
+        # A row this session already loaded would otherwise keep its stale
+        # attributes, and the guard would read the state from before the wait.
+        .execution_options(populate_existing=True)
     )
     locked_test: SkillTest | None = result.scalar_one_or_none()
     return locked_test
@@ -2691,12 +2758,10 @@ async def release_test_results(
     **Authentication required**
     **Requires permission: training.manage**
     """
-    result = await db.execute(
-        select(SkillTest)
-        .where(SkillTest.id == str(test_id))
-        .where(SkillTest.organization_id == current_user.organization_id)
-    )
-    test = result.scalar_one_or_none()
+    # Locked, so a double tap or two officers releasing at once see each
+    # other: the second waits, reads ``released_at`` and returns unchanged,
+    # instead of both releasing and the candidate getting two notices.
+    test = await _lock_test_for_transition(db, test_id, current_user.organization_id)
 
     if not test:
         raise HTTPException(
@@ -3042,17 +3107,14 @@ async def cancel_test(
     result to withdraw and nothing to release from the training pipeline. A
     *completed* test cannot be cancelled — use void for that.
 
-    Officers may cancel any test; a non-officer may only cancel a practice test
-    they are running as examiner.
+    Officers may cancel any test; anyone else may cancel a test, practice or
+    official, that they are running as examiner, until an officer validates it.
 
     **Authentication required**
     """
-    result = await db.execute(
-        select(SkillTest)
-        .where(SkillTest.id == str(test_id))
-        .where(SkillTest.organization_id == current_user.organization_id)
-    )
-    test = result.scalar_one_or_none()
+    # Locked, so a cancel cannot pass its "not completed" guard while a
+    # concurrent complete is filing the result, and then close a scored test.
+    test = await _lock_test_for_transition(db, test_id, current_user.organization_id)
 
     if not test:
         raise HTTPException(
@@ -3374,6 +3436,11 @@ async def return_test_for_correction(
     test.returned_by = str(current_user.id)
     test.return_reason = return_data.reason
     test.return_count = (test.return_count or 0) + 1
+    # The release belonged to the submission being sent back. Kept, the
+    # corrected result would read as already released the moment it is
+    # completed again, before any officer has reviewed it.
+    test.released_at = None
+    test.released_by = None
 
     await db.commit()
     await db.refresh(test)
@@ -3544,16 +3611,10 @@ async def email_test_results(
         if not isinstance(section_def, dict):
             continue
         section_name = section_def.get("name", f"Section {si + 1}")
-        section_id = f"section-{si}"
-
-        sr = None
-        for s in section_results:
-            if isinstance(s, dict) and (
-                s.get("section_id") == section_id
-                or s.get("section_name") == section_name
-            ):
-                sr = s
-                break
+        # The grader's own matching: by id first, by name only for a result
+        # that carries no id. "Id or name, first hit" mailed a failed critical
+        # step as its passed namesake's PASS (app-review CS6-1).
+        sr = _find_section_result(section_results, si, section_def)
 
         criteria_html = ""
         for ci, criterion in enumerate(section_def.get("criteria", [])):
@@ -3564,17 +3625,7 @@ async def email_test_results(
                 continue
 
             label = criterion.get("label", "")
-            criterion_id = f"criterion-{si}-{ci}"
-
-            cr = None
-            if sr:
-                for c in sr.get("criteria_results", []):
-                    if isinstance(c, dict) and (
-                        c.get("criterion_id") == criterion_id
-                        or c.get("criterion_label") == label
-                    ):
-                        cr = c
-                        break
+            cr = _find_criterion_result(sr, si, ci, criterion)
 
             if cr:
                 passed = cr.get("passed")
@@ -4283,8 +4334,12 @@ def _build_test_response(
         template_time_limit_seconds=(
             scored_against.time_limit_seconds if scored_against else None
         ),
+        # What the grader applies (build_score_breakdown reads it through
+        # bool()), so a snapshot holding null reads as off here too.
         template_require_all_critical=(
-            scored_against.require_all_critical if scored_against else None
+            bool(getattr(scored_against, "require_all_critical", False))
+            if scored_against
+            else None
         ),
         template_score_pass_fail_criteria=(
             bool(getattr(scored_against, "score_pass_fail_criteria", False))
