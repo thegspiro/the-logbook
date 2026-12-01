@@ -14332,6 +14332,32 @@ shades are low-contrast on light surfaces.
 **The decision:** map a known set of colours in the frontend, or drop folder
 colours.
 
+## Notifications — Decisions From App Review B11 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/notifications.md` → Pass 7.
+
+### NOTIF2-22 — Skills-test outcomes appear in the push text
+
+`skills_testing_service.py` puts the result and score, for example "Failed
+(62%)", and an officer's free-text void reason into the notification body.
+`_maybe_push` sends that body to every device the member registered,
+including a shared station device (see NOTIF2-16). It is not PHI, but it is a
+sensitive evaluation result shown on a lock screen.
+
+**The decision:** keep the push generic ("A skills test result is ready") and
+leave the detail in-app, or keep it as it is.
+
+### NOTIF2-27 — One failing event re-sends an organization's reminders
+
+The event-reminder task commits once per organization, after every event's
+emails have gone out. Any exception before that commit rolls back all of the
+organization's `reminders_sent` stamps, so the next run, 30 minutes later,
+emails every member again. This was open from pass 6.
+
+**The decision:** commit per event (a crash then re-sends one event's
+reminders at most), or confirm the current at-least-once behaviour and say so
+in the code (pitfall #36).
+
 ## Reports & Analytics — Decisions From App Review B16 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/reports-analytics.md` → Pass 7.
