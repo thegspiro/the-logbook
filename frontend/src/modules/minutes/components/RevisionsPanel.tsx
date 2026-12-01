@@ -63,17 +63,24 @@ export const RevisionsPanel: React.FC<RevisionsPanelProps> = ({ minutesId, statu
   // Only the newest request may land: one for the previous minutes that
   // answers late must not overwrite these.
   const requestSeq = useRef(0);
+  // Whether the last load failed, readable inside `load` without making it a
+  // dependency (which would re-run the load effect on every failure).
+  const lastFailed = useRef(false);
   const load = useCallback(async () => {
     const request = ++requestSeq.current;
+    if (loadedFor.current !== minutesId || lastFailed.current) {
+      // Hidden until this load answers. For other minutes an empty list read
+      // "No approved version is on file yet" while the request was in flight;
+      // for a retry, the last failure was still announced.
+      setLoaded(false);
+    }
     if (loadedFor.current !== minutesId) {
       loadedFor.current = minutesId;
       setRevisions([]);
       setVerification(null);
-      setLoadFailed(false);
-      // Hidden until these minutes answer: an empty list read "No approved
-      // version is on file yet" while the request was still in flight.
-      setLoaded(false);
     }
+    setLoadFailed(false);
+    lastFailed.current = false;
     try {
       const next = await minutesService.getRevisions(minutesId);
       if (request !== requestSeq.current) return;
@@ -82,6 +89,7 @@ export const RevisionsPanel: React.FC<RevisionsPanelProps> = ({ minutesId, statu
     } catch {
       if (request !== requestSeq.current) return;
       setLoadFailed(true);
+      lastFailed.current = true;
     }
     if (status === 'approved') {
       try {

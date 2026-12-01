@@ -142,6 +142,18 @@ describe('RevisionsPanel', () => {
     expect(screen.queryByText(/No approved version is on file yet/)).not.toBeInTheDocument();
   });
 
+  it('does not keep saying the load failed while a reload is in flight', async () => {
+    mockRevisions.mockRejectedValueOnce(new Error('Server error'));
+    const view = renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+    expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();
+
+    mockRevisions.mockReturnValue(new Promise(() => {}));
+    mockVerify.mockReturnValue(new Promise(() => {}));
+    view.rerender(<RevisionsPanel minutesId="m1" status="approved" version="t2" />);
+
+    await waitFor(() => expect(screen.queryByText(/could not be loaded/)).not.toBeInTheDocument());
+  });
+
   it('names a change to the closed sessions or the adoption record in words', async () => {
     mockVerify.mockResolvedValue({
       verified: false,
