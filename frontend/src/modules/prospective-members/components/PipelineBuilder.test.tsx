@@ -244,6 +244,22 @@ describe('PipelineBuilder', () => {
     });
   });
 
+  // App review B9 pass 7, MP2-27: the dialog closed on Save before the request
+  // landed, so a refused save threw away everything typed into it.
+  it('keeps the stage dialog and what was typed when the save is refused', async () => {
+    const user = userEvent.setup();
+    mockAddStage.mockRejectedValue(new Error('A stage with that name already exists'));
+    renderInCard(buildPipeline([meetingStage]));
+
+    await user.click(screen.getByRole('button', { name: /add stage/i }));
+    await user.type(screen.getByLabelText(/stage name/i), 'Orientation');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add Stage' }));
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('A stage with that name already exists'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText(/stage name/i)).toHaveValue('Orientation');
+  });
+
   it('still omits a blank description when adding a new stage', async () => {
     const user = userEvent.setup();
     mockAddStage.mockResolvedValue({ ...meetingStage, id: 'stage-new', sort_order: 1 });

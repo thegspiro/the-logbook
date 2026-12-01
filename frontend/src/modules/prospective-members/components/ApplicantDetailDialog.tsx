@@ -589,7 +589,10 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                           return (
                             <button
                               key={type}
-                              disabled={isSelected}
+                              // The change needs work access on the server
+                              // (Level.WORK); a read-only viewer got a live
+                              // button and then a 403 toast.
+                              disabled={isSelected || !access.can_work}
                               onClick={() => {
                                 void applicantService
                                   .updateApplicant(applicant.id, { target_membership_type: type })

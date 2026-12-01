@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 
 from app.api.v1.endpoints.training_enhancements import (
     create_multi_agency_exercise,
@@ -105,7 +105,7 @@ class TestWaiverRequirementIdsScoping:
             requirement_ids=[str(uuid4())],
         )
         with pytest.raises(HTTPException) as exc:
-            await create_training_waiver(data, db, _user())
+            await create_training_waiver(data, BackgroundTasks(), db, _user())
         assert exc.value.status_code == 400
         db.add.assert_not_called()
 
@@ -123,7 +123,7 @@ class TestWaiverRequirementIdsScoping:
         data = TrainingWaiverCreate(
             user_id="m1", start_date="2026-01-01", requirement_ids=[req_id]
         )
-        result = await create_training_waiver(data, db, _user())
+        result = await create_training_waiver(data, BackgroundTasks(), db, _user())
         assert result.requirement_ids == [req_id]
         # The audit entry is added in the same transaction, so count waivers.
         added = [call.args[0] for call in db.add.call_args_list]

@@ -13,7 +13,7 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from pydantic import ValidationError
 
 from app.api.v1.endpoints.training_waivers import (
@@ -84,6 +84,7 @@ async def _setup(db_session):
             start_date=date(2026, 1, 1),
             end_date=date(2026, 3, 31),
         ),
+        background_tasks=BackgroundTasks(),
         db=db_session,
         current_user=actor,
     )
@@ -98,6 +99,7 @@ class TestAnEdit:
             await update_training_waiver(
                 created.id,
                 TrainingWaiverUpdate(start_date=date(2026, 6, 1)),
+                background_tasks=BackgroundTasks(),
                 db=db_session,
                 current_user=actor,
             )
@@ -109,6 +111,7 @@ class TestAnEdit:
             await update_training_waiver(
                 created.id,
                 TrainingWaiverUpdate(end_date=date(2025, 12, 1)),
+                background_tasks=BackgroundTasks(),
                 db=db_session,
                 current_user=actor,
             )
@@ -121,6 +124,7 @@ class TestAnEdit:
             TrainingWaiverUpdate(
                 start_date=date(2026, 6, 1), end_date=date(2026, 8, 31)
             ),
+            background_tasks=BackgroundTasks(),
             db=db_session,
             current_user=actor,
         )
@@ -134,6 +138,7 @@ class TestAnEdit:
         updated = await update_training_waiver(
             created.id,
             TrainingWaiverUpdate(end_date=None),
+            background_tasks=BackgroundTasks(),
             db=db_session,
             current_user=actor,
         )
