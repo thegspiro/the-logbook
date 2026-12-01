@@ -300,6 +300,29 @@ describe('TemplatePreviewPanel', () => {
       expect(previewPdf).toHaveBeenCalledWith(expect.objectContaining({ memberId: 'm1', part: 'evaluator' }));
     });
 
+    // App review B16 pass 7 (from review): a failed switch from sample
+    // figures to a member left the sample preview up, and Download PDF then
+    // skipped the confirmation while asking for the member's figures.
+    it("never sends a member's figures without asking, when their preview failed", async () => {
+      previewOptions.mockResolvedValue({
+        ...OPTIONS,
+        can_use_member_data: true,
+        members: [{ id: 'm1', name: 'Pat Member' }],
+      });
+      const user = userEvent.setup();
+      renderWithRouter(panel);
+      await screen.findByText('36 h');
+
+      preview.mockRejectedValue(new Error('Server error'));
+      await user.selectOptions(screen.getByLabelText('Figures from'), 'm1');
+      expect(await screen.findByText('Server error')).toBeInTheDocument();
+
+      // The sample preview is gone, so there is nothing to download.
+      expect(screen.getByRole('button', { name: 'Download PDF' })).toBeDisabled();
+      expect(previewPdf).not.toHaveBeenCalled();
+      expect(screen.queryByText('36 h')).not.toBeInTheDocument();
+    });
+
     it('says why when the PDF cannot be made, and saves nothing', async () => {
       previewPdf.mockRejectedValue(new Error('Review period not found.'));
       const user = userEvent.setup();

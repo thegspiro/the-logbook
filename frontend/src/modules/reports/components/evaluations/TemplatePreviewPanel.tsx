@@ -108,6 +108,10 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({ defi
         setPreview(next);
       } catch (err: unknown) {
         if (request !== requestSeq.current) return;
+        // The last preview is for other figures (sample ones, or another
+        // member's); left up, it made Download PDF skip the member-data
+        // confirmation while asking for the member now chosen.
+        setPreview(null);
         setError(getErrorMessage(err, 'Could not preview the form.'));
       } finally {
         if (request === requestSeq.current) setLoading(false);
@@ -125,7 +129,9 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({ defi
 
   const downloadPdf = async () => {
     if (!preview) return;
-    if (!preview.sample) {
+    // Asked whenever a member is chosen, whatever the preview on screen says:
+    // the PDF is built for `memberId`, not for the preview.
+    if (memberId || !preview.sample) {
       const ok = await confirm({
         title: 'Download with a member’s figures?',
         message: `This PDF will show ${preview.member_name ?? 'this member'}’s figures. Once downloaded it is outside the Logbook, and the download is recorded in the audit log. Choose Sample figures for a copy that is safe to pass round.`,
