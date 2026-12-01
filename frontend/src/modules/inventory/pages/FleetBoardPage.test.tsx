@@ -103,6 +103,34 @@ describe('FleetBoardPage', () => {
     expect(screen.getByText(/your checks could not be loaded/i)).toBeInTheDocument();
   });
 
+  it('drops the checks-waiting strip when a reload of them fails', async () => {
+    // The strip and the warning that due checks are not shown must not
+    // appear together: the strip would be the previous load's.
+    mockGetFleetReadiness.mockRejectedValueOnce(new Error('Server error'));
+    mockGetMyChecklists.mockResolvedValueOnce([
+      {
+        shiftId: 'shift-1',
+        shiftDate: '2020-01-01',
+        apparatusName: 'E1',
+        templateId: 'tmpl-1',
+        templateName: 'Engine Morning Check',
+        checkTiming: 'start_of_shift',
+        status: 'not_started',
+        totalItems: 4,
+        completedItems: 0,
+        isOverdue: true,
+      },
+    ]);
+    renderWithRouter(<FleetBoardPage />);
+    expect(await screen.findByText('You have 1 check waiting')).toBeInTheDocument();
+
+    mockGetMyChecklists.mockRejectedValueOnce(new Error('Server error'));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText(/your checks could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText('You have 1 check waiting')).not.toBeInTheDocument();
+  });
+
   it('renders an apparatus card keyed by its unit number', async () => {
     renderWithRouter(<FleetBoardPage />);
     // Scoped to the card: "In service" is also a summary-tile label above it.

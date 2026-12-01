@@ -122,6 +122,9 @@ export const FleetBoardPage: React.FC = () => {
         setMine(checklists.value);
         setMineFailed(false);
       } else {
+        // The previous load's checks would sit beside a notice saying they
+        // are not shown.
+        setMine([]);
         setMineFailed(true);
       }
     } finally {
