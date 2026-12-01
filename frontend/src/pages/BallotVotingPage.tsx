@@ -197,7 +197,13 @@ export const BallotVotingPage: React.FC = () => {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Only the lookup for the token sent last may land: two links pasted in
+  // quick succession could otherwise answer out of order and put the first
+  // ballot under the second token.
+  const lookupRef = useRef(0);
+
   const loadBallot = async () => {
+    const lookup = ++lookupRef.current;
     try {
       setLoading(true);
       setError(null);
@@ -219,6 +225,7 @@ export const BallotVotingPage: React.FC = () => {
         candidates: candidateData,
         is_test: testBallot,
       } = await electionService.lookupBallot(token);
+      if (lookup !== lookupRef.current) return;
       setElection(electionData);
       setCandidates(candidateData);
       setIsTest(testBallot === true);
@@ -227,6 +234,7 @@ export const BallotVotingPage: React.FC = () => {
       // an explicit Abstain on each (W50-25).
       resetChoices(electionData.ballot_items || []);
     } catch (err: unknown) {
+      if (lookup !== lookupRef.current) return;
       const { message, hint, title, tone } = describeLoadError(
         publicErrorText(err, "Couldn't load your ballot. The link may have expired or be invalid.")
       );
@@ -235,7 +243,7 @@ export const BallotVotingPage: React.FC = () => {
       setLoadErrorTitle(title);
       setLoadErrorTone(tone ?? 'error');
     } finally {
-      setLoading(false);
+      if (lookup === lookupRef.current) setLoading(false);
     }
   };
 

@@ -94,7 +94,12 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
   const candidateName = (id: string): string => candidates.find((c) => c.id === id)?.name ?? id;
 
   const parsedCounts = totalsCandidates.map((c) => ({ candidate_id: c.id, count: parseCount(counts[c.id] ?? '') }));
-  const hasInvalidCount = parsedCounts.some((e) => e.count === 'invalid');
+  // Optional; blank stays undefined so the key is omitted from the payload
+  // and turnout falls back to the tally-derived estimate. Read like every
+  // other count: parseInt took "2.5" as 2 without a word.
+  const parsedBallotsCast = parseCount(ballotsCastInput);
+  const ballotsCast = typeof parsedBallotsCast === 'number' && parsedBallotsCast > 0 ? parsedBallotsCast : undefined;
+  const hasInvalidCount = parsedCounts.some((e) => e.count === 'invalid') || parsedBallotsCast === 'invalid';
   const entries = parsedCounts.flatMap((e) =>
     typeof e.count === 'number' && e.count > 0 ? [{ candidate_id: e.candidate_id, count: e.count }] : []
   );
@@ -110,10 +115,16 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
     setDrafts({ ...drafts, [position]: next });
   };
 
+  /** A whole number of identical ballots, at least one, or null. */
+  const copiesFor = (position: string): number | null => {
+    const copies = parseCount(draftCopies[position] ?? '1');
+    return typeof copies === 'number' && copies >= 1 ? copies : null;
+  };
+
   const addBallot = (position: string) => {
     const rankings = drafts[position] ?? [];
-    const copies = parseInt(draftCopies[position] ?? '1', 10);
-    if (rankings.length === 0 || !Number.isFinite(copies) || copies < 1) return;
+    const copies = copiesFor(position);
+    if (rankings.length === 0 || copies === null) return;
     setRankedLines([
       ...rankedLines,
       { key: `${position}-${Date.now()}-${rankedLines.length}`, position, rankings, count: copies },
@@ -121,10 +132,6 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
     setDrafts({ ...drafts, [position]: [] });
     setDraftCopies({ ...draftCopies, [position]: '1' });
   };
-  // Optional; blank stays undefined so the key is omitted from the payload
-  // and turnout falls back to the tally-derived estimate.
-  const parsedBallotsCast = parseInt(ballotsCastInput, 10);
-  const ballotsCast = Number.isFinite(parsedBallotsCast) && parsedBallotsCast > 0 ? parsedBallotsCast : undefined;
 
   return (
     <div
@@ -248,7 +255,7 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => addBallot(position)}
-                    disabled={chosen.length === 0}
+                    disabled={chosen.length === 0 || copiesFor(position) === null}
                     className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover w-full rounded-md border px-3 py-1.5 text-sm disabled:opacity-50"
                   >
                     Add ballot <span className="sr-only">for {contestLabel}</span>

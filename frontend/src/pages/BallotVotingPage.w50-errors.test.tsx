@@ -235,6 +235,36 @@ describe('BallotVotingPage public error states (W50-44, W50-52)', () => {
     expect(screen.queryByRole('button', { name: 'Cast Ballot' })).not.toBeInTheDocument();
   });
 
+  it('shows the ballot of the token sent last, whatever answers first', async () => {
+    // Two links pasted in quick succession: the first lookup answering late
+    // must not put its ballot under the second token.
+    window.history.replaceState(null, '', '/ballot');
+    let answerFirst: (v: unknown) => void = () => undefined;
+    const second = { ...election(), title: 'Second Election' };
+    mockLookupBallot
+      .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValueOnce({ election: second, candidates: [], is_test: false });
+    render(<BallotVotingPage />);
+    await screen.findByText(/This link has no voting token/);
+
+    await act(async () => {
+      window.location.hash = '#token=first-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await act(async () => {
+      window.location.hash = '#token=second-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(await screen.findByText('Second Election')).toBeInTheDocument();
+
+    await act(async () =>
+      answerFirst({ election: { ...election(), title: 'First Election' }, candidates: [], is_test: false })
+    );
+
+    expect(screen.queryByText('First Election')).not.toBeInTheDocument();
+    expect(screen.getByText('Second Election')).toBeInTheDocument();
+  });
+
   it('keeps the voter on the form, with the error announced, for any other refusal', async () => {
     mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
     mockSubmitBallot.mockRejectedValue(apiError('Something else went wrong'));
