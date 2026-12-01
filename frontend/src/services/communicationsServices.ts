@@ -515,6 +515,11 @@ export interface ComplianceMatrixCell {
   /** Met by the Chief's override rather than by the count; absent from an older server. */
   overridden?: boolean;
   /**
+   * Met because every session or month of the period was excused (owner
+   * decision 2026-12-01): counts as met, shown as "Excused", never as met.
+   */
+  excused?: boolean;
+  /**
    * Hours requirements only: the average hours a month in the months nothing
    * excused, and the department's monthly pace. Displayed beside the total;
    * `status` is still graded on the total. Absent from an older server.

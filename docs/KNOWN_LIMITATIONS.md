@@ -306,6 +306,23 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the November 30 – December 1 Documentation Pass (2026-12-01)
+
+Not a regression from the range: a gap the pass found while checking the
+guides against the code. The guide describes the behaviour as it stands.
+
+- **The public form page does not check a validation pattern before
+  sending.** `PublicFormFieldResponse` carries no `validation_pattern`, and
+  `PublicFormPage.tsx` does not check one, so on a form's link, which is how
+  members and the public fill in forms, a wrong answer is found only when the
+  whole form is sent, and is refused then with "Value for '…' does not match
+  the required format". **Preview & Submit** checks it when the box is left
+  (#4839). The field editor's hint used to claim a browser check everywhere;
+  this pass corrected the hint, not the behaviour. Sending the pattern to the
+  public page would let it mark the field as the member types, at the cost of
+  showing the department's pattern to anyone with the link. **Owner decision
+  needed:** send it, or keep checking on send only.
+
 ## Found by the November 29 – 30 Documentation Pass (2026-11-30)
 
 None of these is a regression from the range. Each is a gap the pass found
@@ -14461,6 +14478,51 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
+## Events — Decisions From App Review B17 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/events.md` → Pass 7.
+
+### EV2-38 (LOW-MED) — Volunteer signups can be opened for a draft
+
+`open_event_staffing` checks for cancellation but not drafts. The sheet
+becomes an open shift in Scheduling, with the note "Community outreach:
+{title}", which members can see before the event is published. Sending the
+volunteer call for a draft is now refused (EV2-32); opening the sheet is not,
+because setting one up before publishing may be intended.
+
+**The decision:** refuse to open a sheet for a draft, or keep the shift hidden
+until the event is published.
+
+### EV2-39 (LOW) — Event-change notices reach members who have left
+
+`_event_email_recipients` filters only `deleted_at`, not
+`ACTIVE_ACCOUNT_STATUSES`. A retired or dropped member who still holds a Going
+or Maybe RSVP is emailed cancellations, postponements and changes, and
+`_notify_postponement` sends them a bell notice too. The reminder task now
+sends to current members only (EV2-22), so the two disagree.
+
+**The decision:** whether members on leave should still get change notices;
+otherwise these paths take the current-member rule.
+
+### EV2-40 (LOW) — A template link can wipe early typing
+
+`EventCreatePage` remounts the composer when a `?template=` link resolves. If
+the officer has started typing by then, the input is lost.
+
+**The decision:** skip the template once the form has changed, or show the
+form only after the template has loaded.
+
+### EV2-41 (LOW) — The edit form sends back the event's custom fields as loaded
+
+As with the attachment list (fixed in EV2-34), the edit form copies
+`custom_fields` in and sends it back unchanged on every save. A change made
+elsewhere while the form was open is overwritten. Unlike attachments, which
+the form only lists, whether other paths rely on the save carrying these
+fields was not traced, so leaving them out is a decision.
+
+**The decision:** send `custom_fields` only when the form changes them, or
+keep them as part of the save.
+
 ## Training — Decisions From App Review B18 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/training.md` → Pass 7.
@@ -14620,3 +14682,53 @@ Storage pickers.
 
 **The decision:** whether facility changes should carry through to room
 Locations, and whether archiving should deactivate them.
+
+## PERM-13 — The Unattended Membership-Tier Advancement Scan Can Clear the Organization's Last Administrator's Rank Without Checking (2026-12-01, security review PERM-02 pass 19)
+
+Every writer that can clear `User.rank` guards against leaving the
+organization with no administrator — `update_user_profile`'s rank/class
+change (`app/api/v1/endpoints/users.py:2419-2430`) and
+`member_status.py`'s tier-change endpoint (`:1443-1454`) both call
+`assert_rank_change_retains_administrator` — except one:
+`MembershipTierService._advance_members`
+(`app/services/membership_tier_service.py:922-924`), the scan behind the
+unattended scheduled tier-advancement task
+(`app/services/scheduled_tasks.py:1447`) and the on-demand `POST
+/users/advance-membership-tiers` endpoint (any `members.manage` holder may
+trigger it). It clears a member's rank on a move into a tier resolving to
+the legacy `administrative` class with no continuity check at all.
+
+`MembershipTier.id` (`app/schemas/organization.py:883-888`) is a free-form
+1-50 character string with no reserved-word validation, so an organization
+is free to name a tier `administrative` with a `years_required` threshold —
+a plausible real label ("after 25 years, move to an administrative/emeritus
+status"). If that organization's sole administrator holds `members.manage`
+only through their rank (e.g. `captain`, `fire_chief`) rather than through a
+position, the next scan run — scheduled, or triggered by that same
+administrator — silently clears their rank. Per
+`admin_continuity_service.py`'s own module docstring, there is no in-app
+recovery from that state: "Recovery from that state needs a database
+administrator."
+
+`tests/test_administrative_rank_restriction.py`'s
+`TestAutomaticTierAdvancement::test_advancing_into_an_administrative_tier_clears_the_rank`
+already exercises this exact code path (its own class docstring calls this
+writer "the dangerous one," for the unrelated reason that an administrative
+member must not silently keep rank-derived permissions) but only asserts
+the rank clears — it does not check whether the member being advanced was
+the organization's last administrator, so it would not catch this gap.
+
+**The decision:** the fix changes the scan's control flow, not just its
+wiring — it is not a drop-in guard call. `member_status.py`'s sibling guard
+aborts the whole request (nothing is written) when continuity would break;
+an unattended batch over the whole roster cannot raise out of its loop the
+same way without abandoning every other member it would otherwise advance.
+Needed: (a) moving the check before `_move_to_tier` so a protected member's
+tier is left where it was too (matching every sibling writer's
+all-or-nothing semantics, rather than leaving the tier moved with the rank
+intact), and (b) how the skip should be surfaced, since the whole point of
+this writer is that nobody is watching it run — a counter in the returned
+summary (alongside the existing `off_ladder` count), a log line, an audit
+event, or a notification to the department. Full finding:
+`docs/security-review/PERM-02-permissions-roles.md`'s **Pass 19** section
+(PERM-13).

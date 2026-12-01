@@ -259,6 +259,18 @@ class TestEveryGraderReadsIt:
         assert ev.status == "completed"
         assert detail["is_met"] is True
         assert detail["not_applicable"] is False
+        # Owner decision 2026-12-01: met, but shown as "Excused".
+        assert ev.excused is True
+        assert detail["excused"] is True
+
+    def test_one_session_attended_is_not_excused(self):
+        held = {REQ_ID: _held(FIVE[0], FIVE[1])}
+        waivers = [_waiver(FIVE[0], FIVE[0], requirement_ids=[REQ_ID])]
+        ev = evaluate_member_requirement_detail(
+            _req(), _attended(FIVE[1]), TODAY, waivers=waivers, held_sessions=held
+        )
+        assert ev.status == "completed"
+        assert ev.excused is False
 
     def test_the_matrix_states_the_target_as_a_share(self):
         from app.api.v1.endpoints.training import (
