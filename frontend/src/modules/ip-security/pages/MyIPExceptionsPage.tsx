@@ -15,7 +15,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import type { IPExceptionRequestCreate } from '../types';
 
 const MyIPExceptionsPage: React.FC = () => {
-  const { myExceptions, isLoading, isSaving, error, fetchMyExceptions, requestException, clearError } =
+  const { myExceptions, isLoading, isSaving, myExceptionsError, fetchMyExceptions, requestException, clearError } =
     useIPSecurityStore();
 
   const [showForm, setShowForm] = useState(false);
@@ -29,7 +29,7 @@ const MyIPExceptionsPage: React.FC = () => {
     void fetchMyExceptions(includeExpired);
   };
 
-  // The store's `error` is the list's load failure, shown in the card in
+  // `myExceptionsError` is the list's load failure, shown in the card in
   // place of the table until a retry succeeds, as on the admin page (SEC2-5).
   // It used to be toasted and cleared at once, which left "You have no
   // pending or approved IP exceptions" on screen while the member had some.
@@ -100,10 +100,10 @@ const MyIPExceptionsPage: React.FC = () => {
 
         {/* Exceptions Table */}
         <div className="card overflow-hidden">
-          {error ? (
+          {myExceptionsError ? (
             <div role="alert" className="px-4 py-10 text-center">
               <p className="text-theme-text-primary font-medium">Your IP exceptions could not be loaded.</p>
-              <p className="text-theme-text-muted mt-1 text-sm">{error}</p>
+              <p className="text-theme-text-muted mt-1 text-sm">{myExceptionsError}</p>
               <button type="button" onClick={reload} className="btn-secondary mt-4">
                 Try again
               </button>

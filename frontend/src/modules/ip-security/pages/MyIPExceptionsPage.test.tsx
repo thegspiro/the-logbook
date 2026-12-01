@@ -61,7 +61,13 @@ describe('MyIPExceptionsPage request form', () => {
     mockToastError.mockReset();
     mockToastSuccess.mockReset();
     mockGetMyExceptions.mockResolvedValue([]);
-    useIPSecurityStore.setState({ myExceptions: [], isLoading: false, isSaving: false, error: null });
+    useIPSecurityStore.setState({
+      myExceptions: [],
+      isLoading: false,
+      isSaving: false,
+      error: null,
+      myExceptionsError: null,
+    });
   });
 
   it('keeps the typed request after the server refuses it, and says why', async () => {
@@ -129,7 +135,13 @@ describe('MyIPExceptionsPage list load', () => {
     mockToastError.mockReset();
     mockToastSuccess.mockReset();
     mockGetMyExceptions.mockResolvedValue([]);
-    useIPSecurityStore.setState({ myExceptions: [], isLoading: false, isSaving: false, error: null });
+    useIPSecurityStore.setState({
+      myExceptions: [],
+      isLoading: false,
+      isSaving: false,
+      error: null,
+      myExceptionsError: null,
+    });
   });
 
   it('keeps a failed load in place of the table, with a retry, instead of saying there is nothing', async () => {
@@ -148,6 +160,26 @@ describe('MyIPExceptionsPage list load', () => {
     expect(await screen.findByText('203.0.113.50')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(mockGetMyExceptions).toHaveBeenLastCalledWith(false);
+  });
+
+  // From review on #4854: a request shares the store's error field with the
+  // list, and clearing it for the request took the list's failure with it,
+  // which put "You have no pending or approved IP exceptions" back.
+  it.each([
+    ['refused', () => mockRequestException.mockRejectedValueOnce(new Error('Server error'))],
+    ['accepted', () => mockRequestException.mockResolvedValueOnce(created)],
+  ])('keeps the failed list load on screen after a request is %s', async (_outcome, arrange) => {
+    mockGetMyExceptions.mockRejectedValueOnce(new Error('Gateway timeout'));
+    arrange();
+    const user = userEvent.setup();
+    render(<MyIPExceptionsPage />);
+    expect(await screen.findByText('Your IP exceptions could not be loaded.')).toBeInTheDocument();
+
+    await fillAndSubmit(user);
+
+    await waitFor(() => expect(mockRequestException).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('Your IP exceptions could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText(/You have no pending or approved IP exceptions/)).not.toBeInTheDocument();
   });
 
   it('keeps the newer list when the earlier load answers last', async () => {

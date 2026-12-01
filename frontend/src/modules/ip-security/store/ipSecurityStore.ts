@@ -33,6 +33,10 @@ interface IPSecurityData {
   isLoading: boolean;
   isSaving: boolean;
   error: string | null;
+  // The caller's own list's load failure, apart from `error`: a request
+  // clears `error` on every attempt, and the list's failure must stay on
+  // screen until a load succeeds.
+  myExceptionsError: string | null;
 
   // Active tab tracking
   activeTab: 'pending' | 'all' | 'blocked-attempts' | 'blocked-countries' | 'my-requests';
@@ -70,6 +74,7 @@ const initialState = (): IPSecurityData => ({
   isLoading: false,
   isSaving: false,
   error: null,
+  myExceptionsError: null,
   activeTab: 'pending',
 });
 
@@ -89,14 +94,15 @@ export const useIPSecurityStore = create<IPSecurityState>((set) => ({
     const request = ++myExceptionsRequest;
     // Cleared up front so nothing from an earlier load, or an earlier member,
     // stays on screen while this one is answered or after it fails.
-    set({ myExceptions: [], isLoading: true, error: null });
+    set({ myExceptions: [], isLoading: true, error: null, myExceptionsError: null });
     try {
       const rows = await ipSecurityService.getMyExceptions(includeExpired ?? false);
       if (request !== myExceptionsRequest) return;
       set({ myExceptions: rows, isLoading: false });
     } catch (err: unknown) {
       if (request !== myExceptionsRequest) return;
-      set({ error: handleStoreError(err, 'Failed to load your IP exceptions'), isLoading: false });
+      const message = handleStoreError(err, 'Failed to load your IP exceptions');
+      set({ error: message, myExceptionsError: message, isLoading: false });
     }
   },
 
