@@ -16,9 +16,8 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR #pending (branch `claude/friendly-babbage-ngodrj`)**: Feature 02
-(Permissions & roles), pass 19 — PR number to be recorded here in a
-follow-up commit once opened.
+**PR [#4853](https://github.com/thegspiro/the-logbook/pull/4853) (branch
+`claude/friendly-babbage-ngodrj`)**: Feature 02 (Permissions & roles), pass 19.
 
 Step 0 re-checked fresh via `gh api`: 0 open PRs with a head branch
 starting `claude/security-review-`. PR #4847 (Feature 01, Auth & session
