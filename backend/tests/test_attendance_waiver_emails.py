@@ -39,6 +39,7 @@ from app.services import attendance_waiver_email_service as email_engine
 from app.services import attendance_waiver_service as engine
 from app.services.attendance_waiver_email_service import (
     NOT_IN_COPY,
+    NOTE_BEHIND_SIGN_IN,
     AttendanceWaiverEmails,
     _Recipient,
     review_buttons_html,
@@ -235,7 +236,7 @@ class TestSubmitting:
 
 @pytest.mark.integration
 class TestDeciding:
-    async def test_the_member_is_told_the_outcome_and_the_note(
+    async def test_the_member_is_told_the_outcome_but_not_the_note(
         self, db_session, dept, outbox
     ):
         request = await _submit(db_session, dept)
@@ -250,13 +251,29 @@ class TestDeciding:
         assert message.type == EmailTemplateType.SESSION_WAIVER_DECIDED
         assert message.context["outcome"] == "Denied"
         assert message.context["decided_by"] == dept.officer.display_name
-        assert message.context["decision_note"] == "Drill is mandatory this month"
+        # The note can be medical: it stays on the request page (2026-11-30).
+        assert message.context["decision_note"] == NOTE_BEHIND_SIGN_IN
+        assert "Drill is mandatory" not in _values(message)
         assert REASON not in _values(message)
+
+    async def test_an_approval_with_no_note_says_none(self, db_session, dept, outbox):
+        # Nothing to read behind the sign-in, so the email says so rather
+        # than send the member to an empty field.
+        request = await _submit(db_session, dept)
+        outbox.sent.clear()
+
+        await AttendanceWaiverService(db_session).approve(
+            dept.org, dept.officer, request.id
+        )
+
+        (message,) = outbox.sent
+        assert message.context["outcome"] == "Approved"
+        assert message.context["decision_note"] == "None"
 
     async def test_a_chief_override_says_so(self, db_session, dept, outbox):
         request = await _submit(db_session, dept)
         await AttendanceWaiverService(db_session).deny(
-            dept.org, dept.officer, request.id, None
+            dept.org, dept.officer, request.id, "Not approved this time"
         )
         outbox.sent.clear()
 
@@ -327,6 +344,23 @@ class TestAMeetingRequestLinksToTheMeetingPage:
         assert message.context["request_url"].endswith(
             f"/meetings/waiver-requests/{request.id}"
         )
+
+    async def test_a_denial_reaches_a_member_who_turned_event_changes_off(
+        self, db_session, dept, outbox
+    ):
+        """A meeting denial can end in a charged absence, so it is sent
+        whatever the member's event-change setting (2026-11-30)."""
+        dept.member.notification_preferences = {"email_kinds": {"event_changes": False}}
+        await db_session.flush()
+        request = await self._meeting_request(db_session, dept)
+        outbox.sent.clear()
+
+        await AttendanceWaiverService(db_session, MEETING_WORKFLOW).deny(
+            dept.org, dept.secretary, request.id, "Quorum needed"
+        )
+
+        (message,) = outbox.to(dept.member.email)
+        assert message.type == EmailTemplateType.MEETING_WAIVER_DECIDED
 
     async def test_a_training_request_keeps_the_training_page(
         self, db_session, dept, outbox
@@ -658,7 +692,9 @@ class TestTheRenderedEmail:
 
         assert outcome in html
         assert "Tina Officer" in html
-        assert "See me Monday" in html
+        # The note stays on the request page (2026-11-30); the email says so.
+        assert "See me Monday" not in html
+        assert NOTE_BEHIND_SIGN_IN in html
         assert "/attendance-waivers/req-1" in html
         assert "?action=" not in html
         assert subject.startswith("Waiver request ")
@@ -723,10 +759,12 @@ class TestBothWorkflowsSend:
             "withdrawn": EmailTemplateType.MEETING_WAIVER_WITHDRAWN,
         }
 
-    def test_a_meeting_follows_the_event_email_kinds(self):
+    def test_a_meeting_decision_is_a_required_email(self):
+        """Approvers follow the event duties kind; the member's decision is
+        the required record-changes kind, as training's (2026-11-30)."""
         assert email_engine._KINDS[MEETING_WORKFLOW] == (
             EmailKind.EVENT_DUTIES,
-            EmailKind.EVENT_CHANGES,
+            EmailKind.TRAINING_RECORD_CHANGES,
         )
         assert email_engine._KINDS[AttendanceWaiverWorkflow.TRAINING_SESSION] == (
             EmailKind.TRAINING_DUTIES,

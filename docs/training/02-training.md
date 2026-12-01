@@ -3279,6 +3279,21 @@ on the waitlist never held a seat, so leaving it asks for nothing. Business meet
 work the same way _(2026-11-30)_: see
 [Events & Meetings](./04-events-meetings.md#declining-a-business-meeting-that-counts-2026-11-30).
 
+**Already on leave** _(2026-11-30)_. When a leave of absence covers the
+session's day, or a training waiver covers every requirement the session
+counts toward, you can still ask to be excused, but the card warns you:
+_"You are already on an approved leave of absence for this training session.
+Asking to be excused may count against your limit of 3 waivers in 2026."_
+(the limit sentence appears only when your department sets one). When it is
+a training waiver rather than a leave, it starts _"A training waiver already
+covers this training session."_ Answering
+**Not going** then needs no note: the **Notes** box starts filled in with
+_"On an approved leave of absence"_, which you can change, and no **Ask to be
+excused** dialog opens after the RSVP saves. The Dashboard's **Can't** and the
+Events list's **Not Going** open the same pre-filled form. A business meeting
+works differently: a leave already excuses it, so you cannot ask, and the RSVP
+note starts with the same text.
+
 > **Screenshot needed** (`02-182-rsvp-decline-note-required.png`): a training
 > session's RSVP dialog with **Not Going** chosen and the note box labelled
 > **Why can't you attend?** with its hint, showing _"Say briefly why you
@@ -3363,12 +3378,25 @@ Chief and the President):
    Training officers can also open **Training Admin > Records > Waiver
    Requests**, which shows how many are waiting on you.
 2. On the request's page, under **Decide**, choose **Approve** or **Deny**.
-   A denial needs a **Note to the member**.
+   A denial needs a **Note to the member** _(2026-11-30: also refused with
+   "Say why the request is denied. The member sees this note." when sent
+   without one through the API or an email link)_.
 3. Select **Record decision** and confirm.
 
 The first decision stands. The Chief alone can approve a request that was
 denied, with a **Reason for the override**, under **Chief override**. Nobody
-decides their own request. The member is emailed the decision.
+decides their own request. The member is emailed the decision. The email
+does not repeat your note _(2026-11-30)_: it reads _"Shown on the request page
+after you sign in"_, because an email can be forwarded or read on a shared
+screen. A business-meeting decision email is sent even to a member who turned
+**Event changes** emails off _(2026-11-30)_; a training decision already was.
+
+**An approval gives its waiver back** _(2026-11-30)_. Under a limit, an
+approved request counts only while it still excuses something. It stops
+counting when its session is cancelled or deleted, when the member is made
+exempt from training requirements, or when the session no longer counts
+toward any requirement that applies to them. A member near the limit can then
+ask again.
 
 ### A reminder when you declined and have not asked _(2026-11-30)_
 
@@ -3381,8 +3409,8 @@ limit) and an **Ask to Be Excused** button that opens the session's event
 page. Decline later than that, while requests are still open, and the
 reminder comes within 15 minutes. You are reminded once per session, and
 never if you change your answer, ask to be excused, check in, have no
-waivers left, or the deadline has passed, or while the department has
-session waivers turned off. A member who never answered the RSVP is not
+waivers left, are already on leave for the session _(2026-11-30)_, or the
+deadline has passed, or while the department has session waivers turned off. A member who never answered the RSVP is not
 reminded. The email is a **Training and certification reminders** email, so
 you can turn it off under **Settings → Notifications** unless your
 department requires it; the reminder in the app stays. It never repeats your
@@ -3639,10 +3667,18 @@ longer current.
   and the decider's note are never in it. Copied officers cannot open the
   request; the notice links to the session's event page, or to nothing if the
   event has since been deleted.
-- **What is not copied.** A request the member withdrew, or one voided because
-  the session was cancelled or deleted, is not a decision, so nobody is
-  copied — not even when a cancelled session's request had already been
-  approved _(2026-11-23)_.
+- **What is not copied.** A request the member withdrew, or a pending or
+  denied one voided because the session was cancelled or deleted, is not a
+  decision, so nobody is copied.
+- **An approval that is undone is copied** _(2026-11-30, replacing the
+  2026-11-23 rule)_. When a cancelled or deleted session withdraws an approved
+  request, or a move reopens one, the ticked positions' holders get a notice
+  in the app: _"Sam Member's approved request to be excused from "Hose Drill"
+  on November 20, 2026 no longer stands: the training session was
+  cancelled."_ or _"… was reopened: the training session moved to …, so it
+  will be decided again."_ No email, and nobody decided it, so the officer who
+  approved hears too if they hold a ticked position. The member is not
+  copied: they get their own notice.
 - **Email.** The copy is sent under the **Training officer duties** email setting, so
   an officer who turned that off still sees it in the app.
 - **A position that was deleted** after being ticked is listed as "no longer

@@ -1,9 +1,155 @@
 # Security Review — Auth & Session Lifecycle
 
-**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), pass 18 (this PR)
+**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19)
 
 Passes are recorded in this one file rather than a new `AUTH<n>-01-*.md` per
 lap, matching what passes 2 and 3 already did here. Newest pass first.
+
+---
+
+## Pass 19 (2026-12-01) — 0 fixed, 0 new findings; two small, already-correct deltas verified, 16 of 18 tracked files byte-identical
+
+Step 0 found no open `claude/security-review-*` PR; PR #4842 (Feature 00,
+Cross-cutting baseline, pass 20) had merged and reset the rotation table for
+a new lap. Row 00 was already `✅` for its own pass; row 01 (this feature)
+was confirmed the next `⬜` row and flipped to `🔄` in a prior commit on this
+same branch (`5bb55a20c6`).
+
+**Baseline:** `f26f1a8b3` (PR #4713's merge, pass 18). **Head:** current
+`main`. 553 commits between baseline and head (250 non-merge), 913 files
+changed repo-wide — another full rotation lap elsewhere in the tree.
+Diffed each of this feature's 18 tracked files individually (not `--stat`,
+not a count): **16 are byte-identical** to pass 18 — `auth.py`,
+`auth_service.py`, `mfa_service.py`, `oauth_service.py`, `dependencies.py`,
+`passkey_service.py`, `models/passkey.py`, `core/security.py`,
+`schemas/auth.py`, `consent_service.py`, `suspicious_ip.py`,
+`authService.ts`, `utils/passkeys.ts`, `PasskeySettingsCard.tsx`,
+`StepUpContext.tsx`, `utils/stepUp.ts`. Two carry a small real diff:
+`authStore.ts` (+3/-0) and `apiClient.ts` (+3/-0). A further sweep of the
+full diff for any brand-new auth/mfa/oauth/passkey/webauthn/stepup/lockout/
+session-named file (`git diff --diff-filter=A --name-only` against that
+keyword set) found only `tests/test_attendance_waiver_session_scope.py` and
+`pages/training/SessionWaiverSettingsPanel.loading.test.tsx` — a training
+attendance-waiver feature's own "session" as in a scheduled training
+session, Feature 17's scope, not this feature's.
+
+### Route inventory — re-enumerated by AST, not assumed unchanged
+
+**Still 38 routes** — both `grep -c '^@router\.' auth.py` and an independent
+AST walk (counting `FunctionDef`/`AsyncFunctionDef` nodes decorated with
+`@router.get/post/put/patch/delete`) agree at 38, identical to pass 18 and
+consistent with `auth.py` being byte-identical.
+
+### Delta #1 — the MFA challenge probe is excluded from the refresh-retry path (`apiClient.ts`)
+
+```diff
+     const isAuthEndpoint = [
+       '/auth/login',
+       '/auth/mfa/login',
++      // The challenge answers 401 for an expired temp token, mid-MFA, when no
++      // session exists to refresh; see the /auth/mfa/login test.
++      '/auth/mfa/challenge',
+       '/auth/register',
+```
+
+`POST /auth/mfa/challenge` (`auth.py:1229`, unchanged, pre-existing — not a
+new route; it already counted toward the "still 38" above) answers 401 with
+`AUTH_MFA_CHALLENGE_EXPIRED` for an expired or forged `temp_token`, mid the
+two-step MFA login, before any ordinary session exists. Before this change
+the interceptor's generic 401 handler would have treated that 401 like any
+other expired-access-token 401 and attempted `performSharedRefresh()` against
+a cookie jar that holds no session yet to refresh — at best a wasted round
+trip, and per AUTH-21/CI3-33's already-reviewed replay-detection logic, a
+refresh attempt with no matching session is exactly the shape that path
+treats as token theft. Adding `/auth/mfa/challenge` alongside its sibling
+`/auth/mfa/login` to `isAuthEndpoint` routes the 401 straight back to the
+caller instead, matching how `/auth/mfa/login`'s own 401 is already handled.
+Verified the list is a pure addition — the other seven entries are
+unchanged — and that `/auth/mfa/challenge` is not rate-limit-exempt
+(`rate_limit_passkey()` + `enforce_suspicious_ip`, both unchanged, confirmed
+in the byte-identical `auth.py`) so excluding it from the refresh path does
+not weaken the suspicious-IP counter or any lockout. No finding: a correct,
+narrow fix with its own test referenced in the comment, not a weakening of
+the refresh/replay path.
+
+### Delta #2 — logout clears the signed-out member's unread-notification badge (`authStore.ts`)
+
+```diff
++import { useNotificationCountStore } from '../hooks/useNotificationCount';
+...
++    // The unread badge is the signing-out member's; the next member's first
++    // poll may fail, and the poller keeps the last count when it does.
++    useNotificationCountStore.getState().clear();
+```
+
+Added to `logout`'s existing local-data purge, alongside the scheduling-store
+reset and the shift-report-draft/offline-skills purges already reviewed in
+prior passes. Read `useNotificationCountStore` at its definition
+(`frontend/src/hooks/useNotificationCount.ts`, not one of this feature's own
+tracked files): `clear()` zeroes `unreadCount` and bumps a `session` counter;
+the poller's `fetchCount` reads that counter before and after its await and
+discards the response if it moved — so a poll already in flight when a
+member signs out cannot land the departing member's count onto the next
+member's badge after a shared-device sign-in. Confirmed with the existing
+guard test (`authStore.test.ts:419-425`, sets `unreadCount` to 5, logs out,
+asserts it reads back `0`) — pre-existing, not added by this diff, and still
+green. Without this clear, a member signing out on a shared station computer
+would hand the next signed-in member their own stale unread count until the
+next successful poll — a minor cross-account data leak on a shared device,
+fixed correctly and already covered. No finding.
+
+### Standing items — reconfirmed, none newly open
+
+- **AUTH-23** (step-up has no account-tied lockout) — remains **✅ Resolved**
+  per `docs/KNOWN_LIMITATIONS.md` (owner decision 2026-11-01; built
+  2026-11-03). Re-confirmed: `auth.py` still imports
+  `reserve_stepup_attempt`/`clear_stepup_failures` from
+  `app/core/stepup_throttle.py`, and that file still reads
+  `settings.STEPUP_MAX_FAILED_ATTEMPTS` — both inside the byte-identical
+  `auth.py`/`stepup_throttle.py`, so nothing could have regressed this pass.
+- **AUTH-15, AUTH-17, AUTH-21, AUTH-22** — all remain closed (fixed at pass 8
+  or pass 10, per the standing-items log every pass since has carried
+  forward). Spot-re-confirmed `scheduled_tasks.py`'s
+  `run_reap_expired_sessions` (AUTH-17) is still registered in both the
+  task-dispatch map and the daily interval map.
+- **AUTH-4** (informational, unbounded roster query, accepted as a scale
+  assumption app-wide) — remains accepted and unchanged.
+- **CLAUDE.md "Attack Protection" fail-open/fail-closed directions**
+  (breached-password fails open, CAPTCHA fails closed) — both are governed
+  by `core/security.py`/`core/suspicious_ip.py`, both confirmed
+  byte-identical to pass 18 above, so neither direction could have moved
+  this pass.
+- **Alembic chain** — single head, `d2f6a8c4e1b7` (852 revisions), confirmed
+  directly via `validate_migrations.py --strict`.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 19)
+
+| Check                                                                                                                                                                | Result                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's exact pin — a stray 7.5.0 shadowing it locally was removed first)                                                         | ✅ 0 violations                                                                |
+| `black --check app/ tests/ alembic/` (26.10.1)                                                                                                                       | ✅ clean, 3622 files unchanged                                                 |
+| `isort --check-only app/ tests/ alembic/` (9.0.2)                                                                                                                    | ✅ clean                                                                       |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                    | ✅ single head `d2f6a8c4e1b7` (852 revisions)                                  |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                    | ✅ 347 routes, 0 errors, 0 warnings                                            |
+| Scoped backend tests (`-k "auth or mfa or oauth or webauthn or passkey or session or login or consent or suspicious_ip or stepup or lockout or password"`)           | ✅ 1573 passed, 1 pre-existing environment-only skip (`pywebpush`), 0 failures |
+| Guard tests run directly (`test_mfa_verification_consumes`, `test_auth_refresh_rotation`, `test_password_expiry_gate`, `test_stepup_throttle`, `test_oauth_service`) | ✅ 57 passed                                                                   |
+| `cd frontend && npm run typecheck`                                                                                                                                   | ✅ 0 errors                                                                    |
+| `cd frontend && npm run lint`                                                                                                                                        | ✅ 0 errors, 0 warnings                                                        |
+
+The locally-installed `flake8` resolved to 7.5.0 (a stale duplicate
+dist-info left over from an earlier, unrelated install) despite `pip show`
+reporting the correct 7.4.1 — a broken local environment, not a repo issue.
+Removed the stray `dist-info` and force-reinstalled `flake8==7.4.1` before
+running the gate, so the result above is against CI's actual pin.
+
+No guard test added this pass: both deltas already carry their own test
+coverage (the `/auth/mfa/login` test referenced in delta #1's own comment,
+and `authStore.test.ts`'s pre-existing logout-clears-notifications
+assertion for delta #2), and nothing new was found to guard against.
+
+Rotation row 01 moves to `✅` (pending this PR's merge).
 
 ---
 

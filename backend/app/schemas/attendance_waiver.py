@@ -231,6 +231,9 @@ class AttendanceWaiverEligibilityResponse(UTCResponseBase):
     ``refusal_code`` is a stable key for a screen to branch on; ``refusal`` is
     the sentence to show. ``cap_used`` and ``cap_remaining`` describe the
     session asked about: under a rolling cap they depend on its date.
+    ``on_leave`` (training only) says a leave of absence or a training waiver
+    already covers the session; ``leave_notice`` is the warning to show. It
+    never refuses: the member may still ask.
     """
 
     event_id: str
@@ -244,6 +247,8 @@ class AttendanceWaiverEligibilityResponse(UTCResponseBase):
     cap_period: CapPeriod
     cap_used: Optional[int] = None
     cap_remaining: Optional[int] = None
+    on_leave: bool = False
+    leave_notice: Optional[str] = None
     categories: List[str]
     category_required: bool
     reason_text: ReasonTextMode
