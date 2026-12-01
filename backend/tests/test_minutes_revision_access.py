@@ -82,3 +82,20 @@ class TestRestrictedRevisionReads:
         revision = await service.get_revision("m1", "rev-2", ORG, restricted=True)
 
         assert revision is BUSINESS_V2
+
+    @pytest.mark.parametrize(
+        "snapshot",
+        [None, {}, {"meeting_type": None}, {"meeting_type": 7}, {"meeting_type": ""}],
+    )
+    async def test_a_version_whose_type_cannot_be_read_is_withheld(
+        self, service, snapshot
+    ):
+        """App review B6 pass 7 (from review): the gate failed open. A
+        snapshot without a readable meeting type was treated as not executive
+        and shown to a restricted reader."""
+        unreadable = SimpleNamespace(id="rev-3", version=3, snapshot=snapshot)
+        service.db.execute.return_value = _listing(BUSINESS_V2, unreadable)
+
+        revisions = await service.list_revisions("m1", ORG, restricted=True)
+
+        assert [r.version for r in revisions] == [2]

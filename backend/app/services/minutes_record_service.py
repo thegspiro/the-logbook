@@ -787,10 +787,17 @@ class MinutesRecordService:
         The minutes' current type is not enough to gate a revision: executive
         minutes reopened, retyped and approved again pass the restricted gate,
         and the earlier snapshot still holds the closed-session record.
+
+        Fails closed: a snapshot whose type cannot be read is treated as
+        executive, so a restricted reader is never shown a version that might
+        be one. Every revision written so far records its type.
         """
-        return (revision.snapshot or {}).get(
-            "meeting_type"
-        ) == MinutesMeetingType.EXECUTIVE.value
+        snapshot = revision.snapshot if isinstance(revision.snapshot, dict) else {}
+        meeting_type = snapshot.get("meeting_type")
+        known_open = {t.value for t in MinutesMeetingType} - {
+            MinutesMeetingType.EXECUTIVE.value
+        }
+        return meeting_type not in known_open
 
     async def list_revisions(
         self, minutes_id: str, organization_id: UUID | str, restricted: bool = False
