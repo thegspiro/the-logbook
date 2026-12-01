@@ -91,4 +91,27 @@ describe('GrantDetailPage mark compliance task complete', () => {
       completedDate: '2026-03-14',
     });
   });
+
+  // App review B14 pass 7: a double click recorded the completion twice,
+  // with two completion notes.
+  it('completes a task once however fast it is clicked', async () => {
+    updateComplianceTask.mockReset();
+    updateComplianceTask.mockImplementation(() => new Promise(() => undefined));
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <MemoryRouter initialEntries={['/grants/applications/app-1']}>
+          <Routes>
+            <Route path="/grants/applications/:id" element={<GrantDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: /Compliance & Follow-Up/ }));
+    const button = screen.getByRole('button', { name: /Mark Complete/ });
+    await user.dblClick(button);
+
+    expect(updateComplianceTask).toHaveBeenCalledTimes(1);
+  });
 });

@@ -416,36 +416,20 @@ class ZeffySyncService:
         from app.services.fundraising_service import FundraisingService
 
         service = FundraisingService(self.db)
-        donor_id = await self._donor_for(parsed, row.organization_id)
         interval = (parsed.recurring_interval or "").lower()
         notes = "Received through Zeffy."
         if parsed.receipt_url:
             notes += f" Tax receipt: {parsed.receipt_url}"
+        # The donor and the donation share one savepoint: a donation refused
+        # (a campaign retired since it was linked) used to leave the new
+        # donor behind with nothing given, and the hourly retry of the
+        # waiting payment made one more each time.
         try:
-            donation = await service.create_donation(
-                row.organization_id,
-                {
-                    "campaign_id": link.fundraising_campaign_id,
-                    "donor_id": donor_id,
-                    "amount": net,
-                    "currency": parsed.currency,
-                    "donation_date": parsed.paid_at or datetime.now(timezone.utc),
-                    "payment_method": _METHODS.get(
-                        (parsed.payment_method_type or "").lower(), PaymentMethod.OTHER
-                    ),
-                    "payment_status": PaymentStatus.COMPLETED,
-                    "transaction_id": _reference(parsed.zeffy_payment_id),
-                    "is_recurring": bool(interval),
-                    "recurring_frequency": _RECURRING.get(interval),
-                    "donor_name": None if donor_id else parsed.payer_name,
-                    "donor_email": None if donor_id else parsed.payer_email,
-                    "dedication_type": _DEDICATION.get(parsed.tribute_type or ""),
-                    "dedication_name": parsed.tribute_name,
-                    "notes": notes,
-                    "custom_fields": {"zeffy_payment_id": parsed.zeffy_payment_id},
-                },
-                None,
-            )
+            async with self.db.begin_nested():
+                donor_id = await self._donor_for(parsed, row.organization_id)
+                donation = await self._create_zeffy_donation(
+                    service, row, parsed, link, net, donor_id, interval, notes
+                )
         except ValueError as exc:
             # Nothing was applied, so the payment waits like an unlinked one
             # and is retried once the link points at a live campaign.
@@ -457,6 +441,42 @@ class ZeffySyncService:
         row.applied_amount = net
         row.state = ZeffyPaymentState.APPLIED
         row.state_detail = None
+
+    async def _create_zeffy_donation(
+        self,
+        service: Any,
+        row: ZeffyPayment,
+        parsed: ParsedPayment,
+        link: ZeffyCampaignLink,
+        net: Decimal,
+        donor_id: Optional[str],
+        interval: str,
+        notes: str,
+    ) -> Any:
+        return await service.create_donation(
+            row.organization_id,
+            {
+                "campaign_id": link.fundraising_campaign_id,
+                "donor_id": donor_id,
+                "amount": net,
+                "currency": parsed.currency,
+                "donation_date": parsed.paid_at or datetime.now(timezone.utc),
+                "payment_method": _METHODS.get(
+                    (parsed.payment_method_type or "").lower(), PaymentMethod.OTHER
+                ),
+                "payment_status": PaymentStatus.COMPLETED,
+                "transaction_id": _reference(parsed.zeffy_payment_id),
+                "is_recurring": bool(interval),
+                "recurring_frequency": _RECURRING.get(interval),
+                "donor_name": None if donor_id else parsed.payer_name,
+                "donor_email": None if donor_id else parsed.payer_email,
+                "dedication_type": _DEDICATION.get(parsed.tribute_type or ""),
+                "dedication_name": parsed.tribute_name,
+                "notes": notes,
+                "custom_fields": {"zeffy_payment_id": parsed.zeffy_payment_id},
+            },
+            None,
+        )
 
     async def _donor_for(
         self, parsed: ParsedPayment, organization_id: str
