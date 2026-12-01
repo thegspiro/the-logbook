@@ -425,6 +425,7 @@ Request (scheduling.assign / scheduling.manage / apparatus.manage)
 | Module          | Integration                                                                                                          |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Scheduling      | Consumes `check_driver_evoc_eligibility` when seating a driver; requests driver exceptions                           |
+| Events          | Apparatus nights name units; one archived after it went on a night stays there, still editable                       |
 | Equipment-check | Check templates and compartments live in `models/apparatus.py` and attach to an apparatus                            |
 | Training        | `evoc_levels.training_program_id` links a level to the program that confers it; completing it can auto-add operators |
 | Scheduled tasks | `run_mark_overdue_maintenance` re-stamps overdue maintenance daily, per organization                                 |

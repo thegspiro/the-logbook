@@ -3,6 +3,7 @@
 **[🏠 Home](Home)**
 
 **Recent changes**
+[· December 2026](Recent-Changes-2026-12)
 [· November 2026](Recent-Changes-2026-11)
 [· October 2026](Recent-Changes-2026-10)
 [· September 2026](Recent-Changes-2026-09)

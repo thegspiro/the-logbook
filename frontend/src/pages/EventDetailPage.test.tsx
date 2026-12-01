@@ -59,6 +59,8 @@ vi.mock('../services/api', () => ({
     approveAttendancePetition: vi.fn(),
     rejectAttendancePetition: vi.fn(),
     createTemplate: vi.fn(),
+    uploadAttachment: vi.fn(),
+    getAttachments: vi.fn(),
   },
   // Behind Save as Template on a Training event.
   trainingSessionService: {
@@ -3102,6 +3104,34 @@ describe('EventDetailPage', () => {
       expect(await screen.findByText(/Meetings & Governance hours/)).toHaveTextContent(
         /Up to 2(\.0)?\s*Meetings & Governance hours/
       );
+    });
+  });
+
+  // App review B17 pass 7: the upload and the list reload shared one try, so
+  // a file that was attached read "could not be attached" when only the
+  // reload failed, and the officer attached it again.
+  describe('attaching a file', () => {
+    it('reports an upload that worked even when the list cannot be reloaded', async () => {
+      mockCheckPermission.mockReturnValue(true);
+      mockAuthState.checkPermission = mockCheckPermission;
+      mockAuthState.user = { id: 'admin-1', permissions: ['events.manage'] } as CurrentUser;
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue(mockRSVPs);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        attachments: [{ id: 'a1', file_name: 'map.pdf', file_size: 2048, file_type: 'application/pdf' }],
+      } as unknown as Event);
+      vi.mocked(eventService.uploadAttachment).mockResolvedValue(undefined as never);
+      vi.mocked(eventService.getAttachments).mockRejectedValue(new Error('Server error'));
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+
+      const input = await screen.findByLabelText('Attach a file');
+      await user.upload(input, new File(['x'], 'roster.pdf', { type: 'application/pdf' }));
+
+      await waitFor(() => expect(eventService.uploadAttachment).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('roster.pdf')));
+      expect(toast.error).not.toHaveBeenCalledWith(expect.stringContaining('could not be attached'));
     });
   });
 });
