@@ -44,6 +44,10 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
   const [destination, setDestination] = useState<DocumentFolder | null | undefined>(undefined);
   const [browsePath, setBrowsePath] = useState<DocumentFolder[]>([]);
   const [browseFolders, setBrowseFolders] = useState<DocumentFolder[]>([]);
+  // A failed load is not an empty level: "No folders here." told a manager
+  // there was nowhere to move the folder.
+  const [browseFailed, setBrowseFailed] = useState(false);
+  const [browseAttempt, setBrowseAttempt] = useState(0);
   const [browsing, setBrowsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +68,7 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
     if (!folder || folder.is_system) return;
     let cancelled = false;
     setBrowsing(true);
+    setBrowseFailed(false);
     documentsService
       .getFolders({ ...(browseParent ? { parent_id: browseParent.id } : {}), limit: 100 })
       .then((response) => {
@@ -72,7 +77,10 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
         if (!cancelled) setBrowseFolders(response.folders.filter((f) => f.id !== folder.id));
       })
       .catch(() => {
-        if (!cancelled) setBrowseFolders([]);
+        if (!cancelled) {
+          setBrowseFolders([]);
+          setBrowseFailed(true);
+        }
       })
       .finally(() => {
         if (!cancelled) setBrowsing(false);
@@ -80,7 +88,7 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
     return () => {
       cancelled = true;
     };
-  }, [folder, browseParent]);
+  }, [folder, browseParent, browseAttempt]);
 
   const browseLevelId = browseParent?.id ?? null;
   const isCurrentParent = (folder?.parent_id ?? null) === browseLevelId;
@@ -266,6 +274,17 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
               <ul className="max-h-48 overflow-y-auto">
                 {browsing ? (
                   <li className="text-theme-text-muted px-3 py-2 text-sm">Loading…</li>
+                ) : browseFailed ? (
+                  <li className="flex items-center justify-between gap-2 px-3 py-2 text-sm" role="alert">
+                    <span className="text-red-700 dark:text-red-300">The folders here could not be loaded.</span>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={() => setBrowseAttempt((n) => n + 1)}
+                    >
+                      Try again
+                    </button>
+                  </li>
                 ) : browseFolders.length === 0 ? (
                   <li className="text-theme-text-muted px-3 py-2 text-sm">No folders here.</li>
                 ) : (

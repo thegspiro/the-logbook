@@ -2198,6 +2198,10 @@ class DocumentsService:
             select(DocumentFolder)
             .where(DocumentFolder.parent_id == members_root_id)
             .where(DocumentFolder.owner_user_id == user_id)
+            # Owner-visible only: an owner id on a folder of any other
+            # visibility admits nobody in particular, and a shared folder
+            # carrying the member's id is not where their papers belong.
+            .where(DocumentFolder.visibility == FolderVisibility.OWNER)
             .order_by(DocumentFolder.id)
             .limit(1)
         )
@@ -2219,6 +2223,10 @@ class DocumentsService:
             select(DocumentFolder)
             .where(DocumentFolder.parent_id == members_root_id)
             .where(DocumentFolder.owner_user_id == user_id)
+            # Owner-visible only: an owner id on a folder of any other
+            # visibility admits nobody in particular, and a shared folder
+            # carrying the member's id is not where their papers belong.
+            .where(DocumentFolder.visibility == FolderVisibility.OWNER)
             .order_by(DocumentFolder.id)
             .limit(1)
             .with_for_update()
@@ -2279,6 +2287,7 @@ class DocumentsService:
                     member_folder is not None
                     and member_folder.parent_id == members_root.id
                     and member_folder.owner_user_id == user_id_str
+                    and member_folder.visibility == FolderVisibility.OWNER
                 ):
                     return member_folder
 

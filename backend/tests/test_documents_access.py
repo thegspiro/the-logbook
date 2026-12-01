@@ -896,6 +896,20 @@ class TestResolveDocumentName:
     async def test_no_name_and_no_filename_gets_a_generic_default(self):
         assert _resolve_document_name(None, None) == "Untitled document"
 
+    async def test_a_name_too_long_for_the_column_is_refused_by_name(self):
+        """App review B8 pass 7, DOC2-22: Document.name is 255 characters. A
+        longer name was stored and scanned, then failed the insert with
+        "Unable to save document", which said nothing about the name."""
+        with pytest.raises(HTTPException) as caught:
+            _resolve_document_name("x" * 256, "sop.pdf")
+        assert caught.value.status_code == 400
+        assert "255" in caught.value.detail
+
+    async def test_a_long_filename_is_shortened_keeping_its_extension(self):
+        name = _resolve_document_name(None, "a" * 300 + ".pdf")
+        assert len(name) <= 255
+        assert name.endswith(".pdf")
+
 
 @pytest.mark.integration
 class TestUpdateFolderPreservesExplicitNulls:
@@ -3350,6 +3364,47 @@ class TestEnsureMemberFolderIsLocked:
             )
         )
         assert len(count.scalars().all()) == 1
+
+    @pytest.mark.integration
+    async def test_a_shared_folder_owned_by_the_member_is_not_their_folder(
+        self, db_session
+    ):
+        """App review B8 pass 7, DOC2-21: the lookup matched a folder under
+        Member Files by its owner alone. An organization-visible folder that
+        carries the member's id (made through the API) was handed back as
+        "My folder", and what the member filed there every viewer could read.
+        """
+        org = Organization(name="Member Folder Shared VFD", slug="member-folder-shared")
+        db_session.add(org)
+        await db_session.flush()
+        first, smith = (
+            User(
+                organization_id=org.id,
+                username=name,
+                email=f"{name}@example.com",
+                first_name=name.title(),
+                last_name="Member",
+            )
+            for name in ("alpha", "smith")
+        )
+        db_session.add_all([first, smith])
+        await db_session.flush()
+        service = DocumentsService(db_session)
+        alpha_folder = await service.ensure_member_folder(org.id, first)
+        shared = DocumentFolder(
+            organization_id=org.id,
+            name="Smith - shared",
+            parent_id=alpha_folder.parent_id,
+            owner_user_id=smith.id,
+            visibility=FolderVisibility.ORGANIZATION,
+        )
+        db_session.add(shared)
+        await db_session.flush()
+
+        folder = await service.ensure_member_folder(org.id, smith)
+
+        assert folder.id != shared.id
+        assert folder.visibility == FolderVisibility.OWNER
 
 
 class TestEnsureApparatusAndEventFolderAreLocked:
