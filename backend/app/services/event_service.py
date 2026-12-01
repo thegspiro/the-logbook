@@ -2080,11 +2080,14 @@ class EventService:
 
         # Send cancellation notifications if requested
         if send_notifications and rsvps_to_notify:
-            notify_ids = [
-                str(rsvp.user_id)
-                for rsvp in rsvps_to_notify
-                if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
-            ]
+            notify_ids = await self.current_member_ids(
+                [
+                    str(rsvp.user_id)
+                    for rsvp in rsvps_to_notify
+                    if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
+                ],
+                organization_id,
+            )
             # Bell first, then email, each non-fatal: the event is already
             # cancelled and committed, and a failed notice must not turn that
             # into an error response.
@@ -2284,11 +2287,14 @@ class EventService:
             event.updated_by = str(postponed_by)
         event.updated_at = now
 
-        notify_ids = [
-            str(rsvp.user_id)
-            for rsvp in event.rsvps
-            if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
-        ]
+        notify_ids = await self.current_member_ids(
+            [
+                str(rsvp.user_id)
+                for rsvp in event.rsvps
+                if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
+            ],
+            organization_id,
+        )
         waiver_notices = await self._reconfirm_waiver_requests_if_moved(
             {str(event.id): old_start}, [event], organization_id
         )
@@ -2356,6 +2362,33 @@ class EventService:
         except Exception as e:
             logger.error("Failed to email postponement of event {}: {}", event.id, e)
 
+    async def current_member_ids(
+        self, user_ids: List[str], organization_id: UUID | str
+    ) -> List[str]:
+        """The ids among *user_ids* that are current members of the department,
+        in their original order and once each.
+
+        An event's notice list is built from its RSVPs, and leaving never
+        removes an RSVP, so a cancellation, postponement or change notice
+        would otherwise ring the bell of a member who has left (pitfall #32).
+        """
+        ordered = list(dict.fromkeys(str(uid) for uid in user_ids))
+        if not ordered:
+            return []
+        current = set(
+            (
+                await self.db.execute(
+                    select(User.id)
+                    .where(User.organization_id == str(organization_id))
+                    .where(User.id.in_(ordered))
+                    .where(User.is_active)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return [uid for uid in ordered if uid in current]
+
     async def _event_email_recipients(
         self,
         user_ids: List[str],
@@ -2383,7 +2416,9 @@ class EventService:
                     select(User)
                     .where(User.organization_id == str(organization_id))
                     .where(User.id.in_(ids))
-                    .where(User.deleted_at.is_(None))
+                    # Current members only (pitfall #32): leaving never removes
+                    # an RSVP, so a retired member's id still arrives here.
+                    .where(User.is_active)
                 )
             )
             .scalars()

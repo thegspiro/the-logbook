@@ -209,6 +209,13 @@ class TestCancelEventSendsIt:
             # Voiding waiver requests has its own tests
             # (test_meeting_waiver_requests.py); these are about the notices.
             patch.object(EventService, "_void_waiver_requests", new=AsyncMock()),
+            # Who counts as a current member is a query with its own
+            # real-database test (test_event_change_emails_integration.py).
+            patch.object(
+                EventService,
+                "current_member_ids",
+                new=AsyncMock(side_effect=lambda ids, _org: list(ids)),
+            ),
         ):
             return await svc.cancel_event(
                 "e1", "org-1", "Weather", send_notifications=True
@@ -357,6 +364,8 @@ class TestUpdateEndpointSendsIt:
         service.get_event = AsyncMock(return_value=(old, None))
         service.update_event = AsyncMock(return_value=new)
         service.email_event_change = email
+        # Its query has a real-database test of its own.
+        service.current_member_ids = AsyncMock(side_effect=lambda ids, _org: list(ids))
         notifications = MagicMock()
         notifications.log_notification = AsyncMock(return_value=(object(), None))
         with (

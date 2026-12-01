@@ -1982,14 +1982,18 @@ async def update_event(
 
             if actually_changed:
                 changes_desc = ", ".join(f.replace("_", " ") for f in actually_changed)
+                notify_ids = await service.current_member_ids(
+                    [str(rsvp.user_id) for rsvp in rsvps_to_notify],
+                    current_user.organization_id,
+                )
                 try:
                     notifications_service = NotificationsService(db)
-                    for rsvp in rsvps_to_notify:
+                    for uid in notify_ids:
                         await notifications_service.log_notification(
                             organization_id=current_user.organization_id,
                             log_data={
                                 "channel": NotificationChannel.IN_APP,
-                                "recipient_id": str(rsvp.user_id),
+                                "recipient_id": uid,
                                 "category": "event_update",
                                 "subject": f"Event Updated: {event.title}",
                                 "message": (
@@ -2012,7 +2016,7 @@ async def update_event(
                 try:
                     await service.email_event_change(
                         event,
-                        [str(rsvp.user_id) for rsvp in rsvps_to_notify],
+                        notify_ids,
                         current_user.organization_id,
                         changes_desc,
                     )
