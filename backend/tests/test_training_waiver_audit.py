@@ -12,6 +12,7 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
+from fastapi import BackgroundTasks
 from sqlalchemy import select
 
 from app.api.dependencies import PaginationParams
@@ -85,16 +86,23 @@ async def test_create_edit_and_deactivate_are_audited_without_the_reason(
             start_date=date(2026, 1, 1),
             end_date=date(2026, 3, 31),
         ),
+        background_tasks=BackgroundTasks(),
         db=db_session,
         current_user=actor,
     )
     await update_training_waiver(
         created.id,
         TrainingWaiverUpdate(end_date=date(2026, 4, 30), reason=REASON + " (ext)"),
+        background_tasks=BackgroundTasks(),
         db=db_session,
         current_user=actor,
     )
-    await delete_training_waiver(created.id, db=db_session, current_user=actor)
+    await delete_training_waiver(
+        created.id,
+        background_tasks=BackgroundTasks(),
+        db=db_session,
+        current_user=actor,
+    )
 
     [create_entry] = await _entries(db_session, org.id, "training_waiver_created")
     [update_entry] = await _entries(db_session, org.id, "training_waiver_updated")
@@ -124,6 +132,7 @@ async def test_listing_other_members_waivers_is_audited_without_the_reason(
             start_date=date(2026, 1, 1),
             end_date=date(2026, 3, 31),
         ),
+        background_tasks=BackgroundTasks(),
         db=db_session,
         current_user=actor,
     )
