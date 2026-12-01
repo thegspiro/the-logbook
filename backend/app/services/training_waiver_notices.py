@@ -97,11 +97,14 @@ def notice_sentences(
     }
     if kind not in action:
         raise ValueError(f"Unknown training waiver notice: {kind}")
-    covers = (
-        "all of your training requirements"
-        if requirement_names is None
-        else ", ".join(requirement_names)
-    )
+    if requirement_names is None:
+        covers = "all of your training requirements"
+    elif requirement_names:
+        covers = ", ".join(requirement_names)
+    else:
+        # Every requirement it named has since been deleted: say so rather
+        # than leave a blank where the names go.
+        covers = "training requirements that have since been removed"
     span = f"from {_date(start)} to {_date(end)}"
     if kind == ENDED:
         return [

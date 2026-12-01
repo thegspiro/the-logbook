@@ -85,6 +85,15 @@ class TestWhichNotice:
         )
         assert "all of your training requirements" in every[1]
 
+    def test_requirements_since_deleted_are_not_a_blank(self):
+        # Review finding on #4850: "It covers , from ..." when none resolved.
+        words = notice_sentences(
+            CHANGED, "Tina Officer", date(2026, 1, 1), date(2026, 3, 31), []
+        )
+        assert "It covers training requirements that have since been removed," in (
+            words[1]
+        )
+
 
 async def _setup(db):
     org = Organization(
