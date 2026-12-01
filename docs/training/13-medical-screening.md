@@ -265,6 +265,11 @@ the scheduled date and the expiration date. A record linked to no requirement
 carries an amber **Not linked to a requirement** badge _(2026-11-04)_: it
 counts toward nothing until you link it.
 
+The tab lists the **newest 100 records** only, with no further pages and no
+count. In a department with a year or two of screenings, older records do not
+appear and cannot be edited or deleted from this tab. This is an open item
+awaiting a decision (MS2-19 in `docs/KNOWN_LIMITATIONS.md`).
+
 ![Medical screening records tab listing completed screenings](./images/13-03-records-tab.png)
 
 ### Record Statuses
@@ -399,6 +404,9 @@ Scheduled → Completed → Pending Review → Passed / Failed
 - Select the bin button to delete it. The confirmation reads _"Delete this
   (type) record? You can't undo this."_ with a **Delete Record** button. The
   deletion is logged.
+- While a delete is saving, both buttons are greyed out and **Delete Record**
+  (or **Delete Requirement**) shows a spinner, so a second tap cannot send it
+  twice. The dialog closes when the delete finishes.
 
 **What if …?**
 
@@ -433,6 +441,12 @@ open prospect:
 Below the counts is one row per person. Each row shows "_n_ of _m_ met", how
 many are not met or expiring soon, and their standing. Prospects are marked
 **Prospect**.
+
+- _m_ is the number of requirements that **apply to that person**, not the
+  department's total _(2026-11-30)_. A member who holds no position a
+  driver-only requirement lists, and meets the other two, reads "2 of 2 met".
+- A person to whom no active requirement applies reads _"No requirement
+  applies"_, with the standing **Not applicable**.
 
 - The **Show** filter narrows the rows to **Everyone**, **Not compliant
   (overdue or missing)**, **Expiring within 30 days** or **Compliant**. The
@@ -501,20 +515,21 @@ Which requirements apply to a member is set by
 
 **What if …?**
 
-| What happened                                    | What it means                                                              |
-| ------------------------------------------------ | -------------------------------------------------------------------------- |
-| A person has several records for one requirement | Only the result with the latest Completed Date counts                      |
-| A Passed record, then a newer Failed one         | Not met. The older Passed record no longer counts                          |
-| A Failed record, then a newer Passed one         | Met: the newer pass clears the failure                                     |
-| Two results on the same day                      | The one entered later counts                                               |
-| A record has no Completed Date                   | It is treated as the oldest, so any dated record for that requirement wins |
-| A requirement is not Active                      | It is left out of compliance completely                                    |
-| A record with no expiration date                 | Due by the requirement's frequency; met for good if it has none            |
-| A Waived record with no expiration date          | The same: due by frequency, or met for good                                |
-| A Waived record with an expiration date          | Met until that date                                                        |
-| The screening expires today                      | Still met, and counted as expiring soon                                    |
-| Past the due date, inside the grace period       | Still met, shown as past due, and counted as expiring soon                 |
-| A record linked to no requirement                | Counts toward nothing                                                      |
+| What happened                                            | What it means                                                                                                                 |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| A person has several records for one requirement         | Only the result with the latest Completed Date counts                                                                         |
+| A Passed record, then a newer Failed one                 | Not met. The older Passed record no longer counts                                                                             |
+| A Failed record, then a newer Passed one                 | Met: the newer pass clears the failure                                                                                        |
+| Two results on the same day                              | The one entered later counts                                                                                                  |
+| A record has no Completed Date                           | It is treated as the oldest, so any dated record for that requirement wins                                                    |
+| A requirement is not Active                              | It is left out of compliance completely                                                                                       |
+| A record with no expiration date                         | Due by the requirement's frequency; met for good if it has none                                                               |
+| A Waived record with no expiration date                  | The same: due by frequency, or met for good                                                                                   |
+| A Waived record with an expiration date                  | Met until that date                                                                                                           |
+| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Nothing limits how far ahead a date, frequency or grace period may be, so check for a typing mistake |
+| The screening expires today                              | Still met, and counted as expiring soon                                                                                       |
+| Past the due date, inside the grace period               | Still met, shown as past due, and counted as expiring soon                                                                    |
+| A record linked to no requirement                        | Counts toward nothing                                                                                                         |
 
 ### Per-Member Compliance
 
@@ -527,12 +542,17 @@ person. It shows:
   it is graded on, and its expiry. A date worked out from the frequency reads
   "due _date_ (by frequency)" rather than "expires _date_".
 - A verdict for each: **Met**, **Expires in _n_ days**, **Expires today**,
-  **Past due — grace period until _date_**, **Expired** or **No qualifying
-  record**. "Expires in" shows for anything due within 30 days.
+  **Past due — grace period until _date_**, **Expired**, **Failed — not
+  cleared**, **Waiver expired** or **No qualifying record**. "Expires in"
+  shows for anything due within 30 days. A waiver past its expiration date and
+  grace period reads **Waiver expired** _(2026-11-30)_; it used to read **No
+  qualifying record**.
 - The **Self-recorded** badge on a record the person filed themselves.
 
-With no active requirements, the panel says so rather than reporting the person
-compliant. Each opening is recorded in the audit log.
+When no active requirement applies to the person, the panel reads _"No active
+requirement applies to this person."_ rather than reporting them compliant.
+The department may still have active requirements that apply only to other
+positions. Each opening is recorded in the audit log.
 
 ![The Compliance tab with one member's panel open: the annual physical with no expiration date of its own reading due on a date (by frequency), the fitness assessment marked Waived and expiring soon, and the two requirements with no qualifying record](./images/13-09-compliance-by-frequency-waiver.png)
 
@@ -562,16 +582,23 @@ inside its grace period is listed too _(2026-11-04)_, at the top, reading
 
 ![Compliance tab listing screenings approaching expiry with urgency badges](./images/13-06-expiring-screenings.png)
 
-When nothing is due, it reads _"No screenings expire in the next 60 days."_
+While the list loads it reads _"Loading screenings that expire soon…"_. When
+nothing is due, it reads _"No screenings expire in the next 60 days."_
 
 **What is not listed:**
 
-| Record                                   | Why                                                |
-| ---------------------------------------- | -------------------------------------------------- |
-| Past its due date and its grace period   | It shows as not met in the compliance list instead |
-| No expiration date and no frequency      | One-time screenings never expire                   |
-| Status Scheduled, Pending Review, Failed | They do not count toward compliance either         |
-| Passed, then a newer Failed record       | The failure is the result that counts              |
+| Record                                                  | Why                                                                    |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Past its due date and its grace period                  | It shows as not met in the compliance list instead                     |
+| No expiration date and no frequency                     | One-time screenings never expire                                       |
+| Status Scheduled, Pending Review, Failed                | They do not count toward compliance either                             |
+| Passed, then a newer Failed record                      | The failure is the result that counts                                  |
+| A requirement for a position the member no longer holds | They are not graded on it, so it is not theirs to renew _(2026-11-30)_ |
+
+People who have left the department, and prospects who withdrew or were
+rejected, can still appear on this list with a lapsing screening, although the
+roster above no longer grades them. This is an open item awaiting a decision
+(MS2-18 in `docs/KNOWN_LIMITATIONS.md`).
 
 ### Reminder Emails _(2026-11-10)_
 
