@@ -117,7 +117,8 @@ const TONE_CLASSES: Record<CellTone, { pill: string; bar: string; pip: string }>
     bar: 'bg-blue-800 dark:bg-blue-400',
     pip: 'bg-blue-800 dark:bg-blue-400',
   },
-  // No session held yet: there is nothing to grade, so no colour of judgement.
+  // Not graded (no session held yet, or excused for the whole period): no
+  // colour of judgement.
   [CellTone.NOT_YET_HELD]: {
     pill: 'border-theme-surface-border bg-theme-surface-hover text-theme-text-secondary',
     bar: 'bg-theme-surface-border',
@@ -132,7 +133,7 @@ const TONE_LABELS: Record<CellTone, string> = {
   [CellTone.LAPSED]: 'Lapsed',
   [CellTone.MISSING]: 'Nothing on file',
   [CellTone.CATCH_UP]: 'Catching up',
-  [CellTone.NOT_YET_HELD]: 'No sessions yet',
+  [CellTone.NOT_YET_HELD]: 'Not graded',
 };
 
 const STANDING_CLASSES: Record<Standing, { pill: string; dot: string; head: string }> = {
