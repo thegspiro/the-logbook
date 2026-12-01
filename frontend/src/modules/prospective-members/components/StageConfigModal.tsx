@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { useDialog } from '../../../hooks/useDialog';
 import { DialogPortal } from '../../../components/DialogPortal';
 import {
@@ -73,7 +74,8 @@ import InterviewerPositionsConfig from './stage-config/InterviewerPositionsConfi
 interface StageConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (stage: PipelineStageCreate) => void;
+  /** Resolves true once the stage is saved; false keeps the dialog open. */
+  onSave: (stage: PipelineStageCreate) => Promise<boolean>;
   editingStage?: PipelineStage | null;
 }
 
@@ -689,7 +691,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
     return newErrors;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     // onSave fires the create request and returns before it lands, so a second
     // click that reaches the handler before this modal unmounts posts the stage
     // twice — which is how a pipeline ends up with two identically named
@@ -754,8 +756,19 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
     };
 
     submittedRef.current = true;
-    onSave(stageData);
-    onClose();
+    // Closed only once the save lands: a refused save used to close the
+    // dialog anyway and throw away everything typed into it, a long email
+    // stage included.
+    let saved = false;
+    try {
+      saved = await onSave(stageData);
+    } catch (err: unknown) {
+      // onSave reports a refusal by resolving false; a throw is unexpected,
+      // and must not leave the double-click guard set with the dialog open.
+      toast.error(getErrorMessage(err, 'Failed to save the stage'));
+    }
+    if (saved) onClose();
+    else submittedRef.current = false;
   };
 
   if (!isOpen) return null;
@@ -1590,7 +1603,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
             >
               Cancel
             </button>
-            <button type="button" onClick={handleSave} className="btn-primary px-6">
+            <button type="button" onClick={() => void handleSave()} className="btn-primary px-6">
               {editingStage ? 'Update Stage' : 'Add Stage'}
             </button>
           </div>

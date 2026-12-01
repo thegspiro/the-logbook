@@ -531,6 +531,7 @@ class TrainingService:
         """
         from app.models.training import RequirementType
         from app.services.training_compliance import (
+            NOT_YET_HELD_STATUS,
             _grade_member_requirement,
             _require_held_sessions,
             _require_shift_dates,
@@ -854,6 +855,12 @@ class TrainingService:
         is_met = graded.status == TrainingStatus.COMPLETED.value
         cert_expired = graded.status == "expired"
         blocks_activity = cert_expired
+        # Not graded is the grader's decision too: nothing held yet, or a
+        # period waivers and leave excuse entirely (owner decision
+        # 2026-11-30), which this card does not work out for itself.
+        if graded.status == NOT_YET_HELD_STATUS:
+            nothing_held = True
+            pct = 0.0
         if is_met:
             pct = 100.0
         elif cert_expired or pct >= 100:
