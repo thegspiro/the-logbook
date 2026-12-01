@@ -157,8 +157,11 @@ Compliant, Not compliant, Expiring soon) and a filter:
 | Expiring within 30 days            | Met today, lapsing within 30 days (today included)       |
 | Compliant                          | Every applicable requirement met                         |
 
-A member to whom no requirement applies reads **Not applicable**, never
-compliant. Open a row to see that person's requirement-by-requirement detail.
+Each row's "_n_ of _m_ met" counts the requirements that apply to that person,
+not the department's total; a member to whom no requirement applies reads
+"No requirement applies" and **Not applicable**, never compliant. Open a row to
+see that person's requirement-by-requirement detail, where a lapsed waiver
+reads **Waiver expired** rather than **No qualifying record**.
 Below the roster, **Screenings Expiring Within 60 Days** lists each lapsing
 screening with days left — "(by frequency)" when the date was derived from the
 requirement rather than entered.
@@ -183,7 +186,15 @@ requirement rather than entered.
   subject cannot be changed by editing it. Record anything the member needs
   going forward against the new member.
 - **A record with neither an expiration date nor a frequency to derive one
-  never lapses.**
+  never lapses.** Nor does one dated past the end of the calendar (an
+  expiration date of 9999-12-31, or a frequency or grace period in the
+  millions): it reads as never falling due. Nothing bounds those fields yet,
+  so a typo is stored and means "never due" (MS2-20 in
+  `docs/KNOWN_LIMITATIONS.md`).
+- **The Records tab shows the newest 100 records**, with no pager (MS2-19).
+- **The expiring list leaves out a position-scoped requirement the member no
+  longer holds**, as the roster does, but still names people who have left or
+  prospects who were rejected or withdrew (MS2-18).
 - **Add, edit and delete are offered only with `medical_screening.manage`.** A
   `medical_screening.view` holder reads the tabs and the roster; the server
   refuses every write without `.manage` either way.

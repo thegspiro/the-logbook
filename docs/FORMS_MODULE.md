@@ -64,6 +64,13 @@ Draft  ──(publish)──>  Published  ──(archive)──>  Archived
 - **Published**: Form is live and accepting submissions. If `is_public` is enabled, accessible via public URL.
 - **Archived**: Form is no longer accepting submissions. Historical submissions are preserved.
 
+**Deleting a form a pipeline step uses is refused** with a 400 naming the
+steps. `delete_form` checks a step's `config.form_id` (Form Submission stage)
+and, since 2026-12-01, `config.follow_up_form_id` (Follow-up Form stage);
+before, a Follow-up Form stage's form could be deleted and its emailed links
+answered 404. Archiving, or a PATCH of `status`, checks neither key, so a stage
+using an archived form stops taking submissions (FORM2-38, open).
+
 ---
 
 ## API Endpoints
@@ -193,8 +200,14 @@ The public form page (`/f/:slug`) is a standalone React page with:
   `multiselect` renders as checkboxes since 2026-11-27 (it was a text box)
 - A sign-in notice when the form needs a signed-in member (see above)
 - Loading, error, and success states (**Response Submitted** — "Your response
-  was saved.")
-- "Submit Another Response" option for multi-submission forms
+  was saved."). A load failure shows **Form Not Available**: a 404 reads "It
+  may have been removed, or it hasn't been published yet."; any other failure
+  reads "The form could not be loaded. Check your connection and try again."
+  with **Try again** _(2026-12-01)_. The submit error banner is
+  `role="alert"`.
+- "Submit Another Response" option for multi-submission forms; it restarts
+  from the fields' default values _(2026-12-01)_, here and in the in-app
+  renderer
 - "Powered by The Logbook" footer
 
 ---
@@ -246,6 +259,17 @@ Integrations use a JSON `field_mappings` object that maps form field IDs to targ
 }
 ```
 
+**Adding, renaming or deleting a field keeps stored mappings** _(2026-12-01,
+FORM2-27)_. The rebuild keeps every stored entry whose field still exists, two
+fields to one target included, and fills only unmapped targets from the
+built-in label maps. Before, it rebuilt from the label maps alone, dropping
+mappings set by hand, and later submissions failed "missing required
+mapping(s)".
+
+Reprocessing a successful **Equipment Assignment** calls
+`assign_item_to_user` again: refused while the item is still assigned, and a
+new assignment and notice once it has been returned (FORM2-39, open).
+
 ---
 
 ## Security
@@ -269,7 +293,16 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
      min/max range enforced
    - Select/Radio: Value must be in the field's allowed options
    - Checkbox: Each comma-separated value must be in allowed options
-6. **Validation patterns**: Custom regex patterns per field
+6. **Validation patterns**: Custom regex patterns per field, matched against
+   the **whole** answer as sent (`re.fullmatch`, untrimmed) since 2026-12-01;
+   `re.match` had accepted `12345abc` for `\d{5}`. `FormFieldCreate` and
+   `FormFieldUpdate` refuse a pattern that does not compile (`re.error`, or
+   `OverflowError` for a huge repeat count) with a 422, and cap it at 500
+   characters. A stored pattern that predates the check is skipped with a
+   logged warning naming the field id. The in-app renderer tests
+   `^(?:pattern)$` against the untrimmed answer on blur and submit; the public
+   page is not sent the pattern, so there it is checked only on submit. There
+   is no time limit on the match (FORM2-37, open)
 7. **Required fields need a real answer**: A field marked required is only
    satisfied by a non-empty value — an empty or whitespace-only text entry, or a
    multi-select with nothing chosen, is rejected as missing (not merely the key
@@ -519,6 +552,21 @@ Integration configuration includes a visual field mapping interface:
 ---
 
 ## Recent Changes (March 2026)
+
+### December 1, 2026 (app review B13 pass 7, #4839)
+
+- Whole-answer validation patterns, refused when they do not compile; field
+  mappings survive field edits; a Follow-up Form stage's form cannot be
+  deleted; duplicate-application log lines carry the prospect id, not the
+  email.
+- Screens: Preview shows a load failure with **Try again**; deleting the last
+  submission on a later page steps back a page; the error summary counts its
+  own errors and is focused once rendered; the public page says "removed"
+  only for a 404; **Submit Another Response** keeps defaults.
+- Four items flagged in `docs/KNOWN_LIMITATIONS.md`: FORM2-36 (nginx CSP vs
+  the CAPTCHA widget), FORM2-37 (no time limit on a pattern match), FORM2-38
+  (archiving skips the pipeline check), FORM2-39 (equipment-assignment
+  reprocess).
 
 ### November 27, 2026 (app review B13 pass 6, #4742)
 

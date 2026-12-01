@@ -786,13 +786,15 @@ Owner decisions of 2026-11-30.
   that `member_leaves_of_absence.linked_training_waiver_id` names. The leave
   excuses the member itself (`_leave_and_waiver_periods`), so an edit to its
   waiver could only widen what was excused, never narrow it.
-- **Fully excused is not graded.** `fully_excused` in `training_waiver_service`
-  is true when waivers and leave excuse every month of the period.
-  `evaluate_member_requirement_detail` then returns `not_applicable`
-  (`NOT_YET_HELD_STATUS`) for an hours, shifts, calls or evaluation
-  requirement, instead of `adjust_required`'s floor of one active month. My
-  Training's card takes the status from the grader. `adjust_required` itself is
-  unchanged.
+- **Fully excused is met, shown as excused** (2026-12-01; 2026-11-30 had it
+  not graded). `fully_excused` in `training_waiver_service` is true when
+  waivers and leave excuse every month of the period. The grader then returns
+  `completed` with `excused=True` for an hours, shifts, calls or evaluation
+  requirement, instead of `adjust_required`'s floor of one active month. A
+  session-attendance requirement with sessions held and none charged gets the
+  same. `RequirementEvaluation.excused` reaches the matrix item and My
+  Training's card (`excused`), which say "Excused" and never present it as met;
+  the percentage counts it as met. `adjust_required` itself is unchanged.
 - **Reads are audited.** `GET /training/waivers` writes
   `training_waivers_listed` with the waiver ids read, when any belongs to
   someone other than the caller. The request list and detail endpoints of both

@@ -1159,6 +1159,11 @@ class RequirementEvaluation:
     catch_up_deadline: Optional[str] = None
     # Met by a Chief's override rather than by the count (SESSION_ATTENDANCE).
     overridden: bool = False
+    # Met because waivers, leave or approved requests excused every month or
+    # every held session of the period (owner decision 2026-12-01). It counts
+    # as met, but no screen may present it as the member having met the
+    # requirement: they show "Excused".
+    excused: bool = False
     # HOURS only: the member's average a month and the department's monthly
     # pace (MonthlyPace). Displayed beside the total; never graded on.
     monthly_average: Optional[float] = None
@@ -1169,9 +1174,9 @@ def _excused_for_whole_period(
     req, start_date, end_date, waivers, waived_months: int
 ) -> bool:
     """Whether waivers and leave excuse every month of ``req``'s period, so
-    the member owes nothing and the requirement is not graded at all (owner
-    decision 2026-11-30), as a session requirement with nothing held yet is
-    not. The one check every prorated branch of the grader makes."""
+    the member owes nothing. Such a requirement counts as met and reads
+    "Excused" (owner decisions 2026-11-30 and 2026-12-01). The one check
+    every prorated branch of the grader makes."""
     return bool(waived_months) and fully_excused(
         start_date,
         end_date,
@@ -1393,7 +1398,7 @@ def _grade_member_requirement(
         if _excused_for_whole_period(
             req, start_date, end_date, _waivers, waived_months
         ):
-            return _ev(NOT_YET_HELD_STATUS, None, None, **progress)
+            return replace(_ev("completed", None, None, **progress), excused=True)
         if start_date and end_date:
             # Measured on the same month rows My Training's breakdown lists,
             # through the evaluation date rather than the window's far end.
@@ -1552,7 +1557,7 @@ def _grade_member_requirement(
         if _excused_for_whole_period(
             req, start_date, end_date, _waivers, waived_months
         ):
-            return _ev(NOT_YET_HELD_STATUS, None, None, **progress)
+            return replace(_ev("completed", None, None, **progress), excused=True)
 
         latest = (
             max(type_matched, key=lambda r: r.completion_date or date.min)
@@ -1607,7 +1612,7 @@ def _grade_member_requirement(
         if _excused_for_whole_period(
             req, start_date, end_date, _waivers, waived_months
         ):
-            return _ev(NOT_YET_HELD_STATUS, None, None, **progress)
+            return replace(_ev("completed", None, None, **progress), excused=True)
 
         latest = (
             max(type_matched, key=lambda r: r.completion_date or date.min)
@@ -1660,7 +1665,7 @@ def _grade_member_requirement(
         if _excused_for_whole_period(
             req, start_date, end_date, _waivers, waived_months
         ):
-            return _ev(NOT_YET_HELD_STATUS, None, None, **progress)
+            return replace(_ev("completed", None, None, **progress), excused=True)
         latest_evaluated = max((d for d, _ in counted), default=None)
         latest_comp = latest_evaluated.isoformat() if latest_evaluated else None
 
@@ -1693,10 +1698,12 @@ def _grade_member_requirement(
         )
         # Nothing held yet: nothing to have attended, so not graded at all.
         # Held but every one excused is different: the member was excused and
-        # owes nothing, as a target prorated to zero is for shifts and calls,
-        # and that is met.
+        # owes nothing, which counts as met and reads "Excused" (owner
+        # decision 2026-12-01).
         if tally.held == 0:
             return _ev(NOT_YET_HELD_STATUS, None, None, **progress)
+        if tally.charged == 0:
+            return replace(_ev("completed", None, None, **progress), excused=True)
         if tally.met:
             return replace(
                 _ev("completed", latest_comp, None, **progress),

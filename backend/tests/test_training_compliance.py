@@ -1249,6 +1249,7 @@ class TestEvaluateRequirementDetailFields:
             "completed_hours",
             "progress_percentage",
             "is_met",
+            "excused",
             "overridden",
             "not_applicable",
             "due_date",
