@@ -623,6 +623,21 @@ describe('StageConfigModal', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
+  it('lets the stage be saved again after a save that threw', async () => {
+    // onSave resolves false for a refusal; a throw is the unexpected path,
+    // and it must not leave the double-click guard set for good.
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValue(true);
+    render(<StageConfigModal {...defaultProps} onSave={onSave} />);
+
+    await user.click(screen.getByText('Meeting'));
+    await user.type(screen.getByLabelText(/stage name/i), 'Interest Meeting');
+    await user.click(screen.getByText('Add Stage'));
+    await user.click(screen.getByText('Add Stage'));
+
+    expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
   it('omits sort_order on a new stage so the server places it', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(true);

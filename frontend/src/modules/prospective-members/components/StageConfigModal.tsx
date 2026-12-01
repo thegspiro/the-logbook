@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { useDialog } from '../../../hooks/useDialog';
 import { DialogPortal } from '../../../components/DialogPortal';
 import {
@@ -758,7 +759,14 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
     // Closed only once the save lands: a refused save used to close the
     // dialog anyway and throw away everything typed into it, a long email
     // stage included.
-    const saved = await onSave(stageData);
+    let saved = false;
+    try {
+      saved = await onSave(stageData);
+    } catch (err: unknown) {
+      // onSave reports a refusal by resolving false; a throw is unexpected,
+      // and must not leave the double-click guard set with the dialog open.
+      toast.error(getErrorMessage(err, 'Failed to save the stage'));
+    }
     if (saved) onClose();
     else submittedRef.current = false;
   };
