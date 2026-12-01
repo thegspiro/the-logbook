@@ -16,12 +16,17 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Pending.** Feature 01 (Auth & session lifecycle), pass 19, is reviewed and
-the completion gate is green (see
-`docs/security-review/AUTH-01-auth-session.md`'s Pass 19 section); the PR
-is being opened now and this row will carry its number in a follow-up
-commit on the same branch, per this file's own convention (never a
-PROGRESS.md-only PR).
+**PR [#4847](https://github.com/thegspiro/the-logbook/pull/4847)** (branch
+`claude/friendly-babbage-ngodrj`): Feature 01 (Auth & session lifecycle),
+pass 19 — 0 fixed, 0 new findings; 16 of 18 tracked files byte-identical to
+pass 18's baseline, two small already-correct deltas verified
+(`apiClient.ts`'s `/auth/mfa/challenge` refresh-exclusion,
+`authStore.ts`'s logout notification-badge clear). Completion gate green
+(flake8/black/isort, `validate_migrations.py --strict`,
+`check_route_permissions.py --strict`, 1573 scoped backend tests + 57
+guard tests, frontend typecheck/lint). Full write-up:
+`docs/security-review/AUTH-01-auth-session.md`'s Pass 19 section.
+Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 00, Cross-cutting baseline, pass 20, PR #4842, merged), preserved for history</summary>
