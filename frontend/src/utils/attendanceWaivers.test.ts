@@ -3,7 +3,9 @@ import {
   capSummary,
   closesUndecidedText,
   declineNeedsNote,
+  declineNoteDefault,
   hasAttendanceWaivers,
+  ON_LEAVE_DECLINE_NOTE,
   latestDecisionNote,
 } from './attendanceWaivers';
 import type { AttendanceWaiverActionEntry } from '../types/attendanceWaiver';
@@ -68,7 +70,7 @@ describe('closesUndecidedText', () => {
 });
 
 describe('declineNeedsNote', () => {
-  const answer = { event_id: 'evt-1', allowed: true, reason_text: 'required' as const };
+  const answer = { event_id: 'evt-1', allowed: true, reason_text: 'required' as const, on_leave: false };
 
   it('needs a note on a session the member may ask about, explanation asked', () => {
     expect(declineNeedsNote('evt-1', answer)).toBe(true);
@@ -81,6 +83,10 @@ describe('declineNeedsNote', () => {
 
   it('needs none when the member may not ask', () => {
     expect(declineNeedsNote('evt-1', { ...answer, allowed: false })).toBe(false);
+  });
+
+  it('needs none from a member already on leave', () => {
+    expect(declineNeedsNote('evt-1', { ...answer, on_leave: true })).toBe(false);
   });
 
   it('needs none on an answer for another event, or no answer yet', () => {
@@ -99,5 +105,24 @@ describe('hasAttendanceWaivers', () => {
   it('is false for any other event, or none', () => {
     expect(hasAttendanceWaivers('social')).toBe(false);
     expect(hasAttendanceWaivers(undefined)).toBe(false);
+  });
+});
+
+describe('declineNoteDefault', () => {
+  const answer = { event_id: 'evt-1', on_leave: false, refusal_code: null };
+
+  it('starts a decline from the leave note when the member is on leave', () => {
+    expect(ON_LEAVE_DECLINE_NOTE).toBe('On an approved leave of absence');
+    expect(declineNoteDefault('evt-1', { ...answer, on_leave: true })).toBe(ON_LEAVE_DECLINE_NOTE);
+  });
+
+  it('does so for a meeting the leave already excuses', () => {
+    expect(declineNoteDefault('evt-1', { ...answer, refusal_code: 'on_leave' })).toBe(ON_LEAVE_DECLINE_NOTE);
+  });
+
+  it('gives nothing to a member not on leave, or for another event', () => {
+    expect(declineNoteDefault('evt-1', answer)).toBeUndefined();
+    expect(declineNoteDefault('evt-2', { ...answer, on_leave: true })).toBeUndefined();
+    expect(declineNoteDefault('evt-1', null)).toBeUndefined();
   });
 });

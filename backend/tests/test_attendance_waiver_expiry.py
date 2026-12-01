@@ -230,7 +230,7 @@ class TestTheResponse:
     async def test_a_decided_request_does_not(self, db_session, dept):
         request = await _submit(db_session, dept)
         request = await AttendanceWaiverService(db_session).deny(
-            dept.org, dept.officer, request.id, None
+            dept.org, dept.officer, request.id, "Not approved this time"
         )
         (body,) = await AttendanceWaiverService(db_session).describe(
             dept.org, dept.officer, [request]
@@ -356,7 +356,7 @@ class TestTheSweep:
         due = await expiry._due(dept.org, NEW_YORK, CLOSES)
         assert due == [str(request.id)]
         await AttendanceWaiverService(db_session).deny(
-            dept.org, dept.officer, request.id, None
+            dept.org, dept.officer, request.id, "Not approved this time"
         )
         assert await expiry._expire(dept.org, due[0], NEW_YORK, CLOSES) is None
         assert (await _reload(db_session, due[0])).status == (
@@ -401,7 +401,9 @@ class TestAnExpiredRequestIsAnAbsence:
         with pytest.raises(ValueError, match="not decided in time"):
             await service.approve(dept.org, dept.officer, request.id, None)
         with pytest.raises(ValueError, match="not decided in time"):
-            await service.deny(dept.org, dept.officer, request.id, None)
+            await service.deny(
+                dept.org, dept.officer, request.id, "Not approved this time"
+            )
         with pytest.raises(ValueError, match="not decided in time"):
             await service.withdraw(dept.org, dept.member, request.id)
 

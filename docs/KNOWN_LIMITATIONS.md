@@ -14358,6 +14358,58 @@ emails every member again. This was open from pass 6.
 reminders at most), or confirm the current at-least-once behaviour and say so
 in the code (pitfall #36).
 
+## Forms — Decisions From App Review B13 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/forms.md` → Pass 7.
+
+### FORM2-36 (MED) — nginx's CSP would block the CAPTCHA widget on public forms
+
+`frontend/nginx.conf` sends
+`default-src 'self'; script-src 'self'; connect-src 'self'` with no
+`frame-src` on every HTML page, `/f/` and `/embed/f/` included. `useCaptcha`
+loads the provider's script from its own origin
+(`challenges.cloudflare.com`, `js.hcaptcha.com` or `www.google.com`), and the
+widget renders in an iframe.
+
+The backend widens its own CSP for these origins (`_WIDGET_ORIGINS`), but only
+on API responses, not on the HTML nginx serves. With `CAPTCHA_ENABLED` behind
+nginx, the challenge would never appear. The server fails closed, so every
+public submission would be refused "Complete the challenge".
+
+This was read from the config and has not been confirmed in a browser.
+
+**The decision:** add the configured provider's origins to nginx's
+`script-src`, `frame-src` and `connect-src` for the public form routes, or
+render that CSP from configuration. Either way, confirm in a browser first.
+
+### FORM2-37 (LOW) — No time limit on matching a validation pattern
+
+An admin writes the pattern, and any public submitter can send up to 5,000
+characters against it. A pattern with nested repetition, such as `(a+)+$`, can
+then hold a worker.
+
+**The decision:** whether to cap pattern complexity, run the match with a time
+limit, or accept the risk because only admins write patterns.
+
+### FORM2-38 (LOW) — Archiving a form does not check pipeline steps
+
+`delete_form` now refuses a form a pipeline step uses under either key
+(FORM2-28). `archive_form` and a PATCH of `status` check neither key, and an
+archived form refuses submissions, so a stage using it stops working.
+
+**The decision:** refuse it, as delete does, or warn and allow it.
+
+### FORM2-39 (LOW) — Reprocessing an equipment assignment can assign the item again
+
+Reprocess clears `integration_result` and calls `assign_item_to_user` again.
+While the item is still assigned it is refused, and the original
+`assignment_id` is lost from the result. Once the item has been returned, an
+old submission creates a new assignment and sends another notice
+(pitfall #36).
+
+**The decision:** keep a previous successful result on reprocess, as FORM2-10
+did for event requests, or refuse to reprocess a successful assignment.
+
 ## Grants & Fundraising — Decisions From App Review B14 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/grants-fundraising.md` → Pass 7.

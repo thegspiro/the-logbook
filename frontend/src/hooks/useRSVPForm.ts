@@ -36,6 +36,12 @@ interface UseRSVPFormOptions {
    * eligibility answer; the form only enforces it.
    */
   requireNoteOnDecline?: boolean | undefined;
+  /**
+   * The note Not going starts with when the box is empty: "On an approved
+   * leave of absence" for a member on leave (owner decision, 2026-11-30).
+   * The page reads it off the server's eligibility answer.
+   */
+  declineNoteDefault?: string | undefined;
 }
 
 /**
@@ -62,7 +68,14 @@ const seriesPhaseGateMessage = (summary: string, occurrences: PhaseGateOccurrenc
     React.createElement('p', { className: 'mt-2' }, 'RSVP to the whole series anyway?')
   );
 
-export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined, requireNoteOnDecline }: UseRSVPFormOptions) => {
+export const useRSVPForm = ({
+  eventId,
+  event,
+  onSuccess,
+  onDeclined,
+  requireNoteOnDecline,
+  declineNoteDefault,
+}: UseRSVPFormOptions) => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const [showRSVPModal, setShowRSVPModal] = useState(false);
@@ -84,10 +97,17 @@ export const useRSVPForm = ({ eventId, event, onSuccess, onDeclined, requireNote
   const [notesError, setNotesError] = useState<string | null>(null);
   const notesRequired = Boolean(requireNoteOnDecline) && rsvpStatus === RSVPStatusEnum.NOT_GOING;
 
-  const changeRsvpStatus = useCallback((status: RSVPStatus) => {
-    setRsvpStatus(status);
-    setNotesError(null);
-  }, []);
+  const changeRsvpStatus = useCallback(
+    (status: RSVPStatus) => {
+      setRsvpStatus(status);
+      setNotesError(null);
+      if (status === RSVPStatusEnum.NOT_GOING && declineNoteDefault) {
+        // Only into an empty box: a note the member already wrote is theirs.
+        setRsvpNotes((current) => (current.trim() ? current : declineNoteDefault));
+      }
+    },
+    [declineNoteDefault]
+  );
 
   const changeRsvpNotes = useCallback((value: string) => {
     setRsvpNotes(value);
