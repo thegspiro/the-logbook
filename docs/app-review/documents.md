@@ -2,7 +2,149 @@
 
 **Prefix:** `DOC2` · **Iteration:** B8 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-14 (pass 5), 2026-11-26 (pass 6)
+2026-10-14 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7)
+
+---
+
+## Pass 7 (2026-11-30) — folder creators, uploads, storage, and pass 6's open list: 8 fixed, 2 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the `ensure_*` folder creators;
+- upload scanning and `store_upload`;
+- remote storage and encryption;
+- the print service's equipment-check sheet;
+- every item on pass 6's open list, confirmed against the code.
+
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. Each fix has a test that was red on the unfixed code,
+except the log-line change, which is noted.
+
+### Fixed
+
+#### DOC2-21 — MED — "My folder" could be a folder the whole department reads — ✅ FIXED
+
+`ensure_member_folder` found a member's personal folder by its parent (Member
+Files) and `owner_user_id` alone. An organization-visible folder carrying the
+member's id, which the API can create, was handed back as "My folder". What
+the member filed there, possibly medical or personal papers, every
+`documents.view` holder could read. Both lookups and the fast path's re-check
+now require owner visibility. Test:
+`test_documents_access.py` → `test_a_shared_folder_owned_by_the_member_is_not_their_folder`.
+
+#### DOC2-17 — MED — A temporary failure was described as the folder being deleted — ✅ FIXED
+
+Any failed folder load ejected the user to the folder above, saying "It may
+have been deleted, or you no longer have access". That included a network
+blip or a 503. The user now leaves only on a 403 or 404. Any other failure
+stays put and shows the load error. Tests: `DocumentsPage.test.tsx` → "stays
+in a folder whose contents failed to load…", with a control for a 404.
+
+#### DOC2-18 — LOW-MED — An upload or delete could show one folder's documents under another's heading — ✅ FIXED
+
+After a change, the handler reloaded the folder and search it captured when it
+started. A user who opened another folder meanwhile got the first folder's
+documents under the second's heading, and the folder list had the same race.
+The handlers now bump a reload counter, and the list effects reload whatever
+is current. Test: `DocumentsPage.delete.test.tsx` → "does not put the first
+folder's documents under the folder opened meanwhile".
+
+#### DOC2-19 — LOW — Closing the delete dialog mid-delete did not stop it, and its refusal reached the next dialog — ✅ FIXED
+
+Cancel and Escape stayed live while a delete ran. The delete still happened,
+and a refusal then landed on the closed dialog and showed under the next
+document's name. The dialog is now held open while the delete runs, and
+opening it clears any old error. Test: "does not show an earlier refusal when
+the delete dialog is opened again".
+
+#### DOC2-20 — LOW — The Move browser showed a load failure as "No folders here." — ✅ FIXED
+
+A manager moving a folder saw no destinations and took it that none existed.
+It now says the folders could not be loaded, with Try again. Test:
+`FolderManageDialog.test.tsx` → "says the destinations could not be loaded
+instead of that there are none".
+
+#### DOC2-22 — LOW — An upload name over 255 characters got a generic error — ✅ FIXED
+
+The name was stored and scanned first, then failed the insert with "Unable to
+save document". A name over the column's 255 now gets a 400 that says so
+before anything is stored. A filename fallback over 255 is shortened, keeping
+its extension. Tests: `TestResolveDocumentName` (two new cases).
+
+#### DOC2-23 — LOW — A folder could be made or moved inside History from Documents — ✅ FIXED
+
+Uploads and document moves refused the History tree, but folder create and
+move did not. Both now refuse it with a 409. Tests:
+`test_history_documents.py` → `test_no_folder_is_made_inside_history_from_documents`
+and `test_no_folder_is_moved_into_history_from_documents`.
+
+#### Log line — LOW — The upload failure log could carry the document's name and description — ✅ FIXED
+
+`logger.error(f"Failed to create document record: {e}")` put a database
+error's message into the log, and that message includes the INSERT's
+parameters. It now logs the document id and the exception's type (pitfall
+#33). This is a log-format change verified by reading; it has no test.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **DOC2-24 —** A file that cannot be decrypted downloads as a bare 500.
+- **DOC2-25 —** A folder's colour is used as a CSS class. User folders default
+  to a hex value, which paints nothing, and system folders name shades that
+  exist only in backend Python.
+
+### Open (LOW, not fixed this pass)
+
+- **Concurrent uploads:** two concurrent uploads with no folder, on an org with
+  no General folder, can answer 500. The re-read after initialising is a
+  snapshot read (#27); the fix wants a two-session test.
+- **Printed check sheet:** header and text rows print as tickboxes, and an
+  expiry item prints no date (#29).
+- **Download filenames:** the download ignores the server's filename, in
+  Documents and in the published minutes' attachments. `utils/fileDownload.ts`
+  is the fix.
+- **List view:** it needs a container tier and a table-fit spec (#39), and long
+  names have no `title`.
+- **Permissions list:** it shows a load failure as "No permissions match".
+- **Upload dialog:** it can be discarded mid-upload, and the file still lands.
+- **Folder-creation logs:** they carry a member's name and an event title
+  (#33, second half).
+- **Type:** `DocumentRecord.file_name` is typed `string`; the backend sends
+  `string | null`.
+
+### Verified good ✅
+
+- **Folder creators:** every `ensure_*` is org-scoped and creates under the
+  organization row lock with a locking re-check. System folders cannot be
+  moved, renamed or deleted.
+- **Scanning:** it fails closed with a 503 and `Retry-After`. The type is
+  sniffed and allowlisted, size is capped while reading, and the stored name is
+  a uuid confined by real path.
+- **Storage:** every write is encrypted, local and remote alike. Remote errors
+  become 503s with no credentials in the logs. `Content-Disposition` goes
+  through `filename*` with quoting, and range requests are bounded.
+- **Frontend:**
+  - upload, create, delete and manage are disabled while busy;
+  - folders, documents and the summary each show their own error state;
+  - `useConfirm` throughout;
+  - snake_case types match the backend.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - `pytest -k "document or history or folder or upload or storage or print or
+log_call or org_scoping"`: 2,451 passed, 1 skipped (the optional
+    `py_vapid`).
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest` on the documents pages, components and service: 93 passed.
+- Docs link check: 0 broken links.
 
 ---
 

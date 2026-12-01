@@ -47,6 +47,7 @@ from app.services.file_storage_service import (
 from app.services.minutes_record_service import MinutesRecordService
 from app.utils import download_names
 from app.utils.org_timezone import resolve_scheduling_timezone
+from app.utils.upload_paths import safe_download_filename
 
 router = APIRouter()
 
@@ -65,6 +66,9 @@ def _parse_uuid_or_400(value: str, field: str) -> UUID:
         raise HTTPException(status_code=400, detail=f"Invalid {field}")
 
 
+_DOCUMENT_NAME_MAX = 255
+
+
 def _resolve_document_name(name: Optional[str], filename: Optional[str]) -> str:
     """The document's display name: the caller's, or derived from the file.
 
@@ -74,7 +78,19 @@ def _resolve_document_name(name: Optional[str], filename: Optional[str]) -> str:
     """
     stripped = (name or "").strip()
     if stripped:
+        # Document.name is 255 characters. A longer name used to be stored
+        # and scanned first, then fail the insert with "Unable to save
+        # document", which said nothing about the name.
+        if len(stripped) > _DOCUMENT_NAME_MAX:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Name must be {_DOCUMENT_NAME_MAX} characters or fewer",
+            )
         return stripped
+    if filename and len(filename) > _DOCUMENT_NAME_MAX:
+        # Keeps the extension while shortening, so the derived name still
+        # says what kind of file it is.
+        return safe_download_filename(filename, "Untitled document")
     return filename or "Untitled document"
 
 
@@ -119,6 +135,15 @@ _HISTORY_MANAGED = (
 _HISTORY_FOLDER = (
     "The History folder is filled through History, which catalogues each "
     "document and makes the copy members read. Upload it there instead."
+)
+
+
+# Uploads and document moves already refuse the History tree; a folder made
+# or moved there from Documents would put a shelf History never catalogues
+# inside the one it does.
+_HISTORY_FOLDER_TREE = (
+    "Folders in History are made by History. Create or move this folder "
+    "somewhere else."
 )
 
 
@@ -198,6 +223,10 @@ async def create_folder(
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Not authorized to create a folder here",
+            )
+        if await service.is_in_history_tree(parent, current_user.organization_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=_HISTORY_FOLDER_TREE
             )
     async with handle_service_errors("Unable to create folder"):
         result = await service.create_folder(
@@ -369,6 +398,10 @@ async def update_folder(
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Not authorized to move a folder into this parent",
+            )
+        if await service.is_in_history_tree(destination, current_user.organization_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=_HISTORY_FOLDER_TREE
             )
     # Wrapped so a service-layer ValueError (an out-of-org parent/owner id,
     # DOC-6, or a cyclic parent) returns 400 rather than 500, matching
@@ -591,7 +624,12 @@ async def upload_document(
     except Exception as e:
         # Clean up file on error
         await file_storage.delete_quietly(file_path)
-        logger.error(f"Failed to create document record: {e}")
+        # The id and the exception's type only: a database error's message
+        # carries the INSERT's parameters, the document's name and
+        # description among them (pitfall #33).
+        logger.error(
+            "Failed to create document record {}: {}", document_id, type(e).__name__
+        )
         raise HTTPException(
             status_code=400, detail=safe_error_detail(e, "Unable to save document")
         )
