@@ -36,6 +36,8 @@ const eligibility = (over: Partial<AttendanceWaiverEligibility> = {}): Attendanc
   cap_period: 'calendar_year',
   cap_used: null,
   cap_remaining: null,
+  on_leave: false,
+  leave_notice: null,
   categories: [],
   category_required: false,
   reason_text: 'optional',
@@ -79,6 +81,17 @@ describe('AttendanceWaiverCard after a decline', () => {
     renderCard({ note: 'Away' }, onHandled);
     await vi.waitFor(() => expect(onHandled).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('dialog', { name: 'Ask to be excused' })).not.toBeInTheDocument();
+  });
+
+  it('opens nothing for a member already on leave, but warns on the card', async () => {
+    const notice = 'You are already on an approved leave of absence for this training session.';
+    mockEligibility.mockResolvedValue(eligibility({ on_leave: true, leave_notice: notice }));
+    const onHandled = vi.fn();
+    renderCard({ note: 'On an approved leave of absence' }, onHandled);
+    await vi.waitFor(() => expect(onHandled).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('dialog', { name: 'Ask to be excused' })).not.toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent(notice);
+    expect(screen.getByRole('button', { name: /Request to be excused/ })).toBeInTheDocument();
   });
 
   it('opens nothing without a prompt', async () => {

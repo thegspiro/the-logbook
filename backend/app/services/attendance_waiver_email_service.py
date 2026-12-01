@@ -22,6 +22,9 @@ officer may switch off; the decision is the member's
 ``EmailKind.TRAINING_RECORD_CHANGES``, always sent, because it changes how
 their attendance is graded.
 
+**The decider's note** never goes in an email: the member's says where to
+read it (``NOTE_BEHIND_SIGN_IN``), as the in-app notice does.
+
 **Copies.** The template's default CC, CC positions and BCC each get a separate
 message: no buttons, no category, no decider's note, and a sentence saying it
 is a copy. Never a CC on the approver's own message.
@@ -77,20 +80,27 @@ REQUEST_PATHS: Dict[AttendanceWaiverWorkflow, str] = {
 
 # Shown in a copy where a value is left out on purpose.
 NOT_IN_COPY = "Not included in this copy"
+# What the member's decision email says in the note's place (owner decision
+# 2026-11-30). A decider's note can be medical, so it stays behind sign-in,
+# as the in-app notice already kept it. Filled into {{decision_note}} rather
+# than taken out of the template, so a template a department edited stops
+# carrying the note too.
+NOTE_BEHIND_SIGN_IN = "Shown on the request page after you sign in"
 
 APPROVER_KIND = EmailKind.TRAINING_DUTIES
 MEMBER_KIND = EmailKind.TRAINING_RECORD_CHANGES
 
 # (approvers, member) preference kinds per workflow. A meeting request is the
-# secretary's and the President's event business, and its outcome changes how
-# the member's attendance at that meeting reads, so it follows the event kinds
-# the meeting workflow's in-app notices already use.
+# secretary's and the President's event business, so its approvers are
+# emailed under the event duties kind. The member's decision email, a denial
+# above all, can end in a charged absence on the minutes, so it goes under the
+# required record-changes kind, as training's does and as the meeting's
+# question, reschedule and expiry notices already did (owner decisions
+# 2026-11-23 and 2026-11-30): a member who turned event changes off was told
+# a question had been asked but not that the request was denied.
 _KINDS: Dict[AttendanceWaiverWorkflow, Tuple[EmailKind, EmailKind]] = {
     AttendanceWaiverWorkflow.TRAINING_SESSION: (APPROVER_KIND, MEMBER_KIND),
-    AttendanceWaiverWorkflow.BUSINESS_MEETING: (
-        EmailKind.EVENT_DUTIES,
-        EmailKind.EVENT_CHANGES,
-    ),
+    AttendanceWaiverWorkflow.BUSINESS_MEETING: (EmailKind.EVENT_DUTIES, MEMBER_KIND),
 }
 
 _REQUESTED = "requested"
@@ -428,7 +438,9 @@ class AttendanceWaiverEmails:
                     "outcome_word": word,
                     "decided_by": names.get(str(action.actor_id), "An officer"),
                     "decision_note": (
-                        NOT_IN_COPY if recipient.is_copy else (action.note or "None")
+                        NOT_IN_COPY
+                        if recipient.is_copy
+                        else (NOTE_BEHIND_SIGN_IN if action.note else "None")
                     ),
                     "request_url": link(),
                 }
