@@ -2210,13 +2210,19 @@ async def _push(
     users: Sequence[User],
     notice: Dict[str, str],
 ) -> None:
-    try:
-        from app.services.push_service import PushService
+    from app.services.push_service import PushService
 
+    try:
         push = PushService(session)
         if not push.is_configured():
             return
-        for user in users:
+    except Exception as exc:
+        logger.warning("Suggestion box web push failed: {}", type(exc).__name__)
+        return
+    # Each member on their own: one stale subscription must not stop the push
+    # to every reviewer after them.
+    for user in users:
+        try:
             await push.send_to_user(
                 organization_id=uuid.UUID(organization_id),
                 user_id=uuid.UUID(str(user.id)),
@@ -2225,10 +2231,10 @@ async def _push(
                 url=notice.get("action_path") or "/notifications?tab=inbox",
                 tag="suggestions",
             )
-    except Exception as exc:
-        # The type only: a push library's message can carry the subscription
-        # endpoint, which identifies the device (pitfall #33).
-        logger.warning("Suggestion box web push failed: {}", type(exc).__name__)
+        except Exception as exc:
+            # The type only: a push library's message can carry the
+            # subscription endpoint, which identifies the device (pitfall #33).
+            logger.warning("Suggestion box web push failed: {}", type(exc).__name__)
 
 
 async def _email(

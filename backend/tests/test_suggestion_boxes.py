@@ -1710,3 +1710,36 @@ class TestPushFailureLogging:
         assert messages, "the failure was not logged at all"
         assert not any("DEVICE-SECRET" in m for m in messages)
         assert any("RuntimeError" in m for m in messages)
+
+    async def test_one_members_failed_push_does_not_stop_the_rest(self, monkeypatch):
+        """From review on #4834: the handler wrapped the whole loop, so the
+        first member whose push failed (a stale subscription) stopped the
+        push to every reviewer after them."""
+        from types import SimpleNamespace
+
+        from app.services import push_service, suggestion_service
+
+        first, second = uuid.uuid4(), uuid.uuid4()
+        reached: list[uuid.UUID] = []
+
+        class _FirstFails:
+            def __init__(self, _session):
+                pass
+
+            def is_configured(self):
+                return True
+
+            async def send_to_user(self, *, user_id, **_kwargs):
+                reached.append(user_id)
+                if user_id == first:
+                    raise RuntimeError("stale subscription")
+
+        monkeypatch.setattr(push_service, "PushService", _FirstFails)
+        await suggestion_service._push(
+            None,
+            str(uuid.uuid4()),
+            [SimpleNamespace(id=first), SimpleNamespace(id=second)],
+            {"subject": "New suggestion"},
+        )
+
+        assert reached == [first, second]
