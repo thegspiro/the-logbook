@@ -124,7 +124,10 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
 
   useEffect(() => {
     if (!declinePrompt || answeredFor !== eventId) return;
-    if (eligibility?.allowed && !request) {
+    // Not for a member already on leave (owner decision, 2026-11-30): the
+    // card still offers the request, with a warning, but a decline is not
+    // treated as one.
+    if (eligibility?.allowed && !eligibility.on_leave && !request) {
       setDeclinedNote(declinePrompt.note);
       setShowDialog(true);
     }
@@ -299,6 +302,11 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
           </p>
           {eligibility.deadline && <p>Ask by {formatDateTime(eligibility.deadline, timezone)}.</p>}
           {cap && <p>{cap}</p>}
+          {eligibility.on_leave && eligibility.leave_notice && (
+            <p className="text-theme-text-primary font-medium" role="note">
+              {eligibility.leave_notice}
+            </p>
+          )}
         </div>
         <button
           type="button"

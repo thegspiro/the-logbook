@@ -2,7 +2,7 @@
 
 **Prefix:** `FORM2` · **Iteration:** B13 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-16 (pass 5), 2026-11-26 (pass 6)
+2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7)
 
 **Backend:** `endpoints/forms.py` (752 L, 21 endpoints), `public/forms.py` (209 L),
 `services/forms_service.py` (2,290 L), models `models/forms.py`
@@ -23,6 +23,171 @@ not a security one, but it closes BXC-1 as a side effect: the dangling/
 foreign-reference case these notes reasoned about can no longer occur. See
 the security-review pass 5 entry for the full re-verification. Left in place
 below as the historical record of what was true through pass 4.
+
+---
+
+## Pass 7 (2026-12-01) — field and form management, follow-up emails, the embed, and pass 6's open list: 9 fixed, 4 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- form create, list, publish, archive and field CRUD in `forms_service.py`;
+- the follow-up form emails;
+- `applicantFields.ts`, `useEmbedHeight` and the embed snippet.
+
+It also re-checked every item on pass 6's open list; all are still present.
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### FORM2-27 — MED — A field change threw away the integration mappings an admin set — ✅ FIXED
+
+Adding, renaming or deleting a field rebuilt every integration's
+`field_mappings` from the built-in label maps alone. Mappings an admin had set
+by hand in the Integrations dialog, such as "Recipient" → `member_id`, were
+replaced. Every later submission then failed "missing required mapping(s)"
+while the form kept accepting answers.
+
+Stored mappings now win for every field that still exists. The label maps fill
+only targets nothing is mapped to. Test: `test_forms_p7.py`.
+
+#### FORM2-28 — MED — A Follow-up Form stage's form could be deleted — ✅ FIXED
+
+`delete_form` refused to delete a form a pipeline step uses only when the step
+named it under `form_id`. A Follow-up Form stage names it under
+`follow_up_form_id`, so deleting one left every emailed link answering 404 and
+the stage sending nothing. Both keys are now checked. Test:
+`test_forms_p7.py`.
+
+#### FORM2-29 — LOW — The validation pattern checked the start of an answer only — ✅ FIXED
+
+`re.match` anchors the start only, while the browser's `pattern` attribute
+must match the whole value. So `\d{5}` accepted `12345abc` from an API client.
+A pattern that would not compile was saved and then silently never applied.
+
+- The server now uses `re.fullmatch`.
+- The create and update field schemas refuse a pattern that does not compile
+  with a 422.
+- The response schema is untouched, so a stored bad pattern cannot break a
+  form's detail view.
+
+Test: `test_forms_p7.py`.
+
+#### FORM2-30 — LOW — A duplicate application logged the applicant's email — ✅ FIXED
+
+Both log lines on the duplicate-application path logged the email address, as
+f-strings (pitfall #33). They now log the prospect's id. Test:
+`test_forms_p7.py`.
+
+#### FORM2-31 — LOW-MED — A failed load on the Preview tab read "This form has no fields yet" — ✅ FIXED
+
+It told an officer on a flaky connection to go and add fields. The renderer
+now shows the failure with Try again. Test: `FormRenderer.p7.test.tsx`.
+
+#### FORM2-32 — LOW-MED — Deleting the last submission on a later page stranded the viewer — ✅ FIXED
+
+The page emptied to "No submissions yet", and Previous disappeared, while
+earlier pages still held submissions. The viewer now steps back a page. Test:
+`SubmissionViewer.delete.test.tsx` → "steps back a page when a delete empties
+a later one".
+
+#### FORM2-33 — LOW — "Fix the errors below." outlived the errors, and focus never reached the summary — ✅ FIXED
+
+The message became a standalone banner once the last error was fixed. The
+summary was focused before it rendered, so focus stayed on the button. The
+summary now counts the errors itself and is focused once it is on screen.
+Test: `FormRenderer.p7.test.tsx`.
+
+#### FORM2-34 — LOW — The public page called every load failure "removed", and did not announce a refused submit — ✅ FIXED
+
+A network error, a 429 or a 5xx read "It may have been removed, or it hasn't
+been published yet", with no retry. Only a 404 says that now, and anything
+else offers Try again. The submit error banner is now `role="alert"`. Test:
+`PublicFormPage.p7.test.tsx`.
+
+#### FORM2-35 — LOW — "Submit Another Response" dropped the default values — ✅ FIXED
+
+On both the public page and the renderer, another response now starts from
+the fields' defaults. Tests: `PublicFormPage.p7.test.tsx` and
+`FormRenderer.p7.test.tsx`.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **FORM2-36 (MED) —** nginx's Content-Security-Policy would block the CAPTCHA
+  widget on the public form. This was read from `frontend/nginx.conf` and has
+  not been confirmed in a browser.
+- **FORM2-37 (LOW) —** There is no time limit on matching a validation pattern
+  an admin wrote, and any public submitter can trigger it.
+- **FORM2-38 (LOW) —** Archiving a form, or changing its status, does not check
+  whether a pipeline step uses it.
+- **FORM2-39 (LOW) —** Reprocessing an equipment assignment can assign the item
+  again after it was returned (pitfall #36).
+
+### Open (LOW, not fixed this pass)
+
+- "Export CSV" exports the current page only.
+- A file over 10 MB is dropped without a message (moot while FORM2-4 stands).
+- The form list has no paging, and no category filter offers "Other".
+- Date-and-time answers shift when the viewer's zone differs from the
+  department's. This happens in the display only; the backend stores the
+  string as sent and does not check date or time formats.
+- An option value containing a comma, or a duplicate value, breaks checkbox
+  and multi-select answers. `FieldEditor` may freeze a value at its first
+  letter; that was read, not reproduced.
+- The embedded frame never shrinks: `useEmbedHeight` reports the root
+  element's height, which is never below the viewport.
+- Two labels point at nothing on the public page: multi-select and time.
+- The Preview tab offers "Submit Another" on a one-per-person form.
+- Two `add_field` calls at once can take the same `sort_order`.
+
+### Verified good ✅
+
+- **Org scoping:** every by-id path goes through `get_form_by_id`; field
+  fetches filter `form_id` under an in-org form; `update_integration` filters
+  org, form and id.
+- **Search:** `get_forms` uses `like_pattern` with `ESCAPE` (#25), and
+  submission counts are org-scoped.
+- **Updates:** they use `apply_updates`, so a null clears the field (#1);
+  protected keys are skipped, and the flag fields refuse null.
+- **Fields:**
+  - field types and statuses are checked;
+  - cross-form conditions are refused;
+  - deleting a field clears the conditions that pointed at it;
+  - a sensitive field cannot be un-marked once it has sealed answers.
+- **Follow-up emails:**
+  - they go to open prospects still on the stage, by email only;
+  - links use a real route;
+  - the request is unique per prospect and stage;
+  - reminders lock, re-check, send and then stamp (#36);
+  - logs carry ids.
+- **Embed:**
+  - the snippet's listener checks the origin, the message type and the slug;
+  - the name is escaped;
+  - nginx restricts the slug and sets `frame-ancestors` per department.
+- **Frontend:**
+  - dialogs have an inert scrim (#31) and a reachable height (#21);
+  - there is no `window.confirm`;
+  - double submits are guarded;
+  - `??` is used only on server values, never on form values (#1).
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - The forms, prospect, pipeline, follow-up and event-request test files:
+    1,443 passed under `-n 3`. The 41 that failed in that parallel run all pass
+    serially (301 in their 13 files): the parallel workers share one local
+    database.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the forms components and pages: 95 passed in 25 files.
+- Docs link check: 0 broken links.
 
 ---
 

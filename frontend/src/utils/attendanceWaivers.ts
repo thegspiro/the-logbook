@@ -36,12 +36,35 @@ export const hasAttendanceWaivers = (eventType: string | undefined): boolean =>
  */
 export const declineNeedsNote = (
   eventId: string | undefined,
-  eligibility: Pick<AttendanceWaiverEligibility, 'event_id' | 'allowed' | 'reason_text'> | null
+  eligibility: Pick<AttendanceWaiverEligibility, 'event_id' | 'allowed' | 'reason_text' | 'on_leave'> | null
 ): boolean =>
   eventId !== undefined &&
   eligibility?.event_id === eventId &&
   eligibility.allowed &&
+  // Already on leave: the note is not asked for and no request follows
+  // (owner decision, 2026-11-30).
+  !eligibility.on_leave &&
   eligibility.reason_text !== AttendanceWaiverReasonText.OFF;
+
+/** The RSVP note a decline starts with when the member is on leave. */
+export const ON_LEAVE_DECLINE_NOTE = 'On an approved leave of absence';
+
+/**
+ * The note Not going starts with, or undefined (owner decision, 2026-11-30):
+ * a member the server says is on leave for this event, a training session
+ * they may still ask about (`on_leave`) or a meeting refused because the leave
+ * already excuses it (`on_leave` refusal), starts from a note saying so. The
+ * member may change it.
+ */
+export const declineNoteDefault = (
+  eventId: string | undefined,
+  eligibility: Pick<AttendanceWaiverEligibility, 'event_id' | 'on_leave' | 'refusal_code'> | null
+): string | undefined =>
+  eventId !== undefined &&
+  eligibility?.event_id === eventId &&
+  (eligibility.on_leave || eligibility.refusal_code === 'on_leave')
+    ? ON_LEAVE_DECLINE_NOTE
+    : undefined;
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
