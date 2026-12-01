@@ -201,6 +201,14 @@ export const BallotVotingPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
+      // A new token is a new ballot: an earlier one's "already voted" or
+      // "closed" outcome must not cover this one's form or its errors.
+      setBallotFinished(false);
+      setLoadErrorHint(CONTACT_SECRETARY_HINT);
+      setLoadErrorTitle(undefined);
+      setLoadErrorTone('error');
+      setSubmitted(false);
+      setSubmitResult(null);
       const {
         election: electionData,
         candidates: candidateData,

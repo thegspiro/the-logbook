@@ -168,6 +168,36 @@ describe('BallotVotingPage public error states (W50-44, W50-52)', () => {
     expect(screen.queryByRole('button', { name: 'Submit Ballot' })).not.toBeInTheDocument();
   });
 
+  it('starts a new token clean after an earlier ballot was found cast', async () => {
+    // A second link pasted into the same tab loads its own ballot; a
+    // retryable error on it must not be shown under the first ballot's
+    // "already voted" card.
+    mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
+    mockSubmitBallot.mockRejectedValueOnce(apiError('This ballot has already been submitted'));
+    const user = userEvent.setup();
+
+    render(<BallotVotingPage />);
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+    expect(await screen.findByRole('heading', { name: "You've already voted" })).toBeInTheDocument();
+
+    await act(async () => {
+      window.location.hash = '#token=second-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await waitFor(() => expect(mockLookupBallot).toHaveBeenCalledWith('second-token'));
+
+    mockSubmitBallot.mockRejectedValueOnce(apiError('Something else went wrong'));
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something else went wrong');
+    expect(screen.queryByRole('heading', { name: "You've already voted" })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit Ballot' })).toBeInTheDocument();
+  });
+
   it('keeps the voter on the form, with the error announced, for any other refusal', async () => {
     mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
     mockSubmitBallot.mockRejectedValue(apiError('Something else went wrong'));
