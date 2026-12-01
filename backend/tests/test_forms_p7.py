@@ -54,6 +54,31 @@ async def test_a_field_change_keeps_the_mappings_an_admin_set():
     assert integration.field_mappings["gear"] == "item_id"
 
 
+async def test_two_stored_mappings_to_one_target_both_survive():
+    # Mutually exclusive branches can both feed member_id; submission reads
+    # whichever is answered, so a field change must keep both.
+    integration = SimpleNamespace(
+        is_active=True,
+        integration_type=IntegrationType.EQUIPMENT_ASSIGNMENT,
+        field_mappings={"self": "member_id", "other": "member_id", "gear": "item_id"},
+    )
+    form = SimpleNamespace(id="form-1", integrations=[integration])
+    db = MagicMock()
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = [
+        _field("self", "Assign to me"),
+        _field("other", "Assign to a member"),
+        _field("gear", "Gear"),
+        _field("notes", "Notes"),
+    ]
+    db.execute = AsyncMock(return_value=result)
+
+    await FormsService(db)._refresh_integration_mappings(form)
+
+    assert integration.field_mappings["self"] == "member_id"
+    assert integration.field_mappings["other"] == "member_id"
+
+
 async def test_a_mapping_to_a_deleted_field_is_dropped():
     integration = SimpleNamespace(
         is_active=True,
@@ -167,3 +192,10 @@ async def test_a_failed_duplicate_notice_logs_the_prospect_id_not_the_email():
 
     assert "prospect-7" in output.getvalue()
     assert "applicant@example.org" not in output.getvalue()
+
+
+@pytest.mark.parametrize("schema", [FormFieldCreate, FormFieldUpdate])
+def test_an_oversized_repetition_is_refused_not_an_error(schema):
+    # re.compile raises OverflowError, not re.error, for this one.
+    with pytest.raises(ValidationError):
+        schema(label="ZIP", field_type="text", validation_pattern="a{4294967296}")

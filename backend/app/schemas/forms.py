@@ -121,7 +121,9 @@ def _check_pattern(value: Optional[str]) -> Optional[str]:
     if value:
         try:
             re.compile(value)
-        except re.error as exc:
+        # OverflowError, not re.error, for a repetition count such as
+        # a{4294967296}; it would otherwise escape as a 500.
+        except (re.error, OverflowError) as exc:
             raise ValueError(f"validation_pattern is not a valid pattern: {exc}")
     return value
 

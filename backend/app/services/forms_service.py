@@ -516,7 +516,7 @@ class FormsService:
                             {},
                             f"Value for '{field.label}' does not match the required format",
                         )
-                except re.error:
+                except (re.error, OverflowError):
                     pass  # Skip invalid regex patterns
 
             sanitized[field_id] = str_value
@@ -1275,8 +1275,11 @@ class FormsService:
             field_ids = {str(f.id) for f in fields}
             new_mappings: Dict[str, str] = {}
             used_targets: set = set()
+            # Every stored entry survives, two to one target included:
+            # mutually exclusive branches may both feed member_id, and
+            # submission reads whichever is answered.
             for field_id, stored in (integration.field_mappings or {}).items():
-                if field_id in field_ids and stored not in used_targets:
+                if field_id in field_ids:
                     new_mappings[field_id] = stored
                     used_targets.add(stored)
 

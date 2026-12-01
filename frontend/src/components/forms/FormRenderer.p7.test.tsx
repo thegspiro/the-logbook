@@ -80,4 +80,17 @@ describe('FormRenderer, pass 7', () => {
 
     expect(screen.getByLabelText(/Unit/)).toHaveValue('Engine 1');
   });
+
+  it('checks a validation pattern against the whole answer, as the server does', async () => {
+    const zip: FieldDefinition = { ...unit, id: 'zip', label: 'ZIP', validation_pattern: '\\d{5}' };
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    const user = userEvent.setup();
+    render(<FormRenderer fields={[zip]} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText(/ZIP/), '12345abc');
+    await user.click(screen.getByRole('button', { name: /submit/i }));
+
+    expect(await screen.findAllByText("Doesn't match the required format")).not.toHaveLength(0);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

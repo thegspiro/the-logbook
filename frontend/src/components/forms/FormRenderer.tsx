@@ -201,7 +201,9 @@ const FormRenderer = ({
       }
       if (val && field.validation_pattern) {
         try {
-          const regex = new RegExp(field.validation_pattern);
+          // The whole answer, as the server (re.fullmatch) and the browser's
+          // pattern attribute check it; an unanchored test passed 12345abc.
+          const regex = new RegExp(`^(?:${field.validation_pattern})$`);
           if (!regex.test(val)) {
             return "Doesn't match the required format";
           }

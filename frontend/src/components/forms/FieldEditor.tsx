@@ -573,7 +573,7 @@ const FieldEditor = ({
                           <p className="mt-1 text-xs text-red-700 dark:text-red-400">{errors.validation}</p>
                         )}
                         <p className="text-theme-text-muted mt-1 text-[10px]">
-                          A JavaScript regular expression. Start it with ^ and end it with $ to match the whole answer.
+                          A regular expression the whole answer must match; ^ and $ are not needed.
                         </p>
                       </div>
                     )}
