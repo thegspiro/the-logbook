@@ -586,6 +586,8 @@ describe('ApprovalChainsSettingsPage', () => {
 
       expect(await screen.findByText(/approval chains could not be loaded/i)).toBeInTheDocument();
       expect(screen.queryByText('No approval chains configured')).not.toBeInTheDocument();
+      // One alert for one failure: the page-wide banner said it again.
+      expect(screen.queryByText('Server error')).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'Try again' }));
 

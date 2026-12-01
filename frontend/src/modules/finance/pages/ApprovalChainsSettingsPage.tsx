@@ -607,8 +607,9 @@ const ApprovalChainsSettingsPage: React.FC = () => {
       <FundOverspendSettingsCard />
       <AdvanceReturnMethodSettingsCard />
 
-      {/* Error */}
-      {error && (
+      {/* Error. A failed chains load has its own alert below, with Try again;
+          saying it here as well put two alerts on the page for one failure. */}
+      {error && !(approvalChainsLoad === 'failed' && approvalChains.length === 0) && (
         <div
           role="alert"
           className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
