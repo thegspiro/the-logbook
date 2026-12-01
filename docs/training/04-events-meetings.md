@@ -2253,8 +2253,9 @@ about the old date, and may not need to be excused from the new one.
   changed (you are correcting the record of a session that was held), or when
   the new start is on the same day in your department's timezone. The same
   moves keep a denial _(2026-11-30)_. **Postpone** never keeps a decision
-  _(2026-11-30)_: even a same-day or late postponement sends the request back
-  to the member. The request
+  _(2026-11-30)_: even a same-day postponement, or one of a session already
+  started, sends an approved request back to the member and closes a denied
+  one. A kept request
   just takes the new title and time; the member is not asked anything and is
   not emailed, and a business meeting's waiver stays on the minutes. A
   **pending** request still goes back to the member on any move.
@@ -3088,8 +3089,12 @@ meeting request.
   training record**, a kind members cannot switch off, as the same training
   notices already did. A member who turned off **Event changes and
   cancellations** still gets them, because each one changes their attendance
-  record or waits on them. The decision email and the email when a cancelled
-  meeting closes a request still follow **Event changes and cancellations**.
+  record or waits on them. The email when a cancelled meeting closes a
+  request still follows **Event changes and cancellations**. _(2026-11-30)_
+  The decision email no longer does: it goes out as **Changes to your
+  training record** too, because a denial can end in a charged absence. It
+  never repeats the decider's note: its **Note** line reads _"Shown on the
+  request page after you sign in"_, or _"None"_ when there was no note.
 - **The list pages properly** _(2026-11-23)_. **Waiting for a decision** and
   **Decided and closed** each load 50 at a time, with **Show more waiting
   requests** and **Show more decided requests** under them. Before, requests
@@ -3179,7 +3184,10 @@ Not going and that this does not excuse you, with your note as the
 explanation, which you can edit before **Send request**, or **Cancel** and
 ask from the meeting's page later. With **Written explanation** set to **Not
 asked**, the note stays optional and the dialog opens without an explanation
-box. The **Can't** button on the Dashboard and **Not Going** on an Events list
+box. _(2026-11-30)_ When a leave of absence covers the meeting you cannot ask,
+because the leave already excuses it; on the meeting's page, the **Notes** box
+then starts filled in with _"On an approved leave of absence"_, which you can
+change, and no note is required. The **Can't** button on the Dashboard and **Not Going** on an Events list
 card open the same form, set to Not going, for such a meeting instead of
 saving at once; on any other event they still save in one tap, and **Leave
 Waitlist** always does. The full walk-through, written for training sessions, is under **Declining a

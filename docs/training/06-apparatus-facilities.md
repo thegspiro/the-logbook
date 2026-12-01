@@ -153,6 +153,13 @@ one, open it and select **Edit**.
 the vehicle left the fleet (**Sold**, **Traded in**, **Donated** or
 **Scrapped**), so use **Archive** on the vehicle's own page.
 
+A vehicle archived after it was put on an apparatus night stays on that night,
+and the night can still be changed with **Edit this night** _(2026-11-30)_.
+Before, every save of such a night was refused with "Invalid apparatus", even
+renaming a seat. See
+[Apparatus Events](./04-events-meetings.md#apparatus-events-crews-without-shifts)
+for apparatus nights.
+
 On a phone, the vehicle page's header wraps so **Edit** and **Archive** stay
 on screen. Each list row's buttons are named for the unit, such as "Edit E1"
 or "Print label for E1", for screen-reader users.
@@ -544,6 +551,12 @@ The dashboard shows:
 - **All Facilities:** a card for each facility with its name, type, address
   and status, and a search box
 
+**If the dashboard cannot load** _(2026-11-30)_, it says "The facilities
+dashboard could not be loaded, so its counts are not shown." with **Try
+again**, in place of the tiles and panels. Before, a failed load showed zero
+counts and an empty, all-clear dashboard, and the same error was shown again
+on every later visit.
+
 **Upcoming Inspections counts what it opens** _(2026-11-23)_. The tile and
 the panel count inspections next due in the next 30 days at facilities that
 are not archived, the same as the main dashboard's tile. Selecting the tile,
@@ -929,6 +942,13 @@ folders**; without it, the upload is refused.
 - If two officers open a new facility's Files section at the same moment, they
   share one set of folders.
 
+> **Known limits.** A file cannot be opened from the facility's **Files**
+> section; open it from **Documents → Facility Files**. Removing a photo or
+> document there (the confirmation reads "Remove … from this facility?")
+> takes it off the facility only: the file stays listed and downloadable in
+> Documents. To get rid of it, delete it in Documents as well. Both are
+> awaiting a decision (`docs/KNOWN_LIMITATIONS.md`, FAC2-24 and FAC2-25).
+
 ---
 
 ## Facility Maintenance
@@ -947,6 +967,12 @@ is not yet overdue, so every open record is in exactly one of the two. The
 dashboard's facilities **Maintenance due** tile opens **Due soon**, and
 **Urgent work orders** opens **Overdue**. Officers who can log maintenance can
 mark an open record done with **Mark completed**.
+
+Deleting a record needs **Delete facility records** (or **Full facility
+management**). A position with **Delete facility records** but not **Log and
+manage facility maintenance** sees only the **Delete** button (the X icon)
+on each record, on the department-wide page as on a facility's own
+_(2026-11-30)_. Before, the department-wide page showed it no buttons at all.
 
 A record's cost shows as money, cents included (**$184.50**, not $184.5)
 _(2026-11-20)_. On a phone, the filter buttons scroll sideways when they do
@@ -1011,8 +1037,10 @@ time, with page controls under it when more match.
    **Failed**) and **Inspection Date**.
 4. Add the **Next Inspection Date**, **Inspector Name** and **Inspector
    Organization** (the inspector's agency).
-5. Record the **Description**, **Findings**, **Corrective Actions** and
-   **Corrective Action Deadline**.
+5. Record the **Description**, **Findings** and **Corrective Actions**. The
+   **Corrective Action Deadline** field appears once **Corrective Actions**
+   has text. Emptying **Corrective Actions** also clears the deadline when you
+   save _(2026-11-30)_; before, a deadline hidden this way was still saved.
 6. Select **Create Inspection** (**Save Changes** when editing).
 
 To keep the inspector's report, upload it on the facility's
@@ -1049,6 +1077,11 @@ For each system you can record its **Name** (required), **Type**,
 **Condition** (Excellent, Good, Fair, Poor or Critical), manufacturer, model
 and serial numbers, **Install Date**, **Warranty Expiration**, **Test
 Frequency (days)** and notes.
+
+A **Warranty Expiration** that has passed shows in red, as does an open
+compliance checklist's **Due:** date. Both turn red the day after the date,
+by your department's time zone _(2026-11-30)_. Before, they turned red the
+evening before in time zones west of UTC (from 7 PM US Eastern in winter).
 
 ### Utilities
 
