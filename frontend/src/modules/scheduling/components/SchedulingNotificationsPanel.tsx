@@ -188,10 +188,17 @@ export const SchedulingNotificationsPanel: React.FC = () => {
   );
   const [loadingEquipAlerts, setLoadingEquipAlerts] = useState(true);
   const [savingEquipAlerts, setSavingEquipAlerts] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Load org settings (decline + equipment alerts)
   useEffect(() => {
     const load = async () => {
+      setLoadFailed(false);
+      setLoadingDecline(true);
+      setLoadingAssignment(true);
+      setLoadingReminder(true);
+      setLoadingEquipAlerts(true);
       try {
         const settings = await organizationService.getSettings();
         const settingsObj = settings as Record<string, unknown>;
@@ -212,7 +219,10 @@ export const SchedulingNotificationsPanel: React.FC = () => {
           setEquipAlertSettings({ ...DEFAULT_EQUIPMENT_ALERT_SETTINGS, ...equipAlerts });
         }
       } catch {
-        // Settings may not exist yet — use defaults
+        // A section with no stored value is handled above by its defaults; a
+        // thrown read is a failure. Showing the defaults as live controls let
+        // one click save a whole section of them over what is stored.
+        setLoadFailed(true);
       } finally {
         setLoadingDecline(false);
         setLoadingAssignment(false);
@@ -221,7 +231,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
       }
     };
     void load();
-  }, []);
+  }, [reloadKey]);
 
   const saveDeclineSettings = async (updated: DeclineSettings) => {
     setSavingDecline(true);
@@ -326,6 +336,17 @@ export const SchedulingNotificationsPanel: React.FC = () => {
     [equipAlertSettings]
   );
   const equipCc = useEmailListInput(equipAlertSettings.cc_emails, onEquipCcChange);
+
+  if (loadFailed) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p>The scheduling notification settings could not be loaded, so they cannot be changed yet.</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={() => setReloadKey((key) => key + 1)}>
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="card-secondary p-4 sm:p-5">

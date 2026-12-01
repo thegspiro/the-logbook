@@ -2,7 +2,173 @@
 
 **Prefix:** `NOTIF2` · **Iteration:** B11 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-15 (pass 5), 2026-11-26 (pass 6)
+2026-10-15 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7)
+
+---
+
+## Pass 7 (2026-12-01) — the remaining senders, the bell's own transaction, and pass 6's open list: 9 fixed, 2 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the `log_notification` callers and the direct `NotificationLog` writers, for
+  recipient status, links and org scoping;
+- whether medical, waiver and skills senders put sensitive text in a push;
+- the storefront's notification settings.
+
+It also re-checked every item on pass 6's open list:
+
+- **Push to deactivated members: already fixed.** `send_to_user` now joins
+  `User` and filters `is_active`, which covers every sender.
+- **Every due reminder interval sent at once: already fixed.** Only the first
+  due interval is sent.
+
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### NOTIF2-17 — MED-LOW — A failed bell insert threw away the caller's work — ✅ FIXED
+
+`log_notification` committed the caller's session, and on any error rolled the
+whole session back. Senders call it mid-request while the session still holds
+their own work:
+
+- skills-test completion and voiding, and event updates, write their audit row
+  and then notify, so a failed bell insert lost the audit row;
+- the rollback also expired the saved event, so the event-change email sent
+  next read an expired object and failed. The email is the channel of record.
+
+The insert now runs in a SAVEPOINT, so a failure discards only the bell row.
+Test: `test_log_notification_savepoint.py` (real database).
+
+#### NOTIF2-18 — MED-LOW — Event cancellation, postponement and change notices reached departed members — ✅ FIXED
+
+NOTIF2-11 closed this gap for reminders. These three paths built their bell
+and email lists from the RSVPs, and leaving never removes an RSVP. The email
+query filtered `deleted_at` only, so a retired member who had RSVP'd kept
+getting "Event Cancelled" at their personal address.
+
+- The email recipients are now current members only (pitfall #32).
+- The bell list goes through a new `EventService.current_member_ids`.
+
+Tests: `test_event_change_emails_integration.py` → "a member who has left is
+not emailed" and "the bell list keeps current members only".
+
+#### NOTIF2-19 — MED-LOW — Training alerts reached departed officers, and were about departed members — ✅ FIXED
+
+- `_get_training_officers` said "active users" but had no status filter, so a
+  retired training officer kept getting "falling behind" alerts. The same
+  roster sends "Enrollment expired".
+- The struggling scan and the deadline sweep read ACTIVE enrollments without
+  the member's status. A departed member kept getting deadline warnings every
+  5 days, and officers were alerted about them.
+
+All three reads now take current members only. Tests:
+`test_struggling_alerts.py::TestDepartedMembers`.
+
+#### NOTIF2-20 — LOW — The struggling-member officer alert opened Not Found — ✅ FIXED
+
+It linked to `/training/programs/{id}/enrollments`, which is not a page. It
+now uses `?tab=enrollments`, as its sibling senders do. Test:
+`test_struggling_alerts.py::TestOfficerAlertLink`.
+
+#### NOTIF2-21 — LOW — The event-request coordinator was looked up by id alone — ✅ FIXED
+
+A coordinator who had left kept receiving new public requests, with the
+requester's contact details. The lookup is now scoped to the department
+(pitfall #14) and to current members. Test:
+`test_event_request_assignee_lookup.py`. Its red run was an import error,
+because the lookup moved into the new `_load_current_assignee`.
+
+#### NOTIF2-23 — LOW — A failed inbox load read "You're all caught up" — ✅ FIXED
+
+The catch was empty, so a failed fetch showed the empty state beside an unread
+badge. The inbox now says it could not be loaded, with Try again. Test:
+`NotificationsPage.inboxPaging.test.tsx` → "says the inbox could not be loaded
+instead of that the member is caught up".
+
+#### NOTIF2-24 — LOW — The inbox could show the wrong filter's page — ✅ FIXED
+
+The fetch and Load more had no stale-response guard. Toggling Show read twice
+let the older answer land last, and a Load more in flight across a toggle
+appended the old filter's rows. Both now use a request counter. Test: "shows
+the page for the filter chosen last, whatever answers first".
+
+#### NOTIF2-25 — LOW — The unread badge survived sign-out — ✅ FIXED
+
+`endSessionLocally` reset the caches but not the badge, so on a shared station
+device the next member saw the previous one's count until their first poll
+answered, and kept seeing it if that poll failed. Test: `authStore.test.ts` →
+"drops the unread badge, which belongs to the member signing out".
+
+#### NOTIF2-26 — LOW — The scheduling notifications panel saved defaults after a failed load — ✅ FIXED
+
+The catch treated a failed read as "settings may not exist yet" and showed the
+defaults as live controls. One click saved a whole section of them over what
+was stored. The panel now says the load failed, with Try again, and offers no
+controls. Tests: `SchedulingNotificationsPanel.test.tsx` → "offers no control
+to save when the settings failed to load" and "loads the settings again from
+Try again".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **NOTIF2-22 —** Skills-test outcomes appear in the push text on the lock
+  screen.
+- **NOTIF2-27 —** One failing event rolls back the organization's reminder
+  stamps after their emails went out, so the next run re-emails everyone. This
+  was open from pass 6.
+
+### Open (LOW, not fixed this pass)
+
+- Quick successive clicks in the scheduling panel can drop an earlier change:
+  each save builds on state that updates only after the request returns.
+- Overlapping rule toggles re-enable the first switch, and the summary count
+  moves twice.
+- Unread cards and send-log status are shown by colour and icon only.
+- The stalled-requirement alert shows the requirement's id instead of its name.
+- Not confirmed: the weekly enrollment-expiry sweep and the recert reset read
+  enrollments without the member's status, so a departed member's notices may
+  repeat each cycle.
+
+### Verified good ✅
+
+- **Endpoints:**
+  - every `/my/*` read, mark and pin filters org, recipient and in-app;
+  - admin mark-read needs `notifications.manage`;
+  - pagination is capped, and a bad cursor answers 400.
+- **Storefront:** every setting has a reader (#19), and recipients use the
+  current-member statuses (#32).
+- **Waivers:** the bell leaves out the reason and category; screening reminders
+  are email only.
+- **Recipients already filtered:** milestones, event notifications, grant and
+  finance reminders, guest headcount, outreach feedback.
+- **Links:** every other literal `action_url` matches a frontend route.
+- **Frontend:**
+  - response casing matches the snake_case schemas;
+  - buttons are gated as the backend gates them;
+  - the rule dialog has an inert scrim (#31) and a reachable height (#21);
+  - delete goes through `useConfirm`.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - `pytest -k "notification or event or struggling or training_program or
+log_call or push or cert_alert or skills"`: 3,339 passed, 1 skipped
+    (`pywebpush`). The run used `-n 3`; the 11 tests that failed there all pass
+    serially. Migration downgrade tests run DDL against the one shared local
+    database, and the implicit commit drops other workers' savepoints.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the notifications pages, the auth store and the scheduling
+    panel: 143 passed in 15 files, and the scheduling module with the tab tests that render the panel, 489 passed in 34 files.
+- Docs link check: 0 broken links.
 
 ---
 
