@@ -2536,7 +2536,7 @@ export const ShiftReportsTab: React.FC = () => {
             </div>
           ) : reportsLoadFailed ? (
             <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
-              <p>The reports could not be loaded, so any reports waiting are not shown.</p>
+              <p>The shift reports could not be loaded, so none are shown here.</p>
               <button type="button" className="btn-secondary btn-sm" onClick={() => void loadReports()}>
                 Try again
               </button>

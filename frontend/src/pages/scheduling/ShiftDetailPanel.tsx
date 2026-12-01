@@ -2380,7 +2380,18 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               )}
 
               {/* Crew Board (when apparatus has positions) */}
-              {hasApparatusPositions && !loading && (
+              {/* The board draws a seat with no assignment as open, so it is
+                  drawn only from a crew that loaded: a failed load is not a
+                  shift with every seat free. */}
+              {hasApparatusPositions && !loading && loadFailed && (
+                <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+                  <p>The crew could not be loaded, so who is on this shift is not shown.</p>
+                  <button type="button" className="btn-secondary btn-sm" onClick={() => setLoadAttempt((n) => n + 1)}>
+                    Try again
+                  </button>
+                </div>
+              )}
+              {hasApparatusPositions && !loading && !loadFailed && (
                 <div>
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-theme-text-primary flex items-center gap-2 text-base font-semibold">

@@ -180,4 +180,26 @@ describe('ShiftDetailPanel, app review B19 pass 7', () => {
 
     expect(await screen.findByText('No crew assigned yet')).toBeInTheDocument();
   });
+
+  // A shift with apparatus seats draws the crew board instead of the list, and
+  // the board drew every seat as open when the crew had not loaded.
+  it('says the crew could not be loaded instead of drawing every seat as open', async () => {
+    vi.mocked(schedulingService.getShiftAssignments).mockRejectedValueOnce(new Error('Server error'));
+    const seated = {
+      ...shift,
+      apparatus_positions: [
+        { position: 'driver', required: true },
+        { position: 'officer', required: true },
+      ],
+    };
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={seated as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByText(/crew could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText('Open position')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findAllByText('Open position')).toHaveLength(2);
+  });
 });
