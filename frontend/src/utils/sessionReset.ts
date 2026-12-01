@@ -14,5 +14,16 @@ export function registerSessionReset(reset: () => void): void {
 }
 
 export function runSessionResets(): void {
-  for (const reset of resets) reset();
+  // Every reset runs even if one throws: stopping at the first would leave the
+  // stores after it holding the previous member's records. The first failure
+  // is rethrown once all have run, so a broken reset still fails loudly.
+  let firstFailure: { error: unknown } | null = null;
+  for (const reset of resets) {
+    try {
+      reset();
+    } catch (error: unknown) {
+      firstFailure ??= { error };
+    }
+  }
+  if (firstFailure) throw firstFailure.error;
 }
