@@ -117,12 +117,18 @@ const TONE_CLASSES: Record<CellTone, { pill: string; bar: string; pip: string }>
     bar: 'bg-blue-800 dark:bg-blue-400',
     pip: 'bg-blue-800 dark:bg-blue-400',
   },
-  // Not graded (no session held yet, or excused for the whole period): no
-  // colour of judgement.
+  // No session held yet: there is nothing to grade, so no colour of judgement.
   [CellTone.NOT_YET_HELD]: {
     pill: 'border-theme-surface-border bg-theme-surface-hover text-theme-text-secondary',
     bar: 'bg-theme-surface-border',
     pip: 'bg-theme-text-muted',
+  },
+  // Excused for the whole period: counted as met, but never coloured as met
+  // (owner decision 2026-12-01), so it takes the neutral surface.
+  [CellTone.EXCUSED]: {
+    pill: 'border-theme-surface-border bg-theme-surface-hover text-theme-text-primary',
+    bar: 'bg-theme-surface-border',
+    pip: 'bg-theme-text-secondary',
   },
 };
 
@@ -133,7 +139,8 @@ const TONE_LABELS: Record<CellTone, string> = {
   [CellTone.LAPSED]: 'Lapsed',
   [CellTone.MISSING]: 'Nothing on file',
   [CellTone.CATCH_UP]: 'Catching up',
-  [CellTone.NOT_YET_HELD]: 'Not graded',
+  [CellTone.NOT_YET_HELD]: 'No sessions yet',
+  [CellTone.EXCUSED]: 'Excused',
 };
 
 const STANDING_CLASSES: Record<Standing, { pill: string; dot: string; head: string }> = {
@@ -936,6 +943,7 @@ const ComplianceMatrixTab: React.FC = () => {
               CellTone.LAPSED,
               CellTone.CATCH_UP,
               CellTone.NOT_YET_HELD,
+              CellTone.EXCUSED,
             ] as const
           ).map((tone) => (
             <span key={tone} className="inline-flex items-center gap-1.5">
