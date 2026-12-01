@@ -358,6 +358,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
   const { confirm } = useConfirm();
   const {
     approvalChains,
+    approvalChainsLoad,
     budgetCategories,
     isLoading,
     error,
@@ -570,7 +571,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
       }
     });
 
-  if (isLoading && approvalChains.length === 0) {
+  if ((isLoading || approvalChainsLoad === 'loading' || approvalChainsLoad === 'idle') && approvalChains.length === 0) {
     return (
       <div className="space-y-6">
         <AdminPageHeader
@@ -608,7 +609,10 @@ const ApprovalChainsSettingsPage: React.FC = () => {
 
       {/* Error */}
       {error && (
-        <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+        >
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <p>{error}</p>
         </div>
@@ -772,8 +776,17 @@ const ApprovalChainsSettingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Chain List */}
-      {approvalChains.length === 0 ? (
+      {/* Chain List. A failed load is not an empty list: "No approval chains
+          configured" with New Chain invited a second default chain beside the
+          department's real ones. */}
+      {approvalChainsLoad === 'failed' && approvalChains.length === 0 ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The approval chains could not be loaded, so any configured are not shown.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void fetchApprovalChains()}>
+            Try again
+          </button>
+        </div>
+      ) : approvalChains.length === 0 ? (
         <EmptyState
           icon={GitBranch}
           title="No approval chains configured"

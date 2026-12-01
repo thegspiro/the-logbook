@@ -725,3 +725,71 @@ class TestEndpoints:
             )
 
         assert response.status_code == 400
+
+
+class TestIssueAndPaymentText:
+    """App review B20 pass 7: the check number and payment method are bounded.
+
+    Both are query parameters stored in 50-character columns, and neither had
+    a length limit: a longer value failed in MySQL and the route answered a
+    500, and an empty check number issued a check with no number on it.
+    """
+
+    async def _approved_check(self, db_session, dept) -> CheckRequest:
+        cr = CheckRequest(
+            organization_id=dept["org_id"],
+            request_number="CK-P7-1",
+            requested_by=dept["member_id"],
+            fiscal_year_id=dept["fy_id"],
+            is_advance=True,
+            payee_name="Alice Member",
+            amount=Decimal("50.00"),
+            purpose="Conference",
+            status=CheckRequestStatus.APPROVED,
+        )
+        db_session.add(cr)
+        await db_session.flush()
+        return cr
+
+    @pytest.mark.parametrize("number", ["9" * 51, ""])
+    async def test_a_check_number_that_cannot_be_stored_is_refused(
+        self, db_session, dept, number
+    ):
+        cr = await self._approved_check(db_session, dept)
+        async with await _client_with(
+            db_session, dept["org_id"], ["finance.manage"]
+        ) as client:
+            response = await client.post(
+                f"/finance/check-requests/{cr.id}/issue",
+                params={"check_number": number},
+            )
+
+        assert response.status_code == 422
+        await db_session.refresh(cr)
+        assert cr.status == CheckRequestStatus.APPROVED
+
+    async def test_a_check_number_that_fits_still_issues(self, db_session, dept):
+        cr = await self._approved_check(db_session, dept)
+        async with await _client_with(
+            db_session, dept["org_id"], ["finance.manage"]
+        ) as client:
+            response = await client.post(
+                f"/finance/check-requests/{cr.id}/issue",
+                params={"check_number": "9" * 50},
+            )
+
+        assert response.status_code == 200
+        assert response.json()["checkNumber"] == "9" * 50
+
+    async def test_a_payment_method_that_cannot_be_stored_is_refused(
+        self, db_session, dept
+    ):
+        async with await _client_with(
+            db_session, dept["org_id"], ["finance.manage"]
+        ) as client:
+            response = await client.post(
+                "/finance/expense-reports/no-such-report/mark-paid",
+                params={"payment_method": "x" * 51},
+            )
+
+        assert response.status_code == 422

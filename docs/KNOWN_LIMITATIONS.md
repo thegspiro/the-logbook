@@ -14358,6 +14358,59 @@ emails every member again. This was open from pass 6.
 reminders at most), or confirm the current at-least-once behaviour and say so
 in the code (pitfall #36).
 
+## Finance — Decisions From App Review B20 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/finance.md` → Pass 7.
+
+### FIN2-33 (LOW) — A deleted advance return can still reach QuickBooks
+
+A return can be deleted while it has not been exported. The export streams
+its file inside one transaction and stamps what it sent only at the end, so a
+return deleted while an export streams is still in the file, the final stamp
+updates nothing, and QuickBooks books cash the app no longer records. Nothing
+reverses it.
+
+**The decision:** whether deleting a return waits for, or is refused during, a
+running transactions export (the export's scope lock would do either).
+
+### FIN2-34 (LOW) — Approval steps that share an order
+
+A step's order is not unique. When two steps share one, an email step tied
+with a pending sibling is treated as reachable: its link is minted and
+emailed, then refused as "an earlier approval step is still pending", and its
+seven-day expiry is already running.
+
+**The decision:** whether steps with the same order are parallel (both may act
+at once) or a configuration error to refuse when steps are saved.
+
+### FIN2-35 (LOW) — The review's Approved total ignores leadership's amounts
+
+In leadership review the leadership amount is written into the line, and the
+backend treats it as the request's standing amount. The review table's
+Approved total sums only the Treasurer's approved amounts, and the Leadership
+column has no total, so the Approved total is not what the draft lines hold.
+
+**The decision:** which figure the total shows: both, or leadership's amount
+where there is one. No stored amount changes either way.
+
+### FIN2-36 (LOW) — Renumbering chain steps is not atomic
+
+Deleting or moving a step renumbers the others with one request each. A
+failure part-way leaves two steps with one order, which changes the order
+requests already waiting are approved in (see FIN2-34).
+
+**The decision:** whether to move reordering into one server request, which
+changes how approval order is stored.
+
+### FIN2-37 (LOW) — "Leave them out" on the QuickBooks re-import prompt downloads nothing
+
+When an export would include payments already exported, the prompt's cancel
+label reads "Leave them out", which suggests a file without them. Choosing it
+downloads nothing and says nothing.
+
+**The decision:** relabel it as a plain cancel, or make it export without
+those payments, which changes what reaches the books.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

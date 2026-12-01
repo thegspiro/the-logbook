@@ -174,6 +174,9 @@ const QuickBooksExportSettingsPage: React.FC = () => {
   const unmatched = new Set(readiness?.unmatchedMappingIds ?? []);
   const blocking = categories.filter((c) => c.status !== ExportReadinessStatus.READY);
   const categoryNames = categories.map((c) => c.categoryName);
+  // Nothing has loaded, so the empty states below would describe a
+  // department with no categories or mappings, and invite a duplicate.
+  const loadFailed = error !== null && readiness === null;
 
   return (
     <div className="space-y-6">
@@ -182,9 +185,14 @@ const QuickBooksExportSettingsPage: React.FC = () => {
       <QuickBooksOnlineSection />
 
       {error && (
-        <div role="alert" className="alert-danger flex items-center gap-3 rounded-lg p-4 text-sm">
+        <div role="alert" className="alert-danger flex flex-wrap items-center gap-3 rounded-lg p-4 text-sm">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          <p>{error}</p>
+          <p className="flex-1">{error}</p>
+          {loadFailed && (
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+              Try again
+            </button>
+          )}
         </div>
       )}
 
@@ -209,187 +217,193 @@ const QuickBooksExportSettingsPage: React.FC = () => {
       )}
 
       {/* Readiness, per category */}
-      <section aria-labelledby="readiness-heading" className="space-y-3">
-        <h2 id="readiness-heading" className="text-theme-text-primary text-lg font-semibold">
-          Budget categories
-        </h2>
-        {readiness && categories.length === 0 ? (
-          <EmptyState
-            title="No budget categories yet"
-            description="Create budget categories in Finance Settings, then map each one to its QuickBooks accounts here."
-          />
-        ) : (
-          <div className="card overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="rwd-table w-full">
-                <thead>
-                  <tr className="border-theme-surface-border border-b">
-                    <th scope="col" className={HEADER_CELL}>
-                      Category
-                    </th>
-                    <th scope="col" className={HEADER_CELL}>
-                      Posts to
-                    </th>
-                    <th scope="col" className={HEADER_CELL}>
-                      Paid from
-                    </th>
-                    <th scope="col" className={HEADER_CELL}>
-                      Status
-                    </th>
-                    <th scope="col" className={HEADER_CELL}>
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {categories.map((row) => {
-                    const onlyMapping =
-                      row.mappingIds.length === 1 ? mappings.find((m) => m.id === row.mappingIds[0]) : undefined;
-                    return (
-                      <tr key={row.categoryId} className="border-theme-surface-border border-b last:border-b-0">
+      {!loadFailed && (
+        <section aria-labelledby="readiness-heading" className="space-y-3">
+          <h2 id="readiness-heading" className="text-theme-text-primary text-lg font-semibold">
+            Budget categories
+          </h2>
+          {readiness && categories.length === 0 ? (
+            <EmptyState
+              title="No budget categories yet"
+              description="Create budget categories in Finance Settings, then map each one to its QuickBooks accounts here."
+            />
+          ) : (
+            <div className="card overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="rwd-table w-full">
+                  <thead>
+                    <tr className="border-theme-surface-border border-b">
+                      <th scope="col" className={HEADER_CELL}>
+                        Category
+                      </th>
+                      <th scope="col" className={HEADER_CELL}>
+                        Posts to
+                      </th>
+                      <th scope="col" className={HEADER_CELL}>
+                        Paid from
+                      </th>
+                      <th scope="col" className={HEADER_CELL}>
+                        Status
+                      </th>
+                      <th scope="col" className={HEADER_CELL}>
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {categories.map((row) => {
+                      const onlyMapping =
+                        row.mappingIds.length === 1 ? mappings.find((m) => m.id === row.mappingIds[0]) : undefined;
+                      return (
+                        <tr key={row.categoryId} className="border-theme-surface-border border-b last:border-b-0">
+                          <td data-label="Category" className={`rwd-table-lead ${CELL} font-medium`}>
+                            {row.categoryName}
+                            {!row.isActive && (
+                              <span className="text-theme-text-secondary block text-xs font-normal">Inactive</span>
+                            )}
+                          </td>
+                          <td data-label="Posts to" className={CELL}>
+                            <AccountCell row={row} />
+                          </td>
+                          <td data-label="Paid from" className={CELL}>
+                            {row.offsetAccountName ?? <span className="text-theme-text-secondary">None</span>}
+                            {row.offsetAccountName && row.offsetInheritedFrom && (
+                              <span className="text-theme-text-secondary block text-xs">
+                                From {row.offsetInheritedFrom}
+                              </span>
+                            )}
+                          </td>
+                          <td data-label="Status" className={CELL}>
+                            <div className="min-w-0">
+                              <span className={`badge ${STATUS_COLORS[row.status]}`}>{STATUS_LABELS[row.status]}</span>
+                              {statusHint(row) && (
+                                <span className="text-theme-text-secondary mt-1 block text-xs">{statusHint(row)}</span>
+                              )}
+                            </div>
+                          </td>
+                          <td data-label="Actions" className={`${CELL} text-right`}>
+                            {onlyMapping ? (
+                              <button
+                                type="button"
+                                onClick={() => setDialog({ mode: 'edit', mapping: onlyMapping })}
+                                className="btn-secondary inline-flex items-center gap-2"
+                                aria-label={`Edit the mapping for ${row.categoryName}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                                Edit mapping
+                              </button>
+                            ) : row.mappingIds.length === 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => setDialog({ mode: 'create', initialCategory: row.categoryName })}
+                                className="btn-secondary inline-flex items-center gap-2"
+                                aria-label={`Add a mapping for ${row.categoryName}`}
+                              >
+                                <Plus className="h-4 w-4" />
+                                Add mapping
+                              </button>
+                            ) : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Every mapping, including ones that match no category */}
+      {!loadFailed && (
+        <section aria-labelledby="mappings-heading" className="space-y-3">
+          <h2 id="mappings-heading" className="text-theme-text-primary text-lg font-semibold">
+            Mappings
+          </h2>
+          {mappings.length === 0 ? (
+            <EmptyState
+              title="No mappings yet"
+              description="Add a mapping for each budget category to give it the account it is paid from."
+            />
+          ) : (
+            <div className="card overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="rwd-table w-full">
+                  <thead>
+                    <tr className="border-theme-surface-border border-b">
+                      <th scope="col" className={HEADER_CELL}>
+                        Category
+                      </th>
+                      <th scope="col" className={HEADER_CELL}>
+                        QuickBooks account
+                      </th>
+                      <th scope="col" className={HEADER_CELL}>
+                        Paid from
+                      </th>
+                      <th scope="col" className={HEADER_CELL}>
+                        Type
+                      </th>
+                      <th scope="col" className={HEADER_CELL}>
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mappings.map((mapping) => (
+                      <tr key={mapping.id} className="border-theme-surface-border border-b last:border-b-0">
                         <td data-label="Category" className={`rwd-table-lead ${CELL} font-medium`}>
-                          {row.categoryName}
-                          {!row.isActive && (
-                            <span className="text-theme-text-secondary block text-xs font-normal">Inactive</span>
-                          )}
-                        </td>
-                        <td data-label="Posts to" className={CELL}>
-                          <AccountCell row={row} />
-                        </td>
-                        <td data-label="Paid from" className={CELL}>
-                          {row.offsetAccountName ?? <span className="text-theme-text-secondary">None</span>}
-                          {row.offsetAccountName && row.offsetInheritedFrom && (
-                            <span className="text-theme-text-secondary block text-xs">
-                              From {row.offsetInheritedFrom}
+                          {mapping.internalCategory}
+                          {unmatched.has(mapping.id) && (
+                            <span className="mt-1 block text-xs font-normal text-amber-800 dark:text-amber-300">
+                              Matches no budget category, so exports never use it
                             </span>
                           )}
                         </td>
-                        <td data-label="Status" className={CELL}>
-                          <div className="min-w-0">
-                            <span className={`badge ${STATUS_COLORS[row.status]}`}>{STATUS_LABELS[row.status]}</span>
-                            {statusHint(row) && (
-                              <span className="text-theme-text-secondary mt-1 block text-xs">{statusHint(row)}</span>
-                            )}
-                          </div>
+                        <td data-label="QuickBooks account" className={CELL}>
+                          {mapping.qbAccountName}
+                          {mapping.qbAccountNumber && (
+                            <span className="text-theme-text-secondary block text-xs">
+                              No. {mapping.qbAccountNumber}
+                            </span>
+                          )}
+                        </td>
+                        <td data-label="Paid from" className={CELL}>
+                          {mapping.qbOffsetAccountName || <span className="text-theme-text-secondary">None</span>}
+                        </td>
+                        <td data-label="Type" className={`${CELL} capitalize`}>
+                          {mapping.mappingType}
                         </td>
                         <td data-label="Actions" className={`${CELL} text-right`}>
-                          {onlyMapping ? (
+                          <div className="flex justify-end gap-2">
                             <button
                               type="button"
-                              onClick={() => setDialog({ mode: 'edit', mapping: onlyMapping })}
-                              className="btn-secondary inline-flex items-center gap-2"
-                              aria-label={`Edit the mapping for ${row.categoryName}`}
+                              onClick={() => setDialog({ mode: 'edit', mapping })}
+                              className="btn-icon"
+                              aria-label={`Edit the mapping for ${mapping.internalCategory} to ${mapping.qbAccountName}`}
                             >
                               <Pencil className="h-4 w-4" />
-                              Edit mapping
                             </button>
-                          ) : row.mappingIds.length === 0 ? (
                             <button
                               type="button"
-                              onClick={() => setDialog({ mode: 'create', initialCategory: row.categoryName })}
-                              className="btn-secondary inline-flex items-center gap-2"
-                              aria-label={`Add a mapping for ${row.categoryName}`}
+                              onClick={() => void handleDelete(mapping)}
+                              disabled={deletingId === mapping.id}
+                              className="btn-icon text-red-700 dark:text-red-400"
+                              aria-label={`Delete the mapping for ${mapping.internalCategory} to ${mapping.qbAccountName}`}
                             >
-                              <Plus className="h-4 w-4" />
-                              Add mapping
+                              <Trash2 className="h-4 w-4" />
                             </button>
-                          ) : null}
+                          </div>
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
-      </section>
-
-      {/* Every mapping, including ones that match no category */}
-      <section aria-labelledby="mappings-heading" className="space-y-3">
-        <h2 id="mappings-heading" className="text-theme-text-primary text-lg font-semibold">
-          Mappings
-        </h2>
-        {mappings.length === 0 ? (
-          <EmptyState
-            title="No mappings yet"
-            description="Add a mapping for each budget category to give it the account it is paid from."
-          />
-        ) : (
-          <div className="card overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="rwd-table w-full">
-                <thead>
-                  <tr className="border-theme-surface-border border-b">
-                    <th scope="col" className={HEADER_CELL}>
-                      Category
-                    </th>
-                    <th scope="col" className={HEADER_CELL}>
-                      QuickBooks account
-                    </th>
-                    <th scope="col" className={HEADER_CELL}>
-                      Paid from
-                    </th>
-                    <th scope="col" className={HEADER_CELL}>
-                      Type
-                    </th>
-                    <th scope="col" className={HEADER_CELL}>
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {mappings.map((mapping) => (
-                    <tr key={mapping.id} className="border-theme-surface-border border-b last:border-b-0">
-                      <td data-label="Category" className={`rwd-table-lead ${CELL} font-medium`}>
-                        {mapping.internalCategory}
-                        {unmatched.has(mapping.id) && (
-                          <span className="mt-1 block text-xs font-normal text-amber-800 dark:text-amber-300">
-                            Matches no budget category, so exports never use it
-                          </span>
-                        )}
-                      </td>
-                      <td data-label="QuickBooks account" className={CELL}>
-                        {mapping.qbAccountName}
-                        {mapping.qbAccountNumber && (
-                          <span className="text-theme-text-secondary block text-xs">No. {mapping.qbAccountNumber}</span>
-                        )}
-                      </td>
-                      <td data-label="Paid from" className={CELL}>
-                        {mapping.qbOffsetAccountName || <span className="text-theme-text-secondary">None</span>}
-                      </td>
-                      <td data-label="Type" className={`${CELL} capitalize`}>
-                        {mapping.mappingType}
-                      </td>
-                      <td data-label="Actions" className={`${CELL} text-right`}>
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setDialog({ mode: 'edit', mapping })}
-                            className="btn-icon"
-                            aria-label={`Edit the mapping for ${mapping.internalCategory} to ${mapping.qbAccountName}`}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleDelete(mapping)}
-                            disabled={deletingId === mapping.id}
-                            className="btn-icon text-red-700 dark:text-red-400"
-                            aria-label={`Delete the mapping for ${mapping.internalCategory} to ${mapping.qbAccountName}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      )}
 
       <ChartOfAccountsSection onChanged={() => void load()} />
 
