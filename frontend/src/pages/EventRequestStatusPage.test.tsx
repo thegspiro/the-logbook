@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 
 const checkPublicStatus = vi.fn();
 const publicCancelRequest = vi.fn();
@@ -126,5 +126,29 @@ describe('EventRequestStatusPage cancelling', () => {
 
     expect(await screen.findByText(/request was cancelled/i)).toBeInTheDocument();
     expect(screen.queryByText(/could not cancel/i)).not.toBeInTheDocument();
+  });
+
+  // The router keeps the page mounted when only the token changes, so the
+  // first request's cancel notice was shown on the second one.
+  it("does not carry one request's cancel notice to another", async () => {
+    publicCancelRequest.mockResolvedValue({});
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/event-request/status/tok']}>
+        <Link to="/event-request/status/other">Other request</Link>
+        <Routes>
+          <Route path="/event-request/status/:token" element={<EventRequestStatusPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await user.click(await screen.findByRole('button', { name: 'Need to cancel this request?' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, Cancel Request' }));
+    expect(await screen.findByText(/request was cancelled/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Other request' }));
+
+    await waitFor(() => expect(checkPublicStatus).toHaveBeenLastCalledWith('other'));
+    expect(await screen.findByRole('button', { name: 'Need to cancel this request?' })).toBeInTheDocument();
+    expect(screen.queryByText(/request was cancelled/i)).not.toBeInTheDocument();
   });
 });

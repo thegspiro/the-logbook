@@ -58,6 +58,12 @@ const EventRequestStatusPage: React.FC = () => {
 
   useEffect(() => {
     if (!token) return;
+    // The router keeps this page mounted when only the token changes; one
+    // request's cancel state must not show on the next.
+    setCancelError(null);
+    setCancelledNotice(false);
+    setShowCancelConfirm(false);
+    setCancelReason('');
 
     const fetchStatus = async () => {
       try {

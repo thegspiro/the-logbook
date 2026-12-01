@@ -34,7 +34,8 @@ export const EventAttachmentsList: React.FC<EventAttachmentsListProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  // The file being removed: a second tap otherwise sent a second delete.
+  // The file being removed. One removal at a time, so every Remove is
+  // disabled while it runs: a second tap otherwise sent a second delete.
   const [removing, setRemoving] = useState<string | null>(null);
 
   const handleRemove = async (attachment: EventAttachment) => {

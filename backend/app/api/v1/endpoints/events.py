@@ -4348,7 +4348,11 @@ async def upload_event_attachment(
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-    ).scalar_one()
+    ).scalar_one_or_none()
+    if event is None:
+        # Deleted while the file was being stored: nothing will list it.
+        await file_storage.delete_quietly(stored.path)
+        raise HTTPException(status_code=404, detail="Event not found")
 
     # Update event attachments list (deep copy to ensure SQLAlchemy detects the change)
     attachments = copy.deepcopy(event.attachments or [])

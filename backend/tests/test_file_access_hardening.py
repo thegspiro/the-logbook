@@ -339,6 +339,22 @@ class TestEventAttachmentUpload:
         assert refused.value.status_code == 400
         assert list(uploads.rglob("*.*")) == []
 
+    async def test_an_event_deleted_while_the_file_was_stored_is_a_404(self, uploads):
+        # The event is gone by the locked re-read: a 404 rather than a 500,
+        # and the file just stored is not left behind with nothing listing it.
+        event = _event()
+        file_storage_service.forget_org_storage()
+        with pytest.raises(HTTPException) as refused:
+            await events_endpoint.upload_event_attachment(
+                UUID(event.id),
+                _upload(PDF_BYTES, "agenda.pdf", "application/pdf"),
+                None,
+                _db_returning(event, None, None),
+                _user("events.manage"),
+            )
+        assert refused.value.status_code == 404
+        assert list(uploads.rglob("*.*")) == []
+
 
 # ---------------------------------------------------------------------------
 # Equipment-check photos
