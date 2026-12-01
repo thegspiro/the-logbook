@@ -172,7 +172,8 @@ async def deliver_training_waiver_notice(
 ) -> bool:
     """Write the in-app notice and send the email. Returns whether the member
     was told (``False`` for an officer's own waiver or a departed member).
-    The caller's session commits the in-app row."""
+    Commits the in-app row itself, before the email, so a failed send cannot
+    take the notice back with it."""
     waiver = (
         await session.execute(
             select(TrainingWaiver).where(
