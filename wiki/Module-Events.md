@@ -359,8 +359,13 @@ all read `getEventUrgency`, so they agree.
   lazily loaded `DeclineWithWaiverFlow`); on any other event, or when
   eligibility cannot be read, they still save in one tap. **Leave Waitlist**
   always saves in one tap (#4811): `useDeclineWithWaiver` skips a decline whose
-  current answer is `waitlisted`. The note rule is enforced in the form only; the RSVP endpoint does not
-  check it. A member left on Not going without a request is reminded once,
+  current answer is `waitlisted`. _(2026-11-30, #4833)_ When eligibility
+  carries `on_leave` (training only: a leave or a training waiver already
+  covers the session; the member may still ask), the note is not required,
+  Not going is prefilled "On an approved leave of absence"
+  (`declineNoteDefault`, also used for a meeting refused with `on_leave`), no
+  request dialog follows, and no decline reminder is sent. The note rule is
+  enforced in the form only; the RSVP endpoint does not check it. A member left on Not going without a request is reminded once,
   24 hours before the request deadline, by the 15-minute
   `attendance_waiver_decline_reminders` task — see
   `backend/app/docs/TRAINING_WAIVERS.md`, "Reminder after a decline".

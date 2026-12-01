@@ -322,7 +322,7 @@ of this pass; check them against `images/` before saving.
 | 03 | **Assign someone** with a member marked "— leave requested" and the amber note | Create `03-157-assign-leave-requested` |
 | 03 | `03-58-assign-member-form`, `03-05-assignment-form` (only if seed data has a pending leave request), `03-22-equipment-check-builder` (bar wraps), `wiki/images/history-import-rows.png` | Check |
 | 16 | The staffing step's **Paired with the hours already imported** block | Check the staffing-step image, if the guide has one; otherwise optional Create |
-| 05 | Maintenance **Never Inspected** tab with the explanation line and two rows, each with **Log Maintenance** | Create `05-155-maintenance-never-inspected` |
+| 05 | Maintenance **Never Inspected** tab with the explanation line and two rows, each with **Log Maintenance** | Create `05-159-maintenance-never-inspected` |
 | 05 | Any Maintenance-page capture (new tab, **Category** column fixed), `05-55-member-picker` ("items assigned" is gone), `05-150-builder-crew-view` | Check |
 | 06 | `06-29-add-apparatus-form` (checkbox rows), `06-23-add-operator-member-picker` (if it uses the member picker) | Check |
 | 18 | An order with a reported payment and **Not received**, plus its confirmation | Create `18-09-payment-not-received` |

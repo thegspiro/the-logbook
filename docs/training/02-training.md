@@ -3228,7 +3228,9 @@ Requests".
 4. Under **Limit**, tick **Limit how many waivers a member can have** to set
    **Most waivers per member** (1 to 365) and whether it is **Counted over**
    **Each calendar year** or **Any 12 months in a row**. Only approved
-   requests count, including a denial the Chief overrode.
+   requests count, including a denial the Chief overrode, and only while
+   they still excuse something _(2026-11-30)_: see **An approval gives its
+   waiver back** below.
 5. Under **What a request asks for**, add **Reason categories** (such as
    Work, Illness or Family) with **Add a category**, tick **A member must
    choose a category** if one is needed, and set **Written explanation** to
@@ -3239,7 +3241,9 @@ Requests".
    change it).
 7. Under **Who decides**, tick the positions whose holders decide. With none
    chosen, or nobody holding them, requests go to the Chief, and failing a
-   Chief the training managers.
+   Chief the training managers. _(2026-11-30)_ Until the department's
+   positions have loaded, this list and **Copy decisions to** read
+   **Loading positions…**, and nothing you save then clears your choices.
 8. Select **Save**.
 
 **Asking** (any member):
@@ -3316,6 +3320,9 @@ When there is nothing to excuse, the card says that too, instead of showing
 no button and no reason _(2026-11-20)_: "This session does not count toward
 an attendance requirement that applies to you." or "You are exempt from
 training requirements, so this session does not count against you."
+_(2026-11-30)_ The first one also covers a session held before you joined, or
+outside the period a requirement is counted over: grading never charges you
+with those, so there is no waiver to spend on them.
 Every request you have made is listed under **My Waiver Requests** on **My
 Training**.
 
@@ -3383,13 +3390,17 @@ Chief and the President):
    without one through the API or an email link)_.
 3. Select **Record decision** and confirm.
 
-The first decision stands. The Chief alone can approve a request that was
+The first decision stands: another decider cannot change it. It is decided
+again only if the session moves (see
+[When a session you asked about is moved](#when-a-session-you-asked-about-is-moved-2026-11-13)).
+The Chief alone can approve a request that was
 denied, with a **Reason for the override**, under **Chief override**. Nobody
 decides their own request. The member is emailed the decision. The email
 does not repeat your note _(2026-11-30)_: it reads _"Shown on the request page
 after you sign in"_, because an email can be forwarded or read on a shared
-screen. A business-meeting decision email is sent even to a member who turned
-**Event changes** emails off _(2026-11-30)_; a training decision already was.
+screen. When you wrote no note it reads _"None"_. A business-meeting decision
+email is sent even to a member who turned **Event changes and cancellations**
+emails off _(2026-11-30)_; a training decision already was.
 
 **An approval gives its waiver back** _(2026-11-30)_. Under a limit, an
 approved request counts only while it still excuses something. It stops
@@ -3430,7 +3441,13 @@ A member's request to be excused that nobody has approved or denied by seven
 days after the session closes on its own. Its status becomes **Expired**, the
 session counts as missed, and the member is told in the app and by email. It
 cannot be decided after that, and the Chief's override applies only to a
-denial.
+denial. _(2026-11-30)_ That holds from the moment it closes, even before the
+hourly check marks it **Expired**: approving, denying, asking or answering a
+question, or confirming a moved date is refused with _"This request closed
+undecided and can no longer be acted on. The session counts as missed."_, and
+the request's page stops offering them. When the request was waiting on the
+member to confirm a moved date, the member's notice says so rather than
+saying the officers did not decide.
 
 - **When.** At the end of the seventh day after the session, in your
   department's timezone, or later if your deadline would still let the member
@@ -3517,10 +3534,18 @@ reopened when the move does not change your reason for missing the session:
 
 The approval stays, nobody is told, and the request just takes the session's
 new title, start and date. A **pending** request still comes back to you on
-any move.
+any move. _(2026-11-30)_ The same two cases keep a denial. **Postpone** never
+keeps a decision, even on the same day or for a session already started: the
+session did not happen, so an approved request always comes back to you.
+
+**When a denied request's session moves** _(2026-11-30, replacing "a denied
+request is not reopened")_. Any other move closes a **denied** request as
+**Voided**: the denial was for the old date. You are told in the app and by
+email: _"Your request to be excused was denied for the old date, so it is
+closed. If you cannot attend on the new date, you may ask again."_
 
 Officers cannot approve or deny the request until you confirm; their page says
-it is waiting for you. A request that was **denied** is not reopened. Confirm
+it is waiting for you. Confirm
 is refused if you have already checked in to the session: withdraw it instead.
 _(2026-11-23)_ Confirm is also refused for the same reasons a new request would
 be: if you have since been made exempt from training requirements, or the
@@ -3536,7 +3561,12 @@ back**: it no longer counts toward the member's limit of waivers, and the
 member's notice says so ("It had been approved; since nothing is held, it no
 longer counts toward your limit of waivers."). Before, an approval for a
 session that never happened used up one of the member's waivers for the year.
-A **denied** request is kept as it was. _(2026-11-21)_ Undoing a historical
+_(2026-11-30, replacing "a denied request is kept")_ A **denied** request is
+closed as **Voided** too ("It had been denied; since nothing is held, the
+denial no longer applies."), and the Chief can no longer override it: the
+request's page stops offering **Chief override**, and an override sent anyway
+is refused with _"This session was cancelled or deleted, so there is nothing
+to excuse and the denial cannot be overridden."_ _(2026-11-21)_ Undoing a historical
 import that created the session closes its requests the same way, and now
 emails the member too.
 
@@ -3617,6 +3647,11 @@ cannot.
    | Meeting Attendance & Shift Requirements only | A leave of absence that does not waive training                  |
 
 5. Select **Create Waiver**.
+
+_(2026-11-30)_ Editing a waiver so its end date falls before its start date
+is refused with _"End date must be after start date"_, as creating one already
+was. Before, the edit was saved, and the waiver excused nothing while it was
+still listed.
 
 **Never your own waiver** _(2026-11-22)_. Nobody can create a waiver for
 themselves, whatever they tick under **Applies To**. Choosing yourself with
