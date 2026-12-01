@@ -148,7 +148,9 @@ const MET_STATUSES = new Set(['completed', 'verified']);
  * This also keeps the tally equal to the backend's completed-requirement
  * count, since `soon` is only ever reached from a completed record.
  */
-export const isMetTone = (tone: CellTone): boolean => tone === CellTone.MET || tone === CellTone.SOON;
+// EXCUSED counts as met (owner decision 2026-12-01) though it is never shown as met.
+export const isMetTone = (tone: CellTone): boolean =>
+  tone === CellTone.MET || tone === CellTone.SOON || tone === CellTone.EXCUSED;
 
 /**
  * Does this cell count toward the member's standing at all?
@@ -197,6 +199,7 @@ export const toneOf = (cell: ComplianceMatrixCell, asOf: string): CellTone => {
   if (cell.status === 'catch_up') return CellTone.CATCH_UP;
   if (cell.status === 'not_applicable') return CellTone.NOT_YET_HELD;
   if (cell.status === 'expired') return CellTone.LAPSED;
+  if (MET_STATUSES.has(cell.status) && cell.excused) return CellTone.EXCUSED;
   if (MET_STATUSES.has(cell.status)) {
     // Met is the backend's decision; a lapse arrives as `expired` above. The
     // expiry only labels a renewal coming up. On an hours or courses cell it
@@ -225,12 +228,8 @@ const percentOf = (cell: ComplianceMatrixCell, tone: CellTone): number => {
 };
 
 const progressLabelOf = (cell: ComplianceMatrixCell, tone: CellTone, asOf: string): string => {
-  // Not graded is the backend's decision for two reasons: a session
-  // requirement with nothing held yet, or a period waivers and leave excuse
-  // entirely (owner decision 2026-11-30). Only a session cell counts sessions.
-  if (tone === CellTone.NOT_YET_HELD) {
-    return cell.progress_unit === 'sessions' ? 'No sessions held yet' : 'Excused for the whole period';
-  }
+  if (tone === CellTone.NOT_YET_HELD) return 'No sessions held yet';
+  if (tone === CellTone.EXCUSED) return 'Excused for the whole period';
   const required = cell.progress_required ?? 0;
   if (required > 0) {
     const current = cell.progress_current ?? 0;

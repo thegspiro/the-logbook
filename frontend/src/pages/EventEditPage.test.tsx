@@ -294,6 +294,26 @@ describe('EventEditPage', () => {
       );
     });
 
+    // App review B17 pass 7: the form copied the event's attachment list in
+    // and sent it back on save. A file another officer attached while the
+    // form was open was dropped from the event, and one removed came back.
+    it('does not send the attachment list it loaded with the event', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        attachments: [{ name: 'map.pdf', url: '/files/map.pdf' }],
+      } as unknown as Event);
+      vi.mocked(eventService.updateEvent).mockResolvedValue({} as unknown as Event);
+
+      const user = userEvent.setup();
+      renderWithRouter(<EventEditPage />);
+      await screen.findByLabelText(/description/i);
+      await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+      await waitFor(() => expect(eventService.updateEvent).toHaveBeenCalledTimes(1));
+      const payload = vi.mocked(eventService.updateEvent).mock.calls[0]?.[1] as Record<string, unknown>;
+      expect(payload).not.toHaveProperty('attachments');
+    });
+
     it('should display error on failed update', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
       vi.mocked(eventService.updateEvent).mockRejectedValue(makeApiError('Location conflict', 409));

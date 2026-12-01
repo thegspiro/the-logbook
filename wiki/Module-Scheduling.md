@@ -940,6 +940,12 @@ defaults; the sender reads it through `from_stored()`, so a department that
 never saved the section alerts the Chief and Captain positions in the app, as
 the panel shows (before, it alerted nobody).
 
+If those settings cannot be loaded _(2026-12-01)_, the panel shows "The
+scheduling notification settings could not be loaded, so they cannot be
+changed yet." with **Try again**, and no controls. Before, it showed the
+built-in defaults as live switches, so one click saved a whole section of
+defaults over the stored settings.
+
 Notification links open the scheduling page with the shift pre-selected;
 `SchedulingPage` accepts `?tab=schedule|my-shifts|open-shifts|requests|shift-reports`.
 
