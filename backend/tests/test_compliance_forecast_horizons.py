@@ -31,6 +31,7 @@ from app.models.training import (
     TrainingStatus,
     TrainingType,
 )
+from app.services import training_enhancement_service
 from app.services.training_enhancement_service import ReportExportService
 from tests.test_officer_compliance_views_profiles import _matrix, _member, _org
 
@@ -215,12 +216,26 @@ class TestProjectionIsTheMatrixOnThatDay:
         ]
 
     async def test_rolling_hours_falling_out_of_the_window_are_charged(
-        self, db_session
+        self, db_session, monkeypatch
     ):
         # A 12-month rolling requirement met by one record 340 days old: in
         # 30 days that record has left the window. Before: 100% at every
         # horizon, because no certificate expires.
-        org_id, today = await _org(db_session)
+        #
+        # The window is whole calendar months (rolling_window), so whether a
+        # 340-day-old record is inside it depends on the day of the month: on
+        # 2026-12-01 the window starts 2026-01-01 and the record is already
+        # out, and on the 1st of a 31-day month the window 30 days later is
+        # the same one. The forecast is read on a fixed mid-month day.
+        org_id, _ = await _org(db_session)
+        today = date(2026, 6, 15)
+
+        async def on_the_fixed_day(_db, _org_id):
+            return today
+
+        monkeypatch.setattr(
+            training_enhancement_service, "resolve_org_today", on_the_fixed_day
+        )
         _requirement(
             db_session,
             org_id,
