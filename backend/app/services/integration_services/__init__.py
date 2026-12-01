@@ -70,21 +70,12 @@ async def test_integration_connection(integration: Integration) -> str:
         return await send_test_webhook(url, secret)
 
     if itype in ("google-calendar", "outlook"):
-        from app.services.calendar_sync_service import (
-            _persist_tokens,
-            default_service_factory,
-        )
+        from app.services.calendar_sync_service import default_service_factory
 
         # The reconciler's own credentials, deployment OAuth client and
         # Outlook tenant included, so an access token that lapsed since the
         # last pass is refreshed instead of failing the test.
-        service = default_service_factory(integration)
-        try:
-            return await service.test_connection()
-        finally:
-            # A refresh during the test may rotate the refresh token; the
-            # endpoint commits after this returns or raises, so store it.
-            _persist_tokens(integration, service)
+        return await default_service_factory(integration).test_connection()
 
     if itype == "salesforce":
         from app.services.integration_services.salesforce_service import (

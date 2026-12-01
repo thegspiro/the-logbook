@@ -1,14 +1,10 @@
-"""App review B12 pass 7: chat delivery status, the webhook log, and the
-calendar connection test's refreshed tokens.
+"""App review B12 pass 7: chat delivery status and the webhook log.
 
 - Teams Workflows triggers answer 202 and Discord answers 200 under
   ``?wait=true``; only 200 and only 204 counted, so a delivered message was
   reported failed and counted against the integration's health.
 - A failed generic webhook logged its full URL four times per event, and
   these URLs often carry a token in the path (pitfall #33).
-- The calendar connection test refreshes an expired access token and then
-  threw the service away, so the new token (and a rotated refresh token)
-  was never stored.
 """
 
 from io import StringIO
@@ -18,13 +14,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from loguru import logger
 
-from app.services import integration_services
 from app.services.integration_services import (
     discord_service,
     teams_service,
     webhook_service,
 )
-from app.services.integration_services.calendar_common import CalendarTokens
 
 pytestmark = [pytest.mark.unit]
 
@@ -99,35 +93,3 @@ async def test_a_failed_webhook_logs_the_host_not_the_tokened_path():
 
     assert "hooks.example.com" in output.getvalue()
     assert secret not in output.getvalue()
-
-
-async def test_the_calendar_connection_test_keeps_tokens_it_refreshed():
-    refreshed = CalendarTokens(
-        access_token="new-access",
-        refresh_token="rotated-refresh",
-        expires_at=None,
-        rotated=True,
-    )
-    service = SimpleNamespace(
-        tokens=refreshed, test_connection=AsyncMock(return_value="Connected")
-    )
-    integration = SimpleNamespace(
-        integration_type="google-calendar",
-        config={},
-        set_secret=lambda *a: secrets.append(a),
-        get_secret=lambda _key: None,
-        clear_secret=lambda _key: None,
-    )
-    secrets: list[tuple] = []
-
-    with patch(
-        "app.services.calendar_sync_service.default_service_factory",
-        return_value=service,
-    ):
-        assert (
-            await integration_services.test_integration_connection(integration)
-            == "Connected"
-        )
-
-    assert ("access_token", "new-access") in secrets
-    assert ("refresh_token", "rotated-refresh") in secrets

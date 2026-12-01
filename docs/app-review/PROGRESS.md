@@ -3891,7 +3891,7 @@ secrets redacted for non-admins. See
   - the Discord and Teams senders;
   - the historical-import pages.
 
-  **7 fixes**, each test red first.
+  **6 fixes**, each test red first.
   - INT2-18 (MED): Microsoft 365 settings could not be saved.
   - INT2-19 (MED): a failing integration read green "Connected".
   - INT2-20: a failed list load read "No integrations match".
@@ -3899,14 +3899,15 @@ secrets redacted for non-admins. See
     good.
   - INT2-22: delivered Teams and Discord messages were reported failed.
   - INT2-23: a failed generic webhook logged its full URL.
-  - INT2-24: the calendar connection test dropped tokens it refreshed.
 
-  **3 flagged** to KNOWN_LIMITATIONS:
+  **4 flagged** to KNOWN_LIMITATIONS:
   - INT2-25 (MED, payments): a partly failed PayPal webhook is answered as a
     duplicate on retry;
   - INT2-26 (auth): the Salesforce OAuth flow is weaker than the calendar
     flows;
-  - INT2-27: a rotated Salesforce refresh token is dropped.
+  - INT2-27: a rotated Salesforce refresh token is dropped;
+  - INT2-28 (MED, security): webhook URLs reach the logs through httpx's
+    request line.
 
   Pass 6's MED items INT2-13, INT2-14 and the Salesforce JSON page stay
   open. Gate clean. See integrations.md → Pass 7. Next: B13 forms.

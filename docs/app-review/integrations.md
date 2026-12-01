@@ -6,7 +6,7 @@
 
 ---
 
-## Pass 7 (2026-12-01) — OAuth, payment webhooks, chat delivery, and pass 6's open list: 7 fixed, 3 flagged
+## Pass 7 (2026-12-01) — OAuth, payment webhooks, chat delivery, and pass 6's open list: 6 fixed, 4 flagged
 
 ### Scope
 
@@ -75,13 +75,6 @@ These URLs often carry a token in the path, and a failure logged up to four
 lines per event (pitfall #33). The log now names the host only. Test:
 `test_integration_delivery_p7.py`.
 
-#### INT2-24 — LOW — The calendar connection test dropped tokens it refreshed — ✅ FIXED
-
-The test refreshes an expired access token and then threw the service away.
-A refresh token the provider rotated on use was lost with it. The test now
-stores what it refreshed, as a sync pass does. Test:
-`test_integration_delivery_p7.py`.
-
 ### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
 
 - **INT2-25 (MED, payments) —** A PayPal webhook that fails partway is
@@ -94,6 +87,11 @@ stores what it refreshed, as a sync pass does. Test:
   - the state is not single-use;
   - the audit event has no user.
 - **INT2-27 (LOW) —** A rotated Salesforce refresh token is thrown away.
+- **INT2-28 (MED, security) —** A chat or webhook URL still reaches the logs
+  through httpx's own INFO request line, which carries the full path. The
+  existing redaction covers named query parameters only. This affects the
+  Slack, Discord and Teams webhook URLs as well as the generic webhook, so
+  INT2-23 closes only the service's own log lines.
 
 ### Open (not flagged)
 
@@ -120,6 +118,14 @@ Still open from pass 6:
   - the iCal and webhook URLs use the page's origin.
 
 New this pass:
+
+- **LOW —** the calendar connection test drops the tokens it refreshes, so a
+  refresh token the provider rotated during the test is lost. A fix that
+  stored them in the test was written and then withdrawn after review: the
+  endpoint saves the whole credential column, so a disconnect made while the
+  test was running would be undone and a cleared Outlook refresh token
+  restored. A failed retry also rolls the write back. A safe fix has to lock
+  the row or check a connection version.
 
 - **LOW —** a failed historical-import list load reads "No imports yet".
 

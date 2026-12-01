@@ -14356,6 +14356,22 @@ In `salesforce_sync.py`:
 
 **The decision:** bring it into line with the calendar flows (pitfall #29).
 
+### INT2-28 (MED, security) — Webhook URLs reach the logs through httpx's request line
+
+httpx logs every request at INFO with the full URL, and
+`app/core/logging.py`'s filter on the httpx logger redacts named query
+parameters only. Slack, Discord, Teams and generic webhook URLs carry their
+token in the path, so each send writes the token to stdout and `logs/app.log`.
+This happens on success too, not only on failure. INT2-23 stopped the generic
+webhook's own warnings from repeating the URL; this line is outside it.
+
+**The decision:**
+
+- raise the httpx logger to WARNING, which drops request lines for every
+  outbound call;
+- redact the path of known webhook hosts at the filter;
+- or log through the integration client with the URL masked.
+
 ### INT2-27 (LOW) — A rotated Salesforce refresh token is thrown away
 
 `salesforce_service.py` never reads `refresh_token` from a refresh response.
