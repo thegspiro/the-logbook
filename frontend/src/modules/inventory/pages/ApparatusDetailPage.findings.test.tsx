@@ -4,7 +4,7 @@
  * or reported short", an all-clear about expiring stock nobody had checked.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
@@ -112,5 +112,26 @@ describe('ApparatusDetailPage findings', () => {
 
     expect(await screen.findByText(/supply list could not be loaded/)).toBeInTheDocument();
     expect(screen.queryByText('Narcan')).not.toBeInTheDocument();
+  });
+
+  it('ignores a supply answer that lands after the tab was left', async () => {
+    let answerOld: (v: { items: unknown[] }) => void = () => undefined;
+    mockGetSupply
+      .mockImplementationOnce(() => new Promise((resolve) => (answerOld = resolve)))
+      .mockRejectedValueOnce(new Error('Server error'));
+    renderFindings();
+    await waitFor(() => expect(mockGetSupply).toHaveBeenCalledTimes(1));
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'Checks' }));
+    await user.click(screen.getByRole('tab', { name: 'Findings' }));
+    expect(await screen.findByText(/supply list could not be loaded/)).toBeInTheDocument();
+
+    await act(async () =>
+      answerOld({ items: [{ templateItemId: 't-1', itemName: 'Narcan', apparatusId: 'a-1', isExpired: false }] })
+    );
+
+    expect(screen.queryByText('Narcan')).not.toBeInTheDocument();
+    expect(screen.getByText(/supply list could not be loaded/)).toBeInTheDocument();
   });
 });

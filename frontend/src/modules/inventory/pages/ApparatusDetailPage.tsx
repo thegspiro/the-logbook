@@ -98,19 +98,27 @@ export const ApparatusDetailPage: React.FC = () => {
   // Supply is only needed by the Findings tab, so it is not on the critical
   // path for opening the page.
   useEffect(() => {
-    if (activeTab !== 'findings') return;
+    if (activeTab !== 'findings') return undefined;
+    // Only this visit's request may set the list: one still in flight from
+    // an earlier visit, or another apparatus, would otherwise land over it.
+    let current = true;
     void (async () => {
       try {
         const overview = await equipmentCheckService.getSupplyExpiringItems(30);
+        if (!current) return;
         setSupply(overview.items.filter((item: SupplyExpiringItem) => item.apparatusId === apparatusId));
         setSupplyFailed(false);
       } catch (err: unknown) {
+        if (!current) return;
         // An earlier answer, or another apparatus's, is not this load's list.
         setSupply([]);
         setSupplyFailed(true);
         toast.error(getErrorMessage(err, 'Failed to load supply items'));
       }
     })();
+    return () => {
+      current = false;
+    };
   }, [activeTab, apparatusId]);
 
   const setTab = (tab: TabId) => {

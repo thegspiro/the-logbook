@@ -304,6 +304,11 @@ export const FleetBoardPage: React.FC = () => {
       )}
 
       {/* The board */}
+      {loadFailed && fleet && (
+        <p className="alert-warning text-sm" role="status">
+          Fleet readiness could not be refreshed, so this board is as of {formatDateTime(fleet.generatedAt, tz)}.
+        </p>
+      )}
       {loadFailed && !fleet ? (
         <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
           <p>Fleet readiness could not be loaded, so no apparatus is shown.</p>

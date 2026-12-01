@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import { FleetBoardPage } from './FleetBoardPage';
@@ -21,8 +21,11 @@ vi.mock('../../../hooks/useTimezone', () => ({
   useTimezone: () => 'America/New_York',
 }));
 
+const pullToRefresh = vi.hoisted(() => ({ handler: null as null | (() => Promise<void>) }));
 vi.mock('../../../hooks/useRegisterPullToRefresh', () => ({
-  useRegisterPullToRefresh: () => undefined,
+  useRegisterPullToRefresh: (handler: () => Promise<void>) => {
+    pullToRefresh.handler = handler;
+  },
 }));
 
 const mockCheckPermission = vi.fn(() => true);
@@ -129,6 +132,21 @@ describe('FleetBoardPage', () => {
 
     expect(await screen.findByText(/your checks could not be loaded/i)).toBeInTheDocument();
     expect(screen.queryByText('You have 1 check waiting')).not.toBeInTheDocument();
+  });
+
+  it('says a refresh failed when it keeps the board it already showed', async () => {
+    // The earlier board stays useful, but its "As of" time is now old, and a
+    // toast alone was gone before anyone read the board.
+    renderWithRouter(<FleetBoardPage />);
+    expect(await screen.findByRole('link', { name: /E-1/ })).toBeInTheDocument();
+
+    mockGetFleetReadiness.mockRejectedValueOnce(new Error('Server error'));
+    await act(async () => {
+      await pullToRefresh.handler?.();
+    });
+
+    expect(screen.getByText(/could not be refreshed/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /E-1/ })).toBeInTheDocument();
   });
 
   it('renders an apparatus card keyed by its unit number', async () => {
