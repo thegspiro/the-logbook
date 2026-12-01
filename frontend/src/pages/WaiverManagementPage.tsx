@@ -25,7 +25,7 @@ import { formatDate, getTodayLocalDate } from '../utils/dateFormatting';
 import { getWaiverStatusBadge } from '../utils/waiverStatus';
 import { useTimezone } from '../hooks/useTimezone';
 import { useRanks } from '../hooks/useRanks';
-import { getErrorMessage } from '../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../utils/errorHandling';
 import { UserStatus } from '../constants/enums';
 import { useConfirm } from '../contexts/ConfirmContext';
 import toast from 'react-hot-toast';
@@ -77,6 +77,36 @@ interface UnifiedWaiver {
   linked_training_waiver_id?: string | null;
 }
 
+/**
+ * The department's training waivers, or why the page cannot list them (owner
+ * decision 2026-11-30): an empty list must not read as "nobody is excused".
+ * Never rejects: inside the page's Promise.all a rejection took leave
+ * management down with it, on a Membership screen. A department that does
+ * not run Training gets an empty list and no note.
+ */
+// The backend's support code for a module the department switched off
+// (ErrorCode.ORG_MODULE_DISABLED): stable, unlike the message's wording.
+const MODULE_DISABLED_CODE = 'LB-ORG-002';
+
+const loadTrainingWaivers = async (): Promise<{ waivers: TrainingWaiverResponse[]; note: string | null }> => {
+  if (!useAuthStore.getState().checkPermission('training.manage')) {
+    return {
+      waivers: [],
+      note: 'Training waivers are not listed: viewing them needs the Manage training permission. Leaves of absence are shown.',
+    };
+  }
+  try {
+    return { waivers: await memberStatusService.listTrainingWaivers({ active_only: false }), note: null };
+  } catch (err: unknown) {
+    const appError = toAppError(err);
+    const moduleOff = appError.code === MODULE_DISABLED_CODE;
+    return {
+      waivers: [],
+      note: moduleOff ? null : 'Training waivers could not be loaded. Refresh the page to try again.',
+    };
+  }
+};
+
 export const WaiverManagementPage: React.FC = () => {
   const { confirm } = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -96,6 +126,9 @@ export const WaiverManagementPage: React.FC = () => {
   const [requirements, setRequirements] = useState<TrainingRequirement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Why training waivers are missing from the lists, when they are (owner
+  // decision 2026-11-30): an empty list read as "nobody is excused".
+  const [trainingWaiversNote, setTrainingWaiversNote] = useState<string | null>(null);
 
   // Create form
   const [formData, setFormData] = useState({
@@ -140,22 +173,17 @@ export const WaiverManagementPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      const [leavesData, waiversData, membersData, requirementsData] = await Promise.all([
+      const [leavesData, waiverLoad, membersData, requirementsData] = await Promise.all([
         memberStatusService.listLeavesOfAbsence({ active_only: false }),
-        // Degrades to an empty list rather than failing the page. Training
-        // waivers live behind the Training module's gate, so a department
-        // that does not run Training gets a 403 here — and inside a
-        // Promise.all that rejection took leave-of-absence management down
-        // with it, on a Membership screen that has nothing to do with
-        // Training. The waivers tab shows its empty state instead.
-        memberStatusService.listTrainingWaivers({ active_only: false }).catch(() => []),
+        loadTrainingWaivers(),
         userService.getUsers(),
         // For scoping a training-only waiver; degrades like the waivers above.
         trainingService.getRequirements({ active_only: true }).catch(() => [] as TrainingRequirement[]),
       ]);
       setLeaves(leavesData);
       setRequirements(requirementsData);
-      setTrainingWaivers(waiversData);
+      setTrainingWaivers(waiverLoad.waivers);
+      setTrainingWaiversNote(waiverLoad.note);
       setMembers(membersData);
     } catch (_err) {
       setError('Unable to load waivers. Refresh the page to try again.');
@@ -390,6 +418,11 @@ export const WaiverManagementPage: React.FC = () => {
           <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-400">
             {error}
           </div>
+        )}
+        {trainingWaiversNote && (
+          <p role="status" className="alert-warning mb-4 text-sm">
+            {trainingWaiversNote}
+          </p>
         )}
 
         <div className="border-theme-surface-border border-b">

@@ -119,10 +119,18 @@ def _refusals() -> Iterator[None]:
 
 
 async def _one(
-    service: AttendanceWaiverService, viewer: User, request: AttendanceWaiverRequest
+    service: AttendanceWaiverService,
+    viewer: User,
+    request: AttendanceWaiverRequest,
+    *,
+    log_read: bool = False,
 ) -> AttendanceWaiverRequestResponse:
     bodies = await service.describe(
-        str(viewer.organization_id), viewer, [request], with_actions=True
+        str(viewer.organization_id),
+        viewer,
+        [request],
+        with_actions=True,
+        log_read=log_read,
     )
     return AttendanceWaiverRequestResponse(**bodies[0])
 
@@ -355,7 +363,9 @@ async def list_attendance_waiver_requests(
     return AttendanceWaiverRequestPage(
         items=[
             AttendanceWaiverRequestResponse(**body)
-            for body in await service.describe(org_id, current_user, requests)
+            for body in await service.describe(
+                org_id, current_user, requests, log_read=True
+            )
         ],
         total=total,
         skip=skip,
@@ -380,7 +390,7 @@ async def get_attendance_waiver_request(
         request = await service.get(
             str(current_user.organization_id), current_user, request_id
         )
-    return await _one(service, current_user, request)
+    return await _one(service, current_user, request, log_read=True)
 
 
 @router.post("/{request_id}/withdraw", response_model=AttendanceWaiverRequestResponse)
