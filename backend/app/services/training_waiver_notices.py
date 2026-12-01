@@ -162,8 +162,15 @@ async def send_training_waiver_notice(
             await deliver_training_waiver_notice(
                 session, str(organization_id), str(waiver_id), str(officer_id), kind
             )
-    except Exception as exc:  # pragma: no cover - defensive
-        logger.warning("Training waiver notice failed: {}", exc)
+    except Exception:  # pragma: no cover - defensive
+        # Ids only (pitfall #33); the traceback names what failed.
+        logger.exception(
+            "Training waiver notice failed: waiver {} ({}), org {}, officer {}",
+            waiver_id,
+            kind,
+            organization_id,
+            officer_id,
+        )
 
 
 async def deliver_training_waiver_notice(
@@ -242,6 +249,11 @@ async def deliver_training_waiver_notice(
             "View My Training",
             heading="Training Waiver",
         )
-    except Exception as exc:
-        logger.warning("Training waiver notice email failed: {}", exc)
+    except Exception:
+        logger.exception(
+            "Training waiver notice email failed: waiver {} ({}), member {}",
+            waiver_id,
+            kind,
+            member.id,
+        )
     return True
