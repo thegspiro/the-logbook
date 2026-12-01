@@ -463,19 +463,13 @@ class ReportsService:
                     ):
                         done.add(str(rp.requirement_id))
 
-            # The population is the enrolled members; with no enrollments at
-            # all, the active members (as before).
+            # The population is the enrolled members among the current,
+            # non-exempt ones loaded above, as Compliance Status grades them;
+            # with no enrollments at all, those members (as before). Querying
+            # every enrolled member let a dropped or exempt one's completed
+            # enrollment raise the figure.
             if completed_by_user:
-                population_result = await self.db.execute(
-                    select(User)
-                    .options(selectinload(User.positions))
-                    .where(
-                        User.organization_id == str(organization_id),
-                        User.id.in_(list(completed_by_user)),
-                        User.deleted_at.is_(None),
-                    )
-                )
-                population = list(population_result.scalars().all())
+                population = [u for u in users if str(u.id) in completed_by_user]
             else:
                 population = list(users)
 
@@ -660,6 +654,10 @@ class ReportsService:
         status_summary = {"active": 0, "completed": 0, "expired": 0, "withdrawn": 0}
 
         for enrollment in enrollments:
+            # A soft-deleted member's enrollment is left out with the member,
+            # not listed as "Unknown" and counted in every figure below.
+            if str(enrollment.user_id) not in member_map:
+                continue
             status_val = str(getattr(enrollment.status, "value", enrollment.status))
             status_summary[status_val] = status_summary.get(status_val, 0) + 1
 

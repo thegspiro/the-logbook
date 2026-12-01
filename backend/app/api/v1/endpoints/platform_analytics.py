@@ -24,7 +24,7 @@ from app.models.forms import FormSubmission
 from app.models.inventory import InventoryItem
 from app.models.meeting import Meeting
 from app.models.training import Shift, TrainingRecord, TrainingStatus
-from app.models.user import User
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
 from app.schemas.platform_analytics import (
     DailyCount,
     ModuleUsage,
@@ -110,6 +110,8 @@ async def get_platform_analytics(
     error_since = _local_midnight_utc(error_first_day, tz)
 
     # ── User Adoption ──
+    # Current members only (pitfall #32): a retired, dropped or archived
+    # account is not a member who has yet to adopt the platform.
     total_users = 0
     active_users = 0
     new_users_last_30 = 0
@@ -120,6 +122,7 @@ async def get_platform_analytics(
             select(func.count(User.id)).where(
                 User.organization_id == org_id,
                 User.deleted_at.is_(None),
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
             )
         )
         total_users = result.scalar() or 0
@@ -128,6 +131,7 @@ async def get_platform_analytics(
             select(func.count(User.id)).where(
                 User.organization_id == org_id,
                 User.deleted_at.is_(None),
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                 User.last_login_at >= month_since,
             )
         )
@@ -137,6 +141,7 @@ async def get_platform_analytics(
             select(func.count(User.id)).where(
                 User.organization_id == org_id,
                 User.deleted_at.is_(None),
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                 User.created_at >= month_since,
             )
         )
@@ -150,6 +155,7 @@ async def get_platform_analytics(
             [
                 User.organization_id == org_id,
                 User.deleted_at.is_(None),
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                 User.last_login_at >= month_since,
             ],
             tz,
