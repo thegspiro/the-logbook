@@ -96,4 +96,24 @@ describe('grantsStore writes on the detail page', () => {
 
     expect(useGrantsStore.getState().currentApplication?.id).toBe('B');
   });
+
+  it('does not cancel a grant load started while a write was saving', async () => {
+    // The refresh used the page-load counter, so a write that finished after
+    // the officer had opened another grant dropped that grant's load for good.
+    let saveNote: (value: unknown) => void = () => undefined;
+    let releaseB: (value: GrantApplication) => void = () => undefined;
+    mockCreateNote.mockImplementationOnce(() => new Promise((resolve) => (saveNote = resolve)));
+    mockGetApplication
+      .mockImplementationOnce(() => new Promise<GrantApplication>((resolve) => (releaseB = resolve)))
+      .mockResolvedValue(application('A', 'Alpha'));
+
+    const write = useGrantsStore.getState().addGrantNote('A', { content: 'Called the agency' });
+    const load = useGrantsStore.getState().fetchApplication('B');
+    saveNote({ id: 'note-1' });
+    await write;
+    releaseB(application('B', 'Bravo'));
+    await load;
+
+    expect(useGrantsStore.getState().currentApplication?.id).toBe('B');
+  });
 });

@@ -96,19 +96,34 @@ let latestApplicationRequestId = 0;
  * twice. And it applies only while that grant is still the one open and no
  * later load has started, or a late answer replaced the grant opened since.
  */
+let latestRefreshRequestId = 0;
+const REFRESH_FAILED = 'Saved, but the grant could not be refreshed. Reload the page to see the latest totals.';
 const refreshAfterWrite = async (
   applicationId: string,
   set: (partial: Partial<GrantsState>) => void,
   get: () => GrantsState
 ): Promise<void> => {
-  const requestId = ++latestApplicationRequestId;
+  // Its own counter: advancing the page-load one cancelled a load of another
+  // grant the officer had opened while the write was saving. It only reads
+  // the page-load counter, to stand aside for a load begun since.
+  const refreshId = ++latestRefreshRequestId;
+  const loadId = latestApplicationRequestId;
+  const isCurrent = () =>
+    refreshId === latestRefreshRequestId &&
+    loadId === latestApplicationRequestId &&
+    get().currentApplication?.id === applicationId;
   try {
     const application = await grantsService.getApplication(applicationId);
-    if (requestId !== latestApplicationRequestId || get().currentApplication?.id !== applicationId) return;
-    set({ selectedApplication: application, currentApplication: application });
+    if (!isCurrent()) return;
+    set({
+      selectedApplication: application,
+      currentApplication: application,
+      // An earlier refresh's warning is answered by this one.
+      ...(get().error === REFRESH_FAILED ? { error: null } : {}),
+    });
   } catch {
-    if (requestId !== latestApplicationRequestId) return;
-    set({ error: 'Saved, but the grant could not be refreshed. Reload the page to see the latest totals.' });
+    if (!isCurrent()) return;
+    set({ error: REFRESH_FAILED });
   }
 };
 
