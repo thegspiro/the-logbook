@@ -2439,6 +2439,12 @@ export interface RequirementDetail {
    */
   not_applicable?: boolean;
   /**
+   * Every session or month of the period was excused (owner decision
+   * 2026-12-01): `is_met` is true and it counts as met, but the card says
+   * "Excused", never "Complete".
+   */
+  excused?: boolean;
+  /**
    * For a requirement whose completion window crosses the year (November to
    * January): the date the next window opens. Until then a class taken in the
    * last window still counts, so the requirement reads as met.

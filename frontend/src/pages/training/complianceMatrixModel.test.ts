@@ -758,24 +758,28 @@ describe('an existing member inside a catch-up period', () => {
   });
 });
 
-// Owner decision 2026-11-30: a period waivers and leave excuse entirely is
-// not graded either, and says so in its own words.
-describe('an hours requirement excused for the whole period', () => {
-  it('reads excused, ungraded, not "no sessions"', () => {
-    const evaluated = evaluateCell(
-      cell({
-        requirement_id: 'r3',
-        status: 'not_applicable',
-        progress_current: 0,
-        progress_required: 2,
-        progress_unit: 'hours',
-      }),
-      undefined,
-      AS_OF
-    );
-    expect(evaluated.tone).toBe(CellTone.NOT_YET_HELD);
+// Owner decision 2026-12-01: excused from every session or month of the
+// period counts as met, but is shown as "Excused", never as met.
+describe('a requirement excused for the whole period', () => {
+  const excused = cell({
+    requirement_id: 'r3',
+    status: 'completed',
+    excused: true,
+    progress_current: 0,
+    progress_required: 2,
+    progress_unit: 'hours',
+  });
+
+  it('reads excused, not met, and counts as met', () => {
+    const evaluated = evaluateCell(excused, undefined, AS_OF);
+    expect(evaluated.tone).toBe(CellTone.EXCUSED);
     expect(evaluated.progressLabel).toBe('Excused for the whole period');
-    expect(isGradedTone(evaluated.tone)).toBe(false);
+    expect(isMetTone(evaluated.tone)).toBe(true);
+    expect(isGradedTone(evaluated.tone)).toBe(true);
+  });
+
+  it('a met cell without the flag stays met', () => {
+    expect(evaluateCell({ ...excused, excused: false }, undefined, AS_OF).tone).toBe(CellTone.MET);
   });
 });
 
