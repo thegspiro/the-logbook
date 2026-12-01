@@ -16,6 +16,7 @@ import type {
   AdminHoursSummary,
 } from '../types';
 import { asArray } from '../../../utils/asArray';
+import { registerSessionReset } from '../../../utils/sessionReset';
 
 interface AdminHoursState {
   // Categories
@@ -405,3 +406,6 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
     set(makeInitialState());
   },
 }));
+
+// Cleared by the auth store at sign-in and sign-out (see utils/sessionReset).
+registerSessionReset(() => useAdminHoursStore.getState().reset());
