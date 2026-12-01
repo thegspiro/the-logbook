@@ -165,9 +165,19 @@ class NotificationsService:
         call sites means every existing notification source (events, training,
         maintenance, elections, ...) reaches a phone with no further changes.
         """
+        # The insert runs in a SAVEPOINT. Callers notify mid-request while the
+        # session still holds their own work — an audit row, the event they
+        # just saved — and rolling the whole session back for a failed bell
+        # row discarded that work and expired every loaded object, so the
+        # email sent next failed on an expired event (NOTIF2-17). Entering the
+        # savepoint flushes the caller's pending rows outside it.
         try:
-            log = NotificationLog(organization_id=organization_id, **log_data)
-            self.db.add(log)
+            async with self.db.begin_nested():
+                log = NotificationLog(organization_id=organization_id, **log_data)
+                self.db.add(log)
+        except Exception as e:
+            return None, safe_error_detail(e)
+        try:
             await self.db.commit()
             await self.db.refresh(log)
         except Exception as e:
