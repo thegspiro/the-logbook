@@ -89,4 +89,33 @@ describe('SubmissionViewer delete', () => {
 
     expect(await screen.findByText('This submission has already been processed')).toBeInTheDocument();
   });
+
+  // App review B13 pass 7: deleting the only row of a later page left an
+  // empty list reading "No submissions yet", with Previous gone, while the
+  // form still held submissions on the page before.
+  it('steps back a page when a delete empties a later one', async () => {
+    const first = Array.from({ length: 20 }, (_, i) => ({
+      ...submission,
+      id: `p1-${i}`,
+      submitter_name: `Member ${i}`,
+    }));
+    mockGetSubmissions.mockReset();
+    mockGetSubmissions
+      .mockResolvedValueOnce({ submissions: first, total: 21, skip: 0, limit: 20 })
+      .mockResolvedValueOnce({ submissions: [submission], total: 21, skip: 20, limit: 20 })
+      .mockResolvedValue({ submissions: first, total: 20, skip: 0, limit: 20 });
+    const user = userEvent.setup();
+    renderWithRouter(<SubmissionViewer formId="form-1" allowDelete />);
+    await screen.findByRole('button', { name: 'Submission by Member 0' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    const dialog = await openDeleteDialog(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Delete submission' }));
+
+    await waitFor(() =>
+      expect(mockGetSubmissions).toHaveBeenLastCalledWith('form-1', expect.objectContaining({ skip: 0 }))
+    );
+    expect(await screen.findByRole('button', { name: 'Submission by Member 0' })).toBeInTheDocument();
+    expect(screen.queryByText('No submissions yet.')).not.toBeInTheDocument();
+  });
 });
