@@ -758,6 +758,27 @@ describe('an existing member inside a catch-up period', () => {
   });
 });
 
+// Owner decision 2026-11-30: a period waivers and leave excuse entirely is
+// not graded either, and says so in its own words.
+describe('an hours requirement excused for the whole period', () => {
+  it('reads excused, ungraded, not "no sessions"', () => {
+    const evaluated = evaluateCell(
+      cell({
+        requirement_id: 'r3',
+        status: 'not_applicable',
+        progress_current: 0,
+        progress_required: 2,
+        progress_unit: 'hours',
+      }),
+      undefined,
+      AS_OF
+    );
+    expect(evaluated.tone).toBe(CellTone.NOT_YET_HELD);
+    expect(evaluated.progressLabel).toBe('Excused for the whole period');
+    expect(isGradedTone(evaluated.tone)).toBe(false);
+  });
+});
+
 // Workflow review W80-9: the backend reports "not_applicable" for a
 // session-attendance requirement no session of which has been held yet.
 describe('a session-attendance requirement with no session held yet', () => {

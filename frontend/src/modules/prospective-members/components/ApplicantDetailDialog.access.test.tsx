@@ -175,6 +175,26 @@ describe('ApplicantDetailDialog for an assigned member', () => {
     expect(mocks.getLinkedEvents).not.toHaveBeenCalled();
   });
 
+  // App review B9 pass 7, MP2-25: the membership-type buttons ignored access,
+  // so a read-only viewer pressed one and got a 403 toast.
+  it('does not let an interviewer change the membership type', async () => {
+    mocks.getMyAccess.mockResolvedValue(interviewer);
+    renderDialog(false, { target_membership_type: 'regular' });
+
+    expect(await screen.findByText('Riley Bishop')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByRole('button', { name: /Administrative/ })).toBeDisabled();
+  });
+
+  it('still lets a case manager change it', async () => {
+    mocks.getMyAccess.mockResolvedValue(caseManager);
+    renderDialog(false, { target_membership_type: 'regular' });
+
+    expect(await screen.findByText('Riley Bishop')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByRole('button', { name: /Administrative/ })).toBeEnabled();
+  });
+
   it('offers nothing while the caller’s access is still loading', () => {
     mocks.getMyAccess.mockReturnValue(new Promise(() => {}));
     renderDialog();

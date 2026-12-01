@@ -105,6 +105,25 @@ describe('PipelineKanban drag-and-drop', () => {
 
   // Stages in between would be neither completed nor skipped, so a jump has no
   // single meaning to pick — it is refused rather than guessed at.
+  // App review B9 pass 7, MP2-26: a drag forward off a mid-pipeline convert
+  // stage either converted on the pipeline's defaults or moved the applicant
+  // past the only stage that offers Convert.
+  it('sends an applicant on the convert stage to the drawer to convert', () => {
+    const convertMid = [
+      stage('s1', 'Application', 0),
+      { ...stage('s2', 'Interview', 1), is_final_step: true } as PipelineStage,
+      stage('s3', 'Vote', 2),
+    ];
+    renderWithRouter(
+      <PipelineKanban pipelineId="pipe-1" stages={convertMid} applicants={[applicant]} onApplicantClick={vi.fn()} />
+    );
+
+    dragTo('Vote');
+
+    expect(mockAdvance).not.toHaveBeenCalled();
+    expect(mockToastError).toHaveBeenCalledWith(expect.stringMatching(/ready to convert/));
+  });
+
   it('refuses a drop that skips over a stage, and says so', () => {
     const farAway = { ...applicant, current_stage_id: 's1' };
     renderWithRouter(

@@ -136,8 +136,6 @@ interface ConversionModalProps {
 }
 
 export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClose, applicant }) => {
-  const dialogRef = useDialog<HTMLDivElement>({ isOpen: isOpen, onClose });
-
   const tz = useTimezone();
   const { refreshPipelineView, currentPipeline } = useProspectiveMembersStore();
 
@@ -178,6 +176,10 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
   });
 
   const [isConverting, setIsConverting] = useState(false);
+  // Held while converting: the document-level Escape listener closed the
+  // dialog mid-conversion despite the panel's own guard, and the result panel
+  // (welcome email sent, Google account created) was never seen.
+  const dialogRef = useDialog<HTMLDivElement>({ isOpen: isOpen, onClose, closeOnEscape: !isConverting });
   const [conversionResult, setConversionResult] = useState<{
     user_id: string;
     message: string;
@@ -346,7 +348,8 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
             </div>
             <button
               onClick={onClose}
-              className="text-theme-text-muted hover:text-theme-text-primary transition-colors"
+              disabled={isConverting}
+              className="text-theme-text-muted hover:text-theme-text-primary transition-colors disabled:opacity-50"
               aria-label="Close dialog"
             >
               <X className="h-5 w-5" aria-hidden="true" />
