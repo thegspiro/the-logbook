@@ -16,29 +16,65 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** PR [#4847](https://github.com/thegspiro/the-logbook/pull/4847)
-(Feature 01, Auth & session lifecycle, pass 19) merged via the repo's
-auto-merge — confirmed via the `pull_request.closed` / `outcome: merged`
-webhook event this watchdog session received while subscribed to it. A
-GitHub Copilot review comment flagged that pass 19's own entry in
-`AUTH-01-auth-session.md`'s header still read "pass 19 (this PR)" instead
-of the now-known PR number; verified this matches an established
-per-pass pattern in that file (every one of passes 7–18 also left this
-placeholder and was corrected by a later pass) but, unlike the SEC-00
-wording nits from the prior pass, this was a trivial, zero-ambiguity,
-one-line fix for the _current_ pass's own entry (not a historical one),
-so it was fixed directly rather than left for a future pass — reply
-posted, thread resolved. Several `check_run.completed` failures were
-Copilot's own review-tooling timeout (not this repo's CI gate) or the
-recurring superseded-commit false alarm — none were real. Row 01 is
-already `✅` in the table above. The session's assigned branch
-(`claude/friendly-babbage-ngodrj`) had its remote ref deleted by the
-merge again (confirmed via `git ls-remote`), so it was restarted fresh
-from `origin/main` and re-pushed as a plain (non-force) push, same as
-after every prior merge.
+**PR #pending (branch `claude/friendly-babbage-ngodrj`)**: Feature 02
+(Permissions & roles), pass 19 — PR number to be recorded here in a
+follow-up commit once opened.
 
-Next feature: **02 (Permissions & roles)** — `⬜` in the table above,
-confirmed against `docs/security-review/CHECKLIST.md`.
+Step 0 re-checked fresh via `gh api`: 0 open PRs with a head branch
+starting `claude/security-review-`. PR #4847 (Feature 01, Auth & session
+lifecycle, pass 19) had already merged; row 01 is `✅`. Row 02 (Permissions
+& roles) was the next `⬜` row and had already been flipped to `🔄` by this
+same session's prior turn (commit `6048695e01`).
+
+Baseline `4cffe21fc5` (PR #4714's merge, pass 18's own head). **28 routes,
+unchanged** across `roles.py`/`operational_ranks.py`/`officers.py`/
+`org_chart.py` (all four byte-identical to pass 18). Only
+`core/permissions.py` (+28), `admin_continuity_service.py` (+39), and
+`users.py` (+35) carry a diff among this feature's tracked files. The real
+delta: one new permission, `youth_firesetter.manage`, seeded into
+`DEFAULT_POSITIONS`/`OPERATIONAL_RANKS` for the new juvenile-firesetter
+module (owner decisions 2026-11-29) — checked directly as this feature's
+own Pitfall #23 concern; narrow (only `fire_chief` and a brand-new seeded
+position hold it, both verified by direct read and a fresh script-import
+check), migration `7e4b1c9d2a63` idempotent and guarded on table existence,
+`tests/test_youth_firesetter_grants.py` (15 tests) pins it. Separately,
+`admin_continuity_service.py` + `users.py` gained a real fix landed via an
+app-review pass (not this rotation): `update_user_profile`'s rank/class
+change now guards against stripping the organization's last administrator
+(app-review ORU6-2) — verified correct.
+
+**1 new finding — PERM-13 (HIGH, FLAGGED, not fixed):**
+`MembershipTierService._advance_members` (the unattended tier-advancement
+scan, also reachable on demand via `POST
+/users/advance-membership-tiers`) clears a member's rank when it moves them
+into a tier resolving to the legacy `administrative` class, but — unlike
+every sibling rank-clearing writer — never checks whether doing so would
+remove the organization's only administrator. Tier ids are a free-form
+string with no reserved-word validation, so a department that names a tier
+`administrative` (a plausible real label) and whose sole administrator
+holds `members.manage` only through their rank can have that access
+silently cleared by a scheduled job, with no in-app recovery. Flagged
+rather than fixed because the correct remediation changes the batch job's
+control flow (skip that member's advancement entirely, decide how the skip
+is surfaced) rather than being a drop-in guard call — see the findings
+file's **Pass 19** section and `docs/KNOWN_LIMITATIONS.md`.
+
+A whole-codebase AST sweep of every `require_permission(...)` OR-gate
+(checklist item 2) found 102 gates with a baseline-granted alternative, all
+of them the intended `.view`/self-service-paired-with-`.manage` shape, not
+Pitfall #23's failure mode; no new multi-permission OR-gate was added
+anywhere in `backend/app/api` since pass 18.
+
+**Completion gate:** flake8/black/isort clean against CI's pinned versions,
+`validate_migrations.py --strict` single head (852 revisions),
+`check_route_permissions.py --strict` 347 routes/0 errors,
+`test_youth_firesetter_grants.py`/`test_baseline_member_grants.py` 18
+passed, scoped backend tests 1886 passed (2 pre-existing skips), frontend
+typecheck and lint both 0 errors.
+
+Row 02 → ✅ (pending this PR's merge); next is Feature 03 (Public surface &
+webhooks) — re-check `list_pull_requests` fresh rather than trusting this
+note.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 01, Auth & session lifecycle, pass 19, PR #4847, merged), preserved for history</summary>
@@ -30703,7 +30739,7 @@ commit" rule.
 | --- | ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
 | 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅     |
 | 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅     |
-| 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                | 🔄     |
+| 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                | ✅     |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (71 unauth routes, added pass 18: a new public History website, `history.py`, 20 routes), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16)                                                                                                                                                                                                                                                                                               | ⬜     |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ⬜     |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16)                                                                                                                                                                                                                                                      | ⬜     |
@@ -30906,6 +30942,88 @@ whole.
 ---
 
 ## Log
+
+### 2026-12-01 — Feature 02 (Permissions & roles, pass 19): 0 fixed, 1 new finding (PERM-13, HIGH, flagged)
+
+Step 0 found no open `claude/security-review-*` PR via `gh api`; PR #4847
+(Feature 01, Auth & session lifecycle, pass 19) had already merged. Row 01
+was `✅`; row 02 (this feature) was the next `⬜` row and had already been
+flipped to `🔄` by this same session's prior turn (commit `6048695e01`).
+
+Loaded `CHECKLIST.md` and this feature's own `PERM-02-permissions-roles.md`
+(passes 14-18 in full) before reading any code, per the skill.
+
+**Baseline `4cffe21fc5`** (PR #4714's merge, pass 18). **Head** current
+`main` (`982b357060`). 581 commits since (272 non-merge). Diffed all eight
+tracked files/pairs: `roles.py`, `role_service.py`, `operational_ranks.py`,
+`operational_rank_service.py`, `officers.py`, `officer_service.py`,
+`org_chart.py`, `org_chart_service.py` byte-identical to pass 18;
+`core/permissions.py`, `admin_continuity_service.py`, and `users.py`
+changed. Re-enumerated by grep: still 28 routes across the four endpoint
+files.
+
+The real delta: one new permission (`youth_firesetter.manage`, owner
+decisions 2026-11-29) seeded by evidence/slug pairing exactly like every
+prior pass's seeded grant — verified narrow (only `fire_chief` and a new
+seeded `youth_firesetter_interventionist` position hold it, confirmed by a
+fresh read of the registry and the owning endpoint's single-permission
+gates on all 10 of its routes), migration `7e4b1c9d2a63` idempotent and
+guarded on table existence, `tests/test_youth_firesetter_grants.py` (15
+tests) passing. Separately, an app-review pass (not this rotation, commit
+`9c90e4a995`) wired `update_user_profile`'s rank/class-change branch into
+the existing admin-continuity guard (app-review ORU6-2) — read and
+verified correct, including that the query's `selectinload(User.roles)`
+does load `positions` (a literal `synonym`, `models/user.py:702`).
+
+A whole-codebase AST sweep of every `require_permission(...)` OR-gate
+(checklist item 2, re-run fresh rather than trusted from a prior pass) found
+102 gates with a baseline-granted alternative; all are the intended
+`.view`/self-service-paired-with-`.manage` shape (`GET` reads, or deliberate
+self-service actions like `finance.request`, `apparatus_events.signup`,
+`scheduling.swap`), not Pitfall #23's failure mode. No new multi-permission
+OR-gate call site was added anywhere in `backend/app/api` since pass 18
+(diff-checked).
+
+**PERM-13 (HIGH, FLAGGED, not fixed):** tracing every writer of `User.rank`
+found `MembershipTierService._advance_members` — the unattended scheduled
+tier-advancement scan, also reachable on demand via any `members.manage`
+holder through `POST /users/advance-membership-tiers` — clears a member's
+rank on a move into a tier resolving to the legacy `administrative` class
+without ever calling the admin-continuity guard that every sibling writer
+(`update_user_profile`, `member_status.py`'s tier-change endpoint) uses.
+`MembershipTier.id` is a free-form 1-50 character string with no
+reserved-word validation, so an organization that names a tier
+`administrative` (plausible: "after 25 years, move to an
+administrative/emeritus status") can have its sole administrator's rank
+silently cleared by this scan if that access rests on rank alone — with no
+HTTP response to catch it and no in-app recovery. The existing test
+exercising exactly this code path
+(`TestAutomaticTierAdvancement::test_advancing_into_an_administrative_tier_clears_the_rank`
+in `tests/test_administrative_rank_restriction.py`) asserts the rank clears
+but never checks whether the member was the last administrator, so it does
+not catch the gap. Flagged rather than fixed: the correct remediation
+changes the batch job's control flow (the check must run _before_
+`_move_to_tier`, so a protected member's tier is left alone too, matching
+every sibling writer's all-or-nothing semantics) and needs a decision on how
+the skip is surfaced (a counter, a log line, an audit event, or a
+notification) plus a guard test that fails against the current code first
+(Pitfall #37) — not a drop-in, low-risk edit to make unreviewed in a
+permissions path. Mirrored in `docs/KNOWN_LIMITATIONS.md`.
+
+**Completion gate:** flake8/black/isort clean against CI's pinned versions,
+`validate_migrations.py --strict` single head (852 revisions),
+`check_route_permissions.py --strict` 347 routes/0 errors,
+`test_youth_firesetter_grants.py` + `test_baseline_member_grants.py` 18
+passed, scoped backend tests (`-k "permission or role or operational_rank or
+officer or org_chart or baseline_member_grant or account_status_gate or
+admin_continuity or administrative_rank or youth_firesetter"`) 1886 passed,
+2 pre-existing skips (`py_vapid`; a date-dependent test), 0 failed; frontend
+typecheck and lint both 0 errors/warnings. Full write-up:
+`docs/security-review/PERM-02-permissions-roles.md`'s **Pass 19** section.
+
+Row 02 → ✅ (pending this PR's merge); next is Feature 03 (Public surface &
+webhooks) — re-check `list_pull_requests` fresh rather than trusting this
+note.
 
 ### 2026-12-01 — Feature 01 (Auth & session lifecycle, pass 19): 0 fixed, 0 new findings — 16 of 18 tracked files byte-identical
 
