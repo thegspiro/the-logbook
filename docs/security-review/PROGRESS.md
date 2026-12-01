@@ -16,7 +16,9 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Pending.** Feature 00 (Cross-cutting baseline), pass 20 — watchdog pickup
+**PR [#4842](https://github.com/thegspiro/the-logbook/pull/4842)** (branch
+`claude/friendly-babbage-ngodrj`): Feature 00 (Cross-cutting baseline), pass
+20 — watchdog pickup
 (the dedicated `/loop 30m /security-review` session remains unreachable).
 Step 0 found 0 open PRs with a head branch starting `claude/security-review-`;
 the last one, PR #4712 (Feature 00, pass 19), had already merged, and the
@@ -35,8 +37,6 @@ client-supplied form-id FKs validated in-org before being stored, the public
 delta added was confirmed already claimed and reviewed in full by its own
 feature's rotation pass dated inside this same window. Full write-up:
 `docs/security-review/SEC-00-cross-cutting-baseline.md`'s **Pass 20** section.
-
-PR not yet opened — this row will be updated with its number once it is.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 00, Cross-cutting baseline, pass 19, PR #4712, merged; closed the 00–34 lap), preserved for history</summary>
