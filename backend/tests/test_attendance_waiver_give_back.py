@@ -107,3 +107,51 @@ async def test_deactivating_the_requirement_gives_it_back(db_session, dept):
         {"id": dept.req.id},
     )
     assert await _used(db_session, dept) == 0
+
+
+class TestTheCountReadsAFixedNumberOfTimes:
+    """Review finding on #4833: the check ran several reads per approval."""
+
+    async def _statements(self, db, dept):
+        from sqlalchemy import event as sa_event
+
+        engine_ = db.bind.sync_engine
+        seen = []
+
+        def count(*_args, **_kwargs):
+            seen.append(1)
+
+        sa_event.listen(engine_, "before_cursor_execute", count)
+        try:
+            dates = await AttendanceWaiverService(db)._approved_dates(
+                dept.org, dept.member_id, lock=False
+            )
+        finally:
+            sa_event.remove(engine_, "before_cursor_execute", count)
+        return len(dates), len(seen)
+
+    async def test_more_approvals_take_no_more_reads(self, db_session, dept):
+        one, reads_for_one = await self._statements(db_session, dept)
+        for day in (4, 11):
+            extra = await make_session(
+                db_session, dept.org, utc(2026, 12, day, 23), link=[dept.req]
+            )
+            await db_session.execute(
+                text(
+                    "INSERT INTO attendance_waiver_requests (id, organization_id, "
+                    "user_id, event_id, workflow, status, session_date, "
+                    "event_title_snapshot, event_start_snapshot) "
+                    "SELECT :id, organization_id, user_id, :event, workflow, "
+                    "status, :day, event_title_snapshot, event_start_snapshot "
+                    "FROM attendance_waiver_requests WHERE event_id = :drill"
+                ),
+                {
+                    "id": f"extra-{day}-{dept.drill[:20]}",
+                    "event": extra,
+                    "day": f"2026-12-{day:02d}",
+                    "drill": dept.drill,
+                },
+            )
+        three, reads_for_three = await self._statements(db_session, dept)
+        assert (one, three) == (1, 3)
+        assert reads_for_three == reads_for_one

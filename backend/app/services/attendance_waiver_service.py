@@ -933,26 +933,51 @@ class AttendanceWaiverService:
 
         ``member.positions`` must be loaded: compliance profiles match on them.
         """
-        linked = set(
-            (
-                await self.db.execute(
-                    select(TrainingSessionRequirement.requirement_id)
-                    .join(
-                        TrainingSession,
-                        TrainingSession.id == TrainingSessionRequirement.session_id,
-                    )
-                    .where(
-                        TrainingSession.organization_id == org_id,
-                        TrainingSession.event_id == str(event.id),
-                        TrainingSessionRequirement.organization_id == org_id,
-                    )
-                )
-            )
-            .scalars()
-            .all()
+        linked = (await self._linked_requirement_ids(org_id, [str(event.id)])).get(
+            str(event.id), set()
         )
         if not linked:
             return []
+        return _counting_among(
+            await self._graded_attendance_requirements(org_id, member),
+            linked,
+            session_day,
+            member_join_date(member),
+        )
+
+    async def _linked_requirement_ids(
+        self, org_id: str, event_ids: Sequence[str]
+    ) -> Dict[str, Set[str]]:
+        """Each event's linked requirement ids, for many events in one read."""
+        if not event_ids:
+            return {}
+        rows = (
+            await self.db.execute(
+                select(
+                    TrainingSession.event_id,
+                    TrainingSessionRequirement.requirement_id,
+                )
+                .join(
+                    TrainingSession,
+                    TrainingSession.id == TrainingSessionRequirement.session_id,
+                )
+                .where(
+                    TrainingSession.organization_id == org_id,
+                    TrainingSession.event_id.in_(list(event_ids)),
+                    TrainingSessionRequirement.organization_id == org_id,
+                )
+            )
+        ).all()
+        linked: Dict[str, Set[str]] = {}
+        for event_id, requirement_id in rows:
+            linked.setdefault(str(event_id), set()).add(str(requirement_id))
+        return linked
+
+    async def _graded_attendance_requirements(
+        self, org_id: str, member: User
+    ) -> List[TrainingRequirement]:
+        """The active session-attendance requirements the member is graded
+        under (their compliance profile), whatever session is asked about."""
         requirements = list(
             (
                 await self.db.execute(
@@ -968,13 +993,10 @@ class AttendanceWaiverService:
         grading = ComplianceGrading.from_config(
             await _load_compliance_config(self.db, org_id)
         )
-        joined = member_join_date(member)
         return [
             req
             for req in grading.for_member(member, requirements).requirements
             if is_session_attendance(req)
-            and str(req.id) in linked
-            and session_counts_for(req, session_day, joined)
         ]
 
     async def _checked_in(self, org_id: str, user_id: str, event_id: str) -> bool:
@@ -1143,41 +1165,52 @@ class AttendanceWaiverService:
         ]
         if self.workflow != TRAINING_WORKFLOW or not approved:
             return [row.session_date for row in approved]
+        return await self._still_excusing(org_id, user_id, approved)
+
+    async def _still_excusing(
+        self, org_id: str, user_id: str, approved: Sequence[Any]
+    ) -> List[date]:
+        """The session dates of the approved training requests that still
+        excuse a session the member is graded on: held, not cancelled, and
+        graded for them (``_counting_among``, the eligibility rule).
+
+        A fixed number of plain reads however many approvals there are (the
+        events, their links, the member and the requirements once each);
+        ``_approved_dates`` has already taken the only lock.
+        """
+        event_ids = sorted({str(row.event_id) for row in approved if row.event_id})
+        if not event_ids:
+            return []
+        held = {
+            str(event_id)
+            for event_id in (
+                await self.db.execute(
+                    select(Event.id).where(
+                        Event.organization_id == org_id,
+                        Event.id.in_(event_ids),
+                        Event.is_cancelled.is_not(True),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        }
+        if not held:
+            return []
+        member = await self._member(org_id, str(user_id))
+        if member.compliance_exempt:
+            return []
+        linked = await self._linked_requirement_ids(org_id, sorted(held))
+        graded = await self._graded_attendance_requirements(org_id, member)
+        joined = member_join_date(member)
         return [
             row.session_date
             for row in approved
-            if await self._still_excuses(
-                org_id, user_id, row.event_id, row.session_date
+            if str(row.event_id) in held
+            and _counting_among(
+                graded, linked.get(str(row.event_id), set()), row.session_date, joined
             )
         ]
-
-    async def _still_excuses(
-        self,
-        org_id: str,
-        user_id: str,
-        event_id: Optional[str],
-        session_day: date,
-    ) -> bool:
-        """Whether an approved training request still excuses a session the
-        member is graded on: the session is held and graded for them. Plain
-        reads; ``_approved_dates`` has already taken the only lock."""
-        if not event_id:
-            return False
-        event = (
-            await self.db.execute(
-                select(Event).where(
-                    Event.id == str(event_id), Event.organization_id == org_id
-                )
-            )
-        ).scalar_one_or_none()
-        if event is None or event.is_cancelled:
-            return False
-        member = await self._member(org_id, str(user_id))
-        if member.compliance_exempt:
-            return False
-        return bool(
-            await self._counting_requirements(org_id, member, event, session_day)
-        )
 
     # ------------------------------------------------------------------
     # Member actions
@@ -3271,6 +3304,22 @@ def _correction_keeps_decision(
     if _utc(request.event_start_snapshot) <= now:
         return True
     return local_date(event.start_datetime, tz) == request.session_date
+
+
+def _counting_among(
+    graded: Sequence[TrainingRequirement],
+    linked: Set[str],
+    session_day: date,
+    joined: Optional[date],
+) -> List[TrainingRequirement]:
+    """Of the member's graded attendance requirements, those a session linked
+    to ``linked`` counts toward on ``session_day``. Shared by one session's
+    check and the cap's batch, so the two cannot drift."""
+    return [
+        req
+        for req in graded
+        if str(req.id) in linked and session_counts_for(req, session_day, joined)
+    ]
 
 
 async def _copy_reversal(

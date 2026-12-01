@@ -317,7 +317,7 @@ as it does an approver position.
 the Chief overrode. For training, only approvals that still excuse something
 count _(2026-11-30)_: `_approved_dates` drops one whose event is gone or
 cancelled, whose member is now exempt, or whose session no longer counts
-toward a requirement that applies to the member (`_still_excuses`). It is checked when a request is approved, not when it is
+toward a requirement that applies to the member (`_still_excusing`). It is checked when a request is approved, not when it is
 made, so several may be pending at once. Under `rolling_12_months` no 12-month
 span may hold more approved requests than the cap. A Chief's override is not
 blocked by the cap, but counts toward it.
