@@ -401,14 +401,18 @@ class TestStateMachine:
         request = await _submit(db_session, dept)
         await _svc(db_session).approve(dept.org, dept.clerk, request.id)
         with pytest.raises(ValueError, match="already been approved"):
-            await _svc(db_session).deny(dept.org, dept.chief, request.id)
+            await _svc(db_session).deny(
+                dept.org, dept.chief, request.id, "Not approved this time"
+            )
 
     async def test_the_chief_overrides_a_denial(self, db_session, dept):
         meeting_id = await make_minutes_record(
             db_session, dept.org, dept.ids["secretary"], event_id=dept.meeting
         )
         request = await _submit(db_session, dept)
-        await _svc(db_session).deny(dept.org, dept.clerk, request.id)
+        await _svc(db_session).deny(
+            dept.org, dept.clerk, request.id, "Not approved this time"
+        )
         with pytest.raises(PermissionError):
             await _svc(db_session).chief_override(
                 dept.org, dept.clerk, request.id, "Because"
@@ -496,7 +500,9 @@ class TestCap:
         with pytest.raises(ValueError, match="exceed the department's cap"):
             await _svc(db_session).approve(dept.org, clerk, second.id)
         # The Chief is not blocked, and the override counts.
-        await _svc(db_session).deny(dept.org, clerk, second.id)
+        await _svc(db_session).deny(
+            dept.org, clerk, second.id, "Not approved this time"
+        )
         await _svc(db_session).chief_override(dept.org, dept.chief, second.id, "Ok")
         after = await _svc(db_session).eligibility(
             dept.org,
@@ -668,7 +674,9 @@ class TestGranting:
             db_session, dept.org, dept.ids["secretary"], event_id=dept.meeting
         )
         request = await _submit(db_session, dept)
-        await _svc(db_session).deny(dept.org, dept.clerk, request.id)
+        await _svc(db_session).deny(
+            dept.org, dept.clerk, request.id, "Not approved this time"
+        )
         assert await _attendee(db_session, meeting_id, dept.ids["member"]) is None
 
     async def test_no_minutes_record_yet_writes_nothing(self, db_session, dept):
@@ -746,7 +754,9 @@ class TestCarryOver:
         await _rsvp(db_session, dept, dept.ids["other"])
         pending = await _submit(db_session, dept, who=dept.manager)
         denied = await _submit(db_session, dept, who=dept.chief)
-        await _svc(db_session).deny(dept.org, dept.clerk, denied.id)
+        await _svc(db_session).deny(
+            dept.org, dept.clerk, denied.id, "Not approved this time"
+        )
 
         meeting, error = await MeetingsService(db_session).create_from_event(
             dept.meeting, dept.org, dept.ids["secretary"]
