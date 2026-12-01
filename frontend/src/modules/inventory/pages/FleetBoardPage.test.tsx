@@ -98,6 +98,9 @@ describe('FleetBoardPage', () => {
     renderWithRouter(<FleetBoardPage />);
 
     expect(await screen.findByRole('link', { name: /E-1/ })).toBeInTheDocument();
+    // The strip of the member's own due checks cannot be shown, so the page
+    // says so rather than drop it without a word.
+    expect(screen.getByText(/your checks could not be loaded/i)).toBeInTheDocument();
   });
 
   it('renders an apparatus card keyed by its unit number', async () => {

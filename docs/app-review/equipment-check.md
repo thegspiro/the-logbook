@@ -139,6 +139,20 @@ assertions are unchanged.
   is hand-built without a 44px target.
 - `NfcTagsCard` shows "No NFC tags are linked" above a load error. The
   move-tag dialog keeps a choice across a new search.
+- **MED, from review:** the standalone check's submission key lives only as
+  long as the form. If a submit lands but its answer is lost, leaving and
+  reopening the check restores the draft with a new key, so a retry bypasses
+  the replay guard. The fix is to persist the key with the saved draft and
+  clear it once the submission is confirmed or queued. That changes the
+  draft's stored shape, so it was left for its own change.
+
+Fixed after review on this PR, each with a test that was red first:
+
+- The Findings tab dropped a stale supply list when a reload failed.
+- The compliance and failure-log reports keep the newest request's answer
+  when an older one fails late.
+- The fleet board says when the member's own checks could not be loaded,
+  instead of dropping the "checks waiting" strip without a word.
 
 ### Verified good ✅
 

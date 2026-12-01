@@ -298,6 +298,9 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // Only the range on screen may change the report: an older range's
+    // request answering late used to replace it, or clear it with its error.
+    let current = true;
     const load = async () => {
       setLoading(true);
       setError(null);
@@ -306,15 +309,19 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
           date_from: startDate,
           date_to: endDate,
         });
-        setData(result);
+        if (current) setData(result);
       } catch (err: unknown) {
+        if (!current) return;
         setData(null);
         setError(getErrorMessage(err, 'Failed to load the compliance report'));
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     };
     void load();
+    return () => {
+      current = false;
+    };
   }, [startDate, endDate, attempt]);
 
   const handleExportCsv = () => {
@@ -520,7 +527,12 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
   // previous range's list under the new dates.
   const [error, setError] = useState<string | null>(null);
 
+  // Each search, date or page change starts a request; only the newest may
+  // change the list, or one answering late replaces it or clears it with an
+  // error. "Try again" counts as a new request.
+  const requestRef = useRef(0);
   const loadData = useCallback(async () => {
+    const requestId = ++requestRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -531,12 +543,13 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
       });
-      setData(result);
+      if (requestId === requestRef.current) setData(result);
     } catch (err: unknown) {
+      if (requestId !== requestRef.current) return;
       setData(null);
       setError(getErrorMessage(err, 'Failed to load the failure log'));
     } finally {
-      setLoading(false);
+      if (requestId === requestRef.current) setLoading(false);
     }
   }, [startDate, endDate, searchTerm, page]);
 

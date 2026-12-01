@@ -100,6 +100,7 @@ export const FleetBoardPage: React.FC = () => {
   // A failed load is not an empty fleet: "No apparatus found" with a link to
   // set up templates read as a fleet with nothing on it.
   const [loadFailed, setLoadFailed] = useState(false);
+  const [mineFailed, setMineFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -117,7 +118,12 @@ export const FleetBoardPage: React.FC = () => {
         setLoadFailed(true);
         toast.error(getErrorMessage(readiness.reason, 'Failed to load fleet readiness'));
       }
-      if (checklists.status === 'fulfilled') setMine(checklists.value);
+      if (checklists.status === 'fulfilled') {
+        setMine(checklists.value);
+        setMineFailed(false);
+      } else {
+        setMineFailed(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -208,6 +214,14 @@ export const FleetBoardPage: React.FC = () => {
           A link now, not an in-place swap: the scheduling tab that used to
           host both views is gone, and an officer's own checklists have a route
           of their own. */}
+      {mineFailed && (
+        <p className="alert-warning text-sm" role="status">
+          Your checks could not be loaded, so any that are due are not shown here.{' '}
+          <Link to="/inventory/checklists/my" className="underline">
+            Open My Checklists
+          </Link>
+        </p>
+      )}
       {owed.length > 0 && (
         <Link
           to="/inventory/checklists/my"
