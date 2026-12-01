@@ -762,8 +762,9 @@ class AttendanceWaiverService:
             return refuse(code, f"Only a {noun} can be excused.")
         if event.is_cancelled:
             return refuse("cancelled", f"This {noun} was cancelled.")
+        counting: List[TrainingRequirement] = []
         not_counted = await self._not_counted_refusal(
-            org_id, member, event, session_day
+            org_id, member, event, session_day, counting
         )
         if not_counted is not None:
             return refuse(*not_counted)
@@ -800,7 +801,7 @@ class AttendanceWaiverService:
             return refuse("no_decider", undecidable)
         result.allowed = True
         covered_by = (
-            await self._training_leave_covers(org_id, member, event, session_day)
+            await self._training_leave_covers(org_id, member, session_day, counting)
             if self.workflow == TRAINING_WORKFLOW
             else None
         )
@@ -820,11 +821,16 @@ class AttendanceWaiverService:
         return result
 
     async def _training_leave_covers(
-        self, org_id: str, member: User, event: Event, session_day: date
+        self,
+        org_id: str,
+        member: User,
+        session_day: date,
+        counting_requirements: Sequence[TrainingRequirement],
     ) -> Optional[str]:
         """``"leave"`` when a leave of absence covers the session's day,
         ``"waiver"`` when a training waiver covering every requirement this
-        session counts toward does, else None.
+        session counts toward does, else None. ``counting_requirements`` are
+        the ones ``_assess`` already found, so they are not read again.
 
         Unlike a meeting, a training session on leave is not refused: the
         grader reduces a period's target by the months on leave rather than
@@ -834,12 +840,7 @@ class AttendanceWaiverService:
         """
         if await self._on_leave(org_id, member.id, session_day):
             return "leave"
-        counting = {
-            str(r.id)
-            for r in await self._counting_requirements(
-                org_id, member, event, session_day
-            )
-        }
+        counting = {str(r.id) for r in counting_requirements}
         if not counting:
             return None
         waivers = (
@@ -866,14 +867,21 @@ class AttendanceWaiverService:
         return "waiver" if covered else None
 
     async def _not_counted_refusal(
-        self, org_id: str, member: User, event: Event, session_day: date
+        self,
+        org_id: str,
+        member: User,
+        event: Event,
+        session_day: date,
+        counting: Optional[List[TrainingRequirement]] = None,
     ) -> Optional[Tuple[str, str]]:
         """Why the session does not count against the member, as (code,
         message), or None.
 
         Shared by a new request (``_assess``) and a moved session's
         confirmation (``_reconfirm_refusal``), so neither can skip a refusal
-        the other makes. ``member.positions`` must be loaded.
+        the other makes. ``member.positions`` must be loaded. For training,
+        ``counting``, when given, receives the requirements the session counts
+        toward, so ``_assess`` need not read them a second time.
         """
         if self.workflow == TRAINING_WORKFLOW:
             if member.compliance_exempt:
@@ -882,9 +890,12 @@ class AttendanceWaiverService:
                     "You are exempt from training requirements, so this session "
                     "does not count against you.",
                 )
-            if not await self._counting_requirements(
+            found = await self._counting_requirements(
                 org_id, member, event, session_day
-            ):
+            )
+            if counting is not None:
+                counting.extend(found)
+            if not found:
                 return (
                     "not_counted",
                     "This session does not count toward an attendance "
@@ -2198,7 +2209,7 @@ class AttendanceWaiverService:
                         select(Event.id).where(
                             Event.organization_id == org_id,
                             Event.id.in_(denied_events),
-                            Event.is_cancelled.is_(False),
+                            Event.is_cancelled.is_not(True),
                         )
                     )
                 ).scalars()

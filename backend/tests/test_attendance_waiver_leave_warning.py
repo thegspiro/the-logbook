@@ -247,3 +247,25 @@ class TestNoDeclineReminder:
             now=NOW, organization_ids=[dept.org]
         )
         assert summary["reminders_sent"] == 1
+
+
+class TestReadsOnce:
+    async def test_the_counting_requirements_are_read_once(
+        self, db_session, dept, monkeypatch
+    ):
+        # Review finding on #4833: the leave check read them a second time.
+        db_session.add(_waiver(dept.org, dept.member, [str(dept.hours.id)]))
+        await db_session.flush()
+        calls = []
+        real = AttendanceWaiverService._counting_requirements
+
+        async def spy(self, *args, **kwargs):
+            calls.append(args)
+            return await real(self, *args, **kwargs)
+
+        monkeypatch.setattr(AttendanceWaiverService, "_counting_requirements", spy)
+
+        answer = await _eligibility(db_session, dept)
+
+        assert answer.on_leave is True
+        assert len(calls) == 1

@@ -256,6 +256,20 @@ class TestDeciding:
         assert "Drill is mandatory" not in _values(message)
         assert REASON not in _values(message)
 
+    async def test_an_approval_with_no_note_says_none(self, db_session, dept, outbox):
+        # Nothing to read behind the sign-in, so the email says so rather
+        # than send the member to an empty field.
+        request = await _submit(db_session, dept)
+        outbox.sent.clear()
+
+        await AttendanceWaiverService(db_session).approve(
+            dept.org, dept.officer, request.id
+        )
+
+        (message,) = outbox.sent
+        assert message.context["outcome"] == "Approved"
+        assert message.context["decision_note"] == "None"
+
     async def test_a_chief_override_says_so(self, db_session, dept, outbox):
         request = await _submit(db_session, dept)
         await AttendanceWaiverService(db_session).deny(
