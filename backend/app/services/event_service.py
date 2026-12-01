@@ -91,6 +91,7 @@ from app.services.email_policy import (
     member_receives_email,
     recipients_for,
 )
+from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
 from app.services.notifications_service import NotificationsService
 from app.utils.event_attachments import validate_attachments_for_org
@@ -7253,6 +7254,14 @@ class EventService:
             )
         )
         all_member_ids = [str(row[0]) for row in members_result.all()]
+        # Members on leave for a training session or business meeting are not
+        # asked to RSVP (owner decision 2026-12-01, event_leave).
+        away = (
+            await on_leave_by_event(
+                self.db, str(organization_id), all_member_ids, [as_leave_event(event)]
+            )
+        ).get(str(event.id), set())
+        all_member_ids = [uid for uid in all_member_ids if uid not in away]
 
         if reminder_type == "all":
             logger.info(
@@ -7562,7 +7571,21 @@ class EventService:
             ]
         elif target == "not_responded":
             responded_ids = set(rsvp_by_user.keys())
-            recipient_ids = [uid for uid in all_member_ids if uid not in responded_ids]
+            # A nudge to answer: not for a member on leave for a training
+            # session or business meeting (owner decision 2026-12-01).
+            away = (
+                await on_leave_by_event(
+                    self.db,
+                    str(organization_id),
+                    all_member_ids,
+                    [as_leave_event(event)],
+                )
+            ).get(str(event.id), set())
+            recipient_ids = [
+                uid
+                for uid in all_member_ids
+                if uid not in responded_ids and uid not in away
+            ]
         elif target == "checked_in":
             recipient_ids = [
                 uid

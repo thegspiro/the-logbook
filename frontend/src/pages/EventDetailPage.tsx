@@ -60,6 +60,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useConfirm } from '../contexts/ConfirmContext';
+import { OnLeaveBadge } from '../components/events/OnLeaveBadge';
 import { fromSession, toTemplateTrainingDetails } from '../components/training-event/trainingDetailsModel';
 import { PromptDialog } from '../components/ux';
 import { EventsPageHeader } from '../components/events/EventsPageHeader';
@@ -1067,6 +1068,7 @@ export const EventDetailPage: React.FC = () => {
     !isPastEvent &&
     !isAttendanceFinalized &&
     (!event.rsvp_deadline || new Date(event.rsvp_deadline) > new Date());
+  const onLeaveUnanswered = Boolean(event.user_on_leave) && !event.user_rsvp_status;
   // The QR code exists to check in, so it goes when checking in stops being
   // possible. The close comes from the backend's window rather than the
   // scheduled end: a "window" event accepts check-ins for a while after it.
@@ -1321,17 +1323,26 @@ export const EventDetailPage: React.FC = () => {
                     You&apos;re checked in
                   </span>
                 )}
+                {/* On leave that day: shown, not asked whether they are going;
+                    they may still answer (owner decision 2026-12-01). */}
+                {onLeaveUnanswered && <OnLeaveBadge />}
                 {canRSVP && (
                   <button
                     onClick={rsvpForm.openModal}
-                    className="btn-primary inline-flex items-center rounded-md text-sm font-medium"
+                    className={`${onLeaveUnanswered ? 'btn-secondary' : 'btn-primary'} inline-flex items-center rounded-md text-sm font-medium`}
                   >
                     {/* "Going", the word the list card's button uses for the
                         same action. */}
-                    {event.user_rsvp_status ? 'Update RSVP' : event.requires_rsvp ? 'RSVP Now' : 'Going'}
+                    {event.user_rsvp_status
+                      ? 'Update RSVP'
+                      : onLeaveUnanswered
+                        ? 'Respond'
+                        : event.requires_rsvp
+                          ? 'RSVP Now'
+                          : 'Going'}
                   </button>
                 )}
-                {rsvpCountdown && !event.user_rsvp_status && (
+                {rsvpCountdown && !event.user_rsvp_status && !onLeaveUnanswered && (
                   <span className={`inline-flex items-center gap-1.5 text-sm ${rsvpCountdown.color}`}>
                     <Clock className="h-4 w-4" />
                     {rsvpCountdown.text}
