@@ -35,17 +35,18 @@ import PrintPageStyles from '@/components/print/PrintPageStyles';
 // A member's row carries a cell only for requirements that apply to them, so a
 // missing cell is "does not apply". "Not started" printed the same dash, which
 // made an unmet requirement indistinguishable from one the member is exempt from.
-const cellMark = (status: string | undefined, requirementType?: string | null): string => {
+const cellMark = (status: string | undefined, excused?: boolean): string => {
   if (status === undefined) return '—';
+  // Counted as met but never shown as met (owner decision 2026-12-01).
+  if (status === 'completed' && excused) return 'Exc';
   if (status === 'completed') return '✓';
   if (status === 'in_progress') return '◐';
   if (status === 'expired') return 'Exp';
   // An existing member inside the requirement's catch-up period: not yet held
   // against them, so it must not print as a failure.
   if (status === 'catch_up') return 'Due';
-  // Not graded, so not a failure either: no session held yet, or a period
-  // waivers and leave excuse entirely (owner decision 2026-11-30).
-  if (status === 'not_applicable') return requirementType === 'session_attendance' ? 'None held' : 'Excused';
+  // No session held yet: nothing to have attended, so not a failure either.
+  if (status === 'not_applicable') return 'None held';
   return '✗';
 };
 
@@ -298,7 +299,7 @@ const CompliancePrintPage: React.FC = () => {
                                 : null;
                             return (
                               <td key={req.id} style={{ ...cellStyle, textAlign: 'center', fontSize: '8pt' }}>
-                                {cellMark(memberReq?.status, req.requirement_type)}
+                                {cellMark(memberReq?.status, memberReq?.excused)}
                                 {expiry && (
                                   <div style={{ fontSize: '6.5pt', color: '#555', whiteSpace: 'nowrap' }}>{expiry}</div>
                                 )}

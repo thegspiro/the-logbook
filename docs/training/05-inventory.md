@@ -1854,6 +1854,11 @@ Needs the **Manage gear, uniforms and equipment** permission.
 4. The page moves to the next item after each link. **Skip this item** passes
    one over.
 
+With **Read serials**, a tag tapped while the previous link is still saving is
+ignored, and so is a tag whose link failed. _(2026-11-30)_ Tap the same tag
+again and it is read. Before, the page ignored that tag until you tapped a
+different one.
+
 If NFC is off, the page says an administrator can turn it on under **NFC
 Tags**. Managing inventory alone does not open that setting.
 
@@ -1916,6 +1921,11 @@ a quartermaster" for restricted gear). It forgets you after a minute without a
 tap. The next member can tap their own card while it is still greeting the last
 one. A suspended card reads "This card is suspended. Ask an officer."
 
+If a loan or return is recorded but the kiosk cannot refresh the member's list
+afterwards, the confirmation still appears, followed by "The list below could
+not be refreshed." _(2026-11-30)_ The loan or return went through; do not tap
+the item again. Before, the kiosk reported it as failed.
+
 ### Tapping without signal
 
 Put-away and shelf audits keep working without signal. Open the screen first,
@@ -1924,7 +1934,10 @@ then keep tapping.
 - **Put-away:** taps are sent in order when signal returns, and a message says
   what moved. After that, tap the shelf again.
 - **Shelf audit:** select **Finish audit** as usual. Without signal it is kept
-  on the phone and saved later. Finish an audit before closing the screen; an
+  on the phone and saved later. If the signal drops just as you finish, the
+  audit can be filed twice, with its missing and unexpected items repeated.
+  Check **Recent audits** and ignore the copy (open item INV2-32 in
+  `docs/KNOWN_LIMITATIONS.md`). Finish an audit before closing the screen; an
   unfinished one is not kept.
 
 ![Put Away by NFC with the browser offline: the amber "No signal: keep tapping" banner saying taps are saved on this phone and applied when signal returns](./images/05-116-put-away-offline.png)
@@ -2506,7 +2519,12 @@ already shows it. These items are not counted as due on the dashboard or the
 **Maintenance** card. When every item that needs inspecting has had one, the
 tab reads "Every item that needs inspecting has had one."
 
-> **Screenshot needed** (`05-155-maintenance-never-inspected.png`): the
+_(2026-11-30)_ While the list is loading, the tab shows a spinner. If it cannot
+be loaded, the tab reads "Could not load the items never inspected, so this
+list may be incomplete." with a **Try again** button. Before, a loading or
+failed list read as though every item had been inspected.
+
+> **Screenshot needed** (`05-159-maintenance-never-inspected.png`): the
 > **Maintenance** page on the **Never Inspected** tab, with the explanation line
 > and two items, one listed for its own interval and one because its category
 > requires maintenance, each with **Log Maintenance**.
@@ -2616,6 +2634,28 @@ Needs the **Manage gear, uniforms and equipment** permission.
 5. Approve or select **Deny**. The approve button says what will happen:
    **Approve and mark lost**, **Approve and mark stolen**, or **Approve and
    retire item**.
+
+What approval does to the item:
+
+- Whoever holds it is told, and it leaves their equipment list: an assignment
+  is ended, and _(2026-11-30)_ an open checkout or temporary loan is closed as
+  returned **Out of Service**. Before, an open checkout stayed open, kept
+  counting as overdue, and checking it in later put the written-off item back
+  in service.
+- **Approve and mark lost** and **Approve and mark stolen** set the item's
+  status to Lost or Stolen.
+- **Approve and retire item** (damaged beyond repair, obsolete or other)
+  retires it. _(2026-11-30)_ A retired write-off also leaves the inventory
+  totals and active lists, as **Retire** does; before, a "damaged beyond
+  repair" item still counted.
+
+Things to check yourself, because nothing stops them yet (open items INV2-31 in
+`docs/KNOWN_LIMITATIONS.md`):
+
+- Two pending write-off requests can exist for the same item. Deny the
+  duplicate.
+- The person who raised a request can approve it themselves.
+- A Lost or Stolen item still counts in the inventory totals.
 
 ---
 
