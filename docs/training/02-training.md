@@ -3661,16 +3661,20 @@ any other reason, the page says _"Training waivers could not be loaded.
 Refresh the page to try again."_ A department that does not run the Training
 module sees neither.
 
-**Excused for the whole period** _(2026-11-30)_. When waivers and leave
-excuse every month of a requirement's period, the member owes nothing for it.
-The requirement reads **Not applicable** and counts in neither side of their
-percentage, as a session requirement with no session held yet already did.
-Before, the member still owed a twelfth of an annual target and showed as
-short. My Training's card says _"Not applicable: excused for the whole
-period"_ and _"Nothing owed for this period"_. The Compliance Matrix cell says
-_"Excused for the whole period"_, its legend calls both cases **Not graded**,
-and the printed matrix marks the cell **Excused**. A requirement with even
-part of one month left still prorates as before.
+**Excused for the whole period** _(2026-11-30, changed 2026-12-01)_. When
+waivers and leave excuse every month of a requirement's period, or every
+session of a session-attendance requirement that was held, the member owes
+nothing for it. The requirement reads **Excused** and counts as met in their
+percentage and standing, but no screen shows it as met: no green tick, no
+**Complete**. My Training's card says _"Excused for the whole period"_ and
+**Excused**, with no progress bar. The Compliance Matrix cell says _"Excused
+for the whole period"_ in a neutral colour, with its own **Excused** entry in
+the legend. The printed matrix marks it **Exc**. Before, a member excused for
+the whole period still owed a twelfth of an annual target and showed as short,
+and a member excused from every session read **Complete**. A requirement with
+even part of one month left, or one session still charged, is graded as
+before. A session requirement with no session held yet still reads **No
+sessions held yet** and is not graded.
 
 **Reading waiver reasons is logged** _(2026-11-30)_. Listing training waivers
 on the Waivers page, and opening the waiver requests you decide (the list or

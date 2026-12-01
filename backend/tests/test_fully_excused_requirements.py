@@ -1,12 +1,13 @@
-"""A member excused for a whole period reads "Not applicable" (owner decision
-2026-11-30).
+"""A member excused for a whole period reads "Excused" and counts as met
+(owner decisions 2026-11-30 and 2026-12-01).
 
 ``adjust_required`` keeps at least one active month, so a member a waiver or
 leave excused for the entire period still owed a twelfth of an annual target
-and showed short. The grader now says such a period is not graded at all, the
-status a session requirement with nothing held yet has, and My Training's card
-takes that from the grader rather than deciding for itself (CLAUDE.md pitfall
-#29).
+and showed short. The grader now reports such a period as met and
+``excused``, and My Training's card takes both from the grader rather than
+deciding for itself (CLAUDE.md pitfall #29). 2026-11-30 had it "Not
+applicable"; the owner changed it to "Excused", counted as met, on
+2026-12-01.
 
 No database: the inputs are the in-memory shapes both functions accept.
 """
@@ -75,15 +76,19 @@ def _both(req, waivers):
     ids=["hours", "shifts"],
 )
 class TestTheGraderAndTheCardAgree:
-    def test_a_whole_year_excused_is_not_applicable(self, req):
+    def test_a_whole_year_excused_is_met_and_excused(self, req):
         detail, graded = _both(req, [YEAR])
 
-        assert graded.status == NOT_YET_HELD_STATUS
-        assert detail["not_applicable"] is True
-        assert detail["is_met"] is False
+        assert graded.status == "completed"
+        assert graded.excused is True
+        assert detail["is_met"] is True
+        assert detail["excused"] is True
+        assert detail["not_applicable"] is False
 
     def test_eleven_months_excused_still_owes_the_twelfth(self, req):
         detail, graded = _both(req, [TO_NOVEMBER])
 
         assert graded.status != NOT_YET_HELD_STATUS
+        assert graded.excused is False
+        assert detail["excused"] is False
         assert detail["not_applicable"] is False
