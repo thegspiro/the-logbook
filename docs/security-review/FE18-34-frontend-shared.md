@@ -1,6 +1,6 @@
 # Security Review — Feature 34: Frontend Shared (pass 18)
 
-**Prefix:** `FE18` · **Iteration:** 34 · **Reviewed:** 2026-12-01 · **PR:** (opening)
+**Prefix:** `FE18` · **Iteration:** 34 · **Reviewed:** 2026-12-01 · **PR:** [#4837](https://github.com/thegspiro/the-logbook/pull/4837)
 
 **Frontend:** `utils/apiCache.ts`, `services/apiClient.ts`, `utils/createApiClient.ts`,
 `utils/errorHandling.ts`, `services/errorTracking.ts`/`services/errorReporting.ts`,

@@ -16,8 +16,8 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR #<!--PR_NUMBER--> (opening)** (branch `claude/friendly-babbage-ngodrj`):
-Feature 34 (Frontend shared), pass 18.
+**PR [#4837](https://github.com/thegspiro/the-logbook/pull/4837)** (branch
+`claude/friendly-babbage-ngodrj`): Feature 34 (Frontend shared), pass 18.
 
 PR #4835 (Feature 33, Core infrastructure, pass 17) was confirmed merged
 (`pull_request.closed`/`outcome: merged` webhook event) and a fresh
