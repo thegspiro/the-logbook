@@ -8,6 +8,8 @@ const POLL_INTERVAL_MS = 60_000;
 
 interface NotificationCountState {
   unreadCount: number;
+  /** Bumped by `clear()` at sign-out, so a poll begun before it is dropped. */
+  session: number;
   setUnreadCount: (count: number) => void;
   decrement: () => void;
   decrementBy: (count: number) => void;
@@ -16,10 +18,11 @@ interface NotificationCountState {
 
 export const useNotificationCountStore = create<NotificationCountState>((set) => ({
   unreadCount: 0,
+  session: 0,
   setUnreadCount: (count: number) => set({ unreadCount: count }),
   decrement: () => set((s) => ({ unreadCount: Math.max(0, s.unreadCount - 1) })),
   decrementBy: (count: number) => set((s) => ({ unreadCount: Math.max(0, s.unreadCount - count) })),
-  clear: () => set({ unreadCount: 0 }),
+  clear: () => set((s) => ({ unreadCount: 0, session: s.session + 1 })),
 }));
 
 /**
@@ -42,8 +45,11 @@ export function useNotificationPoller() {
   const notificationsOn = isModuleOn('notifications');
 
   const fetchCount = useCallback(async () => {
+    const session = useNotificationCountStore.getState().session;
     try {
       const data = await notificationsService.getMyUnreadCount(BACKGROUND_REQUEST_CONFIG);
+      // A poll answering after sign-out is the departing member's count.
+      if (useNotificationCountStore.getState().session !== session) return;
       setUnreadCount(data.unread_count);
     } catch {
       // Silently ignore — user may be logged out or network unavailable

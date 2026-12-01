@@ -49,6 +49,7 @@ vi.mock('../services/apiClient', () => ({
 import { lockedUntilFor, markSignInPending, useAuthStore } from './authStore';
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
 import { useAdminHoursStore } from '../modules/admin-hours/store/adminHoursStore';
+import { useNotificationCountStore } from '../hooks/useNotificationCount';
 
 // ---- Helpers ----
 
@@ -410,6 +411,19 @@ describe('authStore', () => {
       expect(localStorage.getItem('has_session')).toBeNull();
       expect(getState().user).toBeNull();
       expect(getState().isAuthenticated).toBe(false);
+    });
+
+    it('drops the unread badge, which belongs to the member signing out', async () => {
+      // On a shared station device the next member otherwise sees this one's
+      // count until their first poll answers, and for good if it fails.
+      useAuthStore.setState({ user: fakeUser, isAuthenticated: true });
+      useNotificationCountStore.getState().setUnreadCount(5);
+
+      await act(async () => {
+        await getState().endSessionLocally();
+      });
+
+      expect(useNotificationCountStore.getState().unreadCount).toBe(0);
     });
   });
 

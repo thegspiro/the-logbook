@@ -194,8 +194,10 @@ class TestCancelEventSendsIt:
         event = _event(rsvps=rsvps)
         return event, _db([_one(event)])
 
-    async def _cancel(self, db, email):
+    async def _cancel(self, db, email, current=None):
         svc = EventService(db)
+        if current is None:
+            current = AsyncMock(side_effect=lambda ids, _org: list(ids))
         with (
             patch.object(
                 EventService,
@@ -209,6 +211,9 @@ class TestCancelEventSendsIt:
             # Voiding waiver requests has its own tests
             # (test_meeting_waiver_requests.py); these are about the notices.
             patch.object(EventService, "_void_waiver_requests", new=AsyncMock()),
+            # Who counts as a current member is a query with its own
+            # real-database test (test_event_change_emails_integration.py).
+            patch.object(EventService, "current_member_ids", new=current),
         ):
             return await svc.cancel_event(
                 "e1", "org-1", "Weather", send_notifications=True
@@ -227,6 +232,18 @@ class TestCancelEventSendsIt:
         assert [b.recipient_id for b in bells] == ["u1", "u2"]
         assert {b.category for b in bells} == {"event_cancellation"}
         assert {b.action_url for b in bells} == {"/events/e1"}
+
+    async def test_a_failed_member_lookup_still_cancels_and_emails(self):
+        # The lookup runs after the cancellation commits; failing there must
+        # not turn it into an error, and the email filters members itself.
+        event, db = self._cancellable()
+        email = AsyncMock(return_value=2)
+        out = await self._cancel(
+            db, email, current=AsyncMock(side_effect=RuntimeError("db gone"))
+        )
+        assert out is event
+        email.assert_awaited_once()
+        assert email.await_args.args[1] == ["u1", "u2"]
 
     async def test_a_failed_email_does_not_undo_the_cancellation(self):
         event, db = self._cancellable()
@@ -344,7 +361,7 @@ def _officer():
 
 
 class TestUpdateEndpointSendsIt:
-    async def _patch(self, email):
+    async def _patch(self, email, current=None):
         old = _event(
             rsvps=[
                 SimpleNamespace(user_id="u1", status=RSVPStatus.GOING),
@@ -357,6 +374,10 @@ class TestUpdateEndpointSendsIt:
         service.get_event = AsyncMock(return_value=(old, None))
         service.update_event = AsyncMock(return_value=new)
         service.email_event_change = email
+        # Its query has a real-database test of its own.
+        service.current_member_ids = current or AsyncMock(
+            side_effect=lambda ids, _org: list(ids)
+        )
         notifications = MagicMock()
         notifications.log_notification = AsyncMock(return_value=(object(), None))
         with (
@@ -383,6 +404,15 @@ class TestUpdateEndpointSendsIt:
         assert out == "response"
         assert notifications.log_notification.await_count == 2
         email.assert_awaited_once()
+        assert email.await_args.args == (new, ["u1", "u2"], "org-1", "location")
+
+    async def test_a_failed_member_lookup_does_not_fail_the_update(self):
+        # The edit is already saved; the email filters members itself.
+        email = AsyncMock(return_value=2)
+        out, new, _ = await self._patch(
+            email, current=AsyncMock(side_effect=RuntimeError("db gone"))
+        )
+        assert out == "response"
         assert email.await_args.args == (new, ["u1", "u2"], "org-1", "location")
 
     async def test_a_failed_email_does_not_fail_the_update(self):
