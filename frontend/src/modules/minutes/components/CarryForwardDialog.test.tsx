@@ -144,6 +144,21 @@ describe('CarryForwardDialog', () => {
     expect(screen.getByText('Order hose')).toBeInTheDocument();
   });
 
+  it('drops the picked items when a reload of the list fails', async () => {
+    // The pick survived a failed reload, so Cancel asked to discard items no
+    // longer on screen.
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('checkbox', { name: /Paint the bay/ }));
+
+    mockOpen.mockRejectedValueOnce(new Error('Server error'));
+    await user.click(screen.getByRole('checkbox', { name: 'Include items from other kinds of meetings' }));
+    await screen.findByText(/Server error|could not load/i);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('asks again, with the wider scope, when other kinds of meeting are included', async () => {
     const user = userEvent.setup();
     open();

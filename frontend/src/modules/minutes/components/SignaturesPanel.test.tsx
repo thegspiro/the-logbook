@@ -90,6 +90,19 @@ describe('SignaturesPanel', () => {
     expect(screen.getByText('Recording Secretary')).toBeInTheDocument();
   });
 
+  it('does not show another set of minutes\u2019 slots when the new one fails to load', async () => {
+    const view = show();
+    expect(await screen.findByText('Recording Secretary')).toBeInTheDocument();
+
+    mockStatus.mockRejectedValue(new Error('Server error'));
+    view.rerender(
+      <SignaturesPanel minutesId="m2" minutesTitle="November meeting" status="approved" version="v1" defaultOpen />
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The signatures could not be loaded.');
+    expect(screen.queryByText('Recording Secretary')).not.toBeInTheDocument();
+  });
+
   it('lists each slot and how many are signed', async () => {
     show();
     expect(await screen.findByText('Recording Secretary')).toBeInTheDocument();

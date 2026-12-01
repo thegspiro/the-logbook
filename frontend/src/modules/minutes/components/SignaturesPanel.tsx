@@ -8,7 +8,7 @@
  * on file.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PenLine, ShieldAlert } from 'lucide-react';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime } from '../../../utils/dateFormatting';
@@ -40,7 +40,15 @@ export const SignaturesPanel: React.FC<SignaturesPanelProps> = ({
   // signer whose reload after signing failed could not see the signature.
   const [loadFailed, setLoadFailed] = useState(false);
 
+  // A failed reload keeps the slots shown, but only for the same minutes:
+  // another set of minutes' slots must not stand in for these.
+  const loadedFor = useRef<string | null>(null);
   const load = useCallback(async () => {
+    if (loadedFor.current !== minutesId) {
+      loadedFor.current = minutesId;
+      setState(null);
+      setLoadFailed(false);
+    }
     try {
       setState(await minutesService.getSignatureStatus(minutesId));
       setLoadFailed(false);

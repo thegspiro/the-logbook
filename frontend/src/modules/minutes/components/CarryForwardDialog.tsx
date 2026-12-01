@@ -50,6 +50,9 @@ export const CarryForwardDialog: React.FC<CarryForwardDialogProps> = ({ isOpen, 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
     setItems(null);
+    // The pick belongs to the list it was made from; kept across a failed
+    // reload, Cancel asked to discard items no longer on screen.
+    setSelected(new Set());
     setError(null);
     try {
       const open = await minutesService.getOpenActionItems(minutesId, otherTypes);
