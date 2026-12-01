@@ -14308,6 +14308,30 @@ entering the record is not the person who did the work.
 **The decision:** what `completed_by` means for an entry recorded after the
 fact.
 
+## Documents — Decisions From App Review B8 Pass 7 (2026-11-30)
+
+Details in `docs/app-review/documents.md` → Pass 7.
+
+### DOC2-24 — A file that cannot be decrypted downloads as a bare 500
+
+A key that will not unwrap, or a damaged header, raises `FileDecryptionError`
+before the response starts. Nothing maps it, so the generic handler answers 500. No wrong bytes are served, but the member gets an unexplained error and
+the operator has only a traceback.
+
+**The decision:** whether to give it its own coded error, and log which
+document failed.
+
+### DOC2-25 — Folder colours are used as CSS classes
+
+The page puts `folder.color` into a class name. A folder made on the screen
+defaults to `"#3B82F6"`, which is not a class, so it paints nothing. System
+folders carry `text-*-400` names that exist only in backend Python, so they
+paint only if the same class happens to appear in the frontend, and those
+shades are low-contrast on light surfaces.
+
+**The decision:** map a known set of colours in the frontend, or drop folder
+colours.
+
 ## Meetings & Minutes — Decisions From App Review B6 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/meetings-minutes.md` → Pass 7.
