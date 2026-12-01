@@ -868,6 +868,9 @@ class TestTheEventsOwnVolunteerCall:
             ("no_sheet", "Open volunteer signups"),
             ("from_request", "came from a public request"),
             ("cancelled", "was cancelled"),
+            # App review B17 pass 7: a draft's call emailed the whole
+            # membership about an event none of them could open.
+            ("draft", "not been published"),
         ],
     )
     async def test_it_is_refused_where_it_cannot_be_sent(
@@ -895,6 +898,9 @@ class TestTheEventsOwnVolunteerCall:
             await db_session.flush()
         if case == "cancelled":
             event.is_cancelled = True
+            await db_session.flush()
+        if case == "draft":
+            event.is_draft = True
             await db_session.flush()
         email_service = MagicMock()
         email_service.send_email = AsyncMock()

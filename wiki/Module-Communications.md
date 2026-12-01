@@ -668,6 +668,32 @@ permission that let the leak happen.
 channels, and reconciles the inbox tab and the unread badge with it — the same
 notification no longer reads as read on one tab and unread on the next.
 
+## Who event and training notices reach, and the inbox when it fails _(2026-12-01)_
+
+- **Current members only.** An event's cancellation, postponement and change
+  notices are built from its Going and Maybe RSVPs, and leaving never removes
+  an RSVP. The bell entries now go only to current members (active or
+  probationary), as the emails already did. Struggling-member alerts and
+  training-program deadline warnings are no longer sent about a member who has
+  left, and the officer copies go only to current training officers. An event
+  request's **Notify Coordinator** email is not sent to a coordinator who has
+  left (see [Public Programs](Public-Programs)).
+- **The struggling-member officer alert opens the program's Enrollments tab**
+  (`/training/programs/{id}?tab=enrollments`). It had opened a "not found"
+  page.
+- **A failed inbox load says so.** It showed the empty inbox ("No
+  Notifications", or "No Unread Notifications") and "All caught up",
+  sometimes beside an unread badge. It now reads "Your notifications could not be loaded." with
+  **Try again**. Changing **Show read** while a page is still loading keeps
+  only the newest answer, so one filter's rows no longer land under the other.
+- **Signing out clears the unread badge**, so on a shared station device the
+  next member does not see the previous member's count while theirs loads.
+
+Still open, in `docs/KNOWN_LIMITATIONS.md`: skills-test results (for example
+"Failed (62%)") and a void reason appear in the push text on the lock screen
+(NOTIF2-22), and one failing event can make the reminder task email an
+organization's event reminders again on its next run (NOTIF2-27).
+
 ## Long notification lists could skip a notification while you paged _(2026-09-05)_
 
 Both the Send Log and the notification inbox are newest-first and asked the

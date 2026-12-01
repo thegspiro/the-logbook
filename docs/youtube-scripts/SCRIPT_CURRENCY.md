@@ -1,5 +1,27 @@
 # Script currency
 
+## 2026-12-01 pass
+
+**Edited:** needs re-recording.
+
+- **09 Training Pipelines officer guide, "Falling-behind alerts".** The
+  on-screen notification was invented text; it now shows the real subject and
+  message, and a dated note says the alert opens the program's
+  **Enrollments** tab and reaches only current officers (#4836). An older
+  mismatch, found while checking this range.
+
+**Flagged, not edited:** nothing they say is wrong.
+
+- **06 Member guide, "RSVPing to an Event".** The 2026-11-30 production note
+  is still right, but leaves out two cases: **Leave Waitlist** stays one tap
+  (#4811), and a member already on leave gets the note filled in with "On an
+  approved leave of absence" and no dialog (#4833).
+- **05 and 16 Training Officer.** Still no beat on deciding requests to be
+  excused; one would now need the required denial note, and a denial being
+  voided when the session moves or is cancelled (#4833).
+- **08 Quick Tips.** The kiosk short (8BH) shows only the success path, which
+  is unchanged (#4820).
+
 ## 2026-11-30 pass
 
 **Edited:** each needs re-recording.
