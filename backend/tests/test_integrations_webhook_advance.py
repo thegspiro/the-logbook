@@ -180,3 +180,33 @@ async def test_meeting_without_calcom_provider_does_not_advance():
 
     assert advanced is None
     svc.complete_step.assert_not_awaited()
+
+
+async def test_a_stage_gate_refusal_is_not_advanced_rather_than_raised():
+    """App review B9 pass 7, MP2-28: the gate's ValueError escaped to the
+    webhook endpoint as a 500, so the provider retried a delivery that is
+    refused every time. It is now reported as not advanced."""
+    step = _step(
+        "document_upload",
+        {"signing_provider": "documenso", "documenso_template_id": "template-1"},
+    )
+    svc = _svc_with_prospects([_prospect("signer@x.com", step)])
+    svc.complete_step = AsyncMock(
+        side_effect=ValueError("All 4 checklist items must be completed")
+    )
+
+    advanced = await svc.complete_current_step_for_integration_event(
+        organization_id="org-1",
+        emails=["signer@x.com"],
+        step_type="document_upload",
+        provider_key="signing_provider",
+        provider_value="documenso",
+        reference_config_key="documenso_template_id",
+        event_reference="template-1",
+        completed_by=None,
+    )
+
+    assert advanced is None
+    # The refusal came from the stage gate on the matched step, not from the
+    # match failing to find one.
+    svc.complete_step.assert_awaited_once()

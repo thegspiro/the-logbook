@@ -2197,8 +2197,17 @@ class AttendanceWaiverService:
         requests: Sequence[AttendanceWaiverRequest],
         *,
         with_actions: bool = False,
+        log_read: bool = False,
     ) -> List[dict]:
-        """Response bodies for ``requests``, as ``viewer`` may act on them."""
+        """Response bodies for ``requests``, as ``viewer`` may act on them.
+
+        ``log_read`` is for the read endpoints (owner decision 2026-11-30):
+        when the viewer is shown someone else's reason and notes, which can
+        be medical, one access event names the requests read, never their
+        text, as leave reads do (HIPAA §164.312(b)). A member reading their
+        own request is not logged, and neither is a decision's response,
+        which its own audit event already covers.
+        """
         org_id = str(organization_id)
         if not requests:
             return []
@@ -2267,6 +2276,7 @@ class AttendanceWaiverService:
             + [a.actor_id for rows_ in actions.values() for a in rows_ if a.actor_id],
         )
         bodies = []
+        read_ids: List[str] = []
         for r in requests:
             own = str(r.user_id) == str(viewer.id)
             decider = await self._may_decide_in(org_id, pool, viewer, r.user_id)
@@ -2278,6 +2288,8 @@ class AttendanceWaiverService:
             # protected text, as the attachment download already refuses
             # them. A note they wrote themselves stays theirs to read.
             sees_text = own or decider
+            if sees_text and not own:
+                read_ids.append(str(r.id))
             # Past its close time a pending request waits only for the sweep
             # to mark it expired: nothing more can be done to it
             # (``_refuse_if_overdue``), so nothing is offered.
@@ -2367,6 +2379,16 @@ class AttendanceWaiverService:
                         for a in actions.get(str(r.id), [])
                     ],
                 }
+            )
+        if log_read and read_ids:
+            await self._audit(
+                "attendance_waiver_requests_read",
+                viewer,
+                {
+                    "workflow": self.workflow.value,
+                    "request_ids": read_ids,
+                    "record_count": len(read_ids),
+                },
             )
         return bodies
 
