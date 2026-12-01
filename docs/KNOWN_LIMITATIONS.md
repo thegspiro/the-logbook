@@ -14332,6 +14332,54 @@ shades are low-contrast on light surfaces.
 **The decision:** map a known set of colours in the frontend, or drop folder
 colours.
 
+## Reports & Analytics — Decisions From App Review B16 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/reports-analytics.md` → Pass 7.
+
+### RPT2-59 (MED) — The Certification Expiration report counts a renewed certificate's old record
+
+`reports_service._generate_certification_expiration` reads every completed
+training record and gives each its own status. A member who renewed CPR has
+both the 2024 record (expired) and the 2026 one (valid) listed, and is counted
+in `expired_count` though current. The training grader and compliance read
+only the latest matching record. Every completed non-certificate record is
+also counted in `total_certifications` as "no expiry". Member stats count
+superseded records the same way the report does, so changing one changes
+figures people already read.
+
+**The decision:** show the latest record per member and course (and count
+only certificates), or keep the full history and label it so.
+
+### RPT2-60 (LOW) — The overview's average training hours mixes populations
+
+The department overview sums every completed record's hours in the period,
+including members who have since left or been deleted, and divides by the
+current members only. Ten members' 100 hours, two of whom have left, read as
+12.5 hours per member rather than 10.
+
+**The decision:** sum current members' hours only, or relabel the figure as
+hours per current member.
+
+### RPT2-61 (LOW-MED) — The template builder does not guard in-app navigation
+
+The builder asks before a refresh or a closed tab discards unsaved edits, but
+not before the "Evaluation setup" link or the sidebar does. The app uses
+`<BrowserRouter>`, so React Router's `useBlocker` is not available.
+
+**The decision:** move to a data router so `useBlocker` can be used, or guard
+the builder's own links with `useConfirm`.
+
+### RPT2-62 (LOW) — A scheduled report's partial send failure is not retried
+
+`saved_report_schedule._send_one` moves a schedule on, and writes the audit
+row for every recipient, even when the email service reports some recipients
+failed. Those recipients get nothing until the next period. Its
+`last_30_days` period also runs `today - 30 .. today`, which is 31 days,
+where platform analytics now counts 30.
+
+**The decision:** retry the failed recipients (and when), and whether the
+period should be 30 whole days.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →
