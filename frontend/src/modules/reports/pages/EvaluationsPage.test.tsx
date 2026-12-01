@@ -395,6 +395,33 @@ describe('EvaluationsPage', () => {
       });
     });
 
+    // App review B16 pass 7: a failed ranks load was never retried, so Create
+    // stayed disabled for a starter with officer sections until a reload.
+    it('offers to try the ranks again when they could not be loaded', async () => {
+      listStarters.mockResolvedValue([
+        {
+          ...annualStarter,
+          key: 'annual_with_officers',
+          name: 'Annual Evaluation with Officer Sections',
+          needs_officer_ranks: true,
+        },
+      ]);
+      builderOptions.mockRejectedValueOnce(new Error('Server error'));
+      const user = userEvent.setup();
+      renderWithRouter(<EvaluationsPage />);
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Start from Annual Evaluation with Officer Sections' })
+      );
+      const dialog = await screen.findByRole('dialog');
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Server error');
+
+      await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+
+      const ranks = await within(dialog).findByRole('group', { name: 'Officer ranks' });
+      expect(await within(ranks).findByRole('checkbox', { name: 'Lieutenant' })).toBeInTheDocument();
+    });
+
     it('asks for no ranks, and sends none, for a starter without officer sections', async () => {
       const user = userEvent.setup();
       renderWithRouter(<EvaluationsPage />);

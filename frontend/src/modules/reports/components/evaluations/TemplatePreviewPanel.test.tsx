@@ -4,7 +4,7 @@
  * the evaluator's form or the member's self-evaluation.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../../test/utils';
 import type { PreviewOptions, TemplateDefinition, TemplatePreview, TemplateWorkflow } from '../../types/evaluations';
@@ -189,6 +189,46 @@ describe('TemplatePreviewPanel', () => {
     // Not an officer, so the officer-only section is left out and said so.
     expect(screen.queryByText('Leadership')).not.toBeInTheDocument();
     expect(screen.getByText(/One officer-only section is hidden/)).toBeInTheDocument();
+  });
+
+  // App review B16 pass 7: switching members quickly let the first member's
+  // slower answer land last, so the panel showed their figures under the
+  // second member's name in the picker.
+  it("shows the chosen member's figures even when an earlier choice answers late", async () => {
+    previewOptions.mockResolvedValue({
+      ...OPTIONS,
+      can_use_member_data: true,
+      members: [
+        { id: 'm1', name: 'Pat Member' },
+        { id: 'm2', name: 'Sam Member' },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(panel);
+    await screen.findByText('36 h');
+
+    let answerPat: (v: TemplatePreview) => void = () => undefined;
+    preview
+      .mockImplementationOnce(() => new Promise((resolve) => (answerPat = resolve)))
+      .mockResolvedValueOnce(
+        result({ sample: false, member_name: 'Sam Member', data: { 'training.hours': { available: true, value: 22 } } })
+      );
+    await user.selectOptions(screen.getByLabelText('Figures from'), 'm1');
+    await user.selectOptions(screen.getByLabelText('Figures from'), 'm2');
+    expect(await screen.findByText('22 h')).toBeInTheDocument();
+
+    await act(async () =>
+      answerPat(
+        result({
+          sample: false,
+          member_name: 'Pat Member',
+          data: { 'training.hours': { available: true, value: 11.5 } },
+        })
+      )
+    );
+
+    expect(screen.getByText('22 h')).toBeInTheDocument();
+    expect(screen.queryByText('11.5 h')).not.toBeInTheDocument();
   });
 
   it("shows only the self-evaluation's items, without a suggested rating, as the member", async () => {

@@ -118,6 +118,8 @@ const EvaluationsPage: React.FC = () => {
   // chosen; null until then.
   const [ranks, setRanks] = useState<BuilderOptions['ranks'] | null>(null);
   const [ranksError, setRanksError] = useState<string | null>(null);
+  // Bumped by Try again: a failed ranks load is otherwise never retried.
+  const [ranksAttempt, setRanksAttempt] = useState(0);
   const chosenStarter = starters.find((starter) => starter.key === templateForm?.starter);
   const needsRanks = chosenStarter?.needs_officer_ranks === true;
   const [periodForm, setPeriodForm] = useState<PeriodFormState | null>(null);
@@ -176,7 +178,7 @@ const EvaluationsPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [needsRanks, ranks]);
+  }, [needsRanks, ranks, ranksAttempt]);
 
   const toggleRank = (code: string) => {
     if (!templateForm) return;
@@ -329,7 +331,7 @@ const EvaluationsPage: React.FC = () => {
         )}
 
         {loadError && (
-          <div className="alert-danger mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="alert-danger mb-6 flex flex-wrap items-center justify-between gap-3" role="alert">
             <p className="text-theme-alert-danger-text text-sm">{loadError}</p>
             <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
               Try again
@@ -599,7 +601,19 @@ const EvaluationsPage: React.FC = () => {
                   other sections alone.
                 </p>
                 {ranksError ? (
-                  <p className="text-theme-alert-danger-text text-sm">{ranksError}</p>
+                  <div className="flex flex-wrap items-center gap-3" role="alert">
+                    <p className="text-theme-alert-danger-text text-sm">{ranksError}</p>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={() => {
+                        setRanksError(null);
+                        setRanksAttempt((n) => n + 1);
+                      }}
+                    >
+                      Try again
+                    </button>
+                  </div>
                 ) : ranks === null ? (
                   <p className="text-theme-text-secondary text-sm">Loading ranks…</p>
                 ) : ranks.length === 0 ? (

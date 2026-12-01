@@ -169,6 +169,21 @@ describe('EvaluationTemplateBuilderPage unsaved edits', () => {
     expect(leaving.defaultPrevented).toBe(true);
   });
 
+  // App review B16 pass 7: the Details tab saves on its own and was not
+  // counted, so a typed name or description was lost on a refresh unasked.
+  it('asks before throwing away an unsaved change on the Details tab', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    await screen.findByLabelText('Section title');
+
+    await user.click(screen.getByRole('tab', { name: 'Details & matching' }));
+    await user.type(screen.getByLabelText('Name'), ' 2027');
+
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+  });
+
   it('does not ask before any edit', async () => {
     renderBuilder();
     await screen.findByLabelText('Section title');
