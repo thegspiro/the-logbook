@@ -240,6 +240,9 @@ const NotificationsPage: React.FC = () => {
   // put the previous channel's rows under the new pill, or pre-write read
   // state back over rows the server had already marked.
   const logsRequestRef = useRef(0);
+  // The inbox's own request counter: a filter change and a Load more can be
+  // in flight together, and only the newest may land.
+  const inboxRequestRef = useRef(0);
   // The channel a fetch should ask for, resolved when the request is made
   // rather than when its caller was rendered.
   const logChannelFilterRef = useRef<'all' | 'email' | 'in_app'>('all');
@@ -252,6 +255,8 @@ const NotificationsPage: React.FC = () => {
   // UI states
   const [loading, setLoading] = useState(true);
   const [loadingInbox, setLoadingInbox] = useState(true);
+  const [inboxFailed, setInboxFailed] = useState(false);
+  const [inboxReloadKey, setInboxReloadKey] = useState(0);
   const [loadingLogs, setLoadingLogs] = useState(true);
   const [loadingMoreLogs, setLoadingMoreLogs] = useState(false);
   // The cursor for the page after the ones loaded, or null at the end of the
@@ -365,23 +370,31 @@ const NotificationsPage: React.FC = () => {
   // Fetch user inbox on mount and when showRead filter changes
   useEffect(() => {
     const fetchInbox = async () => {
+      const requestId = ++inboxRequestRef.current;
       setLoadingInbox(true);
+      setInboxFailed(false);
       try {
         const data = await notificationsService.getMyNotifications({
           include_read: showRead,
           limit: INBOX_PAGE_SIZE,
         });
+        if (requestId !== inboxRequestRef.current) return;
         setMyNotifications(data.logs || []);
         setInboxNextCursor(data.next_cursor ?? null);
       } catch {
-        // Inbox is always available to authenticated users
+        if (requestId !== inboxRequestRef.current) return;
+        // Left as an empty list, a failure read "You're all caught up" beside
+        // an unread badge.
+        setMyNotifications([]);
+        setInboxNextCursor(null);
+        setInboxFailed(true);
       } finally {
-        setLoadingInbox(false);
+        if (requestId === inboxRequestRef.current) setLoadingInbox(false);
       }
     };
     void fetchInbox();
     void loadCategoryUnreadCounts();
-  }, [showRead, loadCategoryUnreadCounts]);
+  }, [showRead, inboxReloadKey, loadCategoryUnreadCounts]);
 
   // Fetch the send log on mount. Scoped to the caller, so it needs no
   // permission — but kept separate from the rules/summary fetch below, which
@@ -758,6 +771,7 @@ const NotificationsPage: React.FC = () => {
 
   const handleLoadMore = async () => {
     if (!inboxNextCursor) return;
+    const requestId = inboxRequestRef.current;
     setLoadingMore(true);
     try {
       const data = await notificationsService.getMyNotifications({
@@ -765,12 +779,15 @@ const NotificationsPage: React.FC = () => {
         cursor: inboxNextCursor,
         limit: INBOX_PAGE_SIZE,
       });
+      // A filter change since this page was asked for makes it the old
+      // filter's page; appending it would mix the two lists.
+      if (requestId !== inboxRequestRef.current) return;
       // No deduplication needed: a keyset page starts strictly after the last
       // row of the previous one, so it cannot re-serve a row already held.
       setMyNotifications((prev) => [...prev, ...(data.logs || [])]);
       setInboxNextCursor(data.next_cursor ?? null);
     } catch {
-      setError('Failed to load more notifications');
+      if (requestId === inboxRequestRef.current) setError('Failed to load more notifications');
     } finally {
       setLoadingMore(false);
     }
@@ -948,7 +965,7 @@ const NotificationsPage: React.FC = () => {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <p className="text-theme-text-muted text-sm">
-                  {myUnreadCount > 0 ? `${myUnreadCount} unread` : 'All caught up'}
+                  {myUnreadCount > 0 ? `${myUnreadCount} unread` : inboxFailed ? '' : 'All caught up'}
                 </p>
                 <label className="text-theme-text-muted touch:min-h-[44px] flex cursor-pointer items-center gap-1.5 text-xs select-none">
                   <input
@@ -977,6 +994,17 @@ const NotificationsPage: React.FC = () => {
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="bg-theme-surface-hover h-16 animate-pulse rounded-lg" />
                 ))}
+              </div>
+            ) : inboxFailed ? (
+              <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+                <p>Your notifications could not be loaded.</p>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => setInboxReloadKey((key) => key + 1)}
+                >
+                  Try again
+                </button>
               </div>
             ) : myNotifications.length === 0 ? (
               <div className="card p-12 text-center">

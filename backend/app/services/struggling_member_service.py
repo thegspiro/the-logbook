@@ -55,10 +55,16 @@ class StrugglingMemberService:
         2. They have requirements that are stalled (no progress in 30+ days)
         3. Their deadline is within 30 days and they're <75% complete
         """
+        # Leaving does not end an enrollment, so the member's status is read
+        # here (pitfall #32): a departed member is neither alerted nor
+        # reported to the training officers as falling behind.
         result = await self.db.execute(
-            select(ProgramEnrollment).where(
+            select(ProgramEnrollment)
+            .join(User, User.id == ProgramEnrollment.user_id)
+            .where(
                 ProgramEnrollment.organization_id == organization_id,
                 ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
+                User.is_active,
             )
         )
         enrollments = list(result.scalars().all())
@@ -220,11 +226,14 @@ class StrugglingMemberService:
         """
         result = await self.db.execute(
             select(ProgramEnrollment)
+            .join(User, User.id == ProgramEnrollment.user_id)
             .options(selectinload(ProgramEnrollment.program))
             .where(
                 ProgramEnrollment.organization_id == organization_id,
                 ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
                 ProgramEnrollment.target_completion_date.isnot(None),
+                # Current members only, as in detect_and_notify.
+                User.is_active,
             )
         )
         enrollments = list(result.scalars().all())
@@ -275,6 +284,8 @@ class StrugglingMemberService:
         result = await self.db.execute(
             select(User)
             .where(User.organization_id == str(organization_id))
+            # A departed officer keeps their role assignment (pitfall #32).
+            .where(User.is_active)
             .options(selectinload(User.roles))
         )
         officers = []
@@ -372,7 +383,8 @@ class StrugglingMemberService:
                             f"'{member_data['program_name']}'. {issues}."
                         ),
                         "action_url": (
-                            f"/training/programs/{member_data['program_id']}/enrollments"
+                            f"/training/programs/{member_data['program_id']}"
+                            "?tab=enrollments"
                         ),
                     },
                 )

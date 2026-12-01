@@ -49,7 +49,7 @@ from its open list.
 | B8  | documents                  | DOC2   | ✅     |
 | B9  | membership pipeline        | MP2    | ✅     |
 | B10 | messaging & communications | MSG2   | ⬜     |
-| B11 | notifications              | NOTIF2 | ⬜     |
+| B11 | notifications              | NOTIF2 | ✅     |
 | B12 | integrations               | INT2   | ⬜     |
 | B13 | forms                      | FORM2  | ⬜     |
 | B14 | grants & fundraising       | GF2    | ⬜     |
@@ -3884,6 +3884,30 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B11 notifications ✅ (pass 7).** Read what pass 6 left unread: the
+  remaining senders, sensitive text in pushes, and the storefront's settings.
+  Re-checked pass 6's open list; push to deactivated members and the
+  all-intervals reminder were already fixed. **9 fixes**, each test red first.
+  - NOTIF2-17 (MED-LOW): a failed bell insert threw away the caller's audit
+    row and the event-change email.
+  - NOTIF2-18 (MED-LOW): event cancellation, postponement and change notices
+    reached departed members.
+  - NOTIF2-19 (MED-LOW): training alerts reached departed officers, and were
+    about departed members.
+  - NOTIF2-20: the struggling-member officer alert opened Not Found.
+  - NOTIF2-21: the event-request coordinator was looked up by id alone.
+  - NOTIF2-23: a failed inbox load read "You're all caught up".
+  - NOTIF2-24: the inbox could show the wrong filter's page.
+  - NOTIF2-25: the unread badge survived sign-out.
+  - NOTIF2-26: the scheduling notifications panel saved defaults after a
+    failed load.
+
+  **2 flagged** to KNOWN_LIMITATIONS:
+  - NOTIF2-22: skills-test outcomes in the push text;
+  - NOTIF2-27: one failing event re-sends an organization's reminders.
+
+  Gate clean. See notifications.md → Pass 7. Next: B12 integrations.
 
 - **B9 membership pipeline ✅ (pass 7).** Read what pass 6 left unread:
   event links, probationary auto-enrollment, the kanban and stats, follow-up
