@@ -76,6 +76,14 @@ export interface AttendanceWaiverEligibility {
   cap_period: AttendanceWaiverCapPeriod;
   cap_used: number | null;
   cap_remaining: number | null;
+  /**
+   * Training only: a leave of absence or a training waiver already covers the
+   * session. A warning, never a refusal: the member may still ask, but a
+   * decline needs no note and opens no request (owner decision, 2026-11-30).
+   */
+  on_leave: boolean;
+  /** The warning to show beside the request button when `on_leave`. */
+  leave_notice: string | null;
   categories: string[];
   category_required: boolean;
   reason_text: AttendanceWaiverReasonText;

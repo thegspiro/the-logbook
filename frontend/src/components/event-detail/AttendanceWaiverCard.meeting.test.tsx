@@ -36,6 +36,8 @@ const eligibility = (over: Partial<AttendanceWaiverEligibility> = {}): Attendanc
   cap_period: 'calendar_year',
   cap_used: null,
   cap_remaining: null,
+  on_leave: false,
+  leave_notice: null,
   categories: [],
   category_required: false,
   reason_text: 'optional',
