@@ -175,7 +175,7 @@ single-department case. See "Owner Decisions of 2026-11-01" in
 
 ### Frontend (`/frontend`)
 
-- **Bundler:** Vite 8.3
+- **Bundler:** Vite 8.4
 - **Framework:** React 19.3 (SPA, not Next.js or React Native)
 - **Language:** TypeScript 5.9 (strict mode — see below)
 - **Routing:** react-router 8.4 (core package; react-router-dom was retired with v7)

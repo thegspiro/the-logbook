@@ -1894,7 +1894,17 @@ the seat says so.
 Coordinators see **Assign someone** on an open seat, and **Change…** and
 **Clear** on a filled one (until the member has checked in). For a Driver
 seat, the list starts with the members who qualify, each judged by the same
-EVOC rule the seat uses.
+EVOC rule the seat uses. If that check fails to load, the dialog says "Could not check
+who can drive. Assigning still checks it." and you can still pick someone:
+the seat refuses a member who does not qualify when you assign.
+
+Things the crew card does not yet stop, so check them yourself _(2026-11-30)_:
+
+- A member can be seated on two nights whose times overlap.
+- A crew seat and the event's RSVP list count separately: a seated member can
+  also RSVP, and the RSVP screen does not show crew seats, so the two totals
+  can count the same person twice.
+- A member can still give up a seat after the night has ended.
 
 > **Screenshot needed** (`04-119-apparatus-crew-card-essential.png`): a
 > Santamobile night's **Apparatus & Crew** card as a coordinator, its heading
@@ -1914,8 +1924,14 @@ show **Sign-ups need approval**. Members see **Ask for this seat** instead of
   coordinator approves; until then the seat shows **Your request is
   waiting**. You can ask for one seat per night, and **Withdraw request**
   takes it back.
-- Several members can ask for the same seat. Each seat lists who is waiting,
-  first asked first, with **Approve** and **Decline**.
+- Several members can ask for the same seat. Under the seat, a full-width
+  group headed **Waiting for your answer, first asked first** lists who is
+  waiting, each with **Approve** and **Decline**. While one seat's action is
+  being saved, the other seats' buttons are greyed out until it finishes.
+- Requests close when the night starts. **Ask for this seat** is no longer
+  offered then, and a page left open from before the start is refused with
+  "This night has started, so seats can no longer be requested. Ask the
+  coordinator to assign you."
 - **Approve** puts the member in the seat, marks them as going, and declines
   everyone else waiting on that seat. A Driver seat is checked against the
   EVOC rule again when you approve.
@@ -1942,8 +1958,9 @@ To change the setting for one night only, use **Edit this night**.
 
 > **Screenshot needed** (`04-116-apparatus-seat-requests.png`): an apparatus
 > night's **Apparatus & Crew** card as a coordinator, with the **Sign-ups need
-> approval** and **2 requests waiting** badges and one seat listing two
-> members waiting, each with **Approve** and **Decline**.
+> approval** and **2 requests waiting** badges and one seat with the
+> full-width **Waiting for your answer, first asked first** group under it,
+> listing two members, each with **Approve** and **Decline** (#4810).
 
 ### Emailing members about open seats
 
@@ -2158,7 +2175,8 @@ the last column, so a spreadsheet that reads columns by position keeps working.
 **Notify members who RSVP'd Going or Maybe**. **Keep Event** backs out.
 
 With **Notify** ticked, those members are told in the app and by email, with
-the reason. The email's wording is the **Event Cancelled** template under
+the reason. Only current members (active or probationary) are told; a member
+who has since left is not. The email's wording is the **Event Cancelled** template under
 **Communications → Email Templates**. A member can turn the email off under
 **Settings → Notifications → Event changes and cancellations**; the in-app
 notice stays either way, and a department can make the email required.
@@ -2253,8 +2271,9 @@ about the old date, and may not need to be excused from the new one.
   changed (you are correcting the record of a session that was held), or when
   the new start is on the same day in your department's timezone. The same
   moves keep a denial _(2026-11-30)_. **Postpone** never keeps a decision
-  _(2026-11-30)_: even a same-day or late postponement sends the request back
-  to the member. The request
+  _(2026-11-30)_: even a same-day postponement, or one of a session already
+  started, sends an approved request back to the member and closes a denied
+  one. A kept request
   just takes the new title and time; the member is not asked anything and is
   not emailed, and a business meeting's waiver stays on the minutes. A
   **pending** request still goes back to the member on any move.
@@ -3088,8 +3107,12 @@ meeting request.
   training record**, a kind members cannot switch off, as the same training
   notices already did. A member who turned off **Event changes and
   cancellations** still gets them, because each one changes their attendance
-  record or waits on them. The decision email and the email when a cancelled
-  meeting closes a request still follow **Event changes and cancellations**.
+  record or waits on them. The email when a cancelled meeting closes a
+  request still follows **Event changes and cancellations**. _(2026-11-30)_
+  The decision email no longer does: it goes out as **Changes to your
+  training record** too, because a denial can end in a charged absence. It
+  never repeats the decider's note: its **Note** line reads _"Shown on the
+  request page after you sign in"_, or _"None"_ when there was no note.
 - **The list pages properly** _(2026-11-23)_. **Waiting for a decision** and
   **Decided and closed** each load 50 at a time, with **Show more waiting
   requests** and **Show more decided requests** under them. Before, requests
@@ -3179,7 +3202,10 @@ Not going and that this does not excuse you, with your note as the
 explanation, which you can edit before **Send request**, or **Cancel** and
 ask from the meeting's page later. With **Written explanation** set to **Not
 asked**, the note stays optional and the dialog opens without an explanation
-box. The **Can't** button on the Dashboard and **Not Going** on an Events list
+box. _(2026-11-30)_ When a leave of absence covers the meeting you cannot ask,
+because the leave already excuses it; on the meeting's page, the **Notes** box
+then starts filled in with _"On an approved leave of absence"_, which you can
+change, and no note is required. The **Can't** button on the Dashboard and **Not Going** on an Events list
 card open the same form, set to Not going, for such a meeting instead of
 saving at once; on any other event they still save in one tap, and **Leave
 Waitlist** always does. The full walk-through, written for training sessions, is under **Declining a
