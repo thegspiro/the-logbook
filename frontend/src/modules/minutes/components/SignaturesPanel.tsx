@@ -51,8 +51,10 @@ export const SignaturesPanel: React.FC<SignaturesPanelProps> = ({
     if (loadedFor.current !== minutesId) {
       loadedFor.current = minutesId;
       setState(null);
-      setLoadFailed(false);
     }
+    // The last load's failure is not this one's: left up, it said "could not
+    // be loaded" while the retry was still in flight.
+    setLoadFailed(false);
     try {
       const next = await minutesService.getSignatureStatus(minutesId);
       if (request !== requestSeq.current) return;

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockStatus = vi.fn();
@@ -122,6 +122,19 @@ describe('SignaturesPanel', () => {
 
     expect(screen.getByText('Fire Chief')).toBeInTheDocument();
     expect(screen.queryByText('Presiding Officer')).not.toBeInTheDocument();
+  });
+
+  it('does not keep saying the load failed while a reload is in flight', async () => {
+    mockStatus.mockRejectedValueOnce(new Error('Server error'));
+    const view = show();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The signatures could not be loaded.');
+
+    mockStatus.mockReturnValue(new Promise(() => {}));
+    view.rerender(
+      <SignaturesPanel minutesId="m1" minutesTitle="October meeting" status="approved" version="v2" defaultOpen />
+    );
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
   it('lists each slot and how many are signed', async () => {

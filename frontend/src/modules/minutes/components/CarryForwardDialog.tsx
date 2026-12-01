@@ -58,7 +58,6 @@ export const CarryForwardDialog: React.FC<CarryForwardDialogProps> = ({ isOpen, 
       const open = await minutesService.getOpenActionItems(minutesId, otherTypes);
       if (seq !== loadSeq.current) return;
       setItems(open);
-      setSelected(new Set());
     } catch (err: unknown) {
       if (seq !== loadSeq.current) return;
       setItems([]);
