@@ -769,3 +769,36 @@ non-compliant, against the member's compliance profile thresholds or else the
 department's (2026-11-20). Waivers adjust it the same way they adjust the
 matrix. Certificate expiry counts are shown for information and lower the
 standing only through a requirement that grades the certificate.
+
+## Officer-granted waivers: notices, leaves and access logging (2026-11-30)
+
+Owner decisions of 2026-11-30.
+
+- **The member is told.** Create, PATCH and DELETE on `/training/waivers`
+  queue `training_waiver_notices.send_training_waiver_notice` after the commit.
+  It writes an in-app row (category `training_waiver_update`) and sends an
+  email through `send_waiver_email` under `TRAINING_RECORD_CHANGES`, which is a
+  required kind. The notice gives the officer, the dates and the requirement
+  names; never the reason or the waiver's type. `notice_kind` decides from the
+  waiver before and after the request (start, end, requirements, active), so a
+  repeat sends nothing. An officer's own waiver is not notified.
+- **A leave's waiver is read-only.** PATCH and DELETE answer 409 for a waiver
+  that `member_leaves_of_absence.linked_training_waiver_id` names. The leave
+  excuses the member itself (`_leave_and_waiver_periods`), so an edit to its
+  waiver could only widen what was excused, never narrow it.
+- **Fully excused is met, shown as excused** (2026-12-01; 2026-11-30 had it
+  not graded). `fully_excused` in `training_waiver_service` is true when
+  waivers and leave excuse every month of the period. The grader then returns
+  `completed` with `excused=True` for an hours, shifts, calls or evaluation
+  requirement, instead of `adjust_required`'s floor of one active month. A
+  session-attendance requirement with sessions held and none charged gets the
+  same. `RequirementEvaluation.excused` reaches the matrix item and My
+  Training's card (`excused`), which say "Excused" and never present it as met;
+  the percentage counts it as met. `adjust_required` itself is unchanged.
+- **Reads are audited.** `GET /training/waivers` writes
+  `training_waivers_listed` with the waiver ids read, when any belongs to
+  someone other than the caller. The request list and detail endpoints of both
+  workflows write `attendance_waiver_requests_read`
+  (`describe(log_read=True)`) when they show another member's reason and
+  notes. Ids only. A member reading their own request, and a decision's
+  response, are not logged.

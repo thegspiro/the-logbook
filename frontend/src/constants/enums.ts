@@ -1168,6 +1168,11 @@ export const CellTone = {
    * attended, so counted neither met nor open, like CATCH_UP (W80-9).
    */
   NOT_YET_HELD: 'not_yet_held',
+  /**
+   * Met because every session or month of the period was excused (owner
+   * decision 2026-12-01): counted as met, like MET, but never shown as met.
+   */
+  EXCUSED: 'excused',
 } as const;
 export type CellTone = (typeof CellTone)[keyof typeof CellTone];
 

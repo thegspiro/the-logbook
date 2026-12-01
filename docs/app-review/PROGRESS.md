@@ -47,7 +47,7 @@ from its open list.
 | B6  | meetings & minutes         | MM2    | ⬜     |
 | B7  | equipment-check            | EC2    | ⬜     |
 | B8  | documents                  | DOC2   | ✅     |
-| B9  | membership pipeline        | MP2    | ⬜     |
+| B9  | membership pipeline        | MP2    | ✅     |
 | B10 | messaging & communications | MSG2   | ⬜     |
 | B11 | notifications              | NOTIF2 | ✅     |
 | B12 | integrations               | INT2   | ⬜     |
@@ -55,7 +55,7 @@ from its open list.
 | B14 | grants & fundraising       | GF2    | ⬜     |
 | B15 | admin-hours                | AH2    | ⬜     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
-| B17 | events                     | EV2    | ⬜     |
+| B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ⬜     |
 | B19 | scheduling                 | SCH2   | ⬜     |
 | B20 | finance                    | FIN2   | ⬜     |
@@ -3961,6 +3961,51 @@ secrets redacted for non-admins. See
   - FORM2-39: a reprocessed assignment can assign the item again.
 
   Gate clean. See forms.md → Pass 7. Next: B14 grants & fundraising.
+
+- **B9 membership pipeline ✅ (pass 7).** Read what pass 6 left unread:
+  event links, probationary auto-enrollment, the kanban and stats, follow-up
+  forms, the stage editor, the builder and the conversion modal. **6 fixes**,
+  each test red first.
+  - MP2-24 (MED): Escape closed the Convert dialog mid-conversion.
+  - MP2-26 (MED): a drag past a convert stage skipped the Convert dialog.
+  - MP2-27 (MED): a refused stage save threw away the stage form.
+  - MP2-28: a webhook refused by a stage gate answered 500.
+  - MP2-29: the auto-transfer refusal log named the member.
+  - MP2-25: the membership-type buttons ignored access.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - MP2-30 (MED-HIGH, escalated): auto-enrollment skips the requirement and
+    phase setup;
+  - MP2-31: the delete-stage warning undercounts;
+  - MP2-32: a new required stage blocks existing applicants;
+  - MP2-33: a status-page view resets the inactivity clock.
+
+  Three MED drawer races stay open. Gate clean. See membership-pipeline.md →
+  Pass 7. Next: B10 messaging & communications.
+
+- **B17 events ✅ (pass 7).** Read what pass 6 left unread:
+  - the list, CSV import, templates and the request intake;
+  - the staffing, attachment, guest-link, transfer and postpone routes;
+  - the event form, the detail cards and the request status page.
+
+  **9 fixes**, each test red first.
+  - EV2-29 (MED): CSV import read every time as UTC.
+  - EV2-30: a CSV row's database error was returned verbatim.
+  - EV2-31: `/notify` announced a draft.
+  - EV2-32: the volunteer call could be sent for a draft.
+  - EV2-33: the attachment list was rewritten without a lock.
+  - EV2-34: saving an edit wrote back the attachment list it loaded.
+  - EV2-35: a failed public cancel replaced the status page.
+  - EV2-36: an attached file was reported as failed.
+  - EV2-37: a late attendee added without their times was not shown.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - EV2-38: volunteer signups can be opened for a draft;
+  - EV2-39: change notices reach members who have left;
+  - EV2-40: a template link can wipe early typing;
+  - EV2-41: the edit form sends back custom fields as loaded.
+
+  Gate clean. See events.md → Pass 7. Next: B18 training.
 
 - **B8 documents ✅ (pass 7).** Read what pass 6 left unread: the folder
   creators, upload scanning, storage and encryption, and the print sheet; and

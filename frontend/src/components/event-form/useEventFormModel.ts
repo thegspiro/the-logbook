@@ -594,6 +594,11 @@ export const useEventFormModel = ({
     // Only the training-event form sends training details, from its own state.
     delete submitData.training_details;
 
+    // Attachments are added and removed on the event page, never here: the
+    // form only lists them. Sending back the list it loaded overwrote any file
+    // another officer attached or removed while the form was open.
+    if (editingEventId) delete submitData.attachments;
+
     // What a blank or inapplicable field becomes. A create omits it; an edit
     // sends null, because the update path reads an omitted key as "leave
     // alone" and the old value came back behind a success toast (CLAUDE.md

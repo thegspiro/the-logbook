@@ -335,10 +335,33 @@ describe('WaiverManagementPage — a waiver for oneself', () => {
 describe('WaiverManagementPage — when training waivers cannot be loaded', () => {
   beforeEach(() => {
     for (const m of [mockListLeaves, mockListWaivers, mockGetUsers, mockGetRequirements]) m.mockReset();
+    useAuthStore.setState({
+      user: {
+        id: 'u1',
+        username: 'cmorgan',
+        email: 'cmorgan@example.test',
+        organization_id: 'org-1',
+        timezone: 'UTC',
+        roles: [],
+        positions: [],
+        rank: null,
+        membership_type: null,
+        permissions: ['training.manage'],
+        is_active: true,
+        email_verified: true,
+        mfa_enabled: false,
+        password_expired: false,
+        must_change_password: false,
+      },
+    });
     mockListLeaves.mockResolvedValue([]);
     mockGetUsers.mockResolvedValue([chief]);
     mockGetRequirements.mockResolvedValue([]);
     window.history.replaceState({}, '', '/members/admin/waivers?tab=active');
+  });
+
+  afterEach(() => {
+    useAuthStore.setState({ user: null });
   });
 
   it('says so, instead of that there are none', async () => {
@@ -350,10 +373,22 @@ describe('WaiverManagementPage — when training waivers cannot be loaded', () =
   });
 
   it('still shows the empty state where Training is off', async () => {
-    mockListWaivers.mockRejectedValue({ response: { status: 403, data: { detail: 'Module not enabled' } } });
+    mockListWaivers.mockRejectedValue({
+      response: { status: 403, data: { detail: 'Module not enabled', code: 'LB-ORG-002' } },
+    });
     renderWithRouter(<WaiverManagementPage />);
 
     expect(await screen.findByText('No active waivers.')).toBeInTheDocument();
     expect(screen.queryByText(/training waivers could not be loaded/i)).not.toBeInTheDocument();
+  });
+
+  it('retries a failed load and shows the resulting empty state', async () => {
+    const user = userEvent.setup();
+    mockListWaivers.mockRejectedValueOnce({ response: { status: 403 } }).mockResolvedValue([]);
+    renderWithRouter(<WaiverManagementPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No active waivers.')).toBeInTheDocument();
+    expect(mockListWaivers).toHaveBeenCalledTimes(2);
   });
 });
