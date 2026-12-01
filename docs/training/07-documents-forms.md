@@ -77,6 +77,14 @@ shows:
 
 Long lists show 1 to _n_ of the total, with **Load more** for the rest.
 
+**If a folder will not load, you stay in it** _(2026-11-30)_. A dropped
+connection or a server problem shows the reason where the folders would be,
+for example "Could not load folders: the server hit a problem on its end.
+Refresh the page in a moment." Only a folder that is gone, or that you can no
+longer open, takes you back up, with "Unable to open “…”. It may have been
+deleted, or you no longer have access. You're back in the folder above it."
+Before, any failure took you back up with that message.
+
 **Empty pages say which case you are in:**
 
 | Message                         | Means                                                               |
@@ -173,7 +181,9 @@ settings:
   offered these choices: only its member and full administrators can open it.
 - **Move** — browse to the folder it should sit in (or **Top level**), select
   **Move here**, then **Save**. **Undo** cancels the move. A folder cannot be
-  moved inside itself.
+  moved inside itself. If a level of folders cannot be loaded, the list says
+  "The folders here could not be loaded." with **Try again** _(2026-11-30;
+  before, it read "No folders here.", as if there were nowhere to move it)_.
 - **Delete folder…** — asks first, naming what goes with it: the documents in
   it and how many subfolders, with everything inside them. The files are
   deleted too, and it cannot be undone. **Delete folder and contents**
@@ -209,7 +219,11 @@ access** kind; a department can make it required under notification settings.
 2. In the box headed **Choose the file to upload**, select **Choose File** and
    pick the file. You cannot drag a file onto the box.
 3. Optionally fill in **Document Name** (the file name is used if you leave it
-   blank) and **Description**.
+   blank) and **Description**. A name you type can be up to 255 characters;
+   a longer one is refused with "Name must be 255 characters or fewer", before
+   anything is uploaded _(2026-11-30; before, the file was stored and then
+   refused with "Unable to save document")_. A file name over 255 characters,
+   used because the box is blank, is shortened to 200, keeping its extension.
 4. Choose the **Folder**. **General Documents (default)** files it into
    General Documents. The folder you have open is offered as **(current)**.
 5. Select **Upload**.
@@ -229,7 +243,9 @@ the file really is, not just its name.
   refused, the reason shows in the confirmation itself _(2026-11-28; before,
   it appeared on the page behind the window, so **Delete** seemed to do
   nothing)_. One case: a document attached to a facility record can be deleted
-  only by someone who may also delete facility records.
+  only by someone who may also delete facility records. While the delete is
+  running, **Cancel** and Escape do nothing, so the window stays open until
+  it says whether the delete went through _(2026-11-30)_.
 
 There is no move or rename. To file a document somewhere else, upload it again
 into the right folder and delete the old copy.
@@ -240,7 +256,10 @@ Here they can only be downloaded: in place of **Delete** each one has a
 **Managed in History** link to its page in History, where it is edited, moved
 or deleted. Uploading into the History folder is refused with _"The History
 folder is filled through History, which catalogues each document and makes the
-copy members read. Upload it there instead."_ Members who can only view History
+copy members read. Upload it there instead."_ Creating a folder inside History,
+or moving one there, is refused the same way, with _"Folders in History are
+made by History. Create or move this folder somewhere else."_ _(2026-11-30)_.
+Members who can only view History
 read its documents on the History pages, not here.
 
 > **Tip.** Events, training sessions and meetings can also have documents
@@ -360,6 +379,17 @@ For each field you can set:
   answer given, on an optional question too; the question can still be left
   empty. Lengths count the characters typed, so a name with an apostrophe is
   no longer refused as too long _(2026-11-27)_;
+- a **Validation Pattern** is a regular expression the **whole** answer must
+  match, so `\d{5}` takes `12345` and refuses `12345abc`; you do not need `^`
+  and `$` _(2026-12-01; before, an answer only had to start with a match)_.
+  Keep to simple syntax: letters and digits, classes such as `\d` and `[A-Z]`,
+  and counts such as `{5}`. A pattern that is not a valid regular expression
+  cannot be saved (_"This isn't a valid regular expression"_). In **Preview &
+  Submit** a wrong answer is marked "Doesn't match the required format" when
+  you leave the box. On the form's link the answer is checked only when the form is sent,
+  which is then refused with _"Value for '…' does not match the required
+  format"_. Spaces count: `12345 ` with a trailing space does not match
+  `\d{5}`;
 - the options, for dropdowns, multi-selects, checkboxes and radio buttons;
 - **Conditional Visibility** — show the field only when another question has a
   certain answer;
@@ -500,6 +530,16 @@ Some templates are marked **Public**, and some say where they send responses
 > **Deleting a form that has submissions archives it** instead, so the
 > submissions are kept. A form with none is deleted. The confirmation and toast
 > say which happened.
+>
+> **A form a prospective-member pipeline stage uses cannot be deleted**,
+> whether it is a **Form Submission** stage or a **Follow-up Form** stage _(2026-12-01;
+> before, a Follow-up Form stage's form could be deleted, and the links
+> already emailed to applicants stopped working)_. The page says "This form
+> cannot be deleted because it is used by pipeline step(s): …. Remove the form
+> reference from those steps first." **Known problem:** archiving such a form
+> is not stopped, and an archived form takes no submissions, so the stage
+> stops working. Change the stage first. (FORM2-38 in
+> `docs/KNOWN_LIMITATIONS.md`.)
 
 ## Publishing and Sharing Forms
 
@@ -513,6 +553,15 @@ Fields**, **Submissions**, **Share**, **Integrations**, **Archive** and
 A form without public access can be filled in only from its own editor
 (**Preview & Submit**), by people who can manage forms. To collect answers
 from members, use public access with sign-in required, below.
+
+- If the form cannot be loaded, **Preview & Submit** says "Failed to load
+  form. Please try again." with **Try again** _(2026-12-01; before, it read
+  as if the form had no fields)_.
+- A form sent with problems shows "Fix 1 error below." (or the number of
+  errors) above the questions, and the count drops as you fix them.
+- **Submit Another Response**, on this tab and on the form's link, starts
+  again from the fields' default values _(2026-12-01; before, the defaults
+  were lost)_.
 
 ### Public Forms
 
@@ -531,6 +580,12 @@ member until you change it**.
    window says "Publish this form to turn on its public link."
 5. Share the link or QR code, then select **Done**. Answers sent through the
    public link show a **globe icon** in your submissions list.
+
+**If the link will not open**, the page says **Form Not Available**. "It may
+have been removed, or it hasn't been published yet." means the form is not
+there. Any other failure, such as a dropped connection, says "The form could
+not be loaded. Check your connection and try again." with **Try again**
+_(2026-12-01; before, every failure said the form may have been removed)_.
 
 **Visitors are told before they start.** If a form needs a signed-in member
 and the visitor is not signed in, the page shows **Sign in to submit this
@@ -607,6 +662,13 @@ whoever runs your server changes it.
 - Once the limit is reached, visitors see _"This form is not accepting further
   submissions today."_
 
+> **Known problem: CAPTCHA and public forms.** If whoever runs your server
+> turns on CAPTCHA, the web server's own security settings may stop the
+> challenge from appearing on public form pages, and every public submission
+> would then be refused. This has not been confirmed in a browser. If you turn
+> CAPTCHA on, open a public form and send a test answer straight away.
+> (FORM2-36 in `docs/KNOWN_LIMITATIONS.md`.)
+
 **Event officers do not need the Forms page.** **Manage Events → Settings →
 Public Form** lists only the forms connected to event requests, for officers
 who can manage events. See
@@ -629,7 +691,9 @@ who can manage events. See
    with the time, the sender and every answer except answers to
    [sensitive fields](#sensitive-fields-2026-10-26), which are never exported.
 4. **Delete** removes a single submission. The deletion is recorded in the
-   audit log _(2026-11-27)_.
+   audit log _(2026-11-27)_. Deleting the last one on a later page takes you
+   back a page _(2026-12-01; before, the list read "No submissions yet." with
+   no way back)_.
 5. Answers to [sensitive fields](#sensitive-fields-2026-10-26) appear under a
    lock icon for members who may read them; anyone else sees the _Restricted_
    note instead.
@@ -669,6 +733,12 @@ Choose the target and type, match each form field to the field it fills, then
 select **Add Integration**. The window shows how many submissions
 **Succeeded** and **Failed**.
 
+**Matches you set are kept when you change the form** _(2026-12-01)_. Adding,
+renaming or deleting a field keeps every match for a field that still exists;
+only target fields with nothing matched to them are filled in from the field
+labels. Before, those changes reset the matches from the labels, and later
+submissions could fail with "missing required mapping(s)".
+
 The window opens with no fields chosen for each form, and a problem shows inside it, for
 example "Choose a form field for: …" _(2026-11-27; before, the message was on
 the page behind the window, and the last form's choices were carried into the
@@ -685,6 +755,9 @@ failed one again.
 - **Equipment Assignment assigns only to a current member** _(2026-11-27)_.
   For a former member the result reads "Assigned member is not a current
   member of this organization".
+- **Known problem: do not reprocess a successful Equipment Assignment.** If
+  the item has since been returned, **Reprocess** assigns it again and sends
+  another notice. (FORM2-39 in `docs/KNOWN_LIMITATIONS.md`.)
 
 > **Known problem: an Event Registration form skips the RSVP rules.** It marks
 > the signed-in member as going whenever attendance has not been finalized. It
@@ -721,6 +794,11 @@ the newest one's subject as **Latest:** and an **unread** count.
 - A pinned notification never stacks.
 - On the dashboard's **My Updates** card, a stack is one row that opens this
   inbox.
+
+If **My Notifications** cannot load, it says "Your notifications could not be
+loaded." with **Try again**, rather than showing an empty inbox
+_(2026-11-30)_. Changing **Show read** quickly shows only the answer for the
+setting you ended on.
 
 ![Notifications → My Notifications: a collapsed stack of attendance validations with its Latest line, unread badge and Mark all read, among single notifications and other stacks](./images/07-28-notification-stack.png)
 
@@ -1586,25 +1664,25 @@ for the monthly operations report.
 
 ## Troubleshooting
 
-| Problem                                                      | What to do                                                                                                                                                                                                              |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| You cannot upload a document                                 | Files must be PDF, Word, Excel, PowerPoint, text, CSV, an image or ZIP, up to 50 MB. You need a role that can manage documents                                                                                          |
-| A folder you expect is missing                               | Built-in folders open only to members of that part of The Logbook. A restricted folder opens only to the people chosen for it                                                                                           |
-| A form is not accepting submissions                          | Make sure it is published (**Publish Form** on its card). Drafts take no submissions                                                                                                                                    |
-| A public form's link does not work                           | Check **Public Access** is on under **Share**, and that the form is published                                                                                                                                           |
-| Visitors see **Sign in to submit this form**                 | The form needs a signed-in member, as every new form does. If outsiders should send it, open **Share** and tick **Allow submissions without signing in**. A one-submission-per-person form cannot be opened up this way |
-| Members cannot find a form to fill in                        | There is no forms list for members. Turn on **Public Access** and share the link                                                                                                                                        |
-| Forms is not in the menu                                     | You need a role that can create, edit and manage forms, and the Forms module must be on                                                                                                                                 |
-| A form's answers do not reach another module                 | Open the submission's **Integration Results**. Check the target module is on and the fields are matched, then select **Reprocess**                                                                                      |
-| A form cannot be deleted                                     | It is used by a prospective-member pipeline stage. Remove it from the stage first (**Pipeline Settings** → edit the stage), then delete the form                                                                        |
-| A pipeline form submission does not move the applicant on    | In **Pipeline Settings**, edit the form stage and tick **Auto-advance when form is submitted**                                                                                                                          |
-| A pipeline email does not go out when a form is sent         | The email is sent when the applicant moves to an automated email stage, not when the form is sent. Check the pipeline has that stage after the form stage                                                               |
-| "Required field … is missing" on a question nobody could see | Check the question's condition. A condition The Logbook cannot read counts as **showing**, so the question stays required                                                                                               |
-| A robot fills in a public form                               | A hidden trap field catches most robots. They get an ordinary thank-you, and nothing is saved                                                                                                                           |
-| You are not getting email notifications                      | In **Settings → Notifications**, **Email Notifications** must be on, and the email's own switch too (required emails always arrive). Check your address and spam folder                                                 |
-| A Slack, Discord or Teams channel gets no posts              | Check the webhook URL and that the channel exists. Use **Test**, and the integration's **Details** page                                                                                                                 |
-| Calendar events do not appear                                | Check the calendar integration is connected. Some calendar apps take up to 24 hours to refresh a feed                                                                                                                   |
-| A rule's switch makes no difference                          | It is badged **Not enforced**: no notification reads that trigger. Or another rule for the same trigger is still on                                                                                                     |
+| Problem                                                      | What to do                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| You cannot upload a document                                 | Files must be PDF, Word, Excel, PowerPoint, text, CSV, an image or ZIP, up to 50 MB. A **Document Name** can be up to 255 characters. You need a role that can manage documents                                                                         |
+| A folder you expect is missing                               | Built-in folders open only to members of that part of The Logbook. A restricted folder opens only to the people chosen for it                                                                                                                           |
+| A form is not accepting submissions                          | Make sure it is published (**Publish Form** on its card). Drafts take no submissions                                                                                                                                                                    |
+| A public form's link does not work                           | Check **Public Access** is on under **Share**, and that the form is published                                                                                                                                                                           |
+| Visitors see **Sign in to submit this form**                 | The form needs a signed-in member, as every new form does. If outsiders should send it, open **Share** and tick **Allow submissions without signing in**. A one-submission-per-person form cannot be opened up this way                                 |
+| Members cannot find a form to fill in                        | There is no forms list for members. Turn on **Public Access** and share the link                                                                                                                                                                        |
+| Forms is not in the menu                                     | You need a role that can create, edit and manage forms, and the Forms module must be on                                                                                                                                                                 |
+| A form's answers do not reach another module                 | Open the submission's **Integration Results**. Check the target module is on and the fields are matched, then select **Reprocess**                                                                                                                      |
+| A form cannot be deleted                                     | It is used by a prospective-member pipeline stage: a **Form Submission** or **Follow-up Form** stage. Remove it from the stage first (**Pipeline Settings** → edit the stage), then delete the form. Do not archive it instead: the stage stops working |
+| A pipeline form submission does not move the applicant on    | In **Pipeline Settings**, edit the form stage and tick **Auto-advance when form is submitted**                                                                                                                                                          |
+| A pipeline email does not go out when a form is sent         | The email is sent when the applicant moves to an automated email stage, not when the form is sent. Check the pipeline has that stage after the form stage                                                                                               |
+| "Required field … is missing" on a question nobody could see | Check the question's condition. A condition The Logbook cannot read counts as **showing**, so the question stays required                                                                                                                               |
+| A robot fills in a public form                               | A hidden trap field catches most robots. They get an ordinary thank-you, and nothing is saved                                                                                                                                                           |
+| You are not getting email notifications                      | In **Settings → Notifications**, **Email Notifications** must be on, and the email's own switch too (required emails always arrive). Check your address and spam folder                                                                                 |
+| A Slack, Discord or Teams channel gets no posts              | Check the webhook URL and that the channel exists. Use **Test**, and the integration's **Details** page                                                                                                                                                 |
+| Calendar events do not appear                                | Check the calendar integration is connected. Some calendar apps take up to 24 hours to refresh a feed                                                                                                                                                   |
+| A rule's switch makes no difference                          | It is badged **Not enforced**: no notification reads that trigger. Or another rule for the same trigger is still on                                                                                                                                     |
 
 ---
 
