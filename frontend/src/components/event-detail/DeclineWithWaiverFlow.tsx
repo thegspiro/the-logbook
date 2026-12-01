@@ -19,7 +19,7 @@ import AttendanceWaiverRequestDialog from './AttendanceWaiverRequestDialog';
 import { useRSVPForm } from '../../hooks/useRSVPForm';
 import { EventType, RSVPStatus } from '../../constants/enums';
 import { MEETING_WAIVER_WORKFLOW, TRAINING_WAIVER_WORKFLOW } from '../../utils/attendanceWaiverWorkflows';
-import { declineNeedsNote } from '../../utils/attendanceWaivers';
+import { declineNeedsNote, declineNoteDefault } from '../../utils/attendanceWaivers';
 import type { AttendanceWaiverEligibility } from '../../types/attendanceWaiver';
 import type { Event } from '../../types/event';
 
@@ -44,7 +44,10 @@ export const DeclineWithWaiverFlow: React.FC<DeclineWithWaiverFlowProps> = ({
     eventId: event.id,
     event,
     requireNoteOnDecline: declineNeedsNote(event.id, eligibility),
-    onDeclined: setDeclinedNote,
+    declineNoteDefault: declineNoteDefault(event.id, eligibility),
+    // Already on leave: the decline is saved and no request follows (owner
+    // decision, 2026-11-30); the member can still ask from the event page.
+    onDeclined: eligibility.on_leave ? undefined : setDeclinedNote,
     onSuccess: async () => {
       await onSaved();
     },

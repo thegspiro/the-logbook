@@ -1933,10 +1933,12 @@ class MembershipPipelineService:
             if existing:
                 # Fire-and-forget: send duplicate notification email
                 await self._notify_duplicate_application(existing, organization_id)
+                # The prospect's id, not the applicant's address (pitfall #33).
                 logger.info(
-                    f"Duplicate prospect detected for email {email} "
-                    f"in org {organization_id} — returning existing "
-                    f"prospect {existing.id}"
+                    "Duplicate application in org {} — returning existing "
+                    "prospect {}",
+                    organization_id,
+                    existing.id,
                 )
                 return existing
 
@@ -6484,8 +6486,10 @@ class MembershipPipelineService:
 
         except Exception as e:
             logger.warning(
-                f"Failed to send duplicate application notification for "
-                f"{existing_prospect.email}: {e}"
+                "Failed to send duplicate application notification for "
+                "prospect {}: {}",
+                existing_prospect.id,
+                type(e).__name__,
             )
 
     # -- Label-to-prospect-field mapping (shared source of truth) --

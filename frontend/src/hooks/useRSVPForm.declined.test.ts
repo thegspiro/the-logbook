@@ -158,3 +158,50 @@ describe('useRSVPForm requireNoteOnDecline', () => {
     expect(mockCreateOrUpdateRSVP).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useRSVPForm declineNoteDefault', () => {
+  const LEAVE = 'On an approved leave of absence';
+  const setupWithDefault = (event: Event) => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useRSVPForm({ eventId: 'e1', event, onSuccess, declineNoteDefault: LEAVE }));
+    return result;
+  };
+
+  beforeEach(() => {
+    mockCreateOrUpdateRSVP.mockReset();
+    mockCreateOrUpdateRSVP.mockResolvedValue({ id: 'r1' });
+  });
+
+  it('fills an empty note when the member chooses Not going, and saves it', async () => {
+    const result = setupWithDefault({ id: 'e1' } as unknown as Event);
+    act(() => result.current.openModal());
+    expect(result.current.rsvpNotes).toBe('');
+    act(() => result.current.setRsvpStatus('not_going'));
+    expect(result.current.rsvpNotes).toBe(LEAVE);
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+    expect(mockCreateOrUpdateRSVP).toHaveBeenCalledWith(
+      'e1',
+      expect.objectContaining({ status: 'not_going', notes: LEAVE })
+    );
+  });
+
+  it('keeps a note the member already wrote', () => {
+    const event = {
+      id: 'e1',
+      user_rsvp: { id: 'r1', event_id: 'e1', user_id: 'u1', status: 'going', guest_count: 0, notes: 'Bringing coffee' },
+    } as unknown as Event;
+    const result = setupWithDefault(event);
+    act(() => result.current.openModal());
+    act(() => result.current.setRsvpStatus('not_going'));
+    expect(result.current.rsvpNotes).toBe('Bringing coffee');
+  });
+
+  it('leaves the note alone for Going', () => {
+    const result = setupWithDefault({ id: 'e1' } as unknown as Event);
+    act(() => result.current.openModal());
+    act(() => result.current.setRsvpStatus('maybe'));
+    expect(result.current.rsvpNotes).toBe('');
+  });
+});
