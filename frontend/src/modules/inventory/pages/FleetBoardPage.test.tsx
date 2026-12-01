@@ -81,6 +81,9 @@ function makeResponse(apparatus: FleetApparatusReadiness[]): FleetReadinessRespo
 describe('FleetBoardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Shared across tests: a test that fails before rendering must not hand
+    // the next one its handler.
+    pullToRefresh.handler = null;
     mockCheckPermission.mockReturnValue(true);
     mockGetFleetReadiness.mockResolvedValue(makeResponse([makeUnit()]));
     mockGetMyChecklists.mockResolvedValue([]);

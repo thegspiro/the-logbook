@@ -114,6 +114,28 @@ describe('ApparatusDetailPage findings', () => {
     expect(screen.queryByText('Narcan')).not.toBeInTheDocument();
   });
 
+  // While a revisit's load is in flight, the last visit's failure is not this
+  // load's answer, and neither is an all-clear.
+  it('shows the list as loading, not failed, while a revisit retries', async () => {
+    let answer: (v: { items: unknown[] }) => void = () => undefined;
+    mockGetSupply
+      .mockRejectedValueOnce(new Error('Server error'))
+      .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    renderFindings();
+    expect(await screen.findByText(/supply list could not be loaded/)).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'Checks' }));
+    await user.click(screen.getByRole('tab', { name: 'Findings' }));
+
+    expect(await screen.findByText(/Loading the supply list/)).toBeInTheDocument();
+    expect(screen.queryByText(/supply list could not be loaded/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nothing aboard this apparatus is expiring/)).not.toBeInTheDocument();
+
+    await act(async () => answer({ items: [] }));
+    expect(await screen.findByText(/Nothing aboard this apparatus is expiring/)).toBeInTheDocument();
+  });
+
   it('ignores a supply answer that lands after the tab was left', async () => {
     let answerOld: (v: { items: unknown[] }) => void = () => undefined;
     mockGetSupply
