@@ -328,3 +328,32 @@ describe('WaiverManagementPage — a waiver for oneself', () => {
     expect(screen.queryByRole('button', { name: 'Edit the leave for Casey Morgan' })).not.toBeInTheDocument();
   });
 });
+
+// App review B21 pass 7: the training waivers' load degraded every failure to
+// an empty list, meant for the 403 a department without Training gets. A
+// server error then hid every standalone training waiver as "No active waivers."
+describe('WaiverManagementPage — when training waivers cannot be loaded', () => {
+  beforeEach(() => {
+    for (const m of [mockListLeaves, mockListWaivers, mockGetUsers, mockGetRequirements]) m.mockReset();
+    mockListLeaves.mockResolvedValue([]);
+    mockGetUsers.mockResolvedValue([chief]);
+    mockGetRequirements.mockResolvedValue([]);
+    window.history.replaceState({}, '', '/members/admin/waivers?tab=active');
+  });
+
+  it('says so, instead of that there are none', async () => {
+    mockListWaivers.mockRejectedValue({ response: { status: 500, data: { detail: 'Server error' } } });
+    renderWithRouter(<WaiverManagementPage />);
+
+    expect(await screen.findByText(/training waivers could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText('No active waivers.')).not.toBeInTheDocument();
+  });
+
+  it('still shows the empty state where Training is off', async () => {
+    mockListWaivers.mockRejectedValue({ response: { status: 403, data: { detail: 'Module not enabled' } } });
+    renderWithRouter(<WaiverManagementPage />);
+
+    expect(await screen.findByText('No active waivers.')).toBeInTheDocument();
+    expect(screen.queryByText(/training waivers could not be loaded/i)).not.toBeInTheDocument();
+  });
+});

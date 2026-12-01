@@ -25,7 +25,7 @@ import { formatDate, getTodayLocalDate } from '../utils/dateFormatting';
 import { getWaiverStatusBadge } from '../utils/waiverStatus';
 import { useTimezone } from '../hooks/useTimezone';
 import { useRanks } from '../hooks/useRanks';
-import { getErrorMessage } from '../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../utils/errorHandling';
 import { UserStatus } from '../constants/enums';
 import { useConfirm } from '../contexts/ConfirmContext';
 import toast from 'react-hot-toast';
@@ -136,7 +136,13 @@ export const WaiverManagementPage: React.FC = () => {
     }
   }, [tabParam]);
 
+  // A failed training-waiver load other than Training being off. It used to
+  // read as an empty list, so a server error hid every standalone training
+  // waiver as "No active waivers."
+  const [trainingWaiversFailed, setTrainingWaiversFailed] = useState(false);
+
   const fetchData = async () => {
+    let waiversFailed = false;
     try {
       setLoading(true);
       setError(null);
@@ -148,7 +154,11 @@ export const WaiverManagementPage: React.FC = () => {
         // Promise.all that rejection took leave-of-absence management down
         // with it, on a Membership screen that has nothing to do with
         // Training. The waivers tab shows its empty state instead.
-        memberStatusService.listTrainingWaivers({ active_only: false }).catch(() => []),
+        memberStatusService.listTrainingWaivers({ active_only: false }).catch((err: unknown) => {
+          // Only the 403 of a department without Training means "none".
+          if (toAppError(err).status !== 403) waiversFailed = true;
+          return [];
+        }),
         userService.getUsers(),
         // For scoping a training-only waiver; degrades like the waivers above.
         trainingService.getRequirements({ active_only: true }).catch(() => [] as TrainingRequirement[]),
@@ -156,6 +166,7 @@ export const WaiverManagementPage: React.FC = () => {
       setLeaves(leavesData);
       setRequirements(requirementsData);
       setTrainingWaivers(waiversData);
+      setTrainingWaiversFailed(waiversFailed);
       setMembers(membersData);
     } catch (_err) {
       setError('Unable to load waivers. Refresh the page to try again.');
@@ -387,8 +398,19 @@ export const WaiverManagementPage: React.FC = () => {
         </p>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-400">
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-400"
+          >
             {error}
+          </div>
+        )}
+        {!error && trainingWaiversFailed && (
+          <div className="alert-danger mb-4 flex flex-wrap items-center justify-between gap-3" role="alert">
+            <p>The training waivers could not be loaded, so any in force are not shown below.</p>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void fetchData()}>
+              Try again
+            </button>
           </div>
         )}
 
@@ -421,7 +443,7 @@ export const WaiverManagementPage: React.FC = () => {
         {/* Active Waivers Tab */}
         {activeTab === 'active' && (
           <div>
-            {activeWaivers.length === 0 ? (
+            {activeWaivers.length === 0 && trainingWaiversFailed ? null : activeWaivers.length === 0 ? (
               <div className="card px-4 py-12 text-center">
                 <p className="text-theme-text-muted">No active waivers.</p>
                 <button

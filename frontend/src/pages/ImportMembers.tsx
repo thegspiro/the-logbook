@@ -775,6 +775,10 @@ const ImportMembers: React.FC = () => {
   // One path for a picked file and a dropped one.
   const acceptFile = (selectedFile: File | undefined) => {
     if (!selectedFile) return;
+    // Not while a file is being checked or imported: the first file's check
+    // answering last filled the preview under the second file's name, and an
+    // import kept creating the first file's members under the new one.
+    if (validating || importing) return;
 
     if (!selectedFile.name.endsWith('.csv')) {
       toast.error('Choose a CSV file.');
@@ -1144,7 +1148,10 @@ const ImportMembers: React.FC = () => {
           <div
             role="button"
             tabIndex={0}
-            onClick={() => fileInputRef.current?.click()}
+            aria-disabled={validating || importing}
+            onClick={() => {
+              if (!validating && !importing) fileInputRef.current?.click();
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -1179,7 +1186,7 @@ const ImportMembers: React.FC = () => {
               </>
             )}
           </div>
-          {file && (
+          {file && !validating && !importing && (
             <div className="mt-3 text-center">
               <button
                 type="button"
