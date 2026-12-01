@@ -31,6 +31,7 @@ from app.models.training import (
     TrainingStatus,
     TrainingType,
 )
+from app.services import training_enhancement_service as enhancement_service
 from app.services.training_enhancement_service import ReportExportService
 from tests.test_officer_compliance_views_profiles import _matrix, _member, _org
 
@@ -215,12 +216,25 @@ class TestProjectionIsTheMatrixOnThatDay:
         ]
 
     async def test_rolling_hours_falling_out_of_the_window_are_charged(
-        self, db_session
+        self, db_session, monkeypatch
     ):
         # A 12-month rolling requirement met by one record 340 days old: in
         # 30 days that record has left the window. Before: 100% at every
         # horizon, because no certificate expires.
-        org_id, today = await _org(db_session)
+        #
+        # The window is whole calendar months (``rolling_window``), so "340
+        # days old" is inside it and gone 30 days later only mid-month. On
+        # the 1st, 340 days back is already in the 13th month, and on the 1st
+        # of a 31-day month, 30 days later is still the same month. This
+        # failed on 2026-12-01 for that reason, so today is pinned to a
+        # mid-month day: the day the test was written.
+        org_id, _ = await _org(db_session)
+        today = date(2026, 11, 21)
+
+        async def pinned(_db, _org_id):
+            return today
+
+        monkeypatch.setattr(enhancement_service, "resolve_org_today", pinned)
         _requirement(
             db_session,
             org_id,
