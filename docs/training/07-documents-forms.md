@@ -189,6 +189,10 @@ settings:
   deleted too, and it cannot be undone. **Delete folder and contents**
   confirms; **Keep it** backs out.
 
+> **Screenshot needed** (`07-53-move-folder-load-failed.png`): **Manage
+> folder → Move** with a level that failed to load: "The folders here could
+> not be loaded." and **Try again**.
+
 **A folder only administrators could open is confirmed first.** Creating a
 folder, changing who can open it, or moving it could leave a folder no active
 member except a full administrator can open. For example: a Specific positions
@@ -799,6 +803,10 @@ If **My Notifications** cannot load, it says "Your notifications could not be
 loaded." with **Try again**, rather than showing an empty inbox
 _(2026-11-30)_. Changing **Show read** quickly shows only the answer for the
 setting you ended on.
+
+> **Screenshot needed** (`07-54-my-notifications-load-failed.png`): **My
+> Notifications** after a failed load: "Your notifications could not be
+> loaded." with **Try again**.
 
 ![Notifications → My Notifications: a collapsed stack of attendance validations with its Latest line, unread badge and Mark all read, among single notifications and other stacks](./images/07-28-notification-stack.png)
 

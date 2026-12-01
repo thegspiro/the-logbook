@@ -3298,6 +3298,16 @@ Events list's **Not Going** open the same pre-filled form. A business meeting
 works differently: a leave already excuses it, so you cannot ask, and the RSVP
 note starts with the same text.
 
+> **Screenshot needed** (`02-187-waiver-card-already-on-leave.png`): a
+> training session's page for a member on an approved leave covering that
+> day, the waiver card showing _"You are already on an approved leave of
+> absence for this training session. Asking to be excused may count against
+> your limit of 3 waivers in 2026."_
+
+> **Screenshot needed** (`02-188-rsvp-on-leave-prefilled.png`): the same
+> member's RSVP dialog at **Not Going**, the **Notes** box filled with _"On an
+> approved leave of absence"_ and no error under it.
+
 > **Screenshot needed** (`02-182-rsvp-decline-note-required.png`): a training
 > session's RSVP dialog with **Not Going** chosen and the note box labelled
 > **Why can't you attend?** with its hint, showing _"Say briefly why you
@@ -3566,7 +3576,13 @@ closed as **Voided** too ("It had been denied; since nothing is held, the
 denial no longer applies."), and the Chief can no longer override it: the
 request's page stops offering **Chief override**, and an override sent anyway
 is refused with _"This session was cancelled or deleted, so there is nothing
-to excuse and the denial cannot be overridden."_ _(2026-11-21)_ Undoing a historical
+to excuse and the denial cannot be overridden."_
+
+> **Screenshot needed** (`02-189-denied-request-voided-cancelled.png`): a
+> denied request's page after its session was cancelled, reading **Voided**
+> with the notice text, and no **Chief override** button.
+
+_(2026-11-21)_ Undoing a historical
 import that created the session closes its requests the same way, and now
 emails the member too.
 

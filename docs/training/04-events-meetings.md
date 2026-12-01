@@ -1958,8 +1958,9 @@ To change the setting for one night only, use **Edit this night**.
 
 > **Screenshot needed** (`04-116-apparatus-seat-requests.png`): an apparatus
 > night's **Apparatus & Crew** card as a coordinator, with the **Sign-ups need
-> approval** and **2 requests waiting** badges and one seat listing two
-> members waiting, each with **Approve** and **Decline**.
+> approval** and **2 requests waiting** badges and one seat with the
+> full-width **Waiting for your answer, first asked first** group under it,
+> listing two members, each with **Approve** and **Decline** (#4810).
 
 ### Emailing members about open seats
 

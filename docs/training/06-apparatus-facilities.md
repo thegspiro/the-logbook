@@ -557,6 +557,11 @@ again**, in place of the tiles and panels. Before, a failed load showed zero
 counts and an empty, all-clear dashboard, and the same error was shown again
 on every later visit.
 
+> **Screenshot needed** (`06-42-facilities-dashboard-load-failed.png`): the
+> Facilities dashboard after a failed load: "The facilities dashboard could
+> not be loaded, so its counts are not shown." with **Try again**, and no
+> tiles.
+
 **Upcoming Inspections counts what it opens** _(2026-11-23)_. The tile and
 the panel count inspections next due in the next 30 days at facilities that
 are not archived, the same as the main dashboard's tile. Selecting the tile,

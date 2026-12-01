@@ -554,6 +554,14 @@ requirement applies to this person."_ rather than reporting them compliant.
 The department may still have active requirements that apply only to other
 positions. Each opening is recorded in the audit log.
 
+> **Screenshot needed** (`13-10-compliance-not-applicable-row.png`): the
+> Compliance tab's department list with one member whose row reads **No
+> requirement applies** and **Not applicable**, beside members reading "_n_
+> of _m_ met" for only the requirements that apply to them.
+
+> **Screenshot needed** (`13-11-panel-waiver-expired.png`): a member's panel
+> with one requirement reading **Waiver expired**. Demo data only.
+
 ![The Compliance tab with one member's panel open: the annual physical with no expiration date of its own reading due on a date (by frequency), the fitness assessment marked Waived and expiring soon, and the two requirements with no qualifying record](./images/13-09-compliance-by-frequency-waiver.png)
 
 ---
