@@ -46,7 +46,7 @@ from its open list.
 | B5  | elections                  | ELEC2  | ⬜     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
 | B7  | equipment-check            | EC2    | ⬜     |
-| B8  | documents                  | DOC2   | ⬜     |
+| B8  | documents                  | DOC2   | ✅     |
 | B9  | membership pipeline        | MP2    | ⬜     |
 | B10 | messaging & communications | MSG2   | ⬜     |
 | B11 | notifications              | NOTIF2 | ✅     |
@@ -3908,6 +3908,27 @@ secrets redacted for non-admins. See
   - NOTIF2-27: one failing event re-sends an organization's reminders.
 
   Gate clean. See notifications.md → Pass 7. Next: B12 integrations.
+
+- **B8 documents ✅ (pass 7).** Read what pass 6 left unread: the folder
+  creators, upload scanning, storage and encryption, and the print sheet; and
+  confirmed pass 6's open list. **8 fixes**, each test red first except the
+  log line.
+  - DOC2-21 (MED): "My folder" could be a folder the whole department reads.
+  - DOC2-17 (MED): a temporary failure was described as the folder being
+    deleted.
+  - DOC2-18: an upload or delete could show one folder's documents under
+    another's heading.
+  - DOC2-19: closing the delete dialog mid-delete did not stop it.
+  - DOC2-20: the Move browser read "No folders here." after a failure.
+  - DOC2-22: a long upload name got a generic error.
+  - DOC2-23: folders could be made inside History from Documents.
+  - The upload failure log could carry document details.
+
+  **2 flagged** to KNOWN_LIMITATIONS:
+  - DOC2-24: a decryption failure is a bare 500;
+  - DOC2-25: folder colours are CSS classes.
+
+  Gate clean. See documents.md → Pass 7. Next: B9 membership pipeline.
 
 - **B4 facilities ✅ (pass 7).** Read what pass 6 left unread: the photo and
   document endpoints, the whole store, and pass 6's open list. **10 fixes**,
