@@ -202,7 +202,8 @@ export default function InspectionRecordDialog({ form, titleId, facilities }: Pr
             {textArea('description', 'Description')}
             {textArea('findings', 'Findings')}
             {textArea('corrective_actions', 'Corrective Actions')}
-            {formData.corrective_actions && dateInput('corrective_action_deadline', 'Corrective Action Deadline')}
+            {formData.corrective_actions.trim() &&
+              dateInput('corrective_action_deadline', 'Corrective Action Deadline')}
             {textArea('notes', 'Notes')}
           </div>
           <div className="border-theme-surface-border flex items-center justify-end gap-3 border-t p-6">

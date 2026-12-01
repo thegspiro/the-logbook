@@ -65,4 +65,27 @@ describe('EventAttachmentsList', () => {
 
     expect(onDelete).toHaveBeenCalledWith(ATTACHMENT);
   });
+
+  // App review B17 pass 7: Remove had no in-flight guard, so a second tap sent
+  // a second delete, which answered "not found".
+  it('removes a file once however fast Remove is tapped', async () => {
+    let finish: () => void = () => undefined;
+    const onDelete = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    render(
+      <EventAttachmentsList
+        attachments={[ATTACHMENT]}
+        eventId="e1"
+        getAttachmentDownloadUrl={url}
+        onDelete={onDelete}
+      />
+    );
+
+    const remove = screen.getByRole('button', { name: 'Remove Drill plan.pdf' });
+    await user.click(remove);
+    await user.click(remove);
+
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    finish();
+  });
 });

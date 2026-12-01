@@ -99,6 +99,8 @@ The coordinator receives an email notification whenever a new request arrives.
 
 Only current members (active or probationary) are offered. If the default coordinator later leaves the department, they stay selected, marked "(former member)", but new requests are left **unassigned** rather than given to them, so they still show in the queue for anyone to pick up. Choose a current member to have requests assigned again.
 
+The same applies to a request already assigned _(2026-12-01)_. If its coordinator leaves the department, the **Notify Coordinator** emails (see Step 4) stop reaching them, since they carry the requester's name and contact details, and nobody else is sent them in their place. Reassign the request to a current member so someone is told when it moves.
+
 ### Step 4: Configure Email Triggers
 
 Navigate to **Events Admin > Settings > Public Requests > Emails**, under **Automatic Emails**.

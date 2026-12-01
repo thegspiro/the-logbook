@@ -34,6 +34,19 @@ export const EventAttachmentsList: React.FC<EventAttachmentsListProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  // The file being removed. One removal at a time, so every Remove is
+  // disabled while it runs: a second tap otherwise sent a second delete.
+  const [removing, setRemoving] = useState<string | null>(null);
+
+  const handleRemove = async (attachment: EventAttachment) => {
+    if (!onDelete || removing) return;
+    setRemoving(attachment.id);
+    try {
+      await onDelete(attachment);
+    } finally {
+      setRemoving(null);
+    }
+  };
   const [sizeError, setSizeError] = useState<string | null>(null);
 
   const handleFile = async (file: File | undefined) => {
@@ -140,7 +153,8 @@ export const EventAttachmentsList: React.FC<EventAttachmentsListProps> = ({
               {onDelete && (
                 <button
                   type="button"
-                  onClick={() => void onDelete(attachment)}
+                  onClick={() => void handleRemove(attachment)}
+                  disabled={removing !== null}
                   className="btn-icon text-theme-text-muted hover:text-red-700"
                   aria-label={`Remove ${attachment.file_name}`}
                   title="Remove"

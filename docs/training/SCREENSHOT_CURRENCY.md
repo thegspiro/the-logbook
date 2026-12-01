@@ -1,5 +1,32 @@
 # Screenshot currency
 
+## Queued by the November 30 – December 1 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-november-30--december-1-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide. Ids were checked against `images/` and the guides.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 02 | A training session's waiver card for a member on an approved leave: "You are already on an approved leave of absence…" with the limit sentence (#4833) | Create `02-187-waiver-card-already-on-leave` |
+| 02 | That member's RSVP dialog at **Not Going**, the note prefilled "On an approved leave of absence" (#4833) | Create `02-188-rsvp-on-leave-prefilled` |
+| 02 | A denied request after its session was cancelled: **Voided**, no **Chief override** (#4833) | Create `02-189-denied-request-voided-cancelled` |
+| 05 | **Maintenance → Never Inspected** with two rows (queued earlier as `05-155`, which another image holds) | Create `05-159-maintenance-never-inspected` |
+| 06 | The Facilities dashboard after a failed load, with **Try again** (#4823, FAC2-14) | Create `06-42-facilities-dashboard-load-failed` |
+| 07 | **Manage folder → Move** with "The folders here could not be loaded." and **Try again** (#4830, DOC2-20) | Create `07-53-move-folder-load-failed` |
+| 07 | **My Notifications** with "Your notifications could not be loaded." and **Try again** (#4836) | Create `07-54-my-notifications-load-failed` |
+| 13 | The Compliance list with a **No requirement applies** / **Not applicable** row (#4808, MS2-12) | Create `13-10-compliance-not-applicable-row` |
+| 13 | A member's panel with a **Waiver expired** verdict, demo data only (#4808, MS2-13) | Create `13-11-panel-waiver-expired` |
+| 04 | `04-116-apparatus-seat-requests` (placeholder): the waiting members now sit full width under the seat, headed **Waiting for your answer, first asked first**; description updated (#4810) | Check when taken |
+| 13 | `13-04-compliance-tab`: the "_n_ of _m_ met" text is wrong if a member shown has requirements scoped to positions they do not hold (#4808) | Check |
+| 13 | `13-09-compliance-by-frequency-waiver`: fine unless it shows a lapsed waiver, which now reads **Waiver expired** (#4808) | Check |
+| 06 | `06-09-facilities-dashboard`: unchanged when the page loads normally (#4823) | Check |
+
+Not queued, optional: the public form's **Form Not Available** with **Try
+again**, the field editor's new **Validation Pattern** hint, a kiosk return
+ending "The list below could not be refreshed.", and the Scheduling
+notifications panel's load failure.
+
 ## Queued by the November 29 – 30 documentation pass
 
 Source: [CHANGE_AUDIT_2026-11](../CHANGE_AUDIT_2026-11.md#change-audit-november-29--30-2026).
@@ -322,7 +349,7 @@ of this pass; check them against `images/` before saving.
 | 03 | **Assign someone** with a member marked "— leave requested" and the amber note | Create `03-157-assign-leave-requested` |
 | 03 | `03-58-assign-member-form`, `03-05-assignment-form` (only if seed data has a pending leave request), `03-22-equipment-check-builder` (bar wraps), `wiki/images/history-import-rows.png` | Check |
 | 16 | The staffing step's **Paired with the hours already imported** block | Check the staffing-step image, if the guide has one; otherwise optional Create |
-| 05 | Maintenance **Never Inspected** tab with the explanation line and two rows, each with **Log Maintenance** | Create `05-155-maintenance-never-inspected` |
+| 05 | Maintenance **Never Inspected** tab with the explanation line and two rows, each with **Log Maintenance** | Create `05-159-maintenance-never-inspected` |
 | 05 | Any Maintenance-page capture (new tab, **Category** column fixed), `05-55-member-picker` ("items assigned" is gone), `05-150-builder-crew-view` | Check |
 | 06 | `06-29-add-apparatus-form` (checkbox rows), `06-23-add-operator-member-picker` (if it uses the member picker) | Check |
 | 18 | An order with a reported payment and **Not received**, plus its confirmation | Create `18-09-payment-not-received` |

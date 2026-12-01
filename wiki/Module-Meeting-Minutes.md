@@ -310,8 +310,10 @@ period, waived meetings and meetings during leave, and a **Voting** column.
     well as pending ones** (`void_pending_for_events`): the request reads
     **Voided**, stops counting toward the policy's cap, its excused roll-call
     row comes off the minutes (`_unapply_meeting_waiver`; a waiver the
-    Secretary granted stays), and the member is emailed after the commit. A
-    denied request is kept.
+    Secretary granted stays), and the member is emailed after the commit.
+    _(2026-11-30, #4833)_ A denied request is voided too, and
+    `chief_override` is refused on a request whose session is gone or
+    cancelled (`_session_still_held`).
   - **A held correction keeps an approval.** Moving the start of a meeting
     that had already started, or to another time on the same local date,
     leaves an approved request approved and its minutes row in place; only the
@@ -321,8 +323,11 @@ period, waived meetings and meetings during leave, and a **Voting** column.
   - **The record notices are mandatory.** The expiry, moved-meeting and
     decider-question emails now go under **Changes to your training record**
     (`member_record_email_kind = TRAINING_RECORD_CHANGES`), which members
-    cannot turn off; the decision and void emails still follow **Event changes
-    and cancellations**.
+    cannot turn off; the void email still follows **Event changes and
+    cancellations**. _(2026-11-30, #4833)_ The decision email moved to
+    `TRAINING_RECORD_CHANGES` as well (`_KINDS` in
+    `attendance_waiver_email_service.py`), and its Note line never carries
+    the decider's note.
   - **Confirming a moved meeting** now runs the refusals a new request does
     (`_not_counted_refusal`), including the on-leave check.
   - **The queue pages each list.** `GET /meetings/waiver-requests` takes
