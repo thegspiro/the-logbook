@@ -4330,6 +4330,20 @@ async def upload_event_attachment(
         upload_kind="event_attachment",
     )
 
+    # Re-read under a row lock before rewriting the list (pitfall #27): two
+    # uploads at once otherwise each wrote back their own copy, and the later
+    # commit left the other's file stored but never listed. Taken after the
+    # file is stored, so the scan and write do not hold the lock.
+    event = (
+        await db.execute(
+            select(Event)
+            .where(Event.id == str(event_id))
+            .where(Event.organization_id == str(current_user.organization_id))
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+
     # Update event attachments list (deep copy to ensure SQLAlchemy detects the change)
     attachments = copy.deepcopy(event.attachments or [])
     attachments.append(
@@ -4478,10 +4492,14 @@ async def delete_event_attachment(
     **Authentication required**
     **Requires permission: events.manage**
     """
+    # Locked: the list is rewritten whole, and two deletes at once brought a
+    # removed entry back after its file was gone (pitfall #27).
     result = await db.execute(
         select(Event)
         .where(Event.id == str(event_id))
         .where(Event.organization_id == str(current_user.organization_id))
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     event = result.scalar_one_or_none()
 

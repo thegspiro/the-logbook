@@ -66,6 +66,7 @@ def _event(**kw):
         location=kw.get("location", "Training Bay"),
         location_id=kw.get("location_id"),
         is_cancelled=kw.get("is_cancelled", False),
+        is_draft=kw.get("is_draft", False),
         attendance_finalized_at=None,
         rsvps=kw.get("rsvps", []),
     )
@@ -481,3 +482,17 @@ class TestNotifyEmail:
             )
         assert count == 1
         assert "1 recipient" in summary
+
+
+class TestNotifyRefusesADraft:
+    async def test_a_draft_is_not_announced(self):
+        """App review B17 pass 7: /notify had no draft check, so every member
+        got a notice and an email about an unpublished event whose link
+        answered 404 to them. Send reminders already refuses one (EV2-15)."""
+        db = _db([_one(_event(is_draft=True))])
+
+        with pytest.raises(ValueError, match="not been published"):
+            await EventService(db).send_event_notification(
+                uuid4(), "org-1", "announcement", target="all"
+            )
+        db.commit.assert_not_awaited()
