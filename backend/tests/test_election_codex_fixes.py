@@ -847,8 +847,13 @@ class TestQuorumCheckOnlyWhenTouched:
 def _election_select_is_locked(source: str) -> bool:
     """True when the first ``select(Election)`` in ``source`` is a locking
     read that refreshes the identity map."""
-    start = source.index("select(Election)")
-    statement = source[start : source.index("scalar_one_or_none()", start)]
+    start = source.find("select(Election)")
+    if start == -1:
+        return False
+    end = source.find("scalar_one_or_none()", start)
+    if end == -1:
+        return False
+    statement = source[start:end]
     return ".with_for_update()" in statement and "populate_existing" in statement
 
 
