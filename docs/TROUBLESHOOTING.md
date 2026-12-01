@@ -1739,6 +1739,7 @@ docker exec the-logbook-backend-1 alembic upgrade head
 - Verify the file is not too large for your server configuration
 - Ensure the target folder exists before uploading
 - Check that the document name is provided
+- A **Document Name** longer than 255 characters is refused with "Name must be 255 characters or fewer" _(2026-11-30)_
 
 ---
 
@@ -7414,7 +7415,7 @@ These warnings don't cause data issues but pollute startup logs. Pull latest and
 
 **Cause (2026-03-04):** Forms linked to active pipelines are now protected from deletion. This prevents orphaned pipeline stages that reference a deleted form.
 
-**Fix:** Remove the pipeline integration first (Pipeline Settings → edit the stage → remove the form link), then delete the form. Alternatively, archive the form instead of deleting it.
+**Fix:** Remove the pipeline integration first (Pipeline Settings → edit the stage → remove the form link), then delete the form. Since 2026-12-01 this covers a **Follow-up Form** stage's form as well as a **Form Submission** stage's. Do not archive the form instead: archiving is not checked, and an archived form takes no submissions, so the stage stops working (FORM2-38 in `docs/KNOWN_LIMITATIONS.md`).
 
 ### Problem: Duplicate prospect detected but no notification sent
 

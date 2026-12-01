@@ -8,9 +8,24 @@ end-after-start rule; is_mandatory truthiness; 1-based+header row numbering;
 and a successful multi-row import. DB mocked; no MySQL.
 """
 
-from unittest.mock import AsyncMock, MagicMock
+from datetime import datetime, timezone
+from unittest.mock import AsyncMock, MagicMock, patch
+from zoneinfo import ZoneInfo
+
+import pytest
 
 from app.services.event_service import EventService
+
+
+@pytest.fixture(autouse=True)
+def _department_zone():
+    # The import reads the department's timezone with one more query, which
+    # these mocked-database tests do not serve: answer it as New York.
+    with patch(
+        "app.services.event_service.resolve_scheduling_timezone",
+        AsyncMock(return_value=ZoneInfo("America/New_York")),
+    ):
+        yield
 
 
 class _SavepointCM:
@@ -178,3 +193,38 @@ if __name__ == "__main__":  # pragma: no cover
     import pytest
 
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+class TestImportPass7:
+    async def test_a_time_is_read_on_the_departments_clock(self):
+        """App review B17 pass 7: a time with no zone was stamped UTC, so an
+        Eastern department's 7 pm meeting was imported at 3 pm."""
+        db, count, errors = await _import([_row()])
+
+        assert (count, errors) == (1, [])
+        event = db.add.call_args.args[0]
+        assert event.start_datetime == datetime(2026, 6, 1, 23, 0, tzinfo=timezone.utc)
+        assert event.end_datetime == datetime(2026, 6, 2, 1, 0, tzinfo=timezone.utc)
+
+    async def test_a_title_too_long_is_refused_by_name(self):
+        db, count, errors = await _import([_row(title="x" * 201)])
+
+        assert count == 0
+        assert errors == [{"row": 2, "error": "title is longer than 200 characters"}]
+        db.add.assert_not_called()
+
+    async def test_a_database_error_is_not_returned_verbatim(self):
+        """The row error was ``str(exc)``, so a database failure sent its
+        SQL statement and bound parameters to the client."""
+        db = _db()
+        db.add = MagicMock(
+            side_effect=RuntimeError("(1406) INSERT INTO events (title) VALUES ('x')")
+        )
+
+        count, errors = await EventService(db).import_events_from_csv(
+            [_row()], "org-1", "u1"
+        )
+
+        assert count == 0
+        assert len(errors) == 1
+        assert "INSERT INTO" not in errors[0]["error"]
