@@ -788,7 +788,9 @@ class MinutesRecordService:
         minutes reopened, retyped and approved again pass the restricted gate,
         and the earlier snapshot still holds the closed-session record.
         """
-        return (revision.snapshot or {}).get("meeting_type") == "executive"
+        return (revision.snapshot or {}).get(
+            "meeting_type"
+        ) == MinutesMeetingType.EXECUTIVE.value
 
     async def list_revisions(
         self, minutes_id: str, organization_id: UUID | str, restricted: bool = False

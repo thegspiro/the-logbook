@@ -77,7 +77,9 @@ export const SignaturesPanel: React.FC<SignaturesPanelProps> = ({
         attention={broken}
       >
         {loadFailed && (
-          <p className="mb-2 text-xs text-red-700 dark:text-red-300" role="alert">
+          // A status, not an alert: the slots are still on screen, and a
+          // background refresh should not interrupt a screen reader.
+          <p className="mb-2 text-xs text-red-700 dark:text-red-300" role="status">
             The signatures could not be refreshed, so this may be out of date.
           </p>
         )}

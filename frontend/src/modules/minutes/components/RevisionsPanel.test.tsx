@@ -89,6 +89,17 @@ describe('RevisionsPanel', () => {
 
   // MM7-4: two kinds of change the snapshot hashes had no label, so the
   // notice read "Changed since approval: closed_sessions".
+  it('says a refresh failed when it keeps the versions it already showed', async () => {
+    const view = renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+    expect(await screen.findByText('Replaced')).toBeInTheDocument();
+
+    mockRevisions.mockRejectedValue(new Error('Server error'));
+    view.rerender(<RevisionsPanel minutesId="m1" status="approved" version="t2" />);
+
+    expect(await screen.findByText(/could not be refreshed/)).toBeInTheDocument();
+    expect(screen.getByText('Replaced')).toBeInTheDocument();
+  });
+
   it('names a change to the closed sessions or the adoption record in words', async () => {
     mockVerify.mockResolvedValue({
       verified: false,

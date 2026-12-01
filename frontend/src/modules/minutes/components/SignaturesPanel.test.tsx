@@ -86,7 +86,7 @@ describe('SignaturesPanel', () => {
       <SignaturesPanel minutesId="m1" minutesTitle="October meeting" status="approved" version="v2" defaultOpen />
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('could not be refreshed');
+    expect(await screen.findByRole('status')).toHaveTextContent('could not be refreshed');
     expect(screen.getByText('Recording Secretary')).toBeInTheDocument();
   });
 

@@ -122,6 +122,12 @@ export const RevisionsPanel: React.FC<RevisionsPanelProps> = ({ minutesId, statu
         </div>
       )}
 
+      {loadFailed && revisions.length > 0 && (
+        <p className="mt-2 text-xs text-red-700 dark:text-red-300" role="status">
+          The approved versions could not be refreshed, so this list may be out of date.
+        </p>
+      )}
+
       {loadFailed && revisions.length === 0 ? (
         <p className="mt-2 text-xs text-red-700 dark:text-red-300" role="alert">
           The approved versions could not be loaded.
