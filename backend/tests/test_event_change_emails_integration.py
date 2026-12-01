@@ -36,14 +36,16 @@ async def _org(db: AsyncSession) -> str:
     return org_id
 
 
-async def _user(db: AsyncSession, org_id: str, *, prefs=None, deleted=False) -> str:
+async def _user(
+    db: AsyncSession, org_id: str, *, prefs=None, deleted=False, status="active"
+) -> str:
     user_id = _uid()
     await db.execute(
         text(
             "INSERT INTO users (id, organization_id, username, first_name, "
             "last_name, email, password_hash, status, notification_preferences, "
             "deleted_at) "
-            "VALUES (:id, :org, :un, 'Jo', 'Smith', :em, 'hashed', 'active', "
+            "VALUES (:id, :org, :un, 'Jo', 'Smith', :em, 'hashed', :status, "
             ":prefs, :deleted)"
         ),
         {
@@ -53,6 +55,7 @@ async def _user(db: AsyncSession, org_id: str, *, prefs=None, deleted=False) -> 
             "em": f"{user_id[:8]}@test.com",
             "prefs": json.dumps(prefs) if prefs is not None else None,
             "deleted": "2026-01-01 00:00:00" if deleted else None,
+            "status": status,
         },
     )
     return user_id
@@ -92,3 +95,35 @@ async def test_a_required_kind_reaches_a_member_who_opted_out(
     )
 
     assert [str(u.id) for u in recipients] == [opted_out]
+
+
+async def test_a_member_who_has_left_is_not_emailed(db_session: AsyncSession):
+    # Leaving never removes an RSVP, so a retired member's id is still in the
+    # list a cancellation, postponement or change notice hands over.
+    org_id = await _org(db_session)
+    current = await _user(db_session, org_id)
+    probationary = await _user(db_session, org_id, status="probationary")
+    retired = await _user(db_session, org_id, status="retired")
+    await db_session.flush()
+
+    _, recipients = await EventService(db_session)._event_email_recipients(
+        [current, probationary, retired], org_id, EmailKind.EVENT_CHANGES
+    )
+
+    assert sorted(str(u.id) for u in recipients) == sorted([current, probationary])
+
+
+async def test_the_bell_list_keeps_current_members_only(db_session: AsyncSession):
+    org_id = await _org(db_session)
+    other_org = await _org(db_session)
+    current = await _user(db_session, org_id)
+    retired = await _user(db_session, org_id, status="retired")
+    deleted = await _user(db_session, org_id, deleted=True)
+    outsider = await _user(db_session, other_org)
+    await db_session.flush()
+
+    kept = await EventService(db_session).current_member_ids(
+        [current, retired, deleted, outsider, current], org_id
+    )
+
+    assert kept == [current]

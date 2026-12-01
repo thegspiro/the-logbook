@@ -16,6 +16,64 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR [#4837](https://github.com/thegspiro/the-logbook/pull/4837)** (branch
+`claude/friendly-babbage-ngodrj`): Feature 34 (Frontend shared), pass 18.
+
+PR #4835 (Feature 33, Core infrastructure, pass 17) was confirmed merged
+(`pull_request.closed`/`outcome: merged` webhook event) and a fresh
+`gh api` check for an open PR with a `claude/security-review-` head
+branch returned zero results before this iteration continued; row 34
+(Frontend shared) was already marked `🔄` by the prior turn of this same
+session (commit `2cca50e2a2`), re-confirmed rather than re-picked.
+
+Baseline `ec711f82b` (PR #4711's merge, pass 17's own write-up). Real
+deltas against it, read in full: `services/api.ts` (one new re-exported
+type, no runtime change), `services/apiClient.ts` (one new
+`isAuthEndpoint` entry, `/auth/mfa/challenge` — correctness fix, no new
+trust boundary), `utils/apiCache.ts` (two new `UNCACHEABLE_PREFIXES`
+entries — `/minutes-records` trailing-slash fix and new
+`/youth-firesetter/` — plus three new `RELATED_PREFIXES` entries, all
+already landed correctly by their owning features' own passes), 3 new
+top-level `services`/`utils` files, and 2 new second-per-module
+`createApiClient()` clients. All found sound; one pre-existing file
+outside the declared scope list with a real logic change touching this
+feature's own `has_session` convention
+(`modules/onboarding/services/api-client.ts`) also read in full and found
+sound. **0 fixed, 0 new findings.** Full write-up:
+[`FE18-34-frontend-shared.md`](./FE18-34-frontend-shared.md).
+
+Row 34 → ✅ (pending this PR's merge). **Every row of the rotation is now
+`✅`** — a full lap (00–34) closes with this PR. Per the rotation's own
+lap-boundary rule, the _next_ iteration (not this one) resets all 35 rows
+to `⬜` and wraps to Feature 00 once this PR merges.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 33, Core infrastructure, pass 17, PR #4835, merged), preserved for history</summary>
+
+**None.** PR [#4835](https://github.com/thegspiro/the-logbook/pull/4835)
+(Feature 33, Core infrastructure, pass 17) merged via the repo's
+auto-merge — confirmed via the `pull_request.closed` / `outcome: merged`
+webhook event this watchdog session received while subscribed to it (the
+one earlier `check_run.completed` failure was on a since-superseded
+commit, cancelled by the PR's own follow-up push, not a real failure —
+same recurring pattern as every merge this rotation). Row 33 is already
+`✅` in the table above. The session's assigned branch
+(`claude/friendly-babbage-ngodrj`) had its remote ref deleted by the
+merge again (confirmed via `git ls-remote`), so it was restarted fresh
+from `origin/main` and re-pushed as a plain (non-force) push, same as
+after every prior merge.
+
+Next feature: **34 (Frontend shared)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`. This is the last
+row of the current lap (00–34); once it merges, per the rotation's own
+lap-boundary rule, the next iteration resets all 35 rows to `⬜` and
+wraps to Feature 00.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 33, Core infrastructure, pass 17, PR #4835, merged), preserved for history</summary>
+
 **PR [#4835](https://github.com/thegspiro/the-logbook/pull/4835) (branch
 `claude/friendly-babbage-ngodrj`)**: Feature 33 (Core infrastructure), pass 17.
 
@@ -42,7 +100,7 @@ against the current file content, not merely inferred from the empty diff.
 re-confirmed at its same disposition. Full write-up:
 [`CI17-33-core-infra.md`](./CI17-33-core-infra.md).
 
-Row 33 → ✅ (pending this PR's merge); next is Feature 34 (Frontend shared).
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 32, Locations & kiosk, pass 16, PR #4831, merged), preserved for history</summary>
@@ -30547,8 +30605,8 @@ commit" rule.
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 16); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ✅                    |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅                    |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated pass 16                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅                    |
-| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅ (pending PR merge) |
-| 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜                    |
+| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅                    |
+| 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅ (pending PR merge) |
 
 **35 iterations per full pass.** After 34 the rotation wraps to 00, which
 re-runs the whole-codebase sweeps against whatever has landed since.
@@ -30719,6 +30777,66 @@ whole.
 ---
 
 ## Log
+
+### 2026-12-01 — Feature 34 (Frontend shared, pass 18): 0 fixed, 0 new findings — full rotation lap closes
+
+Picked up per this task's own stated state: PR #4835 (Feature 33, Core
+infrastructure, pass 17) had already merged and row 34 (Frontend shared) had
+already been flipped to `🔄` in a prior commit on this same branch
+(`2cca50e2a2`). Re-confirmed both facts fresh — `gh api` returned zero open
+PRs with a `claude/security-review-` head branch, and the rotation table read
+directly off the working tree showed row 34 as the only `🔄` — rather than
+trusting the prior turn's note.
+
+Loaded `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md` Pass 19 (confirms
+`test_api_cache_pii_exclusions.py`'s four tests clean app-wide, not just on
+this feature's own diff), and `FE17-34-frontend-shared.md` in full before
+reading any code, per the skill. `docs/KNOWN_LIMITATIONS.md`'s `FE5-34-1`
+(inventory catalog cache trade-off) re-confirmed unchanged, not relitigated.
+
+**Baseline `ec711f82b`** (PR #4711's merge, pass 17). 540 commits since (241
+non-merge). Diffed every declared scope file against it: byte-identical —
+`createApiClient.ts`, `errorHandling.ts`, `errorTracking.ts`,
+`errorReporting.ts`, `ProtectedRoute.tsx`, `authStore.ts`,
+`learningProgressStore.ts`, `pendingSyncStore.ts`, `skillsTestingStore.ts`,
+`practicalSkillsStore.ts`, all 14 module `services/api.ts` files, and 6 of
+the 8 second-per-module `createApiClient()` clients. Real deltas, all read in
+full and found already correct: `services/api.ts` (pure type re-export),
+`services/apiClient.ts` (`/auth/mfa/challenge` added to the no-refresh-retry
+allowlist — a correctness fix, no new trust boundary), `utils/apiCache.ts`
+(two new `UNCACHEABLE_PREFIXES` entries — the `/minutes-records`
+trailing-slash fix, pinned via `git log -S` to Feature 24's own PR
+`64134b7259`, and new `/youth-firesetter/`, confirmed against the backend
+schema's `child_first_name`/`guardian_*` fields — plus three new
+`RELATED_PREFIXES` cross-invalidation entries). 3 new top-level
+`services`/`utils` files (`seatHoursService.ts`, `youthFiresetterServices.ts`,
+`skillResultMatch.ts`) and 2 new second-per-module clients
+(`publicSiteApi.ts`, `seatHoursService.ts`) all read in full: all use the
+existing, unchanged `createApiClient()`/global-`apiClient` factories, carry
+no bespoke axios config, and reach only correctly-gated or correctly-excluded
+backend routes. One file outside the declared scope list but touching this
+feature's own `has_session` convention
+(`modules/onboarding/services/api-client.ts`) also read in full: a
+stale-session-recovery fix that restores the non-credential `has_session`
+hint after a successful session restart, found sound. Repo-wide sweeps for
+new `axios.create`/`createApiClient` call sites, new
+`localStorage`/`sessionStorage.setItem` call sites, hardcoded secrets, and
+XSS sinks: all clean. Backend's own `test_api_cache_pii_exclusions.py` (4
+tests) run directly: all pass. **0 fixed, 0 new findings.** Full write-up:
+[`FE18-34-frontend-shared.md`](./FE18-34-frontend-shared.md).
+
+Completion gate: `flake8`/`black --check`/`isort --check-only` on
+`app/ tests/ alembic/` all clean; `validate_migrations.py --strict` — 852
+revisions, single head `d2f6a8c4e1b7`; `check_route_permissions.py --strict`
+— 347 routes, 0 errors/warnings; the five cross-cutting guard-test files
+scoped to this pass's touch points — 32 passed; `npm run typecheck` — 0
+errors; `npm run lint` — 0 errors/warnings; the scoped frontend suite (14
+files covering every changed/new file) — 555 passed.
+
+Row 34 → ✅ (pending this PR's merge). **Every row of the rotation (00–34) is
+now `✅`** — a full lap closes with this PR. Per the rotation's own
+lap-boundary rule, the _next_ iteration resets all 35 rows to `⬜` and wraps
+to Feature 00 once this PR merges; this iteration does not do so itself.
 
 ### 2026-11-30 — Feature 33 (Core infrastructure, pass 17): true zero delta, 0 fixed, 0 new findings
 
