@@ -397,6 +397,45 @@ class TestReversedApprovals:
             assert copy.notification_metadata["waiver_request_id"] == str(request.id)
             _assert_private(copy.subject, copy.message)
 
+    async def test_many_approvals_read_the_holders_and_names_once(
+        self, db_session, dept, outbox, monkeypatch
+    ):
+        # Review finding on #4833: the copy read the policy, its holders and
+        # the member's name again for every approval a void reversed.
+        await self._approved(db_session, dept)
+        pat = await load(db_session, await make_member(db_session, dept.org, "Pat"))
+        second = await _svc(db_session).submit(
+            dept.org, pat, dept.drill, CATEGORY, REASON
+        )
+        await _svc(db_session).approve(dept.org, dept.officer, second.id)
+        await db_session.execute(
+            text("DELETE FROM notification_logs WHERE category = :c"),
+            {"c": CC_NOTICE_CATEGORY},
+        )
+        calls = {"holders": 0, "names": 0}
+        holder_ids = AttendanceWaiverService._holder_ids
+        names = AttendanceWaiverService._names
+
+        async def count_holders(self, *args, **kwargs):
+            calls["holders"] += 1
+            return await holder_ids(self, *args, **kwargs)
+
+        async def count_names(self, *args, **kwargs):
+            calls["names"] += 1
+            return await names(self, *args, **kwargs)
+
+        monkeypatch.setattr(AttendanceWaiverService, "_holder_ids", count_holders)
+        monkeypatch.setattr(AttendanceWaiverService, "_names", count_names)
+
+        await void_pending_for_events(db_session, dept.org, [dept.drill], "cancelled")
+        await db_session.flush()
+
+        messages = {
+            c.message.split("'s ")[0] for c in await _copies(db_session, dept.org)
+        }
+        assert messages == {"Sam Member", "Pat Member"}
+        assert calls == {"holders": 1, "names": 1}
+
     async def test_a_reopened_denial_is_not_copied(self, db_session, dept, outbox):
         request = await _submit(db_session, dept)
         await _svc(db_session).deny(dept.org, dept.officer, request.id, NOTE)

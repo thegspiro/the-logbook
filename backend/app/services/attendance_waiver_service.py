@@ -2778,7 +2778,7 @@ class AttendanceWaiverService:
         Only a final decision reaches here (approve, deny, the Chief's
         override); a withdrawal, an expiry or a void of an undecided request
         is not one and is not copied. An approval that stops standing is
-        copied separately, by ``_copy_reversal``. The holders are informed
+        copied separately, by ``_ReversalCopies``. The holders are informed
         only: they cannot open the request, so the notice carries who, which session, when and the outcome, and
         never the member's reason, category or the decider's note. It leads to
         the session while the event exists, and nowhere once it is gone.
@@ -3333,53 +3333,86 @@ def _counting_among(
     ]
 
 
-async def _copy_reversal(
-    db: AsyncSession,
-    org_id: str,
-    request: AttendanceWaiverRequest,
-    subject_word: str,
-    sentence: str,
-    path: Optional[str],
-) -> None:
+class _ReversalCopies:
     """Tell the holders of the policy's CC positions that an approval they
     were copied on no longer stands (owner decision 2026-11-30): its session
     was cancelled or deleted, or moved and reopened the request. In-app
     only, like the decision copy (``_copy_decision``), and informed only:
     who, which session and what happened, never the reason, category or
     note. Inside the caller's transaction, which commits it with the change.
+
+    One per void or move. However many approvals it reverses, the policy and
+    its holders are read once per workflow and the members' names once.
     """
-    service = AttendanceWaiverService(db, request.workflow)
-    policy = await service.get_policy(org_id)
-    if not policy.cc_position_ids:
-        return
-    ids = await service._holder_ids(
-        org_id, Position.id.in_(list(policy.cc_position_ids))
-    ) - {str(request.user_id)}
-    if not ids:
-        return
-    name = (await service._names(org_id, [request.user_id])).get(
-        str(request.user_id), "A member"
-    )
-    subject = f"Waiver approval {subject_word} — {name}, {request.event_title_snapshot}"
-    message = f"{name}'s {sentence}"
-    for recipient_id in sorted(ids):
-        db.add(
-            NotificationLog(
-                id=generate_uuid(),
-                organization_id=org_id,
-                recipient_id=recipient_id,
-                channel=NotificationChannel.IN_APP,
-                category=CC_NOTICE_CATEGORY,
-                subject=subject,
-                message=message,
-                action_url=path,
-                notification_metadata={
-                    PROMPT_METADATA_KEY: str(request.id),
-                    "event_id": str(request.event_id) if request.event_id else None,
-                },
-                delivered=True,
+
+    def __init__(
+        self,
+        db: AsyncSession,
+        org_id: str,
+        requests: Sequence[AttendanceWaiverRequest],
+    ):
+        self.db = db
+        self.org_id = org_id
+        self._user_ids = sorted({str(r.user_id) for r in requests})
+        self._holders: Dict[str, Set[str]] = {}
+        self._names: Optional[Dict[str, str]] = None
+
+    async def _holders_for(self, workflow: Any) -> Set[str]:
+        key = str(getattr(workflow, "value", workflow))
+        if key not in self._holders:
+            service = AttendanceWaiverService(self.db, workflow)
+            policy = await service.get_policy(self.org_id)
+            self._holders[key] = (
+                await service._holder_ids(
+                    self.org_id, Position.id.in_(list(policy.cc_position_ids))
+                )
+                if policy.cc_position_ids
+                else set()
             )
+        return self._holders[key]
+
+    async def _name(self, workflow: Any, user_id: str) -> str:
+        if self._names is None:
+            self._names = await AttendanceWaiverService(self.db, workflow)._names(
+                self.org_id, self._user_ids
+            )
+        return self._names.get(str(user_id), "A member")
+
+    async def copy(
+        self,
+        request: AttendanceWaiverRequest,
+        subject_word: str,
+        sentence: str,
+        path: Optional[str],
+    ) -> None:
+        ids = await self._holders_for(request.workflow) - {str(request.user_id)}
+        if not ids:
+            return
+        name = await self._name(request.workflow, str(request.user_id))
+        subject = (
+            f"Waiver approval {subject_word} — {name}, {request.event_title_snapshot}"
         )
+        message = f"{name}'s {sentence}"
+        for recipient_id in sorted(ids):
+            self.db.add(
+                NotificationLog(
+                    id=generate_uuid(),
+                    organization_id=self.org_id,
+                    recipient_id=recipient_id,
+                    channel=NotificationChannel.IN_APP,
+                    category=CC_NOTICE_CATEGORY,
+                    subject=subject,
+                    message=message,
+                    action_url=path,
+                    notification_metadata={
+                        PROMPT_METADATA_KEY: str(request.id),
+                        "event_id": (
+                            str(request.event_id) if request.event_id else None
+                        ),
+                    },
+                    delivered=True,
+                )
+            )
 
 
 async def _supersede_denial(
@@ -3545,6 +3578,7 @@ async def reconfirm_for_rescheduled_events(
     tz = await resolve_scheduling_timezone(db, org_id)
     now = _now()
     notices: List[MemberNotice] = []
+    copies = _ReversalCopies(db, org_id, moved)
     for request in moved:
         event = events[str(request.event_id)]
         spec = SPECS[request.workflow]
@@ -3580,9 +3614,7 @@ async def reconfirm_for_rescheduled_events(
         ):
             await _unapply_meeting_waiver(db, org_id, request)
         if was == AttendanceWaiverStatus.APPROVED:
-            await _copy_reversal(
-                db,
-                org_id,
+            await copies.copy(
                 request,
                 "reopened",
                 f'approved request to be excused from "{request.event_title_snapshot}"'
@@ -3837,6 +3869,7 @@ async def void_pending_for_events(
         .all()
     )
     notices: List[MemberNotice] = []
+    copies = _ReversalCopies(db, org_id, pending)
     for request in pending:
         spec = SPECS[request.workflow]
         was = request.status
@@ -3862,9 +3895,7 @@ async def void_pending_for_events(
             )
         sentence = " ".join(sentences)
         if was_approved:
-            await _copy_reversal(
-                db,
-                org_id,
+            await copies.copy(
                 request,
                 "withdrawn",
                 f'approved request to be excused from "{request.event_title_snapshot}"'

@@ -307,7 +307,7 @@ reason, category or note; it leads to `/events/{id}` while the event exists and
 nowhere after. The requester and the decider are left out, and each holder gets
 one notice. Withdrawals, expiries and voids of a pending or denied request are
 not decisions and are not copied. An approval that stops standing is
-_(2026-11-30)_: `_copy_reversal` writes the same in-app notice, inside the
+_(2026-11-30)_: `_ReversalCopies` writes the same in-app notice, reading the policy, its holders and the members' names once per void or move, inside the
 void's or move's own transaction, when a cancelled or deleted session voids an
 approved request or a move reopens one. Nobody decided it, so only the member
 is left out. Saving the policy refuses a CC position outside the department (400),
