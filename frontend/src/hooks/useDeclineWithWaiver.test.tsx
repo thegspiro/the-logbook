@@ -58,6 +58,8 @@ const eligibility = (over: Partial<AttendanceWaiverEligibility> = {}): Attendanc
   cap_period: 'calendar_year',
   cap_used: null,
   cap_remaining: null,
+  on_leave: false,
+  leave_notice: null,
   categories: [],
   category_required: false,
   reason_text: 'required',
@@ -156,6 +158,28 @@ describe('useDeclineWithWaiver', () => {
       'evt-1',
       expect.objectContaining({ status: 'not_going', notes: 'Working that night' })
     );
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('on leave: the note starts filled in, is not required, and no request follows', async () => {
+    mockEligibility.mockResolvedValue(eligibility({ on_leave: true, leave_notice: 'On leave.' }));
+    const user = userEvent.setup();
+    renderWithRouter(<Harness />);
+    await act(async () => {
+      await startDecline(training);
+    });
+    const form = await screen.findByRole('dialog', { name: 'RSVP for Ladder Drill' });
+    expect(within(form).getByRole('textbox', { name: /Notes/ })).toHaveValue('On an approved leave of absence');
+
+    await user.click(within(form).getByRole('button', { name: 'Submit RSVP' }));
+
+    await vi.waitFor(() =>
+      expect(mockCreateOrUpdateRSVP).toHaveBeenCalledWith(
+        'evt-1',
+        expect.objectContaining({ status: 'not_going', notes: 'On an approved leave of absence' })
+      )
+    );
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
