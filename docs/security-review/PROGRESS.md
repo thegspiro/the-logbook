@@ -16,6 +16,22 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR [#4857](https://github.com/thegspiro/the-logbook/pull/4857) (branch
+`claude/security-review-public-surface-webhooks-p19`)**: Feature 03 (Public
+surface & webhooks), pass 19 — 0 fixed, 0 new findings. A new public
+department website (`app/api/public/site.py`, 12 routes, 83 total up from 71) read in full against `CHECKLIST.md`, independently of SEC-00 pass 20's
+own read of the same module; both agree it is sound. Admin side
+(`api/v1/endpoints/public_site.py` and its model/schema/service siblings)
+folded into this row's declared scope. Completion gate green (flake8/
+black/isort, `validate_migrations.py --strict` single head at 852
+revisions, `check_route_permissions.py --strict` 347/0, 658 scoped backend
+tests passed, frontend typecheck/lint clean). Full write-up:
+`docs/security-review/PUB-03-public-surface-webhooks.md`'s **Pass 19**
+section. Subscribed to PR activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 02, Permissions & roles, pass 19, PR #4853, merged), preserved for history</summary>
+
 **None.** PR [#4853](https://github.com/thegspiro/the-logbook/pull/4853)
 (Feature 02, Permissions & roles, pass 19) merged — confirmed via the
 `pull_request.closed` / `outcome: merged` webhook event this watchdog
@@ -31,6 +47,8 @@ re-pushed as a plain (non-force) push, same as after every prior merge.
 
 Next feature: **03 (Public surface & webhooks)** — `⬜` in the table
 above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 02, Permissions & roles, pass 19, PR #4853, merged), preserved for history</summary>
