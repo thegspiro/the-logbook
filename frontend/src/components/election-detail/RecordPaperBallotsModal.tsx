@@ -100,8 +100,9 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
   const parsedBallotsCast = parseCount(ballotsCastInput);
   const ballotsCast = typeof parsedBallotsCast === 'number' && parsedBallotsCast > 0 ? parsedBallotsCast : undefined;
   // The ballots-cast field's minimum is 1: a 0 was accepted and then dropped unsaid.
-  const hasInvalidCount =
-    parsedCounts.some((e) => e.count === 'invalid') || parsedBallotsCast === 'invalid' || parsedBallotsCast === 0;
+  const hasNonWholeCount = parsedCounts.some((e) => e.count === 'invalid') || parsedBallotsCast === 'invalid';
+  const hasZeroBallotsCast = parsedBallotsCast === 0;
+  const hasInvalidCount = hasNonWholeCount || hasZeroBallotsCast;
   const entries = parsedCounts.flatMap((e) =>
     typeof e.count === 'number' && e.count > 0 ? [{ candidate_id: e.candidate_id, count: e.count }] : []
   );
@@ -345,7 +346,9 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
 
           {hasInvalidCount && (
             <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">
-              Each count must be a whole number of ballots.
+              {hasNonWholeCount
+                ? 'Each count must be a whole number of ballots.'
+                : 'Physical ballots in this stack must be at least 1, or left blank.'}
             </p>
           )}
 

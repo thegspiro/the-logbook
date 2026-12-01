@@ -162,7 +162,7 @@ describe('RecordPaperBallotsModal counts and closing', () => {
     await user.type(screen.getByLabelText('Casey Chief (Chief)'), '3');
     await user.type(screen.getByLabelText(/Physical ballots in this stack/), '0');
 
-    expect(screen.getByRole('alert')).toHaveTextContent('whole number');
+    expect(screen.getByRole('alert')).toHaveTextContent('must be at least 1, or left blank');
     expect(screen.getByRole('button', { name: /^Record/ })).toBeDisabled();
   });
 

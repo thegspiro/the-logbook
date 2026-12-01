@@ -220,6 +220,9 @@ export const BallotVotingPage: React.FC = () => {
       setElection(null);
       setCandidates([]);
       setShowConfirmation(false);
+      // A cast still in flight belongs to the earlier token; it must not hold
+      // this ballot's buttons (handleConfirmSubmit drops its outcome).
+      setSubmitting(false);
       const {
         election: electionData,
         candidates: candidateData,
@@ -261,6 +264,9 @@ export const BallotVotingPage: React.FC = () => {
   /** Transforms choices into BallotItemVote[] and submits them atomically via the token endpoint. */
   const handleConfirmSubmit = async () => {
     if (!election) return;
+    // The token this cast is for. If another link is opened before it
+    // answers, its outcome is that token's, not the ballot now on screen.
+    const lookup = lookupRef.current;
 
     try {
       setSubmitting(true);
@@ -269,10 +275,12 @@ export const BallotVotingPage: React.FC = () => {
       const votes = Object.entries(choices).map(([itemId, itemChoice]) => choiceToVote(itemId, itemChoice));
 
       const result = await electionService.submitBallot(token, votes);
+      if (lookup !== lookupRef.current) return;
       setSubmitResult(result);
       setSubmitted(true);
       setShowConfirmation(false);
     } catch (err: unknown) {
+      if (lookup !== lookupRef.current) return;
       // A submit whose response was lost and is then repeated finds the
       // ballot already cast. That vote is recorded, so say so rather than
       // leave the voter on the form with an error and Submit still enabled.
@@ -289,7 +297,7 @@ export const BallotVotingPage: React.FC = () => {
       }
       setShowConfirmation(false);
     } finally {
-      setSubmitting(false);
+      if (lookup === lookupRef.current) setSubmitting(false);
     }
   };
 

@@ -235,6 +235,34 @@ describe('BallotVotingPage public error states (W50-44, W50-52)', () => {
     expect(screen.queryByRole('button', { name: 'Cast Ballot' })).not.toBeInTheDocument();
   });
 
+  // App review B5 pass 7: a cast still in flight for the old token held the
+  // new token's confirm buttons disabled, and its answer, when it came,
+  // marked the new token's ballot as submitted.
+  it("does not let an earlier token's cast settle the next token's ballot", async () => {
+    mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
+    let answerCast: (v: unknown) => void = () => undefined;
+    mockSubmitBallot.mockImplementationOnce(() => new Promise((resolve) => (answerCast = resolve)));
+    const user = userEvent.setup();
+    render(<BallotVotingPage />);
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+
+    await act(async () => {
+      window.location.hash = '#token=next-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await waitFor(() => expect(mockLookupBallot).toHaveBeenCalledWith('next-token'));
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    expect(screen.getByRole('button', { name: 'Cast Ballot' })).toBeEnabled();
+
+    await act(async () => answerCast({ success: true, votes_cast: 1, message: 'Recorded' }));
+
+    expect(screen.getByRole('button', { name: 'Cast Ballot' })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Approve' })).toBeInTheDocument();
+  });
+
   it('shows the ballot of the token sent last, whatever answers first', async () => {
     // Two links pasted in quick succession: the first lookup answering late
     // must not put its ballot under the second token.
