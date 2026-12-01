@@ -71,7 +71,9 @@ const AdminHoursClockInPage: React.FC = () => {
     if (!categoryId) return;
     try {
       setProcessing(true);
+      // An earlier outcome is not this action's.
       setError(null);
+      setNotice(null);
       await adminHoursClockService.clockIn(categoryId);
       setClockedIn(true);
     } catch (err: unknown) {
@@ -132,6 +134,7 @@ const AdminHoursClockInPage: React.FC = () => {
     try {
       setProcessing(true);
       setError(null);
+      setNotice(null);
       const result = await adminHoursClockService.clockOutByCategory(categoryId);
       setClockOutData(result);
       setClockedOut(true);
@@ -149,6 +152,7 @@ const AdminHoursClockInPage: React.FC = () => {
     try {
       setProcessing(true);
       setError(null);
+      setNotice(null);
       const result = await adminHoursClockService.clockOut(otherSession.id);
       setNotice(`Clocked out of ${result.categoryName} after ${formatDuration(result.durationMinutes)}.`);
       setOtherSession(null);

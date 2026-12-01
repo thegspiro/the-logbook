@@ -157,4 +157,23 @@ describe('AdminHoursClockInPage when the session already ended', () => {
     expect(await screen.findByText(/had already ended/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Clock In' })).toBeEnabled();
   });
+
+  it('drops the "already ended" notice when the next action fails', async () => {
+    const user = userEvent.setup();
+    getActiveSession.mockResolvedValueOnce(TRUCK_CHECK_SESSION).mockResolvedValue(null);
+    clockOut.mockRejectedValue(notFound);
+    clockIn.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 400, data: { detail: 'Category is no longer active' } },
+      message: 'Request failed',
+    });
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Clock out of Truck check' }));
+    expect(await screen.findByText(/had already ended/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clock In' }));
+
+    expect(await screen.findByText('Category is no longer active')).toBeInTheDocument();
+    expect(screen.queryByText(/had already ended/)).not.toBeInTheDocument();
+  });
 });
