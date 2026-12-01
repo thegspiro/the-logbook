@@ -136,6 +136,22 @@ describe('ReviewSubmissionsPage', () => {
     });
   });
 
+  // A failed settings load left the Settings view blank, with only a toast to
+  // say why and no way to try again.
+  it('says the settings could not be loaded, and loads them on Try again', async () => {
+    getConfig.mockRejectedValue(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<ReviewSubmissionsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Settings' }));
+    expect(await screen.findByText(/settings could not be loaded/i)).toBeInTheDocument();
+
+    getConfig.mockResolvedValue({ require_approval: true, approval_deadline_days: 14, field_config: {} });
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Approval Settings')).toBeInTheDocument();
+  });
+
   describe('certificate file retention', () => {
     const openSettings = async () => {
       const user = userEvent.setup();

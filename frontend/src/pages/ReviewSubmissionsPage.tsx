@@ -1168,22 +1168,28 @@ const ReviewSubmissionsPage: React.FC = () => {
   // Only the newest request may set the list: switching view or filter could
   // otherwise let a slower, older answer land last under the new filter.
   const loadSeq = useRef(0);
+  // The Settings view's own failure: without it the view was blank, with a
+  // toast that had already gone and no way to try again.
+  const [configFailed, setConfigFailed] = useState(false);
 
   const loadData = useCallback(async () => {
     const seq = ++loadSeq.current;
     setLoading(true);
     setLoadFailed(false);
     // The settings and the count load on their own, so a failure there does
-    // not take the queue with it.
-    void Promise.all([trainingSubmissionService.getConfig(), trainingSubmissionService.getPendingCount()])
-      .then(([configData, countData]) => {
+    // not take the queue with it, and neither takes the other.
+    void Promise.allSettled([trainingSubmissionService.getConfig(), trainingSubmissionService.getPendingCount()]).then(
+      ([configResult, countResult]) => {
         if (seq !== loadSeq.current) return;
-        setConfig(configData);
-        setPendingCount(countData.pending_count);
-      })
-      .catch(() => {
-        if (seq === loadSeq.current) toast.error('The review settings could not be loaded');
-      });
+        if (configResult.status === 'fulfilled') {
+          setConfig(configResult.value);
+          setConfigFailed(false);
+        } else {
+          setConfigFailed(true);
+        }
+        if (countResult.status === 'fulfilled') setPendingCount(countResult.value.pending_count);
+      }
+    );
     try {
       let data: TrainingSubmission[] = [];
       if (activeView === 'pending') {
@@ -1327,7 +1333,21 @@ const ReviewSubmissionsPage: React.FC = () => {
 
         {/* Content */}
         {activeView === 'config' ? (
-          config && <ConfigEditor config={config} onSave={handleSaveConfig} />
+          config ? (
+            <ConfigEditor config={config} onSave={handleSaveConfig} />
+          ) : configFailed ? (
+            <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+              <p>The review settings could not be loaded.</p>
+              <button type="button" className="btn-secondary btn-sm" onClick={() => void loadData()}>
+                Try again
+              </button>
+            </div>
+          ) : (
+            <div className="py-12 text-center" role="status">
+              <div className="inline-block h-8 w-8 animate-spin rounded-full border-b-2 border-red-500" />
+              <p className="text-theme-text-muted mt-4">Loading settings...</p>
+            </div>
+          )
         ) : loading ? (
           <div className="py-12 text-center">
             <div className="inline-block h-8 w-8 animate-spin rounded-full border-b-2 border-red-500" />
