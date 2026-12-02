@@ -22,6 +22,7 @@ read by can be tested without one.
 
 import hashlib
 import json
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
@@ -389,6 +390,11 @@ def route_row(row: RowInput, settings: Settings) -> RowRouting:
         try:
             hours = float(cell)
         except ValueError:
+            hours = math.nan
+        # float() also reads "inf" and "nan": an infinite cell overflowed the
+        # minutes conversion below and failed the whole upload, and a NaN cell
+        # compared false both ways and was dropped without a word.
+        if not math.isfinite(hours):
             routing.errors.append(f"{header} '{cell}' is not a number of hours.")
             continue
         if hours < 0:
