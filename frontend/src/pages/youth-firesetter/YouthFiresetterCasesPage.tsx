@@ -38,9 +38,11 @@ interface YouthFiresetterCasesPageProps {
 }
 
 const RetentionSetting: React.FC<{ months: number; onSaved: (months: number) => void }> = ({ months, onSaved }) => {
+  // Seeded once; the parent remounts this by `months` (its key) when a save
+  // lands. A sync effect here ran after the first paint and could put the
+  // stored figure back over what had just been typed ("24" + "12" = "2412").
   const [value, setValue] = useState(String(months));
   const [saving, setSaving] = useState(false);
-  useEffect(() => setValue(String(months)), [months]);
   const parsed = Number(value);
   const valid = Number.isInteger(parsed) && parsed >= 1 && parsed <= 120;
   return (
@@ -215,6 +217,7 @@ const YouthFiresetterCasesPage: React.FC<YouthFiresetterCasesPageProps> = ({ emb
         </div>
         {options && (
           <RetentionSetting
+            key={options.retention_months}
             months={options.retention_months}
             onSaved={(months) =>
               setOptions((current) => (current ? { ...current, retention_months: months } : current))

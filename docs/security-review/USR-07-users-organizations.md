@@ -1,6 +1,185 @@
 # Security Review 07 — Users & Organizations
 
-**Prefix:** `USR` · **Iteration:** 07 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-13 (pass 8, watchdog pickup), 2026-10-14 (pass 9, PR [#3250](https://github.com/thegspiro/the-logbook/pull/3250) — omitted from this line by that pass, corrected here), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-11-01 (pass 14, watchdog pickup), 2026-11-05 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup) · **PR:** [#1814](https://github.com/thegspiro/the-logbook/pull/1814) (pass 1), [#1949](https://github.com/thegspiro/the-logbook/pull/1949) (pass 2), [#2402](https://github.com/thegspiro/the-logbook/pull/2402) (pass 4), [#2602](https://github.com/thegspiro/the-logbook/pull/2602) (pass 6)
+**Prefix:** `USR` · **Iteration:** 07 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-13 (pass 8, watchdog pickup), 2026-10-14 (pass 9, PR [#3250](https://github.com/thegspiro/the-logbook/pull/3250) — omitted from this line by that pass, corrected here), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-11-01 (pass 14, watchdog pickup), 2026-11-05 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-02 (pass 19, watchdog pickup) · **PR:** [#1814](https://github.com/thegspiro/the-logbook/pull/1814) (pass 1), [#1949](https://github.com/thegspiro/the-logbook/pull/1949) (pass 2), [#2402](https://github.com/thegspiro/the-logbook/pull/2402) (pass 4), [#2602](https://github.com/thegspiro/the-logbook/pull/2602) (pass 6), pass 19 (this PR)
+
+---
+
+## Pass 19 (2026-12-02, watchdog pickup) — real delta: an app-review batch (ORU2-11…28) closes PERM-13 and adds department-scoping to a by-id lookup; a cross-cutting shared-station session-hygiene fix verified sound — 0 fixed, 0 new findings
+
+**Step 0.** The dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) remains unreachable — same as every
+watchdog pass since pass 12. A fresh `git fetch origin main && git checkout
+main && git pull --ff-only` fast-forwarded this session's branch; a fresh
+`gh api .../pulls?state=open` found zero `claude/security-review-*` PRs, so
+nothing blocks this pass. Row 06 was `✅` (PR #4870, merged); row 07 (Users &
+organizations) was confirmed the next `⬜` row.
+
+**Baseline.** `git log --all --oneline --grep "security(users\|security(orgs"
+-i` finds `6e7d71c9e` (PR #4744's merge, pass 18) as the newest hit —
+confirmed an ancestor of the current `HEAD`.
+
+**Scope:** the same fourteen declared files (`endpoints/users.py`,
+`endpoints/organizations.py`, `endpoints/member_status.py`,
+`endpoints/member_leaves.py`, `endpoints/leave_requests.py`,
+`services/user_service.py`, `services/organization_service.py`,
+`services/member_leave_service.py`, `services/leave_request_service.py`,
+`models/user.py`, `schemas/user.py`, `schemas/organization.py`,
+`app/mcp/tools/members.py`, `app/mcp/tools/organization.py`), **plus two
+absorbed this pass**: `services/member_anonymization_service.py` and
+`services/membership_tier_service.py` — both carry administrator-continuity
+and member-locking logic this feature already owns (`admin_continuity_service.py`
+is this feature's own machinery), and a fix in the latter closes a HIGH
+finding this rotation itself opened (below).
+
+**Real delta.** `git diff --stat 6e7d71c9e..HEAD` across the fourteen
+declared files: six touched (`member_leaves.py`, `member_status.py`,
+`organizations.py`, `users.py`, `member_leave_service.py`,
+`organization_service.py`; the other eight byte-identical). The absorbed
+pair also touched. Three commits carry the whole delta, all already merged
+by the app-review rotation before this iteration started:
+`9c90e4a99` (app-review B21 pass 6, ORU2-11..18), `d10e37bae` (training-waiver
+audit for leave-of-absence changes), `dca7b679b` (app-review B21 pass 7,
+ORU2-25..28).
+
+### Read in full against this checklist, not trusted from the app-review commit messages
+
+- **ORU2-26 (`membership_tier_service.py`) closes PERM-13.** This rotation's
+  own Permissions & roles pass 19 (PR #4853) opened PERM-13 (HIGH): the
+  unattended membership-tier advancement scan cleared a member's rank on a
+  move into an `administrative`-resolving tier with no check for whether
+  that member was the organization's last administrator, unlike every
+  sibling rank-clearing writer. The fix matches every requirement that
+  finding's "why flagged, not fixed" section named: the
+  `assert_rank_change_retains_administrator` check now runs **before**
+  `_move_to_tier` (read directly — the `continue` on `LastAdministratorError`
+  skips the tier move too, so a protected member is left exactly where they
+  were, matching the all-or-nothing semantics of `update_user_profile`'s and
+  `member_status.py`'s sibling guards rather than leaving the tier moved with
+  the rank intact); the skip is surfaced as a new `kept_for_administrator`
+  count in `advance_all`'s returned summary and its log line (no longer a
+  silent drop); and a DB-backed guard test
+  (`test_the_tier_scan_keeps_the_only_administrators_rank`,
+  `tests/test_orgs_roles_users_pass7_integration.py`, module-level
+  `pytest.mark.integration`, satisfying Pitfall #30b) proves it against real
+  rows rather than the mocked-session unit test PERM-13 named as
+  insufficient. **PERM-13 marked resolved** in
+  `docs/security-review/PERM-02-permissions-roles.md` and
+  `docs/KNOWN_LIMITATIONS.md` by this pass, cross-referencing both ways.
+- **`member_leave_service.py` closes a real XC-3/Pitfall #14a gap.**
+  `_update_linked_waiver`/`_deactivate_linked_waiver` previously fetched the
+  linked `TrainingWaiver` by id **alone** — `select(TrainingWaiver).where(
+TrainingWaiver.id == waiver_id)`, no `organization_id` filter. Now routed
+  through a new `_linked_waiver(organization_id, waiver_id)` helper that
+  filters both. Exploitability is narrow (`waiver_id` is
+  `leave.linked_training_waiver_id`, set by this same service when it
+  created the waiver, and `leave` itself is already org-scoped before this
+  code runs — confirmed by reading every call site, three, all reached only
+  after an org-scoped `leave` fetch) but the fix is still the correct,
+  general shape Pitfall #14a asks for rather than relying on the caller's
+  scoping alone. The same commit adds audit events
+  (`training_waiver_created`/`_updated`/`_deactivated`) for every change a
+  leave of absence makes to its linked waiver — previously silent, so a
+  search of the audit trail for the waiver's id missed them. Checked the
+  payload directly: `waiver_id`, `member_id`, `source`, dates and the
+  waiver type only — "never the reason, which may be medical" per the
+  function's own docstring, correct per checklist §5 (PII/PHI absent from
+  audit payloads) and the department/PHI handling this feature already
+  enforces elsewhere.
+- **`organization_service.get_organization(..., for_update=True)` and its
+  three new call sites** (retention policy, generic settings update, module
+  toggle) lock-and-refresh the `Organization` row before a read-modify-write
+  of its settings JSON — the Pitfall #27 shape (a capacity/consistency check
+  needs the row locked), applied here to prevent one settings save from
+  silently reverting a concurrent one rather than a seat-count race. Also:
+  **`membership_tiers` removed from the generic settings writer's accepted
+  keys** (ORU2-12) — it has its own endpoint (gated on `members.manage`,
+  with its own validation against removing an occupied tier, a
+  non-monotonic ladder, and duplicate ids) and a `settings.manage` holder
+  writing it through the generic path bypassed all three. This is a
+  checklist §2 fix (closing a gate narrower than the data's sensitivity
+  back up to the dedicated endpoint's gate) — re-verified by reading
+  `update_organization_settings` directly, confirming the key is excluded
+  and the dedicated tier endpoint's own validation is unchanged.
+- **`member_status.py`'s status-change and membership-type-change guards now
+  use `ACTIVE_ACCOUNT_STATUSES` instead of `!= UserStatus.ACTIVE`/an
+  unconditional rank clear** (ORU2-15, and the membership-type path's own
+  new `assert_rank_change_retains_administrator` call before clearing a
+  rank on a move to the administrative class) — the exact Pitfall #32 shape
+  (probationary is a current, signing-in status) applied to the
+  last-administrator continuity guard specifically: moving the sole
+  administrator to Probationary was previously treated as removing them
+  (over-restrictive, not a vulnerability), and a membership-type-driven
+  rank clear had no continuity check at all until this fix (under-protective
+  — the real gap, now closed the same way ORU2-26 closes it in the tier
+  scan). `archive_member` and `change_membership_type`'s member fetch both
+  added `with_for_update()`/`populate_existing=True` (ORU2-17, a race between
+  archive and a concurrent reinstatement).
+- **`users.py`'s `create_member`** now commits the member row before the
+  directory-account linking step that follows, so a directory-link failure's
+  rollback can no longer take the creation's own audit row with it
+  (ORU2-28) — an audit-completeness fix, not an authorization change; the
+  endpoint's permission gate and org-stamping are unchanged.
+- **`member_anonymization_service.py`'s target-member fetch** gained
+  `with_for_update()`/`populate_existing=True` (ORU2-25) so the
+  departed-status check that gates erasure cannot pass on a member
+  reinstated a moment earlier and then erase a current member permanently —
+  a data-integrity fix in a path with no undo, read and confirmed to still
+  org-scope the fetch (`User.organization_id == organization_id`, unchanged).
+
+### A cross-cutting fix, verified sound, flagged for AUTH-01 and Admin Hours to note
+
+`frontend/src/stores/authStore.ts` and new `frontend/src/utils/sessionReset.ts`
+generalize the shared-station data-exposure class Finance's FIN2-19 fix
+(this rotation's own pass 19, Feature 05) closed one store at a time: a
+`registerSessionReset()` registry that `runSessionResets()` drains on both
+sign-in and sign-out, run-every-reset-even-if-one-throws, first failure
+rethrown after. Only `adminHoursStore.ts` has registered with it so far
+(Feature 21's own store); `authStore.ts` also now clears
+`useNotificationCountStore` directly on sign-out (the unread badge is the
+signing-out member's). Read in full: sound, and the registry design avoids
+pulling every registered store into the first-load bundle by having each
+store register from its own module rather than `authStore` importing them.
+Not this feature's own file, so not absorbed into scope, but noted here
+since Feature 01 (Auth & session lifecycle) and Feature 21 (Admin hours)
+should both pick this up on their next pass.
+
+**Frontend, this feature's own files** (`SettingsPage.tsx`,
+`hooks/useRankEditor.ts`, `pages/ImportMembers.tsx`,
+`pages/MemberAuditHistoryPage.tsx`, `pages/WaiverManagementPage.tsx`): all
+read in full. Each is a correctness/race fix (a failed settings load no
+longer leaves whole-object-write sections editable against stale defaults;
+per-rank seat toggles now queue instead of racing; a double-submit guard on
+CSV import; a load-more that no longer skips a page behind a failed fetch;
+an empty-vs-error distinction for waivers) with no authorization or
+data-exposure regression — none changes a permission gate, and the one
+new client-side permission check (`WaiverManagementPage.tsx`'s
+`training.manage` pre-check) only avoids a call already rejected
+server-side, it does not relax anything.
+
+**Re-enumeration (AST, not inherited from pass 18's count).** `users.py`
+34 / `organizations.py` 30 / `member_status.py` 17 / `member_leaves.py` 7 /
+`leave_requests.py` 20 — **108 routes total, unchanged**, every route
+decorator's function containing a `Depends(` reference.
+
+**Standing items re-confirmed unchanged:** USR-5 (unbounded
+`get_archived_members`, accepted), USR-8 (unbounded `GET /users`, accepted),
+USR-11/12/14/15 (closed/fixed, untouched by this window's diff).
+
+**0 fixed (by this review directly — the real fixes above were app-review's),
+0 new findings; 1 standing finding (PERM-13) closed by cross-reference.**
+
+### Completion gate (pass 19)
+
+| Check                                                                                                                                                       | Result                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI pin 7.4.1)                                                                                                                | ✅ 0 violations                                               |
+| `black --check app/ tests/ alembic/`                                                                                                                        | ✅ 3640 files unchanged                                       |
+| `isort --check-only app/ tests/ alembic/`                                                                                                                   | ✅ clean                                                      |
+| `validate_migrations.py --strict`                                                                                                                           | ✅ 852 revisions, single head                                 |
+| `check_route_permissions.py --strict`                                                                                                                       | ✅ 347 routes, 0 errors, 0 warnings                           |
+| `pytest -k "user or organization or member_status or member_leave or leave_request or membership_tier or anonymiz or admin_continuity or orgs_roles_users"` | ✅ 1243 passed, 2 pre-existing env-only skips, 0 failed, 158s |
+| `npm run typecheck`                                                                                                                                         | ✅ 0 errors                                                   |
+| `npm run lint`                                                                                                                                              | ✅ 0 errors, 0 warnings                                       |
 
 ---
 

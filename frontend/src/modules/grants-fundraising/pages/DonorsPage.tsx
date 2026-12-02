@@ -5,7 +5,7 @@
  * and inline "Add Donor" form for quick creation.
  */
 
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { Users, Plus, Search, X, Mail, Phone, Loader2, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/utils/errorHandling';
@@ -155,18 +155,27 @@ export const DonorsPage: React.FC = () => {
   // Data fetching
   // -----------------------------------------------------------------------
 
+  // Only the newest request may set the list (a search fires per keystroke),
+  // and a failure is said, not shown as an empty directory.
+  const loadRequest = useRef(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadDonors = useCallback(async () => {
+    const request = ++loadRequest.current;
     try {
       setIsLoading(true);
       const params: { donorType?: string; search?: string } = {};
       if (typeFilter) params.donorType = typeFilter;
       if (search) params.search = search;
       const data = await fundraisingService.listDonors(params);
+      if (request !== loadRequest.current) return;
       setDonors(data);
+      setLoadFailed(false);
     } catch {
+      if (request !== loadRequest.current) return;
+      setLoadFailed(true);
       toast.error('Failed to load donors');
     } finally {
-      setIsLoading(false);
+      if (request === loadRequest.current) setIsLoading(false);
     }
   }, [search, typeFilter]);
 
@@ -532,6 +541,13 @@ export const DonorsPage: React.FC = () => {
         {isLoading ? (
           <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
             <Loader2 className="h-8 w-8 animate-spin text-red-500" />
+          </div>
+        ) : loadFailed ? (
+          <div className="alert-danger m-4 flex flex-wrap items-center justify-between gap-3" role="alert">
+            <p>The donors could not be loaded.</p>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void loadDonors()}>
+              Try again
+            </button>
           </div>
         ) : filteredDonors.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12">

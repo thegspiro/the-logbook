@@ -14862,6 +14862,62 @@ The historical import already truncates to 5,000 characters.
 
 **The decision:** the limit. A limit refuses input that is accepted today.
 
+## Grants & Fundraising — Decisions From App Review B14 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/grants-fundraising.md` → Pass 7.
+
+### GF2-27 (MED) — The Zeffy sync overwrites a treasurer's edit to a Zeffy-created donation
+
+`zeffy_sync_service._adjust_donation` writes the payment's amount and
+COMPLETED status back onto the donation whenever the donation differs from
+them. That runs on every re-recording: any webhook, and every hourly sync for 7
+days.
+
+A treasurer who marks a Zeffy gift Refunded (a refund made outside Zeffy, or a
+bounced transfer), or corrects its amount, sees it set back to Completed within
+the hour. It then returns to the campaign and donor totals and to any pledge's
+share. Fundraising events move only by the change since last time, so a hand
+edit there survives.
+
+**The decision:** Zeffy always wins, or the sync touches a donation only when
+Zeffy's own figure changed. The latter means returning early when the net
+equals the applied amount.
+
+### GF2-28 (LOW-MED) — The Zeffy payments list shows an anonymous gift's payer to view-only members
+
+`GET /grants/zeffy/payments` is open to `fundraising.view`. Each row returns
+`payer_name`, `receipt_url` and `donation_id` with no anonymity masking. A
+view-only member can match the `donation_id` of a gift `/donations` shows as
+anonymous to the payer's name. The donation's `notes` also carry "Tax receipt:
+<url>", which `present_donation` never clears. Whether Zeffy's receipt names
+the donor was not checked against Zeffy.
+
+**The decision:** mask the payer and receipt for view-only callers on anonymous
+gifts, or for every view-only caller. Either way, stop copying the receipt URL
+into `notes`.
+
+### GF2-29 (LOW) — Changes to money are not audit-logged
+
+Creating or editing a donation (its amount, a status such as Refunded, a
+campaign move), a pledge, a budget line or an expenditure writes no
+`log_audit_event`. Zeffy's writes are audited, so a hand edit leaves less
+trace than a webhook.
+
+**The decision:** whether to audit these, with ids, old and new amounts and
+status only.
+
+### GF2-30 (LOW) — Database errors can log plaintext donor names
+
+`create_async_engine` in `core/database.py` does not set
+`hide_parameters=True`. A `DBAPIError`'s text includes the statement's
+parameters, and the module's handlers log the exception (as does
+`safe_error_detail`), so a failed donor or donation write can put plaintext
+names, company and notes in the logs (pitfall #33). Encrypted columns appear
+only as ciphertext.
+
+**The decision:** set the engine flag. It changes logging for the whole
+application.
+
 ## Elections — Decisions From App Review B5 Pass 8 (2026-11-30)
 
 Details in `docs/app-review/elections.md` → Pass 8.
@@ -15014,7 +15070,19 @@ Storage pickers.
 **The decision:** whether facility changes should carry through to room
 Locations, and whether archiving should deactivate them.
 
-## PERM-13 — The Unattended Membership-Tier Advancement Scan Can Clear the Organization's Last Administrator's Rank Without Checking (2026-12-01, security review PERM-02 pass 19)
+## PERM-13 — The Unattended Membership-Tier Advancement Scan Can Clear the Organization's Last Administrator's Rank Without Checking (2026-12-01, security review PERM-02 pass 19) — resolved 2026-12-01 (app-review ORU2-26)
+
+**Resolved.** App-review's B21 orgs-roles-users pass 7 (commit `dca7b679b`)
+fixed this with the exact shape this decision called for: the
+continuity check now runs in `_advance_members` _before_ `_move_to_tier`, so
+a protected member's tier is left where it was too (all-or-nothing, matching
+every sibling writer), and the skip is surfaced as a new
+`kept_for_administrator` count in `advance_all`'s returned summary and log
+line. A DB-backed guard test
+(`test_the_tier_scan_keeps_the_only_administrators_rank` in
+`tests/test_orgs_roles_users_pass7_integration.py`, `pytest.mark.integration`)
+proves it against real rows. Re-verified by security review (USR-07, pass 19) by reading the fix directly rather than trusting the app-review commit
+message. The paragraphs below are preserved as the original finding.
 
 Every writer that can clear `User.rank` guards against leaving the
 organization with no administrator — `update_user_profile`'s rank/class
