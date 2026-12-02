@@ -548,6 +548,7 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         is_mandatory=event.is_mandatory,
         mandatory_membership_types=event.mandatory_membership_types,
         allow_guests=event.allow_guests,
+        ask_dietary_restrictions=event.ask_dietary_restrictions,
         attendee_visibility=event.attendee_visibility,
         send_reminders=event.send_reminders,
         reminder_target=event.reminder_target,

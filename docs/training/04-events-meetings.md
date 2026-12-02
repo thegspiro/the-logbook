@@ -245,7 +245,13 @@ A cancelled event has no buttons beside its title.
    when the organizer ticks it.
 3. Optionally fill in **Number of Guests** (if the event allows guests),
    **Notes**, **Dietary Restrictions** and **Accessibility Needs**. Event
-   officers see these; other members never do. _(2026-11-30)_ **Not Going**
+   officers see these; other members never do. _(2026-12-02)_ The form asks
+   only what applies: **Dietary Restrictions** appears only on an event whose
+   organizer ticked **Ask about dietary restrictions** (food will be served),
+   and on **Not Going** the guest, dietary and accessibility boxes are hidden
+   and not sent. Both needs start filled in from your profile and are saved
+   back to it when you send them, so you type them once; see
+   [Saved event needs](#saved-event-needs-2026-12-02). _(2026-11-30)_ **Not Going**
    to a training session or business meeting you could ask to be excused
    from usually makes **Notes** required, as **Why can't you attend?**, and
    then offers the request to be excused; **Not Going** on the event card or
@@ -256,6 +262,20 @@ A cancelled event has no buttons beside its title.
 
 You can change your answer at any time while RSVPs are open. When you reopen
 the dialog it starts from your current answer and notes, so nothing is lost.
+
+#### Saved event needs _(2026-12-02)_
+
+Your dietary restrictions and accessibility needs live on your profile, under
+**Account → Event Needs**. Every RSVP form starts with them, and whatever you
+send on an RSVP becomes the saved value; clearing a box on an RSVP clears it
+on your profile too. They are encrypted at rest, shown only to the organizers
+of an event you RSVP **Going** to (dietary restrictions only where the event
+asks), and removed if your account is anonymized. If your saved needs cannot
+be loaded, the boxes start empty and an RSVP you send without typing in them
+leaves whatever that event already has alone.
+
+> **Screenshot needed** (`04-140-account-event-needs.png`): **Account → Event
+> Needs** with both boxes filled in and **Save**.
 
 ![RSVP modal with its dietary and accessibility fields](./images/04-09-rsvp-modal.png)
 
@@ -1047,6 +1067,9 @@ of **Manage Events**.
    - set **Max Attendees** to cap the event (leave blank for unlimited);
    - tick the **RSVP Status Options** to offer — Going, Not Going, Maybe;
    - tick **Allow guests** if members may bring guests;
+   - tick **Ask about dietary restrictions** if food will be served
+     _(2026-12-02)_. Off by default; an event that already had dietary answers
+     before this change was switched on for you. Templates carry it;
    - choose **Who can see who's going** — **Use organization default**,
      **Everyone in the department** or **Only event managers**.
 7. Under **Notifications**, choose who gets reminders and when (see

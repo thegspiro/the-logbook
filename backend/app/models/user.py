@@ -429,6 +429,17 @@ class User(Base):
         EncryptedJSON, default=list
     )
 
+    # What a member wants every event that asks to know, kept so an RSVP starts
+    # filled in rather than typed each time (owner decision 2026-12-02). Read
+    # and written only through /users/me/event-needs and the member's own RSVP;
+    # an accessibility need can be medical, hence encrypted at rest.
+    event_dietary_restrictions: Mapped[Optional[str]] = mapped_column(
+        EncryptedText, nullable=True
+    )
+    event_accessibility_needs: Mapped[Optional[str]] = mapped_column(
+        EncryptedText, nullable=True
+    )
+
     # Notification Preferences (stored as JSON object)
     # Format: {"email_notifications": true, "sms_notifications": true,
     #          "event_reminders": true, "training_reminders": true}

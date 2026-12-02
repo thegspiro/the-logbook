@@ -66,6 +66,7 @@ from app.schemas.user import (
     ContactInfoUpdate,
     DeletionImpactRecord,
     DeletionImpactResponse,
+    EventNeeds,
     MemberAuditLogEntry,
     MemberCreateResponse,
     MemberDirectoryAccountSummary,
@@ -4147,6 +4148,47 @@ async def set_my_profile_visibility(
     await db.commit()
 
     return body
+
+
+@router.get("/me/event-needs", response_model=EventNeeds)
+async def get_my_event_needs(
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The calling member's saved dietary restrictions and accessibility needs,
+    which an RSVP form starts filled with. Self-scoped: there is no user id
+    to read anyone else's. Under ``/users`` so the client never caches it
+    (an accessibility need can be medical).
+    """
+    return EventNeeds(
+        dietary_restrictions=current_user.event_dietary_restrictions,
+        accessibility_needs=current_user.event_accessibility_needs,
+    )
+
+
+@router.put("/me/event-needs", response_model=EventNeeds)
+async def set_my_event_needs(
+    body: EventNeeds,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Replace the calling member's saved needs; a blank clears one. Self-scoped
+    by construction. Not audited: the member is editing their own note of what
+    they need, which grants nothing and is read only by them and, through an
+    RSVP they choose to send, the event's organizers.
+    """
+    current_user.event_dietary_restrictions = (
+        body.dietary_restrictions or ""
+    ).strip() or None
+    current_user.event_accessibility_needs = (
+        body.accessibility_needs or ""
+    ).strip() or None
+    await db.commit()
+    return EventNeeds(
+        dietary_restrictions=current_user.event_dietary_restrictions,
+        accessibility_needs=current_user.event_accessibility_needs,
+    )
 
 
 @router.get("/me/bottom-navigation", response_model=BottomNavigationPreference)

@@ -30,7 +30,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -2778,6 +2778,7 @@ class EventService:
             is_mandatory=source_event.is_mandatory,
             mandatory_membership_types=source_event.mandatory_membership_types,
             allow_guests=source_event.allow_guests,
+            ask_dietary_restrictions=source_event.ask_dietary_restrictions,
             # Carried, not defaulted: a duplicate of an event whose roster the
             # organizer published must not quietly revert to managers-only.
             attendee_visibility=source_event.attendee_visibility,
@@ -3285,6 +3286,62 @@ class EventService:
             f"({session_phase.name}), but you are currently in {current_label}."
         )
 
+    @staticmethod
+    def _without_unasked_needs(event: Event, rsvp_data: RSVPCreate) -> RSVPCreate:
+        """*rsvp_data* without a dietary answer the event did not ask for.
+
+        Owner decision 2026-12-02: only an event with
+        ``ask_dietary_restrictions`` asks about food. An answer sent anyway is
+        dropped rather than refused, so an older client that still sends the
+        box keeps working; an existing RSVP keeps what it held (the key is
+        removed, not cleared, per pitfall #1's update rule).
+        """
+        if (
+            event.ask_dietary_restrictions
+            or "dietary_restrictions" not in rsvp_data.model_fields_set
+        ):
+            return rsvp_data
+        kept = rsvp_data.model_dump(exclude_unset=True)
+        kept.pop("dietary_restrictions", None)
+        return RSVPCreate.model_validate(kept)
+
+    async def _remember_event_needs(
+        self,
+        user_id: UUID | str,
+        organization_id: UUID | str,
+        rsvp_data: RSVPCreate,
+    ) -> None:
+        """Keep the needs a member gave on their RSVP on their profile, so
+        the next RSVP starts filled in (owner decision 2026-12-02).
+
+        Only a field the RSVP actually sent is copied, and a blank clears the
+        saved value, as clearing it in the form means. In the RSVP's own
+        transaction, so the two cannot disagree. This path is always the
+        member's own RSVP: an officer recording someone else's attendance
+        goes elsewhere and never reaches here.
+        """
+        sent = rsvp_data.model_dump(exclude_unset=True)
+        fields = {
+            "dietary_restrictions": "event_dietary_restrictions",
+            "accessibility_needs": "event_accessibility_needs",
+        }
+        changes = {
+            profile: (sent[key] or "").strip() or None
+            for key, profile in fields.items()
+            if key in sent
+        }
+        if not changes:
+            return
+        await self.db.execute(
+            update(User)
+            .where(
+                User.id == str(user_id),
+                User.organization_id == str(organization_id),
+            )
+            .values(**changes)
+            .execution_options(synchronize_session=False)
+        )
+
     async def create_or_update_rsvp(
         self,
         event_id: UUID | str,
@@ -3318,6 +3375,8 @@ class EventService:
         # a member who knows a draft's id could otherwise RSVP before publication.
         if event.is_draft:
             return None, "Cannot RSVP to an unpublished event"
+
+        rsvp_data = self._without_unasked_needs(event, rsvp_data)
 
         # No requires_rsvp gate here, deliberately. That flag means "a response
         # is expected of every member" — it drives the Required badge, the
@@ -3614,6 +3673,8 @@ class EventService:
                 changed_at=datetime.now(dt_timezone.utc),
             )
             self.db.add(history_entry)
+
+        await self._remember_event_needs(user_id, organization_id, rsvp_data)
 
         await self.db.commit()
         await self.db.refresh(rsvp)

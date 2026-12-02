@@ -447,8 +447,9 @@ sits under their status on the Membership card.
 Name, username, email, phone, address, date of birth, photo, emergency
 contacts, sign-in details and two-factor secrets, body measurements, medical
 screening content, free-text reasons on leaves and waivers, dietary and
-accessibility notes on event RSVPs, and the original application with its
-interview notes and uploaded documents.
+accessibility notes on event RSVPs and the saved copies on the profile
+_(2026-12-02)_, and the original application with its interview notes and
+uploaded documents.
 
 **The application's activity log and step notes are cleared too**
 _(2026-11-20)_. The log on the applicant's record kept the values of every

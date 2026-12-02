@@ -11,8 +11,8 @@ What is scrubbed (see docs/module-audit and the PII survey behind
 docs/COMPLIANCE.md):
 - users: names → placeholders, email/username → per-id tokens (the org-scoped
   unique indexes forbid constant placeholders), contact details, addresses,
-  date of birth, photo (stored in-row), emergency contacts, notification
-  preferences, free-text reasons, credentials, MFA secrets, OAuth linkage,
+  date of birth, photo (stored in-row), emergency contacts, saved dietary
+  and accessibility needs, notification preferences, free-text reasons, credentials, MFA secrets, OAuth linkage,
   and unguessable tokens (calendar feed, password reset).
 - sessions + password_history rows: deleted.
 - member_size_preferences (body measurements): deleted.
@@ -245,6 +245,10 @@ class MemberAnonymizationService:
         user.referral_source = None
         user.interest_reason = None
         user.emergency_contacts = None
+        # Saved dietary and accessibility needs (owner decision 2026-12-02);
+        # an accessibility need can be medical.
+        user.event_dietary_restrictions = None
+        user.event_accessibility_needs = None
         user.notification_preferences = None
         user.status_change_reason = None
         # Free text a secretary wrote about the member when overriding their

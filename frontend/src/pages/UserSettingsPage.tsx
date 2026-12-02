@@ -28,10 +28,12 @@ import {
   ShieldCheck,
   Download,
   Smartphone,
+  Accessibility,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authService, userService } from '../services/api';
 import { MfaSettingsCard } from '../components/settings/MfaSettingsCard';
+import { EventNeedsSettings } from '../components/settings/EventNeedsSettings';
 import { PasskeySettingsCard } from '../components/settings/PasskeySettingsCard';
 import { AppVersionSection } from '../components/settings/AppVersionSection';
 import { useAuthStore } from '../stores/authStore';
@@ -61,7 +63,8 @@ import { SettingsLayout, type SettingsSection } from '../components/settings/Set
 import { SettingsToggle } from '../components/settings/SettingsToggle';
 import { BottomNavigationSettings } from '../components/settings/BottomNavigationSettings';
 
-type TabType = 'account' | 'password' | 'security' | 'privacy' | 'emergency' | 'appearance' | 'notifications' | 'app';
+type TabType =
+  'account' | 'password' | 'security' | 'privacy' | 'emergency' | 'events' | 'appearance' | 'notifications' | 'app';
 
 const TAB_IDS: TabType[] = [
   'account',
@@ -69,6 +72,7 @@ const TAB_IDS: TabType[] = [
   'security',
   'privacy',
   'emergency',
+  'events',
   'appearance',
   'notifications',
   'app',
@@ -85,6 +89,12 @@ const SECTIONS: SettingsSection<TabType>[] = [
     description: 'What other members can see, and your privacy choices',
   },
   { key: 'emergency', label: 'Emergency Contacts', icon: Heart, description: 'Who the department calls for you' },
+  {
+    key: 'events',
+    label: 'Event Needs',
+    icon: Accessibility,
+    description: 'Dietary and accessibility needs your RSVPs start with',
+  },
   { key: 'appearance', label: 'Appearance', icon: Palette, description: 'Theme and phone navigation bar' },
   { key: 'notifications', label: 'Notifications', icon: Bell, description: 'How and when the department reaches you' },
   { key: 'app', label: 'App', icon: Smartphone, description: 'Installed version and update status' },
@@ -1671,6 +1681,8 @@ export const UserSettingsPage: React.FC = () => {
               )}
             </div>
           )}
+
+          {activeTab === 'events' && <EventNeedsSettings />}
 
           {/* Appearance Tab */}
           {activeTab === 'appearance' && (

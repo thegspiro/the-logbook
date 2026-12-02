@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**437 tables · 6699 columns · 1447 foreign keys**
+**437 tables · 6703 columns · 1447 foreign keys**
 
 ---
 
@@ -273,8 +273,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_attendance_petitions`](#event_attendance_petitions) | `EventAttendancePetition` | 14 | A member's request to be recorded as present at an event that is over. |
 | [`event_external_attendees`](#event_external_attendees) | `EventExternalAttendee` | 18 | External (non-member) attendee at an event. |
 | [`event_rsvps`](#event_rsvps) | `EventRSVP` | 22 | Event RSVP model for tracking attendance |
-| [`event_templates`](#event_templates) | `EventTemplate` | 30 | Event Template model for reusable event configurations |
-| [`events`](#events) | `Event` | 67 | Event model for managing department events |
+| [`event_templates`](#event_templates) | `EventTemplate` | 31 | Event Template model for reusable event configurations |
+| [`events`](#events) | `Event` | 68 | Event model for managing department events |
 | [`rsvp_history`](#rsvp_history) | `RSVPHistory` | 9 | RSVP History model for tracking RSVP status changes. |
 
 ### External_Shift_Hours
@@ -950,7 +950,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`prospects`](#prospects) | `Prospect` | 17 | Prospective member – someone who has expressed interest in joining |
 | [`sessions`](#sessions) | `Session` | 12 | User session model for tracking active sessions |
 | [`user_positions`](#user_positions) | _(association table)_ | 4 |  |
-| [`users`](#users) | `User` | 70 | User model with comprehensive authentication and profile support. |
+| [`users`](#users) | `User` | 72 | User model with comprehensive authentication and profile support. |
 
 ### Youth_Firesetter
 
@@ -4026,6 +4026,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `max_attendees` | INTEGER | yes |  |  |  |
 | `is_mandatory` | BOOL | no |  | `0` |  |
 | `allow_guests` | BOOL | no |  | `0` |  |
+| `ask_dietary_restrictions` | BOOL | no |  | `0` |  |
 | `attendee_visibility` | VARCHAR(20) | yes |  |  |  |
 | `check_in_window_type` | ENUM(`flexible`, `strict`, `window`) | yes |  |  |  |
 | `check_in_minutes_before` | INTEGER | yes |  | `60` |  |
@@ -4083,6 +4084,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `is_mandatory` | BOOL | no |  | `0` |  |
 | `mandatory_membership_types` | JSON | yes |  |  |  |
 | `allow_guests` | BOOL | no |  | `0` |  |
+| `ask_dietary_restrictions` | BOOL | no |  | `0` |  |
 | `send_reminders` | BOOL | no |  | `1` |  |
 | `reminder_schedule` | JSON | no |  | generated |  |
 | `reminder_target` | VARCHAR(20) | no |  | `going` |  |
@@ -14437,6 +14439,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `interest_reason` | TEXT | yes |  |  |  |
 | `referred_by_user_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `emergency_contacts` | TEXT | yes |  | `list()` |  |
+| `event_dietary_restrictions` | TEXT | yes |  |  |  |
+| `event_accessibility_needs` | TEXT | yes |  |  |  |
 | `notification_preferences` | JSON | yes |  | `dict()` |  |
 | `profile_visibility` | JSON | yes |  |  |  |
 | `bottom_nav_slots` | JSON | yes |  |  |  |
