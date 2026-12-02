@@ -25,6 +25,7 @@ metadata, losslessly (``app/utils/photo_metadata.py``). Pinned here:
 """
 
 import ast
+import base64
 import hashlib
 import io
 from pathlib import Path
@@ -50,6 +51,7 @@ from app.api.v1.endpoints import (
 )
 from app.core.error_codes import CodedHTTPException, ErrorCode
 from app.services import file_storage_service
+from app.services.equipment_check_service import EquipmentCheckService
 from app.services.file_storage_service import FileStorageService, StorageArea
 from app.services.minutes_record_service import MinutesRecordService
 from app.utils.mime_validation import detect_mime_type
@@ -237,9 +239,9 @@ class TestTheHelper:
         threaded: list = []
         real = file_storage_service.asyncio.to_thread
 
-        async def _to_thread(fn, *args):
+        async def _to_thread(fn, *args, **kwargs):
             threaded.append(fn)
-            return await real(fn, *args)
+            return await real(fn, *args, **kwargs)
 
         monkeypatch.setattr(file_storage_service.asyncio, "to_thread", _to_thread)
         await _store(JPEG, "IMG_0006.jpg", "image/jpeg")
@@ -529,41 +531,66 @@ def test_every_module_document_path_is_covered():
 # No path is missed
 # ---------------------------------------------------------------------------
 
-# store_bytes keeps what it is given. Each caller, and why that is right.
-STORE_BYTES_CALLERS = {
+# store_bytes and write_file keep what they are given. Each caller, by the
+# function that makes the call, and why that is right.
+STORE_AS_GIVEN = {
     # Strips (and converts HEIC) itself before storing; the reference
     # implementation of the 2026-11-26 decision.
-    "services/attendance_waiver_attachments.py",
+    ("store_bytes", "services/attendance_waiver_attachments.py", "_store"),
     # A PDF the server renders; no member's photo.
-    "services/evaluation_document_service.py",
+    ("store_bytes", "services/evaluation_document_service.py", "ensure_document"),
     # History keeps each photo's and scan's original as received, on
     # purpose: downloadable only with history.manage, with EXIF-free copies
     # for everyone else (history_media_files.py).
-    "services/history_document_service.py",
-    "services/history_media_service.py",
-    # The definition, and store_upload's own call.
-    "services/file_storage_service.py",
+    ("store_bytes", "services/history_document_service.py", "store_document_upload"),
+    ("write_file", "services/history_document_service.py", "store_document_upload"),
+    ("store_bytes", "services/history_media_service.py", "store_media_upload"),
+    ("write_file", "services/history_media_service.py", "store_media_upload"),
+    # Suggestion screenshots, re-encoded to WebP without EXIF first.
+    ("write_file", "services/suggestion_service.py", "_write_screenshot"),
+    # store_upload's own call, after it has dropped the metadata, and
+    # store_bytes's write.
+    ("store_bytes", "services/file_storage_service.py", "store_upload"),
+    ("write_file", "services/file_storage_service.py", "store_bytes"),
 }
 
 
-def _calls(attr: str) -> list[tuple[str, ast.Call]]:
+def _calls(attr: str) -> list[tuple[str, str, ast.Call]]:
+    """Every call to *attr* in ``app/``, with its file and the innermost
+    function that makes it."""
     found = []
     for path in sorted(APP_DIR.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
+        functions = [
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        ]
         for node in ast.walk(tree):
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == attr
-            ):
-                found.append((str(path.relative_to(APP_DIR)), node))
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            name = (
+                func.attr
+                if isinstance(func, ast.Attribute)
+                else func.id if isinstance(func, ast.Name) else None
+            )
+            if name != attr:
+                continue
+            enclosing = [
+                f
+                for f in functions
+                if f.lineno <= node.lineno <= (f.end_lineno or f.lineno)
+            ]
+            owner = max(enclosing, key=lambda f: f.lineno).name if enclosing else ""
+            found.append((str(path.relative_to(APP_DIR)), owner, node))
     return found
 
 
 def test_every_store_upload_drops_photo_metadata():
     missing = [
         f"{where}:{call.lineno}"
-        for where, call in _calls("store_upload")
+        for where, _owner, call in _calls("store_upload")
         if not any(
             k.arg == "drop_photo_metadata"
             and isinstance(k.value, ast.Constant)
@@ -574,13 +601,20 @@ def test_every_store_upload_drops_photo_metadata():
     assert missing == []
 
 
-def test_store_bytes_is_called_only_where_the_bytes_are_decided():
-    assert {where for where, _ in _calls("store_bytes")} <= STORE_BYTES_CALLERS
+def test_bytes_are_stored_as_given_only_where_that_is_decided():
+    """A new store_bytes or write_file call, in any function, is named in
+    STORE_AS_GIVEN with its reason, or goes through store_upload."""
+    callers = {
+        (attr, where, owner)
+        for attr in ("store_bytes", "write_file")
+        for where, owner, _call in _calls(attr)
+    }
+    assert callers == STORE_AS_GIVEN
 
 
 def test_the_paths_under_test_are_the_store_upload_callers():
     """A new store_upload caller needs a driver in PATHS too."""
-    callers = {where for where, _ in _calls("store_upload")}
+    callers = {where for where, _owner, _call in _calls("store_upload")}
     assert callers == {
         "api/v1/endpoints/documents.py",
         "api/v1/endpoints/email_templates.py",
@@ -591,3 +625,30 @@ def test_the_paths_under_test_are_the_store_upload_callers():
         "services/minutes_record_service.py",
         "services/module_documents.py",
     }
+
+
+# ---------------------------------------------------------------------------
+# Equipment-check photos arrive only through their own endpoint
+# ---------------------------------------------------------------------------
+
+
+async def test_a_check_submission_does_not_store_the_photos_it_names():
+    """The photo endpoint re-encodes a check photo to WebP without EXIF, and
+    scans it. A submission that names its own data URIs bypassed both, so a
+    phone JPEG with GPS was stored as sent; the form never sends any."""
+    db = SimpleNamespace(add=lambda row: None)
+    sent = "data:image/jpeg;base64," + base64.b64encode(JPEG).decode()
+    (row,) = await EquipmentCheckService(db)._create_check_items(
+        "check-1",
+        [
+            {
+                "template_item_id": None,
+                "item_name": "Halligan",
+                "status": "pass",
+                "photo_urls": [sent],
+            }
+        ],
+        {},
+        ORG,
+    )
+    assert row.photo_urls is None

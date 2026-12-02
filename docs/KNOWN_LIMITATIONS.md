@@ -91,21 +91,38 @@ Left open:
   - **Already re-encoded without EXIF**, so untouched: profile photos,
     equipment-check photos, storefront product images, suggestion screenshots
     and the organization logo.
+  - **Equipment-check photos arrive only through their photo endpoint**
+    _(default taken, 2026-12-02, after an independent review)_. A check
+    submission's `photo_urls` was stored exactly as sent: a direct API call
+    could file a phone JPEG as a data URI, GPS included and never scanned,
+    bypassing the endpoint that scans each photo and re-encodes it to WebP.
+    The check form never sends one, so a row created by a submission now
+    starts with no photos (`equipment_check_service.py`
+    `_create_check_items`); the field is still accepted, so no caller gets a 422. Rows already on an incomplete check keep the photos the endpoint
+    stored for them.
   - Waiver documents keep their own path (`attendance_waiver_attachments.py`
     `_as_stored`), which also converts HEIC.
 
   `tests/test_upload_photo_metadata.py` drives each path above and fails on
   a new `store_upload` call that does not drop photo metadata, and on a new
-  `store_bytes` caller not named there with its reason.
+  `store_bytes` or `write_file` call, in any function, not named there with
+  its reason. It cannot see a file kept in a JSON or text column (a data
+  URI), as the equipment-check submission was.
 
 - **A WebP or GIF uploaded through the paths above is stored byte for byte.**
   Documents, training record attachments, minutes attachments, finance
-  receipts and apparatus and facility photos accept WebP, and most of the
-  paths accept GIF. A WebP can carry EXIF, GPS included, and XMP; a GIF can
+  receipts and apparatus and facility photos and documents accept WebP, and
+  every path but training self-reports accepts GIF. A WebP can carry EXIF, GPS included, and XMP; a GIF can
   carry XMP. The 2026-12-02 decision names JPEG and PNG only, and the
   stripper walks only those two formats. Open for an owner decision. Office
   files and PDFs carrying photos of their own are likewise stored as filed,
   as the 2026-11-30 waiver decision accepted for PDFs.
+- **An equipment-check signature is stored as the client sent it.**
+  `signature_data` on a check submission is the PNG data URI the form's
+  signature pad draws, kept verbatim. The pad writes no metadata, but a direct
+  API call could send a PNG carrying text or EXIF chunks of its own. It is a
+  signature rather than a photo upload, so it was left out of the 2026-12-02
+  change. Open for an owner decision.
 - **HEIC: no gap on these paths today.** None of them accepts HEIC (a HEIC is
   refused as a type not allowed), so none stores one with its location. Only
   the waiver path converts HEIC. Adding HEIC to any other path waits on the
