@@ -16,21 +16,22 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR pending push** (branch `claude/security-review-finance-approvals-p19`):
-Feature 05 (Finance & approvals), pass 19 — watchdog pickup, same unreachable
-dedicated session noted below. 0 fixed, 0 new findings; the real delta since
-pass 18's baseline (`730913d71`) is an already-merged, already-reviewed
-App-Review B20 Pass 6 batch (FIN2-2…24) — read in full against this
-checklist rather than trusted from that review's write-up, including the one
-data-exposure fix in the batch (the finance Zustand store surviving sign-out
-on a shared station, FIN2-19) and the two capacity-locking races (FIN2-11,
-FIN2-16), both now matching Pitfall #27's shape. Routes re-enumerated by AST
-(150, unchanged). Completion gate green: flake8/black/isort clean, single
-migration head (852 revisions), `check_route_permissions.py --strict` 347
-routes/0 errors, 1759 scoped backend tests passed (2 pre-existing env-only
-skips), frontend typecheck and lint both clean. Full write-up:
+**PR [#4864](https://github.com/thegspiro/the-logbook/pull/4864) (branch
+`claude/security-review-finance-approvals-p19`)**: Feature 05 (Finance &
+approvals), pass 19 — watchdog pickup, same unreachable dedicated session
+noted below. 0 fixed, 0 new findings; the real delta since pass 18's
+baseline (`730913d71`) is an already-merged, already-reviewed App-Review B20
+Pass 6 batch (FIN2-2…24) — read in full against this checklist rather than
+trusted from that review's write-up, including the one data-exposure fix in
+the batch (the finance Zustand store surviving sign-out on a shared station,
+FIN2-19) and the two capacity-locking races (FIN2-11, FIN2-16), both now
+matching Pitfall #27's shape. Routes re-enumerated by AST (150, unchanged).
+Completion gate green: flake8/black/isort clean, single migration head (852
+revisions), `check_route_permissions.py --strict` 347 routes/0 errors, 1759
+scoped backend tests passed (2 pre-existing env-only skips), frontend
+typecheck and lint both clean. Full write-up:
 `docs/security-review/FIN-05-finance-approvals.md`'s **Pass 19** section.
-About to push and open the PR.
+Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 04, Storefront & payments, pass 19, PR #4859, merged), preserved for history</summary>
