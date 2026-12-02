@@ -81,6 +81,7 @@ from app.services.remote_storage import (
 )
 from app.services.upload_scanning import reject_if_malicious
 from app.utils.mime_validation import detect_mime_type, extension_matches_mime
+from app.utils.photo_metadata import STRIPPABLE_TYPES, strip_photo_metadata
 from app.utils.upload_limits import read_upload_limited
 from app.utils.upload_paths import resolve_in_org, safe_download_filename
 
@@ -513,6 +514,42 @@ class FileStorageService:
         )
         return detected, extension
 
+    async def without_photo_metadata(
+        self,
+        content: bytes,
+        original_name: Optional[str],
+        rules: FileRules,
+        *,
+        upload_kind: str,
+        user: Any,
+    ) -> bytes:
+        """*content* without its location and other metadata when it is a
+        JPEG or PNG; any other allowed file unchanged.
+
+        Owner decision of 2026-12-02, after the waiver photos of 2026-11-26:
+        the type is the detected one, never the client's. The original photo
+        is malware-scanned before it is stripped, so a signature hidden in its
+        metadata is still seen; the caller stores the result through
+        :meth:`store_bytes`, which inspects and scans it again, so the ledger,
+        hash and size describe the file kept. A JPEG or PNG the stripper
+        cannot walk is refused with a 400 and nothing is stored.
+
+        Deliberately not part of :meth:`store_bytes`: the History module keeps
+        each photo's original as received, on purpose."""
+        detected, _ = self.inspect(content, original_name, rules)
+        if detected not in STRIPPABLE_TYPES:
+            return content
+        await reject_if_malicious(
+            self.db,
+            content,
+            upload_kind=upload_kind,
+            detected_mime=detected,
+            user=user,
+        )
+        # Off the event loop: a crafted 10 MB file takes the walk tens of
+        # milliseconds.
+        return await asyncio.to_thread(strip_photo_metadata, content, detected)
+
     async def store_bytes(
         self,
         content: bytes,
@@ -563,12 +600,26 @@ class FileStorageService:
         user: Any,
         record_id: Any = None,
         upload_kind: Optional[str] = None,
+        drop_photo_metadata: bool = False,
     ) -> StoredFile:
-        """:meth:`store_bytes` for a FastAPI ``UploadFile``."""
+        """:meth:`store_bytes` for a FastAPI ``UploadFile``.
+
+        ``drop_photo_metadata`` stores a JPEG or PNG through
+        :meth:`without_photo_metadata`; every member upload path but History's
+        originals passes it."""
         content = await self.read_upload(upload, rules)
+        original_name = getattr(upload, "filename", None)
+        if drop_photo_metadata:
+            content = await self.without_photo_metadata(
+                content,
+                original_name,
+                rules,
+                upload_kind=upload_kind or area.value,
+                user=user,
+            )
         return await self.store_bytes(
             content,
-            original_name=getattr(upload, "filename", None),
+            original_name=original_name,
             organization_id=organization_id,
             area=area,
             rules=rules,

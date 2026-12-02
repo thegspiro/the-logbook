@@ -289,7 +289,10 @@ taken against, so editing never changes a test already run (see
 
 **Duplicating a template.** Select **Duplicate** on any template. You get a
 draft copy with " (Copy)" added to its name. Use it to make a variant, such as
-an NREMT sheet adapted to your department.
+an NREMT sheet adapted to your department. A very long name is shortened so
+" (Copy)" still fits _(2026-12-01; before, the copy failed)_. While one copy
+is being made, every row's **Duplicate** button is greyed out, so a double tap
+makes one copy, not two.
 
 **Archiving a template.** Select **Archive** on its row. It stops appearing
 when starting a test, but it is not deleted. Old tests keep their scorecards,
@@ -334,6 +337,12 @@ Then, on **Start Skill Test**:
    add several candidates. One test is created for each, you start with the
    first, and the rest wait in the records list. **You cannot pick yourself
    for an official test** — see [Separation of Duties](#separation-of-duties).
+
+   > **Check it yourself (CS7-11, open).** The picker lists only current
+   > members, but the server does not refuse a test for a member who has
+   > left. A test opened for one some other way (an old link, an integration)
+   > is accepted, and validating it credits their pipeline. Check the
+   > candidate is still on the roster before you validate.
 4. **Counts Toward Requirement (optional)** — officers only, official tests
    only. If the template is linked to a requirement, it is used by default.
    You can point this test at a **different requirement** instead, for
@@ -804,7 +813,11 @@ To work through tests other members ran:
      than rejecting. You must give a reason of at least 10 characters. The
      test reopens for the examiner with every mark intact, so they can fix it
      and submit again. Nothing is recorded against the candidate, and they are
-     not told.
+     not told. If the result had already been released, sending it back
+     withdraws the release _(2026-12-01)_: once the corrected result is
+     accepted, release it again under "Only after an officer releases the
+     result". Before, the corrected result became visible the moment it was
+     accepted. The project owner is still to confirm this (CS7-4).
    - **Void result** — rejects it. See below.
 
 From the list you can also validate a row with its validate icon, or tick
@@ -887,6 +900,25 @@ date range — as a spreadsheet file (CSV) with one row per scored step. It need
 a date range of **a year or less**. With no range, or a longer one, the button
 is greyed out and the line under the date picker says why. For a longer
 period, export one year at a time. Export is for officers only.
+
+**When a list fails to load** _(2026-12-01)_. If **Skills Test Records**, the
+**Skill Test Templates** list, or a member's **Available Tests** or **My
+Results** cannot be loaded, the list is replaced by a red notice giving the
+reason (for example _"Failed to load tests"_ or _"Failed to load templates"_)
+and a **Try again** button. Before, a failed load fell through to the empty
+message: the review queue read **Nothing waiting on you** when nobody had
+read it, the templates tab read **No templates found** and offered the sheet
+library, and My Results could briefly show the department's tests. Changing a
+filter quickly can no longer leave the last filter's rows under the new one.
+
+> **Screenshot needed** (`09-36-review-queue-load-failed.png`): Skills Test
+> Records with the **Needs Validation** filter after a failed load: the red
+> notice with its reason and **Try again** where the list would be, and no
+> "Nothing waiting on you".
+
+> **Screenshot needed** (`09-37-templates-load-failed.png`): Skill Test
+> Templates after a failed load: the red notice and **Try again** instead of
+> "No templates found" and the library link.
 
 ### What the member sees
 
@@ -1190,7 +1222,9 @@ compliance.
 4. When the practice run is finished, you can:
    - **Email Results to Candidate** — officers only. Sends the results for
      self-study, following the disclosure rules
-   - **Retake** — start a new run with the same sheet and candidate
+   - **Retake** — start a new run with the same sheet and candidate. The
+     button is greyed out while the new run is being created, so a double tap
+     starts one run, not two _(2026-12-01)_
    - **Discard** — delete the practice run
 
 > **Tip.** Practice mode suits study sessions, skills labs, and letting
@@ -1322,9 +1356,12 @@ they see pass or fail and the points, but none of the examiner's written notes.
 
 In **Skills Test Records**, a completed official result that has not been
 released has a release icon next to the void icon. It appears on any
-unreleased result, whatever the release setting. Releasing twice does nothing,
-and a result the member may never see is refused, so you do not need to check
-the setting first.
+unreleased result, whatever the release setting, except a result still
+awaiting acceptance _(2026-12-01)_: there is no decided outcome to release
+yet, and the result page refuses it the same way. Releasing twice does
+nothing, and a result the member may never see is refused, so you do not need
+to check the setting first. The icon is greyed out while its release is being
+sent, so a double tap emails the candidate once.
 
 ![A Skills Test Records row for an accepted result, with the release icon, a paper plane, beside the void icon at the right of the row](./images/09-27-release-icon-test-records.png)
 
@@ -1371,7 +1408,10 @@ so nobody goes looking for notes that were held back on purpose.
   claiming anything is being held back.
 - **Emailing results follows the same settings**, worked out for the
   _recipient_, not the officer sending it. **Email Results to Candidate** is
-  not a way around a decision to hide or trim a result.
+  not a way around a decision to hide or trim a result. Since 2026-12-01 the
+  emailed scorecard marks each section and step exactly as the on-screen
+  scorecard does; before, a failed critical step could be mailed as PASS when
+  another step had the same name.
 
 ---
 
@@ -1629,6 +1669,7 @@ The competency view shows the new scores
 | Cannot publish a template                                       | It needs at least one section with at least one step. Add them and try again                                                                                                                                                                                                                                       |
 | Can I edit a published template?                                | Yes. Each save of a published template raises the version number. Archived templates cannot be edited                                                                                                                                                                                                              |
 | Cannot change a completed test                                  | Completed and cancelled tests are locked. An officer can **Send back to examiner** a member-run result still awaiting validation                                                                                                                                                                                   |
+| A list shows a red notice with **Try again**                    | The list could not be loaded, often a dropped connection; it is not empty. Select **Try again**. Nothing is shown from the last load, so the screen never presents an old list as the current one                                                                                                                 |
 | "This template could not be loaded"                             | Opening a template to edit it failed, often a dropped connection. Select **Try again**. The form is not shown until the template loads, so a save cannot overwrite it with a blank sheet                                                                                                                          |
 | Test shows FAIL but the score is above the passing mark         | Check whether **Require all critical criteria to pass** is ticked. If a critical step was not passed, the result is FAIL whatever the score                                                                                                                                                                        |
 | Candidate doesn't appear in the search                          | Type at least **two characters** of their name — nothing shows before that, and there is no way to browse everyone. Only the first 15 matches appear, so type more of the name. The candidate must also be an **active** member; check their account status                                                        |

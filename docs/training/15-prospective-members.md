@@ -241,6 +241,23 @@ Required, and the button is disabled with an explanation. To bypass one, untick
 that everyone can see, not a quiet exception for one applicant. Stages are
 Required by default.
 
+> **Check it yourself: a new Required stage applies to applicants already past
+> it** (MP2-32, open). Add a stage ahead of where applicants already are and
+> leave it Required, and their **Convert** is refused, naming a stage they were
+> never offered. Untick **Required** on the new stage if it should apply only
+> to new applicants.
+
+**A refused save keeps the stage dialog open** _(2026-11-30)_. If **Add Stage**
+or **Update Stage** is refused, the reason shows in a message and the dialog
+stays open with everything you entered, so you can correct it and save again.
+It closes only once the stage is saved. Before, a refused save closed the
+dialog and lost what you had typed, a long email stage included.
+
+> **Screenshot needed** (`15-47-stage-save-refused.png`): the **Edit Stage**
+> dialog for an automated email stage still open after a refused **Update
+> Stage**, the error message showing and the typed subject and sections still
+> filled in. See [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
+
 **The email's Next Meeting stays current.** On an Automated Email stage, **Next
 Meeting Details** with **Pull from upcoming event** saves the event that is next
 when you set the stage up. The email uses that event while it is still
@@ -295,6 +312,15 @@ Cal.com" or "Connect Documenso" link instead.
 > **Note:** Both match the applicant by **email**. The applicant must book or
 > sign with the same email they applied with. Only the applicant's _current_
 > stage is advanced, and only if that stage uses the integration.
+
+**The stage's other requirements still apply** _(2026-11-30)_. A finished
+meeting or a completed signature completes the stage only if the stage's
+other requirements are met: for example, the documents it lists are on file,
+or the event it names has a settled check-in. If not, the applicant stays
+on the stage and nothing is shown to them. Complete what is missing, then
+select **Advance** yourself. The message from Cal.com or Documenso is recorded
+in the audit log either way. Before, such a refusal was answered with an error,
+and Cal.com or Documenso kept sending the same message.
 
 ---
 
@@ -416,9 +442,17 @@ the next stage by themselves. Otherwise select **Advance**.
 
 ### Placing an applicant who is on no stage
 
-An applicant can end up on no stage at all. Deleting a stage moves everyone on
-it to the next stage, or to the previous one if you deleted the last. But if
-you delete a pipeline's _only remaining_ stage, there is nowhere to move them.
+An applicant can end up on no stage at all. Deleting a stage moves its active
+and on-hold applicants to the next stage, or to the previous one if you deleted
+the last. But if you delete a pipeline's _only remaining_ stage, there is
+nowhere to move them. Inactive, withdrawn and rejected applicants on a deleted
+stage are not moved: they are left on no stage.
+
+> **Check it yourself: the delete warning counts active applicants only**
+> (MP2-31, open). **Delete the "…" stage?** reads, for example, "2 active
+> applicants are on this stage now", but on-hold applicants are moved too, and
+> inactive ones lose their stage. Check the **On Hold** filter and the
+> **Inactive Applications** tab before deleting a stage.
 
 The board shows these applicants in an **Unassigned** column rather than hiding
 them. The column holds only this pipeline's applicants with no stage. Open one
@@ -460,7 +494,15 @@ on a kanban board**: one column per stage. The other tabs are **Inactive
 Applications**, **Rejected**, **Withdrawn** and **Converted**.
 
 - **Drag and drop** cards between columns to advance an applicant or move them
-  back.
+  back, one stage at a time.
+- **An applicant on the final stage is converted from their drawer, not
+  dragged** _(2026-11-30)_. Dragging their card forward is refused with
+  "_Name_ is ready to convert — open them to convert to a member." Open them
+  and select **Convert**, so the Convert dialog asks for their class, status
+  and password. Before, the drag converted them on the pipeline's defaults
+  when **Automatic Transfer to Membership** was on, or moved them past the
+  only stage that offers **Convert** when it was off. Dragging them back a
+  stage still works.
 - Cards show the applicant's name, email, time on their current stage, and a
   status badge (**Active**, **On Hold**).
 - Switch to **Table** for a sortable list, one page at a time. Where the
@@ -473,6 +515,12 @@ Applications**, **Rejected**, **Withdrawn** and **Converted**.
   matches, because addresses are stored encrypted _(2026-10-26)_.
 
 ![Kanban board with a column per pipeline stage and applicant cards](./images/15-04-kanban-board.png)
+
+> **Check it yourself: the table's Advance Stage is not held back the same
+> way** (open, app review B9 pass 7). In **Table** view, **Advance Stage** in
+> an applicant's row menu is not refused on the final stage, so it can still
+> convert them on the pipeline's defaults or move them past **Convert**. Use
+> **View Details** and **Convert** for an applicant there.
 
 ### How many applicants the board shows
 
@@ -515,7 +563,10 @@ applicant are left out:
   place. The editor also carries the application's **Target Role**. Clearing a
   field and saving clears it. An address with only some parts filled in — a city
   and state with no street — is still shown.
-- **Desired Membership Type:** regular or administrative.
+- **Desired Membership Type:** regular or administrative. Changing it needs
+  the same access as working the applicant. For an interviewer, or anyone else
+  who can only view the applicant, both buttons are disabled _(2026-11-30;
+  before, they looked live and answered with an error)_.
 - **How They Found Us:** the referral source (a guest sign-in records
   "Attended: _event name_"), the member who referred them, and why they want to
   join. Each line appears only when it is on file. A referrer from another
@@ -803,7 +854,10 @@ When an applicant has completed the pipeline, convert them to a member.
    - **Notes (optional)** — up to 2,000 characters, recorded on the applicant's
      activity log with the conversion.
 4. Select **Convert to Member** to confirm. This creates the member account and
-   marks the applicant converted. It cannot be undone.
+   marks the applicant converted. It cannot be undone. While it runs, the
+   dialog cannot be closed: **Escape**, the **×** in its header and **Back** do
+   nothing until the result appears _(2026-11-30)_. Before, Escape or the ×
+   closed it mid-conversion, and the result below was never seen.
 5. The result screen shows the new **Membership #** and what is left to do:
    - the welcome email went out, or
    - hand over the password you set, or
@@ -843,6 +897,17 @@ already been transferred_.
 - The applicant's status changes to **Converted**, and the application is
   linked to the new member.
 - The activity log records the conversion with the date and time.
+- If the department has a probationary training program (the one chosen for
+  automatic enrollment, or else the first active program with "probationary"
+  in its name), the new member is enrolled in it, and the result says
+  "Auto-enrolled in training program: …".
+
+> **Check it yourself: the automatic training enrollment is incomplete**
+> (MP2-30, open). The enrollment made at conversion has no requirements
+> listed, no starting phase and no target dates, so it never completes a
+> phase. After converting, ask a training officer to open the member's
+> enrollment in **Training** and check it. A program chosen for automatic
+> enrollment is used even if it has been switched off.
 
 ![Step 2 of the Convert to Member modal — member class and starting status, rank, station, target role, hire date and how they get their password](./images/15-09-convert-modal.png)
 
@@ -1093,6 +1158,12 @@ Applicants get a private link to check their application without signing in.
 - If the page cannot reach the department — an outage, a dropped connection —
   it reads **Status Unavailable** with **Try again**. Only a link that really
   matches no application reads **Application Not Found**.
+
+> **Check it yourself: opening the page counts as activity** (MP2-33, open).
+> Each visit also restarts the applicant's inactivity clock, so an applicant
+> who only checks their status page is never warned about, or marked,
+> **Inactive**, and the table's days since activity reads low. Look at their
+> stage history for when they last did something.
 
 ### The next meeting to attend
 
@@ -1661,6 +1732,10 @@ work differently from what they may say.
   uses it.
 - **Cal.com bookings do not advance anyone.** Only the end of the meeting does;
   your IT administrator may need to update the Cal.com setup.
+- **The final stage is not dragged past** _(2026-11-30)_. A drag forward off
+  the final stage once converted the applicant on the pipeline's defaults, or
+  moved them past **Convert**. Members converted that way may have the wrong
+  class, status or password delivery: check them in Member Management.
 
 ---
 

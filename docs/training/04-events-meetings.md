@@ -150,7 +150,17 @@ no countdown. The event never appears under **Needs you**, and is not marked
 missed afterwards. For a training session, a training waiver counts the same
 way when it covers every requirement or names one the session counts toward.
 Nothing is recorded for you: you can still answer, and once you do your answer
-shows as usual. Other event types are not affected.
+shows as usual. Other event types are not affected. Reminders asking for an
+answer leave you out too (see [Event Reminders](#event-reminders)).
+
+> **Screenshot needed** (`04-140-event-card-on-leave.png`): an Events list
+> card for a business meeting on a day the member is on leave, showing the
+> **On leave** badge and the **Respond anyway** link where **Going** /
+> **Not Going** would be.
+
+> **Screenshot needed** (`04-141-event-detail-on-leave.png`): the same
+> meeting's page for that member, the **On leave** badge beside a plain
+> **Respond** button and no RSVP countdown.
 
 Select any event to open its page. It shows:
 
@@ -167,12 +177,12 @@ Select any event to open its page. It shows:
 details, the page is split into sections, as tabs under the summary strip.
 Each tab appears only when it has something in it for you:
 
-| Tab                     | What is on it                                                                                                                                                                                                 | Who has it                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Overview**            | **Event Details**, training details, your own attendance standing and requests, **Attendance Requests** to decide, **Attachments**, **Linked Elections**, **Your RSVP** and the **Who's going** list          | Everyone                                                                                                      |
-| **Attendance**          | The attendance list with its tools, **RSVP Activity** and **Card taps**. The tab shows the number of responses, for example **Attendance (14)**                                                               | Whoever runs the event's attendance: officers who manage events, its organizer and alternate, and training managers on a Training event |
-| **Staffing & outreach** | **Prospective Members**, **Apparatus & Crew**, **Volunteer staffing**, **CRR activities**, **Guest headcount**, **How it went**, **Guests** and the **Guest Check-In** code                                  | Anyone who can see one of those cards. A member has it on an event with a volunteer sheet or crew seats       |
-| **Messages**            | **Notifications**, for sending a message about the event                                                                                                                                                      | Officers who manage events, until the event is cancelled or its attendance is finalized                       |
+| Tab                     | What is on it                                                                                                                                                                                        | Who has it                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**            | **Event Details**, training details, your own attendance standing and requests, **Attendance Requests** to decide, **Attachments**, **Linked Elections**, **Your RSVP** and the **Who's going** list | Everyone                                                                                                                                |
+| **Attendance**          | The attendance list with its tools, **RSVP Activity** and **Card taps**. The tab shows the number of responses, for example **Attendance (14)**                                                      | Whoever runs the event's attendance: officers who manage events, its organizer and alternate, and training managers on a Training event |
+| **Staffing & outreach** | **Prospective Members**, **Apparatus & Crew**, **Volunteer staffing**, **CRR activities**, **Guest headcount**, **How it went**, **Guests** and the **Guest Check-In** code                          | Anyone who can see one of those cards. A member has it on an event with a volunteer sheet or crew seats                                 |
+| **Messages**            | **Notifications**, for sending a message about the event                                                                                                                                             | Officers who manage events, until the event is cancelled or its attendance is finalized                                                 |
 
 A page with only the **Overview** has no tab bar, which is what a member sees
 on an ordinary event. The page opens on **Overview**. The address keeps the
@@ -200,13 +210,13 @@ manages events sees only what the event calls for at that moment, and finds
 the rest under **More**. Their own **RSVP Now**, **Going** or **Update RSVP**
 button is there as well while responses are open:
 
-| When                                    | Beside the title                                        |
-| --------------------------------------- | ------------------------------------------------------- |
-| A draft                                 | **Publish**, **Edit**, **More**                         |
-| Published, before check-in opens        | **Edit**, **More** (**Check In Members** is under More) |
-| Check-in has opened, before the start   | **Edit**, **Check In**, **More**                        |
-| While the event is running              | **Check In**, **End Event**, **More** (**Edit Event** is under More) |
-| After it ends, until finalized          | **Edit**, **Check In**, **Finalize Attendance**, **More** |
+| When                                  | Beside the title                                                     |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| A draft                               | **Publish**, **Edit**, **More**                                      |
+| Published, before check-in opens      | **Edit**, **More** (**Check In Members** is under More)              |
+| Check-in has opened, before the start | **Edit**, **Check In**, **More**                                     |
+| While the event is running            | **Check In**, **End Event**, **More** (**Edit Event** is under More) |
+| After it ends, until finalized        | **Edit**, **Check In**, **Finalize Attendance**, **More**            |
 
 **More** is in three groups:
 
@@ -780,6 +790,10 @@ cancelled), **Check In** offers **Add a member**. Pick the member, enter when th
 arrived and left (prefilled with the event's actual or scheduled span), and select
 **Record attendance**. They appear on the attendance list and the approval page
 like any other correction. Times outside the event are warned about, not refused.
+_(2026-12-01)_ If the member is added but their times are refused, the form
+shows why and the attendance list now shows the member as **Going**, so try
+the times again against what is there. Before, the list was not refreshed and
+the member seemed to be missing.
 
 **Reminders after a reschedule.** Changing an event's start time, on one event or
 a whole series, lets its reminders go out again for the new time. Any other edit
@@ -1084,6 +1098,19 @@ of **Manage Events**.
 > select **Attach file** to open the card and add one: PDF, Office documents, text, CSV or images, up to
 > 25 MB each. Anyone who can see the event can download them. The bin icon
 > beside a file removes it, after asking.
+>
+> _(2026-12-01)_ A file that uploads says "_name_ attached". If the list then
+> cannot be reloaded you also see "The file list could not be refreshed.
+> Reload the page to see it." The file is attached: reload rather than
+> attaching it again. Every **Remove** is off while one removal runs. Saving
+> this form no longer touches the files: before, saving an edit you had
+> opened earlier dropped a file another officer had attached in the meantime,
+> or brought back one they had removed.
+>
+> **Check it yourself (EV2-41):** saving an edit still writes back the event's
+> other stored settings (its custom fields) as they were when you opened the
+> form, so a change made elsewhere while it was open can be undone. Avoid
+> leaving the edit form open for long.
 
 **Mandatory attendance.** Ticking **Mandatory attendance** opens **Mandatory
 for**, with two choices _(2026-11-11)_: **All members**, or **Only these member
@@ -1192,10 +1219,13 @@ The **Notifications** section separates **who** gets reminders from **when**.
 | **No reminders**        | Nobody                                             | None                                           |
 
 _(2026-12-01)_ For a training session or business meeting, **All active
-members** leaves out members on leave that day (as above). So does
-**Remind Non-respondents** on the event's page, and a notification sent to
-members who have not responded. A member on leave who answered **Going** is
-still reminded.
+members** leaves out members on leave that day (see
+[On leave](#viewing-and-rsvping-to-events)) unless they answered **Going** or
+**Maybe** anyway _(2026-12-02; before, it left them out even then)_. **Members
+who sign up** reminds them the same way. On the event's page, **Remind All
+Members** follows the same rule, while **Remind Non-respondents** and a
+notification sent to **Not responded** always leave members on leave out:
+those exist to ask for an answer, and nobody asks a member on leave for one.
 
 **When:** pick one or more reminder times, such as 24 hours and 1 hour
 before. New events start with one reminder, 24 hours before.
@@ -1621,6 +1651,11 @@ there; each can still be changed.
 **Using one:** pick it under **Start from a Template** on **Create Event**, or
 choose it from **Create from Template** in the Events page's **⋯** menu.
 
+**Check it yourself (EV2-40):** a template chosen from the **⋯** menu opens
+**Create Event** and fills the form once the template has loaded. Anything you
+type before that is lost, so wait for the template's title to appear before
+you start.
+
 **Managing them** (Events page → **⋯** → **Event Templates**):
 
 - Edit a template, or switch it **active/inactive**. Inactive templates are
@@ -1752,9 +1787,9 @@ the events list. On any occurrence's page:
 
 | Scenario                                    | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Monthly by weekday, **5th**                 | Months with no fifth such weekday are skipped. _(2026-11-27)_ A series used to stop at the first two months in a row without one |
+| Monthly by weekday, **5th**                 | Months with no fifth such weekday are skipped. _(2026-11-27)_ A series used to stop at the first two months in a row without one                                                                                                                                                                                                                                                                                                                                              |
 | Monthly or annual by weekday, **Last**      | Uses the last such weekday of the month, whether the month has four or five of them                                                                                                                                                                                                                                                                                                                                                                                           |
-| Monthly on the 31st                         | Falls on the last day of shorter months, and goes back to the 31st in longer ones. _(2026-11-27)_ A rolling series does too; its added months used to stay on the 28th after the first February                                                                                                                                                                                                                                                                                                                                                                                             |
+| Monthly on the 31st                         | Falls on the last day of shorter months, and goes back to the 31st in longer ones. _(2026-11-27)_ A rolling series does too; its added months used to stay on the 28th after the first February                                                                                                                                                                                                                                                                               |
 | Annual event on 29 February                 | Falls on 28 February in other years, and goes back to the 29th in leap years                                                                                                                                                                                                                                                                                                                                                                                                  |
 | A series using a booked room                | Creating a series does not check the room for double-booking. Check the room's calendar yourself. A later "This and all future events" edit that moves the series or changes its room does check every occurrence it moves (2026-11-23)                                                                                                                                                                                                                                       |
 | Series spanning a daylight-saving change    | Each occurrence keeps its local time — a 7:00 PM drill stays at 7:00 PM                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -2135,6 +2170,11 @@ The inbox entry arrives either way.
 > **What if the event is cancelled?** Notifications cannot be sent for a
 > cancelled event, or once its attendance is finalized. The **Messages** tab
 > is not shown on either.
+>
+> **What if it is a draft?** _(2026-12-01)_ The **Notifications** panel is
+> still shown on a draft, but sending is refused: "This event has not been
+> published yet." Members cannot open a draft, so before this date the notice
+> led them to a page that said it did not exist. Publish the event first.
 
 **Where they arrive.** The bell at the top of the screen is a link straight
 to **Notifications → Inbox**, with a badge counting unread items. Event
@@ -2374,8 +2414,24 @@ withdraw the request instead.
    it accepts.
 3. Choose your file and select **Import**.
 
+_(2026-12-01)_ Times in the file are read as your department's local time, and
+the dialog says so, naming the time zone: "Dates can be in formats like
+YYYY-MM-DD HH:MM or MM/DD/YYYY HH:MM, and are read as the department's local
+time (America/New_York)." Before this date they were read as UTC, so an
+evening meeting in an Eastern department came in four or five hours early,
+and west of UTC it could land on the day before. Events imported before then
+were not corrected; check their times.
+
 The result says how many events were imported and lists each row that was
-skipped, with the reason. Good rows in the same file are still imported.
+skipped, with the reason. Good rows in the same file are still imported. A
+title over 200 characters or a location over 300 is named: "title is longer
+than 200 characters". Any other row the database refuses reads "This row could
+not be saved."
+
+> **Screenshot needed** (`04-142-csv-import-dialog.png`): the **Import from
+> CSV** dialog, its date line ending "and are read as the department's local
+> time (America/New_York)", with **Download Template**, **Cancel** and
+> **Import**.
 
 ### Saved filter presets
 
@@ -3160,6 +3216,9 @@ are left out of their count automatically. Leaves are created on the
 [Membership → Leave of Absence](./01-membership.md#leave-of-absence)).
 
 - The member's percentage is not lowered by meetings they could not attend.
+- _(2026-12-01)_ The member sees **On leave** on those meetings instead of
+  being asked to RSVP, and RSVP reminders leave them out (see
+  [On leave](#viewing-and-rsvping-to-events)).
 - Officers do **not** need to waive each meeting for a member on formal
   leave.
 - Voting eligibility uses the adjusted percentage too.
@@ -3657,7 +3716,14 @@ emails are skipped. **Last sent** beside the button shows when the call last
 went out, so a second organizer does not send it again by mistake. It is an
 email only, never a text. It is not offered on an event that came from a
 request (ask from the request instead), and is refused once the event is over
-or cancelled.
+or cancelled. _(2026-12-01)_ On a draft it is refused too: "This event has
+not been published yet." Publish first.
+
+**Check it yourself (EV2-38):** **Open signups** works on a draft. The sheet
+becomes an open shift under **Scheduling → Open Shifts**, which members can
+see, named "Community outreach: _event title_", before the event is
+published. Open signups after publishing if the event should stay private
+until then.
 
 - **An event scheduled from a request** is staffed from the request; it
   cannot open a sheet of its own. Once the request's sheet is open, the card
@@ -4367,6 +4433,15 @@ Each request has its own private status page. It needs no sign-in.
 - The requester can **cancel** while the request is submitted, in progress,
   scheduled or postponed, with an optional reason. **Keep Request** backs
   out. A completed, declined or cancelled request cannot be changed.
+  _(2026-12-01)_ A cancel that works shows "Your request was cancelled." If it
+  fails, "We could not cancel your request. Try again." appears under the
+  reason box and the page stays as it was. Before this date a failed cancel
+  replaced the whole page with "Request Not Found".
+
+> **Screenshot needed** (`04-143-request-cancel-failed.png`): the public
+> status page with the cancel confirmation open, the reason box, "We could not
+> cancel your request. Try again." under it, and **Yes, Cancel Request** and
+> **Keep Request**.
 
 ### Common Public Programs
 
@@ -4630,7 +4705,7 @@ Scheduled Date: October 7, 9:00 AM
 | Submitted request not appearing for coordinator           | The coordinator needs permission to manage events. Check their position in Role Management                                                                                                                                                                                                   |
 | Room double-booking error when scheduling or saving       | Another event already has that room at that time. Choose a different room or time                                                                                                                                                                                                            |
 | Email template shows `{{something}}` instead of a value   | Use double curly braces with no spaces, and one of the supported fields: `{{contact_name}}`, `{{event_date}}`, `{{organization_name}}`, `{{outreach_type}}`                                                                                                                                  |
-| Requester cannot cancel from the status page              | A completed, declined or cancelled request cannot be changed                                                                                                                                                                                                                                 |
+| Requester cannot cancel from the status page              | A completed, declined or cancelled request cannot be changed. "We could not cancel your request. Try again." means the cancel did not go through: try again later                                                                                                                            |
 | Pipeline tasks not visible to the requester               | **Show Checklist Progress to the Requester** is off by default. Turn it on under **Settings → Public Requests → Handling**                                                                                                                                                                   |
 | A checklist step cannot be ticked or unticked             | It ticks itself from the request's state; the italic line under it says when. See [Managing Requests](#managing-requests)                                                                                                                                                                    |
 | A phone-only request fails with "Internal server error"   | Some upgraded installations still required an email on requests. Updating to a release from 2026-11-22 or later repairs it the next time The Logbook starts; ask your administrator                                                                                                          |
