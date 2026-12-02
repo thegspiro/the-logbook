@@ -53,7 +53,7 @@ from its open list.
 | B12 | integrations               | INT2   | ✅     |
 | B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ⬜     |
-| B15 | admin-hours                | AH2    | ⬜     |
+| B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ⬜     |
@@ -4036,6 +4036,32 @@ secrets redacted for non-admins. See
   - EV2-41: the edit form sends back custom fields as loaded.
 
   Gate clean. See events.md → Pass 7. Next: B18 training.
+
+- **B15 admin hours ✅ (pass 7).** Read what pass 6 left unread:
+  - the NFC card admin;
+  - the other admin-hours writers (historical import, CRR, outreach and event
+    credit);
+  - other modules' admin-hours totals;
+  - the rest of the frontend.
+
+  **9 fixes**, each test red first.
+  - AH2-18 (MED): the next member on a shared computer saw the last one's
+    hours.
+  - AH2-19 (MED): a rejection reason carried over to the next entry.
+  - AH2-20 (MED): the compliance officer's admin hours counted UTC days.
+  - AH2-21: the category breakdown counted past members.
+  - AH2-22: the QR page stuck on a session that had already ended.
+  - AH2-23: a failed category load offered the defaults.
+  - AH2-24: an "inf" or "nan" hours cell broke a historical import.
+  - AH2-25: category edits kept a stale error and could save twice.
+  - AH2-26: retiring a category and changing a mapping were not audited.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - AH2-27: no ceiling on an imported row's hours;
+  - AH2-28: a mapping's event type is not checked;
+  - AH2-29: free-text fields have no length limit.
+
+  Gate clean. See admin-hours.md → Pass 7. Next: B16 reports & analytics.
 
 - **B12 integrations ✅ (pass 7).** Read what pass 6 left unread:
   - OAuth;
