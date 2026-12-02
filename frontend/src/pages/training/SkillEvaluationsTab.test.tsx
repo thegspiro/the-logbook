@@ -83,6 +83,22 @@ describe('SkillEvaluationsTab', () => {
     expect(list).toHaveBeenCalledWith(false);
   });
 
+  // A failed read is not an empty list: "No skills defined yet" with an Add
+  // button invited the officer to re-create skills the department already has.
+  it('says the skills could not be loaded instead of calling the list empty', async () => {
+    list.mockRejectedValueOnce(new Error('Network Error'));
+    const user = userEvent.setup();
+    renderWithRouter(<SkillEvaluationsTab />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    expect(screen.queryByText('No skills defined yet')).not.toBeInTheDocument();
+
+    list.mockResolvedValueOnce([skill()]);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Pump Operations')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('creates a skill, omitting blank optional fields', async () => {
     const user = userEvent.setup();
     renderWithRouter(<SkillEvaluationsTab />);

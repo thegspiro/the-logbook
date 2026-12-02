@@ -1,6 +1,112 @@
 # Security Review — Storefront & Payments
 
-**Prefix:** `SF` · **Iteration:** 04 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-16 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18) · **PR:** #1807 (pass 1)
+**Prefix:** `SF` · **Iteration:** 04 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-16 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19, watchdog pickup) · **PR:** #1807 (pass 1), pass 19 (this PR)
+
+---
+
+## Pass 19 (2026-12-02, watchdog pickup) — true zero delta, 0 fixed, 0 new findings
+
+Watchdog pickup — the dedicated `/loop 30m /security-review` session was not
+reachable through this account's agent list when this session checked. Step
+0: PR [#4857](https://github.com/thegspiro/the-logbook/pull/4857) (Feature
+03, Public surface & webhooks, pass 19) had already merged — confirmed via
+the `pull_request.closed` / `outcome: merged` webhook event this session
+received while subscribed to it — and `gh api .../pulls?state=open` returned
+0 PRs with a head branch starting `claude/security-review-`. Row 03 read
+`✅` on a freshly-pulled `main`; row 04 (this feature) was confirmed the next
+`⬜` row by reading the table directly, not trusted forward, and flipped to
+`🔄`.
+
+**Baseline re-derived, not trusted forward:** `git log --all --oneline --grep
+"security(storefront" -i` finds `4760d2c98` ("security(storefront-payments):
+0 fixed, 0 new findings (pass 18)") as the newest hit, merged as `d160b1fd5`
+via PR #4716. `git merge-base --is-ancestor d160b1fd5 HEAD` confirms it is
+still an ancestor of `main`. **Head:** current `main` (`d6e435348`, merge of
+PR #4857). 616 commits since (295 non-merge).
+
+**Scope re-diffed against every file this feature touches or has reviewed
+as a payment-path collaborator**, each checked with its own path-scoped
+`git log`/`git diff --stat`, not a single combined command whose output
+mixes commit-message text with file names: `storefront.py`,
+`storefront_service.py`, `storefront_payments.py` (the three declared scope
+files), `paypal_webhook.py`, `webhook_replay.py`, `webhook_service.py`,
+`storefront_notification_service.py`, `storefront_preview_service.py`, and
+`email_templates_storefront.py` (the last three predate this feature's own
+pass-18 baseline and carry zero commits since it either) — **every one is
+zero commits since `d160b1fd5`.** A true zero delta, same as pass 18.
+
+**Fresh re-enumeration, not trusted from the file.** An independent AST walk
+of every `@router.{get,post,put,patch,delete}` decorator in `storefront.py`
+finds **49** routes, unchanged; `require_permission(...)`/`get_current_user`
+occurs 50 times across the file, at least once per route — 0 bare routes.
+`check_route_permissions.py --strict` independently confirms **347** total
+application routes, 0 errors, 0 warnings (up from 344 at pass 18 — the 3 net
+new routes are `PUB-03`'s own pass-19 department website, confirmed by
+reading that feature's own completion-gate note rather than assumed).
+
+**Payment-path invariants re-verified by direct read of the unchanged
+files, not by citation of a prior pass's claim:**
+
+- **Webhook signature verification is not bypassable.** Re-read
+  `paypal_webhook.py` in full: `_rate_limit_webhook` gates the route
+  decorator itself (60/min per IP, evaluated before the handler body); the
+  handler then resolves the `Integration` row (by id + `integration_type ==
+"paypal"` + `enabled`), reads the raw body, and calls
+  `verify_webhook_signature` — returning 401 on failure **before** the
+  duplicate check, before `extract_capture`, before any write. The
+  organization is derived from the resolved `Integration` row itself, never
+  from a separate client-supplied parameter, so there is no org-scoping gap
+  to check independently of the signature check.
+- **Idempotency holds at the database (Pitfall #36).** Re-read
+  `models/storefront.py`: `StorePaymentEvent.__table_args__` still carries
+  `UniqueConstraint("organization_id", "provider", "external_id",
+name="uq_store_payment_events_provider_external")`. `record_external_payment`
+  (`storefront_service.py:3176`, same line as pass 18 cited) looks the row
+  up by that triple before inserting. `is_duplicate_webhook` (the signed-body
+  replay guard) runs ahead of this in the webhook handler and acknowledges a
+  duplicate with 200 so PayPal stops retrying rather than erroring.
+- **No client-supplied amount reaches a charge.** `StoreOrderItemInput`
+  (`schemas/storefront.py:677`, unchanged) still carries no price field —
+  only `product_id`/`variant_id`/`quantity`/`personalization_text`.
+- **Org-scoping (XC-3) and capacity locking (Pitfall #27).**
+  `with_for_update()` still appears at 6 sites in `storefront_service.py`,
+  unchanged.
+- **Separation of duties.** `assert_different_person` still appears at 5
+  sites (`storefront_service.py:2421,2520,2609,2653,2929`), unchanged.
+- **CSV export (Pitfall #15).** `stream_orders_csv` still imports and uses
+  `SafeCsvChunks`/`collect_csv` from `app.utils.csv_export` — confirmed by
+  reading the import and both call sites directly. No bare
+  `csv.writer`/`csv.DictWriter` in any of the three scope files.
+- **LIKE escaping (Pitfall #25).** 6 call sites in `storefront_service.py`
+  carry `escape=LIKE_ESCAPE_CHAR`, unchanged.
+
+**0 fixed, 0 new findings. 0 findings remain OPEN or FLAGGED going into pass
+20** — SF-1 through SF-11, SF8-04-1/2/3 and SF14-04-1 re-verified by name
+against pass 18's own text (all previously FIXED, all unchanged by an empty
+diff across every file that could affect them).
+
+### Completion gate (pass 19)
+
+| Check                                                                            | Result                                                   |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                    | ✅ 0 violations                                          |
+| `black --check app/ tests/ alembic/`                                             | ✅ 3631 files unchanged                                  |
+| `isort --check-only app/ tests/ alembic/`                                        | ✅ clean                                                 |
+| `python3 scripts/validate_migrations.py --strict`                                | ✅ single head, 852 revisions                            |
+| `python3 scripts/check_route_permissions.py --strict`                            | ✅ 347 routes, 0 errors, 0 warnings                      |
+| backend tests (scoped: `-k "storefront or stripe or payment or webhook_replay"`) | ✅ 607 passed, 1 skipped (environment-only: `pywebpush`) |
+| `cd frontend && npm run typecheck`                                               | ✅ 0 errors                                              |
+| `cd frontend && npm run lint`                                                    | ✅ 0 errors, 0 warnings                                  |
+
+The scoped count dropped from pass 18's 999 to 607 — not a missing test.
+`git ls-tree` confirms the same 28 `storefront`/`stripe`/`payment`/
+`webhook_replay`-matching files exist at both baseline and head; the `-k`
+filter's `payment` term also matches tests in other modules (dues, finance)
+whose own count shifts independently of this feature's zero-delta files
+across 616 unrelated intervening commits. `--collect-only` confirms 607 is
+the real current count for this filter, not a truncated run.
+
+Next in the rotation: Feature 05 (Finance & approvals).
 
 ---
 
