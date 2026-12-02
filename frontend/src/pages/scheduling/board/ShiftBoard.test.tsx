@@ -480,19 +480,19 @@ describe('a day the member is on leave', () => {
     await waitFor(() => expect(mockMyLeaves).toHaveBeenCalledWith(undefined));
   });
 
-  it('does not offer a seat on a day of leave, and says why', async () => {
+  // Owner decision 2026-12-01: a member on leave may sign themselves up. The
+  // board used to refuse the seat; it now offers it with a note.
+  it('offers a seat on a day of leave, with a note saying they are on leave', async () => {
     const user = userEvent.setup();
     renderBoard();
     await screen.findByText(/open seats this month/i);
     await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
 
-    expect((await screen.findAllByText('You are on a leave of absence on this day.')).length).toBeGreaterThan(0);
-    await waitFor(() => expect(mockEligible).toHaveBeenCalled());
-    expect(screen.queryAllByRole('button', { name: /take a seat on this shift/i })).toHaveLength(0);
     expect(
-      screen.getAllByRole('button', { name: 'Driver/Operator seat — You are on a leave of absence on this day.' })[0]
-    ).toBeDisabled();
-    expect(mockSignup).not.toHaveBeenCalled();
+      (await screen.findAllByText('You are on a leave of absence on this day. You can still sign up.')).length
+    ).toBeGreaterThan(0);
+    expect((await screen.findAllByRole('button', { name: /take a seat on this shift/i })).length).toBeGreaterThan(0);
+    expect(screen.queryByText('You are on a leave of absence on this day.')).not.toBeInTheDocument();
   });
 
   it('treats a leave with no end date as covering every day from its start', async () => {
@@ -502,10 +502,12 @@ describe('a day the member is on leave', () => {
     await screen.findByText(/open seats this month/i);
     await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
 
-    expect((await screen.findAllByText('You are on a leave of absence on this day.')).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByText('You are on a leave of absence on this day. You can still sign up.')).length
+    ).toBeGreaterThan(0);
   });
 
-  it('still offers seats once the leave has ended', async () => {
+  it('still offers seats once the leave has ended, without the note', async () => {
     mockMyLeaves.mockResolvedValue([{ ...LEAVE, end_date: '2026-08-24' }]);
     const user = userEvent.setup();
     renderBoard();
@@ -513,6 +515,7 @@ describe('a day the member is on leave', () => {
     await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
 
     expect((await screen.findAllByRole('button', { name: /take a seat on this shift/i })).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/You can still sign up/)).not.toBeInTheDocument();
   });
 
   it('keeps the board usable when the leaves cannot be loaded', async () => {

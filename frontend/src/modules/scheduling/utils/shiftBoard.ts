@@ -354,7 +354,23 @@ export const leaveSeatReason = (shift: ShiftRecord, leaves: readonly LeaveSpan[]
     : null;
 
 /**
- * The member's own reason they cannot be seated on this shift, or null.
+ * Shown on a shift the member is on leave for. A member on leave may still
+ * sign themselves up (owner decision 2026-12-01); the roster marks them "On
+ * leave".
+ */
+export const LEAVE_SIGNUP_NOTE = 'You are on a leave of absence on this day. You can still sign up.';
+
+/**
+ * Why the member cannot take a seat on this shift by their own signup, or
+ * null. Only approved time off: a member on leave may sign themselves up
+ * (owner decision 2026-12-01), which the backend's self-signup allows.
+ */
+export const seatUnavailableReason = (shift: ShiftRecord, timeOff: readonly TimeOffSpan[]): string | null =>
+  timeOffSeatReason(shift, timeOff);
+
+/**
+ * The member's own reason they cannot be seated on this shift by any path
+ * other than their own signup (accepting a trade offer), or null.
  *
  * Leave is checked first because the backend checks it first, so the board
  * names the same reason the server's refusal would.
