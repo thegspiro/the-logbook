@@ -805,3 +805,9 @@ app/api/v1/endpoints/leave_requests.py::respond_to_leave_request_changes
 app/api/v1/endpoints/leave_requests.py::set_leave_approver_cover
 app/api/v1/endpoints/leave_requests.py::vote_on_leave_request
 app/api/v1/endpoints/leave_requests.py::withdraw_leave_request
+
+# Added 2026-12-02: a member's saved dietary and accessibility needs. Scoped to
+# the caller by construction: both read and write current_user's own row, and
+# there is no user id to point at anyone else's.
+app/api/v1/endpoints/users.py::get_my_event_needs
+app/api/v1/endpoints/users.py::set_my_event_needs

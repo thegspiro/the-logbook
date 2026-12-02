@@ -23,7 +23,7 @@ page's content is lost, and a re-upgrade forgets which confirmations went out,
 so rescheduling a record afterwards could confirm the same date again.
 
 Revision ID: dc1577ba3a1d
-Revises: e7b3c9d1a5f2
+Revises: 35e2ddbe31ae
 Create Date: 2026-12-02 11:07:10.770331
 """
 
@@ -34,7 +34,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "dc1577ba3a1d"
-down_revision: Union[str, None] = "e7b3c9d1a5f2"
+down_revision: Union[str, None] = "35e2ddbe31ae"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

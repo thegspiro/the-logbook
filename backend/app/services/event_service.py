@@ -30,7 +30,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -1441,7 +1441,7 @@ class EventService:
         )
         # After the refusals above, so a refused save writes nothing here.
         waiver_notices = await self._reconfirm_waiver_requests_if_moved(
-            {str(event.id): old_start}, [event], organization_id
+            {str(event.id): old_start}, [event], organization_id, actor_id=updated_by
         )
 
         if updated_by:
@@ -1991,7 +1991,7 @@ class EventService:
             )
 
         waiver_notices = await self._reconfirm_waiver_requests_if_moved(
-            previous_starts, list(future_events), organization_id
+            previous_starts, list(future_events), organization_id, actor_id=updated_by
         )
 
         if updated_count > 0:
@@ -2011,12 +2011,16 @@ class EventService:
         send_notifications: bool = False,
         *,
         defer_commit: bool = False,
+        actor_id: UUID | str | None = None,
     ) -> Optional[Event]:
         """Cancel an event and optionally notify RSVPs.
 
         ``defer_commit`` works as on :meth:`update_event`. It does not combine
         with ``send_notifications``: the notices describe a cancellation that
         has happened, which a deferred one has not yet.
+
+        ``actor_id`` is the officer acting, named on the waiver requests the
+        change closes (``_void_waiver_requests``); omitted on automated paths.
         """
         if defer_commit and send_notifications:
             raise ValueError("A deferred cancellation cannot send notifications")
@@ -2047,7 +2051,7 @@ class EventService:
             event_id, organization_id, event=event
         )
         waiver_notices = await self._void_waiver_requests(
-            [event], organization_id, "cancelled"
+            [event], organization_id, "cancelled", actor_id=actor_id
         )
 
         event.is_cancelled = True
@@ -2298,7 +2302,11 @@ class EventService:
         # happen, so its waiver approvals always reopen (owner decision
         # 2026-11-30).
         waiver_notices = await self._reconfirm_waiver_requests_if_moved(
-            {str(event.id): old_start}, [event], organization_id, postponed=True
+            {str(event.id): old_start},
+            [event],
+            organization_id,
+            postponed=True,
+            actor_id=postponed_by,
         )
 
         await self._move_own_staffing(event, organization_id)
@@ -2577,10 +2585,15 @@ class EventService:
         organization_id: UUID | str,
         reason: str,
         cancel_future_only: bool = False,
+        *,
+        actor_id: UUID | str | None = None,
     ) -> int:
         """Cancel all events in a recurring series.
 
         Returns the number of events cancelled.
+
+        ``actor_id`` is the officer acting, named on the waiver requests the
+        change closes (``_void_waiver_requests``); omitted on automated paths.
         """
         # Build query for all events in the series (parent + children)
         conditions = [
@@ -2621,7 +2634,7 @@ class EventService:
             list(events), organization_id
         )
         waiver_notices = await self._void_waiver_requests(
-            list(events), organization_id, "cancelled"
+            list(events), organization_id, "cancelled", actor_id=actor_id
         )
 
         sheet_ids = self._own_sheet_ids(events)
@@ -2765,6 +2778,7 @@ class EventService:
             is_mandatory=source_event.is_mandatory,
             mandatory_membership_types=source_event.mandatory_membership_types,
             allow_guests=source_event.allow_guests,
+            ask_dietary_restrictions=source_event.ask_dietary_restrictions,
             # Carried, not defaulted: a duplicate of an event whose roster the
             # organizer published must not quietly revert to managers-only.
             attendee_visibility=source_event.attendee_visibility,
@@ -2892,11 +2906,20 @@ class EventService:
                 child.recurrence_parent_id = successor.id
         return successor
 
-    async def delete_event(self, event_id: UUID, organization_id: UUID | str) -> bool:
+    async def delete_event(
+        self,
+        event_id: UUID,
+        organization_id: UUID | str,
+        *,
+        actor_id: UUID | str | None = None,
+    ) -> bool:
         """Delete an event.
 
         Deleting the parent of a recurring series passes the series to its
         next occurrence rather than breaking it up.
+
+        ``actor_id`` is the officer acting, named on the waiver requests the
+        change closes (``_void_waiver_requests``); omitted on automated paths.
         """
         result = await self.db.execute(
             select(Event)
@@ -2935,7 +2958,7 @@ class EventService:
             event_id, organization_id, event=event
         )
         waiver_notices = await self._void_waiver_requests(
-            [event], organization_id, "deleted"
+            [event], organization_id, "deleted", actor_id=actor_id
         )
 
         sheet_id = getattr(event, "staffing_shift_id", None)
@@ -3074,6 +3097,8 @@ class EventService:
         organization_id: UUID | str,
         delete_future_only: bool = False,
         from_event_id: Optional[UUID | str] = None,
+        *,
+        actor_id: UUID | str | None = None,
     ) -> int:
         """Delete all events in a recurring series, or the tail of it.
 
@@ -3089,6 +3114,9 @@ class EventService:
         occurrence and would otherwise recreate the deleted ones.
 
         Returns the number of events deleted.
+
+        ``actor_id`` is the officer acting, named on the waiver requests the
+        change closes (``_void_waiver_requests``); omitted on automated paths.
         """
         series = await self._lock_series(parent_event_id, organization_id)
         if not series:
@@ -3151,7 +3179,7 @@ class EventService:
             list(events), organization_id
         )
         waiver_notices = await self._void_waiver_requests(
-            list(events), organization_id, "deleted"
+            list(events), organization_id, "deleted", actor_id=actor_id
         )
 
         # Read before the delete: the rows, and their sheet ids, are gone after.
@@ -3258,6 +3286,62 @@ class EventService:
             f"({session_phase.name}), but you are currently in {current_label}."
         )
 
+    @staticmethod
+    def _without_unasked_needs(event: Event, rsvp_data: RSVPCreate) -> RSVPCreate:
+        """*rsvp_data* without a dietary answer the event did not ask for.
+
+        Owner decision 2026-12-02: only an event with
+        ``ask_dietary_restrictions`` asks about food. An answer sent anyway is
+        dropped rather than refused, so an older client that still sends the
+        box keeps working; an existing RSVP keeps what it held (the key is
+        removed, not cleared, per pitfall #1's update rule).
+        """
+        if (
+            event.ask_dietary_restrictions
+            or "dietary_restrictions" not in rsvp_data.model_fields_set
+        ):
+            return rsvp_data
+        kept = rsvp_data.model_dump(exclude_unset=True)
+        kept.pop("dietary_restrictions", None)
+        return RSVPCreate.model_validate(kept)
+
+    async def _remember_event_needs(
+        self,
+        user_id: UUID | str,
+        organization_id: UUID | str,
+        rsvp_data: RSVPCreate,
+    ) -> None:
+        """Keep the needs a member gave on their RSVP on their profile, so
+        the next RSVP starts filled in (owner decision 2026-12-02).
+
+        Only a field the RSVP actually sent is copied, and a blank clears the
+        saved value, as clearing it in the form means. In the RSVP's own
+        transaction, so the two cannot disagree. This path is always the
+        member's own RSVP: an officer recording someone else's attendance
+        goes elsewhere and never reaches here.
+        """
+        sent = rsvp_data.model_dump(exclude_unset=True)
+        fields = {
+            "dietary_restrictions": "event_dietary_restrictions",
+            "accessibility_needs": "event_accessibility_needs",
+        }
+        changes = {
+            profile: (sent[key] or "").strip() or None
+            for key, profile in fields.items()
+            if key in sent
+        }
+        if not changes:
+            return
+        await self.db.execute(
+            update(User)
+            .where(
+                User.id == str(user_id),
+                User.organization_id == str(organization_id),
+            )
+            .values(**changes)
+            .execution_options(synchronize_session=False)
+        )
+
     async def create_or_update_rsvp(
         self,
         event_id: UUID | str,
@@ -3291,6 +3375,8 @@ class EventService:
         # a member who knows a draft's id could otherwise RSVP before publication.
         if event.is_draft:
             return None, "Cannot RSVP to an unpublished event"
+
+        rsvp_data = self._without_unasked_needs(event, rsvp_data)
 
         # No requires_rsvp gate here, deliberately. That flag means "a response
         # is expected of every member" — it drives the Required badge, the
@@ -3587,6 +3673,8 @@ class EventService:
                 changed_at=datetime.now(dt_timezone.utc),
             )
             self.db.add(history_entry)
+
+        await self._remember_event_needs(user_id, organization_id, rsvp_data)
 
         await self.db.commit()
         await self.db.refresh(rsvp)
@@ -4363,7 +4451,12 @@ class EventService:
         return pending
 
     async def _void_waiver_requests(
-        self, events: List[Event], organization_id: UUID | str, cause: str
+        self,
+        events: List[Event],
+        organization_id: UUID | str,
+        cause: str,
+        *,
+        actor_id: UUID | str | None = None,
     ) -> List[Any]:
         """Void the waiver requests of events being cancelled or deleted.
 
@@ -4381,7 +4474,11 @@ class EventService:
 
         return list(
             await void_pending_for_events(
-                self.db, str(organization_id), [str(e.id) for e in events], cause
+                self.db,
+                str(organization_id),
+                [str(e.id) for e in events],
+                cause,
+                actor_id=str(actor_id) if actor_id else None,
             )
         )
 
@@ -4392,6 +4489,7 @@ class EventService:
         organization_id: UUID | str,
         *,
         postponed: bool = False,
+        actor_id: UUID | str | None = None,
     ) -> List[Any]:
         """Send the waiver requests of events whose start moved back to their
         members (attendance_waiver_service.reconfirm_for_rescheduled_events).
@@ -4415,7 +4513,11 @@ class EventService:
 
         return list(
             await reconfirm_for_rescheduled_events(
-                self.db, str(organization_id), moved, postponed=postponed
+                self.db,
+                str(organization_id),
+                moved,
+                postponed=postponed,
+                actor_id=str(actor_id) if actor_id else None,
             )
         )
 
