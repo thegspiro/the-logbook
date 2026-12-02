@@ -161,6 +161,8 @@ def _cell_for(status_item: dict | None) -> str:
     if status_item is None:
         return "N/A"
     status = status_item["status"]
+    if status == "completed" and status_item.get("excused"):
+        return "Excused"
     if status == "completed":
         return "Met"
     if status == "catch_up":

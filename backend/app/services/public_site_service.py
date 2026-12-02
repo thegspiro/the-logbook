@@ -7,7 +7,7 @@ published page cannot disagree about what the record holds.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +16,7 @@ from app.core.config import settings as app_settings
 from app.models.forms import Form, FormStatus
 from app.models.public_site import PublicSiteSettings, PublicSiteTheme
 from app.models.user import Organization
+from app.utils.minutes_settings import minutes_publishing_settings_in
 from app.utils.model_updates import apply_updates
 
 #: The module a department must have on for its website to answer.
@@ -23,6 +24,9 @@ PUBLIC_SITE_MODULE = "public_info"
 
 #: The module that serves the public forms the website links to.
 FORMS_MODULE = "forms"
+
+#: The module whose public copies the website's Minutes page shows.
+MINUTES_MODULE = "minutes"
 
 #: Every on/off column on the settings row.
 SWITCHES = (
@@ -36,7 +40,18 @@ SWITCHES = (
     "show_events",
     "show_join",
     "show_news",
+    "show_minutes",
+    "show_support",
 )
+
+#: The columns that hold a donation page's address, and the name a visitor
+#: knows each provider by. The order is the order the buttons are shown in.
+DONATION_PROVIDERS: tuple[tuple[str, str], ...] = (
+    ("paypal_url", "PayPal"),
+    ("venmo_url", "Venmo"),
+    ("zeffy_url", "Zeffy"),
+)
+DONATION_LINKS = tuple(column for column, _ in DONATION_PROVIDERS)
 
 TEXT_FIELDS = (
     "tagline",
@@ -45,6 +60,8 @@ TEXT_FIELDS = (
     "emergency_notice",
     "join_text",
     "public_url",
+    "support_text",
+    *DONATION_LINKS,
 )
 
 #: The columns that point at a public form the website links to.
@@ -175,6 +192,27 @@ def _linkable(organization_id: str) -> Select[Form]:
         .where(Form.is_template.is_not(True))
         .where(Form.public_slug.is_not(None))
     )
+
+
+def minutes_posted_publicly(org: Organization, enabled_modules: Iterable[str]) -> bool:
+    """Whether the department posts its minutes publicly at all.
+
+    Its own decision, made in the Minutes settings, and read here through the
+    same function the minutes pages use. The website's Minutes switch sits on
+    top of it and cannot stand in for it.
+    """
+    if MINUTES_MODULE not in enabled_modules:
+        return False
+    return minutes_publishing_settings_in(org.settings).public_posting
+
+
+def donation_links(row: PublicSiteSettings) -> list[tuple[str, str]]:
+    """The donation buttons to show, as (provider name, address), in order."""
+    return [
+        (name, address)
+        for column, name in DONATION_PROVIDERS
+        if (address := _clean(getattr(row, column)))
+    ]
 
 
 def paragraphs(text: Optional[str]) -> list[str]:

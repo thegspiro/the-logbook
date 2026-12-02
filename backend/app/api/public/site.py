@@ -17,8 +17,11 @@ every path answers a bare 404 that names nobody.
 Multi-tenant note, as for the public minutes: an anonymous visitor carries no
 organization, so the website answers only on a deployment with exactly one.
 
-Everything a department types is rendered as text. Jinja's autoescaping is on
-for every template and no value is marked safe.
+Everything a department types is rendered as text, with one exception.
+Jinja's autoescaping is on for every template, and the only value marked safe
+is a rich-text section of posted minutes, in ``minutes_document.html``, after
+it has been passed through the minutes module's own allowlist sanitizer again
+here (``_minutes_sections``).
 """
 
 import hashlib
@@ -26,6 +29,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone, tzinfo
 from pathlib import Path
 from typing import Any, Callable, Optional
+from uuid import UUID
 from xml.sax.saxutils import escape as xml_escape
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -37,9 +41,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.models.event import EventType
+from app.models.minute import MinutesPublicCopy
 from app.models.public_site import PublicSitePost, PublicSiteSettings
 from app.models.user import Organization
 from app.services import branding_service
+from app.services.minutes_publishing_service import (
+    PUBLIC_LIST_LIMIT,
+    MinutesPublishingService,
+)
 from app.services.organization_service import OrganizationService
 from app.services.public_events import upcoming_public_events
 from app.services.public_site_news_service import PublicSiteNewsService
@@ -47,12 +56,15 @@ from app.services.public_site_service import (
     FORMS_MODULE,
     PUBLIC_SITE_MODULE,
     PublicSiteService,
+    donation_links,
     members_address,
+    minutes_posted_publicly,
     paragraphs,
     public_contact,
     theme_of,
 )
 from app.utils.org_timezone import scheduling_timezone
+from app.utils.rich_text import FORMAT_HTML, normalize_format, sanitize_html
 
 ROUTE_PREFIX = "/public-site"
 
@@ -113,7 +125,9 @@ _PAGES: tuple[_PageInfo, ...] = (
     _PageInfo("about", "About", "/about", "show_about"),
     _PageInfo("events", "Events", "/events", "show_events"),
     _PageInfo("news", "News", "/news", "show_news"),
+    _PageInfo("minutes", "Minutes", "/minutes", "show_minutes"),
     _PageInfo("join", "Join us", "/join", "show_join"),
+    _PageInfo("support", "Support us", "/support", "show_support"),
     _PageInfo("contact", "Contact", "/contact", "show_contact"),
 )
 
@@ -134,6 +148,8 @@ _POSTS_PER_PAGE = 10
 #: The most posts the sitemap names. A department with more is still crawled
 #: through the News pages' own links.
 _SITEMAP_POSTS = 1000
+
+_MINUTES_PER_PAGE = 20
 
 _EXCERPT_LENGTH = 220
 
@@ -197,8 +213,25 @@ async def _site(db: AsyncSession) -> Optional[_Site]:
     return _Site(org=org, row=row, modules=frozenset(enabled))
 
 
-def _pages_on(row: PublicSiteSettings) -> list[_PageInfo]:
-    return [page for page in _PAGES if page.switch is None or getattr(row, page.switch)]
+def _minutes_on(site: _Site) -> bool:
+    """Whether the Minutes page is served: the website's switch is on *and*
+    the department posts its minutes publicly. The second half is the
+    department's own decision in the Minutes settings; the switch here can
+    narrow it and never widen it."""
+    return bool(site.row.show_minutes) and minutes_posted_publicly(
+        site.org, site.modules
+    )
+
+
+def _pages_on(site: _Site) -> list[_PageInfo]:
+    pages = []
+    for page in _PAGES:
+        if page.switch is not None and not getattr(site.row, page.switch):
+            continue
+        if page.key == "minutes" and not _minutes_on(site):
+            continue
+        pages.append(page)
+    return pages
 
 
 def _clock(moment: datetime) -> str:
@@ -317,7 +350,7 @@ async def _context(
     row = site.row
     base = _base_path(request)
     logo_version = await _logo_version(db)
-    pages = _pages_on(row)
+    pages = _pages_on(site)
     nav = [
         {"key": item.key, "label": item.label, "href": f"{base}{item.path}"}
         for item in pages
@@ -509,6 +542,329 @@ async def news_post(
     return _html("news_post.html", {**context, "post": view})
 
 
+def _text_or_none(value: Any) -> Optional[str]:
+    """A value from a public copy's stored JSON as display text. The copy was
+    built by the application, but it is JSON in a column: anything that is
+    not text or a number is shown as nothing rather than as its repr."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return str(value)
+    return value.strip() or None if isinstance(value, str) else None
+
+
+def _dicts(value: Any) -> list[dict[str, Any]]:
+    return (
+        [item for item in value if isinstance(item, dict)]
+        if isinstance(value, list)
+        else []
+    )
+
+
+def _minutes_brief(copy: MinutesPublicCopy) -> dict[str, Any]:
+    content = copy.content if isinstance(copy.content, dict) else {}
+    return {
+        "path": f"/minutes/{copy.id}",
+        "title": copy.title,
+        "kind": _text_or_none(content.get("meeting_type_display")),
+        "date": _text_or_none(content.get("meeting_date_display")),
+        "under_correction": copy.under_correction_since is not None,
+    }
+
+
+def _minutes_sections(content: dict[str, Any]) -> list[dict[str, Any]]:
+    sections = []
+    for section in _dicts(content.get("sections")):
+        body = section.get("content")
+        is_html = normalize_format(section.get("format")) == FORMAT_HTML
+        sections.append(
+            {
+                "title": _text_or_none(section.get("title")),
+                "presenter": _text_or_none(section.get("presenter")),
+                "not_taken_up": section.get("not_taken_up") is True,
+                # The one place this website emits markup it did not write.
+                # Rich-text sections are stored as HTML, so they are passed
+                # through the same allowlist sanitizer the minutes module
+                # uses on the way in, again, here. minutes_document.html marks
+                # this one value safe; a text section is escaped like
+                # everything else.
+                "html": (
+                    sanitize_html(body if isinstance(body, str) else "")
+                    if is_html
+                    else None
+                ),
+                "paragraphs": (
+                    [] if is_html else paragraphs(body if isinstance(body, str) else "")
+                ),
+            }
+        )
+    return sections
+
+
+def _joined(*parts: Optional[str], separator: str = ", ") -> Optional[str]:
+    return separator.join(part for part in parts if part) or None
+
+
+def _minutes_detail(copy: MinutesPublicCopy, org: Organization) -> dict[str, Any]:
+    content = copy.content if isinstance(copy.content, dict) else {}
+    text = _text_or_none
+    attendance = content.get("attendance")
+    attendance = attendance if isinstance(attendance, dict) else {}
+    counts = [
+        (label, text(attendance.get(key)))
+        for label, key in (
+            ("Present", "present"),
+            ("Excused", "excused"),
+            ("Absent", "absent"),
+            ("Guests", "guests"),
+            ("Represented by proxy", "proxies"),
+        )
+    ]
+    officers = [
+        _joined(
+            text(o.get("name")),
+            f"({text(o.get('role'))})" if text(o.get("role")) else None,
+            separator=" ",
+        )
+        for o in _dicts(attendance.get("officers_present"))
+    ]
+    motions = []
+    for motion in _dicts(content.get("motions")):
+        moved, seconded = text(motion.get("moved_by")), text(motion.get("seconded_by"))
+        motions.append(
+            {
+                "number": text(motion.get("number")),
+                "text": text(motion.get("text")),
+                "movers": _joined(
+                    f"Moved by {moved}" if moved else None,
+                    f"seconded by {seconded}" if seconded else None,
+                ),
+                "outcome": _joined(
+                    text(motion.get("status")),
+                    text(motion.get("vote_display")),
+                    text(motion.get("acceptance")),
+                    separator=" · ",
+                ),
+            }
+        )
+    actions = []
+    for item in _dicts(content.get("action_items")):
+        assignee, due = text(item.get("assignee")), text(item.get("due"))
+        actions.append(
+            _joined(
+                text(item.get("description")),
+                f"assigned to {assignee}" if assignee else None,
+                f"due {due}" if due else None,
+                text(item.get("status")),
+                separator=" — ",
+            )
+        )
+    closed = []
+    for session in _dicts(content.get("closed_sessions")):
+        started, ended = text(session.get("started")), text(session.get("ended"))
+        closed.append(
+            {
+                "reason": text(session.get("reason")),
+                "legal_basis": text(session.get("legal_basis")),
+                "times": _joined(
+                    f"From {started}" if started else None,
+                    f"to {ended}" if ended else None,
+                    separator=" ",
+                ),
+            }
+        )
+    elections = []
+    for election in _dicts(content.get("election_results")):
+        cast, eligible = text(election.get("ballots_cast")), text(
+            election.get("eligible_voters")
+        )
+        closed_on, turnout = text(election.get("closed")), text(
+            election.get("turnout_percentage")
+        )
+        contests = []
+        for contest in _dicts(election.get("contests")):
+            candidates = []
+            for candidate in _dicts(contest.get("candidates")):
+                votes, share = text(candidate.get("votes")), text(
+                    candidate.get("percentage")
+                )
+                outcome = candidate.get("outcome")
+                line = text(candidate.get("name")) or ""
+                line += f": {votes}" if votes else ""
+                line += f" ({share}%)" if share else ""
+                line += (
+                    " — elected"
+                    if outcome == "winner"
+                    else " — tied" if outcome == "tied" else ""
+                )
+                candidates.append(line)
+            contests.append(
+                {"label": text(contest.get("label")), "candidates": candidates}
+            )
+        elections.append(
+            {
+                "title": text(election.get("title")) or "Election results",
+                "addendum": election.get("addendum") is True,
+                "superseded_on": text(election.get("superseded_on")),
+                "replaces_superseded_on": text(election.get("replaces_superseded_on")),
+                "summary": _joined(
+                    f"Closed {closed_on}" if closed_on else None,
+                    f"{cast} of {eligible} voted" if cast and eligible else None,
+                    f"{turnout}% turnout" if turnout else None,
+                    separator=" · ",
+                ),
+                "contests": contests,
+            }
+        )
+    approval = content.get("approval")
+    adoption = None
+    if isinstance(approval, dict):
+        adopted_on = text(approval.get("adopted_on"))
+        signatures = []
+        for signature in _dicts(approval.get("signatures")):
+            signed = text(signature.get("signed_at"))
+            signatures.append(
+                _joined(
+                    _joined(text(signature.get("name")), text(signature.get("title"))),
+                    f"signed {signed}" if signed else None,
+                    separator=" — ",
+                )
+            )
+        adoption = {
+            "sentence": "Adopted"
+            + (f" on {adopted_on}" if adopted_on else "")
+            + (" as amended" if approval.get("as_amended") is True else "")
+            + ".",
+            "signatures": [s for s in signatures if s],
+        }
+    replaces = None
+    if copy.replaced_version is not None or copy.replaced_posted_at is not None:
+        posted = (
+            _aware(copy.replaced_posted_at).astimezone(scheduling_timezone(org))
+            if copy.replaced_posted_at is not None
+            else None
+        )
+        replaces = (
+            "This version replaces "
+            + (
+                f"version {copy.replaced_version}"
+                if copy.replaced_version is not None
+                else "an earlier version"
+            )
+            + (
+                f", posted {posted.strftime('%B')} {posted.day}, {posted.year}"
+                if posted
+                else ""
+            )
+            + "."
+        )
+    return {
+        **_minutes_brief(copy),
+        "replaces": replaces,
+        "facts": [
+            (label, value)
+            for label, value in (
+                ("Location", text(content.get("location"))),
+                ("Called by", text(content.get("called_by"))),
+                ("Called to order", text(content.get("called_to_order"))),
+                ("Adjourned", text(content.get("adjourned"))),
+                ("Quorum", text(content.get("quorum_display"))),
+            )
+            if value
+        ],
+        "attendance": [(label, value) for label, value in counts if value is not None],
+        "officers": _joined(*officers),
+        "sections": _minutes_sections(content),
+        "motions": motions,
+        "action_items": [a for a in actions if a],
+        "closed_sessions": closed,
+        "elections": elections,
+        "adoption": adoption,
+    }
+
+
+@_page("/minutes")
+async def minutes(
+    request: Request,
+    page: int = Query(1, ge=1, le=10_000),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The minutes the department has posted publicly, newest meeting first,
+    while it posts minutes publicly and the page is switched on."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not _minutes_on(site):
+        return await _not_found(request, db, site)
+    copies, total = await MinutesPublishingService(db).list_public(
+        site.org.id, skip=(page - 1) * _MINUTES_PER_PAGE, limit=_MINUTES_PER_PAGE
+    )
+    if page > 1 and not copies:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, "minutes" if page == 1 else None)
+    base = context["base"]
+    return _html(
+        "minutes.html",
+        {
+            **context,
+            "page": "minutes",
+            "minutes": [_minutes_brief(copy) for copy in copies],
+            "page_number": page,
+            "newer_href": (
+                None
+                if page == 1
+                else f"{base}/minutes" + ("" if page == 2 else f"?page={page - 1}")
+            ),
+            "older_href": (
+                f"{base}/minutes?page={page + 1}"
+                if page * _MINUTES_PER_PAGE < total
+                else None
+            ),
+        },
+    )
+
+
+@_page("/minutes/{copy_id}")
+async def minutes_document(
+    copy_id: str, request: Request, db: AsyncSession = Depends(get_db)
+) -> Response:
+    """One set of minutes, as the department posted it publicly."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not _minutes_on(site):
+        return await _not_found(request, db, site)
+    try:
+        wanted = str(UUID(copy_id))
+    except ValueError:
+        return await _not_found(request, db, site)
+    copy = await MinutesPublishingService(db).get_public(site.org.id, wanted)
+    if copy is None:
+        return await _not_found(request, db, site)
+    document = _minutes_detail(copy, site.org)
+    context = await _context(request, db, site, "minutes", path=document["path"])
+    return _html("minutes_document.html", {**context, "document": document})
+
+
+@_page("/support")
+async def support(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
+    """The Support page, while the department has it switched on."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not site.row.show_support:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, "support")
+    return _html(
+        "support.html",
+        {
+            **context,
+            "support": paragraphs(site.row.support_text),
+            "donation_links": donation_links(site.row),
+        },
+    )
+
+
 @_page("/join")
 async def join(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
     """The Join page, while the department has it switched on."""
@@ -603,10 +959,15 @@ async def sitemap(db: AsyncSession = Depends(get_db)) -> Response:
     site = await _site(db)
     if site is None or not site.row.public_url:
         return _bare_not_found()
-    paths = [page.path for page in _pages_on(site.row)]
+    paths = [page.path for page in _pages_on(site)]
     if site.row.show_news:
         posts, _ = await _posts(db, site, limit=_SITEMAP_POSTS)
         paths.extend(post.path for post in posts)
+    if _minutes_on(site):
+        copies, _ = await MinutesPublishingService(db).list_public(
+            site.org.id, limit=PUBLIC_LIST_LIMIT
+        )
+        paths.extend(f"/minutes/{copy.id}" for copy in copies)
     urls = "".join(
         f"<url><loc>{xml_escape(site.row.public_url + path)}</loc></url>"
         for path in paths

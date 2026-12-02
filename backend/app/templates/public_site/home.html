@@ -16,7 +16,7 @@
     {% endfor %}
   </section>
   {% endif %}
-  {% if href.about or events or posts or href.join or (contact and contact.any) %}
+  {% if href.about or events or posts or href.join or href.support or (contact and contact.any) %}
   <div class="cards">
     {% if href.about %}
     <section class="card">
@@ -58,6 +58,13 @@
       <h2>Join us</h2>
       <p>Find out how to become a member of {{ name }}.</p>
       <p><a class="more" href="{{ href.join }}">How to join</a></p>
+    </section>
+    {% endif %}
+    {% if href.support %}
+    <section class="card">
+      <h2>Support us</h2>
+      <p>Help {{ name }} serve the community.</p>
+      <p><a class="more" href="{{ href.support }}">Ways to give</a></p>
     </section>
     {% endif %}
     {% if contact and contact.any %}
