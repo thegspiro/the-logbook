@@ -49,6 +49,36 @@ const renderCard = (event: EventListItem, overrides: Partial<React.ComponentProp
   );
 
 describe('EventListCard', () => {
+  // Owner decision 2026-12-01: a member on leave for the event's day sees
+  // "On leave" instead of being asked whether they are going, and may still
+  // answer.
+  describe('a member on leave', () => {
+    beforeEach(() => {
+      handlers.onStartChangeRsvp.mockReset();
+    });
+
+    it('shows On leave and no Going pair, with a way to answer anyway', async () => {
+      const user = userEvent.setup();
+      renderCard(makeEvent({ is_mandatory: true, user_on_leave: true }));
+
+      expect(screen.getByText('On leave')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Going$/ })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Respond anyway' }));
+      expect(handlers.onStartChangeRsvp).toHaveBeenCalledWith('evt-1');
+    });
+
+    it('shows the answer once they have given one', () => {
+      renderCard(makeEvent({ user_on_leave: true, user_rsvp_status: 'going' }));
+      expect(screen.queryByText('On leave')).not.toBeInTheDocument();
+    });
+
+    it('offers the Going pair while they answer anyway', () => {
+      renderCard(makeEvent({ user_on_leave: true }), { isChangingRsvp: true });
+      expect(screen.getByRole('button', { name: /^Going$/ })).toBeInTheDocument();
+      expect(screen.queryByText('On leave')).not.toBeInTheDocument();
+    });
+  });
+
   // W80-11 follow-up: a postponed event says so on the list, with the date it
   // was originally scheduled for.
   describe('postponed', () => {
