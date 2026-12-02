@@ -118,6 +118,13 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
                 editable={canAssign && !isPast && !rosterLocked && !outreachRoleLabel}
                 updatingPosition={pendingStates.updatingPosition}
               />
+              {assignment.on_leave && (
+                // Signed up while on a leave of absence, which a member may
+                // (owner decision 2026-12-01).
+                <span className="mt-0.5 mr-1 inline-block rounded-full border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-400">
+                  On leave
+                </span>
+              )}
               {assignment.is_training && (
                 <span
                   className="mt-0.5 inline-block rounded-full border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300"
