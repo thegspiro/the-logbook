@@ -305,6 +305,82 @@ a:focus-visible {
   text-decoration: underline;
 }
 
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.5rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* A status line that must not be missed: minutes under correction, an
+   election result that no longer stands. The emergency band's pair. */
+.notice {
+  padding: 0.75rem 1rem;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+.minutes section {
+  margin-top: 2rem;
+}
+
+.minutes h3 {
+  margin: 1rem 0 0.25rem;
+  font-family: var(--heading-font);
+  font-size: 1.125rem;
+}
+
+.minutes ul,
+.minutes ol {
+  max-width: 42rem;
+  overflow-wrap: anywhere;
+}
+
+.records {
+  display: grid;
+  gap: 0.75rem;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.records .card {
+  padding: 1rem 1.25rem;
+}
+
+.records p {
+  margin: 0 0 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.record-title {
+  font-weight: 700;
+}
+
+/* A rich-text section of posted minutes: the sanitizer's own short list of
+   elements (paragraphs, headings, lists, quotes, links, emphasis). */
+.rich {
+  max-width: 42rem;
+  overflow-wrap: anywhere;
+}
+
+.rich h2,
+.rich h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.rich blockquote {
+  margin: 0 0 1rem;
+  padding-left: 1rem;
+  border-left: 3px solid var(--border);
+}
+
 .callout {
   margin-top: 2.5rem;
   padding-top: 1.5rem;

@@ -354,6 +354,13 @@ class TestAdvanceAllStaysOnTheLadder:
         import app.services.membership_tier_service as module
 
         monkeypatch.setattr(module, "log_audit_event", AsyncMock())
+        # Harness only: the stub session holds no members for the continuity
+        # check to count. That check, which keeps the last administrator's
+        # rank, is proved against the database in
+        # test_orgs_roles_users_pass7_integration.py.
+        monkeypatch.setattr(
+            module, "assert_rank_change_retains_administrator", AsyncMock()
+        )
         db = self._db(org, [member])
         await MembershipTierService(db).advance_all("org-1", "admin-1")
 

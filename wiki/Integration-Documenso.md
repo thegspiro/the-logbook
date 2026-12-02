@@ -107,14 +107,15 @@ Secret values (`api_token`, `webhook_secret`) are stored in the encrypted
 
 ## Edge Cases
 
-| Scenario                                                           | Behavior                                                          |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| Webhook received with no secret configured                         | Rejected with 401 — the endpoint never trusts unverified payloads |
-| Signature/secret mismatch                                          | Rejected with 401; logged                                         |
-| `DOCUMENT_COMPLETED` for an email with no matching active prospect | Acknowledged; no stage advanced (normal, non-error)               |
-| Matching prospect's current stage isn't a Documenso document stage | Acknowledged; not advanced                                        |
-| Non-completion event (opened, sent, rejected)                      | Acknowledged and ignored                                          |
-| Self-hosted base URL points at a private/internal address          | Rejected at save time by SSRF URL validation                      |
+| Scenario                                                           | Behavior                                                                                   |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Webhook received with no secret configured                         | Rejected with 401 — the endpoint never trusts unverified payloads                          |
+| Signature/secret mismatch                                          | Rejected with 401; logged                                                                  |
+| `DOCUMENT_COMPLETED` for an email with no matching active prospect | Acknowledged; no stage advanced (normal, non-error)                                        |
+| Matching prospect's current stage isn't a Documenso document stage | Acknowledged; not advanced                                                                 |
+| The stage's other requirements are not met (its gate refuses)      | Acknowledged (`advanced: false`) and audited; not advanced. Answered 500 before 2026-11-30 |
+| Non-completion event (opened, sent, rejected)                      | Acknowledged and ignored                                                                   |
+| Self-hosted base URL points at a private/internal address          | Rejected at save time by SSRF URL validation                                               |
 
 ---
 
