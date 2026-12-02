@@ -89,7 +89,45 @@ interface GrantsState {
 let latestApplicationsRequestId = 0;
 let latestApplicationRequestId = 0;
 
-export const useGrantsStore = create<GrantsState>((set) => ({
+/**
+ * Re-reads the grant after a detail write, for the totals the server
+ * recomputes. Kept out of the write's own try: a write that saved and a
+ * re-fetch that failed was reported as a failed save, inviting the same line
+ * twice. And it applies only while that grant is still the one open and no
+ * later load has started, or a late answer replaced the grant opened since.
+ */
+let latestRefreshRequestId = 0;
+const REFRESH_FAILED = 'Saved, but the grant could not be refreshed. Reload the page to see the latest totals.';
+const refreshAfterWrite = async (
+  applicationId: string,
+  set: (partial: Partial<GrantsState>) => void,
+  get: () => GrantsState
+): Promise<void> => {
+  // Its own counter: advancing the page-load one cancelled a load of another
+  // grant the officer had opened while the write was saving. It only reads
+  // the page-load counter, to stand aside for a load begun since.
+  const refreshId = ++latestRefreshRequestId;
+  const loadId = latestApplicationRequestId;
+  const isCurrent = () =>
+    refreshId === latestRefreshRequestId &&
+    loadId === latestApplicationRequestId &&
+    get().currentApplication?.id === applicationId;
+  try {
+    const application = await grantsService.getApplication(applicationId);
+    if (!isCurrent()) return;
+    set({
+      selectedApplication: application,
+      currentApplication: application,
+      // An earlier refresh's warning is answered by this one.
+      ...(get().error === REFRESH_FAILED ? { error: null } : {}),
+    });
+  } catch {
+    if (!isCurrent()) return;
+    set({ error: REFRESH_FAILED });
+  }
+};
+
+export const useGrantsStore = create<GrantsState>((set, get) => ({
   // Initial state
   opportunities: [],
   applications: [],
@@ -303,8 +341,7 @@ export const useGrantsStore = create<GrantsState>((set) => ({
     try {
       const item = await grantsService.createBudgetItem(applicationId, data);
       // Re-fetch application to get updated budget items
-      const application = await grantsService.getApplication(applicationId);
-      set({ selectedApplication: application, currentApplication: application });
+      await refreshAfterWrite(applicationId, set, get);
       return item;
     } catch (error) {
       set({
@@ -317,8 +354,7 @@ export const useGrantsStore = create<GrantsState>((set) => ({
   addExpenditure: async (applicationId, data) => {
     try {
       const expenditure = await grantsService.createExpenditure(applicationId, data);
-      const application = await grantsService.getApplication(applicationId);
-      set({ selectedApplication: application, currentApplication: application });
+      await refreshAfterWrite(applicationId, set, get);
       return expenditure;
     } catch (error) {
       set({
@@ -334,8 +370,7 @@ export const useGrantsStore = create<GrantsState>((set) => ({
   updateBudgetItem: async (applicationId, itemId, data) => {
     try {
       const item = await grantsService.updateBudgetItem(applicationId, itemId, data);
-      const application = await grantsService.getApplication(applicationId);
-      set({ selectedApplication: application, currentApplication: application });
+      await refreshAfterWrite(applicationId, set, get);
       return item;
     } catch (error) {
       set({ error: handleStoreError(error, 'Failed to update budget item') });
@@ -346,8 +381,7 @@ export const useGrantsStore = create<GrantsState>((set) => ({
   deleteBudgetItem: async (applicationId, itemId) => {
     try {
       await grantsService.deleteBudgetItem(applicationId, itemId);
-      const application = await grantsService.getApplication(applicationId);
-      set({ selectedApplication: application, currentApplication: application });
+      await refreshAfterWrite(applicationId, set, get);
     } catch (error) {
       set({ error: handleStoreError(error, 'Failed to delete budget item') });
       throw error;
@@ -357,8 +391,7 @@ export const useGrantsStore = create<GrantsState>((set) => ({
   updateExpenditure: async (applicationId, expenditureId, data) => {
     try {
       const expenditure = await grantsService.updateExpenditure(applicationId, expenditureId, data);
-      const application = await grantsService.getApplication(applicationId);
-      set({ selectedApplication: application, currentApplication: application });
+      await refreshAfterWrite(applicationId, set, get);
       return expenditure;
     } catch (error) {
       set({ error: handleStoreError(error, 'Failed to update expenditure') });
@@ -369,8 +402,7 @@ export const useGrantsStore = create<GrantsState>((set) => ({
   deleteExpenditure: async (applicationId, expenditureId) => {
     try {
       await grantsService.deleteExpenditure(applicationId, expenditureId);
-      const application = await grantsService.getApplication(applicationId);
-      set({ selectedApplication: application, currentApplication: application });
+      await refreshAfterWrite(applicationId, set, get);
     } catch (error) {
       set({ error: handleStoreError(error, 'Failed to delete expenditure') });
       throw error;
@@ -380,8 +412,7 @@ export const useGrantsStore = create<GrantsState>((set) => ({
   addComplianceTask: async (applicationId, data) => {
     try {
       const task = await grantsService.createComplianceTask(applicationId, data);
-      const application = await grantsService.getApplication(applicationId);
-      set({ selectedApplication: application, currentApplication: application });
+      await refreshAfterWrite(applicationId, set, get);
       return task;
     } catch (error) {
       set({
@@ -394,8 +425,7 @@ export const useGrantsStore = create<GrantsState>((set) => ({
   updateComplianceTask: async (applicationId, taskId, data) => {
     try {
       const task = await grantsService.updateComplianceTask(applicationId, taskId, data);
-      const application = await grantsService.getApplication(applicationId);
-      set({ selectedApplication: application, currentApplication: application });
+      await refreshAfterWrite(applicationId, set, get);
       return task;
     } catch (error) {
       set({
@@ -408,8 +438,7 @@ export const useGrantsStore = create<GrantsState>((set) => ({
   addGrantNote: async (applicationId, data) => {
     try {
       const note = await grantsService.createNote(applicationId, data);
-      const application = await grantsService.getApplication(applicationId);
-      set({ selectedApplication: application, currentApplication: application });
+      await refreshAfterWrite(applicationId, set, get);
       return note;
     } catch (error) {
       set({
