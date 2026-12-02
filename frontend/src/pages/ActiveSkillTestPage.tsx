@@ -1219,6 +1219,11 @@ export const ActiveSkillTestPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [emailing, setEmailing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  // Retake creates a test; a second tap while the first create is out would
+  // leave an orphaned practice draft. The ref guards against taps that land
+  // before the re-render that disables the button.
+  const [retaking, setRetaking] = useState(false);
+  const retakingRef = useRef(false);
   // Confirmations are in-app dialogs rather than window.confirm: the native one
   // is unstyled, cannot say more than one sentence, and on a phone renders as a
   // system alert an examiner dismisses by reflex.
@@ -1912,7 +1917,9 @@ export const ActiveSkillTestPage: React.FC = () => {
 
   /** Practice: retake — start a new practice with same template + candidate */
   const handleRetake = useCallback(async () => {
-    if (!currentTest) return;
+    if (!currentTest || retakingRef.current) return;
+    retakingRef.current = true;
+    setRetaking(true);
     try {
       const newTest = await useSkillsTestingStore.getState().createTest({
         template_id: currentTest.template_id,
@@ -1923,6 +1930,9 @@ export const ActiveSkillTestPage: React.FC = () => {
       void navigate(`/training/skills-testing/test/${newTest.id}/active`);
     } catch {
       toast.error('Failed to start new practice');
+    } finally {
+      retakingRef.current = false;
+      setRetaking(false);
     }
   }, [currentTest, navigate]);
 
@@ -2279,7 +2289,8 @@ export const ActiveSkillTestPage: React.FC = () => {
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   onClick={() => void handleRetake()}
-                  className="bg-theme-surface flex items-center justify-center gap-2 rounded-xl border-2 border-blue-500/50 py-3 font-medium text-blue-600 transition-colors hover:border-blue-500 dark:text-blue-400"
+                  disabled={retaking}
+                  className="bg-theme-surface flex items-center justify-center gap-2 rounded-xl border-2 border-blue-500/50 py-3 font-medium text-blue-600 transition-colors hover:border-blue-500 disabled:opacity-50 dark:text-blue-400"
                 >
                   <RotateCcw className="h-4 w-4" />
                   Retake
