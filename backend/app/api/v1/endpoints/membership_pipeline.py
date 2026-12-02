@@ -2265,6 +2265,7 @@ async def add_prospect_document(
         user=current_user,
         record_id=prospect_id,
         upload_kind="applicant_document",
+        drop_photo_metadata=True,
     )
     stored_path = stored.path
 

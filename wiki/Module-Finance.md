@@ -138,8 +138,12 @@ will actually take before it is sent.
 - **Check request** — a payment by check; **Issue Check** records the check
   number and date, and waits until the **receipt or invoice is uploaded** to
   the request (not for a cash advance or a reimbursement check, whose
-  receipts are on the expense report). An issued check is **voided**, not
-  cancelled.
+  receipts are on the expense report). The check number is 1 to 50
+  characters. An issued check is **voided**, not cancelled; a cash advance
+  with a report or returned cash recorded against it cannot be voided.
+  Changing a check request's **Fiscal Year** clears its **Budget** _(2026-12-01;
+  before, the old year's line was kept and charged)_. The purchase request
+  form does not do this yet: choose the line again after changing the year.
 
 Uploaded receipts are filed as documents in a **Finance → Receipts** folder that
 only finance rights open.
@@ -186,6 +190,12 @@ when the department has chains only for purchase requests — waits for approval
 with no steps; any
 `finance.approve` holder other than the requester decides it from the request's
 own page. Approvals lists these below the step rows.
+
+If the chains fail to load, the page says so with **Try again** and hides
+**New Chain** _(2026-12-01; before, it read "No approval chains configured")_.
+Check yourself after deleting or moving a step that failed part-way: two steps
+can be left sharing one place in the order (FIN2-34, FIN2-36), and an email
+step tied with a pending one is sent a link that is refused.
 
 ### Rules set by a settings administrator
 
@@ -260,10 +270,14 @@ Next year is built in a **draft** fiscal year, which moves through stages on
    either blank; Submit needs both _(2026-11-11)_. A position holder can also
    **Propose a new line**. The Treasurer reviews them on **Budget requests**:
    **Approve as requested**, **Approve a different amount** or **Decline** (a
-   note is required for the last two).
+   note is required for the last two). A request its owner withdrew or edited
+   meanwhile is refused (_"Only a submitted request can be decided."_)
+   _(2026-12-01)_. Both pages now show the fiscal year picked last when the
+   year is switched mid-load.
 2. **Start leadership review.** Owners can no longer change requests;
    `finance.budget_review` holders may **Change amount** on a decided request,
-   with a note. Nobody can change a request they submitted or whose line they own.
+   with a note. The review's **Approved** total counts only the Treasurer's
+   amounts, not leadership's (FIN2-35). Nobody can change a request they submitted or whose line they own.
    The line's owners and the member who submitted it are emailed the old and
    new amount and the note.
 3. **Send to the board.** Nothing can change while it is before the board.
@@ -377,6 +391,14 @@ Rules worth knowing:
   entries were deleted in QuickBooks. See [Error Codes](Error-Codes).
 - A check voided after it was exported gets a reversing entry (`CK-…-V`) in the
   export covering the void date.
+- **Leave them out**, on either prompt about payments already sent, cancels:
+  no file is made (FIN2-37). To export without them, untick **Include payments
+  already sent to QuickBooks**.
+- If the page cannot load it says _"Could not load the QuickBooks export
+  settings."_ with **Try again**, and hides the categories and mappings
+  _(2026-12-01)_.
+- An advance return deleted while an export is being made still goes into that
+  file (FIN2-33); reverse it in QuickBooks by hand.
 - One export runs at a time per department.
 - In QuickBooks itself, turn off account numbers and the duplicate journal
   number warning before importing; the page lists QuickBooks' requirements.

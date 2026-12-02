@@ -93,7 +93,9 @@ a disclosure.
 save. Every test keeps a frozen copy of the sheet it was created against, so an
 edit never moves a recorded mark or turns a recorded pass into a fail.
 **Archive** stops a sheet being offered for new tests without deleting it;
-archived templates cannot be edited. **Duplicate** makes a draft copy.
+archived templates cannot be edited. **Duplicate** makes a draft copy, its
+name trimmed so " (Copy)" fits the 255-character column; the button is
+disabled while a copy is being made _(2026-12-01)_.
 
 **A problem is marked where it is** _(2026-11-23, #4609)_. Every open problem
 is flagged on its control and listed in **Fix these and save again**
@@ -180,7 +182,9 @@ To work the queue: **Skills Test Records**, status filter **Needs Validation**
 
 - **Accept result** — the result counts. Several rows can be accepted together.
 - **Send back to examiner** — reopens an unvalidated submission with every mark
-  intact (reason of at least 10 characters). The candidate is not told.
+  intact (reason of at least 10 characters). The candidate is not told. Since
+  2026-12-01 it also withdraws any earlier release, so the corrected result
+  waits for a release under "on release" (CS7-4, for the owner to confirm).
 - **Void result** — the rejection path (see below). The candidate is not told
   either: an unvalidated submission that is voided keeps reading **Awaiting
   validation** to them, in the list rows as well as on the result page
@@ -212,7 +216,9 @@ Three separate questions, resolved test → template → department default:
 - A withheld result is **absent** from the member's list rather than shown as
   forbidden, so an empty list does not prove no test was taken.
 - Release a held result with the release icon in Skills Test Records, or
-  **Release to candidate** on the result once it is accepted.
+  **Release to candidate** on the result once it is accepted. The icon is not
+  offered on a result still awaiting acceptance, and is disabled while its
+  release is sent _(2026-12-01)_.
 - Emailing and printing a result follow the same rules for the reader.
 
 ## Void, cancel, delete
@@ -270,6 +276,14 @@ Both open in a new tab, so a pop-up blocker can stop them silently.
   steps; unticking Critical keeps the stored value.
 - **A test started offline** is refused on reconnect if the sheet was edited in
   the meantime; the scoring stays on the device.
+- **A red notice with Try again** _(2026-12-01)_ — the list (records, the
+  review queue, templates, Available Tests, My Results) failed to load; it is
+  not empty. Before, the queue read "Nothing waiting on you" and the templates
+  tab "No templates found".
+- **A test for a member who has left** — the picker lists current members
+  only, but the API accepts any candidate in the department, and validating
+  the test credits their pipeline (CS7-11, open). Check the candidate before
+  validating.
 
 More: [Troubleshooting](Troubleshooting#skills-testing-module-issues).
 

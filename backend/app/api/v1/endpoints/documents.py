@@ -600,6 +600,7 @@ async def upload_document(
         user=current_user,
         record_id=document_id,
         upload_kind="document",
+        drop_photo_metadata=True,
     )
     file_path = stored.path
     detected_mime = stored.mime_type

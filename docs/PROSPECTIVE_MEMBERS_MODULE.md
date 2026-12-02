@@ -263,6 +263,8 @@ When the **Cal.com** or **Documenso** integrations are connected, meeting and do
 
 Both endpoints are rate limited and reject any request that fails the per-integration `webhook_secret` verification. See the [Documenso](../wiki/Integration-Documenso.md) and [Cal.com](../wiki/Integration-Calcom.md) integration references for setup.
 
+**A stage-gate refusal is an answer, not a failure** _(2026-11-30, MP2-28)_. `complete_current_step_for_integration_event` calls `complete_step(automated=True)`, so the stage's completion gate (`_validate_step_completion`) still applies — listed documents on file, a settled check-in at a named event. When the gate raises `ValueError`, the helper logs the prospect and step ids and moves on rather than raising; the gate raises before anything is written. The webhook then answers 200 with `advanced: false` and writes its audit row. Before, the refusal reached the endpoint as a 500, no audit row was written, and the provider retried a delivery that is refused every time.
+
 ---
 
 ## Event Linking (2026-03-12)

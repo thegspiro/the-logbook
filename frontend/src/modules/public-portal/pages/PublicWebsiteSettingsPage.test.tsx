@@ -31,6 +31,13 @@ const saved: PublicSiteSettings = {
   show_events: false,
   show_join: true,
   show_news: false,
+  show_minutes: false,
+  show_support: false,
+  support_text: null,
+  paypal_url: null,
+  venmo_url: null,
+  zeffy_url: null,
+  minutes_posted_publicly: true,
   join_text: 'We need you.',
   join_form_id: 'form-join',
   program_request_form_id: null,
@@ -60,6 +67,12 @@ const everyFieldOf = (settings: PublicSiteSettings) => ({
   show_events: settings.show_events,
   show_join: settings.show_join,
   show_news: settings.show_news,
+  show_minutes: settings.show_minutes,
+  show_support: settings.show_support,
+  support_text: settings.support_text,
+  paypal_url: settings.paypal_url,
+  venmo_url: settings.venmo_url,
+  zeffy_url: settings.zeffy_url,
   join_text: settings.join_text,
   join_form_id: settings.join_form_id,
   program_request_form_id: settings.program_request_form_id,
@@ -251,6 +264,63 @@ describe('PublicWebsiteSettingsPage', () => {
     expect(screen.getByLabelText(/^Membership interest form/)).toBeDisabled();
     expect(screen.getByLabelText(/^Program request form/)).toBeDisabled();
     expect(screen.getAllByText(/No form can be linked right now/)).toHaveLength(2);
+  });
+
+  it('sends the support page, its text and each donation link', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByRole('switch', { name: 'Show the Support page' }));
+    await user.type(screen.getByLabelText(/^Support text/), 'Every gift buys equipment.');
+    await user.type(screen.getByLabelText(/^Venmo link/), ' https://venmo.com/u/fcvfd ');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith({
+        ...everyFieldOf(saved),
+        show_support: true,
+        support_text: 'Every gift buys equipment.',
+        venmo_url: 'https://venmo.com/u/fcvfd',
+      })
+    );
+  });
+
+  it('puts a refused donation link on its own field', async () => {
+    mockUpdate.mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        status: 422,
+        data: {
+          detail: [{ loc: ['body', 'paypal_url'], msg: 'Enter the address of your PayPal page', type: 'value_error' }],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.type(screen.getByLabelText(/^PayPal link/), 'https://example.org/give');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    const field = await screen.findByLabelText(/^PayPal link/);
+    await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByLabelText(/^Venmo link/)).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('says the Minutes page shows nothing while the department does not post minutes publicly', async () => {
+    mockGet.mockResolvedValue({ ...structuredClone(saved), minutes_posted_publicly: false });
+    const user = userEvent.setup();
+    await renderPage();
+
+    expect(screen.getByText(/does not post its minutes publicly/)).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: 'Show the Minutes page' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ ...everyFieldOf(saved), show_minutes: true }));
+  });
+
+  it('does not warn about minutes where the department does post them publicly', async () => {
+    await renderPage();
+
+    expect(screen.queryByText(/does not post its minutes publicly/)).not.toBeInTheDocument();
   });
 
   it('warns that nothing is served where there is more than one department', async () => {

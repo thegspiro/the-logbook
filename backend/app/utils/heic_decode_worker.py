@@ -5,9 +5,10 @@ Run by ``app/utils/heic_to_jpeg.py`` as ``python -I heic_decode_worker.py
 JPEG is written to stdout; the exit status says what happened.
 
 libheif and libde265 are native code parsing a member's bytes, and so is
-pi-heif's binding to them: a one-byte change to a valid photo segfaults
-``open_heif``, in the binding (fixed upstream in pillow-heif 1.8.0, never in
-pi-heif, which is discontinued). A crash here ends this process, never the
+pillow-heif's binding to them. A one-byte change to a valid photo segfaulted
+pi-heif's binding, the decoder used before pillow-heif (fixed upstream in
+pillow-heif 1.8.0); libheif itself has had a heap overflow from a crafted file
+(CVE-2026-84383, fixed in 1.23.2). A crash here ends this process, never the
 server's. So this file imports nothing from
 ``app`` (the -I flag also keeps the application's directory and environment
 off its path), and it makes itself the process the kernel kills first when
@@ -16,8 +17,8 @@ memory runs out.
 What comes out:
 
 * **Upright.** libheif applies the container's rotation and mirroring
-  (``irot`` / ``imir``) as the HEIF specification requires, and pi-heif then
-  removes the EXIF and XMP orientation so nothing applies it twice. The EXIF
+  (``irot`` / ``imir``) as the HEIF specification requires, and pillow-heif
+  then removes the EXIF and XMP orientation so nothing applies it twice. The EXIF
   itself is never parsed here: it is discarded, and Pillow's EXIF parser is
   one more thing a crafted file can break.
 * **No metadata at all.** An iPhone photo's EXIF and XMP hold where it was
@@ -72,29 +73,59 @@ def _be_the_one_to_go(max_address_space: int) -> None:
         pass
 
 
+def _pixels(heif) -> int:
+    """The most pixels decoding the primary image will produce, read before
+    a pixel is decoded.
+
+    ``heif.size`` is the size after any ``clap`` crop, and libheif decodes
+    the whole coded picture before cropping it: a 23 KB file coded at
+    10000 x 10000 and cropped to 32 x 16 reports 512 pixels and peaks at
+    365 MiB. Each ``clap`` entry pillow-heif reports ends with the width and
+    height it crops (the coded size, from ``ispe``, rotated by any ``irot``
+    before it), so the largest of those and the displayed size is what the
+    decode costs. pillow-heif exposes no libheif security limit for the
+    image size, so this reads the private ``_c_image.transformations``, as
+    pillow-heif's own Pillow plugin does; ``test_heic_to_jpeg.py`` pins its
+    shape, and if it disappears every photo is refused rather than the cap
+    quietly falling back to the crop.
+
+    Both sizes come from ``ispe``, which the specification requires and
+    libheif's own size limit also reads. A file without it reports 0 (no
+    size, or a crop of nothing) and decodes whatever it codes, so a 0 here
+    means "undeclared": the caller refuses it before decoding."""
+    width, height = heif.size
+    pixels = int(width) * int(height)
+    transformations = heif[heif.primary_index]._c_image.transformations
+    for transformation in transformations:
+        if transformation[0] == "clap":
+            coded = int(transformation[5]) * int(transformation[6])
+            if coded == 0:
+                return 0
+            pixels = max(pixels, coded)
+    return pixels
+
+
 def _convert(content: bytes, max_pixels: int, max_bytes: int) -> tuple[int, bytes]:
     try:
-        import pi_heif
+        import pillow_heif
     except ImportError:
         return EXIT_DECODER_MISSING, b""
 
     # One thread: the server runs one conversion at a time per process, and
     # more threads raised neither the peak nor, measurably, the speed.
-    pi_heif.options.DECODE_THREADS = 1
+    pillow_heif.options.DECODE_THREADS = 1
     # Only the primary image is wanted; thumbnails and depth maps are more
     # of the file for libheif to parse and more memory.
-    pi_heif.options.THUMBNAILS = False
-    pi_heif.options.DEPTH_IMAGES = False
-    pi_heif.options.AUX_IMAGES = False
+    pillow_heif.options.THUMBNAILS = False
+    pillow_heif.options.DEPTH_IMAGES = False
+    pillow_heif.options.AUX_IMAGES = False
 
-    heif = pi_heif.open_heif(io.BytesIO(content), convert_hdr_to_8bit=True)
+    heif = pillow_heif.open_heif(io.BytesIO(content), convert_hdr_to_8bit=True)
     del content
-    width, height = heif.size
-    # The size libheif reports, before a pixel is decoded. It is the size
-    # after any ``clap`` crop, so a coded image far larger than its crop
-    # passes this check; the address-space cap and the timeout bound that case
-    # (docs/KNOWN_LIMITATIONS.md, the HEIC entry).
-    if width * height > max_pixels:
+    pixels = _pixels(heif)
+    if pixels == 0:
+        return EXIT_UNREADABLE, b""
+    if pixels > max_pixels:
         return EXIT_TOO_MANY_PIXELS, b""
     icc_profile = heif.info.get("icc_profile")
     picture = heif.to_pillow()
