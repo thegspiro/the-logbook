@@ -15,6 +15,8 @@ import {
   type LapStop,
 } from './checkLapModel';
 
+import { toLocalISODate } from '../../../utils/dateFormatting';
+
 import type { CheckItemSpec } from './CheckItemControls';
 
 /**
@@ -30,7 +32,10 @@ const count = (id: string, par: number): CheckItemSpec => ({ id, name: id, check
 const fn = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'function' });
 const present = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'presence' });
 const level = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'level', minLevel: 100 });
-const expiry = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'expiry', expirationDate: '2027-01-01' });
+// A year out, so the date is never inside the 30-day pull window: a fixed date
+// turned "due" a month before it, and a due item opens a sealed container.
+const A_YEAR_OUT = toLocalISODate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000));
+const expiry = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'expiry', expirationDate: A_YEAR_OUT });
 const stop = (id: string, items: CheckItemSpec[], over: Partial<LapStop> = {}): LapStop => ({
   id,
   name: id,
