@@ -16,22 +16,23 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR pending push** (branch `claude/security-review-elections-ballots-p19`):
-Feature 06 (Elections & ballots), pass 19 — watchdog pickup, same
-unreachable dedicated session noted below. 0 fixed, 0 new findings; true
-zero delta since pass 18's baseline (`5c6f2fa21`) — no touch to any
-declared/absorbed scope file, confirmed by an empty `git diff --stat`, not
-a stat count of zero. Two incidental filename-match hits (a CSS-only
-alignment fix in a shared `BallotItemCard`, and a Membership Pipeline
-stale-response fix in a test named "election package") both read and
-confirmed out of this feature's scope. Routes re-enumerated by AST (76,
-unchanged, all carrying `Depends(...)`); the five intentionally-public
-token-scoped routes unchanged. Completion gate green: flake8/black/isort
-clean, single migration head (852 revisions), `check_route_permissions.py
---strict` 347 routes/0 errors, 1451 scoped backend tests passed (1
-pre-existing env-only skip), frontend typecheck and lint both clean. Full
-write-up: `docs/security-review/ELEC-06-elections-ballots.md`'s **Pass 19**
-section. About to push and open the PR.
+**PR [#4870](https://github.com/thegspiro/the-logbook/pull/4870) (branch
+`claude/security-review-elections-ballots-p19`)**: Feature 06 (Elections &
+ballots), pass 19 — watchdog pickup, same unreachable dedicated session
+noted below. 0 fixed, 0 new findings; true zero delta since pass 18's
+baseline (`5c6f2fa21`) — no touch to any declared/absorbed scope file,
+confirmed by an empty `git diff --stat`, not a stat count of zero. Two
+incidental filename-match hits (a CSS-only alignment fix in a shared
+`BallotItemCard`, and a Membership Pipeline stale-response fix in a test
+named "election package") both read and confirmed out of this feature's
+scope. Routes re-enumerated by AST (76, unchanged, all carrying
+`Depends(...)`); the five intentionally-public token-scoped routes
+unchanged. Completion gate green: flake8/black/isort clean, single
+migration head (852 revisions), `check_route_permissions.py --strict` 347
+routes/0 errors, 1451 scoped backend tests passed (1 pre-existing env-only
+skip), frontend typecheck and lint both clean. Full write-up:
+`docs/security-review/ELEC-06-elections-ballots.md`'s **Pass 19** section.
+Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 05, Finance & approvals, pass 19, PR #4864, merged), preserved for history</summary>
