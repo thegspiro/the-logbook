@@ -275,6 +275,35 @@ class TestCampaignDonations:
         await db_session.refresh(campaign)
         assert campaign.current_amount == Decimal("50.00")
 
+    async def test_a_donation_that_cannot_be_recorded_leaves_no_donor(
+        self, db_session, org
+    ):
+        # App review B14 pass 7: the donor was created before the donation,
+        # so a campaign retired since it was linked left a donor with nothing
+        # given, and the hourly retry made one more each time it failed.
+        org_id, _ = org
+        campaign = await _campaign(db_session, org_id)
+        await _link(
+            db_session, org_id, ZeffyLinkTarget.FUNDRAISING_CAMPAIGN, campaign.id
+        )
+        campaign.active = False
+        await db_session.flush()
+
+        row = await ZeffySyncService(db_session).record_payment(
+            org_id, "pay_1", zeffy_payment()
+        )
+
+        assert row is not None
+        assert row.state == ZeffyPaymentState.UNLINKED
+        donors = list(
+            (
+                await db_session.scalars(
+                    select(Donor).where(Donor.organization_id == org_id)
+                )
+            ).all()
+        )
+        assert donors == []
+
     async def test_the_payer_becomes_a_donor_once_and_is_reused(self, db_session, org):
         org_id, _ = org
         campaign = await _campaign(db_session, org_id)
