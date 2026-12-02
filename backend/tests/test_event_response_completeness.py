@@ -114,6 +114,10 @@ CALLER_SUPPLIED = {
     "credited_hours",
     "hour_category_label",
     "can_view_attendees",
+    # Whether this caller is on leave for the event (event_leave, owner
+    # decision 2026-12-01): per caller, detail endpoint and lists only; False
+    # is the honest default on create and update responses.
+    "user_on_leave",
 }
 
 

@@ -140,6 +140,18 @@ end."
 
 ## Viewing and RSVPing to Events
 
+**On leave** _(2026-12-01)_. If you are on an approved leave of absence on
+the day of a training session or business meeting, the app shows **On leave**
+instead of asking whether you are going. On the Events list the card shows the
+badge and a small **Respond anyway** link that brings back **Going** / **Not
+Going**. The Dashboard timeline shows the badge in place of **Going** /
+**Can't**. The event's page shows the badge with a plain **Respond** button and
+no countdown. The event never appears under **Needs you**, and is not marked
+missed afterwards. For a training session, a training waiver counts the same
+way when it covers every requirement or names one the session counts toward.
+Nothing is recorded for you: you can still answer, and once you do your answer
+shows as usual. Other event types are not affected.
+
 Select any event to open its page. It shows:
 
 - the title, type, date, time and location, with a **Get Directions** link
@@ -1178,6 +1190,12 @@ The **Notifications** section separates **who** gets reminders from **when**.
 | **Members who sign up** | Active members who answered **Going** or **Maybe** | Follows each member's notification preferences |
 | **All active members**  | Every active member of your department             | Follows each member's notification preferences |
 | **No reminders**        | Nobody                                             | None                                           |
+
+_(2026-12-01)_ For a training session or business meeting, **All active
+members** leaves out members on leave that day (as above). So does
+**Remind Non-respondents** on the event's page, and a notification sent to
+members who have not responded. A member on leave who answered **Going** is
+still reminded.
 
 **When:** pick one or more reminder times, such as 24 hours and 1 hour
 before. New events start with one reminder, 24 hours before.
