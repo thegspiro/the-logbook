@@ -297,10 +297,11 @@ members' application. To serve the public website it needs a server block for
 the public hostname, which
 `infrastructure/nginx/public-site.conf.example` provides.
 
-### The backend needs `pi-heif` (2026-11-26)
+### The backend needs `pillow-heif` (2026-11-26; decoder changed 2026-12-02)
 
 A HEIC photo filed with a training waiver request is now stored as a JPEG,
-decoded with `pi-heif`, pinned in `backend/requirements.txt`. The waiver
+decoded with `pillow-heif`, pinned in `backend/requirements.txt` (it was
+`pi-heif` until 2026-12-02, before any installation existed). The waiver
 document service checks for it when it loads, and the API's waiver routes
 load that service whether or not a department takes documents, so **a backend
 started without the package fails at import and never serves a request**.
