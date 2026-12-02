@@ -229,7 +229,20 @@ cancelled and is linked to a session-attendance requirement that applies to
 them, before the deadline, once per session. Not a member who is exempt from
 compliance, who checked in (or was recorded as attending), or who has no
 waivers left under the cap. Withdrawing a pending request frees the session to
-ask again; a denied request does not.
+ask again; a denied request does not, unless its session moves (below).
+
+**A member already on leave** _(owner decision, 2026-11-30)_. A training
+session on a day covered by an active leave of absence, or by an active
+training waiver whose `requirement_ids` cover every requirement the session
+counts toward (or is null), is still allowed: the grader reduces the period's
+target by leave months rather than dropping the session, so a request may
+still matter. Eligibility carries `on_leave: true` and `leave_notice`, the
+warning to show (worded for a leave or a training waiver, and naming the cap
+when there is one). The frontend then asks
+no note on a decline, prefills the RSVP note "On an approved leave of
+absence", and opens no request dialog; the decline reminder skips the member.
+A business meeting on leave is refused (`on_leave`), as before: the meeting
+tally excludes it.
 
 **Declining from the RSVP** _(owner decisions, 2026-11-29 and 2026-11-30;
 frontend only)_. Both workflows. On a training session or business meeting
@@ -292,12 +305,19 @@ nobody named in both is emailed twice. They are informed only: the
 notice names the member, the session, its date and the outcome, never the
 reason, category or note; it leads to `/events/{id}` while the event exists and
 nowhere after. The requester and the decider are left out, and each holder gets
-one notice. Withdrawals, voids and expiries are not decisions and are not
-copied. Saving the policy refuses a CC position outside the department (400),
+one notice. Withdrawals, expiries and voids of a pending or denied request are
+not decisions and are not copied. An approval that stops standing is
+_(2026-11-30)_: `_ReversalCopies` writes the same in-app notice, reading the policy, its holders and the members' names once per void or move, inside the
+void's or move's own transaction, when a cancelled or deleted session voids an
+approved request or a move reopens one. Nobody decided it, so only the member
+is left out. Saving the policy refuses a CC position outside the department (400),
 as it does an approver position.
 
 **The cap** counts approved requests, by the session's date, including denials
-the Chief overrode. It is checked when a request is approved, not when it is
+the Chief overrode. For training, only approvals that still excuse something
+count _(2026-11-30)_: `_approved_dates` drops one whose event is gone or
+cancelled, whose member is now exempt, or whose session no longer counts
+toward a requirement that applies to the member (`_still_excusing`). It is checked when a request is approved, not when it is
 made, so several may be pending at once. Under `rolling_12_months` no 12-month
 span may hold more approved requests than the cap. A Chief's override is not
 blocked by the cap, but counts toward it.
@@ -414,7 +434,13 @@ archived; the member is told in the app at once and by email after the commit.
 Nobody can approve or deny while it waits. `POST .../{id}/confirm` (the member
 only) sends it back to the deciders, unless the member has since checked in or,
 for a meeting, a leave or the Secretary now excuses them, in which case it is
-refused and the member withdraws instead. A denied request is never touched. A
+refused and the member withdraws instead. _(2026-11-30)_ A denied request on a
+moved session is closed as voided (`_supersede_denial`), and its member told
+they may ask again; a correction or same-day move keeps a denial as it keeps
+an approval, except that a postponement (`postponed=True`) never keeps either
+decision. A cancelled or deleted session voids denied requests as well as
+pending and approved ones, and the Chief's override is refused on a denial
+whose session is gone or cancelled (`_session_still_held`). A
 change that leaves the start alone does nothing, and a second run for one move
 writes nothing. A member who never answers is closed by the seven-day expiry,
 which for a request waiting on its member runs at least seven days from the
@@ -432,7 +458,10 @@ week to answer before the session counts as missed.
 The email's approve and deny buttons only pre-select a choice
 (`?action=approve|deny`). The page never decides on load, because mail scanners
 open every link; the approver presses the button and confirms. A denial needs a
-note to the member. The Chief's override appears only on a denied request and
+note to the member, enforced by the service (`deny`) since 2026-11-30, not
+only the page. The decision email never repeats the note: the "Note" line
+reads "Shown on the request page after you sign in". A meeting decision email
+is mandatory, like a training one (`EVENT_DUTIES`). The Chief's override appears only on a denied request and
 only to a Chief.
 
 | Method   | Endpoint                                                             | Who                                                                    |
@@ -740,3 +769,36 @@ non-compliant, against the member's compliance profile thresholds or else the
 department's (2026-11-20). Waivers adjust it the same way they adjust the
 matrix. Certificate expiry counts are shown for information and lower the
 standing only through a requirement that grades the certificate.
+
+## Officer-granted waivers: notices, leaves and access logging (2026-11-30)
+
+Owner decisions of 2026-11-30.
+
+- **The member is told.** Create, PATCH and DELETE on `/training/waivers`
+  queue `training_waiver_notices.send_training_waiver_notice` after the commit.
+  It writes an in-app row (category `training_waiver_update`) and sends an
+  email through `send_waiver_email` under `TRAINING_RECORD_CHANGES`, which is a
+  required kind. The notice gives the officer, the dates and the requirement
+  names; never the reason or the waiver's type. `notice_kind` decides from the
+  waiver before and after the request (start, end, requirements, active), so a
+  repeat sends nothing. An officer's own waiver is not notified.
+- **A leave's waiver is read-only.** PATCH and DELETE answer 409 for a waiver
+  that `member_leaves_of_absence.linked_training_waiver_id` names. The leave
+  excuses the member itself (`_leave_and_waiver_periods`), so an edit to its
+  waiver could only widen what was excused, never narrow it.
+- **Fully excused is met, shown as excused** (2026-12-01; 2026-11-30 had it
+  not graded). `fully_excused` in `training_waiver_service` is true when
+  waivers and leave excuse every month of the period. The grader then returns
+  `completed` with `excused=True` for an hours, shifts, calls or evaluation
+  requirement, instead of `adjust_required`'s floor of one active month. A
+  session-attendance requirement with sessions held and none charged gets the
+  same. `RequirementEvaluation.excused` reaches the matrix item and My
+  Training's card (`excused`), which say "Excused" and never present it as met;
+  the percentage counts it as met. `adjust_required` itself is unchanged.
+- **Reads are audited.** `GET /training/waivers` writes
+  `training_waivers_listed` with the waiver ids read, when any belongs to
+  someone other than the caller. The request list and detail endpoints of both
+  workflows write `attendance_waiver_requests_read`
+  (`describe(log_read=True)`) when they show another member's reason and
+  notes. Ids only. A member reading their own request, and a decision's
+  response, are not logged.

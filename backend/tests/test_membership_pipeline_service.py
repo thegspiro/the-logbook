@@ -1016,3 +1016,19 @@ class TestAdvanceRequestBoundsTicks:
 
         with pytest.raises(ValidationError):
             AdvanceProspectRequest(completed_items=["x"] * 201)
+
+
+class TestAutoTransferRefusalLog:
+    """App review B9 pass 7, MP2-29: the refusal log line spliced in the
+    transfer's message, which names the matched member and their email; the
+    endpoint redacts the same message on purpose (pitfall #33)."""
+
+    def test_the_refusal_is_logged_by_id_not_by_the_members_details(self):
+        import inspect
+
+        source = inspect.getsource(MembershipPipelineService.complete_step)
+        start = source.index("Auto-transfer refused for prospect")
+        call = source[source.rindex("logger.warning(", 0, start) :]
+        call = call[: call.index("raise ValueError")]
+        assert "message" not in call
+        assert "existing_member_match" in call

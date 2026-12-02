@@ -531,6 +531,7 @@ class TrainingService:
         """
         from app.models.training import RequirementType
         from app.services.training_compliance import (
+            NOT_YET_HELD_STATUS,
             _grade_member_requirement,
             _require_held_sessions,
             _require_shift_dates,
@@ -854,6 +855,12 @@ class TrainingService:
         is_met = graded.status == TrainingStatus.COMPLETED.value
         cert_expired = graded.status == "expired"
         blocks_activity = cert_expired
+        # Not graded is the grader's decision too (no session held yet), and
+        # so is excused (every session or month excused, owner decision
+        # 2026-12-01): this card works out neither for itself.
+        if graded.status == NOT_YET_HELD_STATUS:
+            nothing_held = True
+            pct = 0.0
         if is_met:
             pct = 100.0
         elif cert_expired or pct >= 100:
@@ -1015,6 +1022,9 @@ class TrainingService:
             "not_applicable": nothing_held,
             # Met by a Chief's override rather than by the count.
             "overridden": attendance_overridden,
+            # Met because every session or month was excused: the card says
+            # "Excused", never "Complete" (owner decision 2026-12-01).
+            "excused": graded.excused,
             "due_date": str(effective_due_date) if effective_due_date else None,
             "days_until_due": days_until_due,
             "waived_months": waived_months,

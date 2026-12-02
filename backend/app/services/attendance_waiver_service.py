@@ -78,7 +78,17 @@ import html
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from datetime import timezone as dt_timezone
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import (
+    Any,
+    Dict,
+    Iterable,
+    List,
+    Literal,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+)
 from zoneinfo import ZoneInfo
 
 from loguru import logger
@@ -115,6 +125,7 @@ from app.models.training import (
     TrainingSession,
     TrainingSessionRequirement,
     TrainingStatus,
+    TrainingWaiver,
 )
 from app.models.user import (
     MemberLeaveOfAbsence,
@@ -434,6 +445,11 @@ def expires_at_for(
     return max(candidates)
 
 
+#: What already covers a training session for a member on leave
+#: (``_training_leave_covers``): a leave of absence, or a training waiver.
+LeaveCover = Literal["leave", "waiver"]
+
+
 def _cap_period_label(period: CapPeriod, day: date, noun: str = "session") -> str:
     """Where the cap is counted for a session on ``day``, for a sentence."""
     if period == "rolling_12_months":
@@ -460,6 +476,12 @@ class Eligibility:
     cap_used: Optional[int] = None
     cap_remaining: Optional[int] = None
     existing: Optional[AttendanceWaiverRequest] = None
+    # Training only: a leave of absence or a training waiver already covers
+    # the session. The member may still ask (owner decision, 2026-11-30), so
+    # this is a warning, not a refusal; a declined RSVP then needs no note and
+    # opens no request, and no decline reminder is sent.
+    on_leave: bool = False
+    leave_notice: Optional[str] = None
 
     def as_response(self) -> dict:
         return {
@@ -473,6 +495,8 @@ class Eligibility:
             "cap": self.policy.cap,
             "cap_period": self.policy.cap_period,
             "cap_used": self.cap_used,
+            "on_leave": self.on_leave,
+            "leave_notice": self.leave_notice,
             "cap_remaining": self.cap_remaining,
             "categories": list(self.policy.categories),
             "category_required": self.policy.category_required,
@@ -753,8 +777,9 @@ class AttendanceWaiverService:
             return refuse(code, f"Only a {noun} can be excused.")
         if event.is_cancelled:
             return refuse("cancelled", f"This {noun} was cancelled.")
+        counting: List[TrainingRequirement] = []
         not_counted = await self._not_counted_refusal(
-            org_id, member, event, session_day
+            org_id, member, event, session_day, counting
         )
         if not_counted is not None:
             return refuse(*not_counted)
@@ -790,17 +815,88 @@ class AttendanceWaiverService:
         if undecidable is not None:
             return refuse("no_decider", undecidable)
         result.allowed = True
+        covered_by = (
+            await self._training_leave_covers(org_id, member, session_day, counting)
+            if self.workflow == TRAINING_WORKFLOW
+            else None
+        )
+        if covered_by is not None:
+            result.on_leave = True
+            result.leave_notice = (
+                "You are already on an approved leave of absence for this " f"{noun}."
+                if covered_by == "leave"
+                else f"A training waiver already covers this {noun}."
+            ) + (
+                " Asking to be excused may count against your limit of "
+                f"{policy.cap} waivers "
+                f"{_cap_period_label(policy.cap_period, session_day, noun)}."
+                if policy.cap is not None
+                else ""
+            )
         return result
 
+    async def _training_leave_covers(
+        self,
+        org_id: str,
+        member: User,
+        session_day: date,
+        counting_requirements: Sequence[TrainingRequirement],
+    ) -> Optional[LeaveCover]:
+        """``"leave"`` when a leave of absence covers the session's day,
+        ``"waiver"`` when a training waiver covering every requirement this
+        session counts toward does, else None. ``counting_requirements`` are
+        the ones ``_assess`` already found, so they are not read again.
+
+        Unlike a meeting, a training session on leave is not refused: the
+        grader reduces a period's target by the months on leave rather than
+        excluding the session, so whether a request still matters depends on
+        the department's month rule. The member is warned instead (owner
+        decision, 2026-11-30).
+        """
+        if await self._on_leave(org_id, member.id, session_day):
+            return "leave"
+        counting = {str(r.id) for r in counting_requirements}
+        if not counting:
+            return None
+        waivers = (
+            (
+                await self.db.execute(
+                    select(TrainingWaiver.requirement_ids).where(
+                        TrainingWaiver.organization_id == org_id,
+                        TrainingWaiver.user_id == str(member.id),
+                        TrainingWaiver.active.is_(True),
+                        TrainingWaiver.start_date <= session_day,
+                        or_(
+                            TrainingWaiver.end_date.is_(None),
+                            TrainingWaiver.end_date >= session_day,
+                        ),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        covered = any(
+            ids is None or counting <= {str(i) for i in ids} for ids in waivers
+        )
+        return "waiver" if covered else None
+
     async def _not_counted_refusal(
-        self, org_id: str, member: User, event: Event, session_day: date
+        self,
+        org_id: str,
+        member: User,
+        event: Event,
+        session_day: date,
+        counting: Optional[List[TrainingRequirement]] = None,
     ) -> Optional[Tuple[str, str]]:
         """Why the session does not count against the member, as (code,
         message), or None.
 
         Shared by a new request (``_assess``) and a moved session's
         confirmation (``_reconfirm_refusal``), so neither can skip a refusal
-        the other makes. ``member.positions`` must be loaded.
+        the other makes. ``member.positions`` must be loaded. For training,
+        ``counting``, when given, receives the requirements the session counts
+        toward, so ``_assess`` need not read them a second time.
         """
         if self.workflow == TRAINING_WORKFLOW:
             if member.compliance_exempt:
@@ -809,9 +905,12 @@ class AttendanceWaiverService:
                     "You are exempt from training requirements, so this session "
                     "does not count against you.",
                 )
-            if not await self._counting_requirements(
+            found = await self._counting_requirements(
                 org_id, member, event, session_day
-            ):
+            )
+            if counting is not None:
+                counting.extend(found)
+            if not found:
                 return (
                     "not_counted",
                     "This session does not count toward an attendance "
@@ -860,26 +959,51 @@ class AttendanceWaiverService:
 
         ``member.positions`` must be loaded: compliance profiles match on them.
         """
-        linked = set(
-            (
-                await self.db.execute(
-                    select(TrainingSessionRequirement.requirement_id)
-                    .join(
-                        TrainingSession,
-                        TrainingSession.id == TrainingSessionRequirement.session_id,
-                    )
-                    .where(
-                        TrainingSession.organization_id == org_id,
-                        TrainingSession.event_id == str(event.id),
-                        TrainingSessionRequirement.organization_id == org_id,
-                    )
-                )
-            )
-            .scalars()
-            .all()
+        linked = (await self._linked_requirement_ids(org_id, [str(event.id)])).get(
+            str(event.id), set()
         )
         if not linked:
             return []
+        return _counting_among(
+            await self._graded_attendance_requirements(org_id, member),
+            linked,
+            session_day,
+            member_join_date(member),
+        )
+
+    async def _linked_requirement_ids(
+        self, org_id: str, event_ids: Sequence[str]
+    ) -> Dict[str, Set[str]]:
+        """Each event's linked requirement ids, for many events in one read."""
+        if not event_ids:
+            return {}
+        rows = (
+            await self.db.execute(
+                select(
+                    TrainingSession.event_id,
+                    TrainingSessionRequirement.requirement_id,
+                )
+                .join(
+                    TrainingSession,
+                    TrainingSession.id == TrainingSessionRequirement.session_id,
+                )
+                .where(
+                    TrainingSession.organization_id == org_id,
+                    TrainingSession.event_id.in_(list(event_ids)),
+                    TrainingSessionRequirement.organization_id == org_id,
+                )
+            )
+        ).all()
+        linked: Dict[str, Set[str]] = {}
+        for event_id, requirement_id in rows:
+            linked.setdefault(str(event_id), set()).add(str(requirement_id))
+        return linked
+
+    async def _graded_attendance_requirements(
+        self, org_id: str, member: User
+    ) -> List[TrainingRequirement]:
+        """The active session-attendance requirements the member is graded
+        under (their compliance profile), whatever session is asked about."""
         requirements = list(
             (
                 await self.db.execute(
@@ -895,13 +1019,10 @@ class AttendanceWaiverService:
         grading = ComplianceGrading.from_config(
             await _load_compliance_config(self.db, org_id)
         )
-        joined = member_join_date(member)
         return [
             req
             for req in grading.for_member(member, requirements).requirements
             if is_session_attendance(req)
-            and str(req.id) in linked
-            and session_counts_for(req, session_day, joined)
         ]
 
     async def _checked_in(self, org_id: str, user_id: str, event_id: str) -> bool:
@@ -1028,6 +1149,13 @@ class AttendanceWaiverService:
         Approved includes a denial the Chief overrode: it counts toward the
         cap even though the cap could not block it.
 
+        Only an approval that still excuses something counts (owner decision
+        2026-11-30): for training, one whose session is still held and still
+        graded for this member (``_counting_requirements``, the eligibility
+        rule). An officer unlinking the session from its requirement,
+        deactivating the requirement, or making the member exempt gives the
+        waiver back, as cancelling the session already did.
+
         ``lock`` is for the approval, which holds the member's ``users`` row:
         under REPEATABLE READ a plain read behind that lock can still answer
         from a snapshot taken before it (pitfall #27), so the count must be a
@@ -1045,6 +1173,7 @@ class AttendanceWaiverService:
             AttendanceWaiverRequest.workflow,
             AttendanceWaiverRequest.status,
             AttendanceWaiverRequest.session_date,
+            AttendanceWaiverRequest.event_id,
         ).where(
             AttendanceWaiverRequest.organization_id == org_id,
             AttendanceWaiverRequest.user_id == str(user_id),
@@ -1053,12 +1182,60 @@ class AttendanceWaiverService:
             query = query.with_hint(
                 AttendanceWaiverRequest, f"FORCE INDEX ({MEMBER_INDEX})", "mysql"
             ).with_for_update()
-        return [
-            row.session_date
+        approved = [
+            row
             for row in (await self.db.execute(query)).all()
             if row.workflow == self.workflow
             and row.status == AttendanceWaiverStatus.APPROVED
             and str(row.id) != str(exclude_id)
+        ]
+        if self.workflow != TRAINING_WORKFLOW or not approved:
+            return [row.session_date for row in approved]
+        return await self._still_excusing(org_id, user_id, approved)
+
+    async def _still_excusing(
+        self, org_id: str, user_id: str, approved: Sequence[Any]
+    ) -> List[date]:
+        """The session dates of the approved training requests that still
+        excuse a session the member is graded on: held, not cancelled, and
+        graded for them (``_counting_among``, the eligibility rule).
+
+        A fixed number of plain reads however many approvals there are (the
+        events, their links, the member and the requirements once each);
+        ``_approved_dates`` has already taken the only lock.
+        """
+        event_ids = sorted({str(row.event_id) for row in approved if row.event_id})
+        if not event_ids:
+            return []
+        held = {
+            str(event_id)
+            for event_id in (
+                await self.db.execute(
+                    select(Event.id).where(
+                        Event.organization_id == org_id,
+                        Event.id.in_(event_ids),
+                        Event.is_cancelled.is_not(True),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        }
+        if not held:
+            return []
+        member = await self._member(org_id, str(user_id))
+        if member.compliance_exempt:
+            return []
+        linked = await self._linked_requirement_ids(org_id, sorted(held))
+        graded = await self._graded_attendance_requirements(org_id, member)
+        joined = member_join_date(member)
+        return [
+            row.session_date
+            for row in approved
+            if str(row.event_id) in held
+            and _counting_among(
+                graded, linked.get(str(row.event_id), set()), row.session_date, joined
+            )
         ]
 
     # ------------------------------------------------------------------
@@ -1271,7 +1448,12 @@ class AttendanceWaiverService:
         request_id: str,
         note: Optional[str] = None,
     ) -> AttendanceWaiverRequest:
-        """Deny a pending request. It stays live, so the member cannot ask again."""
+        """Deny a pending request. It stays live, so the member cannot ask again.
+
+        A note is required (owner decision 2026-11-30): the member learns why,
+        and the decision screen already demanded one. Checked last, so a
+        request that cannot be denied at all is refused for that reason.
+        """
         org_id = str(organization_id)
         policy = await self.get_policy(org_id)
         request = await self._locked_request(org_id, request_id)
@@ -1280,8 +1462,11 @@ class AttendanceWaiverService:
             raise ValueError(self._settled_message(request))
         await self._refuse_if_overdue(org_id, request)
         self._refuse_while_reconfirming(request)
+        reason = self._message(
+            note, "Say why the request is denied. The member sees this note."
+        )
         return await self._decide(
-            org_id, actor, request, AttendanceWaiverStatus.DENIED, note
+            org_id, actor, request, AttendanceWaiverStatus.DENIED, reason
         )
 
     async def chief_override(
@@ -1302,6 +1487,11 @@ class AttendanceWaiverService:
             raise PermissionError("You cannot override a decision on your own request.")
         if request.status != AttendanceWaiverStatus.DENIED:
             raise ValueError("Only a denied request can be overridden.")
+        if not await self._session_still_held(org_id, request):
+            raise ValueError(
+                "This session was cancelled or deleted, so there is nothing to "
+                "excuse and the denial cannot be overridden."
+            )
         if _clean(note) is None:
             raise ValueError("Give a reason for the override.")
         request.chief_override = True
@@ -1313,6 +1503,26 @@ class AttendanceWaiverService:
             note,
             action=AttendanceWaiverAction.CHIEF_OVERRIDE,
         )
+
+    async def _session_still_held(
+        self, org_id: str, request: AttendanceWaiverRequest
+    ) -> bool:
+        """Whether the request's session is still going to be held: its event
+        exists and is not cancelled (owner decision 2026-11-30). Cancelling
+        or deleting voids a denied request now, but one denied before that
+        rule, or reached between the two, must not be overridden into an
+        approval for a session that never happened."""
+        if not request.event_id:
+            return False
+        row = (
+            await self.db.execute(
+                select(Event.is_cancelled).where(
+                    Event.id == str(request.event_id),
+                    Event.organization_id == org_id,
+                )
+            )
+        ).first()
+        return row is not None and not row.is_cancelled
 
     async def _decide(
         self,
@@ -1987,8 +2197,17 @@ class AttendanceWaiverService:
         requests: Sequence[AttendanceWaiverRequest],
         *,
         with_actions: bool = False,
+        log_read: bool = False,
     ) -> List[dict]:
-        """Response bodies for ``requests``, as ``viewer`` may act on them."""
+        """Response bodies for ``requests``, as ``viewer`` may act on them.
+
+        ``log_read`` is for the read endpoints (owner decision 2026-11-30):
+        when the viewer is shown someone else's reason and notes, which can
+        be medical, one access event names the requests read, never their
+        text, as leave reads do (HIPAA §164.312(b)). A member reading their
+        own request is not logged, and neither is a decision's response,
+        which its own audit event already covers.
+        """
         org_id = str(organization_id)
         if not requests:
             return []
@@ -1996,6 +2215,29 @@ class AttendanceWaiverService:
         pool = await self._pool(org_id, policy)
         is_chief = holds_chief_position(viewer)
         expiries = await self._expiries(org_id, requests)
+        # A denial is overridable only while its session will still be held
+        # (``_session_still_held``): one query for the page's denied rows.
+        denied_events = sorted(
+            {
+                str(r.event_id)
+                for r in requests
+                if r.status == AttendanceWaiverStatus.DENIED and r.event_id
+            }
+        )
+        held: Set[str] = set()
+        if is_chief and denied_events:
+            held = {
+                str(e)
+                for e in (
+                    await self.db.execute(
+                        select(Event.id).where(
+                            Event.organization_id == org_id,
+                            Event.id.in_(denied_events),
+                            Event.is_cancelled.is_not(True),
+                        )
+                    )
+                ).scalars()
+            }
         actions: Dict[str, List[AttendanceWaiverRequestAction]] = {}
         if with_actions:
             rows = await self.db.execute(
@@ -2034,6 +2276,7 @@ class AttendanceWaiverService:
             + [a.actor_id for rows_ in actions.values() for a in rows_ if a.actor_id],
         )
         bodies = []
+        read_ids: List[str] = []
         for r in requests:
             own = str(r.user_id) == str(viewer.id)
             decider = await self._may_decide_in(org_id, pool, viewer, r.user_id)
@@ -2045,6 +2288,8 @@ class AttendanceWaiverService:
             # protected text, as the attachment download already refuses
             # them. A note they wrote themselves stays theirs to read.
             sees_text = own or decider
+            if sees_text and not own:
+                read_ids.append(str(r.id))
             # Past its close time a pending request waits only for the sweep
             # to mark it expired: nothing more can be done to it
             # (``_refuse_if_overdue``), so nothing is offered.
@@ -2089,7 +2334,8 @@ class AttendanceWaiverService:
                     and r.reconfirm_requested_at is None,
                     "can_override": is_chief
                     and not own
-                    and r.status == AttendanceWaiverStatus.DENIED,
+                    and r.status == AttendanceWaiverStatus.DENIED
+                    and str(r.event_id) in held,
                     "can_attach": own
                     and self.spec.takes_documents
                     and r.status == AttendanceWaiverStatus.PENDING
@@ -2133,6 +2379,16 @@ class AttendanceWaiverService:
                         for a in actions.get(str(r.id), [])
                     ],
                 }
+            )
+        if log_read and read_ids:
+            await self._audit(
+                "attendance_waiver_requests_read",
+                viewer,
+                {
+                    "workflow": self.workflow.value,
+                    "request_ids": read_ids,
+                    "record_count": len(read_ids),
+                },
             )
         return bodies
 
@@ -2557,9 +2813,10 @@ class AttendanceWaiverService:
         """Tell the holders of the policy's CC positions how a request ended.
 
         Only a final decision reaches here (approve, deny, the Chief's
-        override); a withdrawal, a void or an expiry is not one and is not
-        copied. The holders are informed only: they cannot open the request,
-        so the notice carries who, which session, when and the outcome, and
+        override); a withdrawal, an expiry or a void of an undecided request
+        is not one and is not copied. An approval that stops standing is
+        copied separately, by ``_ReversalCopies``. The holders are informed
+        only: they cannot open the request, so the notice carries who, which session, when and the outcome, and
         never the member's reason, category or the decider's note. It leads to
         the session while the event exists, and nowhere once it is gone.
         After the commit, and never allowed to fail the decision.
@@ -3097,14 +3354,203 @@ def _correction_keeps_decision(
     return local_date(event.start_datetime, tz) == request.session_date
 
 
+def _counting_among(
+    graded: Sequence[TrainingRequirement],
+    linked: Set[str],
+    session_day: date,
+    joined: Optional[date],
+) -> List[TrainingRequirement]:
+    """Of the member's graded attendance requirements, those a session linked
+    to ``linked`` counts toward on ``session_day``. Shared by one session's
+    check and the cap's batch, so the two cannot drift."""
+    return [
+        req
+        for req in graded
+        if str(req.id) in linked and session_counts_for(req, session_day, joined)
+    ]
+
+
+class _ReversalCopies:
+    """Tell the holders of the policy's CC positions that an approval they
+    were copied on no longer stands (owner decision 2026-11-30): its session
+    was cancelled or deleted, or moved and reopened the request. In-app
+    only, like the decision copy (``_copy_decision``), and informed only:
+    who, which session and what happened, never the reason, category or
+    note. Inside the caller's transaction, which commits it with the change.
+
+    One per void or move. However many approvals it reverses, the policy and
+    its holders are read once per workflow and the members' names once.
+    """
+
+    def __init__(
+        self,
+        db: AsyncSession,
+        org_id: str,
+        requests: Sequence[AttendanceWaiverRequest],
+    ):
+        self.db = db
+        self.org_id = org_id
+        self._user_ids = sorted({str(r.user_id) for r in requests})
+        self._holders: Dict[str, Set[str]] = {}
+        self._names: Optional[Dict[str, str]] = None
+
+    async def _holders_for(self, workflow: Any) -> Set[str]:
+        key = str(getattr(workflow, "value", workflow))
+        if key not in self._holders:
+            service = AttendanceWaiverService(self.db, workflow)
+            policy = await service.get_policy(self.org_id)
+            self._holders[key] = (
+                await service._holder_ids(
+                    self.org_id, Position.id.in_(list(policy.cc_position_ids))
+                )
+                if policy.cc_position_ids
+                else set()
+            )
+        return self._holders[key]
+
+    async def _name(self, workflow: Any, user_id: str) -> str:
+        if self._names is None:
+            self._names = await AttendanceWaiverService(self.db, workflow)._names(
+                self.org_id, self._user_ids
+            )
+        return self._names.get(str(user_id), "A member")
+
+    async def copy(
+        self,
+        request: AttendanceWaiverRequest,
+        subject_word: str,
+        sentence: str,
+        path: Optional[str],
+    ) -> None:
+        ids = await self._holders_for(request.workflow) - {str(request.user_id)}
+        if not ids:
+            return
+        name = await self._name(request.workflow, str(request.user_id))
+        subject = (
+            f"Waiver approval {subject_word} — {name}, {request.event_title_snapshot}"
+        )
+        message = f"{name}'s {sentence}"
+        for recipient_id in sorted(ids):
+            self.db.add(
+                NotificationLog(
+                    id=generate_uuid(),
+                    organization_id=self.org_id,
+                    recipient_id=recipient_id,
+                    channel=NotificationChannel.IN_APP,
+                    category=CC_NOTICE_CATEGORY,
+                    subject=subject,
+                    message=message,
+                    action_url=path,
+                    notification_metadata={
+                        PROMPT_METADATA_KEY: str(request.id),
+                        "event_id": (
+                            str(request.event_id) if request.event_id else None
+                        ),
+                    },
+                    delivered=True,
+                )
+            )
+
+
+async def _supersede_denial(
+    db: AsyncSession,
+    org_id: str,
+    request: AttendanceWaiverRequest,
+    event: Event,
+    old_when: str,
+    new_when: str,
+) -> MemberNotice:
+    """Close a denial its session's move has overtaken (owner decision
+    2026-11-30). The denial answered the old date; voiding frees the
+    session's slot, so the member may ask about the new date, and the log
+    keeps the denial beside the reason it closed. Part of
+    ``reconfirm_for_rescheduled_events``, inside its caller's transaction."""
+    spec = SPECS[request.workflow]
+    noun = spec.session_noun
+    old_date = request.session_date
+    # The snapshot keeps the date that was denied: the record shows what was
+    # decided, and the log entry below names the new date. A voided request
+    # is not selected by a later move, so the next run still writes nothing.
+    request.status = AttendanceWaiverStatus.VOIDED
+    request.live_key = None
+    request.info_requested_at = None
+    request.reconfirm_requested_at = None
+    logged = AttendanceWaiverService._action(
+        request,
+        AttendanceWaiverAction.VOIDED,
+        None,
+        f"The {noun} moved from {old_when} to {new_when}; the denial was for "
+        f"the old date.",
+    )
+    db.add(logged)
+    title = (event.title or spec.default_title)[:255]
+    subject = f"Waiver request closed — {title}"
+    sentences = (
+        f'The {noun} "{title}" moved from {old_when} to {new_when}.',
+        "Your request to be excused was denied for the old date, so it is "
+        "closed. If you cannot attend on the new date, you may ask again.",
+    )
+    db.add(
+        NotificationLog(
+            id=generate_uuid(),
+            organization_id=org_id,
+            recipient_id=str(request.user_id),
+            channel=NotificationChannel.IN_APP,
+            category=MEMBER_UPDATE_CATEGORY,
+            subject=subject,
+            message=" ".join(sentences),
+            action_url=member_action_url(request),
+            notification_metadata={PROMPT_METADATA_KEY: str(request.id)},
+            delivered=True,
+        )
+    )
+    await log_audit_event(
+        db=db,
+        event_type="attendance_waiver_request_voided",
+        event_category=spec.audit_category,
+        organization_id=org_id,
+        severity="info",
+        event_data={
+            **AttendanceWaiverService._ids(request),
+            "cause": "moved",
+            "previous_session_date": old_date.isoformat(),
+            "previous_status": AttendanceWaiverStatus.DENIED.value,
+        },
+    )
+    return MemberNotice(
+        request_id=str(request.id),
+        workflow=request.workflow,
+        subject=subject,
+        sentences=sentences,
+        # A moved session, like the reopened requests beside it: the member's
+        # record changed, so the email is not one they can turn off.
+        changes_grading=True,
+        action_id=str(logged.id),
+    )
+
+
 async def reconfirm_for_rescheduled_events(
-    db: AsyncSession, org_id: str, event_ids: Sequence[str]
+    db: AsyncSession,
+    org_id: str,
+    event_ids: Sequence[str],
+    *,
+    postponed: bool = False,
 ) -> List[MemberNotice]:
     """Send every pending or approved request for a moved session back to its
-    member (owner decision, 2026-11-13), except an approval the move does not
+    member (owner decision, 2026-11-13), and close every denied one (owner
+    decision 2026-11-30, below), except a decision the move does not
     unsettle: a correction to a session already held, or a new start on the
     same local date, keeps it and only updates its snapshot
     (``_correction_keeps_decision``, owner decision 2026-11-23).
+
+    Owner decisions 2026-11-30: a postponement (``postponed``, from
+    ``EventService.postpone_event``) is never a correction: the session did
+    not happen and its attendance is wiped, so its approvals always reopen,
+    even when the old start has passed. A denied request whose session moves
+    in a way that unsettles decisions is closed (VOIDED, the denial kept in
+    its log): it answered the old date, so the member may ask again about the
+    new one, and no Chief's override can approve a date nobody was asked
+    about. A move that keeps decisions keeps a denial too, as an approval.
 
     For every path that changes an event's start, inside the caller's
     transaction (it commits) while it holds the events exclusively; like
@@ -3117,8 +3563,8 @@ async def reconfirm_for_rescheduled_events(
     Each moved request takes the new title, start and local date, goes back to
     PENDING with its decision cleared (the log keeps it) and waits on the
     member (``reconfirm_requested_at``); an approved meeting request's waiver
-    comes off the minutes record. A denied request is not touched: the first
-    decision is final. The deciders' prompts are archived, and the member gets
+    comes off the minutes record. A denied request is voided instead
+    (``_supersede_denial``), as above. The deciders' prompts are archived, and the member gets
     an in-app notice now and an email once the caller commits: the returned
     notices, for ``send_member_notices``.
 
@@ -3148,6 +3594,7 @@ async def reconfirm_for_rescheduled_events(
                         [
                             AttendanceWaiverStatus.PENDING,
                             AttendanceWaiverStatus.APPROVED,
+                            AttendanceWaiverStatus.DENIED,
                         ]
                     ),
                 )
@@ -3171,13 +3618,20 @@ async def reconfirm_for_rescheduled_events(
     tz = await resolve_scheduling_timezone(db, org_id)
     now = _now()
     notices: List[MemberNotice] = []
+    copies = _ReversalCopies(db, org_id, moved)
     for request in moved:
         event = events[str(request.event_id)]
         spec = SPECS[request.workflow]
         noun = spec.session_noun
         was = request.status
-        if was == AttendanceWaiverStatus.APPROVED and _correction_keeps_decision(
-            request, event, tz, now
+        decided = was in (
+            AttendanceWaiverStatus.APPROVED,
+            AttendanceWaiverStatus.DENIED,
+        )
+        if (
+            decided
+            and not postponed
+            and _correction_keeps_decision(request, event, tz, now)
         ):
             # Only the snapshot follows the event, so a second run for the
             # same edit finds nothing moved (pitfall #36).
@@ -3188,10 +3642,24 @@ async def reconfirm_for_rescheduled_events(
         old_date = request.session_date
         old_when = _when_label(request.event_start_snapshot, tz)
         new_when = _when_label(event.start_datetime, tz)
+        if was == AttendanceWaiverStatus.DENIED:
+            notices.append(
+                await _supersede_denial(db, org_id, request, event, old_when, new_when)
+            )
+            continue
         if was == AttendanceWaiverStatus.APPROVED and (
             request.workflow == MEETING_WORKFLOW
         ):
             await _unapply_meeting_waiver(db, org_id, request)
+        if was == AttendanceWaiverStatus.APPROVED:
+            await copies.copy(
+                request,
+                "reopened",
+                f'approved request to be excused from "{request.event_title_snapshot}"'
+                f" on {_day_label(old_date)} was reopened: the {noun} moved to "
+                f"{new_when}, so it will be decided again.",
+                f"/events/{request.event_id}",
+            )
         request.event_title_snapshot = (event.title or spec.default_title)[:255]
         request.event_start_snapshot = _utc(event.start_datetime)
         request.session_date = local_date(event.start_datetime, tz)
@@ -3390,8 +3858,8 @@ async def _settle_member_notice(
 async def void_pending_for_events(
     db: AsyncSession, org_id: str, event_ids: Sequence[str], cause: str
 ) -> List[MemberNotice]:
-    """Void every pending or approved request, of either workflow, for these
-    events.
+    """Void every pending, approved or denied request, of either workflow, for
+    these events.
 
     For the event's cancellation or deletion, inside the caller's
     transaction (it commits) while it holds the events exclusively. The
@@ -3404,8 +3872,9 @@ async def void_pending_for_events(
     once the caller commits, through the returned notices and
     ``send_member_notices`` (CLAUDE.md pitfall #18). A second run finds
     nothing left to void, so it owes no second notice (pitfall #36). A denied
-    request is the member's record and is kept (the row outlives the event,
-    see the model). ``cause`` is "cancelled" or "deleted", for the log and the
+    request is voided too (owner decision 2026-11-30), so no Chief's override
+    can later approve a session that was never held; its log keeps the
+    denial. ``cause`` is "cancelled" or "deleted", for the log and the
     notice.
     """
     ids = [str(e) for e in event_ids if e]
@@ -3418,10 +3887,15 @@ async def void_pending_for_events(
                 .where(
                     AttendanceWaiverRequest.organization_id == org_id,
                     AttendanceWaiverRequest.event_id.in_(ids),
+                    # Denied too (owner decision 2026-11-30): a denial for a
+                    # session that is not held must not stay overridable, or a
+                    # Chief's later override approves a session that never
+                    # happened and spends a waiver for good.
                     AttendanceWaiverRequest.status.in_(
                         [
                             AttendanceWaiverStatus.PENDING,
                             AttendanceWaiverStatus.APPROVED,
+                            AttendanceWaiverStatus.DENIED,
                         ]
                     ),
                 )
@@ -3433,9 +3907,11 @@ async def void_pending_for_events(
         .all()
     )
     notices: List[MemberNotice] = []
+    copies = _ReversalCopies(db, org_id, pending)
     for request in pending:
         spec = SPECS[request.workflow]
-        was_approved = request.status == AttendanceWaiverStatus.APPROVED
+        was = request.status
+        was_approved = was == AttendanceWaiverStatus.APPROVED
         if was_approved and request.workflow == MEETING_WORKFLOW:
             await _unapply_meeting_waiver(db, org_id, request)
         subject = f"Waiver request closed — {request.event_title_snapshot}"
@@ -3450,7 +3926,22 @@ async def void_pending_for_events(
                 "It had been approved; since nothing is held, it no longer "
                 "counts toward your limit of waivers."
             )
+        elif was == AttendanceWaiverStatus.DENIED:
+            sentences.append(
+                "It had been denied; since nothing is held, the denial no "
+                "longer applies."
+            )
         sentence = " ".join(sentences)
+        if was_approved:
+            await copies.copy(
+                request,
+                "withdrawn",
+                f'approved request to be excused from "{request.event_title_snapshot}"'
+                f" on {_day_label(request.session_date)} no longer stands: the "
+                f"{spec.session_noun} was {cause}.",
+                # Not the event: it may be about to be deleted.
+                None,
+            )
         logged = AttendanceWaiverService._action(
             request,
             AttendanceWaiverAction.VOIDED,
@@ -3502,11 +3993,7 @@ async def void_pending_for_events(
             event_data={
                 **AttendanceWaiverService._ids(request),
                 "cause": cause,
-                "previous_status": (
-                    AttendanceWaiverStatus.APPROVED.value
-                    if was_approved
-                    else AttendanceWaiverStatus.PENDING.value
-                ),
+                "previous_status": was.value,
             },
         )
     if pending:

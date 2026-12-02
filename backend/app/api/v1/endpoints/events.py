@@ -1982,14 +1982,20 @@ async def update_event(
 
             if actually_changed:
                 changes_desc = ", ".join(f.replace("_", " ") for f in actually_changed)
+                notify_ids = [str(rsvp.user_id) for rsvp in rsvps_to_notify]
                 try:
+                    # Inside the guard: the edit is already saved, and the
+                    # email below filters to current members on its own.
+                    bell_ids = await service.current_member_ids(
+                        notify_ids, current_user.organization_id
+                    )
                     notifications_service = NotificationsService(db)
-                    for rsvp in rsvps_to_notify:
+                    for uid in bell_ids:
                         await notifications_service.log_notification(
                             organization_id=current_user.organization_id,
                             log_data={
                                 "channel": NotificationChannel.IN_APP,
-                                "recipient_id": str(rsvp.user_id),
+                                "recipient_id": uid,
                                 "category": "event_update",
                                 "subject": f"Event Updated: {event.title}",
                                 "message": (
@@ -2012,7 +2018,7 @@ async def update_event(
                 try:
                     await service.email_event_change(
                         event,
-                        [str(rsvp.user_id) for rsvp in rsvps_to_notify],
+                        notify_ids,
                         current_user.organization_id,
                         changes_desc,
                     )
@@ -4330,6 +4336,24 @@ async def upload_event_attachment(
         upload_kind="event_attachment",
     )
 
+    # Re-read under a row lock before rewriting the list (pitfall #27): two
+    # uploads at once otherwise each wrote back their own copy, and the later
+    # commit left the other's file stored but never listed. Taken after the
+    # file is stored, so the scan and write do not hold the lock.
+    event = (
+        await db.execute(
+            select(Event)
+            .where(Event.id == str(event_id))
+            .where(Event.organization_id == str(current_user.organization_id))
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if event is None:
+        # Deleted while the file was being stored: nothing will list it.
+        await file_storage.delete_quietly(stored.path)
+        raise HTTPException(status_code=404, detail="Event not found")
+
     # Update event attachments list (deep copy to ensure SQLAlchemy detects the change)
     attachments = copy.deepcopy(event.attachments or [])
     attachments.append(
@@ -4478,10 +4502,14 @@ async def delete_event_attachment(
     **Authentication required**
     **Requires permission: events.manage**
     """
+    # Locked: the list is rewritten whole, and two deletes at once brought a
+    # removed entry back after its file was gone (pitfall #27).
     result = await db.execute(
         select(Event)
         .where(Event.id == str(event_id))
         .where(Event.organization_id == str(current_user.organization_id))
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     event = result.scalar_one_or_none()
 

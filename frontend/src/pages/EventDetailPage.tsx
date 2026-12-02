@@ -40,7 +40,7 @@ import { useRSVPForm } from '../hooks/useRSVPForm';
 import { useEventNotifications } from '../hooks/useEventNotifications';
 import { useOverrideAttendance } from '../hooks/useOverrideAttendance';
 import { EventType as EventTypeEnum, RSVPStatus as RSVPStatusEnum } from '../constants/enums';
-import { declineNeedsNote, hasAttendanceWaivers } from '../utils/attendanceWaivers';
+import { declineNeedsNote, declineNoteDefault, hasAttendanceWaivers } from '../utils/attendanceWaivers';
 import {
   BookOpen,
   Calendar,
@@ -337,6 +337,9 @@ export const EventDetailPage: React.FC = () => {
     eventId,
     event,
     requireNoteOnDecline: hasAttendanceWaivers(event?.event_type) && declineNeedsNote(event?.id, waiverEligibility),
+    declineNoteDefault: hasAttendanceWaivers(event?.event_type)
+      ? declineNoteDefault(event?.id, waiverEligibility)
+      : undefined,
     onDeclined: (note) => {
       if (hasAttendanceWaivers(event?.event_type)) setDeclinePrompt({ note });
     },
@@ -441,21 +444,28 @@ export const EventDetailPage: React.FC = () => {
 
   // Files are kept on the event row itself, so the list is re-read from the
   // server after each change rather than patched locally.
+  // A failed reload is said on its own: the change it follows has already
+  // been made, and reporting it as failed invited a second upload.
   const reloadAttachments = async () => {
     if (!eventId) return;
-    const attachments = await eventService.getAttachments(eventId);
-    setEvent((prev) => (prev ? { ...prev, attachments } : prev));
+    try {
+      const attachments = await eventService.getAttachments(eventId);
+      setEvent((prev) => (prev ? { ...prev, attachments } : prev));
+    } catch {
+      toast.error('The file list could not be refreshed. Reload the page to see it.');
+    }
   };
 
   const handleAttachmentUpload = async (file: File) => {
     if (!eventId) return;
     try {
       await eventService.uploadAttachment(eventId, file);
-      await reloadAttachments();
-      toast.success(`${file.name} attached`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'The file could not be attached'));
+      return;
     }
+    toast.success(`${file.name} attached`);
+    await reloadAttachments();
   };
 
   const handleAttachmentDelete = async (attachment: EventAttachment) => {
@@ -471,11 +481,12 @@ export const EventDetailPage: React.FC = () => {
       return;
     try {
       await eventService.deleteAttachment(eventId, attachment.id);
-      await reloadAttachments();
-      toast.success('Attachment removed');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'The attachment could not be removed'));
+      return;
     }
+    toast.success('Attachment removed');
+    await reloadAttachments();
   };
 
   const fetchRSVPs = async () => {

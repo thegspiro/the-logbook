@@ -127,4 +127,43 @@ describe('NotificationsPage inbox paging', () => {
     await waitFor(() => expect(notificationsService.getMyNotifications).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: /load more/i })).toBeNull();
   });
+
+  it('says the inbox could not be loaded instead of that the member is caught up', async () => {
+    vi.mocked(notificationsService.getMyNotifications).mockRejectedValue(new Error('500'));
+    renderInbox();
+
+    expect(await screen.findByText(/your notifications could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText(/all caught up/i)).toBeNull();
+  });
+
+  it('shows the page for the filter chosen last, whatever answers first', async () => {
+    const page = (id: string, subject: string) => ({
+      logs: [row(id, subject)],
+      total: 1,
+      skip: 0,
+      limit: 20,
+      next_cursor: null,
+    });
+    vi.mocked(notificationsService.getMyNotifications).mockResolvedValueOnce(page('n-0', 'First load'));
+    let answerReadToo: (v: ReturnType<typeof page>) => void = () => undefined;
+    let answerUnreadOnly: (v: ReturnType<typeof page>) => void = () => undefined;
+    renderInbox();
+    await screen.findByText('First load');
+
+    vi.mocked(notificationsService.getMyNotifications)
+      .mockImplementationOnce(() => new Promise((resolve) => (answerUnreadOnly = resolve)))
+      .mockImplementationOnce(() => new Promise((resolve) => (answerReadToo = resolve)));
+    const user = userEvent.setup();
+    const toggle = screen.getByRole('checkbox', { name: /show read/i });
+    await user.click(toggle);
+    await user.click(toggle);
+
+    answerReadToo(page('n-2', 'Read and unread'));
+    expect(await screen.findByText('Read and unread')).toBeInTheDocument();
+    answerUnreadOnly(page('n-1', 'Unread only'));
+    await waitFor(() => expect(notificationsService.getMyNotifications).toHaveBeenCalledTimes(3));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByText('Unread only')).toBeNull();
+    expect(screen.getByText('Read and unread')).toBeInTheDocument();
+  });
 });

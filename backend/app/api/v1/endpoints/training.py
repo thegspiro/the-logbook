@@ -3761,6 +3761,9 @@ class RequirementStatusItem(BaseModel):
     catch_up_deadline: str | None = None
     # Met by a Chief's override rather than by the count.
     overridden: bool = False
+    # Met because the member was excused from every session or month of the
+    # period (owner decision 2026-12-01): counts as met, reads "Excused".
+    excused: bool = False
     # HOURS only: average hours a month in the months not excused, and the
     # department's monthly pace (training_compliance.MonthlyPace). Shown
     # beside the total; the status above is still graded on the total.
@@ -4080,6 +4083,7 @@ async def get_compliance_matrix(
                     as_of=ev.as_of,
                     catch_up_deadline=ev.catch_up_deadline,
                     overridden=ev.overridden,
+                    excused=ev.excused,
                     monthly_average=ev.monthly_average,
                     monthly_needed=ev.monthly_needed,
                 )

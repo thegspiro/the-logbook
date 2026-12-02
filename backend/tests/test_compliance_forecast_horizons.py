@@ -31,7 +31,7 @@ from app.models.training import (
     TrainingStatus,
     TrainingType,
 )
-from app.services import training_enhancement_service
+from app.services import training_enhancement_service as enhancement_service
 from app.services.training_enhancement_service import ReportExportService
 from tests.test_officer_compliance_views_profiles import _matrix, _member, _org
 
@@ -222,20 +222,19 @@ class TestProjectionIsTheMatrixOnThatDay:
         # 30 days that record has left the window. Before: 100% at every
         # horizon, because no certificate expires.
         #
-        # The window is whole calendar months (rolling_window), so whether a
-        # 340-day-old record is inside it depends on the day of the month: on
-        # 2026-12-01 the window starts 2026-01-01 and the record is already
-        # out, and on the 1st of a 31-day month the window 30 days later is
-        # the same one. The forecast is read on a fixed mid-month day.
-        org_id, _ = await _org(db_session)
-        today = date(2026, 6, 15)
+        # The window is whole calendar months, so "340 days old" is inside
+        # it only from about the 10th of the month on: on the 1st it lands
+        # in the month just before the window and the member is already
+        # out. The forecast's day is pinned to the 15th of this month, where
+        # the record is always in the window's first month and the next
+        # month's window always drops it (pitfall 40).
+        org_id, real_today = await _org(db_session)
+        today = real_today.replace(day=15)
 
-        async def on_the_fixed_day(_db, _org_id):
+        async def mid_month(_db, _org_id):
             return today
 
-        monkeypatch.setattr(
-            training_enhancement_service, "resolve_org_today", on_the_fixed_day
-        )
+        monkeypatch.setattr(enhancement_service, "resolve_org_today", mid_month)
         _requirement(
             db_session,
             org_id,

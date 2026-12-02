@@ -70,6 +70,7 @@ def _upload(content: bytes, filename: str, content_type: str) -> UploadFile:
 def _result(value):
     result = MagicMock()
     result.scalar_one_or_none = MagicMock(return_value=value)
+    result.scalar_one = MagicMock(return_value=value)
     result.first = MagicMock(return_value=value)
     result.scalars = MagicMock(
         return_value=MagicMock(first=MagicMock(return_value=value))
@@ -304,8 +305,19 @@ class TestEventAttachmentReads:
 class TestEventAttachmentUpload:
     async def _upload(self, uploads, upload):
         event = _event()
+        # The endpoint reads the event, stores the file (which reads the
+        # department's storage settings: none, so defaults apply), then
+        # re-reads the event under a row lock before adding to its list
+        # (pitfall #27). The settings are cached per worker, so the cache is
+        # cleared to keep that read, and the queue's order, the same in any
+        # test order.
+        file_storage_service.forget_org_storage()
         response = await events_endpoint.upload_event_attachment(
-            UUID(event.id), upload, None, _db_returning(event), _user("events.manage")
+            UUID(event.id),
+            upload,
+            None,
+            _db_returning(event, None, event),
+            _user("events.manage"),
         )
         return event, response
 
@@ -325,6 +337,22 @@ class TestEventAttachmentUpload:
         with pytest.raises(HTTPException) as refused:
             await self._upload(uploads, _upload(PDF_BYTES, "photo.png", "image/png"))
         assert refused.value.status_code == 400
+        assert list(uploads.rglob("*.*")) == []
+
+    async def test_an_event_deleted_while_the_file_was_stored_is_a_404(self, uploads):
+        # The event is gone by the locked re-read: a 404 rather than a 500,
+        # and the file just stored is not left behind with nothing listing it.
+        event = _event()
+        file_storage_service.forget_org_storage()
+        with pytest.raises(HTTPException) as refused:
+            await events_endpoint.upload_event_attachment(
+                UUID(event.id),
+                _upload(PDF_BYTES, "agenda.pdf", "application/pdf"),
+                None,
+                _db_returning(event, None, None),
+                _user("events.manage"),
+            )
+        assert refused.value.status_code == 404
         assert list(uploads.rglob("*.*")) == []
 
 

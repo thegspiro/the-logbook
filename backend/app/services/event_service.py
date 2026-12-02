@@ -2089,8 +2089,12 @@ class EventService:
             # cancelled and committed, and a failed notice must not turn that
             # into an error response.
             try:
+                # Inside the guard: the lookup runs after the commit, and a
+                # failure here must not report an error for a cancelled event.
+                # The email below filters to current members on its own.
+                bell_ids = await self.current_member_ids(notify_ids, organization_id)
                 notifications_service = NotificationsService(self.db)
-                for uid in notify_ids:
+                for uid in bell_ids:
                     await notifications_service.log_notification(
                         organization_id=organization_id,
                         log_data={
@@ -2289,8 +2293,11 @@ class EventService:
             for rsvp in event.rsvps
             if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
         ]
+        # A postponement is never a correction of a held session: it did not
+        # happen, so its waiver approvals always reopen (owner decision
+        # 2026-11-30).
         waiver_notices = await self._reconfirm_waiver_requests_if_moved(
-            {str(event.id): old_start}, [event], organization_id
+            {str(event.id): old_start}, [event], organization_id, postponed=True
         )
 
         await self._move_own_staffing(event, organization_id)
@@ -2324,8 +2331,10 @@ class EventService:
         was = format_in_org_timezone(old_start, org)
         now_at = format_in_org_timezone(event.start_datetime, org)
         try:
+            # Current members only; the email filters on its own.
+            bell_ids = await self.current_member_ids(user_ids, organization_id)
             notifications_service = NotificationsService(self.db)
-            for uid in user_ids:
+            for uid in bell_ids:
                 await notifications_service.log_notification(
                     organization_id=organization_id,
                     log_data={
@@ -2356,6 +2365,33 @@ class EventService:
         except Exception as e:
             logger.error("Failed to email postponement of event {}: {}", event.id, e)
 
+    async def current_member_ids(
+        self, user_ids: List[str], organization_id: UUID | str
+    ) -> List[str]:
+        """The ids among *user_ids* that are current members of the department,
+        in their original order and once each.
+
+        An event's notice list is built from its RSVPs, and leaving never
+        removes an RSVP, so a cancellation, postponement or change notice
+        would otherwise ring the bell of a member who has left (pitfall #32).
+        """
+        ordered = list(dict.fromkeys(str(uid) for uid in user_ids))
+        if not ordered:
+            return []
+        current = set(
+            (
+                await self.db.execute(
+                    select(User.id)
+                    .where(User.organization_id == str(organization_id))
+                    .where(User.id.in_(ordered))
+                    .where(User.is_active)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return [uid for uid in ordered if uid in current]
+
     async def _event_email_recipients(
         self,
         user_ids: List[str],
@@ -2383,7 +2419,9 @@ class EventService:
                     select(User)
                     .where(User.organization_id == str(organization_id))
                     .where(User.id.in_(ids))
-                    .where(User.deleted_at.is_(None))
+                    # Current members only (pitfall #32): leaving never removes
+                    # an RSVP, so a retired member's id still arrives here.
+                    .where(User.is_active)
                 )
             )
             .scalars()
@@ -4351,6 +4389,8 @@ class EventService:
         previous_starts: Dict[str, Optional[datetime]],
         events: List[Event],
         organization_id: UUID | str,
+        *,
+        postponed: bool = False,
     ) -> List[Any]:
         """Send the waiver requests of events whose start moved back to their
         members (attendance_waiver_service.reconfirm_for_rescheduled_events).
@@ -4373,7 +4413,9 @@ class EventService:
         )
 
         return list(
-            await reconfirm_for_rescheduled_events(self.db, str(organization_id), moved)
+            await reconfirm_for_rescheduled_events(
+                self.db, str(organization_id), moved, postponed=postponed
+            )
         )
 
     async def _send_waiver_notices(
@@ -7035,17 +7077,22 @@ class EventService:
             "%m/%d/%Y %I:%M %p",
         ]
 
+        # The file's times carry no zone and are the department's wall-clock
+        # times: the template's "18:00" is an evening meeting. Read as UTC,
+        # an Eastern department's 7 pm meeting was imported at 3 pm.
+        tz = await resolve_scheduling_timezone(self.db, organization_id)
+
         def _parse_datetime(value: str) -> Optional[datetime]:
-            """Try multiple datetime formats, return UTC datetime or None."""
+            """Try multiple datetime formats, return a UTC datetime or None."""
             stripped = value.strip()
             for fmt in date_formats:
                 try:
                     dt = datetime.strptime(stripped, fmt)
-                    if dt.tzinfo is None:
-                        dt = dt.replace(tzinfo=dt_timezone.utc)
-                    return dt
                 except ValueError:
                     continue
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=tz)
+                return dt.astimezone(dt_timezone.utc)
             return None
 
         for idx, row in enumerate(rows, start=2):
@@ -7115,6 +7162,22 @@ class EventService:
 
             location = row.get("location", "").strip() or None
             description = row.get("description", "").strip() or None
+            # Checked here, by name: past the column's length MySQL refuses
+            # the insert, and its error text quoted the whole statement.
+            too_long = next(
+                (
+                    f"{name} is longer than {limit} characters"
+                    for name, value, limit in (
+                        ("title", title, 200),
+                        ("location", location, 300),
+                    )
+                    if value and len(value) > limit
+                ),
+                None,
+            )
+            if too_long:
+                errors.append({"row": idx, "error": too_long})
+                continue
 
             raw_mandatory = row.get("is_mandatory", "").strip().lower()
             is_mandatory = raw_mandatory in ("true", "yes", "1")
@@ -7141,7 +7204,15 @@ class EventService:
                     self.db.add(event)
                 imported_count += 1
             except Exception as exc:
-                errors.append({"row": idx, "error": str(exc)})
+                # Not ``str(exc)``: a database error's text carries the SQL
+                # statement and every bound parameter.
+                logger.warning(
+                    "CSV import row {} for organization {} failed: {}",
+                    idx,
+                    organization_id,
+                    type(exc).__name__,
+                )
+                errors.append({"row": idx, "error": "This row could not be saved."})
 
         if imported_count > 0:
             await self.db.commit()
@@ -7487,6 +7558,10 @@ class EventService:
 
         if event.is_cancelled:
             raise ValueError("Cannot send notifications for a cancelled event")
+        # Members cannot open a draft, so its notice led to a 404; Send
+        # reminders refuses one for the same reason (EV2-15).
+        if event.is_draft:
+            raise ValueError("This event has not been published yet.")
 
         # Fetch all active members
         members_result = await self.db.execute(

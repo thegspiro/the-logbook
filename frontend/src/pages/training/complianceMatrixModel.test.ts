@@ -758,6 +758,31 @@ describe('an existing member inside a catch-up period', () => {
   });
 });
 
+// Owner decision 2026-12-01: excused from every session or month of the
+// period counts as met, but is shown as "Excused", never as met.
+describe('a requirement excused for the whole period', () => {
+  const excused = cell({
+    requirement_id: 'r3',
+    status: 'completed',
+    excused: true,
+    progress_current: 0,
+    progress_required: 2,
+    progress_unit: 'hours',
+  });
+
+  it('reads excused, not met, and counts as met', () => {
+    const evaluated = evaluateCell(excused, undefined, AS_OF);
+    expect(evaluated.tone).toBe(CellTone.EXCUSED);
+    expect(evaluated.progressLabel).toBe('Excused for the whole period');
+    expect(isMetTone(evaluated.tone)).toBe(true);
+    expect(isGradedTone(evaluated.tone)).toBe(true);
+  });
+
+  it('a met cell without the flag stays met', () => {
+    expect(evaluateCell({ ...excused, excused: false }, undefined, AS_OF).tone).toBe(CellTone.MET);
+  });
+});
+
 // Workflow review W80-9: the backend reports "not_applicable" for a
 // session-attendance requirement no session of which has been held yet.
 describe('a session-attendance requirement with no session held yet', () => {

@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 
 const checkPublicStatus = vi.fn();
+const publicCancelRequest = vi.fn();
 
 vi.mock('../services/api', () => ({
   eventRequestService: {
     checkPublicStatus: (...args: unknown[]) => checkPublicStatus(...args) as unknown,
+    publicCancelRequest: (...args: unknown[]) => publicCancelRequest(...args) as unknown,
     getOutreachTypeLabels: () => Promise.resolve({ fire_safety_demo: 'Fire Safety Demo' }),
   },
 }));
@@ -85,5 +88,67 @@ describe('EventRequestStatusPage feedback', () => {
 
     expect(await screen.findByText(/Thank you for your feedback/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Outreach feedback' })).not.toBeInTheDocument();
+  });
+});
+
+// App review B17 pass 7: a failed cancel put its error in the page-level
+// error, which replaced the whole page with "Request Not Found" and no way
+// back; and a cancel that worked but whose refresh failed said it had failed.
+describe('EventRequestStatusPage cancelling', () => {
+  beforeEach(() => {
+    checkPublicStatus.mockReset();
+    publicCancelRequest.mockReset();
+    checkPublicStatus.mockResolvedValue({ ...STATUS, status: 'submitted' });
+  });
+
+  const openCancel = async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Need to cancel this request?' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, Cancel Request' }));
+  };
+
+  it('keeps the request on screen and says the cancel failed', async () => {
+    publicCancelRequest.mockRejectedValue(new Error('Server error'));
+
+    await openCancel();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not cancel/i);
+    expect(screen.queryByText('Request Not Found')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Yes, Cancel Request' })).toBeInTheDocument();
+  });
+
+  it('says the request was cancelled when only the refresh after it fails', async () => {
+    publicCancelRequest.mockResolvedValue({});
+    checkPublicStatus.mockResolvedValueOnce({ ...STATUS, status: 'submitted' }).mockRejectedValue(new Error('x'));
+
+    await openCancel();
+
+    expect(await screen.findByText(/request was cancelled/i)).toBeInTheDocument();
+    expect(screen.queryByText(/could not cancel/i)).not.toBeInTheDocument();
+  });
+
+  // The router keeps the page mounted when only the token changes, so the
+  // first request's cancel notice was shown on the second one.
+  it("does not carry one request's cancel notice to another", async () => {
+    publicCancelRequest.mockResolvedValue({});
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/event-request/status/tok']}>
+        <Link to="/event-request/status/other">Other request</Link>
+        <Routes>
+          <Route path="/event-request/status/:token" element={<EventRequestStatusPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await user.click(await screen.findByRole('button', { name: 'Need to cancel this request?' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, Cancel Request' }));
+    expect(await screen.findByText(/request was cancelled/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Other request' }));
+
+    await waitFor(() => expect(checkPublicStatus).toHaveBeenLastCalledWith('other'));
+    expect(await screen.findByRole('button', { name: 'Need to cancel this request?' })).toBeInTheDocument();
+    expect(screen.queryByText(/request was cancelled/i)).not.toBeInTheDocument();
   });
 });
