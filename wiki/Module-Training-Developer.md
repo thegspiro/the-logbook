@@ -1020,6 +1020,8 @@ Leave of Absence created → auto-creates linked training waiver
   (unless exempt_from_training_waiver = true)
 Waiver active during evaluation period →
   → Count months the department's leave_month_rule excuses (any day under full_month)
+  → Every month excused (fully_excused)? → completed, excused=True: counts
+    as met, every screen reads "Excused" (2026-12-01; skips the floor below)
   → active_months = MAX(total_months - waived_months, 1)
   → adjusted_required = base_required × (active_months / total_months)
   → Applies to hours, shifts, calls requirements

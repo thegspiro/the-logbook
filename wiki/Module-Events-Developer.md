@@ -96,6 +96,25 @@ mandatory only for a membership type the member does not hold are excluded
 on the server. It is per member, so it is never served from the client API
 cache.
 
+**`user_on_leave`** _(2026-12-01, #4858)_. `EventResponse` and `EventListItem`
+carry a derived `user_on_leave` (default `false`, never stored), set by
+`GET /events`, `GET /events/missed-mandatory` and `GET /events/{id}` from
+`services/event_leave.py`. It is true for a `training` or `business_meeting`
+event when, on the event's day in the department's scheduling timezone, the
+caller has an active `MemberLeaveOfAbsence` covering it, or (training only) an
+active `TrainingWaiver` covering it that is blanket or names a requirement
+the session counts toward (`EventService._excused_by_training_waiver`, the
+missed-mandatory rule). `on_leave_by_event` answers for many members and
+events in a fixed number of queries. The frontend (`OnLeaveBadge`,
+`EventListCard`, `Dashboard`, `EventDetailPage`) shows **On leave** when the
+caller has not answered, and `getEventUrgency` returns `routine` for any
+on-leave event. The same filter removes members on leave from
+`send_event_reminders` (both `non_respondents` and `all`), the `/notify`
+`not_responded` audience and the scheduled reminder's `all` audience; the
+`going` audience is untouched. Note the waiver rule is wider than
+`AttendanceWaiverService`'s `on_leave` eligibility, which needs a waiver
+covering every counted requirement.
+
 ### Recurring series
 
 ```
@@ -127,7 +146,7 @@ PATCH  /events/{id}/rsvps/{user_id}/override     # Edit Times override (attendan
 DELETE /events/{id}/rsvps/{user_id}              # Remove attendee (attendance access)
 POST   /events/{id}/promote-waitlist             # Promote from waitlist (manage)
 POST   /events/{id}/send-reminders               # Reminders to non-respondents or all members; 400 on a draft (manage)
-POST   /events/{id}/notify                       # Targeted notification (manage)
+POST   /events/{id}/notify                       # Targeted notification (manage; 400 on a draft)
 ```
 
 **Training-event administration.** Edit, update-future, record-times,
@@ -362,6 +381,19 @@ PATCH  /events/templates/{template_id}                       # Update (manage)
 DELETE /events/templates/{template_id}                       # Deactivate (manage)
 ```
 
+Upload and delete rewrite the JSON `events.attachments` list whole, so both
+re-read the event `FOR UPDATE` before the rewrite _(2026-12-01, #4845,
+EV2-33)_; the upload takes the lock after the file is stored and scanned, and
+deletes the stored file if the event vanished meanwhile. The edit form leaves
+`attachments` out of the `PATCH` (`useEventFormModel`, EV2-34); it still sends
+`custom_fields` as loaded (EV2-41, open).
+
+`POST /events/import-csv` reads naive times in
+`resolve_scheduling_timezone` and stores UTC _(2026-12-01, EV2-29)_. Title
+(200) and location (300) lengths are checked by name before the insert, and
+any other row failure is returned as "This row could not be saved." and
+logged by row and exception type only, never `str(exc)` (EV2-30).
+
 ### Locations and kiosk
 
 ```
@@ -568,7 +600,9 @@ DELETE /event-requests/email-templates/{id}           # Delete
   stamps `events.volunteer_call_sent_at` (migration `e3b8d61f4a27`, nullable,
   existing rows NULL) and is audited as `event_volunteer_call_sent`. Refused
   (400) for a cancelled or past event, one with no sheet, and one linked to a
-  request. Email only — not an `SmsAlert`.
+  request, and _(2026-12-01, #4845)_ for a draft ("This event has not been
+  published yet."). Opening the sheet on a draft is still allowed (EV2-38, in
+  `KNOWN_LIMITATIONS.md`). Email only — not an `SmsAlert`.
 - **Phone-only requests on a skipped migration.** Migration `c4e7a9d2f1b8`
   re-applies `5a41041e328b` (nullable `contact_email`, `source`) on an
   installation stamped past it by the "already exists" fallback in `main.py`,

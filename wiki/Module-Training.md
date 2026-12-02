@@ -1417,14 +1417,16 @@ as a printable grid:
 - Per-requirement cells carrying one mark each — **glyphs, not colour and not
   percentages** — with a legend printed under the table:
 
-  | Cell  | Means                                                          |
-  | ----- | -------------------------------------------------------------- |
-  | `✓`   | `completed`                                                    |
-  | `◐`   | `in_progress`                                                  |
-  | `✗`   | `not_started` (or any other unmet status)                      |
-  | `Exp` | `expired`                                                      |
-  | `Due` | `catch_up` — an existing member before their catch-up deadline |
-  | `—`   | **only** "does not apply to this member" — no cell was sent    |
+  | Cell        | Means                                                          |
+  | ----------- | -------------------------------------------------------------- |
+  | `✓`         | `completed`                                                    |
+  | `Exc`       | `completed` with `excused` — excused for the whole period      |
+  | `◐`         | `in_progress`                                                  |
+  | `✗`         | `not_started` (or any other unmet status)                      |
+  | `Exp`       | `expired`                                                      |
+  | `Due`       | `catch_up` — an existing member before their catch-up deadline |
+  | `None held` | `not_applicable` — a session requirement, none held yet        |
+  | `—`         | **only** "does not apply to this member" — no cell was sent    |
 
   _(2026-11-23, #4585)_ In a certification column the member's `expiry_date`
   prints under the mark in short form (`3/14/27`, via `formatCalendarDate`, so
@@ -1456,6 +1458,54 @@ _(2026-11-13, #4272)_ A recorded leave and the training waiver it writes are
 read as one leave, not as months both on leave and waived. A leave marked
 `exempt_from_training_waiver` (Applies To without **Training Requirements**)
 now excuses no training month; before, it still did.
+
+---
+
+## Compliance and skills testing, 2026-12-01
+
+**Excused for the whole period** (#4856, owner decision 2026-12-01). When
+waivers and leave excuse every month of an hours, shifts, calls or evaluation
+requirement's period, or every held session of a session-attendance
+requirement (`tally.charged == 0`), the grader returns `completed` with
+`RequirementEvaluation.excused = True`. It counts as met in the percentage
+and standing, but no screen shows it as met:
+
+| Where              | Reads                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| My Training's card | "Excused for the whole period", footer **Excused**, grey clock, no progress bar      |
+| Compliance Matrix  | `CellTone.EXCUSED`, neutral pill, "Excused for the whole period", legend **Excused** |
+| Printed matrix     | `Exc` (the printed key does not list it yet)                                         |
+
+On 2026-11-30 the same case was `not_applicable` ("Not applicable: excused for
+the whole period", "Nothing owed for this period", legend **Not graded**); a
+session requirement with every session excused read **Complete**. A session
+requirement with nothing held is still `not_applicable`, and its legend entry
+is now **No sessions yet**. The API adds `excused` to the matrix cell
+(`RequirementStatusItem`) and to the requirement detail.
+
+**App review B22 pass 7** (#4852; `docs/app-review/compliance-skills.md`):
+
+- **Load failures are no longer empty lists.** Skills Test Records (and its
+  Needs Validation queue), Skill Test Templates, the member's Available Tests
+  and My Results, Skill Evaluations, the Practical Skills setting and Monthly
+  Status show the error with **Try again** (`LoadFailedNotice`). The skills
+  store sequences its list loads and clears the rows on failure
+  (`templatesError`, `testsError`). The compliance configuration page withholds
+  the Thresholds, Profiles and Auto Reports tabs behind _"Failed to load
+  compliance configuration"_; the annual report keeps its year picker above
+  _"Failed to load annual compliance report"_.
+- **Double taps guarded:** Release on a records row, Duplicate, Retake, and
+  Send in the stored-report Email dialog. Release is hidden on a result still
+  awaiting acceptance.
+- **Skills-test routes lock the row** for save, release and cancel. Return
+  clears `released_at` / `released_by` (CS7-4, for owner confirmation). The
+  emailed scorecard matches results as the scorecard does; a duplicate's name
+  is trimmed to fit "(Copy)"; a racing offline create answers as a replay.
+- **Admin hours in the compliance officer's reports** use the department's
+  day with a half-open end, as `admin_hours_service` does, not UTC.
+- **Open, check it yourself:** CS7-10, "Email this report to…" also sends to
+  `report_email_recipients`; CS7-11, `POST /training/skills-testing/tests`
+  accepts a candidate who is not a current member.
 
 ---
 
