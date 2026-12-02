@@ -30,6 +30,7 @@ undefined order.
 """
 
 import json
+import sys
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -465,11 +466,27 @@ class TestComplianceForecastFollowsTheProfile:
         assert row["current_standing"] == "compliant"
         assert {r["name"] for r in row["at_risk_requirements"]} <= {"Alpha", "Bravo"}
 
-    async def test_projection_ignores_an_unrelated_certificate(self, db_session):
+    async def test_projection_ignores_an_unrelated_certificate(
+        self, db_session, monkeypatch
+    ):
         # The projections are the matrix's grading on that day (owner decision
         # 2026-11-21), so a certificate no requirement here reads costs
         # nothing. It used to cost the profile's two requirements one:
         # 100 - 1/2 = 50.
+        #
+        # Both requirements are annual, so a 30-day projection made after
+        # 1 December lands in next year's period, where nothing is met yet
+        # and the member is rightly 0%. The day is held at 1 December at the
+        # latest, so the projection stays inside this year's period
+        # (pitfall 40).
+        real_today = datetime.now(timezone.utc).date()  # the org is UTC
+        pinned = min(real_today, date(real_today.year, 12, 1))
+
+        async def no_later_than_december_1st(_db, _org_id):
+            return pinned
+
+        for module in (sys.modules[__name__], export_mod, training_compliance):
+            monkeypatch.setattr(module, "resolve_org_today", no_later_than_december_1st)
         dept = await _profiled_org(db_session)
         await _hours(db_session, dept.org, dept.member, "Bravo", dept.today)
         await _expiring_cert(db_session, dept.org, dept.member, dept.today, 20)
