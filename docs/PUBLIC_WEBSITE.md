@@ -8,7 +8,8 @@ installation of The Logbook. It is separate from two things with similar names:
 - **thelogbook.us** is the project's own documentation site and has nothing to
   do with any department.
 
-It has six pages: Home, About, Events, News, Join us and Contact. See
+It has eight pages: Home, About, Events, News, Minutes, Join us, Support us
+and Contact. See
 [What is not built yet](#what-is-not-built-yet).
 
 ## How it is served
@@ -130,6 +131,43 @@ Posts are written by holders of `settings.manage`, the same permission as the
 rest of these settings. Creating, changing and deleting a post are written to
 the audit log by post id, address and state, not by title or text.
 
+### Minutes
+
+The Minutes page shows the meeting minutes the department has **posted
+publicly**, and nothing else. Two things must both be true:
+
+1. the department posts its minutes publicly. That is its own decision, made
+   in the Minutes module's settings (public posting), and it is the same
+   setting that governs the existing `/public/minutes` page;
+2. the website's **Minutes page** switch is on.
+
+The website's switch can hide the minutes from the website. It cannot show
+anything the department's setting holds back: with public posting off the page
+answers "Page not found" and is left out of the menu and the sitemap, whatever
+the switch says, and the settings screen says so.
+
+What is shown is the **public copy** the Minutes module made when the minutes
+were published, read through that module's own service on every request. So a
+copy that is withdrawn, public posting being switched off, the Minutes module
+being switched off, and the separate rules for executive-session minutes all
+take effect on the website at once.
+
+A rich-text section of minutes is the one place the website shows formatting.
+It is passed through the Minutes module's allowlist sanitizer again when the
+page is drawn; every other part of the minutes is shown as plain text.
+
+### Support
+
+The Support page shows the department's own text and a button for each
+donation page it has linked: **PayPal**, **Venmo** and **Zeffy**. Each button
+opens the department's page at that service. The website takes no payment and
+holds no payment details.
+
+Each link is checked when it is saved: it must be an `https` address on that
+provider's own domain (`paypal.com` or `paypal.me`; `venmo.com`; `zeffy.com`),
+so a button named for a provider cannot lead anywhere else. A link left empty
+shows no button.
+
 ### Forms the website links to
 
 The Join page and the Events page can each link to one of the department's
@@ -198,13 +236,14 @@ off it serves nothing either way.
 
 Decided with the owner on 2026-11-26 and planned as separate changes:
 
-- **History, minutes and donations:** published History records and photos,
-  the public minutes, and a fundraising campaign page.
+- **History:** published History records and photos.
 
 Also not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a
 per-event "show on the website" switch, pictures in a news post, a post
 published at a set future time, a permission of its own for writing posts, an
-RSS feed, forms shown on the website itself
+RSS feed, publicly viewable fundraising goals or projects (the Support page
+only links out; the owner noted these as a possible later addition), donations
+taken on the website itself, forms shown on the website itself
 rather than linked, and a preview of the website from inside the members'
 application.

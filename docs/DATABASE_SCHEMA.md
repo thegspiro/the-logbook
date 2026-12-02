@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**439 tables · 6722 columns · 1451 foreign keys**
+**439 tables · 6728 columns · 1451 foreign keys**
 
 ---
 
@@ -747,7 +747,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`public_site_posts`](#public_site_posts) | `PublicSitePost` | 11 | A news post a department writes for its public website. |
-| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 24 | What a department's public website shows, one row per department. |
+| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 30 | What a department's public website shows, one row per department. |
 
 ### Qualification
 
@@ -10947,6 +10947,12 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `show_events` | BOOL | no |  | `0` |  |
 | `show_join` | BOOL | no |  | `0` |  |
 | `show_news` | BOOL | no |  | `0` |  |
+| `show_minutes` | BOOL | no |  | `0` |  |
+| `show_support` | BOOL | no |  | `0` |  |
+| `support_text` | TEXT | yes |  |  |  |
+| `paypal_url` | VARCHAR(255) | yes |  |  |  |
+| `venmo_url` | VARCHAR(255) | yes |  |  |  |
+| `zeffy_url` | VARCHAR(255) | yes |  |  |  |
 | `join_text` | TEXT | yes |  |  |  |
 | `join_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
 | `program_request_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |

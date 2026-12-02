@@ -1424,6 +1424,17 @@ class TestRenewalTaskStatusInComplianceContext:
 class TestContributedHoursService:
     """Test the contributed hours service combining training + admin hours."""
 
+    @pytest.fixture(autouse=True)
+    def _utc_department(self):
+        # These tests feed db.execute a fixed sequence of results. The
+        # department's timezone is read with one more query (App review B15
+        # pass 7), which is not what they exercise: answer it as UTC here.
+        with patch(
+            "app.services.compliance_officer_service.resolve_scheduling_timezone",
+            AsyncMock(return_value=ZoneInfo("UTC")),
+        ):
+            yield
+
     async def test_no_members_returns_zeros(self):
         mock_db = AsyncMock()
         mock_result = MagicMock()
@@ -1599,6 +1610,17 @@ class TestAdminHoursEntryStatusInComplianceContext:
 
 class TestAdminHoursSummary:
     """Test the _get_admin_hours_summary helper on the annual report service."""
+
+    @pytest.fixture(autouse=True)
+    def _utc_department(self):
+        # These tests feed db.execute a fixed sequence of results. The
+        # department's timezone is read with one more query (App review B15
+        # pass 7), which is not what they exercise: answer it as UTC here.
+        with patch(
+            "app.services.compliance_officer_service.resolve_scheduling_timezone",
+            AsyncMock(return_value=ZoneInfo("UTC")),
+        ):
+            yield
 
     async def test_empty_member_ids_returns_zeros(self):
         mock_db = AsyncMock()

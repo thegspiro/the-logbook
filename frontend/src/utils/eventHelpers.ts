@@ -264,8 +264,10 @@ export function getEventUrgency(
 
   if (event.is_cancelled || event.is_draft) return 'routine';
   // On leave that day: nothing to answer and nothing missed (owner decision
-  // 2026-12-01). The member may still RSVP; nothing nags them to.
-  if (event.user_on_leave) return 'routine';
+  // 2026-12-01). The member may still RSVP; nothing nags them to. One who has
+  // answered keeps the states any attendee gets, bar `missed`.
+  const onLeave = Boolean(event.user_on_leave);
+  if (onLeave && !event.user_rsvp_status) return 'routine';
 
   const opensAt = event.check_in_opens_at ? Date.parse(event.check_in_opens_at) : NaN;
   const closesAt = event.check_in_closes_at ? Date.parse(event.check_in_closes_at) : NaN;
@@ -280,7 +282,7 @@ export function getEventUrgency(
   // projection. Treating that as "no attendance recorded" would accuse every
   // member of missing every mandatory event, so an absent value means "not
   // known" and produces no `missed`.
-  if (hasEnded && event.is_mandatory && event.user_attended === false) return 'missed';
+  if (hasEnded && event.is_mandatory && event.user_attended === false && !onLeave) return 'missed';
 
   if (!hasEnded && !event.user_rsvp_status) {
     // A deadline about to pass outranks the window: a mandatory event whose

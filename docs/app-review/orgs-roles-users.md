@@ -15,6 +15,177 @@ member-role guard) left open.
 
 ---
 
+## Pass 7 (2026-12-01) — anonymization, the tier scan, settings, member import and the screens pass 6 left unread: 9 fixed, 3 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the backend:
+  - `create_member` beyond number and rank;
+  - the photo, passkey, anonymize, audit-history and consent routes;
+  - the setup checklist, profile and retention routes;
+  - `roles.py` beyond the holder listing;
+  - service history, shift release, leave-request voting and tier
+    advancement;
+- the frontend:
+  - member import, audit history, My Crew and the ID-card pages;
+  - waiver management's leave actions;
+  - the ranks/EVOC, email, storage, sign-in and label-printer settings;
+  - the profile's service, supervisor, qualification and voting sections.
+
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. Anything that would change who may do what, or how
+members sign in, is flagged, not changed. Each fix has a test that was red on
+the unfixed code.
+
+### Fixed — backend
+
+#### ORU2-25 — MED — Anonymizing could erase a member reinstated a moment earlier — ✅ FIXED
+
+`get_user_for_anonymization` read the member unlocked, and the departed-status
+check ran on that read. A reactivation or undo-drop committed while an
+anonymization was under way went unseen, and the member was scrubbed anyway
+(reproduced: `status=active` with `anonymized_at` set), an irreversible
+erasure of a current member. The read now locks and refreshes the row, as the
+status paths do. Test: `test_orgs_roles_users_pass7_integration.py` → "a
+member reinstated meanwhile is not anonymized".
+
+#### ORU2-26 — MED — The unattended tier scan could strip the only administrator — ✅ FIXED
+
+Moving a member into an administrative tier clears their rank, and the
+department's only administrator can hold that role by rank alone. ORU2-11
+guarded the manual paths; the scheduled scan was not (reproduced: one scan
+left no administrator). The scan now holds that member where they are and
+counts them as `kept_for_administrator`, with nobody there to refuse to.
+Test: "the tier scan keeps the only administrator's rank".
+
+#### ORU2-27 — LOW/MED — A retention save could revert another settings change — ✅ FIXED
+
+The retention route read the organization unlocked and wrote the whole
+settings document back, so a change another save committed in between was put
+back (reproduced; the ORU2-13 class). The read now locks and refreshes the
+row. Test: "a retention save keeps a settings change made meanwhile".
+
+#### ORU2-28 — LOW — Adding a member could lose the record of who added them — ✅ FIXED
+
+The `user_created` audit row was written after the member's commit and not
+committed; a directory link failing afterwards rolled the session back and
+took the row with it (reproduced: the member existed, no audit row). It is now
+committed with the member. Test: "the creation audit survives a failed
+directory link".
+
+### Fixed — frontend
+
+#### ORU2-29 — MED/HIGH — A failed settings load could be saved over the department's SSO and mail settings — ✅ FIXED
+
+The Email, Storage and Sign-in sections start from built-in defaults (no
+email, local storage, local passwords). A failed load, or a failed profile or
+module list in the same `Promise.all`, left the defaults on screen behind a
+toast, and each section saves its whole object with an explicit null
+replacing what is stored: one Save of Sign-in switched a department off its
+SSO provider and blanked the client secret. The settings now load on their
+own, and while they have failed those three sections show the failure with
+Try again instead of a form. Test: `SettingsPage.loadFailure.test.tsx`.
+
+#### ORU2-30 — MED — Member import could create the members of a file no longer shown — ✅ FIXED
+
+A file could be swapped or removed while one was being checked or imported.
+The first file's check answering last filled the preview under the second
+file's name, and Import then created the first file's members; an import
+under way kept creating them under the new file's header. A new file is not
+taken, and Remove is not offered, while a check or import is running. Test:
+`ImportMembers.test.tsx` → "a file is not swapped mid-check".
+
+#### ORU2-31 — MED — Waiver management showed a failed training-waiver load as no waivers — ✅ FIXED
+
+Every failure to load training waivers was turned into an empty list, meant
+for the 403 of a department without Training. A server error hid every
+standalone training waiver as "No active waivers.", inviting duplicates. Only
+the 403 now reads as none; any other failure is shown with Try again. Test:
+`WaiverManagementPage.test.tsx` → "when training waivers cannot be loaded".
+
+#### ORU2-32 — LOW/MED — Two quick taps on a rank's seat chips lost one — ✅ FIXED
+
+Each tap sent a list built from the rank as last rendered, so tapping
+Engineer then Officer sent `[engineer]` then `[officer]`, and whichever the
+server took last dropped the other seat. A rank's seat changes are now sent in
+order, each with the whole list as of its tap. Test: `useRankEditor.test.ts`
+→ "keeps both seats when two are tapped before the first save answers".
+
+#### ORU2-33 — LOW/MED — A failed "Load More" on audit history skipped a page — ✅ FIXED
+
+The page number advanced before the fetch and stayed advanced when it failed,
+so the next click asked for the page after: 50 entries missing from a trail
+an officer reads as complete. A failed history load also said "There are no
+recorded changes for this member yet". The page now advances only once its
+entries are in, the empty state waits for a successful load, and the error is
+an alert. Test: `MemberAuditHistoryPage.test.tsx` → "app review B21 pass 7".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **ORU2-34 (MED) —** A role can be deleted, removed from a member, or renamed
+  by someone who does not hold its permissions.
+- **ORU2-35 (MED) —** Anonymizing a member does not reach their audit history,
+  which still returns their username, email and changed addresses.
+- **ORU2-36 (LOW) —** An officer with `members.manage` can replace or remove a
+  more privileged member's photo.
+
+### Open (recorded here only)
+
+- Two first-time consent saves at once (a double tap) hit the unique index and
+  answer a 500.
+- `PUT /users/{id}/service-periods` validates "one open stint, no overlaps"
+  without locking the member, so a status change at the same moment can leave
+  two open stints.
+- Acknowledging two setup-checklist items together can lose one (an unlocked
+  read of the settings; reasoned from the code, not reproduced).
+- EVOC levels, label printers and the ID-card tap log show a failed load as an
+  empty list; on label printers "Add" then pre-ticks Default and moves it off
+  the existing printer.
+- The Sign-in, Storage and Email settings' credential inputs have no
+  accessible names, and several error messages here have no `role="alert"`.
+
+### Verified good ✅
+
+- **Roles:** create, update and clone apply the grant ceiling; system roles
+  cannot be deleted, renamed or re-kinded; name uniqueness is checked under
+  the organization lock; every by-id read is org-scoped and the continuity
+  guards run under their lock.
+- **Create member:** pre-checks with an `IntegrityError` backstop answering
+  409, rank and role ceilings before anything is written, step-up for a grant,
+  and the base position always attached.
+- **Passkeys:** org-scoped listing; removal refuses self-removal, applies the
+  reset ceiling, signs out every session and notifies the member.
+- **Photo:** content sniffing, a 5 MB cap, a malware scan and re-encoding.
+- **Anonymize:** refuses self, applies the ceiling, needs step-up, scrubs
+  broadly and is irreversible in practice.
+- **Leave-request voting and shift release** lock what they decide on; the
+  requester cannot decide their own request.
+- **Frontend:** member import guards formulas in its error report and
+  template and omits blanks; My Crew and the supervisor, qualification,
+  service and voting sections send null to clear and tell a failed load from
+  an empty one; leave edits send `blankToNull`; settings secrets round-trip
+  redacted; no native dialogs or backdrop closes in scope.
+
+### Completion gate
+
+- Backend:
+  - `flake8` and `isort` on the changed files, and `black --check` on all of
+    `app/` and `tests/`: clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - The test files driving member creation, anonymization, retention and the
+    tier scan: 443 passed.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the settings, waiver, audit-history, import and rank
+    files: 336 passed in 28 files.
+- Docs link check: 0 broken links.
+
+---
+
 ## Pass 6 (2026-11-26) — member lifecycle, administrators, settings and the member screens (14 fixed, 6 flagged)
 
 Earlier passes covered the privilege-escalation surface and the update payloads. This pass checked whether the workflows hold:

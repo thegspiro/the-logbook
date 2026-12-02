@@ -1,11 +1,14 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
 import type { AdminHoursCategory } from '../types';
 import CategoriesTab from './CategoriesTab';
 
 let categories: AdminHoursCategory[];
+let categoriesLoadFailed = false;
+const fetchCategories = vi.fn();
 const createCategory = vi.fn();
+const updateCategory = vi.fn();
 const clearError = vi.fn();
 
 vi.mock('../store/adminHoursStore', () => ({
@@ -13,8 +16,10 @@ vi.mock('../store/adminHoursStore', () => ({
     selector({
       categories,
       categoriesLoading: false,
+      categoriesLoadFailed,
+      fetchCategories: (...args: unknown[]) => fetchCategories(...args) as unknown,
       createCategory: (...args: unknown[]) => createCategory(...args) as unknown,
-      updateCategory: vi.fn(),
+      updateCategory: (...args: unknown[]) => updateCategory(...args) as unknown,
       deleteCategory: vi.fn(),
       clearError,
     }),
@@ -102,5 +107,72 @@ describe('CategoriesTab server refusals', () => {
     expect(name).toHaveAccessibleDescription('Name is too long — keep it to 200 characters.');
     expect(name).toHaveFocus();
     expect(clearError).toHaveBeenCalled();
+  });
+});
+
+// App review B15 pass 7: a failed load read "No categories yet" and offered
+// Load Default Categories, which matches by name and so re-created any default
+// the department had renamed.
+describe('CategoriesTab when the categories could not be loaded', () => {
+  beforeEach(() => {
+    categories = [];
+    categoriesLoadFailed = true;
+    fetchCategories.mockReset();
+  });
+
+  afterEach(() => {
+    categoriesLoadFailed = false;
+  });
+
+  it('says the load failed and offers a retry, not the defaults', () => {
+    renderWithRouter(<CategoriesTab onDataReload={vi.fn()} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/could not be loaded/);
+    expect(screen.queryByRole('button', { name: /Load Default Categories/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/No categories yet/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(fetchCategories).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('CategoriesTab editing', () => {
+  const pumper = { ...baseCategory, id: 'category-2', name: 'Pumper Washing' };
+
+  beforeEach(() => {
+    categories = [baseCategory, pumper];
+    updateCategory.mockReset();
+  });
+
+  // App review B15 pass 7: an error flagged on one category stayed on the
+  // form when the officer moved on to edit another.
+  it("does not carry one category's field error to the next one edited", () => {
+    renderWithRouter(<CategoriesTab onDataReload={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Building Maintenance' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByText('Give the category a name.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Pumper Washing' }));
+
+    expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('Pumper Washing');
+    expect(screen.queryByText('Give the category a name.')).not.toBeInTheDocument();
+  });
+
+  // App review B15 pass 7: Save changes had no in-flight guard, so a double
+  // tap sent the update twice.
+  it('saves an edit once however fast Save is pressed', async () => {
+    let finish: () => void = () => undefined;
+    updateCategory.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
+    renderWithRouter(<CategoriesTab onDataReload={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Pumper Washing' }));
+
+    const save = screen.getByRole('button', { name: 'Save changes' });
+    fireEvent.click(save);
+    fireEvent.click(save);
+
+    expect(updateCategory).toHaveBeenCalledTimes(1);
+    finish();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument());
   });
 });

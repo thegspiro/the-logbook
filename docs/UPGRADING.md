@@ -297,10 +297,11 @@ members' application. To serve the public website it needs a server block for
 the public hostname, which
 `infrastructure/nginx/public-site.conf.example` provides.
 
-### The backend needs `pi-heif` (2026-11-26)
+### The backend needs `pillow-heif` (2026-11-26; decoder changed 2026-12-02)
 
 A HEIC photo filed with a training waiver request is now stored as a JPEG,
-decoded with `pi-heif`, pinned in `backend/requirements.txt`. The waiver
+decoded with `pillow-heif`, pinned in `backend/requirements.txt` (it was
+`pi-heif` until 2026-12-02, before any installation existed). The waiver
 document service checks for it when it loads, and the API's waiver routes
 load that service whether or not a department takes documents, so **a backend
 started without the package fails at import and never serves a request**.
@@ -4612,13 +4613,13 @@ Migration `3f3bd6f3c7e4` records which payments an export has carried.
   export afterwards sends only what is new. To send a period again, pass
   `includeExported: true`. Partial or failed exports mark nothing.
 - **A check voided after it was exported now gets a reversing entry**
-  (`CR-…-V`) in the next export covering the day it was voided. Before this
+  (`CK-…-V`) in the next export covering the day it was voided. Before this
   change a voided check stayed in QuickBooks as an expense. The upgrade dates
   checks already voided from their last change, and a check the backfill finds
   was exported before it was voided gets its reversal in the next export
   covering that date. **Review voided checks in QuickBooks before your next
   export:** if you already reversed or deleted one there by hand, delete the
-  `CR-…-V` entry after importing, or it will be reversed twice.
+  `CK-…-V` entry after importing, or it will be reversed twice.
 - **A second export while one is still being prepared is refused** (409).
 
 ### QuickBooks exports follow Intuit's import limits (2026-10-09)
@@ -4928,7 +4929,7 @@ Credits, Description`. Each transaction is two lines (two per expense line on
   an expense report) under one Journal No: a debit to the category's account
   and a credit to the account it was paid from. Update anything that reads the
   old `Date, Type, Num, Name, Memo, Account, Debit, Credit` header.
-- **Journal No is the request number** (`PR-…`, `CR-…`, `ER-…`). A check's
+- **Journal No is the request number** (`PR-…`, `CK-…`, `ER-…`). A check's
   number moves into Description.
 - **The export now refuses** (HTTP 400, naming what to fix) when any
   transaction in the range has no budget line, or its budget category has no

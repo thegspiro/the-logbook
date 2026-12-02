@@ -769,7 +769,9 @@ class ContributedHoursService:
         for uid, hrs in training_result:
             training_by_user[str(uid)] = float(hrs)
 
-        # Admin hours (approved only for contributed totals)
+        # Admin hours (approved only for contributed totals), bounded by the
+        # department's midnight like every other admin-hours figure, so a
+        # session started on the evening of 31 December stays in its year.
         start_dt, end_dt = await _department_period_bounds(
             self.db, organization_id, start_date, end_date
         )
@@ -811,6 +813,9 @@ class ContributedHoursService:
                 AdminHoursEntry.duration_minutes.isnot(None),
                 AdminHoursEntry.clock_in_at >= start_dt,
                 AdminHoursEntry.clock_in_at < end_dt,
+                # The same members as the total above, or the breakdown
+                # counts past members' hours the total leaves out.
+                AdminHoursEntry.user_id.in_(member_ids),
             )
             .group_by(AdminHoursCategory.id, AdminHoursCategory.name)
         )

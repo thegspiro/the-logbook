@@ -1943,8 +1943,8 @@ don't appear, or a generated rotation produces shifts with nobody on them
    to build the platoon's shifts from
 3. The intended crew is on approved leave for the generation window — members on
    leave are intentionally omitted from the shifts they would otherwise staff
-4. The hold-over roster looks empty because every candidate is already assigned,
-   on leave, or in a different organization
+4. The hold-over roster has no **Assign** button because every platoon member is
+   already on the shift, on leave, or on time off
 
 **Solutions**:
 
@@ -1953,8 +1953,9 @@ don't appear, or a generated rotation produces shifts with nobody on them
    card badge), or via the member's `platoon` field
 3. Verify the affected members don't have overlapping approved leave for the
    window — approving leave also **cancels** their conflicting generated shifts
-4. Confirm the roster filters: it lists same-org members who are not on leave and
-   not already assigned to that shift
+4. Read the roster's labels: it lists every member of the shift's platoon as
+   **On shift**, **Available**, **On leave** (leave of absence) or **Time off**
+   (approved time off); only **Available** members carry **Assign**
 
 ---
 
@@ -2485,16 +2486,20 @@ A calendar month is "waived" if the leave covers **15 or more days** of that mon
 **How It Works**:
 
 1. When `transfer_to_membership()` is called (from the prospective member pipeline), the system looks for the org's default probationary program
-2. First checks `organization.settings.training.auto_enroll_program_id` for an explicitly configured program
+2. First checks `organization.settings.training.auto_enroll_program_id` for an explicitly configured program. That program is used whether or not it is active
 3. Falls back to any active training program with "probationary" in the name
-4. Creates an active `ProgramEnrollment` automatically
+4. Skips the enrollment, and emails the training officers, when the member has not completed the program's prerequisites
+5. Otherwise creates an active `ProgramEnrollment` row directly
+
+**Known gap (MP2-30, open)**: step 5 builds the row by hand rather than through `TrainingProgramService.enroll_member`, so the enrollment has no `RequirementProgress` rows, no `current_phase_id` on a phase-based program and no target dates. It shows no requirements and never completes a phase. See `docs/KNOWN_LIMITATIONS.md` → "Membership Pipeline — Decisions From App Review B9 Pass 7".
 
 **Manual Enrollment**: The training officer can enroll anyone into any program via `POST /api/v1/training/programs/enrollments` with a JSON body of `{"user_id": ..., "program_id": ...}` (the older `POST /api/v1/training/enrollments?user_id=…&program_id=…` was removed on 2026-11-04).
 
 **Not working?** Check that:
 
 - A training program exists with "probationary" in the name (or set `auto_enroll_program_id` in org settings)
-- The program is `active = true`
+- The program is `active = true` (only the name-based fallback checks this)
+- The member has completed the program's prerequisite programs
 
 #### Training: Incident-Based Requirements (Calls, Shifts, Hours)
 
@@ -3708,10 +3713,14 @@ The Public Outreach Request Pipeline allows community members to submit event re
    - Only active statuses (`submitted`, `in_progress`, `scheduled`) support cancel/postpone
 
 2. **Public cancellation disabled**
-   - The public status page shows a "Need to cancel?" link only if `can_cancel: true`
+   - The public status page shows a "Need to cancel this request?" link only if `can_cancel: true`
    - This is set by the backend based on the current status — terminal states disable it
 
-3. **Postpone without a new date**
+3. **"We could not cancel your request. Try again." on the public status page** _(2026-12-01)_
+   - The cancel did not go through; the request is unchanged. Try again later
+   - Before 2026-12-01 a failed cancel replaced the page with "Request Not Found" instead (see below)
+
+4. **Postpone without a new date**
    - Postponing is valid with or without a new date — the system supports both
    - If no new date is given, the request shows "A new date has not been set yet" on the public status page
    - To resume a postponed request, use "Resume Work" which transitions it back to `in_progress`
@@ -3728,7 +3737,7 @@ The Public Outreach Request Pipeline allows community members to submit event re
 **Possible Causes & Solutions**:
 
 1. **Invalid or expired token**
-   - Each request gets a unique `status_token` — the URL is `/request-status/:token`
+   - Each request gets a unique `status_token` — the URL is `/event-request/status/:token`
    - If the token was regenerated or the request was deleted, the old link is invalid
 
 2. **Incorrect URL**
@@ -3738,6 +3747,9 @@ The Public Outreach Request Pipeline allows community members to submit event re
 3. **Request was hard-deleted**
    - Soft-deleted or cancelled requests should still be viewable on the status page
    - If the database record was manually deleted, the token lookup will fail
+
+4. **It appeared right after pressing "Yes, Cancel Request"** (before 2026-12-01)
+   - A failed cancel used to replace the page with this error. Reload the link: the request is still there. Since 2026-12-01 the failure shows "We could not cancel your request. Try again." under the reason box
 
 ---
 
@@ -5390,6 +5402,8 @@ Expected: 10 system folders (SOPs, Policies, Forms & Templates, Reports, Trainin
 3. **Event not found**: Ensure the event ID is valid and belongs to your organization.
 
 4. **Missing permission**: User needs `events.manage` permission to upload attachments.
+
+5. **"The file list could not be refreshed. Reload the page to see it."** _(2026-12-01)_: the upload worked ("_name_ attached" appears first); only the list reload failed. Reload the page instead of attaching the file again. Before 2026-12-01 this case said "The file could not be attached", and a second upload left the file listed twice.
 
 ---
 
