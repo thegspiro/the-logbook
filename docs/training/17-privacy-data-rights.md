@@ -515,6 +515,18 @@ a different instructor keeps its value. Members anonymized before this
 version were updated when the system upgraded. A member permanently deleted
 before it, and a name typed in with no member chosen, are not covered.
 
+**Notifications** _(2026-12-02)_. Both actions delete the member's own
+notifications, and replace their name with **Former member** in everyone
+else's: an officer's bell that read _"Waiver request — Jane Doe, Company
+Drill"_ now reads _"Waiver request — Former member, Company Drill"_. The name
+is matched only as a whole, as notifications write it ("Jane Doe", the
+preferred name with the last name, with a middle name, or "Doe, Jane"), with
+capitals ignored. A first or last name on its own is left alone, since it
+could as easily be someone else's, so a notice that says only "Captain Doe"
+keeps it. Emails already sent are not changed, and members anonymized or
+deleted before this version are not covered: their names were removed with
+them, so there is nothing left to match.
+
 **A permanent delete is never left without its audit record**
 _(2026-11-21)_. The record of who deleted the member, and when, is now
 written in the same step as the delete. If it cannot be written, the delete
@@ -672,6 +684,8 @@ A year later, the administrator opens Dana's archived record and selects
   she left. Her personal Member Files folder is gone.
 - The two in-house classes she taught show **Former member** as the
   instructor, on the session and on each attendee's record.
+- Her own notifications are gone, and the officers' notices about her
+  requests read **Former member** where they named her.
 
 ### Step 5: The audit trail still tells the story
 

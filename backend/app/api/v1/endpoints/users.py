@@ -115,6 +115,7 @@ from app.services.member_service_history_service import MemberServiceHistoryServ
 from app.services.member_shift_release_service import (
     release_future_shift_commitments,
 )
+from app.services.notification_erasure import erase_member_from_notifications
 from app.services.operational_rank_service import (
     OperationalRankService,
     rank_not_configured_message,
@@ -2752,6 +2753,13 @@ async def delete_user(
         instructor = await replace_instructor_name(
             db, str(user_id), str(current_user.organization_id)
         )
+        # Their own notifications go, and their name in everyone else's reads
+        # "Former member" (owner decision 2026-12-02). Before the delete,
+        # which leaves their notifications behind with recipient_id NULL and
+        # takes the name the others are matched by.
+        notices = await erase_member_from_notifications(
+            db, user, str(current_user.organization_id)
+        )
 
         # Deleting the User is also what removes its user_positions rows.
         # Deleting them separately first would leave the User.positions
@@ -2809,6 +2817,8 @@ async def delete_user(
                 "instructor_templates_scrubbed": instructor.templates,
                 "instructor_sessions_scrubbed": instructor.sessions,
                 "instructor_records_scrubbed": instructor.records,
+                "notifications_scrubbed": notices.scrubbed,
+                "notifications_deleted": notices.deleted,
             },
             user_id=str(current_user.id),
             username=current_user.username,
@@ -3979,6 +3989,8 @@ async def anonymize_member(
             "instructor_templates_scrubbed": summary["instructor_templates_scrubbed"],
             "instructor_sessions_scrubbed": summary["instructor_sessions_scrubbed"],
             "instructor_records_scrubbed": summary["instructor_records_scrubbed"],
+            "notifications_scrubbed": summary["notifications_scrubbed"],
+            "notifications_deleted": summary["notifications_deleted"],
             # Files whose rows went but which would not delete, queued for
             # the hourly pending_file_deletions sweep.
             "attendance_waiver_files_queued": summary["attendance_waiver_files_queued"],
