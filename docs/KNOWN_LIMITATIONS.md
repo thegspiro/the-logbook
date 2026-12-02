@@ -362,6 +362,13 @@ are open, and the guides describe the behaviour as it stands.
   now refuses a check number over 50 characters. `PromptDialog` has no
   `maxLength`, so the refusal arrives as a 422 toast instead of a field
   error.
+- **The Waivers page's permission note shows in a department without
+  Training** (#4850). `loadTrainingWaivers` in `WaiverManagementPage.tsx`
+  checks **Manage training** before it asks the server, which is where a
+  switched-off module is detected. An officer without that permission is told
+  training waivers need it, about a module the department does not run. The
+  function's own comment says such a department gets no note. Fixing it means
+  reading the enabled modules before the permission check.
 
 ## Found by the November 30 – December 1 Documentation Pass (2026-12-01)
 

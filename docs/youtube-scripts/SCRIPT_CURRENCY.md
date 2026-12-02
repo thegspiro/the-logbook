@@ -19,6 +19,9 @@
 - **06 Member guide, "RSVPing to an Event".** A member on leave sees **On
   leave** and a **Respond** button instead of the RSVP button (#4858). Worth a
   line in the next recording.
+- **07 Secretary, the Waivers page.** Still accurate. An officer recording
+  it without **Manage training** now sees "Training waivers are not
+  listed…" above the list (#4850); record as an officer who holds it.
 - **03 IT manager, 04 Fire Chief, 08 Quick Tips (finance).** Unaffected by
   #4849. The trade-list short in 08 (members on approved leave dropped) is
   still right after #4861.
