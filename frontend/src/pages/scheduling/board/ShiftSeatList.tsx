@@ -13,6 +13,7 @@ import type { ShiftRecord } from '../../../modules/scheduling';
 import type { SwapRequest } from '../../../types/scheduling';
 import type { ShiftSeat } from '../../../modules/scheduling/utils/shiftBoard';
 import {
+  LEAVE_SIGNUP_NOTE,
   buildSeats,
   canTakeSeat,
   firstClaimableSeat,
@@ -42,6 +43,16 @@ export interface ShiftSeatListProps {
    * will refuse.
    */
   unavailableReason?: string | null;
+  /**
+   * Why accepting an offer of this seat is refused: the member's leave or
+   * time off. A trade is not their own signup, so leave still blocks it.
+   */
+  offerBlockedReason?: string | null;
+  /**
+   * The member is on leave this day. They may still sign up (owner decision
+   * 2026-12-01), so the seats stay open and a note says so.
+   */
+  onLeave?: boolean;
   /** True while a claim or release on this shift is in flight. */
   pending?: boolean;
   /**
@@ -67,6 +78,8 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
   timezone,
   eligiblePositions,
   unavailableReason = null,
+  offerBlockedReason = null,
+  onLeave = false,
   pending = false,
   onClaim,
   onRelease,
@@ -84,7 +97,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
   // panel and the API cannot disagree about why the button is gone.
   const signupClosed = shift.signup_closed_reason ?? memberSignupClosedReason(shift, signupWindow);
   // Accepting an offer seats the member, so it is refused for either reason.
-  const acceptBlocked = signupClosed ?? unavailableReason;
+  const acceptBlocked = signupClosed ?? offerBlockedReason ?? unavailableReason;
   const isSheet = variant === 'sheet';
   const isOutreach = outreachTitle(shift) !== null;
   // With more than one job still open the member has to say which they want,
@@ -297,22 +310,29 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
           Choose a role above to sign up.
         </p>
       ) : claimable ? (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => claim(claimable)}
-          className={`btn-primary w-full justify-center rounded-lg text-sm font-bold ${
-            isSheet ? 'min-h-[52px]' : 'min-h-[44px]'
-          }`}
-        >
-          {pending
-            ? 'Working…'
-            : claimable.outreachRoleLabel
-              ? `Sign up as ${claimable.outreachRoleLabel}`
-              : info.capacity === null
-                ? 'Join this shift'
-                : 'Take a seat on this shift'}
-        </button>
+        <div className="space-y-2">
+          {onLeave && (
+            <p role="note" className="text-theme-text-secondary text-center text-[13px]">
+              {LEAVE_SIGNUP_NOTE}
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => claim(claimable)}
+            className={`btn-primary w-full justify-center rounded-lg text-sm font-bold ${
+              isSheet ? 'min-h-[52px]' : 'min-h-[44px]'
+            }`}
+          >
+            {pending
+              ? 'Working…'
+              : claimable.outreachRoleLabel
+                ? `Sign up as ${claimable.outreachRoleLabel}`
+                : info.capacity === null
+                  ? 'Join this shift'
+                  : 'Take a seat on this shift'}
+          </button>
+        </div>
       ) : (
         // Naming the reason matters: a greyed-out button with no explanation
         // reads as a broken page rather than as a qualification the member
