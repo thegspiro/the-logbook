@@ -27,6 +27,7 @@ import {
   TIME_OFF_SEAT_REASON,
   leaveSeatReason,
   memberUnavailableReason,
+  seatUnavailableReason,
   timeOffSeatReason,
   toDateKey,
   weekDates,
@@ -127,6 +128,18 @@ describe('leaveSeatReason', () => {
     const open = { start_date: '2026-11-06', end_date: null };
     expect(leaveSeatReason(onDate('2027-06-01'), [open])).toBe(LEAVE_SEAT_REASON);
     expect(leaveSeatReason(onDate('2026-11-05'), [open])).toBeNull();
+  });
+});
+
+// Owner decision 2026-12-01: a member on leave may take a seat by their own
+// signup; only approved time off refuses it. A trade offer still checks both.
+describe('seatUnavailableReason', () => {
+  it('ignores leave and refuses time off', () => {
+    const onTheDay = shift({ shift_date: '2026-11-06' });
+    expect(seatUnavailableReason(onTheDay, [])).toBeNull();
+    expect(seatUnavailableReason(onTheDay, [{ start_date: '2026-11-06', end_date: '2026-11-06' }])).toBe(
+      TIME_OFF_SEAT_REASON
+    );
   });
 });
 

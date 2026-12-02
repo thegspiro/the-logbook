@@ -6,6 +6,176 @@
 
 ---
 
+## Pass 7 (2026-12-01) — budget requests, approvals by link, cash advances, QuickBooks and the screens pass 6 left unread: 8 fixed, 5 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the backend:
+  - in `finance_service.py`: amendment listings, approval chain configuration,
+    approval emails and approval by link, the pending queue, route preview and
+    step advance, shared receipts, cash advances and the QuickBooks export;
+  - every route in `endpoints/finance.py` (136) against its gate;
+  - `finance_budget_request_service.py`, restricted funds and
+    `quickbooks_sync_service.py`;
+- the frontend:
+  - budget requests (the owner's page and the Treasurer's review), My Budgets;
+  - approval chain settings;
+  - the QuickBooks export settings and its sections;
+  - the check request form and the cash advance panel;
+  - the finance report sub-pages.
+
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. This is a money module: anything whose fix would
+change who approves, an amount or what reaches the books is flagged, not
+changed. Each fix has a test that was red on the unfixed code.
+
+### Fixed — backend
+
+#### FIN2-25 — MED — A budget request withdrawn by its owner could still be approved — ✅ FIXED
+
+`decide_request` and `review_request` read the request, take the year's lock,
+then read the request again with a row lock. That locked read did not refresh
+the copy already in the session, so a withdraw (or an amount edit) the owner
+committed while the decision waited on the year's lock went unseen. The
+request was approved from its stale "submitted" and its amount written into
+next year's line (reproduced through the route: 200, and the line went from
+0.00 to 2,400.00). The locked read now refreshes the row, as the purchase,
+expense and check request locks already do. Test:
+`test_finance_budget_requests.py` → "a request withdrawn meanwhile is not
+approved".
+
+#### FIN2-26 — MED — A cash advance could be voided while a report or return against it committed — ✅ FIXED
+
+`void_check` locks the advance, then asks whether any report or returned cash
+is recorded against it, with two plain reads. Under REPEATABLE READ a report
+or return committed while the void waited on the lock was outside its
+snapshot, so the advance was voided anyway: the return still reached
+QuickBooks against a voided check, and the report still reduced the member's
+reimbursement for an advance no longer counted. Both reads are now locking
+reads (pitfall 27). Test: `test_cash_advance_void_locking.py`.
+
+#### FIN2-27 — LOW — A check number or payment method that could not be stored was a 500 — ✅ FIXED
+
+Both are query parameters stored in 50-character columns, with no limit: a
+longer value failed in MySQL and answered a 500, and an empty check number
+issued a check with no number. They are now bounded (a check number is 1 to
+50 characters). Test: `test_finance_cash_advances.py` →
+`TestIssueAndPaymentText`.
+
+### Fixed — frontend
+
+#### FIN2-28 — MED — The check request form charged last year's budget line — ✅ FIXED
+
+The budget box is registered with react-hook-form. Choosing another fiscal
+year removed the old year's lines and showed "No budget linked", but no change
+event fired, so the form kept the old line and sent it with the new year: the
+check was encumbered against a line the requester could no longer see (the
+server accepts it, FIN2-3). Changing the year now clears the line, as the
+expense report form already does. Test: `checkRequestYearChange.test.tsx`.
+
+#### FIN2-29 — LOW/MED — The Treasurer's review could show one year's requests under another's name — ✅ FIXED
+
+Switching year while the last one loaded let its slower answer land last:
+the table, the counts and the Requested/Approved totals were the previous
+year's under the new year's heading, and Review opened that year's request.
+Only the newest load writes the table. Test: `budgetRequestReview.test.tsx` →
+"shows the year picked last".
+
+#### FIN2-30 — LOW/MED — "Next year's budget" had the same race, and drafted into the old year — ✅ FIXED
+
+The owner's page filled with the previous year's lines, and "Request an
+amount" then created the draft in that year. Only the newest load writes the
+page. Test: `budgetRequests.test.tsx` → "shows the year picked last".
+
+#### FIN2-31 — LOW/MED — Approval chains read "No approval chains configured" when they had failed to load — ✅ FIXED
+
+The same class as FIN2-23. A failed load showed the empty state with New
+Chain, inviting a second default chain beside the department's real ones; and
+because the chains and categories loads shared one loading flag, categories
+answering first showed that empty state while the chains were still loading.
+The chains now have their own load status: a failure is shown with Try again,
+the empty state waits for the chains, and the error banner is an alert.
+Tests: `ApprovalChainsSettingsPage.test.tsx` → "when the chains cannot be
+loaded".
+
+#### FIN2-32 — LOW — QuickBooks export settings read "No mappings yet" under a failed load — ✅ FIXED
+
+The empty mappings state and an empty categories table showed beneath the
+error, and Add mapping could then create a duplicate the export refuses. When
+nothing has loaded, both sections are hidden and the alert offers Try again.
+Test: `QuickBooksExportSettingsPage.test.tsx` → "shows no empty mappings or
+categories under a failed load".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **FIN2-33 (LOW) —** An advance return deleted while a QuickBooks export is
+  streaming is still in the file, and nothing reverses it in QuickBooks.
+- **FIN2-34 (LOW) —** Two approval steps may share an order. An email
+  approver tied with a pending step is sent a link that is refused, and its
+  seven days are already running.
+- **FIN2-35 (LOW) —** The budget-request review's Approved total ignores the
+  amounts leadership set.
+- **FIN2-36 (LOW) —** Deleting or moving a chain step renumbers the rest one
+  request at a time; a failure part-way leaves two steps with one order.
+- **FIN2-37 (LOW) —** On the QuickBooks re-import prompt, "Leave them out"
+  downloads nothing at all.
+
+### Open (recorded here only)
+
+- The purchase request form has FIN2-28's bug. The same fix there would clear
+  a saved request's line when editing loads its year; it needs the restore
+  guard the expense report form uses.
+- Deleting a step reports "Could not delete the step" when the step was
+  deleted and only the renumbering after it failed.
+- `approve_by_token`, `deny_by_token` and `_mutate_budget` also lock without
+  refreshing the row. No path keeps a stale copy across them today (checked
+  through the route), so this is hardening, not a live defect.
+- `ExportMappingDialog`, `DuesExportSection`, `AdvanceExportSection`,
+  `ChartOfAccountsSection`, the QuickBooks Online client and the middle of the
+  export's journal-line building were not read closely.
+
+### Verified good ✅
+
+- **Routes:** all 136 finance routes were listed with their gates, and each
+  matches what it does; approve and deny by a named approver are refused by the
+  service for anyone else (owner decision 2026-11-01).
+- **Org scoping:** chain and step routes go through an org-scoped chain;
+  categories, templates and approver values are checked in-org; the pending
+  queue scopes every part of its union; budget-request ids are checked with
+  `assert_in_org`.
+- **Approval by link:** a 256-bit single-use token with a seven-day expiry, a
+  locked lookup, order and denial guards, the self-approval check and a
+  per-IP rate limit; resend is idempotent by link version under a lock.
+- **Separation of duties:** step approval and manual approval refuse the
+  creator and the raiser; budget-request decisions refuse the submitter and
+  the line owner; a return cannot be recorded by the advance's holder.
+- **Money and exports:** amounts are Decimal; exports and reports go through
+  `SafeCsvWriter`; approval emails escape every value.
+- **Frontend:** budget-request dialogs omit blanks on create and send null on
+  edit, check amounts against the column's ceiling, and add in cents; My
+  Budgets and the advance panel show the server's figures; the export period
+  is whole days in the department's zone; reports drop stale answers; no
+  native dialogs or backdrop closes in scope.
+
+### Completion gate
+
+- Backend:
+  - `flake8` and `isort --check-only` on the changed files, and
+    `black --check` on all of `app/` and `tests/`: clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - The finance, cash advance, budget request, QuickBooks and restricted-fund
+    test files: 1,685 passed, 1 skipped.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the finance module: 909 passed in 74 files.
+- Docs link check: 0 broken links.
+
+---
+
 ## Pass 6 (2026-11-26) — dues totals, generation, payments and the finance screens (14 fixed, 7 flagged)
 
 Earlier passes covered scoping, permissions and the update payloads. This pass asked

@@ -35,6 +35,10 @@ export interface DayDetailPanelProps {
   eligibleByShift: Record<string, string[]>;
   /** Why the member cannot take a seat on a shift, keyed by shift; absent when they can. */
   unavailableByShift?: Record<string, string>;
+  /** Shifts where accepting a trade offer is refused: leave or time off. */
+  offerBlockedByShift?: Record<string, string>;
+  /** Shifts the member is on leave for: a note, not a refusal (2026-12-01). */
+  onLeaveByShift?: Record<string, boolean>;
   pendingShiftId: string | null;
   onClaim: (shift: ShiftRecord, position: string | null, outreachRole?: string | null) => void;
   onRelease: (shift: ShiftRecord, choice?: 'drop' | 'trade') => void;
@@ -69,6 +73,8 @@ export const DayDetailPanel: React.FC<DayDetailPanelProps> = ({
   timezone,
   eligibleByShift,
   unavailableByShift = {},
+  offerBlockedByShift = {},
+  onLeaveByShift = {},
   pendingShiftId,
   onClaim,
   onRelease,
@@ -168,6 +174,8 @@ export const DayDetailPanel: React.FC<DayDetailPanelProps> = ({
                   timezone={timezone}
                   eligiblePositions={eligibleByShift[shift.id] ?? []}
                   unavailableReason={unavailableByShift[shift.id] ?? null}
+                  offerBlockedReason={offerBlockedByShift[shift.id] ?? null}
+                  onLeave={onLeaveByShift[shift.id] ?? false}
                   pending={pendingShiftId === shift.id}
                   onClaim={onClaim}
                   onRelease={onRelease}
