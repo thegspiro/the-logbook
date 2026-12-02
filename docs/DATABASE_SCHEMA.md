@@ -2390,7 +2390,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `action` | ENUM(`submitted`, `withdrawn`, `approved`, `denied`, `chief_override`, `voided`, `info_requested`, `member_responded`, `expired`, `rescheduled`, `member_confirmed`) | no |  |  |  |
 | `actor_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `note` | TEXT | yes |  |  |  |
-| `created_at` | DATETIME | no |  | `now()` |  |
+| `created_at` | DATETIME(6) | no |  | `CURRENT_TIMESTAMP(6)` |  |
 
 **Indexes**
 

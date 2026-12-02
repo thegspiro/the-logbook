@@ -2252,8 +2252,10 @@ class AttendanceWaiverService:
             )
             for row in rows.scalars().all():
                 actions.setdefault(str(row.request_id), []).append(row)
-            # DATETIME keeps whole seconds, so a submission and a decision in
-            # the same second tie; the lifecycle's own order breaks it.
+            # Times are kept to the microsecond (migration a4b23dbf1108), so
+            # entries written in one second keep their order. Rows written
+            # before it hold whole seconds and can still tie; the lifecycle's
+            # own order breaks those, as it always did.
             for log in actions.values():
                 log.sort(key=lambda a: (_utc(a.created_at), _ACTION_ORDER[a.action]))
         files: Dict[str, List[AttendanceWaiverAttachment]] = {}
