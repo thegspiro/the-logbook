@@ -16,27 +16,27 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR pending push** (branch `claude/security-review-users-organizations-p19`):
-Feature 07 (Users & organizations), pass 19 — watchdog pickup, same
-unreachable dedicated session noted below. 0 fixed directly, 0 new
-findings; real delta since pass 18's baseline (`6e7d71c9e`) is an
-already-merged app-review batch (ORU2-11…28) — read in full against this
-checklist. Closes this rotation's own PERM-13 (HIGH) via the tier-scan's
-new continuity check, matching every requirement that finding's write-up
-named (checked before the move, surfaced in the response, proven by a
-DB-backed test) — marked resolved in `PERM-02-permissions-roles.md` and
-`KNOWN_LIMITATIONS.md`. Also closes a real XC-3/Pitfall #14a gap (a linked
-training-waiver lookup missing an `organization_id` filter) and adds
-PHI-safe audit events for leave-linked waiver changes. A cross-cutting
-shared-station session-reset generalization (`authStore.ts`/
-`sessionReset.ts`) verified sound and flagged for Feature 01/21 to note.
-Routes re-enumerated by AST (108, unchanged). Completion gate green:
-flake8/black/isort clean, single migration head (852 revisions),
-`check_route_permissions.py --strict` 347 routes/0 errors, 1243 scoped
-backend tests passed (2 pre-existing env-only skips), frontend typecheck
-and lint both clean. Full write-up:
+**PR [#4871](https://github.com/thegspiro/the-logbook/pull/4871) (branch
+`claude/security-review-users-organizations-p19`)**: Feature 07 (Users &
+organizations), pass 19 — watchdog pickup, same unreachable dedicated
+session noted below. 0 fixed directly, 0 new findings; real delta since
+pass 18's baseline (`6e7d71c9e`) is an already-merged app-review batch
+(ORU2-11…28) — read in full against this checklist. Closes this rotation's
+own PERM-13 (HIGH) via the tier-scan's new continuity check, matching
+every requirement that finding's write-up named (checked before the move,
+surfaced in the response, proven by a DB-backed test) — marked resolved in
+`PERM-02-permissions-roles.md` and `KNOWN_LIMITATIONS.md`. Also closes a
+real XC-3/Pitfall #14a gap (a linked training-waiver lookup missing an
+`organization_id` filter) and adds PHI-safe audit events for leave-linked
+waiver changes. A cross-cutting shared-station session-reset
+generalization (`authStore.ts`/`sessionReset.ts`) verified sound and
+flagged for Feature 01/21 to note. Routes re-enumerated by AST (108,
+unchanged). Completion gate green: flake8/black/isort clean, single
+migration head (852 revisions), `check_route_permissions.py --strict` 347
+routes/0 errors, 1243 scoped backend tests passed (2 pre-existing env-only
+skips), frontend typecheck and lint both clean. Full write-up:
 `docs/security-review/USR-07-users-organizations.md`'s **Pass 19** section.
-About to push and open the PR.
+Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 06, Elections & ballots, pass 19, PR #4870, merged), preserved for history</summary>
