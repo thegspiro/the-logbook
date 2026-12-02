@@ -16,6 +16,44 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR [#4864](https://github.com/thegspiro/the-logbook/pull/4864) (branch
+`claude/security-review-finance-approvals-p19`)**: Feature 05 (Finance &
+approvals), pass 19 — watchdog pickup, same unreachable dedicated session
+noted below. 0 fixed, 0 new findings; the real delta since pass 18's
+baseline (`730913d71`) is an already-merged, already-reviewed App-Review B20
+Pass 6 batch (FIN2-2…24) — read in full against this checklist rather than
+trusted from that review's write-up, including the one data-exposure fix in
+the batch (the finance Zustand store surviving sign-out on a shared station,
+FIN2-19) and the two capacity-locking races (FIN2-11, FIN2-16), both now
+matching Pitfall #27's shape. Routes re-enumerated by AST (150, unchanged).
+Completion gate green: flake8/black/isort clean, single migration head (852
+revisions), `check_route_permissions.py --strict` 347 routes/0 errors, 1759
+scoped backend tests passed (2 pre-existing env-only skips), frontend
+typecheck and lint both clean. Full write-up:
+`docs/security-review/FIN-05-finance-approvals.md`'s **Pass 19** section.
+Subscribed to PR activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 04, Storefront & payments, pass 19, PR #4859, merged), preserved for history</summary>
+
+**None.** PR [#4859](https://github.com/thegspiro/the-logbook/pull/4859)
+(Feature 04, Storefront & payments, pass 19) merged — confirmed via a fresh
+`gh api repos/{owner}/{repo}/pulls` check from a watchdog iteration, not the
+subscribed loop session itself: `merged_at` reads `2026-12-02T09:19:49Z`, but
+no "confirm PR #4859 merged, advance rotation" commit ever landed on `main`
+(every prior merge in this rotation got one within ~2 minutes of its own
+`merged_at`), and no new `claude/security-review-*` branch was pushed in the
+2.5+ hours since. The subscribed session appears to have stopped rather than
+merely being slow. Row 04 is already `✅` in the table above.
+
+Next feature: **05 (Finance & approvals)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 04, Storefront & payments, pass 19, PR #4859, merged), preserved for history</summary>
+
 **PR [#4859](https://github.com/thegspiro/the-logbook/pull/4859) (branch
 `claude/security-review-storefront-payments-p19`)**: Feature 04 (Storefront
 & payments), pass 19 — 0 fixed, 0 new findings; true zero delta, every file
@@ -27,6 +65,8 @@ CSV export and LIKE-escaping sites all re-verified by direct read.
 Completion gate green. Full write-up:
 `docs/security-review/SF-04-storefront-payments.md`'s **Pass 19** section.
 Subscribed to PR activity; awaiting CI and merge.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 03, Public surface & webhooks, pass 19, PR #4857, merged), preserved for history</summary>
@@ -30815,7 +30855,7 @@ commit" rule.
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                | ✅     |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (83 unauth routes, added pass 19: a new public department website, `site.py`, 12 routes), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                         | ✅     |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅     |
-| 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16)                                                                                                                                                                                                                                                      | ⬜     |
+| 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                      | ✅     |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                    | ⬜     |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17)                                                                                                                                                                                                                                                                                                                                           | ⬜     |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                                                                                                                                                                                                                                                                                 | ⬜     |
