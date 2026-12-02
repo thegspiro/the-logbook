@@ -14523,6 +14523,41 @@ fields was not traced, so leaving them out is a decision.
 **The decision:** send `custom_fields` only when the form changes them, or
 keep them as part of the save.
 
+## Compliance & Skills — Decisions From App Review B22 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/compliance-skills.md` → Pass 7.
+
+### CS7-4 (MED, fixed, for confirmation) — Returning a test withdraws its release
+
+A completed test can be released before it is validated, and returning it to
+the examiner left the release in place. Under the "on release" setting the
+candidate then saw the test as pending while it was being re-scored, and the
+corrected result became visible the moment it was validated, without an officer
+releasing that version. Return now clears the release, so the corrected result
+waits for a release like any other.
+
+**The decision:** confirm that a returned test needs releasing again. The
+alternative is to refuse Release until a test is validated.
+
+### CS7-10 (LOW) — "Email this report to…" also sends to the standing list
+
+Re-sending a stored compliance report to the addresses an officer types also
+sends it to every address in `report_email_recipients`. The reply counts only
+the typed addresses, and the report's `emailed_to` is replaced.
+
+**The decision:** whether a manual re-send goes only to the typed addresses, or
+also to the standing list (and then says so).
+
+### CS7-11 (LOW) — A skills test can be opened for a member who has left
+
+The candidate picker lists only current members, but `POST
+/training/skills-testing/tests` checks only that the candidate is in the
+department. A direct request can open an official test for a separated or
+archived member, and validating it credits their pipeline.
+
+**The decision:** whether creating a test refuses a candidate who is not a
+current member (`ACTIVE_ACCOUNT_STATUSES`), and whether an officer may override.
+
 ## Elections — Decisions From App Review B5 Pass 8 (2026-11-30)
 
 Details in `docs/app-review/elections.md` → Pass 8.
