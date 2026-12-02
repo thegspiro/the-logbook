@@ -48,6 +48,23 @@ describe('PracticalSkillsSettingsPanel', () => {
     expect(usePracticalSkillsStore.getState().method).toBe('shift_signoffs');
   });
 
+  // With nothing loaded there is no "current" setting to compare against, so a
+  // tick and Save would switch the department's method on a guess.
+  it('offers no choice or Save when the current setting could not be loaded', async () => {
+    mockGetConfig.mockReset();
+    mockGetConfig.mockRejectedValueOnce(new Error('Network Error'));
+    const user = userEvent.setup();
+    renderWithRouter(<PracticalSkillsSettingsPanel />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load settings');
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+
+    mockGetConfig.mockResolvedValueOnce({ practical_skills_method: 'skills_testing' });
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('radio', { name: /Skills Testing/ })).toBeChecked();
+  });
+
   it('changes nothing when the officer keeps the current setting', async () => {
     const user = userEvent.setup();
     renderWithRouter(<PracticalSkillsSettingsPanel />);

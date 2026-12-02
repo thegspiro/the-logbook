@@ -23,6 +23,8 @@ import {
   shiftEndInstant,
   shiftStatusInfo,
   memberUnavailableReason,
+  leaveSeatReason,
+  seatUnavailableReason,
   toDateKey,
   weekDates,
   type BoardFilter,
@@ -214,10 +216,21 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
     return map;
   }, [myOffers, currentUserId]);
 
-  // Shifts the member is on leave for or asked to have off, keyed by shift, so
-  // a seat on one is shown as unavailable rather than offered and then refused
-  // by the server.
+  // Shifts the member asked to have off, keyed by shift, so a seat on one is
+  // shown as unavailable rather than offered and then refused by the server.
+  // Leave is not here: a member on leave may sign themselves up (owner
+  // decision 2026-12-01), and those shifts carry a note instead.
   const unavailableByShift = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const shift of shifts) {
+      const reason = seatUnavailableReason(shift, myTimeOff);
+      if (reason) map[shift.id] = reason;
+    }
+    return map;
+  }, [shifts, myTimeOff]);
+  // Accepting a trade offer is not the member's own signup, so the server
+  // still refuses it during leave as well as on a day off.
+  const offerBlockedByShift = useMemo(() => {
     const map: Record<string, string> = {};
     for (const shift of shifts) {
       const reason = memberUnavailableReason(shift, myLeaves, myTimeOff);
@@ -225,6 +238,13 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
     }
     return map;
   }, [shifts, myLeaves, myTimeOff]);
+  const onLeaveByShift = useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const shift of shifts) {
+      if (leaveSeatReason(shift, myLeaves)) map[shift.id] = true;
+    }
+    return map;
+  }, [shifts, myLeaves]);
 
   const openSeatsThisMonth = useMemo(
     () =>
@@ -563,7 +583,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
 
   const handleAnswerOffer = async (offer: SwapRequest, accept: boolean) => {
     // Accepting seats the member, so the server refuses it on a day off too.
-    const unavailable = accept ? unavailableByShift[offer.offering_shift_id] : undefined;
+    const unavailable = accept ? offerBlockedByShift[offer.offering_shift_id] : undefined;
     if (unavailable) {
       toast.error(unavailable);
       return;
@@ -800,6 +820,8 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
                   timezone={timezone}
                   eligibleByShift={eligibleByShift}
                   unavailableByShift={unavailableByShift}
+                  offerBlockedByShift={offerBlockedByShift}
+                  onLeaveByShift={onLeaveByShift}
                   pendingShiftId={pendingShiftId}
                   confirmedShift={confirmedShift}
                   onClose={() => setSheetOpen(false)}
@@ -858,6 +880,8 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
               timezone={timezone}
               eligibleByShift={eligibleByShift}
               unavailableByShift={unavailableByShift}
+              offerBlockedByShift={offerBlockedByShift}
+              onLeaveByShift={onLeaveByShift}
               pendingShiftId={pendingShiftId}
               onClaim={(shift, position, role) => void handleClaim(shift, position, role)}
               onRelease={openGiveUp}

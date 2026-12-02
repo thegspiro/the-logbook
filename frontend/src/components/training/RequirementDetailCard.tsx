@@ -41,9 +41,10 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
   // No session held yet: nothing to have attended, so neither met nor owed,
   // and not "0/0 - Complete" (workflow review W80-9).
   const notYetHeld = req.not_applicable === true;
-  // Not graded for one of two reasons (owner decision 2026-11-30): a session
-  // requirement with nothing held yet, or a period excused entirely.
-  const excusedWhole = notYetHeld && req.requirement_type !== 'session_attendance';
+  // Excused from every session or month of the period: counted as met, but
+  // never shown as met (owner decision 2026-12-01).
+  const excused = req.excused === true;
+  const shownAsMet = req.is_met && !excused;
   const isOverdue = !optional && !notYetHeld && req.days_until_due != null && req.days_until_due < 0 && !req.is_met;
   const isDueSoon =
     !optional &&
@@ -69,15 +70,15 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
 
   return (
     <div
-      className={`card p-4 ${isOverdue ? 'border-red-500/40' : isDueSoon ? 'border-yellow-500/30' : req.is_met ? 'border-green-500/20' : 'border-theme-surface-border'}`}
+      className={`card p-4 ${isOverdue ? 'border-red-500/40' : isDueSoon ? 'border-yellow-500/30' : shownAsMet ? 'border-green-500/20' : 'border-theme-surface-border'}`}
     >
       <div className="mb-2 flex items-start justify-between">
         <div className="flex items-center space-x-2">
-          {req.is_met ? (
+          {shownAsMet ? (
             <CheckCircle2 className="h-5 w-5 shrink-0 text-green-700 dark:text-green-400" />
           ) : isOverdue ? (
             <AlertTriangle className="h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
-          ) : notYetHeld || optional ? (
+          ) : notYetHeld || optional || excused ? (
             <Clock className="text-theme-text-muted h-5 w-5 shrink-0" />
           ) : (
             <Clock className="h-5 w-5 shrink-0 text-yellow-700 dark:text-yellow-400" />
@@ -97,7 +98,7 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
         <div className="ml-4 shrink-0 text-right">
           <span
             className={`text-sm font-bold ${
-              req.is_met
+              shownAsMet
                 ? 'text-green-700 dark:text-green-400'
                 : isOverdue || (certState && !optional)
                   ? 'text-red-700 dark:text-red-400'
@@ -105,9 +106,9 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
             }`}
           >
             {notYetHeld ? (
-              <span className="text-theme-text-muted font-normal">
-                {excusedWhole ? 'Not applicable: excused for the whole period' : 'No sessions held yet'}
-              </span>
+              <span className="text-theme-text-muted font-normal">No sessions held yet</span>
+            ) : excused ? (
+              <span className="text-theme-text-primary font-normal">Excused for the whole period</span>
             ) : nothingOwed ? (
               <>Nothing owed (on leave)</>
             ) : certState === 'on_file' ? (
@@ -144,7 +145,7 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
       </div>
 
       {/* Progress bar */}
-      {!notYetHeld && (
+      {!notYetHeld && !excused && (
         <div className="bg-theme-surface-hover mb-2 h-2 w-full rounded-full">
           <div
             className={`h-2 rounded-full transition-all ${getProgressBarColor(req.progress_percentage, req.is_met, isOverdue)}`}
@@ -215,7 +216,9 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
         </span>
         <div className="flex items-center space-x-2">
           {notYetHeld ? (
-            <span>{excusedWhole ? 'Nothing owed for this period' : 'Not graded until a session is held'}</span>
+            <span>Not graded until a session is held</span>
+          ) : excused ? (
+            <span>Excused</span>
           ) : req.is_met ? (
             <span className="text-green-700 dark:text-green-400">Complete</span>
           ) : optional ? (

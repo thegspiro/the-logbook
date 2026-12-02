@@ -126,6 +126,12 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   who retried got "Apparatus is already archived". `archive_facility` and
   `restore_facility` had the same fault and the same fix: each returns the
   record through its own eager-loading `get_*`.
+- **An archived unit stays on its apparatus nights** _(2026-11-30, #4810)_.
+  `ApparatusEventService._assert_apparatus` refuses archived units, but takes
+  `already_on_night` for the units the night already carries, so **Edit this
+  night** on a night whose engine was archived afterwards saves instead of
+  answering "Invalid apparatus". A unit newly added to a night must still be
+  unarchived.
 - **Field errors and the single-save rule** _(2026-11-20, forms batch 23)_.
   The add / edit form and the Documents tab's upload form use `FormField`, with
   an `ErrorSummary` on the form. Adding refuses until every flagged box is

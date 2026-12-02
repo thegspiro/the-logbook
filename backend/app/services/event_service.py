@@ -91,6 +91,7 @@ from app.services.email_policy import (
     member_receives_email,
     recipients_for,
 )
+from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
 from app.services.notifications_service import NotificationsService
 from app.utils.event_attachments import validate_attachments_for_org
@@ -7077,17 +7078,22 @@ class EventService:
             "%m/%d/%Y %I:%M %p",
         ]
 
+        # The file's times carry no zone and are the department's wall-clock
+        # times: the template's "18:00" is an evening meeting. Read as UTC,
+        # an Eastern department's 7 pm meeting was imported at 3 pm.
+        tz = await resolve_scheduling_timezone(self.db, organization_id)
+
         def _parse_datetime(value: str) -> Optional[datetime]:
-            """Try multiple datetime formats, return UTC datetime or None."""
+            """Try multiple datetime formats, return a UTC datetime or None."""
             stripped = value.strip()
             for fmt in date_formats:
                 try:
                     dt = datetime.strptime(stripped, fmt)
-                    if dt.tzinfo is None:
-                        dt = dt.replace(tzinfo=dt_timezone.utc)
-                    return dt
                 except ValueError:
                     continue
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=tz)
+                return dt.astimezone(dt_timezone.utc)
             return None
 
         for idx, row in enumerate(rows, start=2):
@@ -7157,6 +7163,22 @@ class EventService:
 
             location = row.get("location", "").strip() or None
             description = row.get("description", "").strip() or None
+            # Checked here, by name: past the column's length MySQL refuses
+            # the insert, and its error text quoted the whole statement.
+            too_long = next(
+                (
+                    f"{name} is longer than {limit} characters"
+                    for name, value, limit in (
+                        ("title", title, 200),
+                        ("location", location, 300),
+                    )
+                    if value and len(value) > limit
+                ),
+                None,
+            )
+            if too_long:
+                errors.append({"row": idx, "error": too_long})
+                continue
 
             raw_mandatory = row.get("is_mandatory", "").strip().lower()
             is_mandatory = raw_mandatory in ("true", "yes", "1")
@@ -7183,7 +7205,15 @@ class EventService:
                     self.db.add(event)
                 imported_count += 1
             except Exception as exc:
-                errors.append({"row": idx, "error": str(exc)})
+                # Not ``str(exc)``: a database error's text carries the SQL
+                # statement and every bound parameter.
+                logger.warning(
+                    "CSV import row {} for organization {} failed: {}",
+                    idx,
+                    organization_id,
+                    type(exc).__name__,
+                )
+                errors.append({"row": idx, "error": "This row could not be saved."})
 
         if imported_count > 0:
             await self.db.commit()
@@ -7253,6 +7283,14 @@ class EventService:
             )
         )
         all_member_ids = [str(row[0]) for row in members_result.all()]
+        # Members on leave for a training session or business meeting are not
+        # asked to RSVP (owner decision 2026-12-01, event_leave).
+        away = (
+            await on_leave_by_event(
+                self.db, str(organization_id), all_member_ids, [as_leave_event(event)]
+            )
+        ).get(str(event.id), set())
+        all_member_ids = [uid for uid in all_member_ids if uid not in away]
 
         if reminder_type == "all":
             logger.info(
@@ -7529,6 +7567,10 @@ class EventService:
 
         if event.is_cancelled:
             raise ValueError("Cannot send notifications for a cancelled event")
+        # Members cannot open a draft, so its notice led to a 404; Send
+        # reminders refuses one for the same reason (EV2-15).
+        if event.is_draft:
+            raise ValueError("This event has not been published yet.")
 
         # Fetch all active members
         members_result = await self.db.execute(
@@ -7562,7 +7604,21 @@ class EventService:
             ]
         elif target == "not_responded":
             responded_ids = set(rsvp_by_user.keys())
-            recipient_ids = [uid for uid in all_member_ids if uid not in responded_ids]
+            # A nudge to answer: not for a member on leave for a training
+            # session or business meeting (owner decision 2026-12-01).
+            away = (
+                await on_leave_by_event(
+                    self.db,
+                    str(organization_id),
+                    all_member_ids,
+                    [as_leave_event(event)],
+                )
+            ).get(str(event.id), set())
+            recipient_ids = [
+                uid
+                for uid in all_member_ids
+                if uid not in responded_ids and uid not in away
+            ]
         elif target == "checked_in":
             recipient_ids = [
                 uid

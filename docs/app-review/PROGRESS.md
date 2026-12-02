@@ -55,12 +55,12 @@ from its open list.
 | B14 | grants & fundraising       | GF2    | ⬜     |
 | B15 | admin-hours                | AH2    | ⬜     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
-| B17 | events                     | EV2    | ⬜     |
+| B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ⬜     |
 | B19 | scheduling                 | SCH2   | ⬜     |
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
-| B22 | compliance & skills        | CS2    | ⬜     |
+| B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
@@ -3885,6 +3885,36 @@ secrets redacted for non-admins. See
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
 
+- **B22 compliance & skills ✅ (pass 7).** Read what pass 6 left unread:
+  - the remaining skills-test routes (save, release, cancel, return, email,
+    duplicate, offline create) and the compliance officer's reports;
+  - the templates and records tabs, starting and retaking a test, the member's
+    Skills Testing page, the officer dashboard, the requirements config page,
+    Member Training Status, skill evaluations and the practical-skills setting.
+
+  **20 fixes**, each test red first.
+  - CS7-1 (MED): the emailed scorecard mailed a failed step as its namesake's
+    pass.
+  - CS7-2, CS7-3, CS7-5: save, release and cancel now lock the test; a save
+    could overwrite a just-filed result, a release could notify twice.
+  - CS7-4 (MED): returning a test withdraws its release.
+  - CS7-6 (MED): the officer's reports filed admin hours by UTC year.
+  - CS7-7, CS7-8, CS7-9: a long template name, a doubled offline create, and the
+    scorecard's critical-step flag.
+  - CS7-F1/F2 (MED/HIGH): failed review-queue and template loads read as empty.
+  - CS7-F3, F5, F6, F9: Release, Duplicate, Retake and Email could fire twice.
+  - CS7-F4: Release offered on a result awaiting acceptance.
+  - CS7-F7 (MED): Member Training Status could export one month under another's
+    name.
+  - CS7-F8 (MED): a failed config load showed the default thresholds.
+  - CS7-F10, F11: the annual report's dead end, and two more failed loads.
+
+  **2 flagged** to KNOWN_LIMITATIONS (plus CS7-4 for confirmation):
+  - CS7-10: a manual report re-send also goes to the standing list;
+  - CS7-11: a test can be opened for a member who has left.
+
+  Gate clean. See compliance-skills.md → Pass 7. Next: B23 security, audit & IP.
+
 - **B11 notifications ✅ (pass 7).** Read what pass 6 left unread: the
   remaining senders, sensitive text in pushes, and the storefront's settings.
   Re-checked pass 6's open list; push to deactivated members and the
@@ -3953,6 +3983,30 @@ secrets redacted for non-admins. See
 
   Three MED drawer races stay open. Gate clean. See membership-pipeline.md →
   Pass 7. Next: B10 messaging & communications.
+
+- **B17 events ✅ (pass 7).** Read what pass 6 left unread:
+  - the list, CSV import, templates and the request intake;
+  - the staffing, attachment, guest-link, transfer and postpone routes;
+  - the event form, the detail cards and the request status page.
+
+  **9 fixes**, each test red first.
+  - EV2-29 (MED): CSV import read every time as UTC.
+  - EV2-30: a CSV row's database error was returned verbatim.
+  - EV2-31: `/notify` announced a draft.
+  - EV2-32: the volunteer call could be sent for a draft.
+  - EV2-33: the attachment list was rewritten without a lock.
+  - EV2-34: saving an edit wrote back the attachment list it loaded.
+  - EV2-35: a failed public cancel replaced the status page.
+  - EV2-36: an attached file was reported as failed.
+  - EV2-37: a late attendee added without their times was not shown.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - EV2-38: volunteer signups can be opened for a draft;
+  - EV2-39: change notices reach members who have left;
+  - EV2-40: a template link can wipe early typing;
+  - EV2-41: the edit form sends back custom fields as loaded.
+
+  Gate clean. See events.md → Pass 7. Next: B18 training.
 
 - **B8 documents ✅ (pass 7).** Read what pass 6 left unread: the folder
   creators, upload scanning, storage and encryption, and the print sheet; and

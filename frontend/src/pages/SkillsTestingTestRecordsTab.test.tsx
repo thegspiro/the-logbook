@@ -245,6 +245,46 @@ describe('SkillsTestingTestRecordsTab', () => {
     });
   });
 
+  // Releasing emails the candidate. A second tap while the first request was
+  // still out released it again, and the candidate got two emails.
+  describe('Releasing a result', () => {
+    beforeEach(() => {
+      mockReleaseTest.mockReset();
+      mockReleaseTest.mockResolvedValue(undefined);
+    });
+
+    it('releases once however many times the button is tapped while it is pending', async () => {
+      let finish: () => void = () => undefined;
+      mockReleaseTest.mockReturnValue(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        })
+      );
+      const user = userEvent.setup();
+      mockTests = [completedTest];
+      renderWithRouter(<SkillsTestingTestRecordsTab />);
+
+      const release = screen.getByRole('button', { name: /release results to John Smith/i });
+      await user.click(release);
+      await user.click(release);
+
+      expect(mockReleaseTest).toHaveBeenCalledTimes(1);
+      expect(release).toBeDisabled();
+      finish();
+      await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Results released to John Smith'));
+    });
+
+    // The scorecard refuses to release a result nobody has accepted ("Accept
+    // the result first."); the list offered it anyway.
+    it('offers no release on a result still waiting to be accepted', () => {
+      mockTests = [pendingTest];
+      renderWithRouter(<SkillsTestingTestRecordsTab />);
+
+      expect(screen.getByRole('button', { name: /validate result for John Smith/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /release results to John Smith/i })).not.toBeInTheDocument();
+    });
+  });
+
   // After a drill night the queue is a list of peer-run results to sign off.
   // Selection is confined to that view: elsewhere the list mixes drafts,
   // practice runs and closed records, and no single action spans them.
