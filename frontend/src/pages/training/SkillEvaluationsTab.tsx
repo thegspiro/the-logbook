@@ -20,6 +20,7 @@ import { skillEvaluationService } from '../../services/skillEvaluationService';
 import { useMemberSearch } from '../../hooks/useMemberSearch';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { describeEvaluators } from '../../utils/skillEvaluators';
+import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 import type { Role } from '../../types/role';
 import type {
   SkillEvaluation,
@@ -146,6 +147,7 @@ const SkillEvaluationsTab: React.FC = () => {
   const [skills, setSkills] = useState<SkillEvaluation[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<SkillEvaluation | 'new' | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -153,10 +155,14 @@ const SkillEvaluationsTab: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       setSkills(await skillEvaluationService.list(showInactive));
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load skills'));
+      // Shown in place of the list, not as a toast over "No skills defined
+      // yet": that empty state invites re-creating skills the department has.
+      setSkills([]);
+      setLoadError(getErrorMessage(err, 'Failed to load skills'));
     } finally {
       setLoading(false);
     }
@@ -312,6 +318,8 @@ const SkillEvaluationsTab: React.FC = () => {
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-hidden="true" />
           <span className="sr-only">Loading skills</span>
         </div>
+      ) : loadError ? (
+        <LoadFailedNotice message={loadError} onRetry={() => void load()} />
       ) : skills.length === 0 ? (
         <EmptyState
           icon={Award}
