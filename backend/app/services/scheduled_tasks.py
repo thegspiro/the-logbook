@@ -1924,6 +1924,23 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                         .where(User.is_active.is_(True))
                     )
                     recipients = list(users_result.scalars().all())
+                    # Not a member on leave for a training session or business
+                    # meeting (owner decision 2026-12-01, event_leave). Members
+                    # who answered Going are reminded below as before.
+                    from app.services.event_leave import (
+                        as_leave_event,
+                        on_leave_by_event,
+                    )
+
+                    away = (
+                        await on_leave_by_event(
+                            db,
+                            str(org.id),
+                            [str(u.id) for u in recipients],
+                            [as_leave_event(event)],
+                        )
+                    ).get(str(event.id), set())
+                    recipients = [u for u in recipients if str(u.id) not in away]
                 elif reminder_target == "going":
                     going_user_ids = [
                         str(rsvp.user_id)
