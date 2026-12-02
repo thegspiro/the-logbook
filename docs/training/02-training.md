@@ -3776,8 +3776,8 @@ percentage and standing, but no screen shows it as met: no green tick, no
 **Complete**. My Training's card says _"Excused for the whole period"_ and
 **Excused**, with no progress bar. The Compliance Matrix cell says _"Excused
 for the whole period"_ in a neutral colour, with its own **Excused** entry in
-the legend. The printed matrix marks it **Exc**. The Compliance Report CSV
-and PDF still print it as **Met**. Before, a member excused for
+the legend. The printed matrix marks it **Exc**, and the Compliance Report
+CSV and PDF print **Excused** _(2026-12-02; they printed **Met** before)_. Before, a member excused for
 the whole period still owed a twelfth of an annual target and showed as short,
 and a member excused from every session read **Complete**. A requirement with
 even part of one month left, or one session still charged, is graded as
