@@ -86,6 +86,7 @@ describe('WaiverManagementPage when training waivers cannot be listed', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Training waivers are not listed: viewing them needs the Manage training permission.'
     );
+    expect(screen.queryByText('No active waivers.')).not.toBeInTheDocument();
     expect(mockListWaivers).not.toHaveBeenCalled();
   });
 

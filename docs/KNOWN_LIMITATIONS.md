@@ -14427,6 +14427,49 @@ old submission creates a new assignment and sends another notice
 **The decision:** keep a previous successful result on reprocess, as FORM2-10
 did for event requests, or refuse to reprocess a successful assignment.
 
+## Orgs, Roles & Users — Decisions From App Review B21 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/orgs-roles-users.md` → Pass 7.
+
+### ORU2-34 (MED) — A role can be taken apart by someone who does not hold it
+
+Granting a role is ceiling-checked: nobody can hand out permissions they do
+not hold. Taking one away is not:
+
+- `DELETE /roles/{id}` applies no ceiling, so a holder of only
+  `positions.delete` can delete a custom role carrying `security.manage`,
+  removing it from every holder (reproduced);
+- removing a role from a member (`DELETE /users/{id}/roles/{role_id}`,
+  `PUT /users/{id}/roles`) applies none either;
+- `PUT /roles/{id}` checks the ceiling only when permissions change, so a more
+  privileged custom role can be renamed or re-kinded.
+
+The last-administrator guard still holds; this is the sabotage direction of
+ORU-7a.
+
+**The decision:** whether removing, deleting or renaming a role needs the same
+ceiling as granting it.
+
+### ORU2-35 (MED) — Anonymizing a member does not reach their audit history
+
+`GET /users/{id}/audit-history` returns audit rows as stored. For an
+anonymized member these still hold the original username and email (from
+`user_created`), old and new addresses (from `user_updated`) and preferred-name
+changes. The anonymize route's own comment recognises that identity written
+into audit rows survives erasure.
+
+**The decision:** redact `event_data` when reading the history of an
+anonymized member (the hash chain is untouched), or record ids only when the
+row is written.
+
+### ORU2-36 (LOW) — A member's photo has no account ceiling
+
+An officer with `members.manage` can replace or remove any member's photo,
+including a more privileged member's. Every other administrator action on a
+member applies the account ceiling.
+
+**The decision:** whether the photo routes apply it too.
+
 ## Membership Pipeline — Decisions From App Review B9 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/membership-pipeline.md` → Pass 7.
