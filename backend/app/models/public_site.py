@@ -42,6 +42,7 @@ TAGLINE_MAX_LENGTH = 200
 EMERGENCY_NOTICE_MAX_LENGTH = 200
 THEME_MAX_LENGTH = 20
 PUBLIC_URL_MAX_LENGTH = 255
+DONATION_URL_MAX_LENGTH = 255
 POST_TITLE_MAX_LENGTH = 200
 # A slug is cut from the title and may gain a "-12" to stay unique.
 POST_SLUG_MAX_LENGTH = 100
@@ -124,6 +125,28 @@ class PublicSiteSettings(Base):
     )
     show_news: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
+    )
+    # A second switch on top of the department's own "post minutes publicly"
+    # setting, never a substitute for it: the page shows only the public
+    # copies that setting has let be posted, and nothing while it is off.
+    show_minutes: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    show_support: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    support_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Where a visitor gives: the department's own pages at each provider. The
+    # website only links to them; it takes no money and holds no payment
+    # detail. Each is held to its provider's own addresses when it is saved.
+    paypal_url: Mapped[Optional[str]] = mapped_column(
+        String(DONATION_URL_MAX_LENGTH), nullable=True
+    )
+    venmo_url: Mapped[Optional[str]] = mapped_column(
+        String(DONATION_URL_MAX_LENGTH), nullable=True
+    )
+    zeffy_url: Mapped[Optional[str]] = mapped_column(
+        String(DONATION_URL_MAX_LENGTH), nullable=True
     )
     join_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     # The public forms the website links to: one to join the department, one

@@ -1925,8 +1925,8 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                     )
                     recipients = list(users_result.scalars().all())
                     # Not a member on leave for a training session or business
-                    # meeting (owner decision 2026-12-01, event_leave). Members
-                    # who answered Going are reminded below as before.
+                    # meeting (owner decision 2026-12-01, event_leave), unless
+                    # they answered anyway.
                     from app.services.event_leave import (
                         as_leave_event,
                         on_leave_by_event,
@@ -1940,7 +1940,19 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                             [as_leave_event(event)],
                         )
                     ).get(str(event.id), set())
-                    recipients = [u for u in recipients if str(u.id) not in away]
+                    # Leave stops the nudge, not the reminder: a member on
+                    # leave who answered Going or Maybe anyway is reminded like
+                    # anyone else attending.
+                    attending = {
+                        str(rsvp.user_id)
+                        for rsvp in event.rsvps
+                        if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
+                    }
+                    recipients = [
+                        u
+                        for u in recipients
+                        if str(u.id) not in away or str(u.id) in attending
+                    ]
                 elif reminder_target == "going":
                     going_user_ids = [
                         str(rsvp.user_id)

@@ -610,7 +610,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                               className={`flex-1 rounded-lg border p-2.5 text-left transition-all ${
                                 isSelected
                                   ? 'border-red-500 bg-red-500/10'
-                                  : 'border-theme-surface-border bg-theme-surface-hover hover:border-theme-surface-border cursor-pointer'
+                                  : 'border-theme-surface-border bg-theme-surface-hover hover:border-theme-surface-border cursor-pointer disabled:cursor-not-allowed disabled:opacity-60'
                               }`}
                             >
                               <p className="text-theme-text-primary text-sm font-medium">{label}</p>

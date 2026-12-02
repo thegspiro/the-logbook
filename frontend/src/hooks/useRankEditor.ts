@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ranksService } from '../services/api';
 import type { OperationalRankResponse, RankValidationIssue } from '../services/api';
@@ -219,16 +219,39 @@ export function useRankEditor(options: UseRankEditorOptions = {}) {
     [fetchRanks, ranks]
   );
 
-  const handleToggleEligiblePosition = useCallback(async (rank: OperationalRankResponse, position: string) => {
-    const current = rank.eligible_positions ?? [];
-    const updated = current.includes(position) ? current.filter((p) => p !== position) : [...current, position];
-    try {
-      await ranksService.updateRank(rank.id, { eligible_positions: updated });
+  // Each rank's seat changes are sent in order, each carrying the whole list as
+  // of its tap. Built from the rank as last rendered and sent at once, two
+  // quick taps sent [engineer] then [officer], and whichever the server took
+  // last dropped the other seat from the rank.
+  const seatDrafts = useRef(new Map<string, string[]>());
+  const seatQueues = useRef(new Map<string, Promise<void>>());
+
+  const handleToggleEligiblePosition = useCallback(
+    async (rank: OperationalRankResponse, position: string) => {
+      const current = seatDrafts.current.get(rank.id) ?? rank.eligible_positions ?? [];
+      const updated = current.includes(position) ? current.filter((p) => p !== position) : [...current, position];
+      seatDrafts.current.set(rank.id, updated);
       setRanks((prev) => prev.map((r) => (r.id === rank.id ? { ...r, eligible_positions: updated } : r)));
-    } catch {
-      toast.error('Failed to update eligible positions');
-    }
-  }, []);
+
+      const send = (seatQueues.current.get(rank.id) ?? Promise.resolve()).then(async () => {
+        try {
+          await ranksService.updateRank(rank.id, { eligible_positions: updated });
+        } catch {
+          toast.error('Failed to update eligible positions');
+          // The list on screen is no longer what is stored: read it again.
+          seatDrafts.current.delete(rank.id);
+          await fetchRanks();
+        }
+      });
+      seatQueues.current.set(rank.id, send);
+      await send;
+      if (seatQueues.current.get(rank.id) === send) {
+        seatQueues.current.delete(rank.id);
+        seatDrafts.current.delete(rank.id);
+      }
+    },
+    [fetchRanks]
+  );
 
   return {
     ranks,
