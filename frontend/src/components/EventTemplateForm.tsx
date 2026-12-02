@@ -306,6 +306,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
   const [maxAttendees, setMaxAttendees] = useState(initialData?.max_attendees?.toString() ?? '');
   const [isMandatory, setIsMandatory] = useState(initialData?.is_mandatory ?? false);
   const [allowGuests, setAllowGuests] = useState(initialData?.allow_guests ?? false);
+  const [askDietary, setAskDietary] = useState(initialData?.ask_dietary_restrictions ?? false);
   // null is the "inherit the org default" state and is a real choice, so it is
   // held as null rather than coerced to a string.
   const [attendeeVisibility, setAttendeeVisibility] = useState<'members' | 'managers' | null>(
@@ -334,7 +335,12 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
 
   // Collapsible sections
   const [showRsvpSection, setShowRsvpSection] = useState(
-    !!(initialData?.requires_rsvp || initialData?.is_mandatory || initialData?.allow_guests)
+    !!(
+      initialData?.requires_rsvp ||
+      initialData?.is_mandatory ||
+      initialData?.allow_guests ||
+      initialData?.ask_dietary_restrictions
+    )
   );
   const [showCheckInSection, setShowCheckInSection] = useState(
     !!(initialData?.check_in_window_type || initialData?.require_checkout)
@@ -402,6 +408,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
       requires_rsvp: requiresRsvp,
       is_mandatory: isMandatory,
       allow_guests: allowGuests,
+      ask_dietary_restrictions: askDietary,
       // Always sent, including as null: a template that had an override and
       // goes back to inheriting must persist that, and an omitted key means
       // "leave alone" on the update path.
@@ -711,6 +718,19 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
               />
               <label htmlFor="template-allow-guests" className="text-theme-text-primary text-sm">
                 Allow guests
+              </label>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <input
+                id="template-ask-dietary"
+                type="checkbox"
+                checked={askDietary}
+                onChange={(e) => setAskDietary(e.target.checked)}
+                className={checkboxClass}
+              />
+              <label htmlFor="template-ask-dietary" className="text-theme-text-primary text-sm">
+                Ask about dietary restrictions (food will be served)
               </label>
             </div>
 

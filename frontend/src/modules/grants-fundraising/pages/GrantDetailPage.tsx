@@ -14,7 +14,7 @@
  * (F-6). Payloads, amounts and permissions are unchanged by any of this.
  */
 
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { isSafeExternalUrl } from '../../../utils/safeUrl';
 import { useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
@@ -745,8 +745,13 @@ export const GrantDetailPage: React.FC = () => {
     });
   };
 
+  // Tasks with a completion in flight: a double click recorded it twice.
+  const completingTasks = useRef(new Set<string>());
+  const [completingTaskIds, setCompletingTaskIds] = useState<ReadonlySet<string>>(new Set());
   const handleMarkTaskComplete = async (taskId: string) => {
-    if (!id) return;
+    if (!id || completingTasks.current.has(taskId)) return;
+    completingTasks.current.add(taskId);
+    setCompletingTaskIds(new Set(completingTasks.current));
     try {
       await updateComplianceTask(id, taskId, {
         // The service stamps completed_date with the department's today (W68:
@@ -760,6 +765,9 @@ export const GrantDetailPage: React.FC = () => {
       toast.success('Task marked complete');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to update task'));
+    } finally {
+      completingTasks.current.delete(taskId);
+      setCompletingTaskIds(new Set(completingTasks.current));
     }
   };
 
@@ -1586,7 +1594,8 @@ export const GrantDetailPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => void handleMarkTaskComplete(task.id)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-green-500/30 bg-green-500/10 px-3 py-1.5 text-xs font-medium text-green-800 transition-colors hover:bg-green-500/20"
+                                disabled={completingTaskIds.has(task.id)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-green-500/30 bg-green-500/10 px-3 py-1.5 text-xs font-medium text-green-800 transition-colors hover:bg-green-500/20 disabled:opacity-50"
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                                 Mark Complete

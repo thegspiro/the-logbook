@@ -143,7 +143,20 @@ single-permission (`crr.view_contact`, `evaluations.configure`,
 mechanism: the script + the diff-only check above, consistent with every
 prior pass's conclusion on this item.
 
-### PERM-13 — HIGH — `MembershipTierService._advance_members` clears a member's rank without checking whether doing so removes the organization's last administrator — OPEN / FLAGGED
+### PERM-13 — HIGH — `MembershipTierService._advance_members` clears a member's rank without checking whether doing so removes the organization's last administrator — RESOLVED 2026-12-01 (app-review ORU2-26, verified by security review USR-07 pass 19)
+
+**Resolved.** App-review's B21 orgs-roles-users pass 7 (`dca7b679b`) fixed
+exactly the shape this finding called for: `_advance_members` now calls
+`assert_rank_change_retains_administrator` _before_ `_move_to_tier` (so a
+protected member's tier is left untouched too — all-or-nothing, matching
+`update_user_profile` and `member_status.py`'s sibling guards), counts the
+skip in a new `kept_for_administrator` field on `advance_all`'s response and
+log line, and is proven against real rows by
+`test_the_tier_scan_keeps_the_only_administrators_rank`
+(`tests/test_orgs_roles_users_pass7_integration.py`, `pytest.mark.integration`).
+Verified by this rotation's own USR-07 pass 19 by reading the fix directly,
+not trusted from the app-review commit message. Mirrored in
+`docs/KNOWN_LIMITATIONS.md`. Original finding text preserved below.
 
 **What:** every other path that can clear `User.rank` calls the
 admin-continuity guard first:
