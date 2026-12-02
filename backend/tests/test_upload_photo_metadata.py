@@ -1,0 +1,593 @@
+"""Member uploads keep no photo location: every upload path but History's.
+
+Owner decision of 2026-12-02, extending the waiver photos of 2026-11-26: a
+JPEG or PNG a member uploads is stored without its EXIF, GPS, XMP or other
+metadata, losslessly (``app/utils/photo_metadata.py``). Pinned here:
+
+* ``FileStorageService.without_photo_metadata`` and the
+  ``drop_photo_metadata`` switch on ``store_upload``, against a real write to
+  a temporary uploads volume: the type is detected from the bytes; the
+  member's original is malware-scanned before it is stripped and the stripped
+  file again as it is stored, so the size and hash describe the file kept; a
+  PDF is stored byte for byte; a JPEG or PNG that cannot be walked is a 400
+  and nothing is written; with no scanner, nothing is stripped. Without the
+  switch the bytes are kept as filed, which is what History's originals rely
+  on.
+* Each upload path, through its own endpoint or service function: the bytes
+  that reach ``store_bytes`` (which scans, hashes and writes exactly what it
+  is given) are the stripped photo, the PDF as filed, or nothing at all for an
+  unreadable photo. Each path's surroundings (the record it files against) are
+  stood in for, the way that path's existing tests do; the capture stops the
+  request at the store, so nothing after it is exercised here.
+* An AST sweep: every ``store_upload`` call in ``app/`` drops photo metadata,
+  and ``store_bytes`` is called only by the paths named below with the reason
+  each keeps or strips the bytes itself.
+"""
+
+import ast
+import hashlib
+import io
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+from uuid import UUID, uuid4
+
+import pytest
+from fastapi import HTTPException, UploadFile
+from PIL import Image
+from starlette.datastructures import Headers
+
+from app.api.v1.endpoints import (
+    apparatus,
+    documents,
+    email_templates,
+    events,
+    facilities,
+    finance,
+    membership_pipeline,
+    training_enhancements,
+    training_submissions,
+)
+from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.services import file_storage_service
+from app.services.file_storage_service import FileStorageService, StorageArea
+from app.services.minutes_record_service import MinutesRecordService
+from app.utils.mime_validation import detect_mime_type
+from app.utils.photo_metadata import strip_photo_metadata
+from tests.test_file_access_hardening import _db_returning
+
+pytestmark = pytest.mark.unit
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "photo-metadata"
+JPEG = (FIXTURES / "everything.jpg").read_bytes()
+PNG = (FIXTURES / "everything.png").read_bytes()
+PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
+
+
+def _jpeg_without_eoi() -> bytes:
+    """libmagic calls this a JPEG; with no EOI the stripper cannot walk it."""
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), "red").save(buffer, "JPEG")
+    return buffer.getvalue()[:-2]
+
+
+UNREADABLE_JPEG = _jpeg_without_eoi()
+
+
+def _gif() -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), "blue").save(buffer, "GIF")
+    return buffer.getvalue()
+
+
+GIF = _gif()
+GPS_IFD = 0x8825
+ORG = str(uuid4())
+APP_DIR = Path(__file__).resolve().parents[1] / "app"
+
+
+def _user():
+    return SimpleNamespace(
+        id=str(uuid4()),
+        organization_id=ORG,
+        username="member",
+        positions=[SimpleNamespace(permissions=["*"])],
+        rank=None,
+    )
+
+
+def _upload(content: bytes, name: str, mime: str) -> UploadFile:
+    return UploadFile(
+        file=io.BytesIO(content),
+        filename=name,
+        headers=Headers({"content-type": mime}),
+    )
+
+
+def _has_no_metadata(stored: bytes, original: bytes) -> None:
+    """GPS and every other EXIF tag but the orientation are gone, XMP is
+    gone, and the decoded pixels are identical."""
+    before = Image.open(io.BytesIO(original))
+    after = Image.open(io.BytesIO(stored))
+    assert len(before.getexif().get_ifd(GPS_IFD)) > 0
+    assert len(after.getexif().get_ifd(GPS_IFD)) == 0
+    assert set(after.getexif()) <= {0x0112}
+    for xmp in (b"http://ns.adobe.com/xap/1.0/", b"XML:com.adobe.xmp"):
+        assert xmp not in stored
+    assert after.tobytes() == before.tobytes()
+
+
+@pytest.fixture
+def scans(monkeypatch):
+    """Every malware scan, as ``(detected_mime, sha256)``."""
+    seen: list = []
+
+    async def _record(db, content, *, upload_kind, detected_mime, user):
+        seen.append((detected_mime, hashlib.sha256(content).hexdigest()))
+
+    monkeypatch.setattr(file_storage_service, "reject_if_malicious", _record)
+    return seen
+
+
+# ---------------------------------------------------------------------------
+# The helper, against a real write
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def uploads(tmp_path, monkeypatch):
+    monkeypatch.setattr(file_storage_service, "UPLOADS_ROOT", str(tmp_path))
+    monkeypatch.setattr(
+        file_storage_service, "_load_settings", AsyncMock(return_value={})
+    )
+    file_storage_service.forget_org_storage()
+    return tmp_path
+
+
+def _written(root: Path) -> list[Path]:
+    return [p for p in root.rglob("*") if p.is_file()]
+
+
+async def _store(content, name, mime, *, drop=True):
+    return await FileStorageService(None).store_upload(
+        _upload(content, name, mime),
+        organization_id=ORG,
+        area=StorageArea.DOCUMENTS,
+        rules=documents.DOCUMENT_FILE_RULES,
+        user=_user(),
+        record_id=str(uuid4()),
+        upload_kind="document",
+        drop_photo_metadata=drop,
+    )
+
+
+class TestTheHelper:
+    @pytest.mark.parametrize(
+        ("content", "name", "mime"),
+        [(JPEG, "IMG_0001.jpg", "image/jpeg"), (PNG, "IMG_0002.png", "image/png")],
+        ids=["jpeg", "png"],
+    )
+    async def test_a_photo_is_stored_without_its_metadata(
+        self, uploads, scans, content, name, mime
+    ):
+        stored = await _store(content, name, mime)
+        (path,) = _written(uploads)
+        kept = await file_storage_service.read_bytes(str(path))
+        assert kept == strip_photo_metadata(content, mime)
+        _has_no_metadata(kept, content)
+        digest = hashlib.sha256(kept).hexdigest()
+        assert (stored.mime_type, stored.size, stored.sha256) == (
+            mime,
+            len(kept),
+            digest,
+        )
+        # The original first, then the file kept.
+        assert scans == [(mime, hashlib.sha256(content).hexdigest()), (mime, digest)]
+
+    async def test_the_type_is_detected_not_claimed(self, uploads, scans):
+        # A PNG sent as application/pdf is still a PNG, and still stripped.
+        await _store(PNG, "IMG_0003.png", "application/pdf")
+        (path,) = _written(uploads)
+        assert await file_storage_service.read_bytes(str(path)) == (
+            strip_photo_metadata(PNG, "image/png")
+        )
+
+    async def test_a_pdf_is_stored_byte_for_byte_and_scanned_once(self, uploads, scans):
+        stored = await _store(PDF, "minutes.pdf", "application/pdf")
+        (path,) = _written(uploads)
+        assert await file_storage_service.read_bytes(str(path)) == PDF
+        assert stored.sha256 == hashlib.sha256(PDF).hexdigest()
+        assert scans == [("application/pdf", hashlib.sha256(PDF).hexdigest())]
+
+    async def test_an_unreadable_photo_is_a_400_and_nothing_is_written(
+        self, uploads, scans
+    ):
+        assert detect_mime_type(UNREADABLE_JPEG) == "image/jpeg"
+        with pytest.raises(HTTPException) as refused:
+            await _store(UNREADABLE_JPEG, "IMG_0004.jpg", "image/jpeg")
+        assert refused.value.status_code == 400
+        assert "couldn't read this photo" in refused.value.detail
+        assert _written(uploads) == []
+
+    async def test_with_no_scanner_nothing_is_stripped_or_written(
+        self, uploads, monkeypatch
+    ):
+        stripped: list = []
+
+        async def _unavailable(db, content, *, upload_kind, detected_mime, user):
+            raise CodedHTTPException(
+                status_code=503,
+                detail="Malware scanning is unavailable.",
+                error_code=ErrorCode.UPLD_SCAN_UNAVAILABLE,
+            )
+
+        def _spy(content, mime_type):
+            stripped.append(mime_type)
+            return content
+
+        monkeypatch.setattr(file_storage_service, "reject_if_malicious", _unavailable)
+        monkeypatch.setattr(file_storage_service, "strip_photo_metadata", _spy)
+        with pytest.raises(HTTPException) as refused:
+            await _store(JPEG, "IMG_0005.jpg", "image/jpeg")
+        assert refused.value.status_code == 503
+        assert stripped == []
+        assert _written(uploads) == []
+
+    async def test_the_strip_runs_off_the_event_loop(self, uploads, scans, monkeypatch):
+        threaded: list = []
+        real = file_storage_service.asyncio.to_thread
+
+        async def _to_thread(fn, *args):
+            threaded.append(fn)
+            return await real(fn, *args)
+
+        monkeypatch.setattr(file_storage_service.asyncio, "to_thread", _to_thread)
+        await _store(JPEG, "IMG_0006.jpg", "image/jpeg")
+        assert file_storage_service.strip_photo_metadata in threaded
+
+    async def test_without_the_switch_the_photo_is_kept_as_filed(self, uploads, scans):
+        # What History's originals depend on: storing is not stripping.
+        await _store(JPEG, "IMG_0007.jpg", "image/jpeg", drop=False)
+        (path,) = _written(uploads)
+        assert await file_storage_service.read_bytes(str(path)) == JPEG
+
+    async def test_store_bytes_never_strips(self, uploads, scans):
+        await FileStorageService(None).store_bytes(
+            JPEG,
+            original_name="IMG_0008.jpg",
+            organization_id=ORG,
+            area=StorageArea.DOCUMENTS,
+            rules=documents.DOCUMENT_FILE_RULES,
+            user=_user(),
+        )
+        (path,) = _written(uploads)
+        assert await file_storage_service.read_bytes(str(path)) == JPEG
+
+
+# ---------------------------------------------------------------------------
+# Each upload path
+# ---------------------------------------------------------------------------
+
+
+class _Stored(Exception):
+    """Raised by the capture in place of the write: the request stops at the
+    store."""
+
+
+@pytest.fixture
+def captured(monkeypatch, scans):
+    """The bytes each path hands to ``store_bytes``."""
+    seen: list = []
+
+    async def _capture(self, content, **kwargs):
+        seen.append(content)
+        raise _Stored
+
+    monkeypatch.setattr(FileStorageService, "store_bytes", _capture)
+    return seen
+
+
+async def _self_report(monkeypatch, upload):
+    await training_submissions._store_attachment_file(upload, _user(), None)
+
+
+async def _training_record(monkeypatch, upload):
+    record = SimpleNamespace(id="rec-1", voided_at=None, attachments=[])
+    monkeypatch.setattr(
+        training_enhancements,
+        "_load_record_for_attachment",
+        AsyncMock(return_value=record),
+    )
+    await training_enhancements.upload_record_attachment(
+        "rec-1", file=upload, db=None, current_user=_user()
+    )
+
+
+async def _document(monkeypatch, upload):
+    service = SimpleNamespace(
+        general_folder=AsyncMock(return_value=SimpleNamespace(id=str(uuid4()))),
+        can_access_folder=AsyncMock(return_value=True),
+        is_in_history_tree=AsyncMock(return_value=False),
+    )
+    monkeypatch.setattr(documents, "DocumentsService", lambda db: service)
+    await documents.upload_document(
+        file=upload,
+        name=None,
+        description=None,
+        folder_id=None,
+        tags=None,
+        db=None,
+        current_user=_user(),
+    )
+
+
+async def _event_attachment(monkeypatch, upload):
+    event = SimpleNamespace(id=str(uuid4()), organization_id=ORG, attachments=[])
+    await events.upload_event_attachment(
+        UUID(event.id), upload, None, _db_returning(event), _user()
+    )
+
+
+async def _prospect_document(monkeypatch, upload):
+    await membership_pipeline.add_prospect_document(
+        prospect_id=uuid4(),
+        file=upload,
+        document_type="id",
+        step_id=None,
+        db=None,
+        current_user=_user(),
+        access=None,
+    )
+
+
+async def _email_attachment(monkeypatch, upload):
+    template = SimpleNamespace(id="tpl-1", allow_attachments=True)
+    await email_templates.upload_attachment(
+        template_id="tpl-1",
+        file=upload,
+        db=_db_returning(template),
+        current_user=_user(),
+    )
+
+
+async def _minutes_attachment(monkeypatch, upload):
+    service = MinutesRecordService(None)
+    monkeypatch.setattr(
+        service,
+        "lock_minutes",
+        AsyncMock(return_value=SimpleNamespace(id="min-1", status="draft")),
+    )
+    await service.store_minutes_attachment(
+        "min-1", _user(), upload, "Treasurer's report", "report", None
+    )
+
+
+def _stand_in_apparatus(monkeypatch):
+    monkeypatch.setattr(
+        apparatus,
+        "_apparatus_in_org",
+        AsyncMock(return_value=SimpleNamespace(id=str(uuid4()))),
+    )
+    monkeypatch.setattr(
+        apparatus,
+        "_filing_folder",
+        AsyncMock(return_value=SimpleNamespace(id=str(uuid4()))),
+    )
+
+
+async def _apparatus_photo(monkeypatch, upload):
+    _stand_in_apparatus(monkeypatch)
+    await apparatus.upload_apparatus_photo(
+        "app-1",
+        file=upload,
+        title=None,
+        description=None,
+        photo_type=None,
+        taken_at=None,
+        is_primary=False,
+        db=None,
+        current_user=_user(),
+    )
+
+
+async def _apparatus_document(monkeypatch, upload):
+    _stand_in_apparatus(monkeypatch)
+    await apparatus.upload_apparatus_document(
+        "app-1",
+        file=upload,
+        title="Registration",
+        document_type="registration",
+        description=None,
+        expiration_date=None,
+        document_date=None,
+        db=None,
+        current_user=_user(),
+    )
+
+
+async def _facility_file(monkeypatch, upload):
+    monkeypatch.setattr(
+        facilities,
+        "FacilitiesService",
+        lambda db: SimpleNamespace(
+            get_facility=AsyncMock(
+                return_value=SimpleNamespace(id=str(uuid4()), name="Station 1")
+            )
+        ),
+    )
+    folder = SimpleNamespace(id=str(uuid4()))
+    monkeypatch.setattr(
+        facilities,
+        "DocumentsService",
+        lambda db: SimpleNamespace(
+            ensure_facility_folder=AsyncMock(return_value=folder),
+            ensure_facility_sub_folder=AsyncMock(return_value=folder),
+        ),
+    )
+    await facilities._store_facility_file(
+        None,
+        _user(),
+        str(uuid4()),
+        upload,
+        sub_folder="photos",
+        rules=documents.DOCUMENT_FILE_RULES,
+        upload_kind="facility_document",
+    )
+
+
+async def _finance_receipt(monkeypatch, upload):
+    await finance._store_receipt(
+        None, upload, _user(), SimpleNamespace(id=str(uuid4())), "Receipt", "pr-1"
+    )
+
+
+PATHS = {
+    "training self-report": _self_report,
+    "training record attachment": _training_record,
+    "document": _document,
+    "event attachment": _event_attachment,
+    "prospect document": _prospect_document,
+    "email template attachment": _email_attachment,
+    "minutes attachment": _minutes_attachment,
+    "apparatus photo": _apparatus_photo,
+    "apparatus document": _apparatus_document,
+    "facility file": _facility_file,
+    "finance receipt": _finance_receipt,
+}
+
+# Paths whose allowlist has no PDF (the apparatus photo takes images only):
+# a GIF, which is not stripped, stands in for the file stored as filed.
+IMAGE_ONLY = {"apparatus photo"}
+
+
+@pytest.mark.parametrize("path", sorted(PATHS))
+class TestEveryUploadPath:
+    @pytest.mark.parametrize(
+        ("content", "name", "mime"),
+        [(JPEG, "IMG_0101.jpg", "image/jpeg"), (PNG, "IMG_0102.png", "image/png")],
+        ids=["jpeg", "png"],
+    )
+    async def test_a_photo_reaches_storage_without_its_metadata(
+        self, monkeypatch, captured, scans, path, content, name, mime
+    ):
+        with pytest.raises(_Stored):
+            await PATHS[path](monkeypatch, _upload(content, name, mime))
+        (kept,) = captured
+        assert kept == strip_photo_metadata(content, mime)
+        _has_no_metadata(kept, content)
+        assert scans == [(mime, hashlib.sha256(content).hexdigest())]
+
+    async def test_a_file_that_is_not_a_jpeg_or_png_reaches_storage_as_filed(
+        self, monkeypatch, captured, path
+    ):
+        content, name, mime = (
+            (GIF, "unit.gif", "image/gif")
+            if path in IMAGE_ONLY
+            else (PDF, "minutes.pdf", "application/pdf")
+        )
+        with pytest.raises(_Stored):
+            await PATHS[path](monkeypatch, _upload(content, name, mime))
+        assert captured == [content]
+
+    async def test_an_unreadable_photo_is_a_400_and_nothing_is_stored(
+        self, monkeypatch, captured, path
+    ):
+        with pytest.raises(HTTPException) as refused:
+            await PATHS[path](
+                monkeypatch, _upload(UNREADABLE_JPEG, "IMG_0103.jpg", "image/jpeg")
+            )
+        assert refused.value.status_code == 400
+        assert "couldn't read this photo" in refused.value.detail
+        assert captured == []
+
+
+def test_every_module_document_path_is_covered():
+    """The module paths that store through ``store_as_document``: apparatus
+    photos and documents, facility photos and documents (one helper), and
+    finance receipts."""
+    callers = set()
+    for path in sorted((APP_DIR / "api").rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for child in ast.walk(node):
+                    if (
+                        isinstance(child, ast.Call)
+                        and isinstance(child.func, ast.Attribute)
+                        and child.func.attr == "store_as_document"
+                    ):
+                        callers.add(f"{path.stem}.{node.name}")
+    assert callers == {
+        "apparatus.upload_apparatus_photo",
+        "apparatus.upload_apparatus_document",
+        "facilities._store_facility_file",
+        "finance._store_receipt",
+    }
+
+
+# ---------------------------------------------------------------------------
+# No path is missed
+# ---------------------------------------------------------------------------
+
+# store_bytes keeps what it is given. Each caller, and why that is right.
+STORE_BYTES_CALLERS = {
+    # Strips (and converts HEIC) itself before storing; the reference
+    # implementation of the 2026-11-26 decision.
+    "services/attendance_waiver_attachments.py",
+    # A PDF the server renders; no member's photo.
+    "services/evaluation_document_service.py",
+    # History keeps each photo's and scan's original as received, on
+    # purpose: downloadable only with history.manage, with EXIF-free copies
+    # for everyone else (history_media_files.py).
+    "services/history_document_service.py",
+    "services/history_media_service.py",
+    # The definition, and store_upload's own call.
+    "services/file_storage_service.py",
+}
+
+
+def _calls(attr: str) -> list[tuple[str, ast.Call]]:
+    found = []
+    for path in sorted(APP_DIR.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == attr
+            ):
+                found.append((str(path.relative_to(APP_DIR)), node))
+    return found
+
+
+def test_every_store_upload_drops_photo_metadata():
+    missing = [
+        f"{where}:{call.lineno}"
+        for where, call in _calls("store_upload")
+        if not any(
+            k.arg == "drop_photo_metadata"
+            and isinstance(k.value, ast.Constant)
+            and k.value.value is True
+            for k in call.keywords
+        )
+    ]
+    assert missing == []
+
+
+def test_store_bytes_is_called_only_where_the_bytes_are_decided():
+    assert {where for where, _ in _calls("store_bytes")} <= STORE_BYTES_CALLERS
+
+
+def test_the_paths_under_test_are_the_store_upload_callers():
+    """A new store_upload caller needs a driver in PATHS too."""
+    callers = {where for where, _ in _calls("store_upload")}
+    assert callers == {
+        "api/v1/endpoints/documents.py",
+        "api/v1/endpoints/email_templates.py",
+        "api/v1/endpoints/events.py",
+        "api/v1/endpoints/membership_pipeline.py",
+        "api/v1/endpoints/training_enhancements.py",
+        "api/v1/endpoints/training_submissions.py",
+        "services/minutes_record_service.py",
+        "services/module_documents.py",
+    }

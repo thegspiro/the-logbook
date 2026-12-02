@@ -1,6 +1,6 @@
 # Known Limitations & Open Decisions
 
-## Photo Location — Waiver JPEGs and PNGs Lose Their Metadata; What Is Left Open (2026-11-26)
+## Photo Location — Member JPEGs and PNGs Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02)
 
 ✅ **Owner decision 2026-11-26: a JPEG or PNG photo filed with an attendance
 waiver request is stored without its location or other metadata.** The
@@ -17,6 +17,9 @@ row describe the file kept. A photo whose structure cannot be read is refused
 with a 400 ("We couldn't read this photo. Save it again and retry.") and is
 never stored as filed. No dependency was added. HEIC photos were already
 converted to a metadata-free JPEG (#4720); that path is unchanged.
+
+**Extended 2026-12-02 (owner decision) to every other member upload path**
+that stores a JPEG or PNG as filed; see the resolved bullet below.
 
 Left open:
 
@@ -44,33 +47,70 @@ Left open:
   compiled regular expressions rather than byte by byte, and builds its
   output once from views of the upload, so it holds about one copy of the
   file.
-- **Other upload paths still store a member's JPEG or PNG byte for byte,
-  EXIF and GPS included.** Open for an owner decision: should these strip it
-  too? No installation has stored anything through them yet (owner,
-  2026-11-30), so the decision is about future uploads only; there is
-  nothing to clean. Inventoried 2026-11-26; none was changed:
+- ~~**Other upload paths still store a member's JPEG or PNG byte for byte,
+  EXIF and GPS included.**~~ ✅ **Owner decision 2026-12-02: every member
+  upload path strips it too, exactly as waiver photos are.** Re-swept on
+  2026-12-02 against `main`; the paths are the ones inventoried on
+  2026-11-26 (the newer modules, such as youth firesetter cases and outreach
+  feedback, take no uploads). Each now stores through
+  `FileStorageService.store_upload(..., drop_photo_metadata=True)`, which
+  calls `FileStorageService.without_photo_metadata`: the type is detected
+  from the bytes, never the browser's claim; a JPEG or PNG has its original
+  malware-scanned, is stripped on a worker thread, and the stripped file is
+  what is checked, scanned again, hashed, sized and written, so the ledger
+  and the record describe the file kept; anything else (PDF, Word, Excel,
+  text, CSV, GIF, WebP, BMP, SVG) is stored byte for byte.
 
-  | Upload                                                                | Where it is stored                                           |
-  | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-  | Training self-report submissions (copied onto the record on approval) | `training_submissions.py` `_store_attachment_file`           |
-  | Training record attachments                                           | `training_enhancements.py` `upload_record_attachment`        |
-  | Documents module                                                      | `documents.py` `upload_document`                             |
-  | Event attachments                                                     | `events.py` `upload_event_attachment`                        |
-  | Membership pipeline prospect documents                                | `membership_pipeline.py` `add_prospect_document`             |
-  | Email template attachments                                            | `email_templates.py` `upload_attachment`                     |
-  | Meeting minutes attachments                                           | `minutes_record_service.py` `store_minutes_attachment`       |
-  | Apparatus photos and documents                                        | `apparatus.py`, through `module_documents.store_as_document` |
-  | Facility photos and documents                                         | `facilities.py` `_store_facility_file`, the same             |
-  | Finance receipts (purchase, check and expense requests)               | `finance.py` `_store_receipt`, the same                      |
+  | Upload                                                                     | Where it is stored                                           |
+  | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
+  | Training self-report submissions (the approved record names the same file) | `training_submissions.py` `_store_attachment_file`           |
+  | Training record attachments                                                | `training_enhancements.py` `upload_record_attachment`        |
+  | Documents module                                                           | `documents.py` `upload_document`                             |
+  | Event attachments                                                          | `events.py` `upload_event_attachment`                        |
+  | Membership pipeline prospect documents                                     | `membership_pipeline.py` `add_prospect_document`             |
+  | Email template attachments                                                 | `email_templates.py` `upload_attachment`                     |
+  | Meeting minutes attachments                                                | `minutes_record_service.py` `store_minutes_attachment`       |
+  | Apparatus photos and documents                                             | `apparatus.py`, through `module_documents.store_as_document` |
+  | Facility photos and documents                                              | `facilities.py` `_store_facility_file`, the same             |
+  | Finance receipts (purchase, check and expense requests)                    | `finance.py` `_store_receipt`, the same                      |
 
-  The history module keeps each photo's and scan's **original** as received
-  on purpose, downloadable only with `history.manage`, and gives everyone
-  else copies re-encoded without EXIF (`history_media_files.py`). Profile
-  photos, equipment-check photos, storefront product images, suggestion
-  screenshots and the organization logo are already re-encoded without EXIF.
-  Applying the stripper inside `FileStorageService.store_bytes` would cover
-  every row above at once, but would also strip the history originals, which
-  are meant to be kept as received.
+  **New behaviour on these paths: a JPEG or PNG whose structure cannot be
+  read is refused** with the waiver path's 400 ("We couldn't read this photo.
+  Save it again and retry.") and nothing is stored. Until 2026-12-02 they
+  accepted any file libmagic called a JPEG or PNG; a truncated or damaged one
+  was stored as filed. The same caps apply (`MAX_JPEG_SEGMENTS`,
+  `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above.
+
+  **Deliberately not stripped:**
+
+  - **History keeps each photo's and scan's original as received**, on
+    purpose: downloadable only with `history.manage`, with copies re-encoded
+    without EXIF for everyone else (`history_media_files.py`). History stores
+    through `store_bytes` and `write_file`, never `store_upload`, which is why
+    the stripper is a switch on `store_upload` and not part of `store_bytes`.
+  - **Already re-encoded without EXIF**, so untouched: profile photos,
+    equipment-check photos, storefront product images, suggestion screenshots
+    and the organization logo.
+  - Waiver documents keep their own path (`attendance_waiver_attachments.py`
+    `_as_stored`), which also converts HEIC.
+
+  `tests/test_upload_photo_metadata.py` drives each path above and fails on
+  a new `store_upload` call that does not drop photo metadata, and on a new
+  `store_bytes` caller not named there with its reason.
+
+- **A WebP or GIF uploaded through the paths above is stored byte for byte.**
+  Documents, training record attachments, minutes attachments, finance
+  receipts and apparatus and facility photos accept WebP, and most of the
+  paths accept GIF. A WebP can carry EXIF, GPS included, and XMP; a GIF can
+  carry XMP. The 2026-12-02 decision names JPEG and PNG only, and the
+  stripper walks only those two formats. Open for an owner decision. Office
+  files and PDFs carrying photos of their own are likewise stored as filed,
+  as the 2026-11-30 waiver decision accepted for PDFs.
+- **HEIC: no gap on these paths today.** None of them accepts HEIC (a HEIC is
+  refused as a type not allowed), so none stores one with its location. Only
+  the waiver path converts HEIC. Adding HEIC to any other path waits on the
+  replacement for pi-heif 1.4.0, whose bundled libheif carries
+  CVE-2026-84383; the owner has not chosen it.
 
 ## Public Website — Owner Decisions and What the First Version Leaves Out (2026-11-26)
 
@@ -12319,7 +12359,7 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     over is a 400.
   - ~~**JPEG and PNG waiver documents still keep their own EXIF**, GPS
     included.~~ ✅ **Owner decision 2026-11-26: stored without their
-    metadata, losslessly**; see "Photo Location — Waiver JPEGs and PNGs Lose
+    metadata, losslessly**; see "Photo Location — Member JPEGs and PNGs Lose
     Their Metadata" at the top of this file.
 - ~~**There is no preview of a document in the page.**~~ ✅ Resolved
   2026-11-23 (owner decision): a JPEG or PNG opens in a dialog on the request
