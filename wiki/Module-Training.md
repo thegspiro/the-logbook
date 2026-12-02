@@ -1714,6 +1714,37 @@ switch and the officer's duty-email setting).
   the positions arrive, so a save in that moment cannot clear **Who decides**
   or **Copy decisions to**.
 
+**Officer-granted waivers, 2026-11-30** (#4850; owner decisions 2026-11-30):
+
+- **The member is told.** Create, PATCH and DELETE on `/training/waivers`
+  queue `training_waiver_notices.send_training_waiver_notice` after the
+  commit: an in-app notice (category `training_waiver_update`) titled
+  "Training waiver granted / changed / ended" and an email headed "Training
+  Waiver" with a **View My Training** button, under the required
+  `TRAINING_RECORD_CHANGES` kind. It names the officer, the dates and the
+  requirements ("all of your training requirements" when none were picked;
+  "training requirements that have since been removed" when every named one
+  was deleted), never the reason or the waiver type. `notice_kind` compares
+  start, end, requirements and active before and after, so a repeat or a
+  reason-only edit sends nothing; an officer's own waiver is not notified.
+- **A leave's waiver is read-only.** PATCH and DELETE answer **409** "This
+  waiver follows a leave of absence. Change or end the leave instead." for a
+  waiver a leave's `linked_training_waiver_id` names. The Waivers page shows
+  it under its leave and offers no separate control.
+- **Waivers page without training access.** Without `training.manage` the
+  page says "Training waivers are not listed: viewing them needs the Manage
+  training permission. Leaves of absence are shown."; any other failure
+  except the module being off (`LB-ORG-002`) reads "Training waivers could
+  not be loaded. Refresh the page to try again." Leaves still load.
+- **Reads are audited.** `GET /training/waivers` writes
+  `training_waivers_listed` (waiver ids) when any listed waiver is another
+  member's; the decider list and detail of both waiver-request workflows
+  write `attendance_waiver_requests_read` (request ids). A member's own
+  request, and a decision's response, are not logged.
+- The whole-period excusal this PR added as `not_applicable` was replaced by
+  **Excused** on 2026-12-01 (#4856; see
+  [Compliance and skills testing, 2026-12-01](#compliance-and-skills-testing-2026-12-01)).
+
 ## Former members in pickers _(2026-11-19, #4380, #4432)_
 
 `GET /users` returns every account, including the archived, retired, dropped

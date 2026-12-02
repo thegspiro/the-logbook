@@ -2428,6 +2428,11 @@ When you create a leave with **Training Requirements** ticked, The Logbook
 - You do not need to create a separate training waiver.
 - If you change the leave's dates, the training waiver's dates change too.
 - If you deactivate the leave, the training waiver is deactivated too.
+- The training waiver cannot be changed or deactivated on its own
+  _(2026-11-30)_. Change or end the leave instead; the Waivers page lists the
+  two as one row, under the leave. An attempt through the API is refused with
+  _"This waiver follows a leave of absence. Change or end the leave
+  instead."_
 
 > **What if the member should stay on their training requirements during the
 > leave?** Tick only **Meeting Attendance & Shift Requirements**. The Logbook

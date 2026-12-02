@@ -507,6 +507,14 @@ PATCH  /api/v1/training/waivers/{id}                       # Update waiver (trai
 DELETE /api/v1/training/waivers/{id}                       # Deactivate waiver (training.manage)
 ```
 
+_(2026-11-30, #4850)_ Create, PATCH and DELETE queue
+`training_waiver_notices.send_training_waiver_notice` (in-app + required
+`TRAINING_RECORD_CHANGES` email; no reason or type) when `notice_kind` finds a
+change to start, end, requirements or active. PATCH and DELETE answer **409**
+for a waiver named by `member_leaves_of_absence.linked_training_waiver_id`.
+`GET` writes a `training_waivers_listed` audit event (waiver ids) when it
+returns another member's waiver.
+
 ### External Training Integration
 
 ```

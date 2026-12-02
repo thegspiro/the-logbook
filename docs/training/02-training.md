@@ -3765,8 +3765,9 @@ the members-management permission, but listing training waivers needs
 not listed: viewing them needs the Manage training permission. Leaves of
 absence are shown."_ instead of an empty list. If the list fails to load for
 any other reason, the page says _"Training waivers could not be loaded.
-Refresh the page to try again."_ A department that does not run the Training
-module sees neither.
+Refresh the page to try again."_ When the department does not run the
+Training module, an officer who holds **Manage training** sees neither note;
+one without it still sees the first.
 
 **Excused for the whole period** _(2026-11-30, changed 2026-12-01)_. When
 waivers and leave excuse every month of a requirement's period, or every
@@ -3795,8 +3796,8 @@ sessions held yet** and is not graded.
 > the legend showing **Excused** beside **No sessions yet**.
 
 **Reading waiver reasons is logged** _(2026-11-30)_. Listing training waivers
-on the Waivers page, and opening the waiver requests you decide (the list or
-one request), writes an entry to the audit log when it shows another member's
+(on the Waivers page or the **Training Waivers** tab), and opening the training
+or meeting waiver requests you decide (the list or one request), writes an entry to the audit log when it shows another member's
 reason or notes. The entry names the records read, never their text. Reading
 your own request is not logged. Leave reads were already logged this way.
 
