@@ -80,4 +80,14 @@ describe('DonorsPage — withheld contact details', () => {
 
     expect(await screen.findByText('pat@example.org')).toBeInTheDocument();
   });
+
+  // App review B14 pass 7: a failed load read "No donors yet", which invites
+  // entering donors again who are already in the directory.
+  it('says the donors could not be loaded instead of that there are none', async () => {
+    mockListDonors.mockRejectedValue(new Error('Server error'));
+    render(<DonorsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+    expect(screen.queryByText(/No donors yet/)).not.toBeInTheDocument();
+  });
 });
