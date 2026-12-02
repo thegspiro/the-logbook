@@ -5,7 +5,7 @@
  * on the unfiltered list instead of the filtered one.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 const mockCheckPermission = vi.fn();
@@ -68,5 +68,18 @@ describe('CampaignsPage — status filter from the URL', () => {
     await waitFor(() => {
       expect(mockListCampaigns).toHaveBeenCalledWith({});
     });
+  });
+
+  // App review B14 pass 7: a failed load read "No campaigns yet".
+  it('says the campaigns could not be loaded instead of that there are none', async () => {
+    mockListCampaigns.mockRejectedValue(new Error('Server error'));
+    render(
+      <MemoryRouter initialEntries={['/grants/campaigns']}>
+        <CampaignsPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+    expect(screen.queryByText(/No campaigns yet/)).not.toBeInTheDocument();
   });
 });
