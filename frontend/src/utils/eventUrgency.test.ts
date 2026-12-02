@@ -211,6 +211,27 @@ describe('getEventUrgency', () => {
   });
 });
 
+// Owner decision 2026-12-01: a member on leave for the event's day is not
+// asked to answer, and is not accused of missing it.
+describe('getEventUrgency for a member on leave', () => {
+  it('does not ask for an answer to a mandatory event inside the window', () => {
+    const event = makeEvent({ is_mandatory: true, start_datetime: hoursFromNow(24), end_datetime: hoursFromNow(26) });
+    expect(getEventUrgency(event, NOW)).toBe('action');
+    expect(getEventUrgency({ ...event, user_on_leave: true }, NOW)).toBe('routine');
+  });
+
+  it('does not call an unattended mandatory event missed', () => {
+    const event = makeEvent({
+      is_mandatory: true,
+      start_datetime: hoursFromNow(-26),
+      end_datetime: hoursFromNow(-24),
+      user_attended: false,
+    });
+    expect(getEventUrgency(event, NOW)).toBe('missed');
+    expect(getEventUrgency({ ...event, user_on_leave: true }, NOW)).toBe('routine');
+  });
+});
+
 describe('isUrgentEventState', () => {
   it('counts only live, action and missed as band-worthy', () => {
     expect(isUrgentEventState('live')).toBe(true);

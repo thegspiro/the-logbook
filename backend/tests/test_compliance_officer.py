@@ -8,6 +8,7 @@ record completeness evaluation, and annual compliance report helpers.
 import uuid
 from datetime import date, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -207,11 +208,19 @@ ORG_TODAY = date(2026, 10, 5)
 
 @pytest.fixture(autouse=True)
 def computed_compliance():
-    """The attested figure is the server's; pin it and the department's day."""
+    """The attested figure is the server's; pin it and the department's day.
+
+    The department's timezone too: the report periods are bounded by its
+    midnights, and resolving it is a query these queued sessions do not hold.
+    """
     with (
         patch(
             "app.services.compliance_officer_service.resolve_org_today",
             new=AsyncMock(return_value=ORG_TODAY),
+        ),
+        patch(
+            "app.services.compliance_officer_service.resolve_scheduling_timezone",
+            new=AsyncMock(return_value=ZoneInfo("UTC")),
         ),
         patch(
             "app.services.compliance_officer_service.compute_org_compliance_pct",
