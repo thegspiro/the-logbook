@@ -230,6 +230,40 @@ describe('getEventUrgency for a member on leave', () => {
     expect(getEventUrgency(event, NOW)).toBe('missed');
     expect(getEventUrgency({ ...event, user_on_leave: true }, NOW)).toBe('routine');
   });
+
+  // Leave silences the nudge, not the member's own answer: one who chose to
+  // come keeps the states every attendee gets.
+  it('keeps confirmed and live for a member on leave who answered Going', () => {
+    const upcoming = makeEvent({
+      start_datetime: hoursFromNow(24),
+      end_datetime: hoursFromNow(26),
+      user_on_leave: true,
+      user_rsvp_status: 'going',
+    });
+    expect(getEventUrgency(upcoming, NOW)).toBe('confirmed');
+
+    const live = makeEvent({
+      start_datetime: hoursFromNow(-0.5),
+      end_datetime: hoursFromNow(1),
+      check_in_opens_at: hoursFromNow(-1),
+      check_in_closes_at: hoursFromNow(1),
+      user_on_leave: true,
+      user_rsvp_status: 'going',
+    });
+    expect(getEventUrgency(live, NOW)).toBe('live');
+  });
+
+  it('still does not call it missed when a member on leave answered Going', () => {
+    const event = makeEvent({
+      is_mandatory: true,
+      start_datetime: hoursFromNow(-26),
+      end_datetime: hoursFromNow(-24),
+      user_attended: false,
+      user_on_leave: true,
+      user_rsvp_status: 'going',
+    });
+    expect(getEventUrgency(event, NOW)).not.toBe('missed');
+  });
 });
 
 describe('isUrgentEventState', () => {

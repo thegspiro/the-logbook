@@ -364,6 +364,70 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the December 1 – 2 Documentation Pass (2026-12-02)
+
+Found while checking the guides against the code for #4832 to #4849. Two
+were fixed in this pass, and are listed so the reason is on record. The rest
+are open, and the guides describe the behaviour as it stands.
+
+**Fixed by this pass:**
+
+- A member on leave for a training session or business meeting who answered
+  **Going** or **Maybe** anyway got no reminder under **All active members** or
+  **Remind All Members**. `event_leave`'s rule and the scheduled task's own
+  comment say leave stops the nudge, not the reminder. On the event cards they
+  also lost **Confirmed** and the live check-in state. They now get both. A
+  non-respondent reminder still skips them, and **Missed** is never shown to
+  them (#4858).
+- The Compliance Report CSV and PDF printed a requirement excused for the
+  whole period as **Met**. #4856 ruled out showing it as met anywhere. It now
+  prints **Excused**, and the printed matrix's key explains **Exc** and
+  **None held**.
+
+**Open:**
+
+- **Editing a leave cancels the shifts the member chose during it** (#4861).
+  Since #4861 a member on leave may sign themselves up for a shift. Changing
+  the leave's dates, or reactivating it, runs
+  `cancel_member_assignments_in_range` over the whole leave
+  (`member_leaves.py`, the update endpoint). That cancels those self-signups
+  along with the rostered shifts, and nobody is told. Correcting an end date
+  by one day is enough to trigger it. An approved extension runs the same call
+  (`leave_request_service.py`); whether it also reaches self-signups was not
+  checked. **Owner decision needed:** cancel only on the newly covered days,
+  spare assignments the member made themselves, or keep the current rule and
+  tell the member.
+- **Two rules for "on leave" on a training session** (CLAUDE.md pitfall
+  #29). The **On leave** badge (`event_leave`) counts a training waiver that
+  names _any_ requirement the session counts toward. The waiver card's
+  on-leave warning (`AttendanceWaiverService`) needs the waiver to cover
+  _all_ of them. A member can see **On leave** while the card still offers
+  **Request to be excused** without the warning. **Decision:** which rule is
+  right. The other should then call it.
+- **The event page shows On leave on a cancelled or ended event.** The
+  dashboard and the events list do not. It is cosmetic, but the screens
+  disagree.
+- **A draft event offers sends that are always refused.** Since #4845,
+  `/notify` and **Email the Membership** refuse a draft with "This event has
+  not been published yet." The **Notifications** panel and the button are
+  still offered on a draft. They should be hidden until the event is
+  published.
+- **The shift leave note appears only above the single claim button**
+  (#4861). It is not shown on the per-seat buttons, or on the "Choose a role
+  above" branch. A member on leave choosing a seat is not told that the day
+  is a leave day.
+- **The Issue Check dialog has no 50-character limit** (#4849). The server
+  now refuses a check number over 50 characters. `PromptDialog` has no
+  `maxLength`, so the refusal arrives as a 422 toast instead of a field
+  error.
+- **The Waivers page's permission note shows in a department without
+  Training** (#4850). `loadTrainingWaivers` in `WaiverManagementPage.tsx`
+  checks **Manage training** before it asks the server, which is where a
+  switched-off module is detected. An officer without that permission is told
+  training waivers need it, about a module the department does not run. The
+  function's own comment says such a department gets no note. Fixing it means
+  reading the enabled modules before the permission check.
+
 ## Found by the November 30 – December 1 Documentation Pass (2026-12-01)
 
 Not a regression from the range: a gap the pass found while checking the
@@ -14640,6 +14704,13 @@ sends to current members only (EV2-22), so the two disagree.
 
 **The decision:** whether members on leave should still get change notices;
 otherwise these paths take the current-member rule.
+
+**Resolved 2026-12-01 by #4836 (B11 pass 7)**, found stale by the December
+1 – 2 documentation pass: `_event_email_recipients` and `_notify_postponement`
+now filter `User.is_active`, which is `ACTIVE_ACCOUNT_STATUSES` and not
+deleted. That is the current-member rule, so an account on **Leave** status
+gets no change notice. A member with an active account and a leave of absence
+recorded still does.
 
 ### EV2-40 (LOW) — A template link can wipe early typing
 
