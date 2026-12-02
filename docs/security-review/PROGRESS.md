@@ -16,23 +16,46 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR [#4870](https://github.com/thegspiro/the-logbook/pull/4870) (branch
-`claude/security-review-elections-ballots-p19`)**: Feature 06 (Elections &
-ballots), pass 19 — watchdog pickup, same unreachable dedicated session
-noted below. 0 fixed, 0 new findings; true zero delta since pass 18's
-baseline (`5c6f2fa21`) — no touch to any declared/absorbed scope file,
-confirmed by an empty `git diff --stat`, not a stat count of zero. Two
-incidental filename-match hits (a CSS-only alignment fix in a shared
-`BallotItemCard`, and a Membership Pipeline stale-response fix in a test
-named "election package") both read and confirmed out of this feature's
-scope. Routes re-enumerated by AST (76, unchanged, all carrying
-`Depends(...)`); the five intentionally-public token-scoped routes
-unchanged. Completion gate green: flake8/black/isort clean, single
+**PR [#4871](https://github.com/thegspiro/the-logbook/pull/4871) (branch
+`claude/security-review-users-organizations-p19`)**: Feature 07 (Users &
+organizations), pass 19 — watchdog pickup, same unreachable dedicated
+session noted below. 0 fixed directly, 0 new findings; real delta since
+pass 18's baseline (`6e7d71c9e`) is an already-merged app-review batch
+(ORU2-11…28) — read in full against this checklist. Closes this rotation's
+own PERM-13 (HIGH) via the tier-scan's new continuity check, matching
+every requirement that finding's write-up named (checked before the move,
+surfaced in the response, proven by a DB-backed test) — marked resolved in
+`PERM-02-permissions-roles.md` and `KNOWN_LIMITATIONS.md`. Also closes a
+real XC-3/Pitfall #14a gap (a linked training-waiver lookup missing an
+`organization_id` filter) and adds PHI-safe audit events for leave-linked
+waiver changes. A cross-cutting shared-station session-reset
+generalization (`authStore.ts`/`sessionReset.ts`) verified sound and
+flagged for Feature 01/21 to note. Routes re-enumerated by AST (108,
+unchanged). Completion gate green: flake8/black/isort clean, single
 migration head (852 revisions), `check_route_permissions.py --strict` 347
-routes/0 errors, 1451 scoped backend tests passed (1 pre-existing env-only
-skip), frontend typecheck and lint both clean. Full write-up:
-`docs/security-review/ELEC-06-elections-ballots.md`'s **Pass 19** section.
+routes/0 errors, 1243 scoped backend tests passed (2 pre-existing env-only
+skips), frontend typecheck and lint both clean. Full write-up:
+`docs/security-review/USR-07-users-organizations.md`'s **Pass 19** section.
 Subscribed to PR activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 06, Elections & ballots, pass 19, PR #4870, merged), preserved for history</summary>
+
+**None.** PR [#4870](https://github.com/thegspiro/the-logbook/pull/4870)
+(Feature 06, Elections & ballots, pass 19) merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this watchdog
+session received while subscribed to it. CI was fully green on the current
+head (`mergeable_state: clean`) before merge; the one Codex bot comment
+during the wait was its own "reached usage limits" notice, not a review
+finding. Row 06 is already `✅` in the table above. A separate app-review PR
+(#4851, orgs-roles-users pass 7) also merged into `main` around the same
+time and touches `organizations.py`/`users.py` — directly in Feature 07's
+scope, so this pass picks it up rather than deferring it.
+
+Next feature: **07 (Users & organizations)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 05, Finance & approvals, pass 19, PR #4864, merged), preserved for history</summary>
@@ -30882,7 +30905,7 @@ commit" rule.
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ✅     |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                      | ✅     |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                    | ✅     |
-| 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17)                                                                                                                                                                                                                                                                                                                                           | ⬜     |
+| 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                        | ✅     |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                                                                                                                                                                                                                                                                                 | ⬜     |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                    | ⬜     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17)                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜     |
