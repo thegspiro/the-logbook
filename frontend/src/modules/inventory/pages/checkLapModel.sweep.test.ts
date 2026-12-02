@@ -30,7 +30,12 @@ const count = (id: string, par: number): CheckItemSpec => ({ id, name: id, check
 const fn = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'function' });
 const present = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'presence' });
 const level = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'level', minLevel: 100 });
-const expiry = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'expiry', expirationDate: '2027-01-01' });
+// Years out from whenever the suite runs, so the item is never inside its
+// 30-day pull window: a due item forces a sealed box open, and a fixed date
+// (it was 2027-01-01) silently turned these tests into the opened-box case on
+// 2026-12-02.
+const NOT_DUE = `${new Date().getFullYear() + 5}-01-01`;
+const expiry = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'expiry', expirationDate: NOT_DUE });
 const stop = (id: string, items: CheckItemSpec[], over: Partial<LapStop> = {}): LapStop => ({
   id,
   name: id,
