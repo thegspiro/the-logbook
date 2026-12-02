@@ -8,6 +8,7 @@ and compliance tracking for active members and prospective members.
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -28,6 +29,8 @@ from app.schemas.medical_screening import (
     ComplianceSummary,
     ExpiringScreening,
     MyComplianceSummary,
+    ScreeningInfoPageResponse,
+    ScreeningInfoPageUpdate,
     ScreeningRecordCreate,
     ScreeningRecordResponse,
     ScreeningRecordUpdate,
@@ -37,6 +40,11 @@ from app.schemas.medical_screening import (
     ScreeningSubjects,
 )
 from app.services.medical_screening_service import MedicalScreeningService
+from app.services.screening_info_page_service import ScreeningInfoPageService
+from app.services.screening_schedule_notice_service import (
+    ScheduleState,
+    ScreeningScheduleNotices,
+)
 from app.utils.org_scoping import is_in_org
 
 router = APIRouter()
@@ -404,6 +412,7 @@ async def create_record(
     await service.try_advance_pipeline_stage(
         record, current_user.organization_id, str(current_user.id)
     )
+    await ScreeningScheduleNotices(db).notify(record)
     await service.attach_record_names(current_user.organization_id, [record])
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.
@@ -422,6 +431,10 @@ async def update_record(
 ):
     """Update a screening record."""
     service = MedicalScreeningService(db)
+    # Read before the update so the confirmation email can tell a newly
+    # scheduled or moved appointment from an edit that left it alone.
+    existing = await service.get_record(record_id, current_user.organization_id)
+    before = ScheduleState.of(existing) if existing else None
     try:
         record = await service.update_record(
             record_id,
@@ -452,6 +465,7 @@ async def update_record(
     await service.try_advance_pipeline_stage(
         record, current_user.organization_id, str(current_user.id)
     )
+    await ScreeningScheduleNotices(db).notify(record, before)
     await service.attach_record_names(current_user.organization_id, [record])
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.
@@ -655,3 +669,69 @@ async def get_expiring_screenings(
         },
     )
     return expiring
+
+
+# --- Physicals Information Page ---
+
+
+@router.get(
+    "/info",
+    response_model=ScreeningInfoPageResponse,
+)
+async def get_info_page(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The department's physicals information page.
+
+    Every member reads it: where screenings take place, how to book one, what
+    to bring, the department's FAQ, and the forms in the Medical Screening
+    documents folder. The files listed are only those the caller may open.
+    It describes department policy, not a person, so it is not audit-logged.
+
+    **Authentication required**
+    """
+    return await ScreeningInfoPageService(db).build_response(
+        current_user.organization_id, current_user
+    )
+
+
+@router.put(
+    "/info",
+    response_model=ScreeningInfoPageResponse,
+)
+async def update_info_page(
+    data: ScreeningInfoPageUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.manage")),
+):
+    """Replace the physicals information page's content.
+
+    The form owns every field, so a field left out or blank is cleared.
+
+    **Requires permission: medical_screening.manage**
+    """
+    service = ScreeningInfoPageService(db)
+    try:
+        page = await service.save_page(
+            current_user.organization_id, data, str(current_user.id)
+        )
+    except IntegrityError:
+        # Two first saves at once: the unique key on organization_id keeps one.
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="The page was saved by someone else at the same moment. "
+            "Reload it and save again.",
+        )
+    await log_audit_event(
+        db=db,
+        event_type="medical_screening.info_page_updated",
+        event_category="medical_screening",
+        severity="info",
+        event_data={"page_id": page.id, "faq_entries": len(data.faq_entries)},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+    return await service.build_response(current_user.organization_id, current_user)

@@ -9,6 +9,9 @@ import { lazyWithRetry } from '../../utils/lazyWithRetry';
 const MedicalScreeningPage = lazyWithRetry(() =>
   import('./pages/MedicalScreeningPage').then((m) => ({ default: m.MedicalScreeningPage }))
 );
+const PhysicalsInfoPage = lazyWithRetry(() =>
+  import('./pages/PhysicalsInfoPage').then((m) => ({ default: m.PhysicalsInfoPage }))
+);
 
 export function getMedicalScreeningRoutes() {
   return (
@@ -22,6 +25,16 @@ export function getMedicalScreeningRoutes() {
             moduleLabel="Medical Screening"
           >
             <MedicalScreeningPage />
+          </ProtectedRoute>
+        }
+      />
+      {/* Every member: the page describes department policy, not anyone's
+          screening, and the scheduled-screening email links here. */}
+      <Route
+        path="/medical-screening/info"
+        element={
+          <ProtectedRoute requiredModule="medical_screening" moduleLabel="Medical Screening">
+            <PhysicalsInfoPage />
           </ProtectedRoute>
         }
       />

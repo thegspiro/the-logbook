@@ -16,12 +16,14 @@ import { useAuthStore } from '../../../stores/authStore';
 const listRequirements = vi.fn();
 const listRecords = vi.fn();
 const getExpiringScreenings = vi.fn();
+const getInfoPage = vi.fn();
 
 vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listRequirements: (...a: unknown[]) => listRequirements(...a) as unknown,
     listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
+    getInfoPage: (...a: unknown[]) => getInfoPage(...a) as unknown,
   },
 }));
 
@@ -76,7 +78,7 @@ const signInWith = (permissions: string[]): void =>
     },
   });
 
-const renderTab = (tab: 'requirements' | 'records') =>
+const renderTab = (tab: 'requirements' | 'records' | 'info') =>
   render(
     <MemoryRouter initialEntries={[`/medical-screening?tab=${tab}`]}>
       <MedicalScreeningPage />
@@ -88,6 +90,8 @@ describe('MedicalScreeningPage — write controls', () => {
     listRequirements.mockReset();
     listRecords.mockReset();
     getExpiringScreenings.mockReset();
+    getInfoPage.mockReset();
+    getInfoPage.mockResolvedValue({ is_configured: false, faq_entries: [], documents: [] });
     listRequirements.mockResolvedValue([requirement]);
     listRecords.mockResolvedValue([record]);
     getExpiringScreenings.mockResolvedValue([]);
@@ -126,5 +130,25 @@ describe('MedicalScreeningPage — write controls', () => {
     expect(await screen.findByRole('button', { name: 'Add Record' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Edit Devon Ellis/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Delete Devon Ellis/ })).toBeInTheDocument();
+  });
+
+  it('sends a view-only reader to the information page instead of its editor', async () => {
+    signInWith(['medical_screening.view']);
+    renderTab('info');
+
+    expect(await screen.findByRole('link', { name: /Open the information page/ })).toHaveAttribute(
+      'href',
+      '/medical-screening/info'
+    );
+    expect(screen.queryByRole('button', { name: 'Save page' })).not.toBeInTheDocument();
+    expect(getInfoPage).not.toHaveBeenCalled();
+  });
+
+  it('offers a manager the information page editor', async () => {
+    signInWith(['medical_screening.view', 'medical_screening.manage']);
+    renderTab('info');
+
+    expect(await screen.findByRole('button', { name: 'Save page' })).toBeInTheDocument();
+    expect(getInfoPage).toHaveBeenCalledTimes(1);
   });
 });
