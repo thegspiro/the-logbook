@@ -3,6 +3,7 @@
  */
 
 import { create } from 'zustand';
+import { useAuthStore } from '../../../stores/authStore';
 import { mapServerFieldErrors } from '../../../utils/serverFieldErrors';
 import { createFetchAction, handleStoreError } from '../../../utils/storeHelpers';
 import { ipSecurityService } from '../services/api';
@@ -252,3 +253,17 @@ export const useIPSecurityStore = create<IPSecurityState>((set) => ({
     set(initialState());
   },
 }));
+
+// SEC: this store holds the member's own IP exceptions (addresses and
+// justifications) and, for an admin, the department's queue and blocked
+// attempts. On a shared terminal the next member read the previous one's on
+// My IP Exceptions, so it is emptied whenever the signed-in member changes:
+// at sign-out, and at a sign-in that replaces an expired session, which never
+// runs logout. Subscribed from this side rather than called from the auth
+// store, which is part of every first load and would otherwise pull this
+// module into it; a module never loaded holds nothing to clear.
+useAuthStore.subscribe((state, previous) => {
+  if ((state.user?.id ?? null) !== (previous.user?.id ?? null)) {
+    useIPSecurityStore.getState().reset();
+  }
+});
