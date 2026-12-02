@@ -52,7 +52,7 @@ from its open list.
 | B11 | notifications              | NOTIF2 | ✅     |
 | B12 | integrations               | INT2   | ⬜     |
 | B13 | forms                      | FORM2  | ✅     |
-| B14 | grants & fundraising       | GF2    | ⬜     |
+| B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ✅     |
@@ -4091,6 +4091,31 @@ secrets redacted for non-admins. See
   - AH2-29: free-text fields have no length limit.
 
   Gate clean. See admin-hours.md → Pass 7. Next: B16 reports & analytics.
+
+- **B14 grants & fundraising ✅ (pass 7).** Read what pass 6 left unread:
+  - the Zeffy webhook and sync;
+  - donor privacy;
+  - the handler bodies;
+  - the detail modals.
+
+  **5 fixes**, each test red first.
+  - GF2-22 (MED): a saved detail write was reported as failed, and a late
+    re-fetch replaced the grant opened since.
+  - GF2-23: a Zeffy donation that could not be recorded still created a
+    donor.
+  - GF2-24: Donors and Campaigns showed a failed load as empty.
+  - GF2-25: Mark Complete could record a completion twice.
+  - GF2-26: the youth firesetter retention field could lose what was typed
+    (an intermittent test on main).
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - GF2-27 (MED): the Zeffy sync overwrites a treasurer's edit;
+  - GF2-28: the Zeffy list shows an anonymous gift's payer to view-only
+    members;
+  - GF2-29: money changes are not audited;
+  - GF2-30: database errors can log donor names.
+
+  Gate clean. See grants-fundraising.md → Pass 7. Next: B15 admin-hours.
 
 - **B10 messaging & communications ✅ (pass 7).** Read what pass 6 left
   unread: web push, message history and the test email, hard-delete recipient
