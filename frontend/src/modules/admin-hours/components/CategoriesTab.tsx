@@ -28,6 +28,8 @@ const CategoriesTab: React.FC<CategoriesTabProps> = ({ onDataReload }) => {
   const { confirm } = useConfirm();
   const categories = useAdminHoursStore((s) => s.categories);
   const categoriesLoading = useAdminHoursStore((s) => s.categoriesLoading);
+  const categoriesLoadFailed = useAdminHoursStore((s) => s.categoriesLoadFailed);
+  const fetchCategories = useAdminHoursStore((s) => s.fetchCategories);
   const createCategory = useAdminHoursStore((s) => s.createCategory);
   const updateCategory = useAdminHoursStore((s) => s.updateCategory);
   const deleteCategory = useAdminHoursStore((s) => s.deleteCategory);
@@ -113,10 +115,14 @@ const CategoriesTab: React.FC<CategoriesTabProps> = ({ onDataReload }) => {
     });
   };
 
-  const handleUpdate = async (e: React.FormEvent) => {
+  const handleUpdate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCategory) return;
     if (blankName()) return;
+    return run(() => saveEdit(editingCategory));
+  };
+
+  const saveEdit = async (cat: AdminHoursCategory) => {
     const updateData: AdminHoursCategoryUpdate = {
       name: formData.name,
       description: formData.description || null,
@@ -127,7 +133,7 @@ const CategoriesTab: React.FC<CategoriesTabProps> = ({ onDataReload }) => {
       sort_order: formData.sort_order,
     };
     try {
-      await updateCategory(editingCategory.id, updateData);
+      await updateCategory(cat.id, updateData);
       toast.success('Category updated');
       resetForm();
     } catch (err: unknown) {
@@ -139,7 +145,7 @@ const CategoriesTab: React.FC<CategoriesTabProps> = ({ onDataReload }) => {
       const rest: AdminHoursCategoryUpdate = { ...updateData };
       for (const key of Object.keys(refused) as CategoryField[]) delete rest[key];
       try {
-        await updateCategory(editingCategory.id, rest);
+        await updateCategory(cat.id, rest);
         const [first] = Object.keys(refused) as CategoryField[];
         if (first) {
           toast.error(
@@ -173,6 +179,8 @@ const CategoriesTab: React.FC<CategoriesTabProps> = ({ onDataReload }) => {
   };
 
   const startEdit = (cat: AdminHoursCategory) => {
+    // The last category's refusals are not this one's.
+    setFieldErrors({});
     setEditingCategory(cat);
     setFormData({
       name: cat.name,
@@ -267,6 +275,15 @@ const CategoriesTab: React.FC<CategoriesTabProps> = ({ onDataReload }) => {
       {/* Categories List */}
       {categoriesLoading ? (
         <div className="text-theme-text-secondary py-8 text-center">Loading categories...</div>
+      ) : categoriesLoadFailed && categories.length === 0 ? (
+        // Not "no categories": Load Default Categories matches by name, so
+        // offering it here would re-create every default the department renamed.
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The categories could not be loaded.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void fetchCategories(true)}>
+            Try again
+          </button>
+        </div>
       ) : categories.length === 0 ? (
         <div className="bg-theme-surface rounded-lg py-12 text-center">
           <Clock className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
