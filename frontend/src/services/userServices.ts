@@ -334,6 +334,18 @@ export const userService = {
     return response.data;
   },
 
+  /** The caller's saved dietary restrictions and accessibility needs. */
+  async getMyEventNeeds(): Promise<import('../types/user').EventNeeds> {
+    const response = await api.get<import('../types/user').EventNeeds>('/users/me/event-needs');
+    return response.data;
+  },
+
+  /** Replace the caller's saved needs; a null or blank value clears it. */
+  async setMyEventNeeds(needs: import('../types/user').EventNeeds): Promise<import('../types/user').EventNeeds> {
+    const response = await api.put<import('../types/user').EventNeeds>('/users/me/event-needs', needs);
+    return response.data;
+  },
+
   /**
    * Replace the caller's phone bottom-bar tabs, or pass null to return the
    * bar to its role-based defaults. Self-scoped like profile visibility. The

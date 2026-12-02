@@ -85,6 +85,8 @@ _PLAIN_COLUMNS = [
             "mfa_secret",
             "date_of_birth",
             "emergency_contacts",
+            "event_dietary_restrictions",
+            "event_accessibility_needs",
             "phone",
             "mobile",
             "address_street",

@@ -55,6 +55,7 @@ def _event(**kw):
         allowed_rsvp_statuses=kw.get("allowed_rsvp_statuses", ["going", "not_going"]),
         max_attendees=kw.get("max_attendees"),
         allow_guests=kw.get("allow_guests", True),
+        ask_dietary_restrictions=kw.get("ask_dietary_restrictions", False),
     )
 
 
