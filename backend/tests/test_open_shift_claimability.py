@@ -39,6 +39,17 @@ def _department_today(monkeypatch):
         )
 
 
+@pytest.fixture(autouse=True)
+def _nobody_on_leave(monkeypatch):
+    """The board leaves out a member's leave days (test_shift_leave_signup.py
+    covers that against the database); these fakes have no leave table."""
+    monkeypatch.setattr(
+        "app.services.member_leave_service.MemberLeaveService"
+        ".get_active_leaves_for_user",
+        AsyncMock(return_value=[]),
+    )
+
+
 ORG = "org-1"
 MEMBER = "member-1"
 
@@ -46,6 +57,7 @@ MEMBER = "member-1"
 def _shift(shift_id, positions=None, min_staffing=None, is_outreach=False):
     return SimpleNamespace(
         id=shift_id,
+        shift_date=date.today() + timedelta(days=3),
         positions=positions,
         min_staffing=min_staffing,
         apparatus_id=None,
