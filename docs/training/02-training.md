@@ -3586,6 +3586,13 @@ _(2026-11-21)_ Undoing a historical
 import that created the session closes its requests the same way, and now
 emails the member too.
 
+**Who moved or cancelled it** _(2026-12-02)_. The request's **History** names
+the officer whose move, postponement, cancellation or deletion reopened or
+closed it, for example _"Session rescheduled by Morgan Lee"_ or _"Voided by Morgan
+Lee"_, and so does the department's audit log. Before, these entries named
+nobody, and only the event's own audit entry said who acted. A change the
+system makes on its own, rather than an officer, still names nobody.
+
 **Emails a member cannot switch off** _(2026-11-21)_. Three of these notices
 change how the member's attendance is graded, so they are sent under the
 required **Changes to your training record** email kind, like the decision

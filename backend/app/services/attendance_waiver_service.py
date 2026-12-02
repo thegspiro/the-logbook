@@ -3454,6 +3454,35 @@ class _ReversalCopies:
             )
 
 
+async def _acting_officer(
+    db: AsyncSession, org_id: str, actor_id: Optional[str]
+) -> Optional[User]:
+    """The officer whose cancellation, deletion or move of a session voided or
+    reopened its requests, to name on the log entries and audit events those
+    changes write (owner decision 2026-12-02). ``None`` when no person acted
+    (an automated path) or the id is not one of the department's members.
+
+    A plain read, never ``FOR UPDATE``: the callers hold the events and must
+    not take a ``users`` row lock (see ``reconfirm_for_rescheduled_events``).
+    """
+    if not actor_id:
+        return None
+    return (
+        await db.execute(
+            select(User).where(User.id == str(actor_id), User.organization_id == org_id)
+        )
+    ).scalar_one_or_none()
+
+
+def _audit_actor(actor: Optional[User]) -> dict:
+    """``log_audit_event``'s user fields for an acting officer, if any. The
+    department is passed separately, so an entry without an officer still
+    lands in its trail."""
+    if actor is None:
+        return {}
+    return {"user_id": str(actor.id), "username": actor.username}
+
+
 async def _supersede_denial(
     db: AsyncSession,
     org_id: str,
@@ -3461,6 +3490,7 @@ async def _supersede_denial(
     event: Event,
     old_when: str,
     new_when: str,
+    actor: Optional[User] = None,
 ) -> MemberNotice:
     """Close a denial its session's move has overtaken (owner decision
     2026-11-30). The denial answered the old date; voiding frees the
@@ -3480,7 +3510,7 @@ async def _supersede_denial(
     logged = AttendanceWaiverService._action(
         request,
         AttendanceWaiverAction.VOIDED,
-        None,
+        actor,
         f"The {noun} moved from {old_when} to {new_when}; the denial was for "
         f"the old date.",
     )
@@ -3512,6 +3542,7 @@ async def _supersede_denial(
         event_category=spec.audit_category,
         organization_id=org_id,
         severity="info",
+        **_audit_actor(actor),
         event_data={
             **AttendanceWaiverService._ids(request),
             "cause": "moved",
@@ -3537,6 +3568,7 @@ async def reconfirm_for_rescheduled_events(
     event_ids: Sequence[str],
     *,
     postponed: bool = False,
+    actor_id: Optional[str] = None,
 ) -> List[MemberNotice]:
     """Send every pending or approved request for a moved session back to its
     member (owner decision, 2026-11-13), and close every denied one (owner
@@ -3573,10 +3605,15 @@ async def reconfirm_for_rescheduled_events(
     A member who never answers is not chased: the expiry task closes a request
     still pending seven days after its (new) session, and never sooner than
     seven days after this notice (``expires_at_for``).
+
+    ``actor_id`` is the officer who moved the session; the log entries and
+    audit events name them (owner decision 2026-12-02). An automated move
+    passes none, and its entries name nobody.
     """
     ids = [str(e) for e in event_ids if e]
     if not ids:
         return []
+    actor = await _acting_officer(db, org_id, actor_id)
     events = {
         str(e.id): e
         for e in (
@@ -3646,7 +3683,9 @@ async def reconfirm_for_rescheduled_events(
         new_when = _when_label(event.start_datetime, tz)
         if was == AttendanceWaiverStatus.DENIED:
             notices.append(
-                await _supersede_denial(db, org_id, request, event, old_when, new_when)
+                await _supersede_denial(
+                    db, org_id, request, event, old_when, new_when, actor
+                )
             )
             continue
         if was == AttendanceWaiverStatus.APPROVED and (
@@ -3675,7 +3714,7 @@ async def reconfirm_for_rescheduled_events(
         logged = AttendanceWaiverService._action(
             request,
             AttendanceWaiverAction.RESCHEDULED,
-            None,
+            actor,
             f"The {noun} moved from {old_when} to {new_when}.",
         )
         db.add(logged)
@@ -3712,13 +3751,11 @@ async def reconfirm_for_rescheduled_events(
             db=db,
             event_type="attendance_waiver_request_rescheduled",
             event_category=spec.audit_category,
-            # No acting user reaches this path (the event's own audit entry,
-            # written by the endpoint in the same request, names the
-            # officer), and the audit log takes the department only from a
-            # user; without this the entry has no department and is missing
-            # from the department's trail.
+            # The department explicitly: an automated move has no officer,
+            # and the audit log otherwise takes it only from a user.
             organization_id=org_id,
             severity="info",
+            **_audit_actor(actor),
             event_data={
                 **AttendanceWaiverService._ids(request),
                 "previous_session_date": old_date.isoformat(),
@@ -3858,7 +3895,12 @@ async def _settle_member_notice(
 
 
 async def void_pending_for_events(
-    db: AsyncSession, org_id: str, event_ids: Sequence[str], cause: str
+    db: AsyncSession,
+    org_id: str,
+    event_ids: Sequence[str],
+    cause: str,
+    *,
+    actor_id: Optional[str] = None,
 ) -> List[MemberNotice]:
     """Void every pending, approved or denied request, of either workflow, for
     these events.
@@ -3877,7 +3919,9 @@ async def void_pending_for_events(
     request is voided too (owner decision 2026-11-30), so no Chief's override
     can later approve a session that was never held; its log keeps the
     denial. ``cause`` is "cancelled" or "deleted", for the log and the
-    notice.
+    notice. ``actor_id`` is the officer who cancelled or deleted the session;
+    the log entries and audit events name them (owner decision 2026-12-02).
+    An import undo or other automated path passes none.
     """
     ids = [str(e) for e in event_ids if e]
     if not ids:
@@ -3910,6 +3954,7 @@ async def void_pending_for_events(
     )
     notices: List[MemberNotice] = []
     copies = _ReversalCopies(db, org_id, pending)
+    actor = await _acting_officer(db, org_id, actor_id) if pending else None
     for request in pending:
         spec = SPECS[request.workflow]
         was = request.status
@@ -3947,7 +3992,7 @@ async def void_pending_for_events(
         logged = AttendanceWaiverService._action(
             request,
             AttendanceWaiverAction.VOIDED,
-            None,
+            actor,
             f"The {spec.session_noun} was {cause}.",
         )
         notices.append(
@@ -3985,13 +4030,11 @@ async def void_pending_for_events(
             db=db,
             event_type="attendance_waiver_request_voided",
             event_category=spec.audit_category,
-            # No acting user reaches this path (the event's own audit entry,
-            # written by the endpoint in the same request, names the
-            # officer), and the audit log takes the department only from a
-            # user; without this the entry has no department and is missing
-            # from the department's trail.
+            # The department explicitly: an automated cancellation has no
+            # officer, and the audit log otherwise takes it only from a user.
             organization_id=org_id,
             severity="info",
+            **_audit_actor(actor),
             event_data={
                 **AttendanceWaiverService._ids(request),
                 "cause": cause,
