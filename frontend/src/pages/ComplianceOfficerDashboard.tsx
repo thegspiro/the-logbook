@@ -1231,7 +1231,10 @@ const ErrorMessage: React.FC<{ message: string; onRetry?: () => void }> = ({ mes
       className="flex flex-wrap items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-red-700 dark:text-red-400"
     >
       <XCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1">{message}</span>
+      {/* A basis, not flex-1's zero: from zero the message shares one line
+          with the button and is squeezed to a few characters at 320px, where
+          a long word runs out of its box. From 12rem the button wraps below. */}
+      <span className="min-w-0 flex-[1_1_12rem]">{message}</span>
       {onRetry && (
         <button
           type="button"
