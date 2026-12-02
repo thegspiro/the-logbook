@@ -59,7 +59,7 @@ from its open list.
 | B18 | training                   | TR2    | ⬜     |
 | B19 | scheduling                 | SCH2   | ⬜     |
 | B20 | finance                    | FIN2   | ✅     |
-| B21 | orgs, roles & users        | ORU2   | ⬜     |
+| B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ⬜     |
@@ -3943,6 +3943,35 @@ secrets redacted for non-admins. See
 
   Recorded as open: the purchase request form has FIN2-28's bug and needs the
   restore guard. Gate clean. See finance.md → Pass 7. Next: B21 orgs, roles & users.
+
+- **B21 orgs, roles & users ✅ (pass 7).** Read what pass 6 left unread:
+  - member creation, photos, passkeys, anonymization, consent, the setup
+    checklist and retention, roles, service history and tier advancement;
+  - member import, audit history, My Crew, ID cards, waiver leave actions,
+    the ranks, email, storage, sign-in and label-printer settings, and the
+    profile's remaining sections.
+
+  **9 fixes**, each test red first.
+  - ORU2-25 (MED): anonymizing could erase a member reinstated a moment
+    earlier.
+  - ORU2-26 (MED): the unattended tier scan could strip the only
+    administrator.
+  - ORU2-27: a retention save could revert another settings change.
+  - ORU2-28: adding a member could lose the record of who added them.
+  - ORU2-29 (MED/HIGH): a failed settings load could be saved over the
+    department's SSO and mail settings.
+  - ORU2-30 (MED): member import could create the members of a file no
+    longer shown.
+  - ORU2-31 (MED): a failed training-waiver load read as no waivers.
+  - ORU2-32: two quick taps on a rank's seat chips lost one.
+  - ORU2-33: a failed "Load More" on audit history skipped a page.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - ORU2-34 (MED): a role can be taken apart by someone who does not hold it;
+  - ORU2-35 (MED): anonymizing does not reach the audit history;
+  - ORU2-36: a member's photo has no account ceiling.
+
+  Gate clean. See orgs-roles-users.md → Pass 7. Next: B22 compliance & skills.
 
 - **B23 security, audit & IP ✅ (pass 7).** Read what pass 6 left unread:
   - the GeoIP lookup and its cache, audit checkpoints, the integrity window, the

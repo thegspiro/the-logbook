@@ -199,3 +199,46 @@ describe('MemberAuditHistoryPage — a malformed member response', () => {
     expect(mockGetHistory).not.toHaveBeenCalled();
   });
 });
+
+describe('MemberAuditHistoryPage — app review B21 pass 7', () => {
+  beforeEach(() => {
+    mockGetHistory.mockReset();
+    mockGetUserRoles.mockReset();
+    mockGetUserRoles.mockResolvedValue({
+      user_id: 'user-1',
+      username: 'eadeyemi',
+      full_name: 'Emeka Adeyemi',
+      roles: [],
+    });
+  });
+
+  // The page number advanced before the fetch and stayed advanced when it
+  // failed, so the next click asked for the page after: 50 entries skipped in
+  // a trail an officer reads as complete.
+  it('asks for the same page again after a failed Load More', async () => {
+    const pageOne = Array.from({ length: 50 }, (_, i) => ({ ...entry, id: i + 1 }));
+    mockGetHistory
+      .mockResolvedValueOnce(pageOne)
+      .mockRejectedValueOnce(new Error('Server error'))
+      .mockResolvedValueOnce([{ ...entry, id: 51 }]);
+    const user = userEvent.setup();
+    renderWithRouter(<MemberAuditHistoryPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Load More' }));
+    await waitFor(() => expect(mockGetHistory).toHaveBeenCalledTimes(2));
+    await user.click(await screen.findByRole('button', { name: 'Load More' }));
+
+    await waitFor(() => expect(mockGetHistory).toHaveBeenCalledTimes(3));
+    expect(mockGetHistory.mock.calls[2]?.[1]).toBe(2);
+  });
+
+  // Under the error banner the page also said "There are no recorded changes
+  // for this member yet", which a failed load does not know.
+  it('does not say there is no history when the history failed to load', async () => {
+    mockGetHistory.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<MemberAuditHistoryPage />);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('No audit history found')).not.toBeInTheDocument();
+  });
+});
