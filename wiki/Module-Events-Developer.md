@@ -107,11 +107,14 @@ the session counts toward (`EventService._excused_by_training_waiver`, the
 missed-mandatory rule). `on_leave_by_event` answers for many members and
 events in a fixed number of queries. The frontend (`OnLeaveBadge`,
 `EventListCard`, `Dashboard`, `EventDetailPage`) shows **On leave** when the
-caller has not answered, and `getEventUrgency` returns `routine` for any
-on-leave event. The same filter removes members on leave from
-`send_event_reminders` (both `non_respondents` and `all`), the `/notify`
-`not_responded` audience and the scheduled reminder's `all` audience; the
-`going` audience is untouched. Note the waiver rule is wider than
+caller has not answered. `getEventUrgency` returns `routine` for an on-leave
+caller who has not answered; one who has gets the ordinary states, but never
+`missed` _(2026-12-02)_. The same filter removes members on leave from
+`send_event_reminders`' `non_respondents` and the `/notify` `not_responded`
+audience outright. `send_event_reminders`' `all` and the scheduled
+reminder's `all` audience remove them only when they hold no Going or Maybe
+RSVP _(2026-12-02; leave stops the nudge, not the reminder)_. The `going`
+audience is untouched. Note the waiver rule is wider than
 `AttendanceWaiverService`'s `on_leave` eligibility, which needs a waiver
 covering every counted requirement.
 

@@ -177,12 +177,12 @@ Select any event to open its page. It shows:
 details, the page is split into sections, as tabs under the summary strip.
 Each tab appears only when it has something in it for you:
 
-| Tab                     | What is on it                                                                                                                                                                                                 | Who has it                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Overview**            | **Event Details**, training details, your own attendance standing and requests, **Attendance Requests** to decide, **Attachments**, **Linked Elections**, **Your RSVP** and the **Who's going** list          | Everyone                                                                                                      |
-| **Attendance**          | The attendance list with its tools, **RSVP Activity** and **Card taps**. The tab shows the number of responses, for example **Attendance (14)**                                                               | Whoever runs the event's attendance: officers who manage events, its organizer and alternate, and training managers on a Training event |
-| **Staffing & outreach** | **Prospective Members**, **Apparatus & Crew**, **Volunteer staffing**, **CRR activities**, **Guest headcount**, **How it went**, **Guests** and the **Guest Check-In** code                                  | Anyone who can see one of those cards. A member has it on an event with a volunteer sheet or crew seats       |
-| **Messages**            | **Notifications**, for sending a message about the event                                                                                                                                                      | Officers who manage events, until the event is cancelled or its attendance is finalized                       |
+| Tab                     | What is on it                                                                                                                                                                                        | Who has it                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**            | **Event Details**, training details, your own attendance standing and requests, **Attendance Requests** to decide, **Attachments**, **Linked Elections**, **Your RSVP** and the **Who's going** list | Everyone                                                                                                                                |
+| **Attendance**          | The attendance list with its tools, **RSVP Activity** and **Card taps**. The tab shows the number of responses, for example **Attendance (14)**                                                      | Whoever runs the event's attendance: officers who manage events, its organizer and alternate, and training managers on a Training event |
+| **Staffing & outreach** | **Prospective Members**, **Apparatus & Crew**, **Volunteer staffing**, **CRR activities**, **Guest headcount**, **How it went**, **Guests** and the **Guest Check-In** code                          | Anyone who can see one of those cards. A member has it on an event with a volunteer sheet or crew seats                                 |
+| **Messages**            | **Notifications**, for sending a message about the event                                                                                                                                             | Officers who manage events, until the event is cancelled or its attendance is finalized                                                 |
 
 A page with only the **Overview** has no tab bar, which is what a member sees
 on an ordinary event. The page opens on **Overview**. The address keeps the
@@ -210,13 +210,13 @@ manages events sees only what the event calls for at that moment, and finds
 the rest under **More**. Their own **RSVP Now**, **Going** or **Update RSVP**
 button is there as well while responses are open:
 
-| When                                    | Beside the title                                        |
-| --------------------------------------- | ------------------------------------------------------- |
-| A draft                                 | **Publish**, **Edit**, **More**                         |
-| Published, before check-in opens        | **Edit**, **More** (**Check In Members** is under More) |
-| Check-in has opened, before the start   | **Edit**, **Check In**, **More**                        |
-| While the event is running              | **Check In**, **End Event**, **More** (**Edit Event** is under More) |
-| After it ends, until finalized          | **Edit**, **Check In**, **Finalize Attendance**, **More** |
+| When                                  | Beside the title                                                     |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| A draft                               | **Publish**, **Edit**, **More**                                      |
+| Published, before check-in opens      | **Edit**, **More** (**Check In Members** is under More)              |
+| Check-in has opened, before the start | **Edit**, **Check In**, **More**                                     |
+| While the event is running            | **Check In**, **End Event**, **More** (**Edit Event** is under More) |
+| After it ends, until finalized        | **Edit**, **Check In**, **Finalize Attendance**, **More**            |
 
 **More** is in three groups:
 
@@ -1220,11 +1220,12 @@ The **Notifications** section separates **who** gets reminders from **when**.
 
 _(2026-12-01)_ For a training session or business meeting, **All active
 members** leaves out members on leave that day (see
-[On leave](#viewing-and-rsvping-to-events)), even one who answered **Going**.
-**Members who sign up** still reminds a member on leave who answered **Going**
-or **Maybe**. On the event's page, **Remind Non-respondents** and **Remind All
-Members** both leave out members on leave, and so does a notification sent to
-**Not responded**.
+[On leave](#viewing-and-rsvping-to-events)) unless they answered **Going** or
+**Maybe** anyway _(2026-12-02; before, it left them out even then)_. **Members
+who sign up** reminds them the same way. On the event's page, **Remind All
+Members** follows the same rule, while **Remind Non-respondents** and a
+notification sent to **Not responded** always leave members on leave out:
+those exist to ask for an answer, and nobody asks a member on leave for one.
 
 **When:** pick one or more reminder times, such as 24 hours and 1 hour
 before. New events start with one reminder, 24 hours before.
@@ -1786,9 +1787,9 @@ the events list. On any occurrence's page:
 
 | Scenario                                    | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Monthly by weekday, **5th**                 | Months with no fifth such weekday are skipped. _(2026-11-27)_ A series used to stop at the first two months in a row without one |
+| Monthly by weekday, **5th**                 | Months with no fifth such weekday are skipped. _(2026-11-27)_ A series used to stop at the first two months in a row without one                                                                                                                                                                                                                                                                                                                                              |
 | Monthly or annual by weekday, **Last**      | Uses the last such weekday of the month, whether the month has four or five of them                                                                                                                                                                                                                                                                                                                                                                                           |
-| Monthly on the 31st                         | Falls on the last day of shorter months, and goes back to the 31st in longer ones. _(2026-11-27)_ A rolling series does too; its added months used to stay on the 28th after the first February                                                                                                                                                                                                                                                                                                                                                                                             |
+| Monthly on the 31st                         | Falls on the last day of shorter months, and goes back to the 31st in longer ones. _(2026-11-27)_ A rolling series does too; its added months used to stay on the 28th after the first February                                                                                                                                                                                                                                                                               |
 | Annual event on 29 February                 | Falls on 28 February in other years, and goes back to the 29th in leap years                                                                                                                                                                                                                                                                                                                                                                                                  |
 | A series using a booked room                | Creating a series does not check the room for double-booking. Check the room's calendar yourself. A later "This and all future events" edit that moves the series or changes its room does check every occurrence it moves (2026-11-23)                                                                                                                                                                                                                                       |
 | Series spanning a daylight-saving change    | Each occurrence keeps its local time — a 7:00 PM drill stays at 7:00 PM                                                                                                                                                                                                                                                                                                                                                                                                       |
