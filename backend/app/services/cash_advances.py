@@ -388,9 +388,16 @@ async def assert_no_overdue(db: AsyncSession, org_id: str, member_id: str) -> No
     raise OverdueAdvanceError(list(numbers))
 
 
-async def is_accounted_for(db: AsyncSession, org_id: str, advance_id: str) -> bool:
+async def is_accounted_for(
+    db: AsyncSession, org_id: str, advance_id: str, *, lock: bool = False
+) -> bool:
     """Whether a report accounts for the advance or a return has been recorded
-    against it: voiding it would leave them pointing at money never paid."""
+    against it: voiding it would leave them pointing at money never paid.
+
+    ``lock`` makes both reads locking reads, for a caller deciding under the
+    advance's lock: a plain read answers from the transaction's snapshot and
+    misses a report or return committed while that lock was awaited.
+    """
     for statement in (
         select(ExpenseReport.id).where(
             ExpenseReport.organization_id == org_id,
@@ -402,6 +409,9 @@ async def is_accounted_for(db: AsyncSession, org_id: str, advance_id: str) -> bo
             AdvanceReturn.advance_id == advance_id,
         ),
     ):
-        if (await db.execute(statement.limit(1))).first() is not None:
+        statement = statement.limit(1)
+        if lock:
+            statement = statement.with_for_update()
+        if (await db.execute(statement)).first() is not None:
             return True
     return False

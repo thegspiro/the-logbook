@@ -1939,3 +1939,51 @@ class TestYearEndClose:
         )
         assert again.status_code == 400
         assert "already locked" in again.json()["detail"]
+
+
+@pytest.mark.integration
+class TestADecisionSeesTheRowItLocked:
+    """App review B20 pass 7: deciding reads the request it locked.
+
+    ``decide_request`` reads the request, takes the year's lock, then reads the
+    request again with a row lock. The locked read did not refresh the copy
+    already in the session, so a withdraw the owner committed while the
+    decision waited on the year's lock went unseen: the request was approved
+    from its stale "submitted" and its amount written into next year's line.
+    """
+
+    async def test_a_request_withdrawn_meanwhile_is_not_approved(
+        self, db_session, dept, audit, monkeypatch
+    ):
+        request_id = await _submitted(db_session, dept)
+        # Clear the session of what the setup loaded, so the only stale copy
+        # is the one the decision itself loads.
+        db_session.expunge_all()
+        original = FinanceBudgetRequestService._year_or_404
+
+        async def withdrawn_while_waiting(self, fy_id, org_id, lock=False):
+            result = await original(self, fy_id, org_id, lock=lock)
+            if lock:
+                # The owner's withdraw holds only the request's own row lock,
+                # so it can commit while the decision waits on the year's.
+                await db_session.execute(
+                    text("UPDATE budget_requests SET status='draft' WHERE id=:id"),
+                    {"id": request_id},
+                )
+            return result
+
+        monkeypatch.setattr(
+            FinanceBudgetRequestService, "_year_or_404", withdrawn_while_waiting
+        )
+        response = await _call(
+            db_session,
+            dept["treasurer"],
+            "POST",
+            f"/finance/budget-requests/{request_id}/decide",
+            {"decision": "approve"},
+        )
+
+        assert response.status_code == 400
+        assert "submitted" in response.json()["detail"]
+        line = await _line(db_session, dept["lines"]["training_next"])
+        assert line.amount_budgeted == Decimal("0.00")
