@@ -3086,7 +3086,9 @@ positions chosen, or nobody holding them, requests go to the Secretary, and
 failing a Secretary to the members who manage meetings. Business-meeting
 requests take no supporting documents, so viewing or removing a document on a
 request (added to training requests on 2026-11-23, see
-[Training](./02-training.md)) does not apply to them.
+[Training](./02-training.md)) does not apply to them. While it is off, a business meeting's page says
+_"This department does not take requests to be excused from meetings."_
+rather than showing nothing _(2026-12-02)_.
 
 **Asking.** On a business meeting's event page, a member sees **Request to be
 excused** while the deadline is open, and the same card shows the request

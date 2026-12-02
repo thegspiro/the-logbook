@@ -3221,8 +3221,11 @@ Requests".
 **Turning it on** (training officers with `training.manage`):
 
 1. Open **Training Admin > Settings & Data > Session Waivers**.
-2. Tick **Members may ask to be excused**. Off, members see no button and
-   nothing else changes.
+2. Tick **Members may ask to be excused**. Off, a training session's page
+   says _"This department does not take requests to be excused from training
+   sessions."_ instead of offering a button _(2026-12-02; before, it showed
+   nothing at all, so a member who declined could not tell the feature was
+   off)_, and nothing else changes.
 3. Under **Deadline to ask**, choose **Before the session starts**, **Up to 24
    hours after it ends** or **Up to 7 days after it ends**.
 4. Under **Limit**, tick **Limit how many waivers a member can have** to set

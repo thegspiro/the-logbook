@@ -365,7 +365,7 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
           <span>
             <span className="text-theme-text-primary block text-sm font-medium">Members may ask to be excused</span>
             <span className="text-theme-text-muted block text-xs">
-              Off, members see no button and nothing else changes.
+              Off, each training session tells members the department does not take requests.
             </span>
           </span>
         </label>
