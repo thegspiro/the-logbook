@@ -2855,6 +2855,18 @@ Auto-advancement follows three rules:
 There is no button to run it on demand. It runs only on the first of the
 month.
 
+> **Do not name a tier "Administrative" while auto-advancement is on**
+> _(found 2026-12-01, PERM-13)_. A tier's identifier is built from the name
+> you type, so a tier named Administrative gets the identifier
+> `administrative`, which The Logbook reads as the administrative member
+> class. A member advanced into it has their rank cleared, and the monthly
+> run does not check whether that member is the department's last
+> administrator. If your only administrator holds their rights through a
+> rank such as Fire Chief, they can lose them with nobody watching, and
+> getting them back needs a database administrator. Use another name, such
+> as Emeritus. A fix is waiting on an owner decision; see
+> `docs/KNOWN_LIMITATIONS.md`.
+
 **What counts as credited service.** Credited service is the time a member was
 actually in the department:
 
