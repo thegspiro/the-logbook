@@ -16,27 +16,28 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR pending push** (branch `claude/security-review-membership-pipeline-p20`):
-Feature 08 (Membership pipeline), pass 20 — watchdog pickup, same
-unreachable dedicated session noted below. 0 fixed, 0 new findings; real
-delta since this file's own pass 19 baseline (`2119294df`) is an
-already-merged app-review batch (MP2-11…17) plus a cross-cutting
-photo-metadata privacy fix at one call site — read in full against this
-checklist. Closes a real same-org misattribution bug (MP2-12, an
-interview form that could post against a stale applicant id) and a
-state-machine gap (MP2-13, converting a rejected/withdrawn application to
-a member bypassed the movable-state gate every other action enforces).
-Two log-message fixes (Pitfall #33) also close a PII-in-logs exposure as
-a side effect. Routes re-enumerated by AST (64, unchanged). Completion
-gate green (after installing `pillow-heif==1.9.0`, a sandbox-staleness gap
-from an owner decision the same day — not an application defect):
-flake8/black/isort clean, single migration head (853 revisions),
-`check_route_permissions.py --strict` 347 routes/0 errors, 1819 scoped
-backend tests passed (1 pre-existing env-only skip), module-scoped
-frontend lint/vitest and whole-repo typecheck/lint all clean. Full
-write-up: `docs/security-review/MP-08-membership-pipeline.md`'s **Pass
-20** section (this file's own counter runs one ahead of the rotation-lap
-number). About to push and open the PR.
+**PR [#4873](https://github.com/thegspiro/the-logbook/pull/4873) (branch
+`claude/security-review-membership-pipeline-p20`)**: Feature 08
+(Membership pipeline), pass 20 — watchdog pickup, same unreachable
+dedicated session noted below. 0 fixed, 0 new findings; real delta since
+this file's own pass 19 baseline (`2119294df`) is an already-merged
+app-review batch (MP2-11…17) plus a cross-cutting photo-metadata privacy
+fix at one call site — read in full against this checklist. Closes a
+real same-org misattribution bug (MP2-12, an interview form that could
+post against a stale applicant id) and a state-machine gap (MP2-13,
+converting a rejected/withdrawn application to a member bypassed the
+movable-state gate every other action enforces). Two log-message fixes
+(Pitfall #33) also close a PII-in-logs exposure as a side effect. Routes
+re-enumerated by AST (64, unchanged). Completion gate green (after
+installing `pillow-heif==1.9.0`, a sandbox-staleness gap from an owner
+decision the same day — not an application defect): flake8/black/isort
+clean, single migration head (853 revisions), `check_route_permissions.py
+--strict` 347 routes/0 errors, 1819 scoped backend tests passed (1
+pre-existing env-only skip), module-scoped frontend lint/vitest and
+whole-repo typecheck/lint all clean. Full write-up:
+`docs/security-review/MP-08-membership-pipeline.md`'s **Pass 20** section
+(this file's own counter runs one ahead of the rotation-lap number).
+Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 07, Users & organizations, pass 19, PR #4871, merged), preserved for history</summary>
