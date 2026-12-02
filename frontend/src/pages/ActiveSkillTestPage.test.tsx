@@ -39,6 +39,7 @@ const mockSetActiveTestTimer = vi.fn();
 const mockSetActiveTestRunning = vi.fn<(running: boolean) => void>();
 const mockUpdateCriterionResult = vi.fn();
 const mockClearCurrentTest = vi.fn();
+const mockCreateTest = vi.fn();
 
 const mockCompletedTest = {
   id: 'test-1',
@@ -240,6 +241,7 @@ function buildStoreState() {
     setActiveTestRunning: mockSetActiveTestRunning,
     updateCriterionResult: mockUpdateCriterionResult,
     clearCurrentTest: mockClearCurrentTest,
+    createTest: mockCreateTest,
     offlineState: mockOfflineState,
     error: mockStoreError,
   };
@@ -1220,6 +1222,35 @@ describe('ActiveSkillTestPage', () => {
 
   // The email endpoint requires training.manage, so for a member examiner the
   // button could only ever 403.
+  // Each tap started another practice attempt: a second tap while the first
+  // request was out left an orphaned draft behind the one the examiner opened.
+  describe('Retaking a practice attempt', () => {
+    beforeEach(() => {
+      mockCreateTest.mockReset();
+    });
+
+    it('starts one new attempt however many times Retake is tapped while it is pending', async () => {
+      let finish: (value: { id: string }) => void = () => undefined;
+      mockCreateTest.mockReturnValue(
+        new Promise<{ id: string }>((resolve) => {
+          finish = resolve;
+        })
+      );
+      currentMockTest = mockCompletedPracticeTest;
+      const user = userEvent.setup();
+      renderWithRouter(<ActiveSkillTestPage />);
+
+      const retake = screen.getByRole('button', { name: /retake/i });
+      await user.click(retake);
+      await user.click(retake);
+
+      expect(mockCreateTest).toHaveBeenCalledTimes(1);
+      expect(retake).toBeDisabled();
+      finish({ id: 'test-2' });
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/training/skills-testing/test/test-2/active'));
+    });
+  });
+
   describe('Emailing practice results', () => {
     it('should offer the email button to an officer', () => {
       mockIsOfficer = true;
