@@ -1,6 +1,208 @@
 # Security Review — Public Surface & Webhooks
 
-**Prefix:** `PUB` · **Iteration:** 03 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup) · **PR:** #1806 (pass 1), pass 9 (PR #3215), pass 10 (PR #3399), pass 11 (PR #3558), pass 13 (PR #3804), pass 15 (PR #4022), pass 16 (PR #4349), pass 17 (PR #4644), pass 18 (this PR)
+**Prefix:** `PUB` · **Iteration:** 03 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19, watchdog pickup) · **PR:** #1806 (pass 1), pass 9 (PR #3215), pass 10 (PR #3399), pass 11 (PR #3558), pass 13 (PR #3804), pass 15 (PR #4022), pass 16 (PR #4349), pass 17 (PR #4644), pass 18 (PR #4715, same stale-placeholder correction applied here), pass 19 (this PR)
+
+---
+
+## Pass 19 (2026-12-01, watchdog pickup) — a new public department website (12 routes) reviewed fresh, independently of SEC-00's own pass-20 read; every other route-bearing file and webhook collaborator re-confirmed byte-identical; 0 fixed, 0 new findings
+
+Watchdog pickup — the dedicated `/loop 30m /security-review` session was not
+reachable through this account's agent list when this session checked. Step
+0: PR [#4853](https://github.com/thegspiro/the-logbook/pull/4853) (Feature
+02, Permissions & roles, pass 19) had already merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this session
+received while subscribed to it — and `gh api .../pulls?state=open` returned
+0 PRs with a head branch starting `claude/security-review-`. Rows 00–02 of
+the rotation table read `✅` on a freshly-pulled `main`; row 03 (this
+feature) was confirmed the next `⬜` row by reading the table directly,
+not trusted forward from the briefing, and flipped to `🔄`.
+
+**Baseline re-derived, not trusted forward:** `git log --all --oneline --grep
+"security(public" -i` finds `0d4a80c6b` ("security(public-surface-webhooks):
+0 fixed, 0 flagged (pass 18)") as the newest hit, merged as `424fa044e` via
+PR [#4715](https://github.com/thegspiro/the-logbook/pull/4715) — the header's
+own "this PR" placeholder for pass 18 was never filled in after merge, same
+stale-placeholder class as pass 11/13/16/17; corrected above. `git
+merge-base --is-ancestor 424fa044e HEAD` confirms it is still an ancestor of
+`main`. **Head:** current `main` (`d81c43bd6`, merge of PR #4853). 596
+commits since (281 non-merge).
+
+### Scope re-derived fresh
+
+`git diff --stat 424fa044e..HEAD` against every path this feature's row and
+prior passes name (`backend/app/api/public/`, `public_portal_security.py`,
+`webhook_service.py`, `webhook_replay.py`, `shift_evaluation_link_service.py`,
+both `shift_evaluations.py` endpoint files, `zeffy_sync_service.py`, every
+`integration_services/*.py` the webhooks call into) returns exactly one
+changed path: `backend/app/api/public/site.py`, a wholly new file (631
+insertions, 0 before). Every webhook handler and every other
+`app/api/public/*.py` file is byte-identical to pass 18's already-reviewed
+state.
+
+A fresh AST walk of every `@router.<verb>` / `@open_router.<verb>` /
+`@_page(...)` decorator across all 19 route-bearing files under
+`app/api/public/` (`__init__.py`/`responses.py` excluded, neither defines a
+route) finds **83 routes** — up from 71 at pass 18, all 12 new ones in
+`site.py` (8 HTML pages registered through its own `_page()` helper, plus 4
+asset/robots/sitemap routes registered directly on `router.api_route`). A
+naive grep for the bare `@router.`/`@open_router.` prefix alone undercounts
+`site.py` by 8, because its page routes go through that local `_page()`
+wrapper rather than the decorator directly — the wrapper itself still
+attaches `Depends(_rate_limit_site)` to each one, confirmed by reading it.
+
+### The new public department website — reviewed fresh, independently of SEC-00's own pass-20 read
+
+`SEC-00-cross-cutting-baseline.md`'s **Pass 20** section already read this
+same module in full (as a genuinely new, previously-unclaimed surface found
+during its own cross-cutting delta) and found it sound. This feature's own
+row is its proper home — `api/public/*` is this feature's declared scope —
+so it was read again here in full, independently, the same way History's
+website got its own independent read at pass 18 rather than being taken on
+SEC-00's word. The two reads agree.
+
+**What it is:** `/public-site/*` (`backend/app/api/public/site.py`), a
+server-rendered HTML site (Home, About, Events, News, Join, Contact — each
+page switched on separately by the org's own settings row) plus its
+stylesheet, logo, `robots.txt` and `sitemap.xml`. Its admin side —
+`api/v1/endpoints/public_site.py`, `models/public_site.py`,
+`schemas/public_site.py`, `services/public_site_service.py`,
+`services/public_site_news_service.py`, `services/public_events.py` — was
+already read in full by SEC-00 pass 20 and is re-verified directly here
+rather than re-read from scratch line by line, since it carries no new
+diff of its own this pass.
+
+- **Existence non-disclosure (§1/§5).** `_site()` is the single gate: it
+  requires exactly one `Organization` row to exist (`limit(2)`, `len(orgs)
+!= 1` → `None` — matching CLAUDE.md's one-department-per-install policy
+  rather than picking an arbitrary org with `.first()`), the `public_info`
+  module enabled, and the settings row's own `enabled` flag — confirmed by
+  reading all three branches directly. Any failure renders the same bare,
+  unbranded `_BARE_NOT_FOUND` 404 with no site chrome. A page switched off
+  individually (`show_about`, `show_events`, …) or a missing/unpublished
+  news slug instead renders the identical **branded** `not_found.html`
+  through `_not_found()` — confirmed by reading `about`/`contact`/`events`/
+  `news`/`news_post` directly: a disabled page and an unknown path are the
+  same response, so a visitor cannot tell "this department turned that page
+  off" from "no such address."
+- **Rate limiting before expensive work (§6).** Every route — the six HTML
+  pages, the catch-all `/{path:path}`, the stylesheet, the logo, `robots.txt`
+  and `sitemap.xml` — carries `Depends(_rate_limit_site)` on its route
+  decorator (240 req/min per client IP, one shared bucket), confirmed present
+  on all 12 by reading each decorator; FastAPI evaluates a route dependency
+  before the handler body runs, so the rate check is always ahead of the
+  `_site()` DB lookup and any template render.
+- **Tenant isolation (§3, XC-3) — no client-supplied organization id exists
+  on this surface at all.** The only organization this router can ever serve
+  is the one `_site()` resolves itself from a `COUNT`-style existence check;
+  nothing a visitor sends (header, query, path) selects which department's
+  data comes back. The admin side resolves `organization_id` from
+  `current_user.organization_id` (never from a path/body id) and every
+  by-id service call (`get_post`, `update_post`, `delete_post`,
+  `_linkable_form`) filters it in the `WHERE` clause — confirmed by reading
+  `public_site_service.py` and `public_site_news_service.py` directly.
+- **Authorization (§2).** All 8 admin routes gate on the single permission
+  `require_permission("settings.manage")` — no OR-gate alternative, so there
+  is no second string that could widen the grant (CLAUDE.md Pitfall #23) —
+  confirmed by reading each decorator in `api/v1/endpoints/public_site.py`.
+- **Injection & untrusted output (§4).** Jinja's `Environment` is built with
+  `autoescape=select_autoescape(default=True, default_for_string=True))`
+  unconditionally, and a search of all 9 templates under
+  `backend/app/templates/public_site/` finds zero `|safe` filters and no
+  `Markup(...)` calls — every department-authored field (tagline, welcome
+  text, about text, join text, post title/body, emergency notice) is escaped
+  on render. `sitemap()`'s hand-built XML escapes each URL with
+  `xml.sax.saxutils.escape`. `ContactDetails.phone_href` builds a `tel:` URI
+  by keeping only characters `str.isdigit()` accepts, so a phone field
+  holding anything else contributes nothing to the href. `published_by_slug`
+  gates the query behind `is_slug()` — a fixed `[a-z0-9](-[a-z0-9]+)*`
+  pattern checked before the value ever reaches a `WHERE` clause — on top of
+  the ORM's own parameterization. No raw SQL anywhere in the file or its two
+  services (confirmed by `grep`).
+- **Data exposure (§5).** Every page builds its template context by naming
+  fields one at a time (`_context`, `_post_view`, `_event_view`) rather than
+  serializing a live ORM row, so a field added to `Organization` or
+  `PublicSitePost` later is not published by accident. `public_contact()`
+  gates each of phone/email/address behind its own `show_phone`/`show_email`/
+  `show_address` switch, independent of the department's full
+  `contact_on_record()`. No PII beyond the department's own public contact
+  details is reachable (no member data on this surface at all). Audit
+  entries on the admin side (`public_site.settings_updated`,
+  `post_created`/`post_updated`/`post_deleted`) carry only ids, slugs,
+  changed-field names and switch states — confirmed by reading
+  `_post_audit_data()` and all four `log_audit_event()` call sites directly
+  — never the department's authored title or body text, the same discipline
+  History's own links already follow. `test_public_audit_organization_scoping.py`
+  globs every `*.py` under `app/api/public/` including `site.py` and stays
+  green with nothing to flag, since this surface writes no audit events of
+  its own.
+- **Outbound URL safety (§4 corollary).** `public_url` — written into every
+  page's canonical link and the sitemap — is normalized by
+  `normalize_public_url()` to exactly `scheme://host[:port]`: it rejects a
+  scheme other than `http`/`https`, a missing hostname, embedded
+  sign-in credentials (`username`/`password`), and anything in the path,
+  query or fragment — confirmed by reading the validator directly. A
+  client-supplied `join_form_id`/`program_request_form_id` is validated
+  against the caller's own org's linkable forms before being stored
+  (`_linkable_form`, XC-1) and re-validated at serve time rather than
+  trusted from when it was chosen (`form_url`'s own TOCTOU-safe re-check,
+  the same pattern History's `file_allowed` uses).
+- **Schema & migration integrity (§7).** `PublicSiteSettings` and
+  `PublicSitePost` each have real Alembic migrations
+  (`7c3a91e5b2d4`, `b8e4d2a6c1f3`, `d2f6a8c4e1b7`) — not left to
+  `create_all`. All 5 `SET NULL` FKs across both tables
+  (`join_form_id`, `program_request_form_id`, and the three user-reference
+  columns) are `nullable=True` — confirmed by direct read of
+  `models/public_site.py`, matching
+  `test_database_schema.py::TestForeignKeyIntegrity::test_set_null_fks_are_nullable`.
+  `validate_migrations.py --strict` reports a single head (`d2f6a8c4e1b7`,
+  852 revisions).
+
+**No finding.** The new surface resolves its single tenant from a
+database-level existence check rather than any client input, fails closed to
+an identical response on every disabled/missing case (bare for "no website
+at all", branded for "this one page/post"), rate-limits every route — HTML
+and asset alike — ahead of any database work, escapes every
+department-authored value through Jinja's unconditional autoescaping, and
+validates both its stored form-id FK and its canonical URL the same way this
+codebase already does elsewhere. This independent read agrees with SEC-00
+pass 20's own — neither found anything the other missed.
+
+**Scope correction:** the admin side of this module
+(`api/v1/endpoints/public_site.py`, `models/public_site.py`,
+`schemas/public_site.py`, `services/public_site_service.py`,
+`services/public_site_news_service.py`, `services/public_events.py`) folds
+into this row's declared scope from this pass forward, the same way
+History's public website was folded in at pass 19 — `PROGRESS.md`'s row 03
+"Principal code" column is updated accordingly in this same commit.
+
+### Re-verified still current (pass 18's findings, and earlier)
+
+PUB-1 through PUB-15 remain fixed, unaffected by this pass's only in-scope
+diff (the new `site.py`, read above). PUB-3 (INFO, `ApprovalChain`'s tables
+remain `create_all`-only, by design) is unchanged and still accurate —
+confirmed no migration or model touch to those tables this pass. No item was
+left OPEN or FLAGGED by pass 18, so there was nothing standing to re-verify
+by name.
+
+### Completion gate (pass 19)
+
+| Check                                                                                                                                                                                                         | Result                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                                                                                                                                                 | ✅ 0 violations                                                 |
+| `black --check app/ tests/ alembic/`                                                                                                                                                                          | ✅ 3630 files unchanged                                         |
+| `isort --check-only app/ tests/ alembic/`                                                                                                                                                                     | ✅ clean                                                        |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                             | ✅ single head `d2f6a8c4e1b7`, 852 revisions                    |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                         | ✅ 347 routes, 0 errors, 0 warnings                             |
+| scoped pytest (`-k "public or webhook or paypal or salesforce or zeffy or shift_evaluation or history_public or audit_organization_scoping or public_site" -m "not integration and not slow and not docker"`) | ✅ 658 passed, 1 skipped (`py_vapid`/`pywebpush`, pre-existing) |
+| `cd frontend && npm run typecheck`                                                                                                                                                                            | ✅ 0 errors                                                     |
+| `cd frontend && npm run lint`                                                                                                                                                                                 | ✅ 0 errors, 0 warnings                                         |
+
+**0 fixed, 0 new findings.** The one real delta (a new public department
+website, 12 routes) was read in full and found sound, independently
+confirming SEC-00 pass 20's own read; every other route and webhook
+collaborator in this feature's scope is byte-identical to pass 18's
+already-fully-reviewed state. Rotation row 03 → ✅ (pending this PR's
+merge); next is Feature 04 (Storefront & payments).
 
 ---
 
