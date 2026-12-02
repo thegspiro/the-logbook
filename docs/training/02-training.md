@@ -2767,6 +2767,7 @@ the same rules, so their figures agree:
   > Status after a failed load: the month picker, Export CSV greyed out, and
   > _"Failed to load member training status"_ with **Try again** where the
   > table would be.
+
 - **Optional requirements are listed, never graded** _(2026-11-21)_. A
   profile's **Optional Requirements** appear on the member's My Training page
   and on the officer's view of the member, marked **Optional** (see
@@ -3353,6 +3354,15 @@ note starts with the same text.
 > **Screenshot needed** (`02-188-rsvp-on-leave-prefilled.png`): the same
 > member's RSVP dialog at **Not Going**, the **Notes** box filled with _"On an
 > approved leave of absence"_ and no error under it.
+
+**The On leave badge** _(2026-12-01)_. On the Events list, the Dashboard and
+the session's own page, a session on a day your leave covers shows **On
+leave** instead of asking whether you are going, and RSVP reminders leave you
+out; see [Events & Meetings → On leave](./04-events-meetings.md#viewing-and-rsvping-to-events).
+For the badge, a training waiver counts when it covers every requirement or
+names at least one the session counts toward, which is wider than the warning
+above: a waiver naming only some of them shows the badge, while the card still
+offers **Request to be excused** without the warning.
 
 > **Screenshot needed** (`02-182-rsvp-decline-note-required.png`): a training
 > session's RSVP dialog with **Not Going** chosen and the note box labelled

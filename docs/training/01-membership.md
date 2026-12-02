@@ -2336,7 +2336,10 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 Record a leave of absence when a member takes time away. The Logbook then
 reduces their training, meeting and shift requirements for that time, and
 removes them from any shifts they were assigned during the leave. Those seats
-then show as open.
+then show as open. The member can still sign themselves up for a shift during
+the leave, and the shift's crew board marks them **On leave**; an officer
+cannot assign them _(2026-12-02)_. See
+[Scheduling > Open Shifts](./03-scheduling.md#open-shifts).
 
 ### Managing Leaves
 
@@ -3915,6 +3918,13 @@ to **Passed** and the expiration to **March 25, 2027**.
 Converting Alex enrolled them in the **Probationary Firefighter Program**
 automatically (see Part 4). Capt. Davis opens the enrollment in **Training**.
 The program has four phases:
+
+> **Check it yourself: an enrollment made at conversion is incomplete**
+> (MP2-30, open). It is created without its requirements, its starting phase
+> or its target dates, so it shows no requirements and never completes a
+> phase. Open a newly converted member's enrollment and check it lists the
+> program's requirements before relying on it. See
+> [Prospective Members → What Happens on Conversion](./15-prospective-members.md#what-happens-on-conversion).
 
 **Phase 1: Orientation (4 requirements)**
 
