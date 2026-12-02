@@ -16,6 +16,21 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR [#4859](https://github.com/thegspiro/the-logbook/pull/4859) (branch
+`claude/security-review-storefront-payments-p19`)**: Feature 04 (Storefront
+& payments), pass 19 — 0 fixed, 0 new findings; true zero delta, every file
+this feature touches or reviews as a payment-path collaborator carries zero
+commits since pass 18's baseline. Routes re-enumerated by AST (49,
+unchanged); webhook signature verification, payment-event idempotency, the
+absent client-supplied price field, capacity locking, separation-of-duties,
+CSV export and LIKE-escaping sites all re-verified by direct read.
+Completion gate green. Full write-up:
+`docs/security-review/SF-04-storefront-payments.md`'s **Pass 19** section.
+Subscribed to PR activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 03, Public surface & webhooks, pass 19, PR #4857, merged), preserved for history</summary>
+
 **None.** PR [#4857](https://github.com/thegspiro/the-logbook/pull/4857)
 (Feature 03, Public surface & webhooks, pass 19) merged — confirmed via
 the `pull_request.closed` / `outcome: merged` webhook event this watchdog
@@ -28,6 +43,8 @@ already `✅` in the table above.
 
 Next feature: **04 (Storefront & payments)** — `⬜` in the table above,
 confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 03, Public surface & webhooks, pass 19, PR #4857, merged), preserved for history</summary>
