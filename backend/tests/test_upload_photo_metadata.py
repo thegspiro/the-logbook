@@ -26,6 +26,7 @@ metadata, losslessly (``app/utils/photo_metadata.py``). Pinned here:
 
 import ast
 import base64
+import functools
 import hashlib
 import io
 from pathlib import Path
@@ -555,36 +556,40 @@ STORE_AS_GIVEN = {
 }
 
 
-def _calls(attr: str) -> list[tuple[str, str, ast.Call]]:
-    """Every call to *attr* in ``app/``, with its file and the innermost
-    function that makes it."""
-    found = []
+_SWEPT = ("store_upload", "store_bytes", "write_file")
+
+
+@functools.lru_cache(maxsize=1)
+def _call_index() -> dict[str, tuple[tuple[str, str, ast.Call], ...]]:
+    """Every call to a name in ``_SWEPT`` in ``app/``, with its file and the
+    innermost function that makes it. One parse of each file that names one,
+    walked once: the tree has ~1,000 files, some of 10,000 lines."""
+    found: dict[str, list[tuple[str, str, ast.Call]]] = {a: [] for a in _SWEPT}
     for path in sorted(APP_DIR.rglob("*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        functions = [
-            node
-            for node in ast.walk(tree)
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        ]
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            func = node.func
-            name = (
-                func.attr
-                if isinstance(func, ast.Attribute)
-                else func.id if isinstance(func, ast.Name) else None
-            )
-            if name != attr:
-                continue
-            enclosing = [
-                f
-                for f in functions
-                if f.lineno <= node.lineno <= (f.end_lineno or f.lineno)
-            ]
-            owner = max(enclosing, key=lambda f: f.lineno).name if enclosing else ""
-            found.append((str(path.relative_to(APP_DIR)), owner, node))
-    return found
+        text = path.read_text(encoding="utf-8")
+        if not any(attr in text for attr in _SWEPT):
+            continue
+        where = str(path.relative_to(APP_DIR))
+        stack: list[tuple[ast.AST, str]] = [(ast.parse(text), "")]
+        while stack:
+            node, owner = stack.pop()
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                owner = node.name
+            elif isinstance(node, ast.Call):
+                func = node.func
+                name = (
+                    func.attr
+                    if isinstance(func, ast.Attribute)
+                    else func.id if isinstance(func, ast.Name) else None
+                )
+                if name in found:
+                    found[name].append((where, owner, node))
+            stack.extend((child, owner) for child in ast.iter_child_nodes(node))
+    return {attr: tuple(calls) for attr, calls in found.items()}
+
+
+def _calls(attr: str) -> tuple[tuple[str, str, ast.Call], ...]:
+    return _call_index()[attr]
 
 
 def test_every_store_upload_drops_photo_metadata():
