@@ -182,7 +182,8 @@ export interface ShiftRecord {
 export interface PlatoonRosterEntry {
   user_id: string;
   user_name: string;
-  status: 'assigned' | 'on_leave' | 'available';
+  /** `time_off`: approved scheduling time off, told apart from a leave (2026-12-01). */
+  status: 'assigned' | 'on_leave' | 'time_off' | 'available';
 }
 
 export interface SchedulingFeatureSettings {

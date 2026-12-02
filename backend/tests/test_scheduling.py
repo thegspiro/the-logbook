@@ -1701,8 +1701,9 @@ class TestPatternGeneration:
     async def test_platoon_roster_reports_member_status(
         self, db_session, setup_template
     ):
-        """The platoon roster reports each member as assigned, available, or
-        on_leave for hold-over decisions."""
+        """The platoon roster reports each member as assigned, available,
+        on_leave (a leave of absence) or time_off (approved time off) for
+        hold-over decisions."""
         org_id, user_id, user2_id, template = setup_template
         svc = SchedulingService(db_session)
 
@@ -1736,7 +1737,8 @@ class TestPatternGeneration:
             user2_id: "available",
         }
 
-        # Put the available member on approved time-off → on_leave.
+        # Approved time off is "time_off", told apart from a leave of absence
+        # since 2026-12-02 (test_shift_leave_signup.py covers on_leave).
         time_off, _ = await svc.create_time_off(
             uuid.UUID(org_id),
             uuid.UUID(user2_id),
@@ -1752,7 +1754,7 @@ class TestPatternGeneration:
         roster2 = await svc.get_platoon_roster_for_shift(shift)
         assert {r["user_id"]: r["status"] for r in roster2} == {
             user_id: "assigned",
-            user2_id: "on_leave",
+            user2_id: "time_off",
         }
 
     @pytest.mark.asyncio
