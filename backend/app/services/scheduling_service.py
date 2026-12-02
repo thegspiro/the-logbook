@@ -1005,7 +1005,53 @@ class SchedulingService:
         name_map = await self._get_user_name_map(user_ids)
         dicts = [self._orm_to_dict(a, name_map) for a in assignments]
         await self._attach_outreach_role_labels(dicts)
+        await self._attach_on_leave(dicts)
         return await self._attach_training_labels(dicts)
+
+    async def _attach_on_leave(self, dicts: List[Dict[str, Any]]) -> None:
+        """Mark each seated member on a leave of absence that shift's day.
+
+        A member on leave may sign themselves up (owner decision 2026-12-01),
+        and the roster says so with "On leave". Only a leave of absence:
+        approved time off is refused at signup and is not marked here. A fixed
+        number of reads for the batch: the shifts' dates, then the leaves.
+        """
+        for d in dicts:
+            d["on_leave"] = False
+        shift_ids = {str(d["shift_id"]) for d in dicts if d.get("shift_id")}
+        org_ids = {str(d["organization_id"]) for d in dicts if d.get("organization_id")}
+        if not shift_ids or len(org_ids) != 1:
+            return
+        org_id = next(iter(org_ids))
+        dates = {
+            str(shift_id): shift_date
+            for shift_id, shift_date in (
+                await self.db.execute(
+                    select(Shift.id, Shift.shift_date).where(
+                        Shift.organization_id == org_id,
+                        Shift.id.in_(list(shift_ids)),
+                    )
+                )
+            ).all()
+            if shift_date is not None
+        }
+        if not dates:
+            return
+        leaves = await MemberLeaveService(self.db).get_active_leaves_for_users(
+            org_id,
+            [str(d["user_id"]) for d in dicts if d.get("user_id")],
+            min(dates.values()),
+            max(dates.values()),
+        )
+        for d in dicts:
+            day = dates.get(str(d.get("shift_id")))
+            if day is None:
+                continue
+            d["on_leave"] = any(
+                leave.start_date <= day
+                and (leave.end_date is None or leave.end_date >= day)
+                for leave in leaves.get(str(d.get("user_id")), [])
+            )
 
     async def _attach_outreach_role_labels(self, dicts: List[Dict[str, Any]]) -> None:
         """Stamp the department's label onto any outreach role in the batch.
@@ -2052,7 +2098,36 @@ class SchedulingService:
                     keep.append(shift)
             elif seats.unnamed_headroom is not False:
                 keep.append(shift)
-        return keep
+        return await self._drop_leave_days(user, organization_id, keep)
+
+    async def _drop_leave_days(
+        self, user: User, organization_id: UUID | str, shifts: List[Shift]
+    ) -> List[Shift]:
+        """Leave out shifts on days the member is on a leave of absence.
+
+        A member on leave is not asked to sign up (owner decision
+        2026-12-01), so the open-shift list that drives the Dashboard's
+        prompts does not offer those days. They may still sign up from the
+        shift board, which signup allows.
+        """
+        days = [s.shift_date for s in shifts if s.shift_date is not None]
+        if not days:
+            return shifts
+        leaves = await MemberLeaveService(self.db).get_active_leaves_for_user(
+            str(organization_id), str(user.id), min(days), max(days)
+        )
+        if not leaves:
+            return shifts
+        return [
+            s
+            for s in shifts
+            if s.shift_date is None
+            or not any(
+                leave.start_date <= s.shift_date
+                and (leave.end_date is None or leave.end_date >= s.shift_date)
+                for leave in leaves
+            )
+        ]
 
     async def get_shift_by_id(
         self,
@@ -5229,8 +5304,16 @@ class SchedulingService:
         enforce_capacity: bool = False,
         context: str = "shift",
         seat_override: Optional[bool] = None,
+        allow_on_leave: bool = False,
     ) -> Optional[str]:
         """Validate the live state needed to place a member in a shift seat.
+
+        ``allow_on_leave`` is for a member signing themselves up (owner
+        decision 2026-12-01): a member on a leave of absence may still choose
+        to take a shift, and the roster marks them "On leave". Every other path
+        (an officer assigning, swaps, trades, pickups) keeps the refusal, so no
+        one is put on a shift during someone else's leave by accident.
+        Approved time off is refused either way.
 
         ``seat_override`` is the officer override for a custom seat nothing in
         the department grants (SCHED-CUSTOM-SEAT owner decision, 2026-11-01).
@@ -5349,7 +5432,7 @@ class SchedulingService:
             leaves = await MemberLeaveService(self.db).get_active_leaves_for_user(
                 str(organization_id), str(user_id), shift.shift_date, shift.shift_date
             )
-            if leaves:
+            if leaves and not allow_on_leave:
                 return "Member is on leave of absence for this date"
 
             # Approved scheduling time off, checked here and not only where
@@ -5551,8 +5634,15 @@ class SchedulingService:
         actor: Optional[SignupActor] = None,
         seat_override: Optional[bool] = None,
         override_reason: Optional[str] = None,
+        allow_on_leave: bool = False,
     ) -> Tuple[Optional[ShiftAssignment], Optional[str]]:
         """Create a new shift assignment.
+
+        ``allow_on_leave`` lets a member on a leave of absence take the seat
+        (owner decision 2026-12-01). Only the member's own tap on the signup
+        endpoint passes it, and only with ``self_signup``: a standing claim
+        seating them automatically, and an officer assigning them, both keep
+        the refusal.
 
         ``seat_override`` is the officer override for an ungranted custom seat
         (see ``_validate_assignment_candidate``). It is never offered to a
@@ -5640,6 +5730,9 @@ class SchedulingService:
                 enforce_position_eligibility=True,
                 enforce_capacity=self_signup,
                 seat_override=None if self_signup else seat_override,
+                # A member on leave may sign themselves up; an officer may
+                # not assign them (owner decision 2026-12-01).
+                allow_on_leave=self_signup and allow_on_leave,
             )
             if validation_error:
                 return None, validation_error
@@ -8146,6 +8239,14 @@ class SchedulingService:
             )
             if self._seat_in(eligible.get(shift_id, []), seat.position):
                 recipients.append(str(member.id))
+        if recipients and shift.shift_date is not None:
+            # Not a member on leave that day: they are not asked to take
+            # shifts, and a pickup during leave is refused (owner decision
+            # 2026-12-01).
+            away = await MemberLeaveService(self.db).get_active_leaves_for_users(
+                str(organization_id), recipients, shift.shift_date, shift.shift_date
+            )
+            recipients = [rid for rid in recipients if rid not in away]
         if not recipients:
             return 0
 
@@ -9272,10 +9373,16 @@ class SchedulingService:
         """Return the duty-platoon roster for a shift.
 
         For each active member of the shift's platoon, reports whether they are
-        ``assigned`` to this shift, ``on_leave`` (approved time-off / active
-        leave on the shift date), or ``available`` (in the platoon but not
-        assigned — a candidate to fill in or be held over). Returns an empty
-        list for shifts not tied to a platoon.
+        ``assigned`` to this shift, ``on_leave`` (an active leave of absence on
+        the shift date), ``time_off`` (approved scheduling time off that day),
+        or ``available`` (in the platoon but not assigned — a candidate to fill
+        in or be held over). Returns an empty list for shifts not tied to a
+        platoon.
+
+        Leave and time off are told apart (owner decision 2026-12-01): an
+        officer reads them differently, and a member on leave may still sign
+        themselves up. An assigned member on leave reads ``assigned`` here;
+        the crew roster marks them (``on_leave`` on the assignment).
         """
         if not shift.platoon:
             return []
@@ -9313,19 +9420,36 @@ class SchedulingService:
         )
         assigned_ids = {str(uid) for (uid,) in assigned_result.all()}
 
-        # Who is unavailable on the shift date.
-        unavailable = await self._get_unavailable_dates_by_user(
-            org_id, member_ids, shift.shift_date, shift.shift_date
+        # Who is on leave, and who has approved time off, on the shift date.
+        on_leave = set(
+            await MemberLeaveService(self.db).get_active_leaves_for_users(
+                str(org_id), member_ids, shift.shift_date, shift.shift_date
+            )
         )
-        iso = shift.shift_date.isoformat()
+        time_off = {
+            str(uid)
+            for (uid,) in (
+                await self.db.execute(
+                    select(ShiftTimeOff.user_id).where(
+                        ShiftTimeOff.organization_id == str(org_id),
+                        ShiftTimeOff.user_id.in_(member_ids),
+                        ShiftTimeOff.status == TimeOffStatus.APPROVED,
+                        ShiftTimeOff.start_date <= shift.shift_date,
+                        ShiftTimeOff.end_date >= shift.shift_date,
+                    )
+                )
+            ).all()
+        }
 
         roster = []
         for m in members:
             uid = str(m.id)
             if uid in assigned_ids:
                 status = "assigned"
-            elif iso in unavailable.get(uid, ()):
+            elif uid in on_leave:
                 status = "on_leave"
+            elif uid in time_off:
+                status = "time_off"
             else:
                 status = "available"
             name = format_display_name(m.first_name, m.last_name, m.preferred_name)
@@ -9336,8 +9460,8 @@ class SchedulingService:
                     "status": status,
                 }
             )
-        # Surface assigned first, then available, then on-leave; alpha within.
-        order = {"assigned": 0, "available": 1, "on_leave": 2}
+        # Surface assigned first, then available, then away; alpha within.
+        order = {"assigned": 0, "available": 1, "on_leave": 2, "time_off": 3}
         roster.sort(key=lambda r: (order.get(r["status"], 3), r["user_name"]))
         return roster
 
