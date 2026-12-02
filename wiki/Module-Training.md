@@ -1599,22 +1599,24 @@ switch and the officer's duty-email setting).
 - **HEIC stored as JPEG** _(owner decision 2026-11-26)_. `_as_stored` in
   `attendance_waiver_attachments.py` malware-scans the member's
   `image/heic` / `image/heif` original, then `heic_to_jpeg` decodes it with
-  `pi-heif` (decode-only, LGPLv3; not the GPLv2 `pillow-heif`) in a child
-  process, `heic_decode_worker.py` under `python -I`: a crafted file was
-  shown to segfault the decoder. `store_bytes` then checks, scans and
+  `pillow-heif` (the maintainer's PyPI wheels, GPLv2 as a whole because they
+  bundle the x265 encoder; owner decision 2026-12-02, replacing `pi-heif`)
+  in a child process, `heic_decode_worker.py` under `python -I`: a crafted
+  file was shown to segfault the earlier decoder, and libheif and libde265
+  still parse hostile bytes. `store_bytes` then checks, scans and
   records the JPEG under `STORED_FILE_RULES`, which do not admit HEIC. No
   EXIF or XMP is written; every failure in the child is a 400 (a missing
-  decoder a 503); a 25 MP cap applies before decode, on the size libheif
-  reports (the size after any `clap` crop); one conversion at a time per
+  decoder a 503); a 25 MP cap applies before decode, on the larger of the
+  size libheif reports and the coded size any `clap` crop is taken from; one conversion at a time per
   uvicorn worker, not per container (KNOWN_LIMITATIONS CI2-5), a 15-second
   wait for the slot (then a 503 with `Retry-After`), a
   10-second timeout, no core dumps, and the child runs in the temp
   directory. Native installs need `OOMPolicy=continue` on the backend unit.
   Files stored earlier would stay as filed; none exist, since no installation
-  predates the conversion (owner decision 2026-11-30). **Open before the first
-  release:** pi-heif 1.4.0 is discontinued and bundles a libheif with a
-  published heap overflow (CVE-2026-84383); the replacement decoder is with
-  the owner (KNOWN_LIMITATIONS, the HEIC entry).
+  predates the conversion (owner decision 2026-11-30). The bundled libheif
+  must be 1.23.2 or later (CVE-2026-84383), which a test asserts; libheif
+  and libde265 fixes arrive with each `pillow-heif` release, offered by
+  Dependabot (KNOWN_LIMITATIONS, the HEIC entry).
 - **JPEG and PNG stored without metadata** _(owner decision 2026-11-26)_.
   `_as_stored` malware-scans the member's original JPEG or PNG, then
   `strip_photo_metadata` (`app/utils/photo_metadata.py`) rewrites it from its

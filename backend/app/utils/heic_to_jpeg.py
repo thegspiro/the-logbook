@@ -2,26 +2,30 @@
 
 Owner decision of 2026-11-26: a HEIC photo filed with a waiver request is
 stored as a JPEG, so the request page can show it and any browser can open
-it. Decoding is done by pi-heif, the decode-only build of pillow-heif whose
-wheels bundle libheif and libde265 under the LGPLv3. pillow-heif itself was
-ruled out: its binary wheels include the x265 encoder and are GPLv2 as a
-whole, and no GPL code is loaded into any Python process the backend runs,
-the decoder's child included. (Debian's ffmpeg, run as a separate program for
-the History module, does bring GPL libraries into the image; see
-docs/KNOWN_LIMITATIONS.md.)
+it. Owner decision of 2026-12-02: decoding is done by the maintainer's
+ready-made ``pillow-heif`` wheels from PyPI, which bundle libheif and libde265
+and receive their security fixes as the maintainer releases them. Those
+wheels also bundle the x265 encoder and are GPLv2 as a whole; the owner
+accepted that over building the library here, as the option least likely to
+fall behind on security fixes. The GPL code is loaded only in the decoder's
+child process, never in the server's, and nothing here encodes HEIC. (The
+earlier decoder, pi-heif, was LGPLv3 but discontinued, and its final release
+bundles a libheif with CVE-2026-84383; see docs/KNOWN_LIMITATIONS.md.)
 
 **The decoder runs in a child process, never in the server's.** libheif,
-libde265 and pi-heif's binding to them are native code handling a member's
-bytes, and a one-byte change to a valid photo was found to segfault
-``pi_heif.open_heif`` (in the binding). In-process, that killed the
-uvicorn worker, and with it every request it was serving; a thread gives no
-protection. ``heic_decode_worker.py`` runs under ``python -I`` with a minimal
-environment and no application code. Whatever happens to it (a crash, an
-exception, running out of memory, running too long) the member gets a 400
-and the server carries on.
+libde265 and pillow-heif's binding to them are native code handling a
+member's bytes. A one-byte change to a valid photo was found to segfault
+pi-heif's ``open_heif`` (an unchecked NULL in its binding, fixed upstream in
+pillow-heif 1.8.0); in-process, that killed the uvicorn worker, and with it
+every request it was serving; a thread gives no protection. A fixed crash is
+not the last one, so the isolation stays. ``heic_decode_worker.py`` runs under
+``python -I`` with a minimal environment and no application code. Whatever
+happens to it (a crash, an exception, running out of memory, running too
+long) the member gets a 400 and the server carries on.
 
-* **A pixel cap of its own**, checked before decoding on the size libheif
-  reports, which is the size after any crop.
+* **A pixel cap of its own**, checked before decoding on the larger of the
+  size libheif reports (after any ``clap`` crop) and the coded size the crop
+  is taken from, which is what the decode allocates.
   ``Image.MAX_IMAGE_PIXELS`` (about 89 MP, and doubled by the logo validator
   in the same process) let a 20 KB solid-colour photo take over 1.3 GB. The
   child's peak was measured at about 193 MB for an iPhone's default 24 MP
@@ -41,7 +45,7 @@ and the server carries on.
   sets ``RLIMIT_CORE`` to zero, and runs in the temp directory rather than the
   application's.
 
-Missing dependency: this module refuses to import without pi-heif, so the
+Missing dependency: this module refuses to import without pillow-heif, so the
 backend does not start without it (``docs/UPGRADING.md``). The dependency is
 required; there is no fallback that stores a HEIC as filed.
 """
@@ -59,9 +63,10 @@ from loguru import logger
 
 from app.core.error_codes import CodedHTTPException, ErrorCode
 
-if importlib.util.find_spec("pi_heif") is None:
+if importlib.util.find_spec("pillow_heif") is None:
     raise ImportError(
-        "pi-heif is required to accept HEIC photos; install backend/requirements.txt"
+        "pillow-heif is required to accept HEIC photos; "
+        "install backend/requirements.txt"
     )
 
 WORKER = str(Path(__file__).with_name("heic_decode_worker.py"))
@@ -219,7 +224,7 @@ async def heic_to_jpeg(
             ErrorCode.UPLD_TOO_LARGE,
         )
     if status == EXIT_DECODER_MISSING:
-        logger.error("HEIC conversion unavailable: pi-heif is not installed")
+        logger.error("HEIC conversion unavailable: pillow-heif is not installed")
         raise CodedHTTPException(
             status_code=503,
             detail="Photo conversion is temporarily unavailable.",

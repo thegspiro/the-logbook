@@ -1,8 +1,10 @@
 """HEIC photos filed with a waiver request are stored as JPEG.
 
-Owner decision of 2026-11-26: a phone's HEIC photo is decoded with pi-heif
-and stored as a JPEG, so the request page can show it and any browser can
-open it. The decoding runs in a child process of its own, because libheif is
+Owner decision of 2026-11-26: a phone's HEIC photo is decoded and stored as a
+JPEG, so the request page can show it and any browser can open it. Owner
+decision of 2026-12-02: the decoder is the maintainer's ``pillow-heif`` wheels
+(it was pi-heif 1.4.0, which is discontinued and bundles a vulnerable
+libheif). The decoding runs in a child process of its own, because libheif is
 native code that a crafted file can crash. Pinned, without a database:
 
 * a HEIC becomes a JPEG, upright: the fixtures are stored landscape with a
@@ -14,15 +16,17 @@ native code that a crafted file can crash. Pinned, without a database:
   and that includes a file that crashes the decoder outright: the crash takes
   down the child, never this process;
 * a photo with more pixels than the module's own cap is refused before it is
-  decoded, and the cap takes an iPhone's default 24-megapixel photo and
-  refuses a 48-megapixel one;
+  decoded, counting the coded size as well as the size after a ``clap``
+  crop, and the cap takes an iPhone's default 24-megapixel photo and refuses
+  a 48-megapixel one;
+* the bundled libheif is not older than 1.23.2, the release that fixed
+  CVE-2026-84383;
 * the JPEG is brought under the size limit by one lower-quality attempt, and
   refused when that is not enough;
 * the child runs no application code, gets a minimal environment, and runs
   one conversion at a time.
 
-The fixtures were made once with pillow-heif 1.9.0, which is not a dependency
-of this project. pillow-heif moves an EXIF orientation into the container's
+The fixtures were made once with pillow-heif 1.9.0. pillow-heif moves an EXIF orientation into the container's
 rotation (``irot``) and drops the EXIF tag, so both files carry their
 rotation the way libheif applies it and no EXIF orientation at all:
 
@@ -36,14 +40,21 @@ rotation the way libheif applies it and no EXIF orientation at all:
 The three ``corrupt-*.heic`` files are ``oriented-gps.heic`` with one byte
 changed, each found by an independent review:
 
-* ``corrupt-segfault.heic``: offset 178, 0x69 -> 0xA3. ``pi_heif.open_heif``
-  segfaults on it, which in-process took the whole backend down;
+* ``corrupt-segfault.heic``: offset 178, 0x69 -> 0xA3, a metadata item type
+  that is not valid UTF-8. ``pi_heif.open_heif`` segfaulted on it (an
+  unchecked NULL in pi-heif's binding), which in-process took the whole
+  backend down. pillow-heif fixed it in 1.8.0, so it now converts; the crash
+  tests use a worker that crashes on purpose instead;
 * ``corrupt-infe-v4.heic``: offset 147, 0x02 -> 0x04, an ``infe`` box version
   libheif does not support. It raised ``SyntaxError``, which escaped as a 500;
 * ``corrupt-exif-header.heic``: offset 733, 0x4D -> 0x23, turning the EXIF
   ``MM`` byte order into ``M#``. It decoded, then Pillow's EXIF parser raised
   ``SyntaxError`` inside ``exif_transpose``. The EXIF is no longer parsed at
   all, so this one now converts.
+
+``clap-bomb.heic`` is written by ``generate.py`` beside it: a picture coded at
+10000 x 10000 and cropped by ``clap`` to 32 x 16, which reports the cropped
+size.
 """
 
 import ast
@@ -51,13 +62,14 @@ import asyncio
 import io
 import os
 import resource
+import runpy
 import signal
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-import pi_heif
+import pillow_heif
 import pytest
 from PIL import Image
 
@@ -71,6 +83,7 @@ pytestmark = pytest.mark.unit
 FIXTURES = Path(__file__).parent / "fixtures" / "heic"
 HEIC = (FIXTURES / "oriented-gps.heic").read_bytes()
 WITH_XMP = (FIXTURES / "gps-xmp-icc.heic").read_bytes()
+CLAP_BOMB = (FIXTURES / "clap-bomb.heic").read_bytes()
 CORRUPT = {
     name: (FIXTURES / f"corrupt-{name}.heic").read_bytes()
     for name in ("segfault", "infe-v4", "exif-header")
@@ -112,7 +125,7 @@ def test_the_fixtures_are_what_a_phone_hands_over():
     assert detect_mime_type(HEIC) == "image/heic"
     assert detect_mime_type(WITH_XMP) == "image/heic"
     # The metadata tests below are only meaningful while the input has it.
-    source = pi_heif.open_heif(io.BytesIO(WITH_XMP)).info
+    source = pillow_heif.open_heif(io.BytesIO(WITH_XMP)).info
     assert b"GPSLatitude" in source["xmp"]
     assert source["icc_profile"]
     assert source["exif"]
@@ -143,7 +156,7 @@ async def test_no_location_or_other_metadata_is_kept():
 
 
 async def test_the_colour_profile_is_kept():
-    source = pi_heif.open_heif(io.BytesIO(WITH_XMP)).info["icc_profile"]
+    source = pillow_heif.open_heif(io.BytesIO(WITH_XMP)).info["icc_profile"]
     assert _open(await heic_to_jpeg(WITH_XMP)).info.get("icc_profile") == source
 
 
@@ -153,14 +166,12 @@ async def test_the_colour_profile_is_kept():
         HEIC[: len(HEIC) // 2],
         HEIC[:100],
         _corrupt_body(),
-        CORRUPT["segfault"],
         CORRUPT["infe-v4"],
     ],
     ids=[
         "truncated",
         "header-only",
         "corrupt-picture",
-        "crashes-the-decoder",
         "unsupported-infe",
     ],
 )
@@ -183,9 +194,35 @@ async def test_a_photo_with_broken_exif_converts_without_it():
     assert b"Exif\x00\x00" not in jpeg
 
 
-async def test_this_process_survives_a_decoder_crash():
-    with pytest.raises(CodedHTTPException):
-        await heic_to_jpeg(CORRUPT["segfault"])
+async def test_a_photo_that_crashed_pi_heif_converts():
+    # A metadata item type that is not valid UTF-8 segfaulted pi-heif's
+    # binding; pillow-heif checks it (fixed in 1.8.0, upstream #478).
+    _assert_upright(await heic_to_jpeg(CORRUPT["segfault"]))
+
+
+def _crashing_worker(directory: Path) -> str:
+    """The real worker, with the decoder's import replaced by a segfault.
+    No known file crashes pillow-heif, so this is how a crash in libheif or
+    libde265 is stood in for: everything before the decoder (the core-dump
+    limit, the OOM score, the address-space cap) is the real code."""
+    source = Path(converter.WORKER).read_text(encoding="utf-8")
+    decoder_import = "import pillow_heif\n"
+    assert source.count(decoder_import) == 1
+    crashing = source.replace(
+        decoder_import,
+        "import os, signal; os.kill(os.getpid(), signal.SIGSEGV)\n",
+    )
+    directory.mkdir(parents=True, exist_ok=True)
+    return _worker(directory, crashing)
+
+
+async def test_this_process_survives_a_decoder_crash(tmp_path, monkeypatch):
+    monkeypatch.setattr(converter, "WORKER", _crashing_worker(tmp_path))
+    with pytest.raises(CodedHTTPException) as refused:
+        await heic_to_jpeg(HEIC)
+    assert refused.value.status_code == 400
+    assert "couldn't read this photo" in refused.value.detail
+    monkeypatch.undo()
     # Still here, and still converting.
     _assert_upright(await heic_to_jpeg(HEIC))
 
@@ -204,6 +241,43 @@ async def test_a_photo_over_the_pixel_cap_is_refused():
     assert refused.value.status_code == 400
     assert "too large" in refused.value.detail
     assert "smaller copy" in refused.value.detail
+
+
+async def test_a_large_picture_cropped_small_is_refused():
+    # 10000 x 10000 coded, cropped by clap to 32 x 16. The size libheif
+    # reports is the crop's; the decode is the coded picture's, measured at a
+    # 365 MiB peak. The cap counts the larger of the two.
+    assert pillow_heif.open_heif(io.BytesIO(CLAP_BOMB)).size == (32, 16)
+    with pytest.raises(CodedHTTPException) as refused:
+        await heic_to_jpeg(CLAP_BOMB)
+    assert refused.value.status_code == 400
+    assert "too large" in refused.value.detail
+
+
+def test_the_coded_size_is_where_the_worker_reads_it():
+    """The worker reads the coded size from a private attribute of
+    pillow-heif, ``_c_image.transformations`` (pillow-heif's own Pillow
+    plugin reads it the same way). If an upgrade renames or reshapes it, this
+    fails here rather than letting the cap fall back to the cropped size."""
+    heif = pillow_heif.open_heif(io.BytesIO(CLAP_BOMB))
+    transformations = heif[heif.primary_index]._c_image.transformations
+    assert transformations == (("clap", 4984, 4992, 4984, 4992, 10000, 10000),)
+    worker = runpy.run_path(converter.WORKER)
+    assert worker["_pixels"](heif) == 10000 * 10000
+    # The ordinary fixture is coded at 64 x 64 and cropped to 32 x 48 (the
+    # encoder's padding) before its rotation: the decode is 64 x 64.
+    plain = pillow_heif.open_heif(io.BytesIO(HEIC))
+    assert plain.size == (16, 32)
+    assert worker["_pixels"](plain) == 64 * 64
+
+
+def test_the_bundled_libheif_has_the_heap_overflow_fix():
+    # CVE-2026-84383 (GHSA-g89c-p67h-r497): a crafted file overflows the heap
+    # in libheif before 1.23.2. The library is inside the pillow-heif wheel,
+    # where pip-audit does not look, so a downgrade is caught here.
+    version = pillow_heif.libheif_info()["libheif"]
+    parts = tuple(int(p) for p in version.split(".")[:3])
+    assert parts >= (1, 23, 2), version
 
 
 async def test_the_cap_does_not_follow_pillows_global_limit(monkeypatch):
@@ -301,8 +375,8 @@ def test_the_worker_runs_no_application_code():
             imported |= {alias.name.split(".")[0] for alias in node.names}
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module.split(".")[0])
-    assert "pi_heif" in imported
-    assert imported - set(sys.stdlib_module_names) <= {"pi_heif", "PIL"}
+    assert "pillow_heif" in imported
+    assert imported - set(sys.stdlib_module_names) <= {"pillow_heif", "PIL"}
 
 
 # ---------------------------------------------------------------------------
@@ -370,16 +444,19 @@ def test_a_decoder_crash_leaves_no_core_file(tmp_path):
     # Run in a directory of our own, with core dumps allowed as Docker's
     # LimitCORE=infinity allows them, so a dump written to the working
     # directory would land here.
+    worker = _crashing_worker(tmp_path / "worker")
+    run_in = tmp_path / "run"
+    run_in.mkdir()
     crashed = subprocess.run(
-        [sys.executable, "-I", converter.WORKER, "25000000", "0", str(640 << 20)],
-        input=CORRUPT["segfault"],
+        [sys.executable, "-I", worker, "25000000", "0", str(640 << 20)],
+        input=HEIC,
         capture_output=True,
-        cwd=tmp_path,
+        cwd=run_in,
         preexec_fn=_allow_core_dumps,
         timeout=30,
     )
     assert crashed.returncode == -signal.SIGSEGV
-    assert sorted(p.name for p in tmp_path.iterdir()) == []
+    assert sorted(p.name for p in run_in.iterdir()) == []
 
 
 async def test_the_child_runs_outside_the_application_directory(tmp_path, monkeypatch):
