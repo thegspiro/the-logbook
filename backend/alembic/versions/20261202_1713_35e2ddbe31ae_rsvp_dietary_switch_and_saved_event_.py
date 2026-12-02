@@ -52,8 +52,8 @@ USERS = "users"
 def _columns(table: str) -> set:
     inspector = sa.inspect(op.get_bind())
     if table not in inspector.get_table_names():
-        # Not built yet; create_all builds it from the models, which declare
-        # the columns (CLAUDE.md pitfall #26).
+        # Absent on a hand-built schema; whatever builds it later builds it
+        # from the models, which declare the columns.
         return {"__missing__"}
     return {c["name"] for c in inspector.get_columns(table)}
 
@@ -74,7 +74,12 @@ def upgrade() -> None:
             if name not in users:
                 op.add_column(USERS, sa.Column(name, sa.Text(), nullable=True))
 
-    if "__missing__" not in _columns(EVENTS) and "__missing__" not in _columns(RSVPS):
+    # The RSVP dietary column comes from scripts/repair_schema.py at startup.
+    # Until that has run on a database the column is absent, and such a
+    # database holds no answers to carry over.
+    if "__missing__" not in _columns(EVENTS) and "dietary_restrictions" in _columns(
+        RSVPS
+    ):
         # The derived table lets MySQL read the answered events while the
         # UPDATE writes events; a bare subquery on another table would do too,
         # but this shape stays valid if the two ever share a name.

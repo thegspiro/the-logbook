@@ -126,6 +126,26 @@ def test_existing_rows_are_settled(scratch):
     ) == [("Pat", None, None)]
 
 
+def test_rsvps_without_the_dietary_column_skip_the_backfill(scratch):
+    """``event_rsvps.dietary_restrictions`` is added by repair_schema at
+    startup, not by a migration, so a database built by ``alembic upgrade
+    head`` alone (CI's contract job) does not have it yet. The upgrade must
+    not fail there; such a database holds no answers to carry over."""
+    engine = scratch.engine
+    with engine.connect() as conn:
+        conn.exec_driver_sql(
+            f"ALTER TABLE {MIGRATION.RSVPS} DROP COLUMN dietary_restrictions"
+        )
+        conn.commit()
+
+    _run(engine, MIGRATION.upgrade)
+
+    assert "ask_dietary_restrictions" in _columns(engine, MIGRATION.EVENTS)
+    assert set(
+        _rows(engine, f"SELECT ask_dietary_restrictions FROM {MIGRATION.EVENTS}")
+    ) == {(0,)}
+
+
 def test_upgrade_downgrade_upgrade(scratch):
     engine = scratch.engine
     added = {
