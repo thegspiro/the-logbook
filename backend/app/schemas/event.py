@@ -742,6 +742,10 @@ class EventResponse(EventBase, UTCResponseBase):
     not_going_count: Optional[int] = None
     maybe_count: Optional[int] = None
     user_rsvp_status: Optional[str] = None  # Current user's RSVP status
+    # The caller is on leave for this training session or business meeting
+    # (event_leave): shown "On leave", not asked to RSVP. Derived, never
+    # stored (owner decision 2026-12-01).
+    user_on_leave: bool = False
     location_name: Optional[str] = None  # Name of the location if location_id is set
 
     # Waitlist standing for the calling member. Both are per-request rather
@@ -827,6 +831,10 @@ class EventListItem(UTCResponseBase):
     # configured for "maybe" only rendered a button the API always rejected.
     allowed_rsvp_statuses: Optional[List[str]] = None
     user_rsvp_status: Optional[str] = None
+    # The caller is on leave for this training session or business meeting
+    # (event_leave): shown "On leave", not asked to RSVP. Derived, never
+    # stored (owner decision 2026-12-01).
+    user_on_leave: bool = False
     # The event's training session counts toward a session-attendance
     # requirement: members it grades are charged with attending it.
     counts_toward_attendance: bool = False
