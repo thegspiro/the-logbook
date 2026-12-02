@@ -16,7 +16,7 @@
  * (CLAUDE.md pitfall #11) because a decision also writes the draft line.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, ClipboardList } from 'lucide-react';
 import { budgetRequestService, fiscalYearService } from '../services/api';
@@ -76,14 +76,22 @@ const BudgetRequestReviewPage: React.FC = () => {
     void loadYears();
   }, [loadYears]);
 
+  // Only the newest load writes the table: switching year while the last one
+  // loaded let its slower answer land last, listing one year's requests,
+  // counts and totals under the other's name.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
     if (!yearId) return;
+    const seq = ++loadSeq.current;
     try {
       // Every status at once: the counts need them all, and a year's requests
       // are a few dozen at most.
-      setRequests(await budgetRequestService.list({ fiscalYearId: yearId }));
+      const rows = await budgetRequestService.list({ fiscalYearId: yearId });
+      if (seq !== loadSeq.current) return;
+      setRequests(rows);
       setError(null);
     } catch (err: unknown) {
+      if (seq !== loadSeq.current) return;
       setError(getErrorMessage(err, 'Could not load the budget requests'));
     }
   }, [yearId]);
