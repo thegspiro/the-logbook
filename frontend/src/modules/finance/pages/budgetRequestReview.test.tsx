@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
@@ -176,6 +176,30 @@ describe('Budget request review — the list', () => {
     renderPage();
     expect(await screen.findByText('No draft fiscal year')).toBeInTheDocument();
     expect(list).not.toHaveBeenCalled();
+  });
+});
+
+describe('Budget request review — app review B20 pass 7', () => {
+  // A slower answer for the year just left could land last and fill the
+  // table, the counts and the totals under the new year's name.
+  it("shows the year picked last, whichever year's requests answer last", async () => {
+    const nextYear: FiscalYearOption = { ...draftYear, id: 'fy-28', name: 'FY2028' };
+    options.mockResolvedValue([draftYear, nextYear]);
+    let releaseFirst: (rows: BudgetRequest[]) => void = () => undefined;
+    list.mockImplementation(({ fiscalYearId }: { fiscalYearId: string }) =>
+      fiscalYearId === 'fy-27'
+        ? new Promise((resolve) => (releaseFirst = resolve))
+        : Promise.resolve([request('z', 'submitted', { fiscalYearId: 'fy-28' })])
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.selectOptions(await screen.findByLabelText('Fiscal year'), 'fy-28');
+    await row('Line z');
+    await act(async () => releaseFirst(requests));
+
+    expect(screen.getByText('Line z')).toBeInTheDocument();
+    expect(screen.queryByText('Line a')).not.toBeInTheDocument();
   });
 });
 

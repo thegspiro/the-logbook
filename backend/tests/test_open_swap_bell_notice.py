@@ -13,7 +13,7 @@ else: no email, no SMS, no push. Pinned here:
 """
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -22,6 +22,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models.notification import NotificationLog
 from app.models.shift_swap_notice import OpenSwapNotice
+from app.models.user import MemberLeaveOfAbsence
 from app.services.scheduling_service import SchedulingService
 from tests.test_open_swap_pickup import (
     _add_member,
@@ -119,6 +120,31 @@ class TestWhoIsTold:
         assert getattr(entry.channel, "value", entry.channel) == "in_app"
         assert entry.action_url == "/scheduling?tab=requests"
         assert (entry.notification_metadata or {})["swap_request_id"] == str(swap.id)
+
+    async def test_a_member_on_leave_that_day_is_not_told(
+        self, db_session, department, no_email
+    ):
+        # Owner decision 2026-12-01: a member on leave is not asked to take
+        # shifts, and a pickup during leave is refused.
+        org_id, m = department
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, org_id, m["manager"])
+        await _seat(svc, org_id, shift, m["engineer"], m["manager"], "driver")
+        db_session.add(
+            MemberLeaveOfAbsence(
+                id=str(uuid.uuid4()),
+                organization_id=org_id,
+                user_id=m["engineer2"],
+                start_date=shift.shift_date - timedelta(days=1),
+                end_date=shift.shift_date + timedelta(days=1),
+                active=True,
+            )
+        )
+        await db_session.commit()
+
+        await _open_swap(svc, org_id, m["engineer"], shift)
+
+        assert m["engineer2"] not in await _bells(db_session, org_id)
 
     async def test_bell_only_no_email(self, db_session, department, no_email):
         org_id, m = department
