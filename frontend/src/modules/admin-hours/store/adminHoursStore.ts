@@ -16,11 +16,14 @@ import type {
   AdminHoursSummary,
 } from '../types';
 import { asArray } from '../../../utils/asArray';
+import { registerSessionReset } from '../../../utils/sessionReset';
 
 interface AdminHoursState {
   // Categories
   categories: AdminHoursCategory[];
   categoriesLoading: boolean;
+  /** The last category load failed: an empty list is then not "no categories". */
+  categoriesLoadFailed: boolean;
 
   // Entries
   myEntries: AdminHoursEntry[];
@@ -103,6 +106,8 @@ interface AdminHoursState {
   forceClockOut: (entryId: string) => Promise<void>;
 
   clearError: () => void;
+  /** Back to the signed-out state; called at the account boundary. */
+  reset: () => void;
 }
 
 // Monotonically increasing token for summary requests. The Summary tab fires
@@ -111,9 +116,19 @@ interface AdminHoursState {
 let summaryRequestToken = 0;
 let mySummaryRequestToken = 0;
 
-export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
+/** The store's data, without its actions: everything `reset()` must restore. */
+type AdminHoursData = {
+  [
+    K in keyof AdminHoursState as AdminHoursState[K] extends (...args: never[]) => unknown ? never : K
+  ]: AdminHoursState[K];
+};
+
+// A factory, and typed as the whole data slice, so a field added to the state
+// later cannot be left out of `reset()` and survive into the next account.
+const makeInitialState = (): AdminHoursData => ({
   categories: [],
   categoriesLoading: false,
+  categoriesLoadFailed: false,
   myEntries: [],
   myEntriesTotal: 0,
   allEntries: [],
@@ -128,6 +143,10 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
   mySummaryLoading: false,
   pendingCount: 0,
   error: null,
+});
+
+export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
+  ...makeInitialState(),
 
   // =========================================================================
   // Categories
@@ -137,11 +156,12 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
     set({ categoriesLoading: true, error: null });
     try {
       const categories = await adminHoursCategoryService.list({ includeInactive });
-      set({ categories, categoriesLoading: false });
+      set({ categories, categoriesLoading: false, categoriesLoadFailed: false });
     } catch (error) {
       set({
         error: handleStoreError(error, 'Failed to load categories'),
         categoriesLoading: false,
+        categoriesLoadFailed: true,
       });
     }
   },
@@ -378,4 +398,14 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  reset: () => {
+    // A summary request still in flight belongs to the previous member.
+    summaryRequestToken += 1;
+    mySummaryRequestToken += 1;
+    set(makeInitialState());
+  },
 }));
+
+// Cleared by the auth store at sign-in and sign-out (see utils/sessionReset).
+registerSessionReset(() => useAdminHoursStore.getState().reset());
