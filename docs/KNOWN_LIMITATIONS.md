@@ -125,9 +125,10 @@ Left open:
   change. Open for an owner decision.
 - **HEIC: no gap on these paths today.** None of them accepts HEIC (a HEIC is
   refused as a type not allowed), so none stores one with its location. Only
-  the waiver path converts HEIC. Adding HEIC to any other path waits on the
-  replacement for pi-heif 1.4.0, whose bundled libheif carries
-  CVE-2026-84383; the owner has not chosen it.
+  the waiver path converts HEIC. Open for an owner decision: should these
+  paths accept HEIC too, converted to a metadata-free JPEG as waiver photos
+  are? Nothing here converts HEIC; the decoder change for the waiver path
+  (pi-heif replaced by pillow-heif) is a separate change.
 
 ## Public Website — Owner Decisions and What the First Version Leaves Out (2026-11-26)
 
