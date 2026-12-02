@@ -1,6 +1,169 @@
 # Security Review 05 — Finance & Approvals
 
-**Prefix:** `FIN` · **Iteration:** 05 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, [#3225](https://github.com/thegspiro/the-logbook/pull/3225)), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-18 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18) · **PR:** [#1809](https://github.com/thegspiro/the-logbook/pull/1809) (pass 1)
+**Prefix:** `FIN` · **Iteration:** 05 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, [#3225](https://github.com/thegspiro/the-logbook/pull/3225)), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-18 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19) · **PR:** [#1809](https://github.com/thegspiro/the-logbook/pull/1809) (pass 1)
+
+---
+
+## Pass 19 (2026-12-02, watchdog pickup) — real delta: an app-review batch (FIN2-2/3/6/7/8/9, FIN2-11…24) already landed and verified sound — 0 fixed, 0 new findings
+
+**Watchdog pickup.** The dedicated `/loop 30m /security-review` session
+(subscribed to PR #4859's activity) went quiet after that PR merged: GitHub
+shows `merged_at` `2026-12-02T09:19:49Z`, but no "confirm PR #4859 merged,
+advance rotation" commit ever landed — every prior merge in this rotation
+produced one within ~2 minutes of its own `merged_at` — and no new
+`claude/security-review-*` branch was pushed in the 2.5+ hours since. A fresh
+`gh api .../pulls?state=open` confirmed zero open PRs with a
+`claude/security-review-` head (none of the thirteen open PRs at the time of
+this check are from this rotation). Rows 00–04 were `✅`; row 05 (Finance &
+approvals) was confirmed the next `⬜` row and flipped to `🔄`.
+
+**Baseline:** PR #4723's merge (`730913d71`, pass 18 — confirmed by
+`git log --all --grep "security(finance" -i`, newest hit). Diffed against
+pass 18's own stated baseline (`66be9bf99`, pass 17) rather than re-deriving
+from scratch a second time: `git diff --stat 66be9bf99..730913d71 --
+<scope files>` is empty, so the two are code-identical and either is a valid
+diff base; `merge-base --is-ancestor 730913d71 HEAD` confirms it is still an
+ancestor.
+
+**Real delta this time**, unlike passes 14, 15, 17 and 18. Scope-file diff
+(`git diff --stat 66be9bf99..HEAD -- <13 declared/absorbed files>
+frontend/src/modules/finance/`): `finance.py` (+4), `finance_service.py`
+(+90/−17), 17 frontend files (+701/−155 across pages, the store and the
+module's own API service). A sweep for any unclaimed new
+finance/quickbooks/budget/dues/advance/expense/approval-named file in the
+607 commits since baseline found `finance_report_service.py` (modified,
+absorbed into scope below — a Finance report module, not previously listed)
+and the same `training_approval_reminders.py`/
+`email_templates_training_approval.py` pair pass 18 already confirmed
+belongs to Training, not Finance (grepped: no finance import). Route count
+re-enumerated by AST, fresh: **150 routes** in `finance.py`, unchanged;
+`check_route_permissions.py --strict` finds 347 total application routes
+(up from 344 at pass 18), 0 errors, 0 warnings — no route added or removed
+in this feature.
+
+**The entire delta is two already-merged, already-reviewed commits** —
+`d7d55e5ff` and `09152e8e7` on the backend side plus the frontend commit of
+the same name, both App-Review B20 Pass 6 (`docs/app-review/finance.md`,
+FIN2-2 through FIN2-24) — read in full against this checklist rather than
+trusted from that review's own write-up, since app-review and this rotation
+score different dimensions:
+
+- **FIN2-11 (double-billing race) and FIN2-16 (unlocked expense-line add)**
+  both now follow checklist §27's shape exactly: lock the parent row first
+  (`DuesSchedule`/`ExpenseReport`, `with_for_update()`), then make the
+  membership/count check itself a locking read rather than a plain `SELECT`
+  under REPEATABLE READ — `finance_service.py:7820-7844` and the
+  `add_expense_line_item` call at `:6137-6144`. Both re-scoped to
+  `organization_id` through their already-org-scoped parent, not a bare id
+  (checklist §3): the `already_billed` query filters on `dues_schedule_id`
+  alone, but that schedule id was itself just locked and read behind an
+  `organization_id ==` filter one statement above, so it cannot resolve to
+  another org's row.
+- **FIN2-14 (unlocked waiver reversal)** adds the same `with_for_update()` to
+  `reverse_waiver`'s read, plus `execution_options(populate_existing=True)` —
+  needed because `selectinload` without it can serve the pre-lock,
+  pre-refresh cached identity-map row rather than the just-locked one;
+  confirmed present.
+- **FIN2-15 (duplicate dues payment audited as a real one)** is a tenant-
+  isolation/audit-integrity fix, not a new idempotency guard — the dedup
+  itself (reference-based, `MemberDues`-scoped) pre-dates this pass. What
+  changed is that `record_dues_payment` now reports the duplicate
+  (`dues_payment_was_duplicate`) and the endpoint skips `log_audit_event` on
+  it, so a retried/double-clicked submission no longer writes a second audit
+  row for a payment that did not happen. The log line was also rewritten
+  from an f-string-plus-arg to a single positional `{}` carrying the id, not
+  the member-typed reference string — checklist §4/Pitfall #33's exact
+  shape, and the one that would have mis-parsed on a reference containing
+  `{`.
+- **FIN2-12 (waiver double-counting)** replaces the waived-total calculation
+  in both `finance_service.py` and (newly absorbed into scope)
+  `finance_report_service.py` with one shared `waived_portion()` helper —
+  the Pitfall #29 shape (one rule, not two copies to drift), re-verified
+  identical in both call sites rather than assumed from the function name.
+- **FIN2-13 (backwards fiscal year)** adds `_refuse_backwards_year()`,
+  called from both `create_fiscal_year` and `update_fiscal_year` with the
+  effective (possibly partially-updated) start/end pair — checked that the
+  update path passes `kwargs.get("start_date") or fy.start_date` so a
+  one-sided edit is checked against the _other_ field's stored value, not a
+  `None` that would silently skip the guard.
+- **FIN2-17 (refused submit reported success)** makes `submitPurchaseRequest`
+  / `submitExpenseReport` / `submitCheckRequest` rethrow after
+  `handleStoreError`, matching `approveStep`/`denyStep`'s existing shape —
+  not a security finding on its own, but the kind of silent-failure UI bug
+  this checklist's §5 analogue (an error response the user cannot see) would
+  have caught had it reached a security-sensitive action; it does not here
+  (the action already failed server-side either way).
+- **FIN2-19 (finance store survived sign-out) is the one data-exposure fix
+  in this batch (checklist §5).** The Zustand `financeStore` is
+  memory-only and previously had no reset on sign-out: on a shared station,
+  the next member to sign in kept seeing the treasurer's department-wide
+  dues list, selected records and dashboard until their own narrower fetch
+  landed — or indefinitely, if it failed. Fixed by subscribing to
+  `useAuthStore` and calling `useFinanceStore.setState(emptyFinanceState())`
+  whenever `state.user?.id !== previous.user?.id` — read in full: the
+  subscriber also resets the three `latestDetailId` keys and bumps every
+  list ticket, so a request in flight for the previous user cannot land
+  after the reset and repopulate the cleared store. Deliberately wired as a
+  subscription on the finance module rather than a call from
+  `authStore` itself, to avoid pulling finance code into the app's first
+  load — read and confirmed `authStore.ts` imports nothing from
+  `modules/finance`.
+- **FIN2-20 (list ceiling)** raises four list endpoints' client-sent `limit`
+  from the API's silent default (100) to 1000 — checked against
+  checklist §6 ("list endpoints are bounded, no `all()`"): still a bounded,
+  server-validated cap, not an unbounded fetch, and every one of the four
+  calls (`budgetService`, `purchaseRequestService`, `expenseReportService`,
+  `checkRequestService`, `duesService`) is already org-scoped server-side
+  independent of the client-sent limit, so this cannot surface another
+  org's rows.
+- **FIN2-21 (list race leaves a stale filter's rows on screen)** and
+  **FIN2-18 (detail page shows a different record's data under the current
+  id)** are both request-ordering/UI-correctness fixes (a per-key ticket
+  counter; a `latestDetailId` guard) — re-read for the specific failure mode
+  this checklist's §5 "list responses do not over-serialize" item would
+  care about (a response leaking into the wrong viewer's screen) and ruled
+  out: both guards only ever drop or keep _that same user's own_ in-flight
+  response, never substitute another user's.
+- **FIN2-22/23/24 (double-submit guard, empty-state-on-error, permission-
+  gated dashboard links)** are UI polish/role-fit (§2) cleanups with no
+  server-side counterpart change — the backend already enforced
+  `finance.manage`/`finance.configure_approvals` on those routes before this
+  pass; the dashboard previously just linked a viewer into an Access Denied
+  page. Confirmed by reading `FinanceDashboardPage.tsx`'s diff: the new
+  `canManage`/`canConfigureApprovals` checks gate the `QuickLinkCard`s, they
+  do not gate anything the backend did not already gate.
+
+**Standing items — re-confirmed, not re-asserted.** FIN-30 (LOW,
+`list_dues_payments` unbounded — a single member's own payment ledger, not
+an org-wide table) remains the owner's 2026-10-05 decision;
+`finance_service.py:8144-8162` is unchanged in this diff. FIN8-05-1
+(budget-request decide separation-of-duties) remains resolved
+(`KNOWN_LIMITATIONS.md`, 2026-10-26); unchanged. The seven items
+App-Review B20 Pass 6 flagged and left open (FIN2-3/4/5/6/7/8/9,
+`docs/KNOWN_LIMITATIONS.md` → "Finance — Decisions From App Review B20 Pass
+6") are correctness/business-rule questions awaiting an owner decision, not
+security findings under this checklist's seven dimensions — re-read each
+against the checklist to confirm: none is an auth, tenancy, injection,
+abuse-resistance or schema-integrity gap. FIN2-9 (a `finance.view` holder
+sees department-wide dues totals beside their own row list) is the one
+closest to checklist §2 "role fit"; still an open owner decision, not acted
+on here, since the correct scope for that permission is a product
+question, not a defect — same disposition app-review itself gave it.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 19)
+
+| Check                                                                           | Result                                                                                    |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI's pin, 7.4.1 via `/usr/local/bin/python3.13`) | ✅ 0 violations                                                                           |
+| `black --check app/ tests/ alembic/`                                            | ✅ 3636 files unchanged                                                                   |
+| `isort --check-only app/ tests/ alembic/`                                       | ✅ clean                                                                                  |
+| `python3 scripts/validate_migrations.py --strict`                               | ✅ 852 revisions, single head `d2f6a8c4e1b7`                                              |
+| `python3 scripts/check_route_permissions.py --strict`                           | ✅ 347 routes, 0 errors, 0 warnings                                                       |
+| `pytest tests/ -q -k "finance or quickbooks or finance_approval"`               | ✅ 1759 passed, 2 pre-existing env-only skips (`pywebpush`, no tz tables), 0 failed, 528s |
+| `cd frontend && npm run typecheck`                                              | ✅ 0 errors                                                                               |
+| `cd frontend && npm run lint`                                                   | ✅ 0 errors, 0 warnings                                                                   |
 
 ---
 

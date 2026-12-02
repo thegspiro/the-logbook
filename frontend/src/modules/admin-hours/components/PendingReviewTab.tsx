@@ -421,7 +421,11 @@ const PendingReviewTab: React.FC = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => setRejectingEntryId(entry.id)}
+                            onClick={() => {
+                              // Another entry's typed reason must not carry over to this one.
+                              setRejectionReason('');
+                              setRejectingEntryId(entry.id);
+                            }}
                             aria-label={`Reject ${entryLabel(entry)}`}
                             className="btn-primary touch:min-h-11 flex items-center gap-1 px-3 py-1.5 text-sm transition"
                           >

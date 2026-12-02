@@ -262,3 +262,38 @@ describe('useRankEditor seat options', () => {
     expect(result.current.seatOptions).toEqual(BUILTIN_SEATS);
   });
 });
+
+// App review B21 pass 7: two quick taps on a rank's seat chips sent each list
+// built from the rank as last rendered, so the second request dropped the
+// first tap's seat.
+describe('useRankEditor seat eligibility', () => {
+  beforeEach(installDefaults);
+
+  it('keeps both seats when two are tapped before the first save answers', async () => {
+    getRankLadder.mockResolvedValue([rank({ eligible_positions: [] })]);
+    let releaseFirst: () => void = () => undefined;
+    updateRank
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (releaseFirst = resolve)))
+      .mockResolvedValue({});
+    const { result } = renderHook(() => useRankEditor());
+    await waitFor(() => expect(result.current.ranks).toHaveLength(1));
+    const loaded = rank({ eligible_positions: [] });
+
+    let first: Promise<void> = Promise.resolve();
+    let second: Promise<void> = Promise.resolve();
+    act(() => {
+      first = result.current.handleToggleEligiblePosition(loaded, 'engineer');
+      second = result.current.handleToggleEligiblePosition(loaded, 'officer');
+    });
+    // The first save is on its way before it answers.
+    await waitFor(() => expect(updateRank).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      releaseFirst();
+      await first;
+      await second;
+    });
+
+    expect(updateRank).toHaveBeenCalledTimes(2);
+    expect(updateRank.mock.calls[1]?.[1]).toEqual({ eligible_positions: ['engineer', 'officer'] });
+  });
+});

@@ -1094,6 +1094,7 @@ async def upload_attachment(
         user=current_user,
         record_id=template_id,
         upload_kind="email_template_attachment",
+        drop_photo_metadata=True,
     )
 
     # Human-readable file size

@@ -1,6 +1,95 @@
 # Security Review 06 — Elections & Ballots
 
-**Prefix:** `ELEC` · **Iteration:** 06 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-11-01 (pass 14), 2026-11-05 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18) · **PR:** [#1810](https://github.com/thegspiro/the-logbook/pull/1810) (pass 1), [#1948](https://github.com/thegspiro/the-logbook/pull/1948) (pass 2), [#2162](https://github.com/thegspiro/the-logbook/pull/2162) (pass 3, rounds 1-6, merged before round 7's fix was ready — see [#2173](https://github.com/thegspiro/the-logbook/pull/2173)), [#2173](https://github.com/thegspiro/the-logbook/pull/2173) (pass 3, round 7), [#2400](https://github.com/thegspiro/the-logbook/pull/2400) (pass 4), [#2546](https://github.com/thegspiro/the-logbook/pull/2546) (pass 5), [#2600](https://github.com/thegspiro/the-logbook/pull/2600) (pass 6 — corrected here from the "(this PR)" placeholder pass 6's own write-up left unresolved after merge), [#2947](https://github.com/thegspiro/the-logbook/pull/2947) (pass 7), [#3142](https://github.com/thegspiro/the-logbook/pull/3142) (pass 8), [#3248](https://github.com/thegspiro/the-logbook/pull/3248) (pass 9), pass 10 ([#3404](https://github.com/thegspiro/the-logbook/pull/3404)), pass 11 ([#3564](https://github.com/thegspiro/the-logbook/pull/3564)), pass 12 ([#3691](https://github.com/thegspiro/the-logbook/pull/3691)), pass 13 ([#3809](https://github.com/thegspiro/the-logbook/pull/3809)), pass 14 ([#3904](https://github.com/thegspiro/the-logbook/pull/3904)), pass 15 ([#4052](https://github.com/thegspiro/the-logbook/pull/4052)), pass 16 ([#4435](https://github.com/thegspiro/the-logbook/pull/4435)), pass 17 ([#4659](https://github.com/thegspiro/the-logbook/pull/4659)), pass 18 (this PR)
+**Prefix:** `ELEC` · **Iteration:** 06 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-11-01 (pass 14), 2026-11-05 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18) · **PR:** [#1810](https://github.com/thegspiro/the-logbook/pull/1810) (pass 1), [#1948](https://github.com/thegspiro/the-logbook/pull/1948) (pass 2), [#2162](https://github.com/thegspiro/the-logbook/pull/2162) (pass 3, rounds 1-6, merged before round 7's fix was ready — see [#2173](https://github.com/thegspiro/the-logbook/pull/2173)), [#2173](https://github.com/thegspiro/the-logbook/pull/2173) (pass 3, round 7), [#2400](https://github.com/thegspiro/the-logbook/pull/2400) (pass 4), [#2546](https://github.com/thegspiro/the-logbook/pull/2546) (pass 5), [#2600](https://github.com/thegspiro/the-logbook/pull/2600) (pass 6 — corrected here from the "(this PR)" placeholder pass 6's own write-up left unresolved after merge), [#2947](https://github.com/thegspiro/the-logbook/pull/2947) (pass 7), [#3142](https://github.com/thegspiro/the-logbook/pull/3142) (pass 8), [#3248](https://github.com/thegspiro/the-logbook/pull/3248) (pass 9), pass 10 ([#3404](https://github.com/thegspiro/the-logbook/pull/3404)), pass 11 ([#3564](https://github.com/thegspiro/the-logbook/pull/3564)), pass 12 ([#3691](https://github.com/thegspiro/the-logbook/pull/3691)), pass 13 ([#3809](https://github.com/thegspiro/the-logbook/pull/3809)), pass 14 ([#3904](https://github.com/thegspiro/the-logbook/pull/3904)), pass 15 ([#4052](https://github.com/thegspiro/the-logbook/pull/4052)), pass 16 ([#4435](https://github.com/thegspiro/the-logbook/pull/4435)), pass 17 ([#4659](https://github.com/thegspiro/the-logbook/pull/4659)), pass 18 ([#4730](https://github.com/thegspiro/the-logbook/pull/4730)), pass 19 (this PR)
+
+---
+
+## Pass 19 (2026-12-02, watchdog pickup) — true zero delta: no touch to any declared/absorbed scope file since pass 18's baseline — 0 fixed, 0 new findings
+
+**Watchdog pickup.** The dedicated `/loop 30m /security-review` session
+remains unreachable (unchanged from pass 19's own Feature 05 note — no
+activity from it since before PR #4859 merged). A fresh `gh api
+.../pulls?state=open` found zero open PRs with a `claude/security-review-`
+head, so this iteration continued the rotation rather than waiting further.
+Row 05 (Finance & approvals) was `✅` (PR #4864, merged); row 06 (Elections
+& ballots) was the next `⬜` row, confirmed against
+`docs/security-review/CHECKLIST.md` and flipped to `🔄`.
+
+**Baseline re-derived, not trusted from a stale note.** `git log --all
+--oneline --grep "security(elections" -i` against a fresh `git fetch
+origin && git checkout main && git pull --ff-only` (611 commits forward)
+finds `5c6f2fa21` (merge of PR #4730, pass 18's own PR-number-recording
+commit) as the newest hit — confirmed an ancestor of the current `HEAD`.
+
+**True zero delta.** `git diff --stat 5c6f2fa21..HEAD` against every
+declared and pass-18-absorbed scope file — `elections.py`,
+`election_service.py`, `schemas/election.py`, `models/election.py`,
+`voter_rules.py`, `election_attendance_service.py`, `election_defaults.py`,
+`minutes_election_filing.py`, `email_templates_elections.py`,
+`utils/election_ballot_pdf.py`, `utils/election_pdf_style.py`,
+`utils/minutes_election_corrections.py`, `mcp/tools/elections.py`, and the
+entire `frontend/src/modules/elections/` tree — is **empty**. A broader
+sweep (`git diff --name-status 5c6f2fa21..HEAD` filtered for
+`elect|ballot|voter|candidate`) found exactly two incidental hits, both read
+and confirmed out of this feature's scope rather than skipped on the
+filename match alone:
+
+- `frontend/src/components/ballot/BallotItemCard.tsx` — a CSS-only
+  alignment fix (`items-center` → `items-start` plus `mt-1` on the radio
+  input, so a multi-line candidate name no longer centers the radio against
+  the whole label block). No behavior, auth or data change.
+- `frontend/src/modules/prospective-members/store/electionPackage.test.ts`
+  — a Membership Pipeline fix (MP2-11, a stale-response race when switching
+  between applicants' own membership "election packages" — the onboarding
+  sense of "election", not a ballot). Feature 08's scope, not this one's;
+  confirmed by reading the test and the `MP2-11` id, which is that
+  rotation's own namespace.
+
+No unclaimed new election/ballot/voter/candidate-named file exists anywhere
+in the tree since baseline. `docs/app-review/elections.md`'s newest section
+is still Pass 7 (2026-11-24) — the same ELEC2-10..17 batch pass 18 already
+read in full — confirming there is no newer app-review work on this feature
+to absorb either.
+
+**Re-enumeration (AST, not inherited from pass 18's count).** `elections.py`:
+**76 routes — unchanged.** Every route decorator's function still contains
+a `Depends(` reference (AST walk, 0 routes without one). The same five
+intentionally-public, token-scoped routes identified in every prior pass
+(`POST /ballot/lookup`, `POST /ballot/vote`, `POST /ballot/vote/bulk`, `POST
+/{election_id}/verify-receipt`, the deprecated `GET
+/{election_id}/verify-receipt`) are unchanged, since the file producing them
+is byte-identical to baseline.
+
+**Standing items — re-confirmed unchanged, not re-asserted:** ELEC-12,
+ELEC-14, ELEC-16 (accepted as-is), ELEC-40 (FLAGGED, P1), ELEC-43 (resolved
+by owner decision), ELEC-48 (resolved, retired sync-send endpoints absent
+from this pass's fresh route enumeration), ELEC-49 (closed), ELEC-50/51
+(fixed, guard tests present) — every one of these lives in files this
+diff does not touch, so none can have changed disposition. The five
+bylaw/UX decisions app-review left open (ELEC2-18..22,
+`docs/KNOWN_LIMITATIONS.md`) are likewise unchanged and remain owner
+decisions, not security findings.
+
+Given the true-zero-delta finding, this pass did not re-run pass 18's full
+token-surface/vote-secrecy/tally re-reads line-by-line (those files are
+unchanged since that re-read); it relied on the empty diff plus the fresh
+route/AST re-enumeration above as the proof that nothing requiring a fresh
+read has moved.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 19)
+
+| Check                                             | Result                                                                     |
+| ------------------------------------------------- | -------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI pin 7.4.1)      | ✅ 0 violations                                                            |
+| `black --check app/ tests/ alembic/`              | ✅ 3637 files unchanged                                                    |
+| `isort --check-only app/ tests/ alembic/`         | ✅ clean                                                                   |
+| `validate_migrations.py --strict`                 | ✅ 852 revisions, single head `d2f6a8c4e1b7`                               |
+| `check_route_permissions.py --strict`             | ✅ 347 routes, 0 errors, 0 warnings                                        |
+| `pytest -k "election or ballot or voter or vote"` | ✅ 1451 passed, 1 pre-existing env-only skip (`pywebpush`), 0 failed, 186s |
+| `npm run typecheck`                               | ✅ 0 errors                                                                |
+| `npm run lint`                                    | ✅ 0 errors, 0 warnings                                                    |
 
 ---
 
