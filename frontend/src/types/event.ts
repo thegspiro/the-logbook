@@ -134,6 +134,12 @@ export interface Event {
   not_going_count?: number;
   maybe_count?: number;
   user_rsvp_status?: RSVPStatus;
+  /**
+   * The member is on leave for this training session or business meeting
+   * (backend event_leave): shown "On leave", not asked to RSVP. Derived, never
+   * stored; they may still answer (owner decision 2026-12-01).
+   */
+  user_on_leave?: boolean;
 
   /** How many members are waiting, and where the current user sits in that
    * queue (1-based). Position is null unless the caller is waitlisted. */
@@ -319,6 +325,12 @@ export interface EventListItem {
    * event configured for, say, 'maybe' only. */
   allowed_rsvp_statuses?: RSVPStatus[] | null;
   user_rsvp_status?: RSVPStatus;
+  /**
+   * The member is on leave for this training session or business meeting
+   * (backend event_leave): shown "On leave", not asked to RSVP. Derived, never
+   * stored; they may still answer (owner decision 2026-12-01).
+   */
+  user_on_leave?: boolean;
 
   /**
    * Fields the list needs to rank an event by urgency without a per-card
