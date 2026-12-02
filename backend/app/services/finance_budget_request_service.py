@@ -387,7 +387,11 @@ class FinanceBudgetRequestService:
         if not is_manager:
             query = query.where(self._visibility(org_id, user_id))
         if lock:
-            query = query.with_for_update()
+            # populate_existing: decide and review read the request before
+            # taking the year's lock, and a locked read that returned that
+            # copy unrefreshed missed a withdraw or edit committed in between,
+            # approving a request its owner had already taken back.
+            query = query.with_for_update().execution_options(populate_existing=True)
         request: Optional[BudgetRequest] = (
             await self.db.execute(query)
         ).scalar_one_or_none()

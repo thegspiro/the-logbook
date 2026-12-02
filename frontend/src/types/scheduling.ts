@@ -49,6 +49,11 @@ export interface Assignment {
   training_program_name?: string | null;
   training_evaluator_id?: string | null;
   training_evaluator_name?: string | null;
+  /**
+   * The member is on a leave of absence that shift's day: they signed
+   * themselves up anyway, which a member may (owner decision 2026-12-01).
+   */
+  on_leave?: boolean;
 }
 
 /** A request to swap shifts between two members. */

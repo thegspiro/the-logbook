@@ -4366,7 +4366,8 @@ async def submit_expense_report(
 )
 async def mark_expense_paid(
     er_id: str,
-    payment_method: Optional[str] = Query(None),
+    # 50: the column's width; a longer value failed in MySQL as a 500.
+    payment_method: Optional[str] = Query(None, max_length=50),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("finance.manage")),
 ):
@@ -4725,7 +4726,9 @@ async def cancel_check_request(
 )
 async def issue_check(
     cr_id: str,
-    check_number: str = Query(...),
+    # 1 to 50: the column's width (a longer one was a 500), and a check is
+    # not issued without a number on it, spaces alone included.
+    check_number: str = Query(..., min_length=1, max_length=50, pattern=r"\S"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("finance.manage")),
 ):
