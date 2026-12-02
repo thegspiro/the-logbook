@@ -58,7 +58,7 @@ bounded admin hours by UTC calendar days, with an inclusive `<= 23:59:59` end.
 Every other admin-hours figure bounds them at the department's midnight. A
 New York member's session started at 22:00 on 31 December therefore counted
 in the next year's figures, and the report disagreed with the member's own
-card. Both now use `_admin_hours_bounds`, which gives the department's
+card. Both now use `_department_period_bounds`, which gives the department's
 midnight with an exclusive end. This also closes pass 6's open `<= end_dt`
 item. Tests: `test_compliance_officer_admin_hours_local_year.py`.
 

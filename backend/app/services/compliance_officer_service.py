@@ -8,7 +8,7 @@ validation for the compliance officer dashboard.
 
 import calendar
 from collections import defaultdict
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, TypedDict
 
 from sqlalchemy import and_, func, or_, select
@@ -62,6 +62,24 @@ from app.utils.org_timezone import (
     resolve_org_today,
     resolve_scheduling_timezone,
 )
+
+
+async def _department_period_bounds(
+    db: AsyncSession, organization_id: str, start_date: date, end_date: date
+) -> tuple[datetime, datetime]:
+    """UTC bounds of a report period on the department's calendar.
+
+    Half-open: the period starts at the department's midnight on ``start_date``
+    and ends *before* its midnight after ``end_date``. UTC midnights filed a New
+    York shift clocked in at 21:00 on 31 December under the next year, while
+    the member's own admin-hours compliance (``admin_hours_service``) counts it
+    in the old one; an inclusive 23:59:59 end also dropped the final second.
+    """
+    org_tz = await resolve_scheduling_timezone(db, organization_id)
+    return (
+        local_day_start_utc(start_date, org_tz),
+        local_day_start_utc(end_date + timedelta(days=1), org_tz),
+    )
 
 
 class IsoCategory(TypedDict):
@@ -690,23 +708,6 @@ class RecordCompletenessService:
         return incomplete
 
 
-async def _admin_hours_bounds(
-    db: AsyncSession, organization_id: str, start_date: date, end_date: date
-) -> tuple[datetime, datetime]:
-    """UTC bounds of ``start_date``..``end_date`` on the department's calendar.
-
-    The end is exclusive: the midnight that opens the day after ``end_date``.
-    Admin hours are stamped in UTC, and every other admin-hours figure
-    (``AdminHoursService.get_user_hours_compliance``, the Admin Hours report)
-    bounds them this way, so these reports agree with the member's own card.
-    """
-    tz = await resolve_scheduling_timezone(db, organization_id)
-    return (
-        local_day_start_utc(start_date, tz),
-        local_day_start_utc(end_date + timedelta(days=1), tz),
-    )
-
-
 class ContributedHoursService:
     """Provides a unified view of all hours (training + admin) for reporting.
 
@@ -771,7 +772,7 @@ class ContributedHoursService:
         # Admin hours (approved only for contributed totals), bounded by the
         # department's midnight like every other admin-hours figure, so a
         # session started on the evening of 31 December stays in its year.
-        start_dt, end_dt = await _admin_hours_bounds(
+        start_dt, end_dt = await _department_period_bounds(
             self.db, organization_id, start_date, end_date
         )
 
@@ -1329,7 +1330,7 @@ class AnnualComplianceReportService:
                 "by_user": {},
             }
 
-        start_dt, end_dt = await _admin_hours_bounds(
+        start_dt, end_dt = await _department_period_bounds(
             self.db, organization_id, start_date, end_date
         )
 
@@ -1501,9 +1502,8 @@ class AnnualComplianceReportService:
         self, organization_id: str, start_date: date, end_date: date
     ) -> Dict[str, Any]:
         """Training effectiveness evaluations created within the period."""
-        period_start = datetime.combine(start_date, time.min, tzinfo=timezone.utc)
-        period_end = datetime.combine(
-            end_date + timedelta(days=1), time.min, tzinfo=timezone.utc
+        period_start, period_end = await _department_period_bounds(
+            self.db, organization_id, start_date, end_date
         )
 
         evals_result = await self.db.execute(
