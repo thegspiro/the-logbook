@@ -151,6 +151,15 @@ email, the status-page link email and the meeting auto-link do not run when an
 applicant is created onto the stage, placed on it, or moved back to it, so an
 automated email as a pipeline's first stage sends nothing (MP2-22).
 
+Two more, as of 2026-11-30 (pass 7):
+
+- **A Cal.com or Documenso event the stage gate refuses is acknowledged, not
+  failed.** The webhook answers 200 with `advanced: false` and writes its audit
+  row; the applicant stays on the stage for a coordinator. It used to answer
+  500, and the provider retried a delivery that is refused every time (MP2-28).
+- **A refused stage save keeps the stage dialog open** with what was typed;
+  it closes only once the save lands (MP2-27).
+
 **Conversion needs an active application** _(2026-11-28)_. Converting an
 on-hold, rejected, withdrawn or inactive applicant is refused ("This applicant
 is on hold and cannot be converted to a member. Reactivate the application
@@ -231,9 +240,16 @@ active tab. Click an applicant to open their detail, where you can:
 - **Advance** (on the last stage the button reads **Convert**), move back to
   the previous stage, **Skip** a non-required stage, hold, reject or withdraw.
   Each action is recorded in the applicant's activity log.
+- On the board, a drag forward off the final stage is refused ("_Name_ is
+  ready to convert — open them to convert to a member.") _(2026-11-30,
+  MP2-26)_. It used to convert on the pipeline's defaults, or move the
+  applicant past Convert. The table's **Advance Stage** is not yet held back
+  the same way.
 - Tick a Checklist stage's items — dragging a card on the board sends no
   ticks, so advance a checklist stage from the detail.
-- Change the desired membership type, set a target position, link events,
+- Change the desired membership type (disabled for a viewer without work
+  access to the applicant, such as an interviewer, since 2026-11-30), set a
+  target position, link events,
   upload documents, record interviews, and build the election package (**Create
   Package**, then **Ready for Ballot** for the secretary to add it to an
   election).
@@ -251,8 +267,10 @@ Member class and starting status are pre-filled from the pipeline's
 conversion rule, the target position from the application. **How will they get
 their password?** offers a temporary password by email (withdrawn when email
 cannot send), setting one now, or setting it later with Reset Password.
-Conversion is refused while any required stage is incomplete. The applicant
-moves to **Converted**, linked to the new member.
+Conversion is refused while any required stage is incomplete. While it runs,
+Escape, the header × and Back do nothing, so the result panel is always seen
+_(2026-11-30, MP2-24)_. The applicant moves to **Converted**, linked to the new
+member.
 
 ### What the applicant sees
 
@@ -269,9 +287,6 @@ A coordinator can reactivate it like any other withdrawal.
 
 ## Rules and gotchas
 
-- **Inactivity notification checkboxes do not send anything yet.** The two
-  "Notify…" boxes under Inactivity Timeout are saved but no code reads them;
-  the warning goes to the applicant's activity log only.
 - **Medical screening records stay on the applicant record after conversion.**
   See [Medical Screening](Module-Medical-Screening#rules-and-gotchas).
 - **Automated Email stages need working email.** With no SMTP configured, or a
@@ -280,6 +295,16 @@ A coordinator can reactivate it like any other withdrawal.
   address (see the [upgrade notes](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md)).
 - **Advancing an applicant with nowhere to go returns an error** rather than a
   false "Advanced".
+- **Open from app review B9 pass 7 (2026-11-30)**, owner decisions in
+  [Known Limitations](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md):
+  - MP2-30: the automatic probationary enrollment at conversion has no
+    requirement rows, starting phase or dates, so it never completes a phase.
+  - MP2-31: the delete-stage warning counts active applicants only; on-hold
+    ones are moved too, and inactive, withdrawn and rejected ones are left on
+    no stage.
+  - MP2-32: a Required stage added ahead of existing applicants refuses their
+    conversion.
+  - MP2-33: a status-page view resets the inactivity clock.
 - **A member never sees their own applicant record** (it answers "not found").
   The record is matched to a member by the conversion link, an email they own,
   or full name with date of birth. Once the applicant changes their email,

@@ -825,6 +825,7 @@ async def _store_attachment_file(
         user=current_user,
         record_id=submission_id,
         upload_kind="self_report_certificate",
+        drop_photo_metadata=True,
     )
     return {
         "id": new_entry_id(),

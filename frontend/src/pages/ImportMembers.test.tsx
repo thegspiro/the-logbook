@@ -1067,3 +1067,41 @@ describe('ImportMembers — choosing the file', () => {
     expect(screen.getByRole('button', { name: /^Choose a CSV file to upload/ })).toBeInTheDocument();
   });
 });
+
+// App review B21 pass 7: the file could be changed while one was being checked
+// or imported. The first file's check answering last filled the preview under
+// the second file's name, and Import then created the first file's members.
+describe('ImportMembers — a file is not swapped mid-check', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetRoles.mockResolvedValue([{ id: 'member-role', slug: 'member', name: 'Member' }]);
+    mockGetWelcomeEmailAvailability.mockReset();
+    mockGetWelcomeEmailAvailability.mockResolvedValue({ available: true });
+  });
+
+  it('keeps the file being checked, and offers no Remove while it is', async () => {
+    let releaseCheck: (users: unknown[]) => void = () => undefined;
+    mockGetUsers.mockImplementation(() => new Promise((resolve) => (releaseCheck = resolve)));
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    const input = screen.getByTestId<HTMLInputElement>('csv-file-input');
+
+    await user.upload(
+      input,
+      new File(['firstName,lastName,email\nAda,Lovelace,ada@example.com\n'], 'first.csv', { type: 'text/csv' })
+    );
+    await screen.findByText('Checking file...');
+    expect(screen.queryByRole('button', { name: 'Remove file' })).not.toBeInTheDocument();
+    await user.upload(
+      input,
+      new File(['firstName,lastName,email\nBo,Smith,bo@example.com\nCy,Jones,cy@example.com\n'], 'second.csv', {
+        type: 'text/csv',
+      })
+    );
+    releaseCheck([]);
+
+    expect(await screen.findByText(/^Import 1 Member$/)).toBeInTheDocument();
+    expect(screen.getByText('first.csv')).toBeInTheDocument();
+    expect(screen.queryByText('second.csv')).not.toBeInTheDocument();
+  });
+});

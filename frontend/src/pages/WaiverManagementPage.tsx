@@ -88,21 +88,31 @@ interface UnifiedWaiver {
 // (ErrorCode.ORG_MODULE_DISABLED): stable, unlike the message's wording.
 const MODULE_DISABLED_CODE = 'LB-ORG-002';
 
-const loadTrainingWaivers = async (): Promise<{ waivers: TrainingWaiverResponse[]; note: string | null }> => {
+const loadTrainingWaivers = async (): Promise<{
+  waivers: TrainingWaiverResponse[];
+  note: string | null;
+  failed: boolean;
+}> => {
   if (!useAuthStore.getState().checkPermission('training.manage')) {
     return {
       waivers: [],
       note: 'Training waivers are not listed: viewing them needs the Manage training permission. Leaves of absence are shown.',
+      failed: false,
     };
   }
   try {
-    return { waivers: await memberStatusService.listTrainingWaivers({ active_only: false }), note: null };
+    return {
+      waivers: await memberStatusService.listTrainingWaivers({ active_only: false }),
+      note: null,
+      failed: false,
+    };
   } catch (err: unknown) {
     const appError = toAppError(err);
     const moduleOff = appError.code === MODULE_DISABLED_CODE;
     return {
       waivers: [],
       note: moduleOff ? null : 'Training waivers could not be loaded. Refresh the page to try again.',
+      failed: !moduleOff,
     };
   }
 };
@@ -169,6 +179,8 @@ export const WaiverManagementPage: React.FC = () => {
     }
   }, [tabParam]);
 
+  const [trainingWaiversFailed, setTrainingWaiversFailed] = useState(false);
+
   const fetchData = async () => {
     try {
       setLoading(true);
@@ -184,6 +196,7 @@ export const WaiverManagementPage: React.FC = () => {
       setRequirements(requirementsData);
       setTrainingWaivers(waiverLoad.waivers);
       setTrainingWaiversNote(waiverLoad.note);
+      setTrainingWaiversFailed(waiverLoad.failed);
       setMembers(membersData);
     } catch (_err) {
       setError('Unable to load waivers. Refresh the page to try again.');
@@ -415,11 +428,22 @@ export const WaiverManagementPage: React.FC = () => {
         </p>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-400">
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-400"
+          >
             {error}
           </div>
         )}
-        {trainingWaiversNote && (
+        {!error && trainingWaiversFailed && (
+          <div className="alert-danger mb-4 flex flex-wrap items-center justify-between gap-3" role="alert">
+            <p>{trainingWaiversNote}</p>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void fetchData()}>
+              Try again
+            </button>
+          </div>
+        )}
+        {!error && !trainingWaiversFailed && trainingWaiversNote && (
           <p role="status" className="alert-warning mb-4 text-sm">
             {trainingWaiversNote}
           </p>
@@ -454,7 +478,7 @@ export const WaiverManagementPage: React.FC = () => {
         {/* Active Waivers Tab */}
         {activeTab === 'active' && (
           <div>
-            {activeWaivers.length === 0 ? (
+            {activeWaivers.length === 0 && trainingWaiversNote ? null : activeWaivers.length === 0 ? (
               <div className="card px-4 py-12 text-center">
                 <p className="text-theme-text-muted">No active waivers.</p>
                 <button
