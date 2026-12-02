@@ -44,13 +44,13 @@ def test_the_cap_fits_a_text_column_of_four_byte_characters():
     assert TEXT_COLUMN_MAX_CHARS * 4 <= 65535
 
 
-@pytest.mark.parametrize("schema, base, field", CASES)
+@pytest.mark.parametrize(("schema", "base", "field"), CASES)
 def test_a_value_longer_than_the_column_is_refused(schema, base, field):
     with pytest.raises(ValidationError):
         schema(**{**base, field: "x" * (TEXT_COLUMN_MAX_CHARS + 1)})
 
 
-@pytest.mark.parametrize("schema, base, field", CASES)
+@pytest.mark.parametrize(("schema", "base", "field"), CASES)
 def test_a_value_that_fits_the_column_is_accepted(schema, base, field):
     value = "x" * TEXT_COLUMN_MAX_CHARS
     assert getattr(schema(**{**base, field: value}), field) == value
