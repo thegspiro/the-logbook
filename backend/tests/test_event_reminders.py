@@ -28,8 +28,16 @@ def _db(side_effect):
 
 
 def _event(cancelled=False):
-    # is_draft as every event has it: reminders are refused for a draft.
-    return SimpleNamespace(is_cancelled=cancelled, is_draft=False)
+    # is_draft as every event has it: reminders are refused for a draft. The
+    # id, type and start are what the on-leave rule reads (event_leave); a
+    # social event is never "on leave", so these tests make no leave query.
+    return SimpleNamespace(
+        id="e1",
+        event_type="social",
+        start_datetime=None,
+        is_cancelled=cancelled,
+        is_draft=False,
+    )
 
 
 class TestSendEventReminders:

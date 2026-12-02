@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import type { EventListItem } from '../../types/event';
+import { OnLeaveBadge } from './OnLeaveBadge';
 import { RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
 import type { EventUrgency } from '../../utils/eventHelpers';
 import {
@@ -383,6 +384,19 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
           >
             Leave Waitlist
           </button>
+        ) : rsvpAvailable && event.user_on_leave && !event.user_rsvp_status && !isChangingRsvp ? (
+          // On leave that day: not asked whether they are going, but free to
+          // answer (owner decision 2026-12-01).
+          <>
+            <OnLeaveBadge />
+            <button
+              type="button"
+              onClick={() => onStartChangeRsvp(event.id)}
+              className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 ml-auto shrink-0 px-1 text-xs"
+            >
+              Respond anyway
+            </button>
+          </>
         ) : showRsvpPair ? (
           rosterFull && !event.user_rsvp_status ? (
             <button
