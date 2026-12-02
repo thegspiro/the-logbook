@@ -45,12 +45,17 @@ interface SkillsTestingState {
   templates: SkillTemplateListItem[];
   currentTemplate: SkillTemplate | null;
   templatesLoading: boolean;
+  /** Why the last template list load failed; null once one succeeds or starts. */
+  templatesError: string | null;
   templateLoading: boolean;
 
   // Test state — `tests` is the page last loaded, `testsTotal` every row the
   // same filters match, so a screen can page without fetching the rest.
   tests: SkillTestListItem[];
   testsTotal: number;
+  /** Why the last test list load failed — read by the list screens, which
+   *  otherwise could not tell an outage from an empty list. */
+  testsError: string | null;
   currentTest: SkillTest | null;
   testsLoading: boolean;
   testLoading: boolean;
@@ -171,14 +176,23 @@ const removeListedTest = (state: SkillsTestingState, id: string): Partial<Skills
   };
 };
 
+// The list loads are fired on every filter, search and page change, and their
+// answers arrive in any order. Only the latest request may write the list:
+// otherwise a slow answer for the filter the officer just left overwrites the
+// one they are looking at, under the new filter's heading.
+let templatesRequestSeq = 0;
+let testsRequestSeq = 0;
+
 export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
   // Initial state
   templates: [],
   currentTemplate: null,
   templatesLoading: false,
+  templatesError: null,
   templateLoading: false,
   tests: [],
   testsTotal: 0,
+  testsError: null,
   currentTest: null,
   testsLoading: false,
   testLoading: false,
@@ -192,15 +206,18 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
 
   // Template actions
   loadTemplates: async (params) => {
-    set({ templatesLoading: true, error: null });
+    const seq = ++templatesRequestSeq;
+    set({ templatesLoading: true, templatesError: null, error: null });
     try {
       const templates = await skillsTestingService.getTemplates(params);
+      if (seq !== templatesRequestSeq) return;
       set({ templates, templatesLoading: false });
     } catch (err: unknown) {
-      set({
-        templatesLoading: false,
-        error: getErrorMessage(err, 'Failed to load templates'),
-      });
+      if (seq !== templatesRequestSeq) return;
+      // The list is cleared rather than left standing: rows from the last
+      // filter shown under this one would read as its answer.
+      const message = getErrorMessage(err, 'Failed to load templates');
+      set({ templates: [], templatesLoading: false, templatesError: message, error: message });
     }
   },
 
@@ -289,15 +306,18 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
 
   // Test actions
   loadTests: async (params) => {
-    set({ testsLoading: true, error: null });
+    const seq = ++testsRequestSeq;
+    set({ testsLoading: true, testsError: null, error: null });
     try {
       const page = await skillsTestingService.getTests(params);
+      if (seq !== testsRequestSeq) return;
       set({ tests: page.items, testsTotal: page.total, testsLoading: false });
     } catch (err: unknown) {
-      set({
-        testsLoading: false,
-        error: getErrorMessage(err, 'Failed to load tests'),
-      });
+      if (seq !== testsRequestSeq) return;
+      // Cleared, not kept: the review queue is read as "what is waiting on me",
+      // and the last filter's rows under this one would answer that wrongly.
+      const message = getErrorMessage(err, 'Failed to load tests');
+      set({ tests: [], testsTotal: 0, testsLoading: false, testsError: message, error: message });
     }
   },
 

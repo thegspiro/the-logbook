@@ -92,7 +92,61 @@ describe('ComplianceRequirementsConfigPage — a response that is not its declar
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed to load compliance configuration'));
     expect(screen.queryByText(/undefined/)).not.toBeInTheDocument();
-    expect(screen.getByText('Compliant: ≥ 100%')).toBeInTheDocument();
+    // Not the built-in defaults either: those are what a department that never
+    // saved a config gets, and drawn here they read as this department's own.
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load compliance configuration');
+    expect(screen.queryByText('Compliant: ≥ 100%')).not.toBeInTheDocument();
+  });
+
+  // A failed read is not a department with no config. Drawing the defaults
+  // showed thresholds of 100/75 as if they were the department's, a Save that
+  // would write them over the real ones, and a Profiles tab telling the
+  // officer to "save the thresholds first" for a config that exists.
+  describe('a config that could not be loaded', () => {
+    beforeEach(() => {
+      mockGetConfig.mockRejectedValue(new Error('Network Error'));
+    });
+
+    it('says so in place of the threshold form', async () => {
+      await renderLoaded();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load compliance configuration');
+      expect(screen.queryByLabelText('Compliant Threshold (%)')).not.toBeInTheDocument();
+      expect(screen.queryByDisplayValue('100')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Save Configuration/ })).not.toBeInTheDocument();
+    });
+
+    it('does not tell the officer to save thresholds first on the Profiles tab', async () => {
+      const user = userEvent.setup();
+      await renderLoaded();
+      await screen.findByRole('alert');
+
+      await user.click(screen.getByRole('button', { name: 'Profiles' }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Failed to load compliance configuration');
+      expect(screen.queryByText(/Save the compliance thresholds first/)).not.toBeInTheDocument();
+    });
+
+    it('loads the configuration again from Try again', async () => {
+      const user = userEvent.setup();
+      await renderLoaded();
+      await screen.findByRole('alert');
+      mockGetConfig.mockReset();
+      mockGetConfig.mockResolvedValue({
+        thresholdType: 'percentage',
+        compliantThreshold: 90,
+        atRiskThreshold: 60,
+        gracePeriodDays: 0,
+        autoReportFrequency: 'none',
+        notifyNonCompliantMembers: false,
+        profiles: [],
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(await screen.findByLabelText('Compliant Threshold (%)')).toHaveValue(90);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 
   it('opens Profiles and Report History when their lists come back malformed', async () => {

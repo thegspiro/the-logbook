@@ -11,7 +11,7 @@
  * Lazy-loaded as a tab in TrainingAdminPage.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../stores/authStore';
@@ -143,18 +143,22 @@ const AnnualReportSection: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState(new Date().getFullYear());
   const [exporting, setExporting] = useState(false);
+  const loadSeq = useRef(0);
 
   const loadReport = useCallback(async () => {
+    // A year change fires a load while the last may still be out; only the
+    // latest may write, or one year's figures land under another's heading.
+    const seq = ++loadSeq.current;
     try {
       setLoading(true);
       setError(null);
       const data = await complianceOfficerService.getAnnualReport(year);
       if (!isAnnualReport(data)) throw new TypeError('The annual report response was not a report');
-      setReport(data);
+      if (seq === loadSeq.current) setReport(data);
     } catch {
-      setError('Failed to load annual compliance report');
+      if (seq === loadSeq.current) setError('Failed to load annual compliance report');
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [year]);
 
@@ -181,50 +185,72 @@ const AnnualReportSection: React.FC = () => {
     }
   };
 
+  // Drawn whatever the load's outcome: a failed year that replaced the header
+  // took the year picker with it, leaving the officer no way to try another.
+  const header = (
+    <div className="split-row gap-3 sm:items-center">
+      <div className="split-row-main">
+        <h2 className="text-theme-text-primary flex items-center gap-2 text-lg font-semibold">
+          <FileText className="h-5 w-5 shrink-0 text-red-500" />
+          Annual Compliance Report — {year}
+        </h2>
+        {!loading && !error && report && (
+          <p className="text-theme-text-muted mt-1 text-sm">Generated {formatDate(report.generated_at, tz)}</p>
+        )}
+      </div>
+      <div className="split-row-aside flex flex-wrap items-center gap-3">
+        <select
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          className="form-input-sm"
+          aria-label="Report year"
+        >
+          {[0, 1, 2].map((offset) => {
+            const y = new Date().getFullYear() - offset;
+            return (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            );
+          })}
+        </select>
+        <button
+          onClick={() => {
+            void handleExport();
+          }}
+          className="btn-primary flex items-center gap-2 text-sm"
+          disabled={exporting}
+        >
+          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          {exporting ? 'Exporting…' : 'Export CSV'}
+        </button>
+      </div>
+    </div>
+  );
+
   if (loading) {
-    return <LoadingSpinner />;
+    return (
+      <div className="space-y-6">
+        {header}
+        <LoadingSpinner />
+      </div>
+    );
   }
 
   if (error || !report) {
-    return <ErrorMessage message={error || 'No data available'} />;
+    return (
+      <div className="space-y-6">
+        {header}
+        <ErrorMessage message={error || 'No data available'} onRetry={() => void loadReport()} />
+      </div>
+    );
   }
 
   const { executive_summary: summary } = report;
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="split-row gap-3 sm:items-center">
-        <div className="split-row-main">
-          <h2 className="text-theme-text-primary flex items-center gap-2 text-lg font-semibold">
-            <FileText className="h-5 w-5 shrink-0 text-red-500" />
-            Annual Compliance Report — {year}
-          </h2>
-          <p className="text-theme-text-muted mt-1 text-sm">Generated {formatDate(report.generated_at, tz)}</p>
-        </div>
-        <div className="split-row-aside flex flex-wrap items-center gap-3">
-          <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="form-input-sm">
-            {[0, 1, 2].map((offset) => {
-              const y = new Date().getFullYear() - offset;
-              return (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              );
-            })}
-          </select>
-          <button
-            onClick={() => {
-              void handleExport();
-            }}
-            className="btn-primary flex items-center gap-2 text-sm"
-            disabled={exporting}
-          >
-            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            {exporting ? 'Exporting…' : 'Export CSV'}
-          </button>
-        </div>
-      </div>
+      {header}
 
       {/* Executive Summary Cards */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
@@ -1198,11 +1224,26 @@ const LoadingSpinner: React.FC = () => (
   </div>
 );
 
-const ErrorMessage: React.FC<{ message: string }> = ({ message }) => (
+const ErrorMessage: React.FC<{ message: string; onRetry?: () => void }> = ({ message, onRetry }) => (
   <div className="mx-auto max-w-7xl px-4 py-8">
-    <div className="flex items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-red-700 dark:text-red-400">
-      <XCircle className="h-5 w-5 shrink-0" />
-      {message}
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-red-700 dark:text-red-400"
+    >
+      <XCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+      {/* A basis, not flex-1's zero: from zero the message shares one line
+          with the button and is squeezed to a few characters at 320px, where
+          a long word runs out of its box. From 12rem the button wraps below. */}
+      <span className="min-w-0 flex-[1_1_12rem]">{message}</span>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="border-theme-surface-border text-theme-text-primary hover:bg-theme-surface-hover mobile-touch-target inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium"
+        >
+          Try again
+        </button>
+      )}
     </div>
   </div>
 );
