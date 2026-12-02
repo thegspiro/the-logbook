@@ -154,9 +154,17 @@ An installation can now publish a website for its department's community
 
 ### Accepted
 
-- **History, minutes and donations are not on the website yet.** Each is
-  planned as its own change. Events, Join us and News were added on
-  2026-11-30.
+- **History is not on the website yet.** It is planned as its own change.
+  Events, Join us and News were added on 2026-11-30, Minutes and Support on
+  2026-12-02.
+- **Minutes are shown only where the department posts them publicly** (owner
+  decision, 2026-12-02). The website's Minutes switch sits on top of the
+  Minutes module's own public posting setting and cannot stand in for it.
+- **The Support page links out; it takes no money** (owner decision,
+  2026-12-02). It carries one link each for PayPal, Venmo and Zeffy, held to
+  those providers' own domains. Publicly viewable fundraising goals or
+  projects were named by the owner as a possible later addition and are not
+  built: campaign figures in the Fundraising module are not shown.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
   formatting, no publishing at a set future time, and no RSS feed.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
