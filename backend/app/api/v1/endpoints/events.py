@@ -125,6 +125,7 @@ from app.services.documents_service import DocumentsService
 from app.services.event_attendance_petition_service import (
     EventAttendancePetitionService,
 )
+from app.services.event_leave import as_leave_event, events_member_is_on_leave_for
 from app.services.event_organizer_service import (
     EVENT_MANAGER_PERMISSION,
     FALLBACK_POSITIONS_SETTING,
@@ -746,9 +747,24 @@ def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
 
 
 async def _list_items(
-    db: AsyncSession, organization_id: str, rows: list[dict]
+    db: AsyncSession,
+    organization_id: str,
+    rows: list[dict],
+    user_id: str | None = None,
 ) -> list[EventListItem]:
     event_ids = [str(row["event"].id) for row in rows]
+    # Which of these the caller is on leave for: shown "On leave", not asked
+    # to RSVP (owner decision 2026-12-01, event_leave).
+    away = (
+        await events_member_is_on_leave_for(
+            db,
+            organization_id,
+            user_id,
+            [as_leave_event(row["event"]) for row in rows],
+        )
+        if user_id
+        else set()
+    )
     counted = await TrainingSessionService(db).events_counting_toward_attendance(
         event_ids, organization_id
     )
@@ -759,6 +775,7 @@ async def _list_items(
         was_imported = str(row["event"].id) in imported
         item.source = kind_for(was_imported)
         item.source_label = label_for(was_imported)
+        item.user_on_leave = str(row["event"].id) in away
         items.append(item)
     return items
 
@@ -879,7 +896,9 @@ async def list_events(
         limit=limit,
     )
 
-    return await _list_items(db, str(current_user.organization_id), rows)
+    return await _list_items(
+        db, str(current_user.organization_id), rows, str(current_user.id)
+    )
 
 
 @router.get("/missed-mandatory", response_model=list[EventListItem])
@@ -910,7 +929,9 @@ async def list_missed_mandatory_events(
         since=now - timedelta(days=since_days),
         until=now,
     )
-    return await _list_items(db, str(current_user.organization_id), rows)
+    return await _list_items(
+        db, str(current_user.organization_id), rows, str(current_user.id)
+    )
 
 
 def _announce_new_event(
@@ -1718,6 +1739,13 @@ async def get_event(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
         )
+    # Shown "On leave" rather than asked to RSVP (owner decision 2026-12-01).
+    on_leave = str(event.id) in await events_member_is_on_leave_for(
+        db,
+        str(current_user.organization_id),
+        str(current_user.id),
+        [as_leave_event(event)],
+    )
 
     # Count RSVPs
     rsvp_count = len(event.rsvps) if event.rsvps else 0
@@ -1862,6 +1890,7 @@ async def get_event(
         can_view_attendees=_may_view_attendees(
             event, organization.settings if organization else None, current_user
         ),
+        user_on_leave=on_leave,
         user_rsvp_status=(
             (
                 user_rsvp.status.value
