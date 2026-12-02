@@ -15,6 +15,8 @@ import {
   type LapStop,
 } from './checkLapModel';
 
+import { toLocalISODate } from '../../../utils/dateFormatting';
+
 import type { CheckItemSpec } from './CheckItemControls';
 
 /**
@@ -26,16 +28,14 @@ import type { CheckItemSpec } from './CheckItemControls';
  * puts on screen: what a map segment says, what the bulk button claims, and
  * what the finish screen owes the crew.
  */
-// Relative to the run, not a fixed calendar date: a hardcoded date eventually
-// crosses the 30-day `expirationWarningDays` default and flips these items
-// from "ok" to "due", which is exactly the failure Pitfall #40 describes.
-const FAR_OFF = new Date(Date.now() + 400 * 86_400_000).toISOString().slice(0, 10);
-
 const count = (id: string, par: number): CheckItemSpec => ({ id, name: id, checkType: 'count', expectedQuantity: par });
 const fn = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'function' });
 const present = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'presence' });
 const level = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'level', minLevel: 100 });
-const expiry = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'expiry', expirationDate: FAR_OFF });
+// A year out, so the date is never inside the 30-day pull window: a fixed date
+// turned "due" a month before it, and a due item opens a sealed container.
+const A_YEAR_OUT = toLocalISODate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000));
+const expiry = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'expiry', expirationDate: A_YEAR_OUT });
 const stop = (id: string, items: CheckItemSpec[], over: Partial<LapStop> = {}): LapStop => ({
   id,
   name: id,

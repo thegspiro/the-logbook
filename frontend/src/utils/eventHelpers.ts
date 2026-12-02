@@ -263,6 +263,9 @@ export function getEventUrgency(
   const nowMs = now.getTime();
 
   if (event.is_cancelled || event.is_draft) return 'routine';
+  // On leave that day: nothing to answer and nothing missed (owner decision
+  // 2026-12-01). The member may still RSVP; nothing nags them to.
+  if (event.user_on_leave) return 'routine';
 
   const opensAt = event.check_in_opens_at ? Date.parse(event.check_in_opens_at) : NaN;
   const closesAt = event.check_in_closes_at ? Date.parse(event.check_in_closes_at) : NaN;
