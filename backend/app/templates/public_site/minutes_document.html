@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}{{ document.title }} | {{ name }}{% endblock %}
+{% block content %}
+<article class="wrap page minutes">
+  <h1>{{ document.title }}</h1>
+  {% if document.kind or document.date %}
+  <p class="post-date">{{ [document.kind, document.date] | select | join(" · ") }}</p>
+  {% endif %}
+  {% if document.under_correction %}
+  <p class="notice" role="status">These minutes are being corrected. The corrected version will replace this one.</p>
+  {% endif %}
+  {% if document.replaces %}
+  <p class="muted">{{ document.replaces }}</p>
+  {% endif %}
+
+  {% if document.facts %}
+  <dl class="facts">
+    {% for label, value in document.facts %}
+    <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+    {% endfor %}
+  </dl>
+  {% endif %}
+
+  {% if document.attendance or document.officers %}
+  <section>
+    <h2>Attendance</h2>
+    {% if document.attendance %}
+    <dl class="facts">
+      {% for label, value in document.attendance %}
+      <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% endif %}
+    {% if document.officers %}
+    <p>Officers present: {{ document.officers }}.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% for section in document.sections %}
+  <section>
+    {% if section.title %}
+    <h2>{{ section.title }}</h2>
+    {% endif %}
+    {% if section.presenter %}
+    <p class="muted">Presented by {{ section.presenter }}</p>
+    {% endif %}
+    {% if section.not_taken_up %}
+    <p>Not taken up at this meeting.</p>
+    {% elif section.html is not none %}
+    {# Sanitized by _minutes_sections in app/api/public/site.py. The only "safe" on this website. #}
+    <div class="rich">{{ section.html | safe }}</div>
+    {% else %}
+    <div class="prose">
+      {% for paragraph in section.paragraphs %}
+      <p>{{ paragraph }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  {% if document.motions %}
+  <section>
+    <h2>Motions</h2>
+    <ol class="records">
+      {% for motion in document.motions %}
+      <li class="card">
+        <p class="record-title">{% if motion.number %}Motion {{ motion.number }}: {% endif %}{{ motion.text or "" }}</p>
+        {% if motion.movers %}
+        <p>{{ motion.movers }}</p>
+        {% endif %}
+        {% if motion.outcome %}
+        <p>{{ motion.outcome }}</p>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if document.action_items %}
+  <section>
+    <h2>Action items</h2>
+    <ul>
+      {% for item in document.action_items %}
+      <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if document.closed_sessions %}
+  <section>
+    <h2>Closed sessions</h2>
+    <ul class="records">
+      {% for session in document.closed_sessions %}
+      <li class="card">
+        {% if session.reason %}
+        <p class="record-title">{{ session.reason }}</p>
+        {% endif %}
+        {% if session.legal_basis %}
+        <p>Authority: {{ session.legal_basis }}</p>
+        {% endif %}
+        {% if session.times %}
+        <p class="muted">{{ session.times }}</p>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% for election in document.elections %}
+  <section>
+    <h2>{{ election.title }}{% if election.addendum %} (added after adoption){% endif %}{% if election.superseded_on %} (superseded){% endif %}</h2>
+    {% if election.superseded_on %}
+    <p class="notice" role="note">Correction filed {{ election.superseded_on }}: this result has been superseded. The election was rolled back and reopened, so the result below no longer stands. It is kept as the minutes recorded it.</p>
+    {% endif %}
+    {% if election.replaces_superseded_on %}
+    <p class="muted">Corrected result: replaces the result superseded on {{ election.replaces_superseded_on }}.</p>
+    {% endif %}
+    {% if election.summary %}
+    <p class="muted">{{ election.summary }}</p>
+    {% endif %}
+    {% for contest in election.contests %}
+    {% if contest.label %}
+    <h3>{{ contest.label }}</h3>
+    {% endif %}
+    <ul>
+      {% for candidate in contest.candidates %}
+      <li>{{ candidate }}</li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  </section>
+  {% endfor %}
+
+  {% if document.adoption %}
+  <section>
+    <h2>Adoption</h2>
+    <p>{{ document.adoption.sentence }}</p>
+    {% if document.adoption.signatures %}
+    <ul>
+      {% for signature in document.adoption.signatures %}
+      <li>{{ signature }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <p><a class="more" href="{{ href.minutes }}">All minutes</a></p>
+</article>
+{% endblock %}

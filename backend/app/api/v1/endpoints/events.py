@@ -4368,6 +4368,7 @@ async def upload_event_attachment(
         user=current_user,
         record_id=event_id,
         upload_kind="event_attachment",
+        drop_photo_metadata=True,
     )
 
     # Re-read under a row lock before rewriting the list (pitfall #27): two

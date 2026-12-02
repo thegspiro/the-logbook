@@ -1681,7 +1681,12 @@ class EquipmentCheckService:
                 lot_found=item_data.get(_REPLACEMENT_LOT),
                 expiration_found=item_data.get(_REPLACEMENT_DATE),
                 updated_serial=False,
-                photo_urls=item_data.get("photo_urls"),
+                # Never the submission's own list: photos arrive only through
+                # the photo endpoint, which scans them and re-encodes them
+                # without EXIF or GPS (owner decision of 2026-12-02). A list
+                # sent here was stored as sent, unscanned, location included.
+                # The form never sends one; a row created here starts empty.
+                photo_urls=None,
                 is_expired=item_data.get("is_expired", False),
                 expiration_date=item_data.get("expiration_date"),
                 notes=item_data.get("notes"),

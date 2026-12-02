@@ -2100,8 +2100,17 @@ async def set_retention_policy(
     from app.models.user import Organization
     from app.services.retention_service import RetentionService
 
+    # Locked and refreshed: the policy is written back as the whole settings
+    # document, and a copy read unlocked put back whatever another settings
+    # save had changed in the meantime (the ORU2-13 class).
     org = ensure_found(
-        await db.get(Organization, str(current_user.organization_id)), "Organization"
+        await db.get(
+            Organization,
+            str(current_user.organization_id),
+            with_for_update=True,
+            populate_existing=True,
+        ),
+        "Organization",
     )
 
     try:

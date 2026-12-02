@@ -724,6 +724,10 @@ async def create_member(
     organization_id = str(current_user.organization_id)
     personal_email = new_user.personal_email
     member_email = str(new_user.email)
+    # The creation's audit row is committed with the member: the directory
+    # work below rolls the session back when it fails, which took this row
+    # with it and left a member with no record of who added them.
+    await db.commit()
 
     # The member is committed: nothing after this point may turn the response
     # into an error. What fails is on the account record, where the member's

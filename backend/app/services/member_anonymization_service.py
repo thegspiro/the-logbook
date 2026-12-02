@@ -161,6 +161,10 @@ class MemberAnonymizationService:
         Positions are loaded because the endpoint checks the target's
         permissions against the caller's before erasing the account, and a
         lazy load would raise under async.
+
+        Locked and refreshed: the departed-status check runs on this read, and
+        unlocked it could pass on a member reinstated a moment earlier, then
+        erase a current member for good. The status paths lock the same row.
         """
         result = await self.db.execute(
             select(User)
@@ -169,6 +173,8 @@ class MemberAnonymizationService:
                 User.organization_id == organization_id,
             )
             .options(selectinload(User.positions))
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         user: User | None = result.scalar_one_or_none()
         return user

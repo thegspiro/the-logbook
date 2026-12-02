@@ -53,13 +53,13 @@ from its open list.
 | B12 | integrations               | INT2   | ⬜     |
 | B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ⬜     |
-| B15 | admin-hours                | AH2    | ⬜     |
+| B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ⬜     |
 | B19 | scheduling                 | SCH2   | ⬜     |
 | B20 | finance                    | FIN2   | ✅     |
-| B21 | orgs, roles & users        | ORU2   | ⬜     |
+| B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
 | B24 | core infra                 | CI2    | ⬜     |
@@ -3944,6 +3944,35 @@ secrets redacted for non-admins. See
   Recorded as open: the purchase request form has FIN2-28's bug and needs the
   restore guard. Gate clean. See finance.md → Pass 7. Next: B21 orgs, roles & users.
 
+- **B21 orgs, roles & users ✅ (pass 7).** Read what pass 6 left unread:
+  - member creation, photos, passkeys, anonymization, consent, the setup
+    checklist and retention, roles, service history and tier advancement;
+  - member import, audit history, My Crew, ID cards, waiver leave actions,
+    the ranks, email, storage, sign-in and label-printer settings, and the
+    profile's remaining sections.
+
+  **9 fixes**, each test red first.
+  - ORU2-25 (MED): anonymizing could erase a member reinstated a moment
+    earlier.
+  - ORU2-26 (MED): the unattended tier scan could strip the only
+    administrator.
+  - ORU2-27: a retention save could revert another settings change.
+  - ORU2-28: adding a member could lose the record of who added them.
+  - ORU2-29 (MED/HIGH): a failed settings load could be saved over the
+    department's SSO and mail settings.
+  - ORU2-30 (MED): member import could create the members of a file no
+    longer shown.
+  - ORU2-31 (MED): a failed training-waiver load read as no waivers.
+  - ORU2-32: two quick taps on a rank's seat chips lost one.
+  - ORU2-33: a failed "Load More" on audit history skipped a page.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - ORU2-34 (MED): a role can be taken apart by someone who does not hold it;
+  - ORU2-35 (MED): anonymizing does not reach the audit history;
+  - ORU2-36: a member's photo has no account ceiling.
+
+  Gate clean. See orgs-roles-users.md → Pass 7. Next: B22 compliance & skills.
+
 - **B11 notifications ✅ (pass 7).** Read what pass 6 left unread: the
   remaining senders, sensitive text in pushes, and the storefront's settings.
   Re-checked pass 6's open list; push to deactivated members and the
@@ -4036,6 +4065,32 @@ secrets redacted for non-admins. See
   - EV2-41: the edit form sends back custom fields as loaded.
 
   Gate clean. See events.md → Pass 7. Next: B18 training.
+
+- **B15 admin hours ✅ (pass 7).** Read what pass 6 left unread:
+  - the NFC card admin;
+  - the other admin-hours writers (historical import, CRR, outreach and event
+    credit);
+  - other modules' admin-hours totals;
+  - the rest of the frontend.
+
+  **9 fixes**, each test red first.
+  - AH2-18 (MED): the next member on a shared computer saw the last one's
+    hours.
+  - AH2-19 (MED): a rejection reason carried over to the next entry.
+  - AH2-20 (MED): the compliance officer's admin hours counted UTC days.
+  - AH2-21: the category breakdown counted past members.
+  - AH2-22: the QR page stuck on a session that had already ended.
+  - AH2-23: a failed category load offered the defaults.
+  - AH2-24: an "inf" or "nan" hours cell broke a historical import.
+  - AH2-25: category edits kept a stale error and could save twice.
+  - AH2-26: retiring a category and changing a mapping were not audited.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - AH2-27: no ceiling on an imported row's hours;
+  - AH2-28: a mapping's event type is not checked;
+  - AH2-29: free-text fields have no length limit.
+
+  Gate clean. See admin-hours.md → Pass 7. Next: B16 reports & analytics.
 
 - **B8 documents ✅ (pass 7).** Read what pass 6 left unread: the folder
   creators, upload scanning, storage and encryption, and the print sheet; and

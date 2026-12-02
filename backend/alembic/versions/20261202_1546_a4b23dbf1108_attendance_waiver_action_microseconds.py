@@ -20,7 +20,7 @@ fraction of entries written since the upgrade, and with it their order within
 a second.
 
 Revision ID: a4b23dbf1108
-Revises: d2f6a8c4e1b7
+Revises: e7b3c9d1a5f2
 Create Date: 2026-12-02 15:46:00.000000
 
 """
@@ -31,7 +31,7 @@ from sqlalchemy.dialects import mysql
 
 # revision identifiers, used by Alembic.
 revision = "a4b23dbf1108"
-down_revision = "d2f6a8c4e1b7"
+down_revision = "e7b3c9d1a5f2"
 branch_labels = None
 depends_on = None
 

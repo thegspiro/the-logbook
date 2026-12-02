@@ -1,6 +1,6 @@
 # Known Limitations & Open Decisions
 
-## Photo Location — Waiver JPEGs and PNGs Lose Their Metadata; What Is Left Open (2026-11-26)
+## Photo Location — Member JPEGs and PNGs Lose Their Metadata; What Is Left Open (2026-11-26, extended 2026-12-02)
 
 ✅ **Owner decision 2026-11-26: a JPEG or PNG photo filed with an attendance
 waiver request is stored without its location or other metadata.** The
@@ -17,6 +17,9 @@ row describe the file kept. A photo whose structure cannot be read is refused
 with a 400 ("We couldn't read this photo. Save it again and retry.") and is
 never stored as filed. No dependency was added. HEIC photos were already
 converted to a metadata-free JPEG (#4720); that path is unchanged.
+
+**Extended 2026-12-02 (owner decision) to every other member upload path**
+that stores a JPEG or PNG as filed; see the resolved bullet below.
 
 Left open:
 
@@ -44,33 +47,88 @@ Left open:
   compiled regular expressions rather than byte by byte, and builds its
   output once from views of the upload, so it holds about one copy of the
   file.
-- **Other upload paths still store a member's JPEG or PNG byte for byte,
-  EXIF and GPS included.** Open for an owner decision: should these strip it
-  too? No installation has stored anything through them yet (owner,
-  2026-11-30), so the decision is about future uploads only; there is
-  nothing to clean. Inventoried 2026-11-26; none was changed:
+- ~~**Other upload paths still store a member's JPEG or PNG byte for byte,
+  EXIF and GPS included.**~~ ✅ **Owner decision 2026-12-02: every member
+  upload path strips it too, exactly as waiver photos are.** Re-swept on
+  2026-12-02 against `main`; the paths are the ones inventoried on
+  2026-11-26 (the newer modules, such as youth firesetter cases and outreach
+  feedback, take no uploads). Each now stores through
+  `FileStorageService.store_upload(..., drop_photo_metadata=True)`, which
+  calls `FileStorageService.without_photo_metadata`: the type is detected
+  from the bytes, never the browser's claim; a JPEG or PNG has its original
+  malware-scanned, is stripped on a worker thread, and the stripped file is
+  what is checked, scanned again, hashed, sized and written, so the ledger
+  and the record describe the file kept; anything else (PDF, Word, Excel,
+  text, CSV, GIF, WebP, BMP, SVG) is stored byte for byte.
 
-  | Upload                                                                | Where it is stored                                           |
-  | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-  | Training self-report submissions (copied onto the record on approval) | `training_submissions.py` `_store_attachment_file`           |
-  | Training record attachments                                           | `training_enhancements.py` `upload_record_attachment`        |
-  | Documents module                                                      | `documents.py` `upload_document`                             |
-  | Event attachments                                                     | `events.py` `upload_event_attachment`                        |
-  | Membership pipeline prospect documents                                | `membership_pipeline.py` `add_prospect_document`             |
-  | Email template attachments                                            | `email_templates.py` `upload_attachment`                     |
-  | Meeting minutes attachments                                           | `minutes_record_service.py` `store_minutes_attachment`       |
-  | Apparatus photos and documents                                        | `apparatus.py`, through `module_documents.store_as_document` |
-  | Facility photos and documents                                         | `facilities.py` `_store_facility_file`, the same             |
-  | Finance receipts (purchase, check and expense requests)               | `finance.py` `_store_receipt`, the same                      |
+  | Upload                                                                     | Where it is stored                                           |
+  | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
+  | Training self-report submissions (the approved record names the same file) | `training_submissions.py` `_store_attachment_file`           |
+  | Training record attachments                                                | `training_enhancements.py` `upload_record_attachment`        |
+  | Documents module                                                           | `documents.py` `upload_document`                             |
+  | Event attachments                                                          | `events.py` `upload_event_attachment`                        |
+  | Membership pipeline prospect documents                                     | `membership_pipeline.py` `add_prospect_document`             |
+  | Email template attachments                                                 | `email_templates.py` `upload_attachment`                     |
+  | Meeting minutes attachments                                                | `minutes_record_service.py` `store_minutes_attachment`       |
+  | Apparatus photos and documents                                             | `apparatus.py`, through `module_documents.store_as_document` |
+  | Facility photos and documents                                              | `facilities.py` `_store_facility_file`, the same             |
+  | Finance receipts (purchase, check and expense requests)                    | `finance.py` `_store_receipt`, the same                      |
 
-  The history module keeps each photo's and scan's **original** as received
-  on purpose, downloadable only with `history.manage`, and gives everyone
-  else copies re-encoded without EXIF (`history_media_files.py`). Profile
-  photos, equipment-check photos, storefront product images, suggestion
-  screenshots and the organization logo are already re-encoded without EXIF.
-  Applying the stripper inside `FileStorageService.store_bytes` would cover
-  every row above at once, but would also strip the history originals, which
-  are meant to be kept as received.
+  **New behaviour on these paths: a JPEG or PNG whose structure cannot be
+  read is refused** with the waiver path's 400 ("We couldn't read this photo.
+  Save it again and retry.") and nothing is stored. Until 2026-12-02 they
+  accepted any file libmagic called a JPEG or PNG; a truncated or damaged one
+  was stored as filed. The same caps apply (`MAX_JPEG_SEGMENTS`,
+  `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above.
+
+  **Deliberately not stripped:**
+
+  - **History keeps each photo's and scan's original as received**, on
+    purpose: downloadable only with `history.manage`, with copies re-encoded
+    without EXIF for everyone else (`history_media_files.py`). History stores
+    through `store_bytes` and `write_file`, never `store_upload`, which is why
+    the stripper is a switch on `store_upload` and not part of `store_bytes`.
+  - **Already re-encoded without EXIF**, so untouched: profile photos,
+    equipment-check photos, storefront product images, suggestion screenshots
+    and the organization logo.
+  - **Equipment-check photos arrive only through their photo endpoint**
+    _(default taken, 2026-12-02, after an independent review)_. A check
+    submission's `photo_urls` was stored exactly as sent: a direct API call
+    could file a phone JPEG as a data URI, GPS included and never scanned,
+    bypassing the endpoint that scans each photo and re-encodes it to WebP.
+    The check form never sends one, so a row created by a submission now
+    starts with no photos (`equipment_check_service.py`
+    `_create_check_items`); the field is still accepted, so no caller gets a 422. Rows already on an incomplete check keep the photos the endpoint
+    stored for them.
+  - Waiver documents keep their own path (`attendance_waiver_attachments.py`
+    `_as_stored`), which also converts HEIC.
+
+  `tests/test_upload_photo_metadata.py` drives each path above and fails on
+  a new `store_upload` call that does not drop photo metadata, and on a new
+  `store_bytes` or `write_file` call, in any function, not named there with
+  its reason. It cannot see a file kept in a JSON or text column (a data
+  URI), as the equipment-check submission was.
+
+- **A WebP or GIF uploaded through the paths above is stored byte for byte.**
+  Documents, training record attachments, minutes attachments, finance
+  receipts and apparatus and facility photos and documents accept WebP, and
+  every path but training self-reports accepts GIF. A WebP can carry EXIF, GPS included, and XMP; a GIF can
+  carry XMP. The 2026-12-02 decision names JPEG and PNG only, and the
+  stripper walks only those two formats. Open for an owner decision. Office
+  files and PDFs carrying photos of their own are likewise stored as filed,
+  as the 2026-11-30 waiver decision accepted for PDFs.
+- **An equipment-check signature is stored as the client sent it.**
+  `signature_data` on a check submission is the PNG data URI the form's
+  signature pad draws, kept verbatim. The pad writes no metadata, but a direct
+  API call could send a PNG carrying text or EXIF chunks of its own. It is a
+  signature rather than a photo upload, so it was left out of the 2026-12-02
+  change. Open for an owner decision.
+- **HEIC: no gap on these paths today.** None of them accepts HEIC (a HEIC is
+  refused as a type not allowed), so none stores one with its location. Only
+  the waiver path converts HEIC. Open for an owner decision: should these
+  paths accept HEIC too, converted to a metadata-free JPEG as waiver photos
+  are? Nothing here converts HEIC; the decoder change for the waiver path
+  (pi-heif replaced by pillow-heif) is a separate change.
 
 ## Public Website — Owner Decisions and What the First Version Leaves Out (2026-11-26)
 
@@ -96,9 +154,17 @@ An installation can now publish a website for its department's community
 
 ### Accepted
 
-- **History, minutes and donations are not on the website yet.** Each is
-  planned as its own change. Events, Join us and News were added on
-  2026-11-30.
+- **History is not on the website yet.** It is planned as its own change.
+  Events, Join us and News were added on 2026-11-30, Minutes and Support on
+  2026-12-02.
+- **Minutes are shown only where the department posts them publicly** (owner
+  decision, 2026-12-02). The website's Minutes switch sits on top of the
+  Minutes module's own public posting setting and cannot stand in for it.
+- **The Support page links out; it takes no money** (owner decision,
+  2026-12-02). It carries one link each for PayPal, Venmo and Zeffy, held to
+  those providers' own domains. Publicly viewable fundraising goals or
+  projects were named by the owner as a possible later addition and are not
+  built: campaign figures in the Fundraising module are not shown.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
   formatting, no publishing at a set future time, and no RSS feed.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
@@ -305,6 +371,70 @@ What it depends on and leaves open:
   Turning the setting off returns to the position of 2026-11-16: `main` can
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
+
+## Found by the December 1 – 2 Documentation Pass (2026-12-02)
+
+Found while checking the guides against the code for #4832 to #4849. Two
+were fixed in this pass, and are listed so the reason is on record. The rest
+are open, and the guides describe the behaviour as it stands.
+
+**Fixed by this pass:**
+
+- A member on leave for a training session or business meeting who answered
+  **Going** or **Maybe** anyway got no reminder under **All active members** or
+  **Remind All Members**. `event_leave`'s rule and the scheduled task's own
+  comment say leave stops the nudge, not the reminder. On the event cards they
+  also lost **Confirmed** and the live check-in state. They now get both. A
+  non-respondent reminder still skips them, and **Missed** is never shown to
+  them (#4858).
+- The Compliance Report CSV and PDF printed a requirement excused for the
+  whole period as **Met**. #4856 ruled out showing it as met anywhere. It now
+  prints **Excused**, and the printed matrix's key explains **Exc** and
+  **None held**.
+
+**Open:**
+
+- **Editing a leave cancels the shifts the member chose during it** (#4861).
+  Since #4861 a member on leave may sign themselves up for a shift. Changing
+  the leave's dates, or reactivating it, runs
+  `cancel_member_assignments_in_range` over the whole leave
+  (`member_leaves.py`, the update endpoint). That cancels those self-signups
+  along with the rostered shifts, and nobody is told. Correcting an end date
+  by one day is enough to trigger it. An approved extension runs the same call
+  (`leave_request_service.py`); whether it also reaches self-signups was not
+  checked. **Owner decision needed:** cancel only on the newly covered days,
+  spare assignments the member made themselves, or keep the current rule and
+  tell the member.
+- **Two rules for "on leave" on a training session** (CLAUDE.md pitfall
+  #29). The **On leave** badge (`event_leave`) counts a training waiver that
+  names _any_ requirement the session counts toward. The waiver card's
+  on-leave warning (`AttendanceWaiverService`) needs the waiver to cover
+  _all_ of them. A member can see **On leave** while the card still offers
+  **Request to be excused** without the warning. **Decision:** which rule is
+  right. The other should then call it.
+- **The event page shows On leave on a cancelled or ended event.** The
+  dashboard and the events list do not. It is cosmetic, but the screens
+  disagree.
+- **A draft event offers sends that are always refused.** Since #4845,
+  `/notify` and **Email the Membership** refuse a draft with "This event has
+  not been published yet." The **Notifications** panel and the button are
+  still offered on a draft. They should be hidden until the event is
+  published.
+- **The shift leave note appears only above the single claim button**
+  (#4861). It is not shown on the per-seat buttons, or on the "Choose a role
+  above" branch. A member on leave choosing a seat is not told that the day
+  is a leave day.
+- **The Issue Check dialog has no 50-character limit** (#4849). The server
+  now refuses a check number over 50 characters. `PromptDialog` has no
+  `maxLength`, so the refusal arrives as a 422 toast instead of a field
+  error.
+- **The Waivers page's permission note shows in a department without
+  Training** (#4850). `loadTrainingWaivers` in `WaiverManagementPage.tsx`
+  checks **Manage training** before it asks the server, which is where a
+  switched-off module is detected. An officer without that permission is told
+  training waivers need it, about a module the department does not run. The
+  function's own comment says such a department gets no note. Fixing it means
+  reading the enabled modules before the permission check.
 
 ## Found by the November 30 – December 1 Documentation Pass (2026-12-01)
 
@@ -12176,7 +12306,9 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
   `off`). If the meeting workflow ever takes documents, lift the refusal and
   the read coercion together.
 - ~~**HEIC is stored as filed, not converted.**~~ ✅ **Owner decision
-  2026-11-26: converted to JPEG at upload with `pi-heif` 1.4.0.** A HEIC or
+  2026-11-26: converted to JPEG at upload; decoded with the maintainer's
+  `pillow-heif` wheels from owner decision 2026-12-02 (it was `pi-heif`
+  1.4.0 until then).** A HEIC or
   HEIF photo filed with a waiver request is decoded, turned upright, and
   stored as a JPEG with no EXIF or XMP, so the location an iPhone records is
   never kept (`app/utils/heic_to_jpeg.py`). The member's original is
@@ -12188,8 +12320,10 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
   - **The decoder runs in a child process** (`heic_decode_worker.py`, under
     `python -I`, with no application code and none of the server's
     environment). An independent review found that a one-byte change to a
-    valid photo segfaults `pi_heif.open_heif`; in the server's process that
+    valid photo segfaulted `pi_heif.open_heif`; in the server's process that
     took the backend down for every user, and a thread does not prevent it.
+    `pillow-heif` opens that file, but libheif and libde265 still parse
+    hostile bytes, so the isolation and every limit below stay.
     Now a crash, an exception, a 10-second timeout or exhausted memory ends
     the child and gives the member a 400. The child raises its own OOM score
     so the kernel kills it before the server, caps its address space at
@@ -12197,41 +12331,47 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     outside the encrypted store and retention) and runs in the temp
     directory, not the application's. Where the crash is and what upstream
     did about it are in the next item; the report to the maintainer is two
-    items below. The item between them is a separate, open problem: the
-    libheif bundled with pi-heif has a published heap overflow.
+    items below. The item between them is the heap overflow in the libheif
+    pi-heif bundled, and how it was resolved.
   - **The crash is in pi-heif's own binding, and pi-heif will never get the
     fix** _(investigated 2026-11-30)_. A HEIC names each metadata item with a
     four-character type such as `Exif`. When one byte makes that type, or a
     `mime` item's content type, invalid UTF-8, `PyUnicode_FromString`
-    returns NULL and pi-heif passes the NULL on unchecked (`_pi_heif.c`, line
+    returns NULL and pi-heif passed the NULL on unchecked (`_pi_heif.c`, line
     1120 of the 1.4.0 sdist). It happens while the file is being opened,
     before any pixel is decoded, so turning thumbnails, depth and auxiliary
     images off does not avoid it. The maintainer fixed it in `pillow-heif`
     1.8.0 (2026-09-22, upstream #478), but pi-heif was discontinued in July
     and 1.4.0 is its final release. `tests/fixtures/heic/corrupt-segfault.heic`
-    is a one-byte change to `oriented-gps.heic` that triggers it: the shipped
-    decoder crashes on it, and a fixed one opens it.
-  - **Open, before the first release: pi-heif 1.4.0 bundles libheif 1.23.0,
-    which has CVE-2026-84383** (GHSA-g89c-p67h-r497, CVSS 9.8: a heap
-    overflow whose length and contents a crafted file controls, fixed in
-    libheif 1.23.2). The maintainer's README tells anyone decoding untrusted
-    files to move off pi-heif. The child process contains a **crash**, not
-    code execution: the child runs as the same user as the server. Nothing
-    in CI will report it, and nothing ever will: the advisory is against
-    libheif, which is bundled inside the pi-heif wheel, while `pip-audit`
-    (on PyPI's advisory feed, its default and what CI uses) reports only
-    advisories filed against the Python package. PyPI lists none for
-    pi-heif 1.4.0. No installation exists (owner, 2026-11-30), so
-    nothing is exposed today; anything installed from `main` before the
-    decoder is replaced would be. **Which decoder replaces it is with the
-    owner.** The options investigated: build the maintainer's current
-    `pillow-heif` ourselves without the x265 encoder (LGPL only, the
-    maintainer's code unmodified, and rebuilt by us on each libheif or
-    libde265 security release); load Debian's `libheif` (updated by Debian's
-    security team, but through code of ours bound to its C structures); or
-    patch pi-heif and rebuild it (the same build work, plus a discontinued
-    binding of our own to maintain). The PyPI `pillow-heif` wheels stay ruled
-    out; see "Why `pi-heif`" below.
+    is a one-byte change to `oriented-gps.heic` that triggers it: pi-heif
+    1.4.0 crashed on it, and `pillow-heif` 1.9.0, the decoder now used,
+    converts it (`test_a_photo_that_crashed_pi_heif_converts`). The tests
+    that prove a crash stays in the child now crash a copy of the real
+    worker on purpose, since no known file crashes the new decoder.
+  - ~~**Open, before the first release: pi-heif 1.4.0 bundles libheif
+    1.23.0, which has CVE-2026-84383**~~ ✅ **Owner decision 2026-12-02: the
+    decoder is the maintainer's `pillow-heif` wheels from PyPI**, pinned at
+    1.9.0 (2026-11-25), which bundle libheif 1.23.7 and libde265 1.1.3.
+    CVE-2026-84383 (GHSA-g89c-p67h-r497, CVSS 9.8: a heap overflow whose
+    length and contents a crafted file controls) was fixed in libheif 1.23.2.
+    The child process contained a **crash**, not code execution, so the
+    exposure was real while pi-heif was pinned; no installation existed
+    (owner, 2026-11-30), so none was exposed. `pip-audit` would never have
+    reported it: the advisory is against libheif, bundled inside the wheel,
+    and PyPI's advisory feed covers only the Python package. So
+    `test_the_bundled_libheif_has_the_heap_overflow_fix` fails if the
+    installed `pillow-heif` reports a libheif older than 1.23.2. The options
+    the owner weighed against the wheels were building `pillow-heif`
+    ourselves without the x265 encoder (LGPL only, rebuilt by us on each
+    libheif or libde265 security release), loading Debian's `libheif` through
+    code of ours bound to its C structures, and patching pi-heif; the wheels
+    were chosen as the option least likely to fall behind on security fixes.
+    **How security fixes arrive now:** a libheif or libde265 fix reaches this
+    project when the maintainer releases a `pillow-heif` that bundles it;
+    Dependabot (pip, weekly) then offers the bump, and it reaches departments
+    when that pull request is merged and a release is cut. Nothing here
+    rebuilds the libraries, so a fix the maintainer has not yet shipped is not
+    available to us either.
   - **To be reported upstream** _(owner decision 2026-11-30; prepared, not
     yet submitted)_. The maintainer's `SECURITY.md` asks for security reports
     through GitHub's private vulnerability reporting rather than a public
@@ -12278,7 +12418,8 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     deployments are not affected.
   - **Photos over 25 megapixels are refused** _(default taken)_, with "This
     photo is too large to accept. Save a smaller copy as a JPEG and try
-    again." The cap is checked before decoding, on the size libheif reports.
+    again." The cap is checked before decoding, on the larger of the size
+    libheif reports and the coded size a `clap` crop is taken from.
     The child's peak was measured at about 193 MB for an iPhone's default
     24 MP photo and 360 MB for its optional 48 MP one; the backend container
     is limited to 768 MB (384 MB in `docker-compose.minimal.yml`) and the
@@ -12286,28 +12427,53 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     does not. On the minimal compose file even a 24 MP photo may not fit
     beside the server; if so the kernel kills the child, the member gets the
     "couldn't read this photo" 400, and the server keeps running.
-    - **That size is the size after any crop** _(found 2026-11-30)_. A HEIC
-      can code a large image and crop it (`clap`) to a small one, and the
-      cap sees only the crop. libheif 1.23.0, in pi-heif, happens to refuse
-      the one such file tested (10000 × 10000 coded, cropped to 32 × 16);
-      libheif 1.23.7 decodes it, peaking at 365 MiB, inside the child's
-      640 MiB address-space cap. That cap and the 10-second timeout still
-      bound such a file, but whichever decoder replaces pi-heif must check
-      the coded size too.
-  - **Why `pi-heif`:** it is the decode-only build of `pillow-heif` from the
-    same repository (`bigcat88/pillow_heif`) and bundles only libheif and
-    libde265, under the **LGPLv3** (the Python binding is BSD-3-Clause).
-    `pillow-heif`'s binary wheels include the x265 encoder and are **GPLv2**
-    as a whole, and were not used, so that no GPL code is loaded into any
-    Python process the backend runs, the decoder's child process included.
-    That is the line actually held, not "no GPL in the image" as this item
-    first said: Debian's `ffmpeg`, installed for the
-    History module and run as a separate program, already brings libx264 and
-    libx265 into the image _(found 2026-11-30)_. Whether that changes the
-    choice is an owner question, and none of this is a legal reading. The
-    wheels need no apt packages. The repository keeps no third-party licence
-    notice file, so the LGPLv3 notice for libheif and libde265 is the one
-    each wheel carries in its own `.dist-info`; no file was invented for it.
+    - ~~**That size is the size after any crop**~~ ✅ **Fixed 2026-12-02:
+      the cap counts the coded size.** A HEIC can code a large image and
+      crop it (`clap`) to a small one; the size libheif reports is the
+      crop's, and the decode is the coded picture's. libheif 1.23.0, in
+      pi-heif, happened to refuse the one such file tested (10000 × 10000
+      coded, cropped to 32 × 16); libheif 1.23.7 decodes it, peaking at
+      365 MiB. The worker now takes the larger of the reported size and the
+      size each `clap` crops from (`tests/fixtures/heic/clap-bomb.heic`,
+      written by `generate.py` beside it, is refused). `pillow-heif` exposes
+      no libheif security limit for the image size, so the coded size is read
+      from its private `_c_image.transformations`, as its own Pillow plugin
+      does; `test_the_coded_size_is_where_the_worker_reads_it` pins that
+      shape, and if an upgrade removes it every photo is refused rather than
+      the cap falling back to the crop. Both sizes come from the `ispe`
+      property, which the specification requires and libheif's own size
+      limit also reads; a file without it reports no coded size (0 × 0, or
+      a crop of nothing) and decodes whatever it codes, so such a file is
+      refused before decoding as unreadable (`no-ispe-*.heic`, found by the
+      independent review of the change; pi-heif had the same gap). A phone's
+      encoder pads its picture
+      and crops the padding off, so the cap now counts that padding too: an
+      unpadded grid photo, as an iPhone writes, is unaffected, and the
+      25 MP cap leaves room above 24 MP for a few rows of padding.
+  - **Why the PyPI `pillow-heif`** _(owner decision 2026-12-02)_: it is the
+    maintainer's own build (`bigcat88/pillow_heif`, the same repository
+    pi-heif came from), released with each libheif and libde265 security
+    fix, with manylinux wheels for CPython 3.13 and 3.14 on x86_64 and
+    aarch64, so the Docker images and `install.sh --traditional` install it
+    with no compiler and no apt packages. Its only requirement is
+    `Pillow>=13.0.0`, which the pinned Pillow meets. The trade-off the owner
+    accepted: **the binary wheels include the x265 encoder and are GPLv2 as a
+    whole** (the Python binding is BSD-3-Clause; libheif and libde265 are
+    LGPLv3; x265 is GPLv2). The GPL code is loaded only in the decoder's
+    child process, never in a server process, and nothing calls the encoder,
+    but it is in the wheel all the same. pi-heif, the decode-only build, was
+    LGPL only, and is discontinued with a vulnerable libheif.
+    - **Owner and legal note, not a legal opinion:** anyone who distributes
+      the backend image (or a native install's environment) now distributes
+      GPLv2 code inside the `pillow-heif` wheel, as it already did through
+      Debian's `ffmpeg` (installed for the History module and run as a
+      separate program, which brings libx264 and libx265 into the image;
+      found 2026-11-30). The GPL's source-availability terms then apply to
+      whoever distributes it. Whether and how that is met (pointing to the
+      maintainer's tagged source and the upstream projects, or shipping it)
+      is for the owner and their counsel. The repository keeps no
+      third-party licence notice file; the licences are the ones each wheel
+      carries in its own `.dist-info`, and no file was invented for them.
   - **Accepted risk — HEVC patents.** Decoding HEVC may fall under patent
     pools whose terms are separate from any copyright licence. The owner
     accepted this with the decision; nothing in the code addresses it.
@@ -12319,7 +12485,7 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
     over is a 400.
   - ~~**JPEG and PNG waiver documents still keep their own EXIF**, GPS
     included.~~ ✅ **Owner decision 2026-11-26: stored without their
-    metadata, losslessly**; see "Photo Location — Waiver JPEGs and PNGs Lose
+    metadata, losslessly**; see "Photo Location — Member JPEGs and PNGs Lose
     Their Metadata" at the top of this file.
 - ~~**There is no preview of a document in the page.**~~ ✅ Resolved
   2026-11-23 (owner decision): a JPEG or PNG opens in a dialog on the request
@@ -14427,6 +14593,49 @@ old submission creates a new assignment and sends another notice
 **The decision:** keep a previous successful result on reprocess, as FORM2-10
 did for event requests, or refuse to reprocess a successful assignment.
 
+## Orgs, Roles & Users — Decisions From App Review B21 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/orgs-roles-users.md` → Pass 7.
+
+### ORU2-34 (MED) — A role can be taken apart by someone who does not hold it
+
+Granting a role is ceiling-checked: nobody can hand out permissions they do
+not hold. Taking one away is not:
+
+- `DELETE /roles/{id}` applies no ceiling, so a holder of only
+  `positions.delete` can delete a custom role carrying `security.manage`,
+  removing it from every holder (reproduced);
+- removing a role from a member (`DELETE /users/{id}/roles/{role_id}`,
+  `PUT /users/{id}/roles`) applies none either;
+- `PUT /roles/{id}` checks the ceiling only when permissions change, so a more
+  privileged custom role can be renamed or re-kinded.
+
+The last-administrator guard still holds; this is the sabotage direction of
+ORU-7a.
+
+**The decision:** whether removing, deleting or renaming a role needs the same
+ceiling as granting it.
+
+### ORU2-35 (MED) — Anonymizing a member does not reach their audit history
+
+`GET /users/{id}/audit-history` returns audit rows as stored. For an
+anonymized member these still hold the original username and email (from
+`user_created`), old and new addresses (from `user_updated`) and preferred-name
+changes. The anonymize route's own comment recognises that identity written
+into audit rows survives erasure.
+
+**The decision:** redact `event_data` when reading the history of an
+anonymized member (the hash chain is untouched), or record ids only when the
+row is written.
+
+### ORU2-36 (LOW) — A member's photo has no account ceiling
+
+An officer with `members.manage` can replace or remove any member's photo,
+including a more privileged member's. Every other administrator action on a
+member applies the account ceiling.
+
+**The decision:** whether the photo routes apply it too.
+
 ## Membership Pipeline — Decisions From App Review B9 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/membership-pipeline.md` → Pass 7.
@@ -14503,6 +14712,13 @@ sends to current members only (EV2-22), so the two disagree.
 
 **The decision:** whether members on leave should still get change notices;
 otherwise these paths take the current-member rule.
+
+**Resolved 2026-12-01 by #4836 (B11 pass 7)**, found stale by the December
+1 – 2 documentation pass: `_event_email_recipients` and `_notify_postponement`
+now filter `User.is_active`, which is `ACTIVE_ACCOUNT_STATUSES` and not
+deleted. That is the current-member rule, so an account on **Leave** status
+gets no change notice. A member with an active account and a leave of absence
+recorded still does.
 
 ### EV2-40 (LOW) — A template link can wipe early typing
 
@@ -14610,6 +14826,41 @@ downloads nothing and says nothing.
 
 **The decision:** relabel it as a plain cancel, or make it export without
 those payments, which changes what reaches the books.
+
+## Admin Hours — Decisions From App Review B15 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/admin-hours.md` → Pass 7.
+
+### AH2-27 (LOW-MED) — The historical import has no ceiling on a row's hours
+
+`historical_import_engine.route_row` accepts any finite, non-negative hours
+cell. `commit_admin` then writes it as one APPROVED entry. A cell of `1e7`
+(a typo, or a spreadsheet's scientific notation) becomes 600,000,000 minutes,
+with a clock-out centuries ahead, and counts in every total. The commit
+deliberately drops the 24-hour cap on manual entries, because a historical
+row can summarise a long period.
+
+**The decision:** a per-row ceiling (and what it is), or a preview warning
+above a threshold that the importer must acknowledge.
+
+### AH2-28 (LOW) — An event-hour mapping's event type is not checked
+
+`EventHourMappingCreate.event_type` and `custom_category` have no length limit
+and no check against the department's event types. A 51-character value fails
+in MySQL as a 500. A typo such as `busines_meeting` is stored, listed and
+audited, and then never matches an event.
+
+**The decision:** restrict `event_type` to the `EventType` values (and decide
+what `custom_category` may hold), or only add the length limits.
+
+### AH2-29 (LOW) — The admin-hours free-text fields have no length limit
+
+The entry description (create and edit), the rejection reason and the
+category description are `Text` columns with no `max_length` in their
+schemas. A body over 64 KB is refused by MySQL as a 500 rather than a 400.
+The historical import already truncates to 5,000 characters.
+
+**The decision:** the limit. A limit refuses input that is accepted today.
 
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 

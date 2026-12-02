@@ -25,6 +25,7 @@ from dateutil.relativedelta import relativedelta
 from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.audit import log_audit_event
 from app.models.meeting import Meeting, MeetingAttendee
@@ -35,6 +36,10 @@ from app.models.user import (
     Organization,
     User,
     sync_account_status_with_membership,
+)
+from app.services.admin_continuity_service import (
+    LastAdministratorError,
+    assert_rank_change_retains_administrator,
 )
 from app.services.member_service_history_service import (
     MemberServiceHistoryService,
@@ -750,8 +755,9 @@ class MembershipTierService:
 
         advanced: List[Dict[str, Any]] = []
         off_ladder = 0
+        kept_for_administrator = 0
         if skipped is None:
-            advanced, off_ladder = await self._advance_members(
+            advanced, off_ladder, kept_for_administrator = await self._advance_members(
                 organization, organization_id, tiers
             )
 
@@ -797,8 +803,12 @@ class MembershipTierService:
             return {"advanced": 0, "members": [], "message": skipped}
 
         logger.info(
-            f"Membership tier advance: {len(advanced)} members advanced, "
-            f"{off_ladder} not on the tier ladder, in org {organization_id}"
+            "Membership tier advance: {} members advanced, {} not on the tier "
+            "ladder, {} held back as the last administrator, in org {}",
+            len(advanced),
+            off_ladder,
+            kept_for_administrator,
+            organization_id,
         )
 
         return {
@@ -806,6 +816,7 @@ class MembershipTierService:
             "advanced": len(advanced),
             "members": advanced,
             "off_ladder": off_ladder,
+            "kept_for_administrator": kept_for_administrator,
         }
 
     async def _advance_members(
@@ -813,11 +824,13 @@ class MembershipTierService:
         organization: Organization,
         organization_id: str,
         tiers: List[Dict[str, Any]],
-    ) -> Tuple[List[Dict[str, Any]], int]:
+    ) -> Tuple[List[Dict[str, Any]], int, int]:
         """The scan itself; runs under ``advance_all``'s Organization lock.
 
-        Returns the advancements (one entry per member moved) and how many
-        members hold a ``membership_type`` that is not on this ladder.
+        Returns the advancements (one entry per member moved), how many
+        members hold a ``membership_type`` that is not on this ladder, and how
+        many were held back because the move would clear the rank the last
+        administrator's access rests on.
         """
         # Load all active / probationary members
         result = await self.db.execute(
@@ -841,6 +854,7 @@ class MembershipTierService:
         today = today_in(org_tz)
 
         advanced = []
+        kept_for_administrator = 0
         # Members whose current membership_type is not one of this
         # organization's tiers. Counted rather than silently dropped: an
         # unattended job that quietly declines to touch part of the roster
@@ -886,6 +900,7 @@ class MembershipTierService:
             locked_result = await self.db.execute(
                 select(User)
                 .where(User.id == candidate.id)
+                .options(selectinload(User.positions))
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
@@ -907,6 +922,25 @@ class MembershipTierService:
                 "sort_order", 0
             ):
                 continue
+
+            # A move into an administrative tier clears the rank, and the
+            # department's only administrator can hold that role by rank
+            # alone. The manual paths refuse such a move (ORU2-11); with
+            # nobody here to refuse to, the member stays where they are and
+            # is counted, rather than the department losing its last
+            # administrator overnight.
+            if member.rank and is_administrative(None, target_tier["id"]):
+                try:
+                    await assert_rank_change_retains_administrator(
+                        self.db,
+                        str(organization_id),
+                        member,
+                        None,
+                        action="move to the administrative class",
+                    )
+                except LastAdministratorError:
+                    kept_for_administrator += 1
+                    continue
 
             previous_type = current_tier_def["id"]
             self._move_to_tier(member, target_tier["id"])
@@ -954,4 +988,4 @@ class MembershipTierService:
                 }
             )
 
-        return advanced, off_ladder
+        return advanced, off_ladder, kept_for_administrator

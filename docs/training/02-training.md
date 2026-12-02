@@ -213,7 +213,8 @@ example "62/72 hrs total".
   [Checking an Hours Requirement Month by Month](#checking-an-hours-requirement-month-by-month).
 - A requirement with no monthly rate shows the average alone ("6.9 hrs/mo
   avg"). If every month so far was excused, the card shows the total as
-  before.
+  before. If every month of the whole period is excused, the card reads
+  **Excused** with no figure and no progress bar _(2026-12-01)_.
 - The Compliance Matrix prints the same average for the same member. Both
   screens get it from the server, so they cannot disagree.
 
@@ -382,7 +383,10 @@ they add up to it.
 
 **Nothing owed** _(2026-11-14)_. When leave reduces a shift or call target to
 zero, the card reads **Nothing owed (on leave)** and its note ends "so nothing
-is owed for this period", instead of "0/0 shifts".
+is owed for this period", instead of "0/0 shifts". When leave and waivers
+excuse **every** month of the period, the card reads **Excused** instead (see
+**Excused for the whole period** under
+[Creating a Waiver](#creating-a-waiver)).
 
 **Your leave on My Training** _(2026-11-14)_. Under the requirement details,
 My Training lists your own leaves of absence (dates and type, never the
@@ -2612,6 +2616,12 @@ _"1 of 1 shifts"_, or for a certification **On file** _"(Expires Mar 14,
   lapsed. Blue **Catching up** marks an existing member still inside a
   requirement's catch-up deadline (see
   [Existing Members](#existing-members--exempting-or-giving-a-catch-up-deadline)).
+  _(2026-12-01)_ A neutral **Excused** mark is a requirement the member was
+  excused from for the whole period: it counts as met but is never green (see
+  **Excused for the whole period** under
+  [Creating a Waiver](#creating-a-waiver)). A session requirement with no
+  session held yet is listed in the legend as **No sessions yet**; the legend
+  called it **Not graded** before.
 - Opening a member shows each requirement's figure — _"44 of 24 hours"_,
   _"Not recorded"_, _"1 of 1 shifts"_ — with its status and the date or
   window it was judged against. Since 2026-11-20 an hours requirement leads
@@ -2706,7 +2716,8 @@ the same rules, so their figures agree:
   _(2026-11-10)_. It reads **No sessions held yet** and is left out of the
   percentage until a linked session is held in the member's window, instead of
   "0/0 sessions, Complete". If sessions were held and every one was excused, it
-  still counts as met.
+  counts as met and reads **Excused** _(2026-12-01; before, it read
+  **Complete**)_.
 - **Session wizard review and credit** _(2026-11-10)_: the final step lists the
   requirements ticked on step 2 as **Counts toward attendance**; the Credit Hours
   hint says attendees are credited the time each attended. An officer checking a
@@ -2743,6 +2754,20 @@ the same rules, so their figures agree:
   the forecast also follow your department's **Evaluation Period** setting;
   before, they always counted the current month. In a department with
   profiles, expect these figures to move to match the matrix.
+- **Monthly Status says when it could not load** _(2026-12-01)_. On
+  **Training Admin → Records → Monthly Status**, a failed load now shows
+  _"Failed to load member training status"_ with **Try again**, instead of the
+  previous month's rows or "No members to show". Stepping quickly through
+  months can no longer leave one month's rows under another month's heading,
+  and **Export CSV** names its file after the period the rows were loaded for
+  (`training-status_<start>_to_<end>.csv`); it is greyed out while nothing is
+  loaded.
+
+  > **Screenshot needed** (`02-195-monthly-status-load-failed.png`): Monthly
+  > Status after a failed load: the month picker, Export CSV greyed out, and
+  > _"Failed to load member training status"_ with **Try again** where the
+  > table would be.
+
 - **Optional requirements are listed, never graded** _(2026-11-21)_. A
   profile's **Optional Requirements** appear on the member's My Training page
   and on the officer's view of the member, marked **Optional** (see
@@ -3038,7 +3063,29 @@ month or stops at the end of last month.
 ![Compliance thresholds configuration including the evaluation-period setting](./images/02-66-compliance-thresholds.png)
 
 If the configuration cannot load (for example, on station Wi-Fi that asks you
-to sign in first), the page shows a load error instead of a half-filled form.
+to sign in first), the **Thresholds**, **Profiles** and **Auto Reports** tabs
+show _"Failed to load compliance configuration"_ with a **Try again** button
+in place of the form _(2026-12-01)_. Before, they showed the built-in
+thresholds (100% and 75%) as if they were your department's, and saving would
+have written them over the real ones. **Report History** reads its own list
+and still works.
+
+> **Screenshot needed** (`02-193-compliance-config-load-failed.png`): the
+> **Thresholds** tab of Compliance Requirements Configuration after a failed
+> load, showing _"Failed to load compliance configuration"_ and **Try again**
+> where the form would be.
+
+**Emailing a stored report.** On **Report History**, the send icon on a stored
+report (**Email report**) opens an **Email Report** dialog: type
+comma-separated addresses under **Recipients** and select **Send**. Since
+2026-12-01, **Send** is greyed out while the email goes, so a second tap
+cannot send it twice.
+
+> **Check it yourself (CS7-10, open).** The report also goes to every address
+> in **Email Recipients** on the **Auto Reports** tab, not only the ones you
+> typed, and the success message does not say so. The report's "emailed to"
+> list then shows only the addresses you typed. Until the project owner
+> decides, assume the standing list receives every re-send.
 
 ### Compliance Emails to Members
 
@@ -3310,6 +3357,15 @@ note starts with the same text.
 > **Screenshot needed** (`02-188-rsvp-on-leave-prefilled.png`): the same
 > member's RSVP dialog at **Not Going**, the **Notes** box filled with _"On an
 > approved leave of absence"_ and no error under it.
+
+**The On leave badge** _(2026-12-01)_. On the Events list, the Dashboard and
+the session's own page, a session on a day your leave covers shows **On
+leave** instead of asking whether you are going, and RSVP reminders leave you
+out; see [Events & Meetings → On leave](./04-events-meetings.md#viewing-and-rsvping-to-events).
+For the badge, a training waiver counts when it covers every requirement or
+names at least one the session counts toward, which is wider than the warning
+above: a waiver naming only some of them shows the badge, while the card still
+offers **Request to be excused** without the warning.
 
 > **Screenshot needed** (`02-182-rsvp-decline-note-required.png`): a training
 > session's RSVP dialog with **Not Going** chosen and the note box labelled
@@ -3719,8 +3775,9 @@ the members-management permission, but listing training waivers needs
 not listed: viewing them needs the Manage training permission. Leaves of
 absence are shown."_ instead of an empty list. If the list fails to load for
 any other reason, the page says _"Training waivers could not be loaded.
-Refresh the page to try again."_ A department that does not run the Training
-module sees neither.
+Refresh the page to try again."_ When the department does not run the
+Training module, an officer who holds **Manage training** sees neither note;
+one without it still sees the first.
 
 **Excused for the whole period** _(2026-11-30, changed 2026-12-01)_. When
 waivers and leave excuse every month of a requirement's period, or every
@@ -3730,16 +3787,27 @@ percentage and standing, but no screen shows it as met: no green tick, no
 **Complete**. My Training's card says _"Excused for the whole period"_ and
 **Excused**, with no progress bar. The Compliance Matrix cell says _"Excused
 for the whole period"_ in a neutral colour, with its own **Excused** entry in
-the legend. The printed matrix marks it **Exc**. Before, a member excused for
+the legend. The printed matrix marks it **Exc**, and the Compliance Report
+CSV and PDF print **Excused** _(2026-12-02; they printed **Met** before)_. Before, a member excused for
 the whole period still owed a twelfth of an annual target and showed as short,
 and a member excused from every session read **Complete**. A requirement with
 even part of one month left, or one session still charged, is graded as
 before. A session requirement with no session held yet still reads **No
 sessions held yet** and is not graded.
 
+> **Screenshot needed** (`02-191-requirement-card-excused.png`): a My Training
+> requirement card for an hours requirement whose whole period is excused,
+> reading _"Excused for the whole period"_ at the top right and **Excused** in
+> the footer, with a grey clock icon and no progress bar.
+
+> **Screenshot needed** (`02-192-compliance-matrix-excused.png`): the
+> Compliance Matrix detail for a member with one requirement excused for the
+> whole period: the neutral cell reading _"Excused for the whole period"_, and
+> the legend showing **Excused** beside **No sessions yet**.
+
 **Reading waiver reasons is logged** _(2026-11-30)_. Listing training waivers
-on the Waivers page, and opening the waiver requests you decide (the list or
-one request), writes an entry to the audit log when it shows another member's
+(on the Waivers page or the **Training Waivers** tab), and opening the training
+or meeting waiver requests you decide (the list or one request), writes an entry to the audit log when it shows another member's
 reason or notes. The entry names the records read, never their text. Reading
 your own request is not logged. Leave reads were already logged this way.
 
@@ -4261,6 +4329,10 @@ and program progress only when the skill is defined here. Open **Training Admin
 
 Each skill card shows who can sign it off, how many criteria it has, and how
 many sign-offs have been recorded.
+
+If the list cannot be loaded, the page shows the error with **Try again**
+instead of _"No skills defined yet"_ _(2026-12-01)_, so nobody re-creates
+skills the department already has.
 
 > **Who can sign this skill off is not yet enforced** _(found 2026-11-30)_.
 > The choice is saved and shown on the card, but a shift report filed by an
@@ -5365,6 +5437,22 @@ Pick the year (the current one or either of the two before it). **Export CSV**
 downloads the report. Waivers are applied when each member is graded, but the
 report has no separate waiver summary and no comparison with the previous year.
 
+**Admin hours are counted by your department's calendar** _(2026-12-01)_. The
+annual and monthly reports, the contributed-hours figures and the
+effectiveness summary file admin hours by the year and month in your
+department's time zone, as a member's own compliance does. Before, they used
+UTC, so an evening shift on 31 December could count toward the next year.
+
+**If a year fails to load** _(2026-12-01)_, the heading and the **Report
+year** picker stay on screen above _"Failed to load annual compliance
+report"_ and a **Try again** button, so you can retry or pick another year.
+Before, the error replaced the whole section, picker included.
+
+> **Screenshot needed** (`02-194-annual-report-load-failed.png`): the Annual
+> Compliance Report section after a failed load: the heading, the year picker
+> and Export CSV still at the top, and the red _"Failed to load annual
+> compliance report"_ box with **Try again** beneath.
+
 A requirement nobody is held to — usually one used only inside a training
 program — reads **Not applicable** in the breakdown, not "0/0 — 0%".
 
@@ -5717,6 +5805,11 @@ skills on a report record nothing. This is the one place this guide and the
 [Skills Testing guide](./09-skills-testing.md) describe it; everything about
 skills on shift reports applies only under **Shift report sign-offs**.
 
+If the current setting cannot be loaded, the panel shows _"Failed to load
+settings"_ with **Try again**, and offers neither choice nor **Save** until it
+loads _(2026-12-01)_. Before, it offered a choice and **Save** against a
+setting it had not read.
+
 Changing the choice **deletes nothing**. The hidden system keeps what it
 recorded and shows it again if you switch back. The Training Administration
 page's skills-test approval row and its tests-passed figure follow the choice.
@@ -5900,7 +5993,9 @@ The printed matrix includes:
 - one mark per cell, explained in a key under the table: **✓** met, **◐** in
   progress, **✗** not started, **Exp** expired, **Due** an existing member
   before their catch-up deadline, and **—** only where the requirement does not
-  apply to that member;
+  apply to that member. A cell can also read **Exc**, excused for the whole
+  period and counted as met _(2026-12-01)_, or **None held**, a session
+  requirement with no session held yet; the key does not list these two yet;
 - _(2026-11-23)_ under the mark in a certification column, the date the
   member's certificate expires in short form (for example _3/14/27_), and a
   line in the key saying so. A certificate with no expiry date, or none on

@@ -158,7 +158,19 @@ An empty department's board says shifts have not been published yet.
 - The **Open Shifts** tab lists shifts with a seat the member is cleared for,
   ranked by **actual staffing** (an unfilled required position, or fewer active
   `ASSIGNED`/`CONFIRMED` members than `min_staffing`), capped at 500 candidates
-  per window.
+  per window. For a member without `scheduling.manage` it also leaves out days
+  they are on a leave of absence (`_drop_leave_days`, 2026-12-02); the
+  dashboard reads the same list.
+- **A member on leave may sign themselves up** _(2026-12-02, #4861)_. Only
+  `POST /shifts/{id}/signup` passes `allow_on_leave`, and only with
+  `self_signup`, so `_validate_assignment_candidate` skips the leave check for
+  that path alone. Officer assignment, standing claims, open-swap pickups,
+  offers and trades still refuse with "Member is on leave of absence for this
+  date"; approved time off refuses every path. The board keeps the seat open
+  with the note "You are on a leave of absence on this day. You can still sign
+  up.", and each enriched assignment carries `on_leave`, which the crew board
+  shows as an amber **On leave** badge. A leave created, or one whose dates are
+  edited, still cancels the member's seats in its range, self-signups included.
 - The dashboard's **Next 30 Days** list asks the bulk eligibility endpoint once
   for every open shift it shows and labels a shift the member cannot take **Not
   eligible** instead of offering Sign Up. A failed lookup leaves the button,
@@ -315,6 +327,8 @@ up takes the seat (`POST /scheduling/swap-requests/{id}/pick-up`). Officers do
 not approve open swaps, but can deny one. When it is posted, each of those
 members gets a bell entry, **Open shift you can pick up** — in-app only, no
 email, text or push — once per seat, however many times the seat is posted.
+Members on a leave of absence on the shift's date are not told
+_(2026-12-02)_; they could not pick it up anyway.
 
 ### Trades a member can complete
 
@@ -417,7 +431,8 @@ _(2026-11-21, #4531)_.
   flag), and outstanding start-of-shift checks _during_ the shift.
 - **Crew board** — position dropdown first, an **Assign** button on open slots,
   and **Fill All Open**; members on leave, with time off, or already assigned are
-  filtered out. Officers edit times, apparatus, colour, notes and positions from
+  filtered out of the picker. A member who signed themselves up during a leave
+  carries an amber **On leave** badge _(2026-12-02)_. Officers edit times, apparatus, colour, notes and positions from
   the panel.
 - **Cancel a shift** — cancels instead of deleting: the record is kept, the crew
   is notified, and the shift drops out of open-shift signup. Finalized shifts
@@ -434,9 +449,12 @@ _(2026-11-21, #4531)_.
 
 ### Hold-over roster
 
-The shift detail view shows a **hold-over roster** of available members (same
-org, not on leave, not already assigned) with a one-click **Assign**, so a
-supervisor can fill a gap or hold a member over. Because it is derived from who
+The shift detail view shows a **hold-over roster** of the shift's platoon, each
+member labelled **On shift**, **Available** (with a one-click **Assign**),
+**On leave** (an active leave of absence) or **Time off** (approved time off),
+in that order, so a supervisor can fill a gap or hold a member over. Leave and
+time off have been told apart since 2026-12-02 (`status` `on_leave` /
+`time_off`); before, both read **On leave**. Because it is derived from who
 is on approved leave, `GET /scheduling/shifts/{id}` returns `platoon_roster`
 only to callers with `scheduling.assign`, `scheduling.manage`, or who are the
 shift's own officer. Everyone else receives an empty roster, while every other

@@ -121,6 +121,15 @@ class TestRouting:
         assert routing.errors == ["Standby 'twelve' is not a number of hours."]
         assert routing.items == []
 
+    # App review B15 pass 7: float() reads "inf" and "nan". An infinite cell
+    # raised OverflowError out of routing and failed the whole upload with a
+    # 500; a NaN cell was dropped without a word.
+    @pytest.mark.parametrize("cell", ["inf", "-inf", "Infinity", "nan", "NaN"])
+    def test_a_non_finite_hours_cell_is_an_error(self, cell):
+        routing = _route(Standby=cell)
+        assert routing.errors == [f"Standby '{cell}' is not a number of hours."]
+        assert routing.items == []
+
     def test_ignored_columns_are_not_read(self):
         settings = engine.Settings(
             column_mapping=SETTINGS.column_mapping,
