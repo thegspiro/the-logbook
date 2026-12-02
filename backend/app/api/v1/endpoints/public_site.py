@@ -43,6 +43,7 @@ from app.services.public_site_service import (
     PublicSiteService,
     contact_on_record,
     members_address,
+    minutes_posted_publicly,
     theme_of,
 )
 
@@ -72,6 +73,7 @@ async def _view(
         form_links_available=(
             FORMS_MODULE in enabled_modules and members_address() is not None
         ),
+        minutes_posted_publicly=minutes_posted_publicly(org, enabled_modules),
         theme=theme_of(row),
         themes=[PublicSiteThemeOption(**theme) for theme in THEMES],
         contact_on_record=PublicSiteContactOnRecord(

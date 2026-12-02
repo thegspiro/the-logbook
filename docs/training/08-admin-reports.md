@@ -2443,6 +2443,10 @@ The log records significant actions, including:
 - shift completion reports created, updated, reviewed, acknowledged by the
   trainee, or submitted in bulk;
 - leadership opening members' emergency contacts or date of birth;
+- officers listing leaves of absence; and _(2026-11-30)_ listing other
+  members' training waivers, or opening the session waiver requests they
+  decide, when the page shows another member's reason or notes. A waiver
+  entry names the records read, never their text;
 - forgotten admin-hours sessions closed automatically;
 - scheduled report emails sent to outside addresses;
 - changes to the email link address and the retention schedule.

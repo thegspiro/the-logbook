@@ -490,6 +490,15 @@ grid are 44 pixels tall.
 The chips, the claim button and the reasons it can be missing are described in
 [The Schedule Board and Standing Shifts](./03-scheduling.md#the-schedule-board-and-standing-shifts).
 
+On a day you are on a leave of absence, the day sheet still offers the claim
+button, with a note above it: _"You are on a leave of absence on this day. You
+can still sign up."_ _(2026-12-02)_ See
+[Open Shifts](./03-scheduling.md#open-shifts).
+
+> **Screenshot needed** (`10-31-day-sheet-on-leave.png`): the phone day sheet
+> for a day the member is on leave, with the note above **Take a seat on this
+> shift**.
+
 ### On a Tablet
 
 - **Edit, delete and download buttons are always visible.** On a computer with

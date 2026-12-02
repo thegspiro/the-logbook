@@ -596,10 +596,17 @@ list.]**
 
 > "To release one, it's right here in the records tab, next to Void."
 
-> "You'll notice Release shows on any unreleased result, not just ones under the
-> 'on release' mode. That's on purpose — the action is safe to press twice and it
-> refuses tests whose results are never shown anyway, so you don't have to work
-> out which mode a given sheet inherited before you can act."
+> "You'll notice Release shows on any unreleased result that has been accepted,
+> not just ones under the 'on release' mode. That's on purpose — the action is
+> safe to press twice and it refuses tests whose results are never shown anyway,
+> so you don't have to work out which mode a given sheet inherited before you can
+> act. A result still waiting to be accepted has no Release: there's no decided
+> outcome to hand over yet."
+
+> **Production note (2026-12-02):** Release is hidden on a result awaiting
+> acceptance, and returning a result for rework withdraws an earlier release
+> (#4852, CS7-4). If the recorded take shows Release on a pending row, re-record
+> this beat.
 
 **[TRANSITION: Withdrawing]**
 

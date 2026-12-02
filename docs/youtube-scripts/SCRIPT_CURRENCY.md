@@ -1,5 +1,31 @@
 # Script currency
 
+## 2026-12-02 pass
+
+**Edited:** re-record the changed beats.
+
+- **15 Skills testing, "Releasing one".** It said **Release** shows on any
+  unreleased result. It is now hidden on a result waiting to be accepted, and
+  returning a result withdraws an earlier release (#4852). The narration is
+  corrected, with a dated production note.
+- **04 Fire Chief, "Creating an event" add-on.** It said **Members who sign
+  up** means **Going** and not **Maybe**. The code has included **Maybe** all
+  along; this was an older mismatch, found while checking this range. It now
+  also says **All active members** skips a member on leave who has not
+  answered, for sessions and meetings (#4858).
+
+**Flagged, not edited:** nothing they say is wrong.
+
+- **06 Member guide, "RSVPing to an Event".** A member on leave sees **On
+  leave** and a **Respond** button instead of the RSVP button (#4858). Worth a
+  line in the next recording.
+- **07 Secretary, the Waivers page.** Still accurate. An officer recording
+  it without **Manage training** now sees "Training waivers are not
+  listed…" above the list (#4850); record as an officer who holds it.
+- **03 IT manager, 04 Fire Chief, 08 Quick Tips (finance).** Unaffected by
+  #4849. The trade-list short in 08 (members on approved leave dropped) is
+  still right after #4861.
+
 ## 2026-12-01 pass
 
 **Edited:** needs re-recording.
