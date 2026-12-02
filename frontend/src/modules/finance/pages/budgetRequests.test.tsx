@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
@@ -176,6 +176,29 @@ describe("Next year's budget — the deadline", () => {
     myLines.mockResolvedValue(linesFor(second, []));
     await userEvent.setup().selectOptions(screen.getByLabelText('Fiscal year'), 'fy-28');
     await waitFor(() => expect(myLines).toHaveBeenLastCalledWith('fy-28'));
+  });
+});
+
+describe("Next year's budget — app review B20 pass 7", () => {
+  // A slower answer for the year just left filled the page under the new
+  // year, and "Request an amount" then drafted into the old one.
+  it("shows the year picked last, whichever year's lines answer last", async () => {
+    const second = year({ id: 'fy-28', name: 'FY2028' });
+    setup(year(), [], { years: [year(), second] });
+    let releaseFirst: (value: MyBudgetRequestLines) => void = () => undefined;
+    myLines.mockImplementation((yearId: string) =>
+      yearId === 'fy-27'
+        ? new Promise((resolve) => (releaseFirst = resolve))
+        : Promise.resolve(linesFor(second, [{ budget: line('b-28', 'Hose 2028'), request: null }]))
+    );
+    renderPage();
+
+    await userEvent.setup().selectOptions(await screen.findByLabelText('Fiscal year'), 'fy-28');
+    expect(await screen.findByRole('listitem', { name: /^Hose 2028/ })).toBeInTheDocument();
+    await act(async () => releaseFirst(linesFor(year(), [{ budget: line('b-27', 'Hose 2027'), request: null }])));
+
+    expect(screen.getByRole('listitem', { name: /^Hose 2028/ })).toBeInTheDocument();
+    expect(screen.queryByRole('listitem', { name: /^Hose 2027/ })).not.toBeInTheDocument();
   });
 });
 
