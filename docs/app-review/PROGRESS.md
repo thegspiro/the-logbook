@@ -58,7 +58,7 @@ from its open list.
 | B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ⬜     |
 | B19 | scheduling                 | SCH2   | ✅     |
-| B20 | finance                    | FIN2   | ⬜     |
+| B20 | finance                    | FIN2   | ✅     |
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
@@ -3914,6 +3914,35 @@ secrets redacted for non-admins. See
   - CS7-11: a test can be opened for a member who has left.
 
   Gate clean. See compliance-skills.md → Pass 7. Next: B23 security, audit & IP.
+
+- **B20 finance ✅ (pass 7).** Read what pass 6 left unread:
+  - approvals by link, the pending queue, chain configuration, cash advances,
+    shared receipts, budget requests, restricted funds and QuickBooks;
+  - budget requests, My Budgets, approval chains, QuickBooks, the check
+    request form, the advance panel and the report pages.
+
+  **8 fixes**, each test red first.
+  - FIN2-25 (MED): a budget request its owner had withdrawn could still be
+    approved into next year's line.
+  - FIN2-26 (MED): an advance could be voided while a report or return
+    against it committed.
+  - FIN2-27: an over-long or empty check number, or an over-long payment
+    method, was a 500 or accepted.
+  - FIN2-28 (MED): the check request form charged last year's budget line.
+  - FIN2-29: the Treasurer's review could show another year's requests.
+  - FIN2-30: "Next year's budget" could draft into the year just left.
+  - FIN2-31: approval chains read "none configured" on a failed or slow load.
+  - FIN2-32: QuickBooks settings read "No mappings yet" on a failed load.
+
+  **5 flagged** to KNOWN_LIMITATIONS:
+  - FIN2-33: a deleted advance return can still reach QuickBooks;
+  - FIN2-34: approval steps that share an order;
+  - FIN2-35: the review's Approved total ignores leadership's amounts;
+  - FIN2-36: renumbering chain steps is not atomic;
+  - FIN2-37: "Leave them out" on the re-import prompt downloads nothing.
+
+  Recorded as open: the purchase request form has FIN2-28's bug and needs the
+  restore guard. Gate clean. See finance.md → Pass 7. Next: B21 orgs, roles & users.
 
 - **B19 scheduling ✅ (pass 7).** Read what pass 6 left unread:
   - shift reports, evaluations, outside shifts, history import and standing

@@ -632,6 +632,23 @@ picking up an open swap, accepting an offer, or an officer approving a swap
 for a shift you once declined used to fail with "An unexpected error
 occurred".
 
+**Signing up while you are on leave** _(2026-12-02)_. A leave of absence
+doesn't stop you signing up for an open seat yourself. On the board, a seat on
+a day you are on leave still has its **Sign Up** button, with a note under it:
+_"You are on a leave of absence on this day. You can still sign up."_ You are
+not asked, though: the **Open Shifts** tab, and the open shifts on the
+dashboard, leave out the days you are on leave, and you aren't told about open
+swaps on those days. Once you are on the shift, its crew list shows **On
+leave** beside your name, so the officer knows. Only your own signup is let
+through. An officer still can't assign you, a standing claim won't seat you,
+and you can't take the seat through a swap or a trade. Approved time off
+still stops your signup, and approving a new leave still takes you off the
+shifts it covers.
+
+> **Screenshot needed** (`03-158-signup-on-leave.png`): the board's day panel
+> for a day the member is on leave, with the **Sign Up** button and the note
+> under it.
+
 _(2026-10-18)_ A shift that has already ended no longer appears on the board, for
 anyone, including scheduling officers (before, a shift dated today stayed listed
 after its end time, with a live **Sign Up** button for an officer).
@@ -890,7 +907,9 @@ Warnings don't stop the assignment.
 
 > **What if the member is on leave or off?** The assignment is refused with
 > _"Member is on leave of absence for this date"_ or _"Member has approved
-> time off for this date"_. See
+> time off for this date"_. A member on leave may still sign themselves up
+> for an open seat; see
+> [Signing up while you are on leave](#open-shifts). See
 > [Membership > Leave of Absence](./01-membership.md#leave-of-absence).
 
 **Changing a member's position.** You can change a member's position (for
@@ -4282,13 +4301,17 @@ Denied**, not an empty roster._
 ### The Roster on a Shift
 
 The roster appears only when platoon scheduling is on **and** the shift
-belongs to a platoon. Each member has one of three labels:
+belongs to a platoon. Each member has one of four labels:
 
 | Label         | Meaning                                                              |
 | ------------- | -------------------------------------------------------------------- |
 | **On shift**  | Already assigned to this shift                                       |
-| **On leave**  | Has approved time off covering the date                              |
+| **On leave**  | Has an active leave of absence covering the date                     |
+| **Time off**  | Has approved time off covering the date _(2026-12-02)_               |
 | **Available** | In the platoon and free. An **Assign** button puts them on the shift |
+
+Before 2026-12-02, **On leave** covered both a leave of absence and approved
+time off.
 
 Members on leave are listed, not hidden, because "why is this shift short?"
 and "who can I call?" are the same question. The **Assign** button shows only

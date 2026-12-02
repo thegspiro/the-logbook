@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { ApprovalChain, ApproverCoverageRow } from '../types';
@@ -573,5 +573,41 @@ describe('ApprovalChainsSettingsPage', () => {
     expect(appliesTo).toHaveAccessibleDescription(
       'A chain routes only this type of request. A type with no chain of its own is decided by hand by a finance approver.'
     );
+  });
+
+  // App review B20 pass 7: a failed load left the list empty, and the page
+  // said "No approval chains configured" and offered New Chain, inviting a
+  // second default chain beside the department's real ones.
+  describe('when the chains cannot be loaded', () => {
+    it('says so, instead of that none are configured', async () => {
+      mockList.mockRejectedValueOnce(new Error('Server error'));
+      const user = userEvent.setup();
+      renderWithRouter(<ApprovalChainsSettingsPage />);
+
+      expect(await screen.findByText(/approval chains could not be loaded/i)).toBeInTheDocument();
+      expect(screen.queryByText('No approval chains configured')).not.toBeInTheDocument();
+      // One alert for one failure: the page-wide banner said it again.
+      expect(screen.queryByText('Server error')).not.toBeInTheDocument();
+      // Nor a way to add a chain beside ones that cannot be seen.
+      expect(screen.queryByRole('button', { name: 'New Chain' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(await screen.findByRole('button', { name: /^Large purchases/ })).toBeInTheDocument();
+    });
+
+    // The two loads shared one loading flag, so categories answering first
+    // drew the empty state while the chains were still on their way.
+    it('does not say none are configured while the chains are still loading', async () => {
+      mockList.mockReturnValueOnce(new Promise(() => undefined));
+      renderWithRouter(<ApprovalChainsSettingsPage />);
+
+      await waitFor(() => expect(mockCategoryList).toHaveBeenCalled());
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(screen.queryByText('No approval chains configured')).not.toBeInTheDocument();
+    });
   });
 });

@@ -69,6 +69,10 @@ interface FinanceState {
   budgets: Budget[];
   budgetSummary: BudgetSummary | null;
   approvalChains: ApprovalChain[];
+  // The chains' own load, apart from the shared `isLoading`/`error`: the
+  // settings page loads categories at the same time, and their answer used to
+  // end the chains' loading state early, or put their error under the chains.
+  approvalChainsLoad: 'idle' | 'loading' | 'loaded' | 'failed';
   pendingApprovals: PendingApproval[];
   purchaseRequests: PurchaseRequest[];
   selectedPurchaseRequest: PurchaseRequest | null;
@@ -175,6 +179,7 @@ const emptyFinanceState = () => ({
   budgets: [],
   budgetSummary: null,
   approvalChains: [],
+  approvalChainsLoad: 'idle' as const,
   pendingApprovals: [],
   purchaseRequests: [],
   selectedPurchaseRequest: null,
@@ -281,12 +286,16 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   // Approval Chain Actions
   fetchApprovalChains: async () => {
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, error: null, approvalChainsLoad: 'loading' });
     try {
       const approvalChains = await approvalChainService.list();
-      set({ approvalChains, isLoading: false });
+      set({ approvalChains, isLoading: false, approvalChainsLoad: 'loaded' });
     } catch (err) {
-      set({ error: handleStoreError(err, 'Failed to load approval chains'), isLoading: false });
+      set({
+        error: handleStoreError(err, 'Failed to load approval chains'),
+        isLoading: false,
+        approvalChainsLoad: 'failed',
+      });
     }
   },
 
