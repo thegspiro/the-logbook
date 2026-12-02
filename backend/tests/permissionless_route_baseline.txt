@@ -330,6 +330,12 @@ app/api/v1/endpoints/mcp_oauth.py::revoke_my_connection
 
 app/api/v1/endpoints/medical_screening.py::get_my_compliance
 
+# Added 2026-12-02: the physicals information page every member is sent to by
+# the screening-scheduled email. It returns department policy (office, how to
+# book, FAQ), no member's data, from the caller's own organization; the files it
+# lists are filtered by documents.view and the folder's own access rule.
+app/api/v1/endpoints/medical_screening.py::get_info_page
+
 # Business-meeting waiver requests (2026-11-11): the same engine and the same
 # scoping as attendance_waiver_requests.py above, bound to the meeting
 # workflow. Deciders are the chosen positions, then the Secretary, then
