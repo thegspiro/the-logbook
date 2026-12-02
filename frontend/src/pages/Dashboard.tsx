@@ -98,6 +98,7 @@ import { dashboardService } from '../services/api';
 import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 import { useNotificationCountStore } from '../hooks/useNotificationCount';
 import { useConfirm } from '../contexts/ConfirmContext';
+import { OnLeaveBadge } from '../components/events/OnLeaveBadge';
 import {
   describeStack,
   groupNotificationsIntoStacks,
@@ -1780,6 +1781,10 @@ const Dashboard: React.FC = () => {
               >
                 {getRSVPStatusLabel(evt.user_rsvp_status)}
               </span>
+            ) : evt.user_on_leave && !evt.is_cancelled ? (
+              // On leave that day: not asked whether they are going (owner
+              // decision 2026-12-01); the event page still takes an answer.
+              <OnLeaveBadge className="shrink-0" />
             ) : evt.is_cancelled ||
               isRsvpClosed(evt) ||
               // This row only submits `going`, so an event that does not accept
