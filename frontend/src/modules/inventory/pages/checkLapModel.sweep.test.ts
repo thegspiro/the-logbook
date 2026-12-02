@@ -15,6 +15,8 @@ import {
   type LapStop,
 } from './checkLapModel';
 
+import { toLocalISODate } from '../../../utils/dateFormatting';
+
 import type { CheckItemSpec } from './CheckItemControls';
 
 /**
@@ -30,12 +32,10 @@ const count = (id: string, par: number): CheckItemSpec => ({ id, name: id, check
 const fn = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'function' });
 const present = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'presence' });
 const level = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'level', minLevel: 100 });
-// Years out from whenever the suite runs, so the item is never inside its
-// 30-day pull window: a due item forces a sealed box open, and a fixed date
-// (it was 2027-01-01) silently turned these tests into the opened-box case on
-// 2026-12-02.
-const NOT_DUE = `${new Date().getFullYear() + 5}-01-01`;
-const expiry = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'expiry', expirationDate: NOT_DUE });
+// A year out, so the date is never inside the 30-day pull window: a fixed date
+// turned "due" a month before it, and a due item opens a sealed container.
+const A_YEAR_OUT = toLocalISODate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000));
+const expiry = (id: string): CheckItemSpec => ({ id, name: id, checkType: 'expiry', expirationDate: A_YEAR_OUT });
 const stop = (id: string, items: CheckItemSpec[], over: Partial<LapStop> = {}): LapStop => ({
   id,
   name: id,
