@@ -17,7 +17,7 @@ import pytest
 from sqlalchemy import select
 
 from app.api.v1.endpoints.events import _list_items, get_event
-from app.models.event import Event, EventType
+from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.notification import NotificationLog
 from app.models.training import TrainingWaiver, TrainingWaiverType
 from app.models.user import MemberLeaveOfAbsence
@@ -105,6 +105,16 @@ async def _away(db, dept):
             ("social", dept.social),
         )
     }
+
+
+def _rsvp(dept, event_id, status):
+    return EventRSVP(
+        id=str(uuid.uuid4()),
+        organization_id=dept.org,
+        event_id=event_id,
+        user_id=dept.member,
+        status=status,
+    )
 
 
 class TestTheRule:
@@ -205,6 +215,24 @@ class TestReminders:
             assert dept.member not in ids
             assert dept.other in ids
 
+    async def test_the_all_reminder_still_reaches_them_if_they_answered_going(
+        self, db_session, dept
+    ):
+        db_session.add(_leave(dept))
+        db_session.add(_rsvp(dept, dept.drill, RSVPStatus.GOING))
+        await db_session.flush()
+        service = EventService(db_session)
+
+        everyone, _ = await service.send_event_reminders(
+            uuid.UUID(dept.drill), dept.org, "all"
+        )
+        nudged, _ = await service.send_event_reminders(
+            uuid.UUID(dept.drill), dept.org, "non_respondents"
+        )
+
+        assert dept.member in everyone
+        assert dept.member not in nudged
+
     async def test_a_social_event_still_reminds_them(self, db_session, dept):
         db_session.add(_leave(dept))
         await db_session.flush()
@@ -218,6 +246,21 @@ class TestReminders:
 
 class TestScheduledReminders:
     async def test_the_all_audience_skips_the_member_on_leave(self, db_session, dept):
+        recipients = await self._run_all_audience(db_session, dept, answer=None)
+        assert dept.member not in recipients
+        assert dept.other in recipients
+
+    async def test_the_all_audience_reminds_them_if_they_answered_going(
+        self, db_session, dept
+    ):
+        recipients = await self._run_all_audience(
+            db_session, dept, answer=RSVPStatus.GOING
+        )
+        assert dept.member in recipients
+        assert dept.other in recipients
+
+    @staticmethod
+    async def _run_all_audience(db_session, dept, answer):
 
         now = datetime.now(timezone.utc)
         event = Event(
@@ -237,6 +280,8 @@ class TestScheduledReminders:
         db_session.add(
             _leave(dept, start=today - timedelta(days=2), end=today + timedelta(days=2))
         )
+        if answer is not None:
+            db_session.add(_rsvp(dept, event.id, answer))
         await db_session.commit()
 
         with patch.object(
@@ -255,5 +300,4 @@ class TestScheduledReminders:
             .scalars()
             .all()
         )
-        assert dept.member not in recipients
-        assert dept.other in recipients
+        return recipients

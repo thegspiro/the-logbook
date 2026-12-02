@@ -7290,9 +7290,22 @@ class EventService:
                 self.db, str(organization_id), all_member_ids, [as_leave_event(event)]
             )
         ).get(str(event.id), set())
-        all_member_ids = [uid for uid in all_member_ids if uid not in away]
 
         if reminder_type == "all":
+            # Leave stops the nudge, not the reminder: a member on leave who
+            # answered Going or Maybe anyway is reminded like anyone attending.
+            attending: set[str] = set()
+            if away:
+                attending_result = await self.db.execute(
+                    select(EventRSVP.user_id).where(
+                        EventRSVP.event_id == str(event_id),
+                        EventRSVP.status.in_([RSVPStatus.GOING, RSVPStatus.MAYBE]),
+                    )
+                )
+                attending = {str(row[0]) for row in attending_result.all()}
+            all_member_ids = [
+                uid for uid in all_member_ids if uid not in away or uid in attending
+            ]
             logger.info(
                 "Sending reminders to all {} members for event {}",
                 len(all_member_ids),
@@ -7306,7 +7319,11 @@ class EventService:
         )
         rsvp_user_ids = {str(row[0]) for row in rsvp_result.all()}
 
-        non_respondents = [uid for uid in all_member_ids if uid not in rsvp_user_ids]
+        non_respondents = [
+            uid
+            for uid in all_member_ids
+            if uid not in rsvp_user_ids and uid not in away
+        ]
 
         logger.info(
             "Sending reminders to {} non-respondents (out of {} total) " "for event {}",

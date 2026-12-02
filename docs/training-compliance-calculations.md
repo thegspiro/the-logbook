@@ -790,6 +790,15 @@ active_months = MAX(total_months - waived_share, 1)
 adjusted_required = base_required × (active_months / total_months)
 ```
 
+**A wholly excused period is met, shown as Excused** (owner decisions
+2026-11-30 and 2026-12-01). When `fully_excused` finds every month of the
+period excused, the grader does not apply the formula above, whose floor of
+one active month would still leave a share owed. It returns `completed` with
+`excused = True` for an hours, shifts, calls or evaluation requirement, and
+for a session-attendance requirement whose held sessions were all excused.
+It counts as met in the percentage and standing; the screens read
+**Excused**, never met.
+
 Shift and call targets are counted in whole units, so their adjusted target
 is **rounded down** (owner decision 2026-11-02): 3 shifts a year with half a
 month excused is 2.875, so 2 are owed. A target that rounds down to 0 is met.
@@ -1051,13 +1060,13 @@ The compliance matrix provides a grid view: members (rows) × requirements
 
 ### Cell Statuses
 
-| Status        | Meaning                                                                                                                                                                                                    |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `completed`   | Requirement fully met within the evaluation period                                                                                                                                                         |
-| `in_progress` | Some progress but not yet fully met                                                                                                                                                                        |
-| `not_started` | No relevant records found                                                                                                                                                                                  |
-| `expired`     | Had a certification but it has expired                                                                                                                                                                     |
-| `catch_up`    | Existing member, requirement not yet met, still inside its `existing_member_deadline` (see [Grandfathering](#grandfathering-existing-members-2026-10-03)). Left out of both sides of the member's standing |
+| Status        | Meaning                                                                                                                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `completed`   | Requirement fully met within the evaluation period. With `excused` true _(2026-12-01)_, met because the whole period (or every held session) was excused: the cell reads **Excused** in a neutral colour, never as met |
+| `in_progress` | Some progress but not yet fully met                                                                                                                                                                                    |
+| `not_started` | No relevant records found                                                                                                                                                                                              |
+| `expired`     | Had a certification but it has expired                                                                                                                                                                                 |
+| `catch_up`    | Existing member, requirement not yet met, still inside its `existing_member_deadline` (see [Grandfathering](#grandfathering-existing-members-2026-10-03)). Left out of both sides of the member's standing             |
 
 ### Evaluation by Requirement Type
 
