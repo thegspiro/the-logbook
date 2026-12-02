@@ -60,7 +60,7 @@ from its open list.
 | B19 | scheduling                 | SCH2   | ⬜     |
 | B20 | finance                    | FIN2   | ✅     |
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
-| B22 | compliance & skills        | CS2    | ⬜     |
+| B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
@@ -3884,6 +3884,36 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B22 compliance & skills ✅ (pass 7).** Read what pass 6 left unread:
+  - the remaining skills-test routes (save, release, cancel, return, email,
+    duplicate, offline create) and the compliance officer's reports;
+  - the templates and records tabs, starting and retaking a test, the member's
+    Skills Testing page, the officer dashboard, the requirements config page,
+    Member Training Status, skill evaluations and the practical-skills setting.
+
+  **20 fixes**, each test red first.
+  - CS7-1 (MED): the emailed scorecard mailed a failed step as its namesake's
+    pass.
+  - CS7-2, CS7-3, CS7-5: save, release and cancel now lock the test; a save
+    could overwrite a just-filed result, a release could notify twice.
+  - CS7-4 (MED): returning a test withdraws its release.
+  - CS7-6 (MED): the officer's reports filed admin hours by UTC year.
+  - CS7-7, CS7-8, CS7-9: a long template name, a doubled offline create, and the
+    scorecard's critical-step flag.
+  - CS7-F1/F2 (MED/HIGH): failed review-queue and template loads read as empty.
+  - CS7-F3, F5, F6, F9: Release, Duplicate, Retake and Email could fire twice.
+  - CS7-F4: Release offered on a result awaiting acceptance.
+  - CS7-F7 (MED): Member Training Status could export one month under another's
+    name.
+  - CS7-F8 (MED): a failed config load showed the default thresholds.
+  - CS7-F10, F11: the annual report's dead end, and two more failed loads.
+
+  **2 flagged** to KNOWN_LIMITATIONS (plus CS7-4 for confirmation):
+  - CS7-10: a manual report re-send also goes to the standing list;
+  - CS7-11: a test can be opened for a member who has left.
+
+  Gate clean. See compliance-skills.md → Pass 7. Next: B23 security, audit & IP.
 
 - **B20 finance ✅ (pass 7).** Read what pass 6 left unread:
   - approvals by link, the pending queue, chain configuration, cash advances,

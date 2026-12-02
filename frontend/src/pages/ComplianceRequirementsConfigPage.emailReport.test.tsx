@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 import { createMockApiError, renderWithRouter } from '../test/utils';
@@ -143,5 +143,34 @@ describe('ComplianceRequirementsConfigPage — emailing a report', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Report emailed'));
     expect(toast.error).not.toHaveBeenCalled();
     expect(screen.queryByLabelText('Recipients')).not.toBeInTheDocument();
+  });
+
+  // Each tap of Send while the first was still out mailed the report again.
+  it('sends once however many times Send is tapped while it is pending', async () => {
+    let finish: () => void = () => undefined;
+    mockEmailReport.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      })
+    );
+    await openEmailDialog();
+
+    const send = screen.getByRole('button', { name: 'Send' });
+    await userEvent.click(send);
+    await userEvent.click(send);
+
+    expect(mockEmailReport).toHaveBeenCalledTimes(1);
+    expect(send).toBeDisabled();
+    finish();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Report emailed'));
+  });
+
+  it('is a labelled modal dialog with a named close button', async () => {
+    await openEmailDialog();
+
+    const dialog = screen.getByRole('dialog', { name: 'Email Report' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

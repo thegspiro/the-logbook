@@ -7,7 +7,7 @@
  * Training Admin Hub (/training/admin?page=skills-testing).
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ClipboardCheck, Search, FileText, Layers, CheckCircle2, XCircle, Clock, ChevronRight } from 'lucide-react';
 import { useSkillsTestingStore } from '../stores/skillsTestingStore';
@@ -19,6 +19,7 @@ import { Pagination } from '../components/ux';
 import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
 import { DEFAULT_PAGE_SIZE } from '../constants/config';
 import { attributionName } from '../utils/memberName';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 
 // ── Sub-components ─────────────────────────────────────────────
 
@@ -155,8 +156,17 @@ type TabType = 'available' | 'history';
 export const SkillsTestingPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const { templates, templatesLoading, loadTemplates, tests, testsTotal, testsLoading, loadTests } =
-    useSkillsTestingStore();
+  const {
+    templates,
+    templatesLoading,
+    templatesError,
+    loadTemplates,
+    tests,
+    testsTotal,
+    testsLoading,
+    testsError,
+    loadTests,
+  } = useSkillsTestingStore();
 
   const [activeTab, setActiveTab] = useState<TabType>('available');
   const [searchQuery, setSearchQuery] = useState('');
@@ -165,10 +175,12 @@ export const SkillsTestingPage: React.FC = () => {
   const [historySearch, setHistorySearch] = useState('');
   const [historyPage, setHistoryPage] = useState(1);
 
+  // Only published templates for regular users.
+  const reloadTemplates = useCallback(() => loadTemplates({ status: 'published' }), [loadTemplates]);
+
   useEffect(() => {
-    // Load only published templates for regular users
-    void loadTemplates({ status: 'published' });
-  }, [loadTemplates]);
+    void reloadTemplates();
+  }, [reloadTemplates]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -178,17 +190,21 @@ export const SkillsTestingPage: React.FC = () => {
     return () => clearTimeout(t);
   }, [searchQuery, activeTab]);
 
+  const userId = user?.id;
+  const reloadHistory = useCallback(async () => {
+    // The current user's own test history.
+    if (!userId) return;
+    await loadTests({
+      candidate_id: userId,
+      limit: DEFAULT_PAGE_SIZE,
+      offset: (historyPage - 1) * DEFAULT_PAGE_SIZE,
+      ...(historySearch ? { search: historySearch } : {}),
+    });
+  }, [loadTests, userId, historyPage, historySearch]);
+
   useEffect(() => {
-    // Load the current user's test history
-    if (user?.id) {
-      void loadTests({
-        candidate_id: user.id,
-        limit: DEFAULT_PAGE_SIZE,
-        offset: (historyPage - 1) * DEFAULT_PAGE_SIZE,
-        ...(historySearch ? { search: historySearch } : {}),
-      });
-    }
-  }, [loadTests, user?.id, historyPage, historySearch]);
+    void reloadHistory();
+  }, [reloadHistory]);
 
   const filteredTemplates = templates.filter(
     (t) =>
@@ -273,6 +289,8 @@ export const SkillsTestingPage: React.FC = () => {
                 />
                 <span className="sr-only">Loading...</span>
               </div>
+            ) : templatesError ? (
+              <LoadFailedNotice message={templatesError} onRetry={() => void reloadTemplates()} />
             ) : filteredTemplates.length === 0 ? (
               <div className="card px-4 py-12 text-center">
                 <ClipboardCheck className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
@@ -314,6 +332,9 @@ export const SkillsTestingPage: React.FC = () => {
                 />
                 <span className="sr-only">Loading...</span>
               </div>
+            ) : testsError ? (
+              // Not "You haven't taken any tests yet": nothing says they haven't.
+              <LoadFailedNotice message={testsError} onRetry={() => void reloadHistory()} />
             ) : tests.length === 0 ? (
               <div className="card px-4 py-12 text-center">
                 <ClipboardCheck className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
