@@ -74,7 +74,7 @@ import { useHasAssignedApplicants } from '../../modules/prospective-members/hook
 import { useHasCrew } from '../../hooks/useHasCrew';
 import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRequestNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
-import { SCREENING_INFO_PATH } from '../../modules/medical-screening/types';
+import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
 
 interface SideNavigationProps {
   departmentName: string;

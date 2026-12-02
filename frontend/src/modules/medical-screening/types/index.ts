@@ -343,4 +343,4 @@ export const SCREENING_INFO_TEXT_FIELDS = [
 export type ScreeningInfoTextField = (typeof SCREENING_INFO_TEXT_FIELDS)[number];
 
 /** The member page's path; the confirmation email links here too. */
-export const SCREENING_INFO_PATH = '/medical-screening/info';
+export { SCREENING_INFO_PATH } from '../paths';
