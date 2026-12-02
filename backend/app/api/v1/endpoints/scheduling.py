@@ -4030,6 +4030,9 @@ async def signup_for_shift(
             assignment_data,
             current_user.id,
             self_signup=True,
+            # The member's own choice: allowed while on leave (owner
+            # decision 2026-12-01); the roster marks them "On leave".
+            allow_on_leave=True,
         )
     except CodedValueError as e:
         raise _curated_refusal(e)
