@@ -685,8 +685,18 @@ class TestAutomaticTierAdvancement:
             _Result(member),
         ]
         service = MembershipTierService(db)
-        with patch(
-            "app.services.membership_tier_service.log_audit_event", new=AsyncMock()
+        # Harness only: the mocked session holds no members for the
+        # last-administrator check to count. That check is proved against the
+        # database in test_orgs_roles_users_pass7_integration.py.
+        with (
+            patch(
+                "app.services.membership_tier_service.log_audit_event", new=AsyncMock()
+            ),
+            patch(
+                "app.services.membership_tier_service."
+                "assert_rank_change_retains_administrator",
+                new=AsyncMock(),
+            ),
         ):
             return await service.advance_all(str(org.id), performed_by="admin")
 

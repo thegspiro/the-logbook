@@ -866,6 +866,7 @@ async def upload_record_attachment(
         user=current_user,
         record_id=record.id,
         upload_kind="training_record_attachment",
+        drop_photo_metadata=True,
     )
     file_path = stored.path
 

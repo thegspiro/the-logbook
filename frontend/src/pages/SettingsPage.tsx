@@ -523,34 +523,74 @@ export const SettingsPage: React.FC = () => {
 
   // ── Data loading ──
 
+  // The Email, Storage and Sign-in sections start from built-in defaults and
+  // each saves its whole object, an explicit null replacing what is stored. A
+  // failed load left the defaults on screen, and one Save of Sign-in switched
+  // the department off its SSO provider. Those sections are offered only once
+  // the department's settings have loaded; the settings load on their own so
+  // a failed profile or module list does not take them down too.
+  const [settingsLoad, setSettingsLoad] = useState<'loading' | 'loaded' | 'failed'>('loading');
+
+  const loadSettings = useCallback(async () => {
+    setSettingsLoad('loading');
+    try {
+      const settingsData = await organizationService.getSettings();
+      if (settingsData.email_service) setEmailSettings(settingsData.email_service);
+      if (settingsData.file_storage) setStorageSettings(settingsData.file_storage);
+      if (settingsData.auth) setAuthSettings(settingsData.auth);
+      const layout = settingsData.appearance?.navigation_layout;
+      if (layout === 'top' || layout === 'left') {
+        setNavigationLayout(layout);
+        navigationLayoutRef.current = layout;
+      }
+      setSettingsLoad('loaded');
+    } catch {
+      setSettingsLoad('failed');
+    }
+  }, []);
+
   useEffect(() => {
     const load = async () => {
-      try {
-        setLoading(true);
-        const [settingsData, modulesData, profileData] = await Promise.all([
-          organizationService.getSettings(),
-          organizationService.getEnabledModules(),
-          organizationService.getProfile(),
-        ]);
-        if (settingsData.email_service) setEmailSettings(settingsData.email_service);
-        if (settingsData.file_storage) setStorageSettings(settingsData.file_storage);
-        if (settingsData.auth) setAuthSettings(settingsData.auth);
-        const layout = settingsData.appearance?.navigation_layout;
-        if (layout === 'top' || layout === 'left') {
-          setNavigationLayout(layout);
-          navigationLayoutRef.current = layout;
-        }
-        setModuleSettings(modulesData.module_settings);
-        setProfile(profileData);
-        profileRef.current = profileData;
-      } catch {
-        toast.error('Could not load organization settings. Refresh the page to try again.');
-      } finally {
-        setLoading(false);
+      setLoading(true);
+      const [, modules, profileResult] = await Promise.allSettled([
+        loadSettings(),
+        organizationService.getEnabledModules(),
+        organizationService.getProfile(),
+      ]);
+      if (modules.status === 'fulfilled') setModuleSettings(modules.value.module_settings);
+      if (profileResult.status === 'fulfilled') {
+        setProfile(profileResult.value);
+        profileRef.current = profileResult.value;
       }
+      if (modules.status === 'rejected' || profileResult.status === 'rejected') {
+        toast.error('Could not load organization settings. Refresh the page to try again.');
+      }
+      setLoading(false);
     };
     void load();
-  }, []);
+  }, [loadSettings]);
+
+  const settingsLoadFailedNotice = (
+    <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+      <p>
+        The department&apos;s settings could not be loaded, so these are not shown and cannot be saved: saving now would
+        replace them with the defaults.
+      </p>
+      <button type="button" className="btn-secondary btn-sm" onClick={() => void loadSettings()}>
+        Try again
+      </button>
+    </div>
+  );
+  // The sections hold their defaults until the load answers, so a Save then
+  // would write them over the department's settings just the same.
+  const settingsLoadingNotice = (
+    <div className="flex items-center gap-2 py-8" role="status" aria-live="polite">
+      <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-700 dark:border-blue-400" />
+      <span className="text-theme-text-muted text-sm">Loading the department&apos;s settings...</span>
+    </div>
+  );
+  const settingsNotReady =
+    settingsLoad === 'failed' ? settingsLoadFailedNotice : settingsLoad === 'loading' ? settingsLoadingNotice : null;
 
   // ── Profile handlers ──
 
@@ -1343,6 +1383,7 @@ export const SettingsPage: React.FC = () => {
       // EMAIL
       // ════════════════════════════════════════════
       case 'email':
+        if (settingsNotReady) return settingsNotReady;
         return (
           <EmailSettingsSection
             emailSettings={emailSettings}
@@ -1378,6 +1419,7 @@ export const SettingsPage: React.FC = () => {
       // STORAGE
       // ════════════════════════════════════════════
       case 'storage':
+        if (settingsNotReady) return settingsNotReady;
         return (
           <StorageSettingsSection
             storageSettings={storageSettings}
@@ -1426,6 +1468,7 @@ export const SettingsPage: React.FC = () => {
           );
         }
 
+        if (settingsNotReady) return settingsNotReady;
         return (
           <div>
             <SettingsPanelHead title="Sign-in" description="How members sign in." />

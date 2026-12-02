@@ -314,8 +314,9 @@ const CompliancePrintPage: React.FC = () => {
             </div>
           ))}
           <p style={{ margin: '4pt 0 0', fontSize: '7.5pt', color: '#555' }}>
-            ✓ met · ◐ in progress · ✗ not started · Exp expired · Due existing member, before their catch-up deadline ·
-            — does not apply to this member · a date under a certification is when it expires
+            ✓ met · Exc excused for the whole period (counts as met) · ◐ in progress · ✗ not started · Exp expired · Due
+            existing member, before their catch-up deadline · None held no session held yet · — does not apply to this
+            member · a date under a certification is when it expires
           </p>
 
           {/* Signature Block */}

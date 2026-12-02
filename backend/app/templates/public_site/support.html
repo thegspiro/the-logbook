@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Support us | {{ name }}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <h1>Support {{ name }}</h1>
+  {% if support %}
+  <div class="prose">
+    {% for paragraph in support %}
+    <p>{{ paragraph }}</p>
+    {% endfor %}
+  </div>
+  {% elif not donation_links %}
+  <p class="muted">Ways to support the department will be posted here soon.</p>
+  {% endif %}
+  {% if donation_links %}
+  <ul class="buttons">
+    {% for provider, address in donation_links %}
+    <li><a class="button" href="{{ address }}" rel="noopener noreferrer">Give with {{ provider }}</a></li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Each button opens the department's page at that service. This website takes no payment itself.</p>
+  {% endif %}
+</div>
+{% endblock %}

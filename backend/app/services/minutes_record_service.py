@@ -570,6 +570,7 @@ class MinutesRecordService:
             user=user,
             record_id=minutes.id,
             upload_kind="minutes_attachment",
+            drop_photo_metadata=True,
         )
         attachment = MinutesAttachment(
             minutes_id=minutes.id,

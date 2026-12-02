@@ -259,6 +259,16 @@ For a rolling requirement, "months in the window" is the calendar months the
 window spans. Hours targets keep two decimals; shift and call targets are
 rounded down to whole units.
 
+**Excused for the whole period** _(2026-12-01)_. When waivers and leave excuse
+every month of the window, the "never less than 1" floor does not apply: the
+requirement counts as **met** and reads **Excused** on My Training, the
+Compliance Matrix (a neutral cell, with its own legend entry) and the printed
+matrix (**Exc**). It is never shown as met. A session-attendance requirement
+with sessions held and every one excused reads the same; one with no session
+held yet is still not graded. Between 2026-11-30 and 2026-12-01 a wholly
+excused requirement was not graded, and before 2026-11-30 the member owed one
+month's share.
+
 **Example.** A 36-hour annual requirement; the member was on leave 10 March to
 25 July. Under the default rule every month the leave touches is excused, so
 March to July is 5 waived months:

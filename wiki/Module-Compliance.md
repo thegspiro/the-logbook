@@ -56,6 +56,14 @@ leave** rule (`compliance_configs.leave_month_rule`, since 2026-11-02):
 `proportional` (covered days over days in the month) or `half` (15 or more
 covered days waive half; a fully covered month, all of it).
 
+**Excused for the whole period** _(2026-12-01, #4856)_. When waivers and leave
+excuse every month of the period, the formula is not applied (its floor of one
+active month would still leave a share owed). The requirement is `completed`
+with `excused`: it counts as met, and every screen reads **Excused** rather
+than met — a neutral cell on the matrix, **Exc** on the printout. A
+session-attendance requirement whose held sessions were all excused reads the
+same. On 2026-11-30 this case was not graded at all.
+
 ### Requirement Types Adjusted
 
 | Type          | Adjusted | Notes                  |

@@ -151,8 +151,9 @@ def _requirement_cells(
     this member — their compliance profile does not list it, or their
     membership type, role or a grandfathering cutoff exempts them — so a
     member is not printed as failing a standard that was never theirs. "Due
-    <date>" while an existing member's catch-up period runs, and "No sessions
-    yet" for a session-attendance requirement no session of which is held.
+    <date>" while an existing member's catch-up period runs, "No sessions
+    yet" for a session-attendance requirement no session of which is held,
+    and "Excused" for one waivers or leave excused for the whole period.
     ``None`` (no active requirement grades anyone) prints every column N/A.
     """
     by_id = (
@@ -167,6 +168,10 @@ def _requirement_cells(
             cells.append(f"Due {ev.catch_up_deadline}")
         elif ev.status == NOT_YET_HELD_STATUS:
             cells.append("No sessions yet")
+        elif ev.status == TrainingStatus.COMPLETED.value and ev.excused:
+            # Counts as met, but is never printed as the member having met it
+            # (owner decision 2026-12-01), as the matrix and printout show.
+            cells.append("Excused")
         elif ev.status == TrainingStatus.COMPLETED.value:
             cells.append("Met")
         else:
