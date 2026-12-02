@@ -15066,7 +15066,19 @@ Storage pickers.
 **The decision:** whether facility changes should carry through to room
 Locations, and whether archiving should deactivate them.
 
-## PERM-13 — The Unattended Membership-Tier Advancement Scan Can Clear the Organization's Last Administrator's Rank Without Checking (2026-12-01, security review PERM-02 pass 19)
+## PERM-13 — The Unattended Membership-Tier Advancement Scan Can Clear the Organization's Last Administrator's Rank Without Checking (2026-12-01, security review PERM-02 pass 19) — resolved 2026-12-01 (app-review ORU2-26)
+
+**Resolved.** App-review's B21 orgs-roles-users pass 7 (commit `dca7b679b`)
+fixed this with the exact shape this decision called for: the
+continuity check now runs in `_advance_members` _before_ `_move_to_tier`, so
+a protected member's tier is left where it was too (all-or-nothing, matching
+every sibling writer), and the skip is surfaced as a new
+`kept_for_administrator` count in `advance_all`'s returned summary and log
+line. A DB-backed guard test
+(`test_the_tier_scan_keeps_the_only_administrators_rank` in
+`tests/test_orgs_roles_users_pass7_integration.py`, `pytest.mark.integration`)
+proves it against real rows. Re-verified by security review (USR-07, pass 19) by reading the fix directly rather than trusting the app-review commit
+message. The paragraphs below are preserved as the original finding.
 
 Every writer that can clear `User.rank` guards against leaving the
 organization with no administrator — `update_user_profile`'s rank/class
