@@ -14611,6 +14611,41 @@ downloads nothing and says nothing.
 **The decision:** relabel it as a plain cancel, or make it export without
 those payments, which changes what reaches the books.
 
+## Admin Hours — Decisions From App Review B15 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/admin-hours.md` → Pass 7.
+
+### AH2-27 (LOW-MED) — The historical import has no ceiling on a row's hours
+
+`historical_import_engine.route_row` accepts any finite, non-negative hours
+cell. `commit_admin` then writes it as one APPROVED entry. A cell of `1e7`
+(a typo, or a spreadsheet's scientific notation) becomes 600,000,000 minutes,
+with a clock-out centuries ahead, and counts in every total. The commit
+deliberately drops the 24-hour cap on manual entries, because a historical
+row can summarise a long period.
+
+**The decision:** a per-row ceiling (and what it is), or a preview warning
+above a threshold that the importer must acknowledge.
+
+### AH2-28 (LOW) — An event-hour mapping's event type is not checked
+
+`EventHourMappingCreate.event_type` and `custom_category` have no length limit
+and no check against the department's event types. A 51-character value fails
+in MySQL as a 500. A typo such as `busines_meeting` is stored, listed and
+audited, and then never matches an event.
+
+**The decision:** restrict `event_type` to the `EventType` values (and decide
+what `custom_category` may hold), or only add the length limits.
+
+### AH2-29 (LOW) — The admin-hours free-text fields have no length limit
+
+The entry description (create and edit), the rejection reason and the
+category description are `Text` columns with no `max_length` in their
+schemas. A body over 64 KB is refused by MySQL as a 500 rather than a 400.
+The historical import already truncates to 5,000 characters.
+
+**The decision:** the limit. A limit refuses input that is accepted today.
+
 ## Messaging — Decisions From App Review B10 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/messaging.md` → Pass 7.
