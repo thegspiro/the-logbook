@@ -2,7 +2,7 @@
 
 **Prefix:** `GF2` · **Iteration:** B14 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-16 (pass 5), 2026-11-26 (pass 6)
+2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7)
 
 **Backend:** `endpoints/grants.py` (1,842 L, 45 endpoints), `services/grant_service.py`
 (1,000 L), `services/fundraising_service.py` (540 L), model `models/grant.py`
@@ -10,6 +10,136 @@
 **Prior audit:** `docs/module-audit/grants-fundraising.md` (iteration 14) — GF-1
 (CRITICAL), GF-2/3 (HIGH), GF-4/5 fixed; GF-6 (remaining unvalidated FKs), GF-7
 (state machine), GF-8 (anonymity), GF-9 (float/PII) left open.
+
+---
+
+## Pass 7 (2026-12-01) — Zeffy, donor privacy, the handler bodies, the detail modals, and pass 6's open list: 5 fixed, 4 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the Zeffy webhook, endpoints and `zeffy_sync_service.py`;
+- `donor_privacy`;
+- the `grants.py` handler bodies;
+- the `GrantDetailPage` modals and the lower halves of the form pages.
+
+It also re-checked every item on pass 6's open list; all are still present.
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### GF2-22 — MED — A saved detail write was reported as a failed save, and a late re-fetch replaced the grant opened since — ✅ FIXED
+
+Each budget line, expenditure, compliance task and note write re-fetched the
+grant inside the write's own `try`. A write that saved and a re-fetch that
+failed was reported as a failed save, inviting the same line twice. The
+re-fetch also ignored the newer-load guard, so one that landed after the
+officer had opened another grant replaced that grant on screen, partly
+reopening GF2-18.
+
+A shared `refreshAfterWrite` now keeps the re-fetch out of the write's result.
+On failure it says "Saved, but the grant could not be refreshed", and it
+applies only while that grant is still open and no newer load has started.
+Tests: `grantsStore.writeRefresh.test.ts`.
+
+#### GF2-23 — LOW-MED — A Zeffy donation that could not be recorded still created a donor — ✅ FIXED
+
+The donor was created before the donation. When the donation was refused,
+typically because the linked campaign had been retired, the donor stayed with
+nothing given, and the hourly retry of the waiting payment made one more each
+time. Both now share one savepoint. Test: `test_zeffy_sync_service.py` → "a
+donation that cannot be recorded leaves no donor".
+
+#### GF2-24 — LOW-MED — Donors and Campaigns showed a failed load as an empty directory — ✅ FIXED
+
+A failed load read "No donors yet. Select Add Donor to add one." Both pages now
+say the load failed, with Try again. Only the newest request sets the list,
+which also closes pass 6's missing stale-response guard for these two pages.
+Tests: `DonorsPage.contactHidden.test.tsx` and
+`CampaignsPage.statusFilter.test.tsx`.
+
+#### GF2-25 — LOW — Mark Complete could record a completion twice — ✅ FIXED
+
+There was no in-flight guard, so a double click recorded two completions with
+two notes. Each task's button is now disabled while its completion is in
+flight. Test: `GrantDetailPage.completeTask.test.tsx`.
+
+#### GF2-26 — LOW — The youth firesetter retention field could lose what was typed — ✅ FIXED
+
+This is outside the module. Its intermittent test failed this pass's sibling
+PR's CI. `RetentionSetting` synced its input in an effect that runs after the
+first paint, so input typed in that window was overwritten ("24" + "12" =
+"2412"). The field is now remounted by its value instead. The test failed 1
+run in 3 before and passed 15 of 15 after.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **GF2-27 (MED) —** The Zeffy sync puts a payment's state back over a
+  treasurer's edit to a Zeffy-created donation, such as a refund marked by
+  hand.
+- **GF2-28 (LOW-MED) —** The Zeffy payments list shows a view-only member the
+  payer behind an anonymous gift (it gets around GF-8).
+- **GF2-29 (LOW) —** Changes to money (donations, pledges, budget lines,
+  expenditures) are not audit-logged.
+- **GF2-30 (LOW) —** The database engine does not set `hide_parameters`, so a
+  database error's text, which is logged, can carry plaintext donor names.
+
+### Open (not fixed this pass)
+
+- The donation edit always sends the amount and payment status, so a form
+  opened before a Zeffy refund can undo it.
+- The dashboard's Recent Donations show "Unknown" for directory donors, and
+  its pipeline chips leave out Internal Review and Denied.
+- Deadline maths read calendar dates as UTC midnight. The pipeline card reads
+  overdue for the whole of its deadline day, in every zone.
+- Pledges, Fundraising Events, Reports and Zeffy have no stale-response guard.
+  Reports, Pledges and Events keep the previous results when a reload fails.
+- The pledge and event dialogs show the first option for a link they do not
+  list, and a retired opportunity cannot be unlinked.
+
+### Verified good ✅
+
+- **Zeffy webhook:**
+  - HMAC with `compare_digest` and a 5-minute window;
+  - refused with no secret;
+  - the org comes from the enabled integration only;
+  - the payment is re-read with the department's key.
+- **Zeffy idempotency:**
+  - a unique key plus `FOR UPDATE` and a savepoint on the insert race;
+  - stale reads are refused;
+  - 503 so Zeffy retries;
+  - money is `Decimal` throughout;
+  - the payer's email is stored only encrypted;
+  - logs carry ids.
+- **Donor privacy:** applied on the donor and donation lists and details and
+  on the dashboard; the view-only search skips anonymous donors.
+- **Foreign keys:** every client-supplied FK checked was validated in-org
+  (#14c).
+- **Updates:** they use `apply_updates`, so a null clears the field (#1).
+- **Errors:** every 400 and 500 goes through `safe_error_detail`.
+- **Detail modals:**
+  - the panel carries the height cap (#21);
+  - the scrim is inert (#31);
+  - Escape, X and Cancel go through the discard guard;
+  - submits are guarded.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - The Zeffy, grant, fundraising, donor, donation, pledge and campaign test
+    files: 1,291 passed.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the module and the youth firesetter page: 235 passed in
+    45 files.
+- Docs link check: 0 broken links.
 
 ---
 
