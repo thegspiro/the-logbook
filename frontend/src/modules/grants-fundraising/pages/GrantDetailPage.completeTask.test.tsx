@@ -4,7 +4,7 @@
  * full ISO timestamp the page used to send was rejected with a 422 every time.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
@@ -90,5 +90,32 @@ describe('GrantDetailPage mark compliance task complete', () => {
       status: 'completed',
       completedDate: '2026-03-14',
     });
+  });
+
+  // App review B14 pass 7: a double click recorded the completion twice,
+  // with two completion notes.
+  it('completes a task once however fast it is clicked', async () => {
+    updateComplianceTask.mockReset();
+    // Held open so the second click lands while the first is in flight, then
+    // released so the component finishes its save before the test ends.
+    let finish: () => void = () => undefined;
+    updateComplianceTask.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <MemoryRouter initialEntries={['/grants/applications/app-1']}>
+          <Routes>
+            <Route path="/grants/applications/:id" element={<GrantDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: /Compliance & Follow-Up/ }));
+    const button = screen.getByRole('button', { name: /Mark Complete/ });
+    await user.dblClick(button);
+
+    expect(updateComplianceTask).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
   });
 });
