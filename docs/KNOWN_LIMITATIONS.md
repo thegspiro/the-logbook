@@ -12310,7 +12310,13 @@ request, kept 365 days) shipped with these gaps, each the narrower choice:
       from its private `_c_image.transformations`, as its own Pillow plugin
       does; `test_the_coded_size_is_where_the_worker_reads_it` pins that
       shape, and if an upgrade removes it every photo is refused rather than
-      the cap falling back to the crop. A phone's encoder pads its picture
+      the cap falling back to the crop. Both sizes come from the `ispe`
+      property, which the specification requires and libheif's own size
+      limit also reads; a file without it reports no coded size (0 × 0, or
+      a crop of nothing) and decodes whatever it codes, so such a file is
+      refused before decoding as unreadable (`no-ispe-*.heic`, found by the
+      independent review of the change; pi-heif had the same gap). A phone's
+      encoder pads its picture
       and crops the padding off, so the cap now counts that padding too: an
       unpadded grid photo, as an iPhone writes, is unaffected, and the
       25 MP cap leaves room above 24 MP for a few rows of padding.

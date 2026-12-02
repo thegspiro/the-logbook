@@ -87,14 +87,21 @@ def _pixels(heif) -> int:
     image size, so this reads the private ``_c_image.transformations``, as
     pillow-heif's own Pillow plugin does; ``test_heic_to_jpeg.py`` pins its
     shape, and if it disappears every photo is refused rather than the cap
-    quietly falling back to the crop."""
+    quietly falling back to the crop.
+
+    Both sizes come from ``ispe``, which the specification requires and
+    libheif's own size limit also reads. A file without it reports 0 (no
+    size, or a crop of nothing) and decodes whatever it codes, so a 0 here
+    means "undeclared": the caller refuses it before decoding."""
     width, height = heif.size
     pixels = int(width) * int(height)
     transformations = heif[heif.primary_index]._c_image.transformations
     for transformation in transformations:
         if transformation[0] == "clap":
-            coded_width, coded_height = transformation[5], transformation[6]
-            pixels = max(pixels, int(coded_width) * int(coded_height))
+            coded = int(transformation[5]) * int(transformation[6])
+            if coded == 0:
+                return 0
+            pixels = max(pixels, coded)
     return pixels
 
 
@@ -115,7 +122,10 @@ def _convert(content: bytes, max_pixels: int, max_bytes: int) -> tuple[int, byte
 
     heif = pillow_heif.open_heif(io.BytesIO(content), convert_hdr_to_8bit=True)
     del content
-    if _pixels(heif) > max_pixels:
+    pixels = _pixels(heif)
+    if pixels == 0:
+        return EXIT_UNREADABLE, b""
+    if pixels > max_pixels:
         return EXIT_TOO_MANY_PIXELS, b""
     icc_profile = heif.info.get("icc_profile")
     picture = heif.to_pillow()

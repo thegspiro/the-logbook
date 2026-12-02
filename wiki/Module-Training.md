@@ -1607,7 +1607,8 @@ switch and the officer's duty-email setting).
   records the JPEG under `STORED_FILE_RULES`, which do not admit HEIC. No
   EXIF or XMP is written; every failure in the child is a 400 (a missing
   decoder a 503); a 25 MP cap applies before decode, on the larger of the
-  size libheif reports and the coded size any `clap` crop is taken from; one conversion at a time per
+  size libheif reports and the coded size any `clap` crop is taken from (a
+  file with no `ispe`, so no declared size, is refused as unreadable); one conversion at a time per
   uvicorn worker, not per container (KNOWN_LIMITATIONS CI2-5), a 15-second
   wait for the slot (then a 503 with `Retry-After`), a
   10-second timeout, no core dumps, and the child runs in the temp

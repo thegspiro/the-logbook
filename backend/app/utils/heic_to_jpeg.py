@@ -25,7 +25,9 @@ long) the member gets a 400 and the server carries on.
 
 * **A pixel cap of its own**, checked before decoding on the larger of the
   size libheif reports (after any ``clap`` crop) and the coded size the crop
-  is taken from, which is what the decode allocates.
+  is taken from, which is what the decode allocates. A file that declares no
+  coded size (no ``ispe``, which the specification requires) is refused as
+  unreadable before decoding.
   ``Image.MAX_IMAGE_PIXELS`` (about 89 MP, and doubled by the logo validator
   in the same process) let a 20 KB solid-colour photo take over 1.3 GB. The
   child's peak was measured at about 193 MB for an iPhone's default 24 MP

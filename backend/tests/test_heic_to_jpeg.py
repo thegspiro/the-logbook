@@ -54,7 +54,8 @@ changed, each found by an independent review:
 
 ``clap-bomb.heic`` is written by ``generate.py`` beside it: a picture coded at
 10000 x 10000 and cropped by ``clap`` to 32 x 16, which reports the cropped
-size.
+size. So are the two ``no-ispe-*.heic`` files, the same picture with its
+``ispe`` property renamed, which report no coded size at all.
 """
 
 import ast
@@ -252,6 +253,24 @@ async def test_a_large_picture_cropped_small_is_refused():
         await heic_to_jpeg(CLAP_BOMB)
     assert refused.value.status_code == 400
     assert "too large" in refused.value.detail
+
+
+@pytest.mark.parametrize(
+    "fixture", ["no-ispe-clap-bomb", "no-ispe-plain"], ids=["cropped", "plain"]
+)
+async def test_a_photo_that_does_not_declare_its_size_is_refused(fixture):
+    # Without the ispe property the specification requires, libheif reports
+    # no coded size (0 x 0, or only the crop's) and skips its own size
+    # check; both files decode a 10000 x 10000 picture. Refused before
+    # decoding, as unreadable: no valid photo lacks it.
+    content = (FIXTURES / f"{fixture}.heic").read_bytes()
+    heif = pillow_heif.open_heif(io.BytesIO(content))
+    transformations = heif[heif.primary_index]._c_image.transformations
+    assert heif.size == (0, 0) or transformations[0][5:] == (0, 0)
+    with pytest.raises(CodedHTTPException) as refused:
+        await heic_to_jpeg(content)
+    assert refused.value.status_code == 400
+    assert "couldn't read this photo" in refused.value.detail
 
 
 def test_the_coded_size_is_where_the_worker_reads_it():

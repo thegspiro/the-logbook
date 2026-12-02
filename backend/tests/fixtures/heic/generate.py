@@ -1,4 +1,5 @@
-"""Write ``clap-bomb.heic``. Run once; the output is committed.
+"""Write ``clap-bomb.heic`` and the ``no-ispe-*.heic`` files. Run once; the
+output is committed.
 
     cd backend && python tests/fixtures/heic/generate.py
 
@@ -13,6 +14,14 @@ encoding takes a few seconds). It has no way to write a crop, so the ``clap``
 box is spliced in here: appended to ``ipco``, associated with the primary
 item in ``ipma``, the enclosing box sizes grown to match, and the ``iloc``
 offsets into ``mdat`` moved by the bytes inserted before it.
+
+Two more files take away the ``ispe`` property (its type renamed to
+``xspe``, an unknown, non-essential property), which the HEIF specification
+requires and from which libheif takes both the size it reports and the size
+its own security limit checks. Without it the reported size is 0 x 0:
+
+* ``no-ispe-clap-bomb.heic``: ``clap-bomb.heic`` without its ``ispe``;
+* ``no-ispe-plain.heic``: the 10000 x 10000 picture, no crop, no ``ispe``.
 
 The other fixtures in this directory were made once by hand; see the module
 docstring of ``test_heic_to_jpeg.py``.
@@ -101,11 +110,23 @@ def _shift_iloc(data: bytearray, iloc: int, by: int) -> None:
             pos += offset_size + length_size
 
 
-def build() -> bytes:
+def _encode() -> bytes:
     picture = Image.new("RGB", CODED, (200, 30, 30))
     out = io.BytesIO()
     pillow_heif.from_pillow(picture).save(out, format="HEIF", quality=0)
-    data = bytearray(out.getvalue())
+    return out.getvalue()
+
+
+def _without_ispe(content: bytes) -> bytes:
+    """The same bytes with the ``ispe`` box's type renamed: every size and
+    offset stays as it is."""
+    if content.count(b"ispe") != 1:
+        raise SystemExit("expected exactly one ispe box")
+    return content.replace(b"ispe", b"xspe")
+
+
+def build(encoded: bytes) -> bytes:
+    data = bytearray(encoded)
 
     top = _boxes(data, 0, len(data))
     meta_at, meta_size = top["meta"]
@@ -144,13 +165,23 @@ def build() -> bytes:
     return bytes(data)
 
 
-def main() -> None:
-    content = build()
+def _check(name: str, content: bytes, size: tuple[int, int]) -> None:
+    """Reports *size*, and really decodes: a wrong iloc offset would leave a
+    file that opens and cannot be decoded."""
     heif = pillow_heif.open_heif(io.BytesIO(content))
-    if heif.size != CROPPED:
-        raise SystemExit(f"crop not applied: {heif.size}")
-    (HERE / "clap-bomb.heic").write_bytes(content)
-    print(f"clap-bomb.heic: {len(content)} bytes, reports {heif.size}")
+    if heif.size != size:
+        raise SystemExit(f"{name}: reports {heif.size}, expected {size}")
+    heif.to_pillow()
+    (HERE / name).write_bytes(content)
+    print(f"{name}: {len(content)} bytes, reports {heif.size}")
+
+
+def main() -> None:
+    encoded = _encode()
+    clap_bomb = build(encoded)
+    _check("clap-bomb.heic", clap_bomb, CROPPED)
+    _check("no-ispe-clap-bomb.heic", _without_ispe(clap_bomb), CROPPED)
+    _check("no-ispe-plain.heic", _without_ispe(encoded), (0, 0))
 
 
 if __name__ == "__main__":
