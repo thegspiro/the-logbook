@@ -381,6 +381,61 @@ a:focus-visible {
   border-left: 3px solid var(--border);
 }
 
+/* A biography may hold a table or a block of fixed-width text; either
+   scrolls inside itself, never the page. */
+.rich table,
+.rich pre {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* History: dated entries, oldest first. */
+.timeline {
+  display: grid;
+  gap: 1rem;
+  max-width: 42rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.card .timeline:last-child {
+  margin-bottom: 0;
+}
+
+.timeline li {
+  padding-left: 1rem;
+  border-left: 3px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.timeline p {
+  margin: 0;
+}
+
+.timeline-label {
+  font-weight: 700;
+}
+
+.timeline-label a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.decades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.decades a[aria-current="page"] {
+  text-decoration: none;
+  color: inherit;
+}
+
 .callout {
   margin-top: 2.5rem;
   padding-top: 1.5rem;

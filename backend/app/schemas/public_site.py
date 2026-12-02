@@ -163,6 +163,7 @@ class PublicSiteSettingsView(BaseModel):
     show_news: bool
     show_minutes: bool
     show_support: bool
+    show_history: bool
     support_text: Optional[str] = None
     paypal_url: Optional[str] = None
     venmo_url: Optional[str] = None
@@ -180,6 +181,11 @@ class PublicSiteSettingsView(BaseModel):
     #: module is on and its public posting setting is on). While this is
     #: false the website's Minutes page shows nothing, whatever its switch.
     minutes_posted_publicly: bool
+    #: Whether History has anything the website can show: its module is on
+    #: and at least one of the parts the website has pages for is switched on
+    #: in History's own public settings. While this is false there is no
+    #: History page, whatever the website's switch says.
+    history_parts_public: bool
     contact_on_record: PublicSiteContactOnRecord
     #: False when this installation holds more than one department: the
     #: website answers only where there is exactly one to answer for.
@@ -208,6 +214,7 @@ class PublicSiteSettingsUpdate(BaseModel):
     show_news: Optional[bool] = None
     show_minutes: Optional[bool] = None
     show_support: Optional[bool] = None
+    show_history: Optional[bool] = None
     support_text: Optional[str] = Field(None, max_length=SUPPORT_TEXT_MAX_LENGTH)
     paypal_url: Optional[str] = Field(None, max_length=DONATION_URL_MAX_LENGTH)
     venmo_url: Optional[str] = Field(None, max_length=DONATION_URL_MAX_LENGTH)

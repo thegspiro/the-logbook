@@ -17,11 +17,13 @@ every path answers a bare 404 that names nobody.
 Multi-tenant note, as for the public minutes: an anonymous visitor carries no
 organization, so the website answers only on a deployment with exactly one.
 
-Everything a department types is rendered as text, with one exception.
-Jinja's autoescaping is on for every template, and the only value marked safe
-is a rich-text section of posted minutes, in ``minutes_document.html``, after
+Everything a department types is rendered as text, with two exceptions.
+Jinja's autoescaping is on for every template, and the only values marked safe
+are a rich-text section of posted minutes, in ``minutes_document.html``, after
 it has been passed through the minutes module's own allowlist sanitizer again
-here (``_minutes_sections``).
+here (``_minutes_sections``), and a person's biography in
+``history_person.html``, which the archive's Markdown renderer has just built
+and cleaned against its own allowlist.
 """
 
 import hashlib
@@ -32,7 +34,9 @@ from typing import Any, Callable, Optional
 from uuid import UUID
 from xml.sax.saxutils import escape as xml_escape
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi import Path as PathParam
+from fastapi import Query, Request, status
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
@@ -45,6 +49,15 @@ from app.models.minute import MinutesPublicCopy
 from app.models.public_site import PublicSitePost, PublicSiteSettings
 from app.models.user import Organization
 from app.services import branding_service
+from app.services import public_site_history as history_pages
+from app.services.history_public_service import (
+    TYPE_HONOR_ROLL,
+    TYPE_PEOPLE,
+    TYPE_TIMELINE,
+    TYPE_TODAY,
+    HistoryPublicService,
+    PublicRecords,
+)
 from app.services.minutes_publishing_service import (
     PUBLIC_LIST_LIMIT,
     MinutesPublishingService,
@@ -63,7 +76,7 @@ from app.services.public_site_service import (
     public_contact,
     theme_of,
 )
-from app.utils.org_timezone import scheduling_timezone
+from app.utils.org_timezone import resolve_org_today, scheduling_timezone
 from app.utils.rich_text import FORMAT_HTML, normalize_format, sanitize_html
 
 ROUTE_PREFIX = "/public-site"
@@ -107,6 +120,10 @@ class _Site:
     org: Organization
     row: PublicSiteSettings
     modules: frozenset[str]
+    #: The parts of History the website may show; empty while its History
+    #: switch is off, the History module is off, or History has nothing
+    #: switched on for the public.
+    history: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -123,6 +140,7 @@ class _PageInfo:
 _PAGES: tuple[_PageInfo, ...] = (
     _PageInfo("home", "Home", "/", None),
     _PageInfo("about", "About", "/about", "show_about"),
+    _PageInfo("history", "History", "/history", "show_history"),
     _PageInfo("events", "Events", "/events", "show_events"),
     _PageInfo("news", "News", "/news", "show_news"),
     _PageInfo("minutes", "Minutes", "/minutes", "show_minutes"),
@@ -210,7 +228,12 @@ async def _site(db: AsyncSession) -> Optional[_Site]:
     row = await PublicSiteService(db).settings(str(org.id))
     if not row.enabled:
         return None
-    return _Site(org=org, row=row, modules=frozenset(enabled))
+    history = (
+        await history_pages.website_history_parts(db, str(org.id), enabled)
+        if row.show_history
+        else frozenset()
+    )
+    return _Site(org=org, row=row, modules=frozenset(enabled), history=history)
 
 
 def _minutes_on(site: _Site) -> bool:
@@ -229,6 +252,8 @@ def _pages_on(site: _Site) -> list[_PageInfo]:
         if page.switch is not None and not getattr(site.row, page.switch):
             continue
         if page.key == "minutes" and not _minutes_on(site):
+            continue
+        if page.key == "history" and not site.history:
             continue
         pages.append(page)
     return pages
@@ -884,6 +909,164 @@ async def join(request: Request, db: AsyncSession = Depends(get_db)) -> Response
     )
 
 
+#: The History pages beneath the History page itself: the part of History
+#: each shows, its name in the page's list, and its address.
+_HISTORY_PARTS: tuple[tuple[str, str, str], ...] = (
+    (TYPE_TIMELINE, "Timeline", "/history/timeline"),
+    (TYPE_HONOR_ROLL, "Honor roll", "/history/honor-roll"),
+    (TYPE_PEOPLE, "People", "/history/people"),
+)
+
+
+async def _history_records(
+    db: AsyncSession, site: _Site
+) -> tuple[HistoryPublicService, PublicRecords]:
+    service = HistoryPublicService(db)
+    return service, await service.records(str(site.org.id))
+
+
+@_page("/history")
+async def history(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
+    """The department's History: what happened on this day, and the way in to
+    each part History has made public."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not site.history:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, "history")
+    today = None
+    if TYPE_TODAY in site.history:
+        service, records = await _history_records(db, site)
+        today = await history_pages.today_view(
+            service, records, await resolve_org_today(db, site.org.id)
+        )
+    return _html(
+        "history.html",
+        {
+            **context,
+            "today": today,
+            "parts": [
+                {"label": label, "href": f"{context['base']}{path}"}
+                for key, label, path in _HISTORY_PARTS
+                if key in site.history
+            ],
+        },
+    )
+
+
+@_page("/history/timeline")
+async def history_timeline(
+    request: Request,
+    decade: Optional[int] = Query(None, ge=1700, le=2990, multiple_of=10),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The public timeline, a decade at a time, oldest entry first."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if TYPE_TIMELINE not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    timeline = await history_pages.timeline_view(service, records, decade)
+    if timeline is None:
+        return await _not_found(request, db, site)
+    # Only the page with no decade named is the timeline's own address.
+    context = await _context(
+        request,
+        db,
+        site,
+        "history" if decade is None else None,
+        "/history/timeline",
+    )
+    return _html("history_timeline.html", {**context, "page": "history", **timeline})
+
+
+@_page("/history/honor-roll")
+async def history_honor_roll(
+    request: Request, db: AsyncSession = Depends(get_db)
+) -> Response:
+    """The members who died in the line of duty, in order of their deaths."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if TYPE_HONOR_ROLL not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    context = await _context(request, db, site, "history", "/history/honor-roll")
+    return _html(
+        "history_honor_roll.html",
+        {**context, "fallen": await history_pages.honor_roll_view(service, records)},
+    )
+
+
+@_page("/history/people")
+async def history_people(
+    request: Request,
+    page: int = Query(1, ge=1, le=10_000),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The people whose records History has made public, by surname."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if TYPE_PEOPLE not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    people, total = await history_pages.people_view(service, records, page)
+    if page > 1 and not people:
+        return await _not_found(request, db, site)
+    context = await _context(
+        request, db, site, "history" if page == 1 else None, "/history/people"
+    )
+    base = context["base"]
+    return _html(
+        "history_people.html",
+        {
+            **context,
+            "page": "history",
+            "people": people,
+            "total": total,
+            "page_number": page,
+            "previous_href": (
+                None
+                if page == 1
+                else f"{base}/history/people"
+                + ("" if page == 2 else f"?page={page - 1}")
+            ),
+            "next_href": (
+                f"{base}/history/people?page={page + 1}"
+                if page * history_pages.PEOPLE_PER_PAGE < total
+                else None
+            ),
+        },
+    )
+
+
+@_page("/history/people/{member_id}")
+async def history_person(
+    request: Request,
+    member_id: str = PathParam(
+        ..., min_length=1, max_length=36, pattern=r"^[A-Za-z0-9-]+$"
+    ),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """One person's public record."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if TYPE_PEOPLE not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    person = history_pages.person_view(service, records, member_id)
+    if person is None:
+        return await _not_found(request, db, site)
+    context = await _context(
+        request, db, site, "history", f"/history/people/{member_id}"
+    )
+    return _html("history_person.html", {**context, "person": person})
+
+
 @router.api_route(
     "/assets/site.css",
     methods=["GET", "HEAD"],
@@ -968,6 +1151,10 @@ async def sitemap(db: AsyncSession = Depends(get_db)) -> Response:
             site.org.id, limit=PUBLIC_LIST_LIMIT
         )
         paths.extend(f"/minutes/{copy.id}" for copy in copies)
+    paths.extend(path for key, _, path in _HISTORY_PARTS if key in site.history)
+    if TYPE_PEOPLE in site.history:
+        _, records = await _history_records(db, site)
+        paths.extend(history_pages.people_paths(records))
     urls = "".join(
         f"<url><loc>{xml_escape(site.row.public_url + path)}</loc></url>"
         for path in paths

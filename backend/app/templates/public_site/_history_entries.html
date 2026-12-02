@@ -1,0 +1,11 @@
+<ol class="timeline">
+  {% for entry in entries %}
+  <li>
+    <p class="post-date">{% if entry.anniversary %}{{ entry.anniversary }} · {% endif %}{{ entry.when }}{% if entry.years_ago %} · {{ entry.years_ago }} {{ "year" if entry.years_ago == 1 else "years" }} ago{% endif %}</p>
+    <p class="timeline-label">{% if entry.path %}<a href="{{ base }}{{ entry.path }}">{{ entry.label }}</a>{% else %}{{ entry.label }}{% endif %}</p>
+    {% if entry.kind or entry.detail %}
+    <p class="muted">{{ [entry.kind, entry.detail] | select | join(" · ") }}</p>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
