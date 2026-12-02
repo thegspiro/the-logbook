@@ -1943,8 +1943,8 @@ don't appear, or a generated rotation produces shifts with nobody on them
    to build the platoon's shifts from
 3. The intended crew is on approved leave for the generation window — members on
    leave are intentionally omitted from the shifts they would otherwise staff
-4. The hold-over roster looks empty because every candidate is already assigned,
-   on leave, or in a different organization
+4. The hold-over roster has no **Assign** button because every platoon member is
+   already on the shift, on leave, or on time off
 
 **Solutions**:
 
@@ -1953,8 +1953,9 @@ don't appear, or a generated rotation produces shifts with nobody on them
    card badge), or via the member's `platoon` field
 3. Verify the affected members don't have overlapping approved leave for the
    window — approving leave also **cancels** their conflicting generated shifts
-4. Confirm the roster filters: it lists same-org members who are not on leave and
-   not already assigned to that shift
+4. Read the roster's labels: it lists every member of the shift's platoon as
+   **On shift**, **Available**, **On leave** (leave of absence) or **Time off**
+   (approved time off); only **Available** members carry **Assign**
 
 ---
 
@@ -2485,16 +2486,20 @@ A calendar month is "waived" if the leave covers **15 or more days** of that mon
 **How It Works**:
 
 1. When `transfer_to_membership()` is called (from the prospective member pipeline), the system looks for the org's default probationary program
-2. First checks `organization.settings.training.auto_enroll_program_id` for an explicitly configured program
+2. First checks `organization.settings.training.auto_enroll_program_id` for an explicitly configured program. That program is used whether or not it is active
 3. Falls back to any active training program with "probationary" in the name
-4. Creates an active `ProgramEnrollment` automatically
+4. Skips the enrollment, and emails the training officers, when the member has not completed the program's prerequisites
+5. Otherwise creates an active `ProgramEnrollment` row directly
+
+**Known gap (MP2-30, open)**: step 5 builds the row by hand rather than through `TrainingProgramService.enroll_member`, so the enrollment has no `RequirementProgress` rows, no `current_phase_id` on a phase-based program and no target dates. It shows no requirements and never completes a phase. See `docs/KNOWN_LIMITATIONS.md` → "Membership Pipeline — Decisions From App Review B9 Pass 7".
 
 **Manual Enrollment**: The training officer can enroll anyone into any program via `POST /api/v1/training/programs/enrollments` with a JSON body of `{"user_id": ..., "program_id": ...}` (the older `POST /api/v1/training/enrollments?user_id=…&program_id=…` was removed on 2026-11-04).
 
 **Not working?** Check that:
 
 - A training program exists with "probationary" in the name (or set `auto_enroll_program_id` in org settings)
-- The program is `active = true`
+- The program is `active = true` (only the name-based fallback checks this)
+- The member has completed the program's prerequisite programs
 
 #### Training: Incident-Based Requirements (Calls, Shifts, Hours)
 
