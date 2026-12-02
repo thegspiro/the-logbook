@@ -100,3 +100,25 @@ describe('Pending review edit', () => {
     expect(payload).toHaveProperty('clock_in_at');
   });
 });
+
+// App review B15 pass 7: opening Reject on a second entry while the first's
+// reason was typed carried that reason over, so one tap filed it against the
+// wrong member.
+describe('Pending review reject', () => {
+  it("opens each entry's rejection with an empty reason", () => {
+    store.current = {
+      ...store.current,
+      allEntries: [entry(), entry({ id: 'e-2', userName: 'Sam Rivera' })],
+      allEntriesTotal: 2,
+    };
+    renderWithRouter(<PendingReviewTab />);
+
+    fireEvent.click(screen.getByRole('button', { name: `Reject ${who}` }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reason for rejecting' }), {
+      target: { value: 'Not on the roster' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: "Reject Sam Rivera's Station Maintenance on 10/14/2026" }));
+
+    expect(screen.getByRole('textbox', { name: 'Reason for rejecting' })).toHaveValue('');
+  });
+});
