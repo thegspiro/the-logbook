@@ -12,7 +12,7 @@
  * The members offered are the server's (`GET /finance/advances/holders`).
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ArrowLeft, Save } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -91,6 +91,7 @@ const CheckRequestFormPage: React.FC = () => {
     handleSubmit,
     watch,
     setValue,
+    getValues,
     setError,
     setFocus,
     formState: { errors, isSubmitting },
@@ -103,6 +104,13 @@ const CheckRequestFormPage: React.FC = () => {
   const fiscalYearId = watch('fiscalYearId');
   const { fiscalYears, budgetOptions, fiscalYearsLoaded } = useRequestFormOptions(fiscalYearId);
   const { funds, mode: fundMode } = useFundOptions();
+
+  // A budget line belongs to one year. The box loses the old year's lines when
+  // the year changes but fires no change event, so the form kept the old line
+  // and charged it under the new year while the box read "No budget linked".
+  useEffect(() => {
+    if (getValues('budgetId')) setValue('budgetId', '', { shouldDirty: true });
+  }, [fiscalYearId, getValues, setValue]);
 
   const isAdvance = watch('isAdvance') ?? false;
   const user = useAuthStore((s) => s.user);

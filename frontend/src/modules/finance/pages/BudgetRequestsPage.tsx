@@ -10,7 +10,7 @@
  * (CLAUDE.md pitfall #29). Every action re-fetches (#11).
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { AlertTriangle, CalendarClock, ClipboardList, Plus } from 'lucide-react';
@@ -249,13 +249,19 @@ const BudgetRequestsPage: React.FC = () => {
     return stop;
   }, []);
 
+  // Only the newest load writes the page: a slower answer for the year just
+  // left filled it under the new year, and "Request an amount" then drafted
+  // into the old one.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
     if (!yearId) return;
+    const seq = ++loadSeq.current;
     try {
       const [mine, requests] = await Promise.all([
         budgetRequestService.myLines(yearId),
         budgetRequestService.list({ fiscalYearId: yearId }),
       ]);
+      if (seq !== loadSeq.current) return;
       const onLines = new Set(mine.lines.map((l) => l.request?.id).filter(Boolean));
       const proposed = requests.filter((r) => r.isProposedLine && !onLines.has(r.id));
       setData(mine);
@@ -264,9 +270,10 @@ const BudgetRequestsPage: React.FC = () => {
       // Keep the navigation's "Next year's budget" entry in step with this.
       if (userId) rememberPlans(userId, mine.lines.length > 0 || requests.length > 0);
     } catch (err: unknown) {
+      if (seq !== loadSeq.current) return;
       setError(getErrorMessage(err, "Could not load next year's budget"));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [yearId, userId, rememberPlans]);
 

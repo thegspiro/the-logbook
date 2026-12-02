@@ -1278,6 +1278,13 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               editable={canAssign && !isPast && !isRosterLocked && !assignment.outreach_role_label}
               updatingPosition={pending.updatingPosition}
             />
+            {assignment.on_leave && (
+              // Signed up while on a leave of absence, which a member may
+              // (owner decision 2026-12-01).
+              <span className="mt-0.5 mr-1 inline-block rounded-full border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-400">
+                On leave
+              </span>
+            )}
             {assignment.is_training && (
               <span
                 className="mt-0.5 inline-block rounded-full border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300"
@@ -3055,10 +3062,15 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                                 label: 'On leave',
                                 cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20',
                               }
-                            : {
-                                label: 'Available',
-                                cls: 'bg-theme-surface-hover text-theme-text-muted border-theme-surface-border',
-                              };
+                            : entry.status === 'time_off'
+                              ? {
+                                  label: 'Time off',
+                                  cls: 'bg-theme-surface-hover text-theme-text-secondary border-theme-surface-border',
+                                }
+                              : {
+                                  label: 'Available',
+                                  cls: 'bg-theme-surface-hover text-theme-text-muted border-theme-surface-border',
+                                };
                       const canFillIn = entry.status === 'available' && canAssignNow && !shift.is_finalized;
                       return (
                         <div

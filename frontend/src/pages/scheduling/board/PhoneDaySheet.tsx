@@ -34,6 +34,10 @@ export interface PhoneDaySheetProps {
   eligibleByShift: Record<string, string[]>;
   /** Why the member cannot take a seat on a shift, keyed by shift; absent when they can. */
   unavailableByShift?: Record<string, string>;
+  /** Shifts where accepting a trade offer is refused: leave or time off. */
+  offerBlockedByShift?: Record<string, string>;
+  /** Shifts the member is on leave for: a note, not a refusal (2026-12-01). */
+  onLeaveByShift?: Record<string, boolean>;
   pendingShiftId: string | null;
   /** Set once a claim lands, switching the sheet to the confirmation. */
   confirmedShift: ShiftRecord | null;
@@ -60,6 +64,8 @@ export const PhoneDaySheet: React.FC<PhoneDaySheetProps> = ({
   timezone,
   eligibleByShift,
   unavailableByShift = {},
+  offerBlockedByShift = {},
+  onLeaveByShift = {},
   pendingShiftId,
   confirmedShift,
   onClose,
@@ -213,6 +219,8 @@ export const PhoneDaySheet: React.FC<PhoneDaySheetProps> = ({
                 timezone={timezone}
                 eligiblePositions={eligibleByShift[shift.id] ?? []}
                 unavailableReason={unavailableByShift[shift.id] ?? null}
+                offerBlockedReason={offerBlockedByShift[shift.id] ?? null}
+                onLeave={onLeaveByShift[shift.id] ?? false}
                 pending={pendingShiftId === shift.id}
                 onClaim={onClaim}
                 onRelease={onRelease}
