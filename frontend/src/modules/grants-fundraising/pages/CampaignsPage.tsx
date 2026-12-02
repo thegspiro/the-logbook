@@ -5,7 +5,7 @@
  * and campaign cards showing progress toward goals.
  */
 
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 import { Megaphone, Plus, Search, X, DollarSign, Calendar, Loader2, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -184,18 +184,28 @@ const CampaignsPage: React.FC = () => {
 
   // ---- Data fetching ----
 
+  // Only the newest request may set the list (changing a filter, or a retry,
+  // can start one before the last answers), and a failure is said, not shown
+  // as an empty directory.
+  const loadRequest = useRef(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadCampaigns = useCallback(async () => {
+    const request = ++loadRequest.current;
     try {
       setIsLoading(true);
       const params: { status?: string; campaignType?: string } = {};
       if (statusFilter) params.status = statusFilter;
       if (typeFilter) params.campaignType = typeFilter;
       const data = await fundraisingService.listCampaigns(params);
+      if (request !== loadRequest.current) return;
       setCampaigns(data);
+      setLoadFailed(false);
     } catch {
+      if (request !== loadRequest.current) return;
+      setLoadFailed(true);
       toast.error('Failed to load campaigns');
     } finally {
-      setIsLoading(false);
+      if (request === loadRequest.current) setIsLoading(false);
     }
   }, [statusFilter, typeFilter]);
 
@@ -674,6 +684,13 @@ const CampaignsPage: React.FC = () => {
       {isLoading ? (
         <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="h-8 w-8 animate-spin text-red-500" />
+        </div>
+      ) : loadFailed ? (
+        <div className="alert-danger m-4 flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The campaigns could not be loaded.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadCampaigns()}>
+            Try again
+          </button>
         </div>
       ) : filteredCampaigns.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12">
