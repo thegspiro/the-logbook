@@ -284,7 +284,9 @@ class ShiftAttendanceUpdate(BaseModel):
 
     checked_in_at: Optional[UTCDateTime] = None
     checked_out_at: Optional[UTCDateTime] = None
-    duration_minutes: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+    # Up to 48 hours, close-out's ceiling for manual hours. The 32-bit bound
+    # alone stored a negative duration, which every hours total subtracted.
+    duration_minutes: Optional[int] = Field(None, ge=0, le=48 * 60)
 
 
 class ManualHoursEntry(BaseModel):

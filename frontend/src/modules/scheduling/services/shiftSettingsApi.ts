@@ -141,8 +141,15 @@ export const shiftSettingsService = {
  *
  * When the API call fails entirely (offline), the localStorage mirror is the
  * read fallback, then the built-in defaults.
+ *
+ * `failClosed` (settings panel only): rethrow instead. The panel saves the
+ * whole object back, so a fallback it cannot tell from the department's own
+ * settings would be written over them by the next Save.
  */
-export async function loadShiftSettings(options?: { migrateLocal?: boolean }): Promise<ShiftSettings> {
+export async function loadShiftSettings(options?: {
+  migrateLocal?: boolean;
+  failClosed?: boolean;
+}): Promise<ShiftSettings> {
   const orgId = currentOrgId();
   try {
     const { settings, stored } = await shiftSettingsService.getShiftSettings();
@@ -165,7 +172,8 @@ export async function loadShiftSettings(options?: { migrateLocal?: boolean }): P
       }
     }
     return setCache(mergeWithDefaults(settings), orgId, true);
-  } catch {
+  } catch (err) {
+    if (options?.failClosed) throw err;
     const local = readLocalSettings(orgId);
     return setCache(local ? mergeWithDefaults(local) : DEFAULT_SETTINGS, orgId, false);
   }
