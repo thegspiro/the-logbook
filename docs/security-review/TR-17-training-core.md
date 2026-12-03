@@ -3,7 +3,8 @@
 **Prefix:** `TR` · **Iteration:** 17 · **Reviewed:** 2026-10-19 (pass 9),
 2026-10-24 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12), 2026-11-02
 (pass 13), 2026-11-08 (pass 14), 2026-11-21 (pass 15), 2026-11-25 (pass 16),
-2026-11-29 (pass 17) · **PR:** see `PROGRESS.md`'s **Open PR** row
+2026-11-29 (pass 17), 2026-12-03 (pass 18) · **PR:** see `PROGRESS.md`'s **Open
+PR** row
 
 **Backend:** `api/v1/endpoints/training.py`,
 `api/v1/endpoints/training_programs.py`,
@@ -2658,6 +2659,202 @@ confirmed) and no change to `node_modules/typescript` vs.
 `node_modules/typescript-native`'s split. Both `npm run typecheck` and
 `npm run lint` then passed clean — **this sandbox's incomplete dependency
 install, not training-core's code, was what the first run hit.**
+
+---
+
+## Pass 18 (2026-12-03) — 0 fixed, 0 new findings; real delta (6 commits, all already-merged correctness/notification fixes), none a new security surface; route count unchanged, TR7-1/TR14-2/TR2-8 re-confirmed unchanged
+
+**Watchdog pickup.** The dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) remains unreachable (`ListAgents`, no
+other session running). A fresh `gh api .../pulls` (state=open) query for
+`claude/security-review-*` head branches returned zero results; PR #4883
+(Feature 16, Events & requests, pass 18) had just merged. Row 17 (Training
+core) was the next `⬜` row on a freshly pulled `main`.
+
+### Window and method
+
+Baseline `4aec52b59` (pass 17's merge, PR #4779) — confirmed an ancestor of
+current `main` via `git merge-base --is-ancestor` — to current `main`
+(PR #4883's merge). Diffed this feature's declared files (the backend list
+above, minus the knowledge-tests/shift-evaluation files which carried zero
+diff) plus the frontend training module. 16 non-merge commits touch a
+superset of the declared paths by glob, but most of that is Feature 18
+(Training extended)'s own files — `training_waivers.py`,
+`training_waiver_service.py`, `training_waiver_notices.py` (new),
+`training_enhancements.py`, `training_enhancement_service.py`,
+`training_submissions.py` — out of this feature's declared scope per
+`PROGRESS.md` row 18, confirmed by re-reading that row's file list, not
+re-reviewed here. `git diff --stat` restricted to this feature's own six
+files: **training.py** (+4/−0), **cert_alert_service.py** (+5/−0),
+**training_compliance.py** (+60/−3), **training_program_service.py**
+(+39/−7), **training_service.py** (+10/−1) — 118 insertions / 11 deletions,
+all already-merged work (none of it landed by this pass). `models/`,
+`schemas/`, both knowledge-tests files, both shift-evaluation-template/
+shift-evaluation files, `api/public/shift_evaluations.py` and the frontend
+training module all carry **zero** diff this window (confirmed by
+`git diff --stat` on each, not inferred).
+
+`scheduled_tasks.py` also appears in the broad glob (+160/−11) but every
+hunk inside it belongs to other features already reviewed or out of scope:
+`youth_firesetter_retention` (Events/Reports territory), the
+`resolve_check_templates` apparatus-type lookup fix (Equipment check &
+shifts, Feature 14, already ✅), `attendance_waiver_decline_reminders`
+(Feature 18's own attendance-waiver surface), and the leave-aware event-
+reminder suppression plus `ask_dietary_restrictions` (both Events, Feature
+16 — the just-merged pass 18 of that feature explicitly reviewed the new
+`event_leave.py` module and confirmed it org-scoped). None of it is a
+training-core route, service or model; nothing in this file's own six
+declared files above calls into any of it.
+
+**Route inventory, re-enumerated by `grep -c '^@router\.'` over every
+declared endpoint file, compared against pass 17's count:**
+
+| File                              | Routes (pass 17) | Routes (pass 18)   |
+| --------------------------------- | ---------------- | ------------------ |
+| `training.py`                     | 46               | **46**             |
+| `training_programs.py`            | 48               | 48                 |
+| `training_sessions.py`            | 13               | 13                 |
+| `knowledge_tests.py`              | 13               | 13                 |
+| `shift_evaluation_templates.py`   | 8                | 8                  |
+| `shift_evaluations.py`            | 14               | 14                 |
+| `api/public/shift_evaluations.py` | 2                | 2                  |
+| **Total**                         | 142 + 2 public   | **142 + 2 public** |
+
+No route gained or lost a decorator — the five touched files' diffs are a
+dataclass field, a notification dedup, two grading helpers and three
+`enroll_member` guard clauses, none of them a route. All 142 still resolve
+to `get_current_user`, `require_permission(...)` or
+`require_all_permissions(...)` by inheritance from pass 17's confirmation
+(zero diff to any decorator line).
+
+### Real delta, read in full
+
+- **`excused` status field, threaded through `training.py`,
+  `training_compliance.py` and `training_service.py`** (owner decision
+  2026-12-01, already documented in `docs/KNOWN_LIMITATIONS.md`'s
+  "Found by the December 1 – 2 Documentation Pass" section). A requirement
+  whose every month or every held session was excused by a waiver or leave
+  now grades `completed` with a new `excused=True` flag rather than reading
+  as plain "Complete" — the compliance matrix, its CSV/PDF export and My
+  Training's card all read the same flag (`training.py:3764`,
+  `training_service.py:1025`), so the three screens cannot drift from each
+  other the way Pitfall #29 warns about. `_excused_for_whole_period`
+  (`training_compliance.py:1162-1174`, new) delegates to
+  `training_waiver_service.fully_excused` — a pure function over an
+  already-fetched `waivers: List[WaiverPeriod]` with no query of its own, so
+  it carries no new tenancy surface; the list it is handed comes from the
+  same org-scoped waiver fetch every other branch of `_grade_member_requirement`
+  already uses (unchanged by this diff). Purely additive to the response
+  shape (`RequirementStatusItem.excused: bool = False`) and to internal grading
+  dataclasses — no new field is ever read from client input, so this is a
+  presentation/data-integrity change with no auth or tenancy implication.
+- **`cert_alert_service.py` — officers and cc emails deduplicated before
+  sending** (`:415-418`, `:452`). A member holding both a training role and
+  a compliance-officer role was logged an in-app notification and emailed
+  twice for the same expiring certification; `list({str(o.id): o for o in
+officers}.values())` and `list(dict.fromkeys(cc_emails))` collapse the
+  duplicate before the send loop. A notification-correctness fix, not a
+  tenancy or auth change — the officer list itself is unchanged, still built
+  from the same org-scoped role queries pass 9 traced. Guarded by
+  `test_cert_alert_service.py::test_an_officer_in_both_roles_is_notified_once`
+  (read: constructs a user holding both roles, asserts exactly one in-app
+  notification and one email).
+- **`training_program_service.py::enroll_member`** gains two guard clauses
+  ahead of the existing locked duplicate-enrollment check (TR7-1's fix,
+  confirmed below unchanged): a program whose `active is not True` is
+  refused ("This training program is no longer active."), and a user whose
+  `deleted_at` is set or whose `status` is one of
+  `(RETIRED, DROPPED_VOLUNTARY, DROPPED_INVOLUNTARY, ARCHIVED)` — deliberately
+  excluding `SUSPENDED`/on-leave statuses, a named B18 pass 7 decision, so
+  Pitfall #32's "probationary/on-leave is still current" rule is respected,
+  not accidentally over-broadened — is refused ("This member is no longer
+  with the department."). Both checks read from `user`, already fetched two
+  lines above with `User.organization_id == str(organization_id)` in the
+  `WHERE` (XC-1/XC-3 satisfied, unchanged from pass 8's original review), so
+  neither guard introduces an unscoped lookup. The same `DEPARTED_STATUSES`
+  tuple is also added to the enrollment-picker's eligible-member query
+  (`:3219`), keeping the picker and the single-enrollment endpoint from
+  disagreeing about who can be enrolled (again the Pitfall #29 family: one
+  path refusing what the other still offers). Both guards read directly as
+  `program.active is not True` — tested, not merely asserted —
+  by `test_training_pipeline_deactivation_rules.py:730,751`
+  (`test_enrolling_a_departed_member_is_refused`-shaped and
+  `test_enrolling_in_an_inactive_program_is_refused`-shaped assertions, read
+  in full).
+- **Two `scalar_one_or_none()` → `MultipleResultsFound` import bugs
+  fixed** (`:7129-7146`, `:7412-7425`). A department whose two training
+  requirements share a name (no uniqueness constraint on
+  `TrainingRequirement.name`) or whose import data holds the same
+  `registry_code` twice previously 500'd mid-import on
+  `scalar_one_or_none()`'s "more than one row" error; now an
+  `.order_by(active.desc(), created_at, id).limit(1)` picks a deterministic
+  existing match (preferring an active one), and the registry-code
+  existence check is a plain `.limit(1)` existence probe. Neither is a
+  tenancy change — both queries already filtered
+  `TrainingRequirement.organization_id == str(organization_id)` before and
+  after this fix, confirmed by reading the unchanged `WHERE` clauses
+  surrounding the new `.order_by()`/`.limit()`.
+
+### Re-verified standing items
+
+- **TR7-1 — re-confirmed resolved, read fresh.** The two new guard clauses
+  above sit strictly _before_ `lock_organization_scope(...)` and the
+  `.with_for_update()` locking read at `enroll_member`'s existing lines
+  2948-2959 (file line numbers as read this pass) — confirmed by reading the
+  full function top to bottom, not by diffing only the changed hunks. The
+  lock and the locking read are byte-identical to pass 14's fix and every
+  pass since; the new guards are additional early returns, not a
+  reordering, and cannot be bypassed to reach the insert without also
+  passing the lock.
+- **TR2-8 — cross-referenced, unchanged.** Zero diff this window on
+  `create_record`, the bulk-create path, import or the record edit path
+  (none of the five touched files is one of those). Still filed as an
+  owner decision in `docs/KNOWN_LIMITATIONS.md`; not re-opened here.
+- **TR14-2, TR3-2, TR4-2 — unchanged (owner-accepted).** No code in any
+  cited path changed this window.
+
+### Verified good ✅ (pass 18 addition)
+
+- **The `excused` status is read-only derived state with no new query
+  surface** — traced `fully_excused`'s call sites in both
+  `training_compliance.py` and confirmed it takes an already-fetched waiver
+  list, issuing no SELECT of its own.
+- **`enroll_member`'s two new guards cannot be used to probe cross-org
+  existence** — both branch on fields of a `User`/`TrainingProgram` row
+  already resolved through an org-scoped query (confirmed by reading the
+  unchanged fetch lines immediately above each new guard), so a foreign-org
+  id still resolves to the pre-existing "not found" branch before either
+  new check is reached.
+
+## Schema & migration notes (pass 18)
+
+No migration in this window touches a training-core table — every change
+is to existing columns' service-layer handling, confirmed by
+`git diff --stat 4aec52b59..HEAD -- backend/alembic/versions/` showing no
+file whose content this feature's declared tables.
+
+## Guard tests added (pass 18)
+
+None new from this pass — the real delta's own commits already shipped
+`test_training_pipeline_deactivation_rules.py` (the two enroll_member
+guards) and extended `test_cert_alert_service.py` (the dedup fix), both
+read in full above rather than trusted from the commit message.
+
+## Completion gate (pass 18)
+
+| Check                                                                                      | Result                                            |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                              | ✅ 0 violations                                   |
+| `black --check app/ tests/ alembic/`                                                       | ✅ clean, 3673 files unchanged                    |
+| `isort --check-only app/ tests/ alembic/`                                                  | ✅ clean                                          |
+| `python3 scripts/validate_migrations.py --strict`                                          | ✅ single head `f4a8c2e6b9d1`, 857 revisions      |
+| `python3 scripts/check_route_permissions.py --strict` (run from repo root)                 | ✅ 348 routes, 0 errors, 0 warnings               |
+| `pytest tests/ -q -k "training or knowledge_test or shift_evaluation or requirement_seat"` | ✅ 2765 passed, 1 pre-existing skip (`pywebpush`) |
+| `npm run typecheck`                                                                        | ✅ 0 errors                                       |
+| `npm run lint` (`--max-warnings 10`)                                                       | ✅ 0 errors, 0 warnings                           |
+
+Rotation row 17 → ✅ (pending this PR's merge). Next: Feature 18 (Training
+extended).
 
 ---
 
