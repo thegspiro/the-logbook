@@ -741,6 +741,7 @@ _CREDENTIALS_REQUIRED_TO_CONNECT: dict[str, tuple[str, ...]] = {
     "documenso": ("api_token",),
     "calcom": ("api_key",),
     "salesforce": ("client_id", "client_secret"),
+    "microsoft-365": ("client_id",),
 }
 
 

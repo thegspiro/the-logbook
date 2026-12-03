@@ -34,6 +34,7 @@ from app.services import email_templates_elections as _election_templates
 from app.services import email_templates_evaluations as _evaluation_templates
 from app.services import email_templates_leave as _leave_templates
 from app.services import email_templates_leave_workflow as _leave_workflow_templates
+from app.services import email_templates_medical_screening as _screening_templates
 from app.services import email_templates_minutes as _minutes_templates
 from app.services import email_templates_outreach as _outreach_templates
 from app.services import email_templates_program_progress as _program_templates
@@ -1071,6 +1072,7 @@ TEMPLATE_VARIABLES.update(_leave_workflow_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_outreach_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_approval_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_program_templates.TEMPLATE_VARIABLES)
+TEMPLATE_VARIABLES.update(_screening_templates.TEMPLATE_VARIABLES)
 
 SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
     "welcome": _sample(
@@ -1830,6 +1832,9 @@ SAMPLE_CONTEXT.update(
 SAMPLE_CONTEXT.update(
     {key: _sample(value) for key, value in _approval_templates.SAMPLE_CONTEXT.items()}
 )
+SAMPLE_CONTEXT.update(
+    {key: _sample(value) for key, value in _screening_templates.SAMPLE_CONTEXT.items()}
+)
 
 # The sample links' placeholder host. Only the host is replaced: each path is
 # the one the real sender builds (``/events/{id}``, ``/training/approve/…``),
@@ -1927,6 +1932,7 @@ TEST_RECIPIENT_FIELDS.update(_leave_workflow_templates.TEST_RECIPIENT_FIELDS)
 TEST_RECIPIENT_FIELDS.update(_outreach_templates.TEST_RECIPIENT_FIELDS)
 TEST_RECIPIENT_FIELDS.update(_approval_templates.TEST_RECIPIENT_FIELDS)
 TEST_RECIPIENT_FIELDS.update(_program_templates.TEST_RECIPIENT_FIELDS)
+TEST_RECIPIENT_FIELDS.update(_screening_templates.TEST_RECIPIENT_FIELDS)
 
 _DATE_TIME = "%B %d, %Y at %I:%M %p"
 _DATE = "%B %d, %Y"
@@ -2067,6 +2073,12 @@ TEST_SAMPLE_DATES.update(
     {
         key: {name: (days, None, _strf(_DATE)) for name, days in fields.items()}
         for key, fields in _approval_templates.SAMPLE_DAYS.items()
+    }
+)
+TEST_SAMPLE_DATES.update(
+    {
+        key: {name: (days, None, _strf(_DATE)) for name, days in fields.items()}
+        for key, fields in _screening_templates.SAMPLE_DAYS.items()
     }
 )
 
@@ -4119,8 +4131,33 @@ def is_always_sent(template_type: Any) -> bool:
         return False
 
 
+# Templates that name a member's medical screening. A department's default CC
+# would hand that to whoever holds the post it names, so these are mailed to
+# the member alone, and the editor refuses copies on them rather than storing
+# addresses nothing would read (pitfall #19).
+RECIPIENT_ONLY_TYPES: frozenset = frozenset(
+    {
+        EmailTemplateType.SCREENING_SCHEDULED,
+    }
+)
+
+
+def is_never_copied(template_type: Any) -> bool:
+    """Whether the editor should offer no CC/BCC for ``template_type``.
+
+    True for the credential templates and the medical ones. Not the same
+    question as ``template_copies_apply``: the attendance-waiver types refuse
+    the send layer's copies but mail their own, so their CC fields are live.
+    """
+    try:
+        resolved = EmailTemplateType(getattr(template_type, "value", template_type))
+    except ValueError:
+        return False
+    return resolved in ALWAYS_SENT_TYPES or resolved in RECIPIENT_ONLY_TYPES
+
+
 # Templates a department's default CC, BCC and CC positions never reach
-# (defect D1, owner decision 2026-11-10). Two reasons, both about what a copy
+# (defect D1, owner decision 2026-11-10). Three reasons, all about what a copy
 # would hand to somebody else:
 #
 # * The credential-carrying templates (``ALWAYS_SENT_TYPES``): the welcome
@@ -4131,18 +4168,24 @@ def is_always_sent(template_type: Any) -> bool:
 # * The attendance-waiver templates, which send their copies themselves: an
 #   approver's email carries Approve and Deny buttons and a copy must not, so
 #   ``AttendanceWaiverEmails`` mails each copy separately, without them.
+# * The medical templates (``RECIPIENT_ONLY_TYPES``), which name a member's
+#   screening.
 #
 # ``CUSTOM`` is not here because it is excluded more fundamentally: many
 # custom templates share the type, so "the template" is not one row.
-NO_TEMPLATE_COPY_TYPES: frozenset = ALWAYS_SENT_TYPES | frozenset(
-    {
-        EmailTemplateType.SESSION_WAIVER_REQUESTED,
-        EmailTemplateType.SESSION_WAIVER_DECIDED,
-        EmailTemplateType.SESSION_WAIVER_WITHDRAWN,
-        EmailTemplateType.MEETING_WAIVER_REQUESTED,
-        EmailTemplateType.MEETING_WAIVER_DECIDED,
-        EmailTemplateType.MEETING_WAIVER_WITHDRAWN,
-    }
+NO_TEMPLATE_COPY_TYPES: frozenset = (
+    ALWAYS_SENT_TYPES
+    | RECIPIENT_ONLY_TYPES
+    | frozenset(
+        {
+            EmailTemplateType.SESSION_WAIVER_REQUESTED,
+            EmailTemplateType.SESSION_WAIVER_DECIDED,
+            EmailTemplateType.SESSION_WAIVER_WITHDRAWN,
+            EmailTemplateType.MEETING_WAIVER_REQUESTED,
+            EmailTemplateType.MEETING_WAIVER_DECIDED,
+            EmailTemplateType.MEETING_WAIVER_WITHDRAWN,
+        }
+    )
 )
 
 
@@ -4644,6 +4687,14 @@ class EmailTemplateService:
             raise ValueError(
                 "This email cannot be switched off: its recipient has no "
                 "other way to receive what it carries"
+            )
+        if template.template_type in RECIPIENT_ONLY_TYPES and any(
+            fields.get(key)
+            for key in ("default_cc", "default_bcc", "default_cc_position_ids")
+        ):
+            raise ValueError(
+                "This email names a member's medical screening, so it is sent "
+                "to the member alone and cannot be copied to anyone"
             )
         if "html_body" in fields and is_always_sent(template.template_type):
             refused = protected_template_link_problems(fields["html_body"])
@@ -5296,6 +5347,7 @@ class EmailTemplateService:
         | _outreach_templates.RAW_HTML_VARIABLES
         | _approval_templates.RAW_HTML_VARIABLES
         | _program_templates.RAW_HTML_VARIABLES
+        | _screening_templates.RAW_HTML_VARIABLES
     )
 
     def _replace_variables(
@@ -5865,6 +5917,9 @@ class EmailTemplateService:
         # A completed program requirement reopened by a correction; see
         # email_templates_program_progress.py.
         *_program_templates.DEFAULT_TEMPLATE_DEFS,
+        # A member's medical screening scheduled; see
+        # email_templates_medical_screening.py.
+        *_screening_templates.DEFAULT_TEMPLATE_DEFS,
     ]
 
     # Stamp each definition with the colourway build_shell recorded for its
