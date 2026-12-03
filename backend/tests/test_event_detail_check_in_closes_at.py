@@ -37,6 +37,7 @@ def make_event(**overrides) -> Event:
         "requires_rsvp": False,
         "is_mandatory": False,
         "allow_guests": False,
+        "ask_dietary_restrictions": False,
         "send_reminders": False,
         "reminder_target": "all",
         "is_cancelled": False,

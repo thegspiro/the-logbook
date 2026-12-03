@@ -2465,6 +2465,7 @@ export const EventDetailPage: React.FC = () => {
                     requires_rsvp: event.requires_rsvp,
                     is_mandatory: event.is_mandatory,
                     allow_guests: event.allow_guests,
+                    ask_dietary_restrictions: event.ask_dietary_restrictions,
                     require_checkout: event.require_checkout || false,
                     send_reminders: event.send_reminders,
                     reminder_target: event.reminder_target,

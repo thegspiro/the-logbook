@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router';
 import { Modal } from '../Modal';
 import { FormField } from '../ux';
 import type { Event } from '../../types/event';
@@ -53,6 +54,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
   onSubmit,
   onClose,
 }) => {
+  const attending = rsvpStatus !== RSVPStatusEnum.NOT_GOING;
   return (
     <Modal
       isOpen
@@ -154,35 +156,51 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
           )}
         </FormField>
 
-        <div>
-          <label htmlFor="dietary_restrictions" className="text-theme-text-secondary block text-sm font-medium">
-            Dietary Restrictions (optional)
-          </label>
-          <input
-            type="text"
-            id="dietary_restrictions"
-            value={rsvpDietaryRestrictions}
-            onChange={(e) => onRsvpDietaryRestrictionsChange(e.target.value)}
-            className="form-input mt-1 shadow-xs sm:text-sm"
-            placeholder="e.g., Vegetarian, Nut allergy"
-            maxLength={500}
-          />
-        </div>
+        {/* Owner decision 2026-12-02: a member who is not going is not asked
+            what they need, dietary restrictions are asked only where the event
+            serves food, and both start from what the member saved last time. */}
+        {attending && event.ask_dietary_restrictions === true && (
+          <div>
+            <label htmlFor="dietary_restrictions" className="text-theme-text-secondary block text-sm font-medium">
+              Dietary Restrictions (optional)
+            </label>
+            <input
+              type="text"
+              id="dietary_restrictions"
+              value={rsvpDietaryRestrictions}
+              onChange={(e) => onRsvpDietaryRestrictionsChange(e.target.value)}
+              className="form-input mt-1 shadow-xs sm:text-sm"
+              placeholder="e.g., Vegetarian, Nut allergy"
+              aria-describedby="rsvp-needs-saved"
+              maxLength={500}
+            />
+          </div>
+        )}
 
-        <div>
-          <label htmlFor="accessibility_needs" className="text-theme-text-secondary block text-sm font-medium">
-            Accessibility Needs (optional)
-          </label>
-          <input
-            type="text"
-            id="accessibility_needs"
-            value={rsvpAccessibilityNeeds}
-            onChange={(e) => onRsvpAccessibilityNeedsChange(e.target.value)}
-            className="form-input mt-1 shadow-xs sm:text-sm"
-            placeholder="e.g., Wheelchair access"
-            maxLength={500}
-          />
-        </div>
+        {attending && (
+          <div>
+            <label htmlFor="accessibility_needs" className="text-theme-text-secondary block text-sm font-medium">
+              Accessibility Needs (optional)
+            </label>
+            <input
+              type="text"
+              id="accessibility_needs"
+              value={rsvpAccessibilityNeeds}
+              onChange={(e) => onRsvpAccessibilityNeedsChange(e.target.value)}
+              className="form-input mt-1 shadow-xs sm:text-sm"
+              placeholder="e.g., Wheelchair access"
+              aria-describedby="rsvp-needs-saved"
+              maxLength={500}
+            />
+            <p id="rsvp-needs-saved" className="text-theme-text-muted mt-1 text-xs">
+              Saved to your profile, so your next RSVP starts with it. Change it any time in{' '}
+              <Link to="/account?tab=events" className="underline">
+                your profile
+              </Link>
+              .
+            </p>
+          </div>
+        )}
 
         {event && (event.is_recurring || event.recurrence_parent_id) && (
           <label className="flex cursor-pointer items-center gap-2">

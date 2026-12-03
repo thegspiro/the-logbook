@@ -5,19 +5,22 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { DepartmentMessageRecord } from '../../../services/adminServices';
 
 const mockGetMessages = vi.fn();
 const mockGetRoles = vi.fn();
+const mockDeleteMessage = vi.fn();
+const mockGetReport = vi.fn();
 
 vi.mock('../../../services/api', () => ({
   messagesService: {
     getMessages: (...args: unknown[]) => mockGetMessages(...args) as unknown,
     getAvailableRoles: (...args: unknown[]) => mockGetRoles(...args) as unknown,
-    deleteMessage: vi.fn(),
-    getAcknowledgmentReport: vi.fn(),
+    deleteMessage: (...args: unknown[]) => mockDeleteMessage(...args) as unknown,
+    getAcknowledgmentReport: (...args: unknown[]) => mockGetReport(...args) as unknown,
   },
   userService: { getUsers: vi.fn() },
 }));
@@ -65,5 +68,74 @@ describe('MessagesAdminPage rows (W55)', () => {
     renderWithRouter(<MessagesAdminPage />);
 
     expect(await screen.findByText(/^1 member ·/)).toBeInTheDocument();
+  });
+});
+
+// App review B10 pass 7: two actions on this page that a second tap or a
+// slow response could turn against the user.
+describe('MessagesAdminPage delete and report', () => {
+  const report = (id: string, read: number) => ({
+    message_id: id,
+    requires_acknowledgment: false,
+    total_targeted: 9,
+    total_read: read,
+    total_acknowledged: 0,
+    recipients: [],
+  });
+
+  beforeEach(() => {
+    mockGetRoles.mockReset();
+    mockGetRoles.mockResolvedValue([]);
+    mockGetMessages.mockReset();
+    mockGetMessages.mockResolvedValue({
+      messages: [message({}), message({ id: 'm2', title: 'Officers meeting', target_type: 'all' })],
+      total: 2,
+    });
+    mockDeleteMessage.mockReset();
+    mockGetReport.mockReset();
+  });
+
+  // MSG2-18: a double tap on Delete sent two deletes.
+  it('deletes once however fast Delete is pressed', async () => {
+    let finishDelete: (value: unknown) => void = () => undefined;
+    mockDeleteMessage.mockReturnValue(new Promise((resolve) => (finishDelete = resolve)));
+    const user = userEvent.setup();
+    renderWithRouter(<MessagesAdminPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Officers meeting' }));
+    const confirm = screen.getByRole('button', { name: 'Delete' });
+    await user.click(confirm);
+    await user.click(confirm);
+
+    expect(mockDeleteMessage).toHaveBeenCalledTimes(1);
+    // Let the delete finish, so nothing is left in flight for later tests.
+    finishDelete(undefined);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument());
+  });
+
+  // MSG2-19: the first message's report, arriving after the second was opened,
+  // replaced the second's under its row.
+  it('shows the report of the message opened last, whatever answers first', async () => {
+    let releaseFirst: (value: unknown) => void = () => undefined;
+    mockGetReport.mockImplementation((id: string) =>
+      id === 'm2'
+        ? Promise.resolve(report('m2', 4))
+        : new Promise((resolve) => {
+            releaseFirst = resolve;
+          })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<MessagesAdminPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'View acknowledgments for Hose test Saturday' }));
+    await user.click(screen.getByRole('button', { name: 'View acknowledgments for Officers meeting' }));
+    expect(await screen.findByText('4/9')).toBeInTheDocument();
+    await act(async () => {
+      releaseFirst(report('m1', 7));
+      await Promise.resolve();
+    });
+
+    expect(await screen.findByText('4/9')).toBeInTheDocument();
+    expect(screen.queryByText('7/9')).not.toBeInTheDocument();
   });
 });

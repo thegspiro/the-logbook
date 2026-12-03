@@ -82,6 +82,17 @@ describe('FootersPanel', () => {
     mockCanManageSettings.mockReturnValue(false);
   });
 
+  // App review B10 pass 7, MSG2-17: after a failed load the editor opened
+  // empty. Saving it replaced the whole library, so adding one footer deleted
+  // every other.
+  it('offers no editor when the footers failed to load', async () => {
+    mockGetFooters.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<FootersPanel />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByRole('button', { name: /Add a footer/i })).not.toBeInTheDocument();
+  });
+
   it('lists each footer with its lines and marks the default', async () => {
     mockGetFooters.mockResolvedValue(
       library([makeFooter(), makeFooter({ key: 'public', name: 'Public', lines: ['Sent by us.'] })])

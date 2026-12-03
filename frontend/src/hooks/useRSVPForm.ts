@@ -6,7 +6,7 @@
 
 import React, { useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { eventService } from '../services/api';
+import { eventService, userService } from '../services/api';
 import type { RSVPStatus, Event } from '../types/event';
 import { RSVPStatus as RSVPStatusEnum } from '../constants/enums';
 import {
@@ -148,6 +148,26 @@ export const useRSVPForm = ({
    * two guests who opened the modal to fix a typo would submit guest_count: 0
    * and silently release two seats to somebody else.
    */
+  /**
+   * Fill the needs boxes from the member's profile (owner decision
+   * 2026-12-02), so they are typed once. Loaded values count as touched: they
+   * are what the member wants each event to know, so the RSVP carries them.
+   * A box the member already typed in while this loaded keeps their text. On
+   * a failed load the boxes stay blank and untouched, so submitting leaves
+   * whatever is stored alone, as before.
+   */
+  const loadSavedNeeds = useCallback(async () => {
+    try {
+      const needs = await userService.getMyEventNeeds();
+      setRsvpDietaryRestrictionsRaw((typed) => typed || (needs.dietary_restrictions ?? ''));
+      setRsvpAccessibilityNeedsRaw((typed) => typed || (needs.accessibility_needs ?? ''));
+      setDietaryTouched(true);
+      setAccessibilityTouched(true);
+    } catch {
+      // Non-critical: the member can still type them.
+    }
+  }, []);
+
   const openModal = useCallback(() => {
     const existing = event?.user_rsvp;
     if (existing) {
@@ -174,7 +194,8 @@ export const useRSVPForm = ({
       resetForm();
     }
     setShowRSVPModal(true);
-  }, [event, resetForm]);
+    void loadSavedNeeds();
+  }, [event, resetForm, loadSavedNeeds]);
 
   const closeModal = useCallback(() => {
     setShowRSVPModal(false);
@@ -194,6 +215,8 @@ export const useRSVPForm = ({
         setSubmitting(true);
         setSubmitError(null);
 
+        const attending = rsvpStatus !== RSVPStatusEnum.NOT_GOING;
+        const asksDietary = event?.ask_dietary_restrictions === true;
         const rsvpPayload = {
           status: rsvpStatus,
           guest_count: guestCount,
@@ -212,10 +235,17 @@ export const useRSVPForm = ({
           // is stored alone; sent — including an explicit null — the moment
           // they do, so clearing the box is actually how a member removes an
           // old allergy or accommodation note rather than being unable to.
-          ...(dietaryTouched && { dietary_restrictions: rsvpDietaryRestrictions.trim() || null }),
-          ...(accessibilityTouched && {
-            accessibility_needs: rsvpAccessibilityNeeds.trim() || null,
-          }),
+          //
+          // Owner decision 2026-12-02: neither is asked of a member who is not
+          // going, and dietary restrictions only on an event that asks, so
+          // the boxes the form hides are never sent.
+          ...(attending &&
+            asksDietary &&
+            dietaryTouched && { dietary_restrictions: rsvpDietaryRestrictions.trim() || null }),
+          ...(attending &&
+            accessibilityTouched && {
+              accessibility_needs: rsvpAccessibilityNeeds.trim() || null,
+            }),
         };
 
         if (rsvpApplyToSeries && event && (event.is_recurring || event.recurrence_parent_id)) {

@@ -253,6 +253,12 @@ class Event(Base):
     allow_guests: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
+    # Whether the RSVP form asks about dietary restrictions (owner decision
+    # 2026-12-02): not every event serves food, so it is off unless the
+    # organizer turns it on.
+    ask_dietary_restrictions: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     send_reminders: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"
     )
@@ -628,6 +634,10 @@ class EventTemplate(Base):
         Boolean, nullable=False, default=False, server_default="0"
     )
     allow_guests: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    # Carried onto events made from the template (Event.ask_dietary_restrictions).
+    ask_dietary_restrictions: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
     # NULL means "inherit the org default" — see Event.attendee_visibility.
