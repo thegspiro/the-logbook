@@ -20,8 +20,9 @@ vi.mock('../store/facilitiesStore', () => ({
   }),
 }));
 
+let mockAccess = { canDelete: false, canMaintenance: false };
 vi.mock('../hooks/useFacilitiesAccess', () => ({
-  useFacilitiesAccess: () => ({ canDelete: false, canMaintenance: false }),
+  useFacilitiesAccess: () => mockAccess,
 }));
 
 vi.mock('../hooks/useMaintenanceForm', () => ({
@@ -134,5 +135,47 @@ describe('MaintenanceListPage record cost', () => {
 
     expect(screen.getByText('$184.50')).toBeInTheDocument();
     expect(screen.queryByText('$184.5')).not.toBeInTheDocument();
+  });
+});
+
+// App review B4 pass 7, FAC2-18: Delete sat inside the maintenance-grant
+// block, so a role holding only facilities.delete, which the DELETE route
+// accepts, was offered nothing.
+describe('MaintenanceListPage actions by grant', () => {
+  const record = {
+    id: 'fmr-1',
+    facilityId: 'fac-1',
+    description: 'Bay door repair',
+    isCompleted: false,
+    createdAt: '2026-10-20T12:00:00Z',
+    updatedAt: '2026-10-20T12:00:00Z',
+  };
+
+  beforeEach(() => {
+    mockUseMaintenanceForm.mockReset();
+    mockStatusFilter = 'all';
+    mockRecords = [record];
+  });
+
+  afterEach(() => {
+    mockAccess = { canDelete: false, canMaintenance: false };
+  });
+
+  it('offers Delete, and only Delete, to a delete-only role', () => {
+    mockAccess = { canDelete: true, canMaintenance: false };
+    renderWithRouter(<MaintenanceListPage />);
+
+    expect(screen.getByRole('button', { name: 'Delete record' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit record' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mark completed' })).not.toBeInTheDocument();
+  });
+
+  it('still offers Edit and Mark completed to the maintenance grant', () => {
+    mockAccess = { canDelete: false, canMaintenance: true };
+    renderWithRouter(<MaintenanceListPage />);
+
+    expect(screen.getByRole('button', { name: 'Edit record' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mark completed' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete record' })).not.toBeInTheDocument();
   });
 });

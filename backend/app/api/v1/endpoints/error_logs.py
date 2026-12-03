@@ -112,7 +112,9 @@ class ErrorLogCreate(BaseModel):
     user_message: str | None = Field(default=None, max_length=500)
     troubleshooting_steps: list[str] = Field(default_factory=list, max_length=20)
     context: dict[str, Any] = Field(default_factory=dict)
-    event_id: str | None = Field(default=None, max_length=100)
+    # event_id is String(36) in the model; a longer value passed validation
+    # and then failed the insert as a 500.
+    event_id: str | None = Field(default=None, max_length=36)
 
     @field_validator("context")
     @classmethod

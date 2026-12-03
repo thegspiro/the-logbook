@@ -301,6 +301,7 @@ class EventBase(BaseModel):
         description="Membership tier IDs required to attend; null means all member types",
     )
     allow_guests: bool = Field(default=False)
+    ask_dietary_restrictions: bool = Field(default=False)
     attendee_visibility: Optional[str] = Field(
         default=None,
         max_length=20,
@@ -461,6 +462,7 @@ class EventUpdate(BaseModel):
     is_mandatory: Optional[bool] = None
     mandatory_membership_types: Optional[List[str]] = None
     allow_guests: Optional[bool] = None
+    ask_dietary_restrictions: Optional[bool] = None
     # An explicit null here means "go back to inheriting the org default" — a
     # real value the organizer can choose, not an omission. The frontend must
     # send it rather than dropping the key, and apply_updates writes it.
@@ -742,6 +744,10 @@ class EventResponse(EventBase, UTCResponseBase):
     not_going_count: Optional[int] = None
     maybe_count: Optional[int] = None
     user_rsvp_status: Optional[str] = None  # Current user's RSVP status
+    # The caller is on leave for this training session or business meeting
+    # (event_leave): shown "On leave", not asked to RSVP. Derived, never
+    # stored (owner decision 2026-12-01).
+    user_on_leave: bool = False
     location_name: Optional[str] = None  # Name of the location if location_id is set
 
     # Waitlist standing for the calling member. Both are per-request rather
@@ -827,6 +833,10 @@ class EventListItem(UTCResponseBase):
     # configured for "maybe" only rendered a button the API always rejected.
     allowed_rsvp_statuses: Optional[List[str]] = None
     user_rsvp_status: Optional[str] = None
+    # The caller is on leave for this training session or business meeting
+    # (event_leave): shown "On leave", not asked to RSVP. Derived, never
+    # stored (owner decision 2026-12-01).
+    user_on_leave: bool = False
     # The event's training session counts toward a session-attendance
     # requirement: members it grades are charged with attending it.
     counts_toward_attendance: bool = False
@@ -1496,6 +1506,7 @@ class EventTemplateCreate(BaseModel):
     max_attendees: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     is_mandatory: bool = False
     allow_guests: bool = False
+    ask_dietary_restrictions: bool = False
     attendee_visibility: Optional[str] = Field(None, max_length=20)
     check_in_window_type: Optional[str] = None
     check_in_minutes_before: Optional[int] = Field(default=60, ge=0, le=INT32_MAX)
@@ -1535,6 +1546,7 @@ class EventTemplateUpdate(BaseModel):
     max_attendees: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     is_mandatory: Optional[bool] = None
     allow_guests: Optional[bool] = None
+    ask_dietary_restrictions: Optional[bool] = None
     attendee_visibility: Optional[str] = Field(None, max_length=20)
     check_in_window_type: Optional[str] = None
     check_in_minutes_before: Optional[int] = Field(None, ge=0, le=INT32_MAX)
@@ -1569,6 +1581,7 @@ class EventTemplateResponse(UTCResponseBase):
     max_attendees: Optional[int] = None
     is_mandatory: bool
     allow_guests: bool
+    ask_dietary_restrictions: bool = False
     attendee_visibility: Optional[str] = None
     check_in_window_type: Optional[str] = None
     check_in_minutes_before: Optional[int] = None
@@ -1746,6 +1759,7 @@ class RecurringEventCreate(BaseModel):
     is_mandatory: bool = False
     mandatory_membership_types: Optional[List[str]] = None
     allow_guests: bool = False
+    ask_dietary_restrictions: bool = False
     # Was missing from this schema alone: EventCreate/EventUpdate/
     # EventTemplateCreate/EventTemplateUpdate all declare it, but Pydantic
     # silently drops unknown fields by default, so a series created with an

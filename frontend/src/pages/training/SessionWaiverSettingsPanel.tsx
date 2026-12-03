@@ -202,8 +202,12 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
   const { service } = workflow;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saved, setSaved] = useState<Draft | null>(null);
-  /** null when the positions could not be loaded. */
-  const [positions, setPositions] = useState<AvailablePosition[] | null>([]);
+  /**
+   * undefined while loading; null when the positions could not be loaded.
+   * Not [] while loading: an empty list reads every chosen position as deleted,
+   * and a save in that moment cleared who decides and who is copied.
+   */
+  const [positions, setPositions] = useState<AvailablePosition[] | null | undefined>(undefined);
   /** undefined while loading; null when the choices could not be loaded. */
   const [alternates, setAlternates] = useState<AttendanceWaiverAlternateOptions | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -288,10 +292,10 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
 
   // A chosen position the loaded list does not contain was deleted; saving
   // drops it (see toPolicy), and the officer is told so before they save.
-  const unknownPositionCount = positions
+  const unknownPositionCount = Array.isArray(positions)
     ? draft.positionIds.filter((p) => !positions.some((option) => option.id === p)).length
     : 0;
-  const unknownCcPositionCount = positions
+  const unknownCcPositionCount = Array.isArray(positions)
     ? draft.ccPositionIds.filter((p) => !positions.some((option) => option.id === p)).length
     : 0;
   const staleChoiceCount = unknownPositionCount + unknownCcPositionCount;
@@ -316,7 +320,11 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
     setSaving(true);
     try {
       const stored = await service.savePolicy(
-        toPolicy(draft, positions ? new Set(positions.map((p) => p.id)) : null, lapsedAlternate?.id ?? null)
+        toPolicy(
+          draft,
+          Array.isArray(positions) ? new Set(positions.map((p) => p.id)) : null,
+          lapsedAlternate?.id ?? null
+        )
       );
       setDraft(toDraft(stored));
       setSaved(toDraft(stored));
@@ -357,7 +365,7 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
           <span>
             <span className="text-theme-text-primary block text-sm font-medium">Members may ask to be excused</span>
             <span className="text-theme-text-muted block text-xs">
-              Off, members see no button and nothing else changes.
+              Off, each training session tells members the department does not take requests.
             </span>
           </span>
         </label>
@@ -570,7 +578,11 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
             denied.
           </p>
         </div>
-        {positions === null ? (
+        {positions === undefined ? (
+          <p className="text-theme-text-muted text-sm" role="status">
+            Loading positions…
+          </p>
+        ) : positions === null ? (
           <p className={`text-sm ${FIELD_ERROR_CLASS}`} role="alert">
             Positions could not be loaded, so who decides cannot be changed right now. The current choice is kept when
             you save.
@@ -614,7 +626,11 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
             in-app notice; to email it too, add the positions to the Waiver Decided email template&apos;s CC positions.
           </p>
         </div>
-        {positions === null ? (
+        {positions === undefined ? (
+          <p className="text-theme-text-muted text-sm" role="status">
+            Loading positions…
+          </p>
+        ) : positions === null ? (
           <p className={`text-sm ${FIELD_ERROR_CLASS}`} role="alert">
             The position list did not load, so who is copied cannot be changed right now. The current choice is kept
             when you save.

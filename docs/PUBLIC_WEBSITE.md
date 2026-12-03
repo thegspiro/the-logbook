@@ -8,7 +8,8 @@ installation of The Logbook. It is separate from two things with similar names:
 - **thelogbook.us** is the project's own documentation site and has nothing to
   do with any department.
 
-It has six pages: Home, About, Events, News, Join us and Contact. See
+It has nine pages: Home, About, History, Events, News, Minutes, Join us,
+Support us and Contact. See
 [What is not built yet](#what-is-not-built-yet).
 
 ## How it is served
@@ -130,6 +131,107 @@ Posts are written by holders of `settings.manage`, the same permission as the
 rest of these settings. Creating, changing and deleting a post are written to
 the audit log by post id, address and state, not by title or text.
 
+### Minutes
+
+The Minutes page shows the meeting minutes the department has **posted
+publicly**, and nothing else. Two things must both be true:
+
+1. the department posts its minutes publicly. That is its own decision, made
+   in the Minutes module's settings (public posting), and it is the same
+   setting that governs the existing `/public/minutes` page;
+2. the website's **Minutes page** switch is on.
+
+The website's switch can hide the minutes from the website. It cannot show
+anything the department's setting holds back: with public posting off the page
+answers "Page not found" and is left out of the menu and the sitemap, whatever
+the switch says, and the settings screen says so.
+
+What is shown is the **public copy** the Minutes module made when the minutes
+were published, read through that module's own service on every request. So a
+copy that is withdrawn, public posting being switched off, the Minutes module
+being switched off, and the separate rules for executive-session minutes all
+take effect on the website at once.
+
+A rich-text section of minutes is one of two places the website shows
+formatting (a person's biography, under History, is the other). It is passed
+through the Minutes module's allowlist sanitizer again when the page is drawn;
+every other part of the minutes is shown as plain text.
+
+### History
+
+The History pages show what the department's **History** module has already
+made public. The website decides nothing about History itself. Three things
+must all be true for a History page to be served:
+
+1. the History module is on;
+2. History has that part switched on in its own public website settings
+   (History → Settings), the same switches that govern the portal API;
+3. the website's **History pages** switch is on.
+
+The website's switch can hide History from the website. It cannot show a part
+History has switched off, and the settings screen says so while History has
+no part on.
+
+| Page                   | History's own switch | Shows                                                                   |
+| ---------------------- | -------------------- | ----------------------------------------------------------------------- |
+| `/history`             | any of them          | "Today in history" (or this week's anniversaries) and links to the rest |
+| `/history/timeline`    | Timeline             | Dated entries a decade at a time, oldest first (`?decade=1950`)         |
+| `/history/honor-roll`  | Honor roll           | Members who died in the line of duty, in order of their deaths          |
+| `/history/people`      | People               | People whose records are public, by surname, fifty to a page            |
+| `/history/people/<id>` | People               | One person's public record                                              |
+| `/history/articles`    | Articles             | Articles, newest first, and each article with its photos and a PDF      |
+| `/history/events`      | Events               | Events, oldest first, and each event with the records it links          |
+| `/history/photos`      | Photos               | Photos, recordings and films, oldest first, and each one's page         |
+| `/history/documents`   | Documents            | Documents, oldest first, and each one's page with its readable copy     |
+| `/history/apparatus`   | Apparatus            | Apparatus, by the date it entered service, and each one's page          |
+
+The last five each list twenty-four records to a page and give every record
+a page of its own at `/history/<part>/<id>`.
+
+Everything is read from each record's **cleared public copy**, through the
+same service the portal API uses, so a draft, a withdrawn record, a
+member-only field or an edit still waiting on the clearance list never reaches
+a page, and a change in History takes effect on the next request. With the
+Honor roll on and People off, the fallen are named and nobody has a page of
+their own. The portal API does not need to be on.
+
+A record links to another record (an event to its photos, an article to its
+documents, a timeline line to its event) only when that record is itself
+public and its part of History is on.
+
+A biography is written in Markdown and is rendered by the archive's own
+renderer, which allows no raw HTML and no images and cleans its output against
+an allowlist. An article's text is cleaned against the archive's allowlist in
+the same way. Every other value is shown as plain text.
+
+#### Files
+
+A photo, a document's readable copy and an article's PDF are served at
+`/history/files/<token>`, where the token is the **signed link** History
+already issues for the portal API: it names one copy of one record and expires
+after a day. The signature only says the link was issued. On every request the
+record is checked again by History's own rule (still public, its part still on)
+and the website's History switch is checked on top, so withdrawing a photo or
+switching a part off closes its file at once. Any failure is a 404.
+
+Only the copies History makes for the public are ever served: a photo's
+display copy and thumbnail, a document's cleaned copy. An original is never
+served. Recordings and films are listed with their details but not played, as
+on the portal API (owner decision, 2026-11-24). An article's own photos show
+with the Photos part off, because they are part of the article.
+
+### Support
+
+The Support page shows the department's own text and a button for each
+donation page it has linked: **PayPal**, **Venmo** and **Zeffy**. Each button
+opens the department's page at that service. The website takes no payment and
+holds no payment details.
+
+Each link is checked when it is saved: it must be an `https` address on that
+provider's own domain (`paypal.com` or `paypal.me`; `venmo.com`; `zeffy.com`),
+so a button named for a provider cannot lead anywhere else. A link left empty
+shows no button.
+
 ### Forms the website links to
 
 The Join page and the Events page can each link to one of the department's
@@ -196,15 +298,15 @@ off it serves nothing either way.
 
 ## What is not built yet
 
-Decided with the owner on 2026-11-26 and planned as separate changes:
+Every stage decided with the owner on 2026-11-26 is built; History was the
+last.
 
-- **History, minutes and donations:** published History records and photos,
-  the public minutes, and a fundraising campaign page.
-
-Also not built: custom pages or a page builder (the owner chose fixed sections
+Not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a
 per-event "show on the website" switch, pictures in a news post, a post
 published at a set future time, a permission of its own for writing posts, an
-RSS feed, forms shown on the website itself
+RSS feed, publicly viewable fundraising goals or projects (the Support page
+only links out; the owner noted these as a possible later addition), donations
+taken on the website itself, forms shown on the website itself
 rather than linked, and a preview of the website from inside the members'
 application.

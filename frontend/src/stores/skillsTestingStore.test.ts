@@ -114,9 +114,11 @@ describe('skillsTestingStore', () => {
       templates: [],
       currentTemplate: null,
       templatesLoading: false,
+      templatesError: null,
       templateLoading: false,
       tests: [],
       testsTotal: 0,
+      testsError: null,
       currentTest: null,
       testsLoading: false,
       testLoading: false,
@@ -565,6 +567,113 @@ describe('skillsTestingStore', () => {
       expect(useSkillsTestingStore.getState().activeTestTimer).toBe(0);
       expect(useSkillsTestingStore.getState().activeTestRunning).toBe(false);
       expect(useSkillsTestingStore.getState().activeSectionIndex).toBe(0);
+    });
+  });
+
+  // A list screen reads `tests` / `templates` and nothing else, so a failed
+  // load that left the previous rows standing showed them as current, and one
+  // that left nothing showed the empty state ("Nothing waiting on you") — an
+  // outage reading as a clear queue. And a filter change fires a second load
+  // before the first answers: whichever answered last won, not whichever was
+  // asked for last.
+  describe('list loads that fail or race', () => {
+    const row = (id: string) => ({
+      id,
+      template_id: 'tpl-1',
+      template_name: 'SCBA Evaluation',
+      candidate_id: 'user-1',
+      candidate_name: `Candidate ${id}`,
+      examiner_id: 'user-2',
+      examiner_name: 'Captain Jones',
+      status: 'completed' as const,
+      result: 'pass' as const,
+      is_practice: false,
+      created_at: '2026-01-01T00:00:00Z',
+    });
+    type Page = { items: ReturnType<typeof row>[]; total: number };
+
+    const deferred = <T>() => {
+      let resolve: (value: T) => void = () => undefined;
+      const promise = new Promise<T>((r) => {
+        resolve = r;
+      });
+      return { promise, resolve };
+    };
+
+    beforeEach(() => {
+      vi.mocked(skillsTestingService.getTests).mockReset();
+      vi.mocked(skillsTestingService.getTemplates).mockReset();
+    });
+
+    it('clears the rows and reports the failure when the tests cannot be loaded', async () => {
+      useSkillsTestingStore.setState({ tests: [row('stale')], testsTotal: 1 });
+      vi.mocked(skillsTestingService.getTests).mockRejectedValue(new Error('Network error'));
+
+      await useSkillsTestingStore.getState().loadTests({ pending_validation: true });
+
+      const state = useSkillsTestingStore.getState();
+      expect(state.tests).toEqual([]);
+      expect(state.testsTotal).toBe(0);
+      expect(state.testsError).toBe('Network error');
+      expect(state.testsLoading).toBe(false);
+    });
+
+    it('clears the reported failure when the tests load again', async () => {
+      vi.mocked(skillsTestingService.getTests).mockRejectedValueOnce(new Error('Network error'));
+      await useSkillsTestingStore.getState().loadTests();
+      vi.mocked(skillsTestingService.getTests).mockResolvedValue({ items: [row('t1')], total: 1 });
+
+      await useSkillsTestingStore.getState().loadTests();
+
+      expect(useSkillsTestingStore.getState().testsError).toBeNull();
+      expect(useSkillsTestingStore.getState().tests.map((t) => t.id)).toEqual(['t1']);
+    });
+
+    it('keeps the newer page when an older request answers last', async () => {
+      const older = deferred<Page>();
+      const newer = deferred<Page>();
+      vi.mocked(skillsTestingService.getTests).mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+
+      const first = useSkillsTestingStore.getState().loadTests({ status: 'completed' });
+      const second = useSkillsTestingStore.getState().loadTests({ pending_validation: true });
+      newer.resolve({ items: [row('newer')], total: 1 });
+      await second;
+      older.resolve({ items: [row('older-a'), row('older-b')], total: 2 });
+      await first;
+
+      const state = useSkillsTestingStore.getState();
+      expect(state.tests.map((t) => t.id)).toEqual(['newer']);
+      expect(state.testsTotal).toBe(1);
+      expect(state.testsLoading).toBe(false);
+    });
+
+    it('clears the templates and reports the failure when they cannot be loaded', async () => {
+      useSkillsTestingStore.setState({ templates: [mockTemplateListItem] });
+      vi.mocked(skillsTestingService.getTemplates).mockRejectedValue(new Error('Network error'));
+
+      await useSkillsTestingStore.getState().loadTemplates();
+
+      expect(useSkillsTestingStore.getState().templates).toEqual([]);
+      expect(useSkillsTestingStore.getState().templatesError).toBe('Network error');
+      expect(useSkillsTestingStore.getState().templatesLoading).toBe(false);
+    });
+
+    it('keeps the newer template list when an older request answers last', async () => {
+      const older = deferred<(typeof mockTemplateListItem)[]>();
+      const newer = deferred<(typeof mockTemplateListItem)[]>();
+      vi.mocked(skillsTestingService.getTemplates)
+        .mockReturnValueOnce(older.promise)
+        .mockReturnValueOnce(newer.promise);
+
+      const first = useSkillsTestingStore.getState().loadTemplates();
+      const second = useSkillsTestingStore.getState().loadTemplates({ status: 'draft' });
+      newer.resolve([{ ...mockTemplateListItem, id: 'draft-only' }]);
+      await second;
+      older.resolve([mockTemplateListItem, { ...mockTemplateListItem, id: 'tpl-2' }]);
+      await first;
+
+      expect(useSkillsTestingStore.getState().templates.map((t) => t.id)).toEqual(['draft-only']);
+      expect(useSkillsTestingStore.getState().templatesError).toBeNull();
     });
   });
 });

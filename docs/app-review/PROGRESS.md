@@ -42,26 +42,26 @@ from its open list.
 | B1  | medical-screening          | MS2    | ✅     |
 | B2  | apparatus                  | AP2    | ✅     |
 | B3  | inventory                  | INV2   | ✅     |
-| B4  | facilities                 | FAC2   | ⬜     |
-| B5  | elections                  | ELEC2  | ⬜     |
-| B6  | meetings & minutes         | MM2    | ⬜     |
-| B7  | equipment-check            | EC2    | ⬜     |
-| B8  | documents                  | DOC2   | ⬜     |
-| B9  | membership pipeline        | MP2    | ⬜     |
-| B10 | messaging & communications | MSG2   | ⬜     |
-| B11 | notifications              | NOTIF2 | ⬜     |
-| B12 | integrations               | INT2   | ⬜     |
-| B13 | forms                      | FORM2  | ⬜     |
-| B14 | grants & fundraising       | GF2    | ⬜     |
-| B15 | admin-hours                | AH2    | ⬜     |
+| B4  | facilities                 | FAC2   | ✅     |
+| B5  | elections                  | ELEC2  | ✅     |
+| B6  | meetings & minutes         | MM2    | ✅     |
+| B7  | equipment-check            | EC2    | ✅     |
+| B8  | documents                  | DOC2   | ✅     |
+| B9  | membership pipeline        | MP2    | ✅     |
+| B10 | messaging & communications | MSG2   | ✅     |
+| B11 | notifications              | NOTIF2 | ✅     |
+| B12 | integrations               | INT2   | ✅     |
+| B13 | forms                      | FORM2  | ✅     |
+| B14 | grants & fundraising       | GF2    | ✅     |
+| B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
-| B17 | events                     | EV2    | ⬜     |
-| B18 | training                   | TR2    | ⬜     |
-| B19 | scheduling                 | SCH2   | ⬜     |
-| B20 | finance                    | FIN2   | ⬜     |
-| B21 | orgs, roles & users        | ORU2   | ⬜     |
-| B22 | compliance & skills        | CS2    | ⬜     |
-| B23 | security, audit & IP       | SEC2   | ⬜     |
+| B17 | events                     | EV2    | ✅     |
+| B18 | training                   | TR2    | ✅     |
+| B19 | scheduling                 | SCH2   | ✅     |
+| B20 | finance                    | FIN2   | ✅     |
+| B21 | orgs, roles & users        | ORU2   | ✅     |
+| B22 | compliance & skills        | CS2    | ✅     |
+| B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
@@ -3884,6 +3884,485 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B22 compliance & skills ✅ (pass 7).** Read what pass 6 left unread:
+  - the remaining skills-test routes (save, release, cancel, return, email,
+    duplicate, offline create) and the compliance officer's reports;
+  - the templates and records tabs, starting and retaking a test, the member's
+    Skills Testing page, the officer dashboard, the requirements config page,
+    Member Training Status, skill evaluations and the practical-skills setting.
+
+  **20 fixes**, each test red first.
+  - CS7-1 (MED): the emailed scorecard mailed a failed step as its namesake's
+    pass.
+  - CS7-2, CS7-3, CS7-5: save, release and cancel now lock the test; a save
+    could overwrite a just-filed result, a release could notify twice.
+  - CS7-4 (MED): returning a test withdraws its release.
+  - CS7-6 (MED): the officer's reports filed admin hours by UTC year.
+  - CS7-7, CS7-8, CS7-9: a long template name, a doubled offline create, and the
+    scorecard's critical-step flag.
+  - CS7-F1/F2 (MED/HIGH): failed review-queue and template loads read as empty.
+  - CS7-F3, F5, F6, F9: Release, Duplicate, Retake and Email could fire twice.
+  - CS7-F4: Release offered on a result awaiting acceptance.
+  - CS7-F7 (MED): Member Training Status could export one month under another's
+    name.
+  - CS7-F8 (MED): a failed config load showed the default thresholds.
+  - CS7-F10, F11: the annual report's dead end, and two more failed loads.
+
+  **2 flagged** to KNOWN_LIMITATIONS (plus CS7-4 for confirmation):
+  - CS7-10: a manual report re-send also goes to the standing list;
+  - CS7-11: a test can be opened for a member who has left.
+
+  Gate clean. See compliance-skills.md → Pass 7. Next: B23 security, audit & IP.
+
+- **B20 finance ✅ (pass 7).** Read what pass 6 left unread:
+  - approvals by link, the pending queue, chain configuration, cash advances,
+    shared receipts, budget requests, restricted funds and QuickBooks;
+  - budget requests, My Budgets, approval chains, QuickBooks, the check
+    request form, the advance panel and the report pages.
+
+  **8 fixes**, each test red first.
+  - FIN2-25 (MED): a budget request its owner had withdrawn could still be
+    approved into next year's line.
+  - FIN2-26 (MED): an advance could be voided while a report or return
+    against it committed.
+  - FIN2-27: an over-long or empty check number, or an over-long payment
+    method, was a 500 or accepted.
+  - FIN2-28 (MED): the check request form charged last year's budget line.
+  - FIN2-29: the Treasurer's review could show another year's requests.
+  - FIN2-30: "Next year's budget" could draft into the year just left.
+  - FIN2-31: approval chains read "none configured" on a failed or slow load.
+  - FIN2-32: QuickBooks settings read "No mappings yet" on a failed load.
+
+  **5 flagged** to KNOWN_LIMITATIONS:
+  - FIN2-33: a deleted advance return can still reach QuickBooks;
+  - FIN2-34: approval steps that share an order;
+  - FIN2-35: the review's Approved total ignores leadership's amounts;
+  - FIN2-36: renumbering chain steps is not atomic;
+  - FIN2-37: "Leave them out" on the re-import prompt downloads nothing.
+
+  Recorded as open: the purchase request form has FIN2-28's bug and needs the
+  restore guard. Gate clean. See finance.md → Pass 7. Next: B21 orgs, roles & users.
+
+- **B21 orgs, roles & users ✅ (pass 7).** Read what pass 6 left unread:
+  - member creation, photos, passkeys, anonymization, consent, the setup
+    checklist and retention, roles, service history and tier advancement;
+  - member import, audit history, My Crew, ID cards, waiver leave actions,
+    the ranks, email, storage, sign-in and label-printer settings, and the
+    profile's remaining sections.
+
+  **9 fixes**, each test red first.
+  - ORU2-25 (MED): anonymizing could erase a member reinstated a moment
+    earlier.
+  - ORU2-26 (MED): the unattended tier scan could strip the only
+    administrator.
+  - ORU2-27: a retention save could revert another settings change.
+  - ORU2-28: adding a member could lose the record of who added them.
+  - ORU2-29 (MED/HIGH): a failed settings load could be saved over the
+    department's SSO and mail settings.
+  - ORU2-30 (MED): member import could create the members of a file no
+    longer shown.
+  - ORU2-31 (MED): a failed training-waiver load read as no waivers.
+  - ORU2-32: two quick taps on a rank's seat chips lost one.
+  - ORU2-33: a failed "Load More" on audit history skipped a page.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - ORU2-34 (MED): a role can be taken apart by someone who does not hold it;
+  - ORU2-35 (MED): anonymizing does not reach the audit history;
+  - ORU2-36: a member's photo has no account ceiling.
+
+  Gate clean. See orgs-roles-users.md → Pass 7. Next: B22 compliance & skills.
+
+- **B19 scheduling ✅ (pass 7).** Read what pass 6 left unread:
+  - shift reports, evaluations, outside shifts, history import and standing
+    shifts;
+  - the shift detail panel, close-out, Shift Reports, check-in, evaluation,
+    platoon, roster, planning and outside-shift screens, and shift settings.
+
+  **10 fixes**, each test red first.
+  - SCH2-29 (MED): a report gave attendance to a member who had given up
+    their seat.
+  - SCH2-30: an attendance edit stored a negative duration.
+  - SCH2-31: a member's outside-shift edit could land on an approval.
+  - SCH2-32: one oversized CSV cell made a history import a 500.
+  - SCH2-33 (MED): shift settings could be saved as the defaults over the
+    department's own, and Reset did not ask.
+  - SCH2-34 (MED): a failed crew load read as an empty crew.
+  - SCH2-35 (MED): Shift Reports read "All reports have been reviewed" on a
+    failed load.
+  - SCH2-36: a report's crew could be the previous shift's.
+  - SCH2-37: editing an overnight shift added 24 UTC hours.
+  - SCH2-38: the reviewer comment box had no label.
+
+  **6 flagged** to KNOWN_LIMITATIONS:
+  - SCH2-39 (MED): a report on a finalized shift records attendance;
+  - SCH2-40: an officer can approve their own outside shift;
+  - SCH2-41: logging an outside shift has no idempotency key;
+  - SCH2-42: a submitted evaluation can be rewritten without history;
+  - SCH2-43: report hours and calls follow different rules;
+  - SCH2-44: flagging an approved report keeps its credit.
+
+  Recorded as open: (MED) a refused standing-claim seat expires the session,
+  so later standing seats are silently skipped; two approvals of one report
+  can both run its progress (a report-first lock deadlocked the call-type
+  race test and was reverted). Gate clean. See
+  scheduling.md → Pass 7. Next: B20 finance.
+
+- **B23 security, audit & IP ✅ (pass 7).** Read what pass 6 left unread:
+  - the GeoIP lookup and its cache, audit checkpoints, the integrity window, the
+    audit export, error-log ingest and the IP-exception expiry sweep;
+  - the member's My IP Exceptions page, the exception table, the IP security store
+    across sign-outs, the Security Alerts tiles and the Audit Log's load error.
+
+  **10 fixes**, each test red first.
+  - SEC7-1 (MED): blocking or unblocking a country did not apply to an address
+    already seen.
+  - SEC7-2: a mistyped checkpoint raised a permanent truncation alarm and stalled
+    archival.
+  - SEC7-3, SEC7-4, SEC7-5: zero integrity bounds skipped the anchors; the export
+    could not be verified offline; oversized text was a 500.
+  - SEC7-F1 (MED): My IP Exceptions read a failed load as none.
+  - SEC7-F2 (MED): the previous member's IP exceptions were shown to the next one.
+  - SEC7-F3: a lapsed approval read Approved, with Revoke offered.
+  - SEC7-F4, SEC7-F5: the alert tiles read 0, and the Audit Log's error had no
+    alert or retry.
+
+  **2 flagged** to KNOWN_LIMITATIONS:
+  - SEC7-6 (MED): the daily expiry sweep has never worked (needs a migration);
+  - SEC7-7: an approved exception outlives a departed member.
+
+  Gate clean. See security-audit-ip.md → Pass 7. Next: B24 core infra.
+
+- **B11 notifications ✅ (pass 7).** Read what pass 6 left unread: the
+  remaining senders, sensitive text in pushes, and the storefront's settings.
+  Re-checked pass 6's open list; push to deactivated members and the
+  all-intervals reminder were already fixed. **9 fixes**, each test red first.
+  - NOTIF2-17 (MED-LOW): a failed bell insert threw away the caller's audit
+    row and the event-change email.
+  - NOTIF2-18 (MED-LOW): event cancellation, postponement and change notices
+    reached departed members.
+  - NOTIF2-19 (MED-LOW): training alerts reached departed officers, and were
+    about departed members.
+  - NOTIF2-20: the struggling-member officer alert opened Not Found.
+  - NOTIF2-21: the event-request coordinator was looked up by id alone.
+  - NOTIF2-23: a failed inbox load read "You're all caught up".
+  - NOTIF2-24: the inbox could show the wrong filter's page.
+  - NOTIF2-25: the unread badge survived sign-out.
+  - NOTIF2-26: the scheduling notifications panel saved defaults after a
+    failed load.
+
+  **2 flagged** to KNOWN_LIMITATIONS:
+  - NOTIF2-22: skills-test outcomes in the push text;
+  - NOTIF2-27: one failing event re-sends an organization's reminders.
+
+  Gate clean. See notifications.md → Pass 7. Next: B12 integrations.
+
+- **B13 forms ✅ (pass 7).** Read what pass 6 left unread:
+  - field and form management;
+  - the follow-up emails;
+  - the embed.
+
+  **9 fixes**, each test red first.
+  - FORM2-27 (MED): a field change threw away hand-set integration mappings.
+  - FORM2-28 (MED): a Follow-up Form stage's form could be deleted.
+  - FORM2-29: the validation pattern checked the start of an answer only.
+  - FORM2-30: a duplicate application logged the applicant's email.
+  - FORM2-31: a failed Preview load read "no fields yet".
+  - FORM2-32: deleting a later page's last submission stranded the viewer.
+  - FORM2-33: the error summary outlived the errors and was never focused.
+  - FORM2-34: the public page called every failure "removed".
+  - FORM2-35: "Submit Another" dropped the default values.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - FORM2-36 (MED): nginx's CSP would block the CAPTCHA widget;
+  - FORM2-37: no time limit on matching a pattern;
+  - FORM2-38: archiving a form does not check pipeline steps;
+  - FORM2-39: a reprocessed assignment can assign the item again.
+
+  Gate clean. See forms.md → Pass 7. Next: B14 grants & fundraising.
+
+- **B9 membership pipeline ✅ (pass 7).** Read what pass 6 left unread:
+  event links, probationary auto-enrollment, the kanban and stats, follow-up
+  forms, the stage editor, the builder and the conversion modal. **6 fixes**,
+  each test red first.
+  - MP2-24 (MED): Escape closed the Convert dialog mid-conversion.
+  - MP2-26 (MED): a drag past a convert stage skipped the Convert dialog.
+  - MP2-27 (MED): a refused stage save threw away the stage form.
+  - MP2-28: a webhook refused by a stage gate answered 500.
+  - MP2-29: the auto-transfer refusal log named the member.
+  - MP2-25: the membership-type buttons ignored access.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - MP2-30 (MED-HIGH, escalated): auto-enrollment skips the requirement and
+    phase setup;
+  - MP2-31: the delete-stage warning undercounts;
+  - MP2-32: a new required stage blocks existing applicants;
+  - MP2-33: a status-page view resets the inactivity clock.
+
+  Three MED drawer races stay open. Gate clean. See membership-pipeline.md →
+  Pass 7. Next: B10 messaging & communications.
+
+- **B17 events ✅ (pass 7).** Read what pass 6 left unread:
+  - the list, CSV import, templates and the request intake;
+  - the staffing, attachment, guest-link, transfer and postpone routes;
+  - the event form, the detail cards and the request status page.
+
+  **9 fixes**, each test red first.
+  - EV2-29 (MED): CSV import read every time as UTC.
+  - EV2-30: a CSV row's database error was returned verbatim.
+  - EV2-31: `/notify` announced a draft.
+  - EV2-32: the volunteer call could be sent for a draft.
+  - EV2-33: the attachment list was rewritten without a lock.
+  - EV2-34: saving an edit wrote back the attachment list it loaded.
+  - EV2-35: a failed public cancel replaced the status page.
+  - EV2-36: an attached file was reported as failed.
+  - EV2-37: a late attendee added without their times was not shown.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - EV2-38: volunteer signups can be opened for a draft;
+  - EV2-39: change notices reach members who have left;
+  - EV2-40: a template link can wipe early typing;
+  - EV2-41: the edit form sends back custom fields as loaded.
+
+  Gate clean. See events.md → Pass 7. Next: B18 training.
+
+- **B15 admin hours ✅ (pass 7).** Read what pass 6 left unread:
+  - the NFC card admin;
+  - the other admin-hours writers (historical import, CRR, outreach and event
+    credit);
+  - other modules' admin-hours totals;
+  - the rest of the frontend.
+
+  **9 fixes**, each test red first.
+  - AH2-18 (MED): the next member on a shared computer saw the last one's
+    hours.
+  - AH2-19 (MED): a rejection reason carried over to the next entry.
+  - AH2-20 (MED): the compliance officer's admin hours counted UTC days.
+  - AH2-21: the category breakdown counted past members.
+  - AH2-22: the QR page stuck on a session that had already ended.
+  - AH2-23: a failed category load offered the defaults.
+  - AH2-24: an "inf" or "nan" hours cell broke a historical import.
+  - AH2-25: category edits kept a stale error and could save twice.
+  - AH2-26: retiring a category and changing a mapping were not audited.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - AH2-27: no ceiling on an imported row's hours;
+  - AH2-28: a mapping's event type is not checked;
+  - AH2-29: free-text fields have no length limit.
+
+  Gate clean. See admin-hours.md → Pass 7. Next: B16 reports & analytics.
+
+- **B14 grants & fundraising ✅ (pass 7).** Read what pass 6 left unread:
+  - the Zeffy webhook and sync;
+  - donor privacy;
+  - the handler bodies;
+  - the detail modals.
+
+  **5 fixes**, each test red first.
+  - GF2-22 (MED): a saved detail write was reported as failed, and a late
+    re-fetch replaced the grant opened since.
+  - GF2-23: a Zeffy donation that could not be recorded still created a
+    donor.
+  - GF2-24: Donors and Campaigns showed a failed load as empty.
+  - GF2-25: Mark Complete could record a completion twice.
+  - GF2-26: the youth firesetter retention field could lose what was typed
+    (an intermittent test on main).
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - GF2-27 (MED): the Zeffy sync overwrites a treasurer's edit;
+  - GF2-28: the Zeffy list shows an anonymous gift's payer to view-only
+    members;
+  - GF2-29: money changes are not audited;
+  - GF2-30: database errors can log donor names.
+
+  Gate clean. See grants-fundraising.md → Pass 7. Next: B15 admin-hours.
+
+- **B10 messaging & communications ✅ (pass 7).** Read what pass 6 left
+  unread: web push, message history and the test email, hard-delete recipient
+  rows, and suggestions, templates, footers, officers and scheduled emails.
+  **6 fixes**, each test red first.
+  - MSG2-17 (MED): a failed footer load opened an editor whose Save wiped the
+    library.
+  - MSG2-21 (MED-LOW): the signature directory kept naming a member who had
+    left.
+  - MSG2-22: a suggestion-box push failure took the email with it.
+  - MSG2-18: Delete could fire twice.
+  - MSG2-19: the acknowledgment report could show another message's figures.
+  - MSG2-20: a failed scheduled-email load read "No scheduled emails yet".
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - MSG2-23: template test emails send real records to any address;
+  - MSG2-24: the scheduled send order is unstated;
+  - MSG2-25: the footer library is saved whole;
+  - MSG2-26: the email-templates screen asks for less than its routes allow.
+
+  Gate clean. See messaging.md → Pass 7. Next: B11 notifications.
+
+- **B12 integrations ✅ (pass 7).** Read what pass 6 left unread:
+  - OAuth;
+  - the PayPal and Zeffy webhooks;
+  - the Discord and Teams senders;
+  - the historical-import pages.
+
+  **6 fixes**, each test red first.
+  - INT2-18 (MED): Microsoft 365 settings could not be saved.
+  - INT2-19 (MED): a failing integration read green "Connected".
+  - INT2-20: a failed list load read "No integrations match".
+  - INT2-21: a failed Cal.com bookings load read "No upcoming bookings" for
+    good.
+  - INT2-22: delivered Teams and Discord messages were reported failed.
+  - INT2-23: a failed generic webhook logged its full URL.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - INT2-25 (MED, payments): a partly failed PayPal webhook is answered as a
+    duplicate on retry;
+  - INT2-26 (auth): the Salesforce OAuth flow is weaker than the calendar
+    flows;
+  - INT2-27: a rotated Salesforce refresh token is dropped;
+  - INT2-28 (MED, security): webhook URLs reach the logs through httpx's
+    request line.
+
+  Pass 6's MED items INT2-13, INT2-14 and the Salesforce JSON page stay
+  open. Gate clean. See integrations.md → Pass 7. Next: B13 forms.
+
+- **B18 training ✅ (pass 7).** Read what pass 6 left unread:
+  - programs and enrollment, sessions, and the other training routes;
+  - the review queue, the requirement and record modals, and External
+    Training, Enhancements and Programs.
+
+  **6 fixes**, each test red first.
+  - TR2-18 (MED): a member who had left could be enrolled.
+  - TR2-19: a deactivated program still took new enrollments.
+  - TR2-20: a program import failed when two requirements shared a name.
+  - TR2-21: an officer in both roles got two cert notices.
+  - TR2-22 (MED): editing a requirement with no year pinned it to this year.
+  - TR2-23 (MED): the review queue read "All caught up!" on a failed load.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - TR2-24: enrolling members on leave or suspended;
+  - TR2-25 (MED): program notices are in-app only;
+  - TR2-26: a member can undo an officer's sign-off;
+  - TR2-27: a new requirement's year defaults to this year.
+
+  Gate clean. See training.md → Pass 7. Next: B19 scheduling.
+
+- **B8 documents ✅ (pass 7).** Read what pass 6 left unread: the folder
+  creators, upload scanning, storage and encryption, and the print sheet; and
+  confirmed pass 6's open list. **8 fixes**, each test red first except the
+  log line.
+  - DOC2-21 (MED): "My folder" could be a folder the whole department reads.
+  - DOC2-17 (MED): a temporary failure was described as the folder being
+    deleted.
+  - DOC2-18: an upload or delete could show one folder's documents under
+    another's heading.
+  - DOC2-19: closing the delete dialog mid-delete did not stop it.
+  - DOC2-20: the Move browser read "No folders here." after a failure.
+  - DOC2-22: a long upload name got a generic error.
+  - DOC2-23: folders could be made inside History from Documents.
+  - The upload failure log could carry document details.
+
+  **2 flagged** to KNOWN_LIMITATIONS:
+  - DOC2-24: a decryption failure is a bare 500;
+  - DOC2-25: folder colours are CSS classes.
+
+  Gate clean. See documents.md → Pass 7. Next: B9 membership pipeline.
+
+- **B6 meetings & minutes ✅ (pass 7).** Read what pass 6 left unread: closed
+  sessions and revisions, print data, the waiver engine and routes, the decline
+  reminder, and the signature, revision, outline, carry-forward, adopt and
+  waiver screens. **7 fixes**, each test red first.
+  - MM7-7 (MED): an earlier version of executive minutes stayed readable to
+    members after they were retyped.
+  - MM7-1 (MED): a carry that worked read as failed when the reload failed.
+  - MM7-2: the carry list could be stale and contradicted a failed load.
+  - MM7-3: a failed load said adopted minutes had no approved version.
+  - MM7-4: two kinds of change showed raw keys.
+  - MM7-5: the Signatures panel vanished on a failed load.
+  - MM7-6: duplicating an outline dropped its header and footer settings.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - MM7-8: retyping approved executive minutes;
+  - MM7-9: the waiver list shows waivers that no longer count;
+  - MM7-10: a decline reminder is not resent after a reschedule.
+
+  Gate clean. See meetings-minutes.md → Pass 7. Next: B7 equipment-check
+  (carry B3's three equipment-check findings).
+
+- **B5 elections ✅ (pass 7; the module's pass 8).** Read the paths the tally
+  pass left to the security review: casting a vote, the emailed links, proxies
+  and eligibility, plus the voting screens. **7 fixes**, each test red first.
+  - ELEC2-26 (HIGH): one emailed link could vote both Approve and Deny on a
+    motion.
+  - ELEC2-27 (MED): concurrent changes to attendance, proxy and override lists
+    could silently lose one.
+  - ELEC2-28 (MED): the link routes checked earlier votes against a stale
+    snapshot.
+  - ELEC2-23 (MED): the token ballot reported a recorded vote as a failure.
+  - ELEC2-24 (MED): the in-app ballot lost the receipt when the reload after
+    voting failed.
+  - ELEC2-25: the paper-ballot tally truncated counts and closed mid-record.
+  - ELEC2-29: the result bars had no accessible name.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - ELEC2-30: links use the eligibility frozen at send time;
+  - ELEC2-31: a retried paper batch records twice;
+  - ELEC2-32: an older election's quorum count ignores tier attendance.
+
+  The proxy form's raw user IDs (MED) stay open. Gate clean. See
+  elections.md → Pass 8. Next: B6 meetings & minutes.
+
+- **B7 equipment-check ✅ (pass 7).** Read what pass 6 left unread on both
+  sides (supply views, catalog linking, cloning, the reminders, the readiness
+  board, NFC and clone components), plus three findings handed on by B3.
+  **7 fixes**, each test red first.
+  - EC2-29 (MED): a retried unscheduled check could be filed twice.
+  - EC2-30 (MED): My Checklists read "Nothing to check" after a failed load.
+  - EC2-31 (MED): the fleet board read "No apparatus found" after a failed
+    load.
+  - EC2-32 (MED): the reports read "no failures" after a failed load.
+  - EC2-33 (MED): a failed template load read "No check templates
+    configured".
+  - EC2-34 (MED): the apparatus Findings tab gave an expiry all-clear after a
+    failed load.
+  - EC2-35 (MED): shift reminders named checklists the crew is never offered.
+
+  **6 flagged** to KNOWN_LIMITATIONS:
+  - EC2-36 (MED): the fleet board admits `scheduling.manage`, which its
+    endpoints refuse;
+  - EC2-37 (MED): a clone copies the source truck's serial, lot and expiry;
+  - EC2-38: a phantom expiry date after a lot is used up or corrected;
+  - EC2-39 (MED): re-linking or unlinking hides lots from recall;
+  - EC2-40: pending assignees are reminded;
+  - EC2-41 (MED): an edit hides the truck's stock from the supply officer.
+
+  Gate clean. See equipment-check.md → Pass 7. Next: B8 documents.
+
+- **B4 facilities ✅ (pass 7).** Read what pass 6 left unread: the photo and
+  document endpoints, the whole store, and pass 6's open list. **10 fixes**,
+  each test red first except the prose one.
+  - FAC2-14 (MED): a failed dashboard read as "All caught up", and an old error
+    was toasted on every visit.
+  - FAC2-15: deleting the last row on the last page stranded the list.
+  - FAC2-16: a checklist due tomorrow read as overdue from 7 PM Eastern.
+  - FAC2-17: a hidden corrective-action deadline was still saved.
+  - FAC2-18: a delete-only role got no Delete on the maintenance list.
+  - FAC2-19: reopened work kept its completion, and redone work kept the first
+    date.
+  - FAC2-20: an update could clear a historic entry's date.
+  - FAC2-21: a restored system kept its archive date.
+  - FAC2-22: rooms, photos and documents paged without a tie-break.
+  - FAC2-23: the `due_within_days` description was wrong.
+
+  **5 flagged** to KNOWN_LIMITATIONS:
+  - FAC2-24 (MED): a deleted file stays readable in Documents;
+  - FAC2-25: a file cannot be opened from the facility page;
+  - FAC2-26: no date pairs are validated;
+  - FAC2-27: inactive types are accepted on create;
+  - FAC2-28: a record created complete names no completer.
+
+  Two MEDIUM items stay open: failed section loads read as empty, and a failed
+  detail load reads "not found". Gate clean. See facilities.md → Pass 7.
+  Next: B5 elections.
 
 - **B3 inventory ✅ (pass 7).** Read what pass 6 left unread:
   - on the backend: transfer, write-offs, retire, the summary, the medical

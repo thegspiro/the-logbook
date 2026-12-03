@@ -84,7 +84,10 @@ function formToPayload(formData: InspectionFormData, isEdit: boolean): Inspectio
     inspector_organization: text(formData.inspector_organization),
     findings: text(formData.findings),
     corrective_actions: text(formData.corrective_actions),
-    corrective_action_deadline: pick(formData.corrective_action_deadline),
+    // The deadline field shows only while there are corrective actions; one
+    // left behind when the actions are cleared would save a deadline for
+    // nothing, out of sight. On edit this sends null and clears it.
+    corrective_action_deadline: pick(formData.corrective_actions.trim() ? formData.corrective_action_deadline : ''),
     notes: text(formData.notes),
   };
 }
@@ -205,6 +208,13 @@ export function useInspectionForm({
       if (dueWithinDays !== undefined) params.due_within_days = dueWithinDays;
       const result = await facilitiesService.getInspectionsPage(params);
       if (seq !== requestSeq.current) return;
+      // A page emptied by its last delete or completion moves back to the new
+      // last page: the pager hides once everything fits on one page, which
+      // left an empty list with no way back.
+      if (result.items.length === 0 && result.total > 0 && page > 1) {
+        setPage(Math.max(1, Math.ceil(result.total / INSPECTIONS_PAGE_SIZE)));
+        return;
+      }
       setInspections(result.items);
       setTotal(result.total);
     } catch {

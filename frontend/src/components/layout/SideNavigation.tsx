@@ -74,6 +74,7 @@ import { useHasAssignedApplicants } from '../../modules/prospective-members/hook
 import { useHasCrew } from '../../hooks/useHasCrew';
 import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRequestNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
+import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
 
 interface SideNavigationProps {
   departmentName: string;
@@ -91,6 +92,12 @@ interface SubNavItem {
   permission?: string;
   /** Any one of these permissions grants access (OR logic). */
   anyPermission?: string[];
+  /**
+   * Prefixes under this entry's URL that belong to another entry, so the two
+   * are never marked current together: `/medical-screening/info` is the
+   * members' Physicals page, not the officers' Medical Screening.
+   */
+  excludePrefixes?: string[];
 }
 
 interface NavItem {
@@ -386,6 +393,11 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
       : []),
     { label: 'Messages', path: '/messages', icon: Megaphone },
     { label: 'Suggestions', path: '/suggestions', icon: Lightbulb },
+    // Every member's reference for physicals: the office, how to book, what to
+    // bring. Ungated beyond the module, like the page itself.
+    ...(isModuleOn('medical_screening')
+      ? [{ label: 'Physicals', path: SCREENING_INFO_PATH, icon: Stethoscope } as NavItem]
+      : []),
 
     // ── Personal settings (always visible) ──
     { label: 'My Account', path: '/account', icon: UserCog },
@@ -499,6 +511,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                       path: '/medical-screening',
                       icon: Stethoscope,
                       permission: 'medical_screening.view',
+                      excludePrefixes: [SCREENING_INFO_PATH],
                     },
                   ]
                 : []),
@@ -719,8 +732,12 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     return location.pathname === pathOnly || location.pathname.startsWith(pathOnly + '/');
   };
 
-  const isSubItemActive = (path: string, siblings: { path: string }[]) => {
-    if (path === '#') return false;
+  const isExcluded = (entry: { excludePrefixes?: string[] | undefined }) =>
+    (entry.excludePrefixes ?? []).some((prefix) => isActive(prefix));
+
+  const isSubItemActive = (subItem: SubNavItem, siblings: { path: string }[]) => {
+    const { path } = subItem;
+    if (path === '#' || isExcluded(subItem)) return false;
     if (location.pathname === path) return true;
     if (!location.pathname.startsWith(path + '/')) return false;
     // Don't prefix-match if a sibling is a more specific match
@@ -733,12 +750,11 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   };
 
   const matchedPath = (item: ActiveMatch) => item.activePrefix ?? item.path;
-  const isItemActive = (item: ActiveMatch) =>
-    isActive(matchedPath(item)) && !(item.excludePrefixes ?? []).some((prefix) => isActive(prefix));
+  const isItemActive = (item: ActiveMatch) => isActive(matchedPath(item)) && !isExcluded(item);
 
   const isParentActive = (item: NavItem) => {
     if (item.subItems) {
-      return item.subItems.some((sub) => isActive(sub.path));
+      return item.subItems.some((sub) => isActive(sub.path) && !isExcluded(sub));
     }
     return isItemActive(item);
   };
@@ -1036,7 +1052,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                         <ul id={submenuId(item.label)} className="mt-1 ml-4 space-y-1" role="list">
                           {visibleSubItems.map((subItem) => {
                             const SubIcon = subItem.icon;
-                            const subActive = isSubItemActive(subItem.path, item.subItems || []);
+                            const subActive = isSubItemActive(subItem, item.subItems || []);
                             return (
                               <li key={subItem.path}>
                                 <button

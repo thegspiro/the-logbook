@@ -588,13 +588,17 @@ class AuditLogger:
             .select_from(AuditLog)
             .where(AuditLog.chain_seq.is_(None))
         )
-        if start_id:
+        # A bound is "given" exactly when it is not None, here and in the
+        # genesis and tail anchors below. Testing truthiness here alone let a
+        # 0 bound walk the whole chain unfiltered while the anchors, seeing a
+        # bound, skipped both truncation checks.
+        if start_id is not None:
             query = query.where(AuditLog.id >= start_id)
             pending_query = pending_query.where(AuditLog.id >= start_id)
-        if end_id:
+        if end_id is not None:
             query = query.where(AuditLog.id <= end_id)
             pending_query = pending_query.where(AuditLog.id <= end_id)
-        windowed = bool(start_id or end_id)
+        windowed = start_id is not None or end_id is not None
 
         result = await db.execute(query)
         logs = result.scalars().all()
@@ -624,7 +628,7 @@ class AuditLogger:
         # window short of it, which a row committed late and sealed after
         # higher ids can do, so ask the table rather than assume.
         chain_start_seq = logs[0].chain_seq
-        if start_id is None and end_id:
+        if start_id is None and end_id is not None:
             chain_start_seq = (
                 await db.execute(select(func.min(AuditLog.chain_seq)))
             ).scalar()
@@ -1065,8 +1069,20 @@ class AuditLogger:
         candidates: list[tuple[int, AuditLogCheckpoint]] = []
         expected_next = head.id
         for cp in cp_result.scalars().all():
+            # Checkpoints record the ids they found, so ids nobody holds (a
+            # rolled-back insert) can separate two adjacent ranges. Only a row
+            # living in the gap is a gap in coverage.
             if cp.first_log_id > expected_next:
-                break  # gap in checkpoint coverage — nothing beyond is safe
+                row_in_gap = (
+                    await db.execute(
+                        select(AuditLog.id)
+                        .where(AuditLog.id >= expected_next)
+                        .where(AuditLog.id < cp.first_log_id)
+                        .limit(1)
+                    )
+                ).scalar()
+                if row_in_gap is not None:
+                    break  # gap in checkpoint coverage — nothing beyond is safe
             newest_ts = (
                 await db.execute(
                     select(func.max(AuditLog.timestamp))
@@ -1208,14 +1224,22 @@ class AuditLogger:
         all_hashes = "".join(sealed_hashes)
         merkle_root = hashlib.sha256(all_hashes.encode()).hexdigest()
 
+        # Attest the ids found, not the ids asked for. A requested end past the
+        # newest row would otherwise be stored as "entries existed up to here",
+        # and every later full verify would report the chain tail truncated --
+        # which also blocks retention archival, since it purges only a range
+        # that verifies.
+        first_found = logs[0].id
+        last_found = logs[-1].id
+
         # Create checkpoint hash
-        checkpoint_data = f"{first_log_id}|{last_log_id}|{len(logs)}|{merkle_root}"
+        checkpoint_data = f"{first_found}|{last_found}|{len(logs)}|{merkle_root}"
         checkpoint_hash = hashlib.sha256(checkpoint_data.encode()).hexdigest()
 
         # Create checkpoint
         checkpoint = AuditLogCheckpoint(
-            first_log_id=first_log_id,
-            last_log_id=last_log_id,
+            first_log_id=first_found,
+            last_log_id=last_found,
             total_entries=len(logs),
             merkle_root=merkle_root,
             checkpoint_hash=checkpoint_hash,
@@ -1225,7 +1249,7 @@ class AuditLogger:
         await db.flush()
         await db.refresh(checkpoint)
 
-        logger.info(f"Created checkpoint for logs {first_log_id}-{last_log_id}")
+        logger.info("Created checkpoint for logs {}-{}", first_found, last_found)
 
         return checkpoint
 

@@ -589,7 +589,10 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                           return (
                             <button
                               key={type}
-                              disabled={isSelected}
+                              // The change needs work access on the server
+                              // (Level.WORK); a read-only viewer got a live
+                              // button and then a 403 toast.
+                              disabled={isSelected || !access.can_work}
                               onClick={() => {
                                 void applicantService
                                   .updateApplicant(applicant.id, { target_membership_type: type })
@@ -607,7 +610,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                               className={`flex-1 rounded-lg border p-2.5 text-left transition-all ${
                                 isSelected
                                   ? 'border-red-500 bg-red-500/10'
-                                  : 'border-theme-surface-border bg-theme-surface-hover hover:border-theme-surface-border cursor-pointer'
+                                  : 'border-theme-surface-border bg-theme-surface-hover hover:border-theme-surface-border cursor-pointer disabled:cursor-not-allowed disabled:opacity-60'
                               }`}
                             >
                               <p className="text-theme-text-primary text-sm font-medium">{label}</p>

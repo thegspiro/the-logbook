@@ -381,6 +381,44 @@ describe('ComplianceOfficerDashboard', () => {
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeEnabled();
   });
 
+  // A failed year replaced the whole section — year picker included — with a
+  // bare message, so the officer could neither retry nor pick another year.
+  describe('an annual report that fails to load', () => {
+    beforeEach(() => {
+      mockGetAnnualReport.mockReset();
+      mockGetAnnualReport.mockRejectedValue(new Error('offline'));
+    });
+
+    it('keeps the year picker beside the error, and loads the year picked', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load annual compliance report');
+      const yearPicker = screen.getByRole('combobox', { name: 'Report year' });
+      const lastYear = new Date().getFullYear() - 1;
+      mockGetAnnualReport.mockResolvedValue({ ...mockAnnualReport, year: lastYear });
+
+      await user.selectOptions(yearPicker, String(lastYear));
+
+      expect(mockGetAnnualReport).toHaveBeenLastCalledWith(lastYear);
+      expect(await screen.findByText(`Annual Compliance Report — ${lastYear}`)).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('loads the same year again from Try again', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
+      await screen.findByRole('alert');
+      mockGetAnnualReport.mockResolvedValue(mockAnnualReport);
+
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(mockGetAnnualReport).toHaveBeenCalledTimes(2);
+      expect(mockGetAnnualReport).toHaveBeenLastCalledWith(new Date().getFullYear());
+      expect(await screen.findByText('Members Compliant')).toBeInTheDocument();
+    });
+  });
+
   it('renders the Forecast section when activeTab is forecast', async () => {
     renderWithRouter(<ComplianceOfficerDashboard activeTab="forecast" />);
 

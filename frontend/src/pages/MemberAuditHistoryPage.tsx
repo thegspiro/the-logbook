@@ -77,8 +77,8 @@ export const MemberAuditHistoryPage: React.FC = () => {
   const [expandedEntryIds, setExpandedEntryIds] = useState<Set<number>>(new Set());
 
   const fetchAuditHistory = useCallback(
-    async (pageNum: number, eventType: EventTypeFilter, append: boolean) => {
-      if (!userId) return;
+    async (pageNum: number, eventType: EventTypeFilter, append: boolean): Promise<boolean> => {
+      if (!userId) return false;
 
       try {
         if (append) {
@@ -99,8 +99,10 @@ export const MemberAuditHistoryPage: React.FC = () => {
 
         // If fewer than 50 results returned, there are no more pages
         setHasMore(data.length >= 50);
+        return true;
       } catch (err: unknown) {
         setError(getLoadFailureMessage(err, 'audit history'));
+        return false;
       } finally {
         setLoading(false);
         setLoadingMore(false);
@@ -161,10 +163,12 @@ export const MemberAuditHistoryPage: React.FC = () => {
     void fetchAuditHistory(1, eventTypeFilter, false);
   }, [eventTypeFilter, fetchAuditHistory, loadedUserId]);
 
-  const handleLoadMore = () => {
+  // The page advances only once its entries are in: advanced before a fetch
+  // that failed, the next click asked for the page after and skipped 50
+  // entries of a trail read as complete.
+  const handleLoadMore = async () => {
     const nextPage = page + 1;
-    setPage(nextPage);
-    void fetchAuditHistory(nextPage, eventTypeFilter, true);
+    if (await fetchAuditHistory(nextPage, eventTypeFilter, true)) setPage(nextPage);
   };
 
   const toggleEntryExpanded = (entryId: number) => {
@@ -269,13 +273,14 @@ export const MemberAuditHistoryPage: React.FC = () => {
 
         {/* Error banner (non-fatal, when user is loaded but entries failed) */}
         {error && (
-          <div className="mb-6 rounded-lg border border-red-500/50 bg-red-500/10 p-4">
+          <div className="mb-6 rounded-lg border border-red-500/50 bg-red-500/10 p-4" role="alert">
             <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
           </div>
         )}
 
         {/* Timeline List */}
-        {entries.length === 0 && !loading ? (
+        {/* A failed load does not know there is no history. */}
+        {entries.length === 0 && !loading && error ? null : entries.length === 0 && !loading ? (
           <div className="card p-6">
             <div className="py-12 text-center">
               <div className="text-theme-text-muted mb-4 text-4xl">&#128221;</div>
@@ -383,7 +388,7 @@ export const MemberAuditHistoryPage: React.FC = () => {
             {hasMore && (
               <div className="flex justify-center pt-4 pb-2">
                 <button
-                  onClick={handleLoadMore}
+                  onClick={() => void handleLoadMore()}
                   disabled={loadingMore}
                   className="btn-info rounded-md text-sm font-medium"
                 >

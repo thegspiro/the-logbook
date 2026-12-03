@@ -253,6 +253,7 @@ greyed-out button:
 | **This crew is full. Nothing to claim here.**                   | Every seat is taken. Check again later                       |
 | **You are not cleared for any seat on this shift.**             | None of its positions match your rank or qualifications      |
 | **The open seats need a qualification you do not hold yet.**    | You could ride this shift once you earn that qualification   |
+| **You have approved time off on this day.**                     | Your approved time off covers the shift. Ask an officer      |
 
 **Closed shifts.** Cancelled, finalized and past shifts read as closed and
 have no claim button. The panel says **This shift was cancelled.**, **This
@@ -632,6 +633,32 @@ picking up an open swap, accepting an offer, or an officer approving a swap
 for a shift you once declined used to fail with "An unexpected error
 occurred".
 
+**Signing up while you are on leave** _(2026-12-02)_. A leave of absence
+doesn't stop you signing up for an open seat yourself. On the board, a shift on
+a day you are on leave still has its **Take a seat on this shift** (or **Join
+this shift**) button, with a note above it: _"You are on a leave of absence on
+this day. You can still sign up."_ You are not asked, though: the **Open
+Shifts** tab, and the open shifts on the dashboard, leave out the days you are
+on leave, and you aren't sent the **Open shift you can pick up** notice for
+open swaps on those days. (An officer who can manage schedules still sees every
+open shift in both, as before.) Once you are on the shift, the crew board in
+its details shows an amber **On leave** badge beside your name, so the
+officer knows. Only your own signup is let through. An officer still can't
+assign you, a standing claim won't seat you, and you can't take the seat by
+picking up an open swap or accepting a trade offer (the offer says _"You are
+on a leave of absence on this day. You can still decline so they know."_).
+Approved time off still stops your signup, and a leave that is created, or
+whose dates are changed, still takes you off the shifts it covers, including
+ones you signed up for yourself.
+
+> **Screenshot needed** (`03-159-signup-on-leave.png`): the board's day panel
+> for a day the member is on leave, with the note and the **Take a seat on
+> this shift** button under it.
+
+> **Screenshot needed** (`03-160-crew-on-leave-badge.png`): a shift's details
+> with a member who signed up during their leave, the amber **On leave** badge
+> beside their name on the crew board.
+
 _(2026-10-18)_ A shift that has already ended no longer appears on the board, for
 anyone, including scheduling officers (before, a shift dated today stayed listed
 after its end time, with a live **Sign Up** button for an officer).
@@ -890,7 +917,9 @@ Warnings don't stop the assignment.
 
 > **What if the member is on leave or off?** The assignment is refused with
 > _"Member is on leave of absence for this date"_ or _"Member has approved
-> time off for this date"_. See
+> time off for this date"_. A member on leave may still sign themselves up
+> for an open seat; see "Signing up while you are on leave" under
+> [Open Shifts](#open-shifts). See
 > [Membership > Leave of Absence](./01-membership.md#leave-of-absence).
 
 **Changing a member's position.** You can change a member's position (for
@@ -1435,8 +1464,9 @@ once, however many times it is posted. A member who becomes cleared after
 it is posted is not told, but still finds it on the Requests tab.
 
 > **What if the pick-up is refused?** The Logbook checks again at the moment
-> you pick it up: approved time off, an overlapping shift, the seat limit, and
-> whether sign-up for that shift has closed. The reason is shown. If two
+> you pick it up: a leave of absence, approved time off, an overlapping
+> shift, the seat limit, and whether sign-up for that shift has closed. The
+> reason is shown. If two
 > members pick up the same shift at once, the second is told it is no longer
 > open.
 
@@ -4282,13 +4312,22 @@ Denied**, not an empty roster._
 ### The Roster on a Shift
 
 The roster appears only when platoon scheduling is on **and** the shift
-belongs to a platoon. Each member has one of three labels:
+belongs to a platoon. Each member has one of four labels:
 
 | Label         | Meaning                                                              |
 | ------------- | -------------------------------------------------------------------- |
 | **On shift**  | Already assigned to this shift                                       |
-| **On leave**  | Has approved time off covering the date                              |
+| **On leave**  | Has an active leave of absence covering the date                     |
+| **Time off**  | Has approved time off covering the date _(2026-12-02)_               |
 | **Available** | In the platoon and free. An **Assign** button puts them on the shift |
+
+Before 2026-12-02, **On leave** covered both a leave of absence and approved
+time off. The roster lists members on shift first, then available, then on
+leave, then on time off. A member on leave who signed themselves up reads **On
+shift** here; the crew board marks them **On leave**.
+
+> **Screenshot needed** (`03-161-platoon-roster-time-off.png`): a platoon
+> roster, as a scheduler, with one member **On leave** and one on **Time off**.
 
 Members on leave are listed, not hidden, because "why is this shift short?"
 and "who can I call?" are the same question. The **Assign** button shows only
@@ -4875,7 +4914,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | You cannot sign up for an open shift                                 | Check that the shift still has an open seat your rank can fill, and that your membership type is not excluded from signing up. See the rows below                                              |
 | **Sign Up** button missing, or signup shows no positions             | Your rank may not be cleared for the seats still open, or your membership type may be excluded from self-signup. An administrator checks the operational ranks in Members administration and **Eligibility** in Scheduling Admin |
-| "Member is on leave of absence for this date"                        | The member has an active leave covering the shift date. The leave must end, or be turned off, before they can be assigned                                                                      |
+| "Member is on leave of absence for this date"                        | The member has an active leave covering the shift date. The leave must end, or be turned off, before an officer can assign them. The member can still sign themselves up _(2026-12-02)_        |
 | Attendance hours are missing                                         | The member needs both a check-in and a check-out. If they never checked in, the officer can add hours at close-out                                                                             |
 | Shift hours do not appear in training compliance, or look wrong      | Hours come from attendance. A shift with no check-in and check-out adds no hours. Check the attendance times on the shift                                                                      |
 | Generated shifts do not appear on the calendar                       | Move the calendar to the dates you generated. Also see "Some dates got no shift" under [Edge Cases](#edge-cases)                                                                                |

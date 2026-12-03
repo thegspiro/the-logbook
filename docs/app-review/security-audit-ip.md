@@ -6,6 +6,98 @@
 
 ---
 
+## Pass 7 (2026-12-01) — the blocking cache, checkpoints, export and the member's own screens (10 fixed, 2 flagged)
+
+Lens for this pass: what pass 6 did not read line by line. On the backend that was
+the GeoIP lookup and its cache, audit checkpoints, the integrity window, the audit
+export, the error-log ingest and the IP-exception expiry sweep. On the frontend it was
+the member's My IP Exceptions page, the exception table, the IP security store across
+sign-outs, the Security Alerts tiles and the Audit Log's load error. Each fix has a
+test that went red on the unfixed code first.
+
+### Fixed
+
+- **SEC7-1 — MED — blocking or unblocking a country did not apply to an address
+  already seen.** `lookup_ip` cached its blocked verdict with the country, with no
+  expiry, and the middleware looks up every allowed request, so an address hitting the
+  site kept its old verdict until a restart in both directions. The cache now holds
+  only the country, and the verdict is taken from the current block list on every
+  check (`test_security_audit_pass7.py`).
+- **SEC7-2 — LOW/MED — a checkpoint stored the range asked for, not the rows found.**
+  A manual checkpoint to an id past the newest row made every full verify report
+  "Chain tail truncated", filed a CRITICAL alert on each status read and stopped the
+  weekly archival. It now stores the first and last ids it sealed. With real ids, an id
+  that no row holds (a rolled-back insert) can sit between two checkpoints, so archival
+  now treats such a gap as contiguous unless a row lives in it; purging still happens
+  only after the chain verifies.
+- **SEC7-3 — LOW — `/security/audit-log/integrity` with `start_id=0` or `end_id=0`
+  skipped both truncation checks.** The window tested truthiness and the anchor checks
+  tested `None`. The checks now use `is not None` throughout, and the endpoint refuses
+  a bound below 1.
+- **SEC7-4 — LOW — the audit export could not be verified offline, as it promises.**
+  Rows left out `organization_id`, `hash_version` and `signing_key_id`, which the hash
+  covers. Each row is now built by `AuditLogger.serialize_row` (Pitfall #29), with the
+  session id fingerprinted as before; a test recomputes an exported row's hash.
+- **SEC7-5 — LOW — oversized text was a 500, not a 422.** `ErrorLogCreate.event_id`
+  allowed 100 characters into a 36-character column, and the IP-exception and
+  country-rule free-text fields had no bound on TEXT columns. Each is now bounded by its
+  column (`test_ip_security_text_bounds.py`).
+- **SEC7-F1 — MED — My IP Exceptions read a failed load as "you have no exceptions".**
+  The page toasted the error and cleared it (SEC2-5's defect, on the member page), so a
+  member with an approved exception was told they had none and was refused when they
+  filed again. The error now stays in the card with Try again, the list loads are
+  sequenced, and the rows clear when a load starts.
+- **SEC7-F2 — MED — the previous member's IP exceptions were shown to the next member
+  on the same browser.** The store outlived sign-out, so on a station computer the next
+  member saw the last one's addresses, reasons and rejection notes. It is now reset at
+  sign-out and at sign-in, beside the scheduling store's reset, and a load that answers
+  after the reset is discarded.
+- **SEC7-F3 — LOW/MED — a lapsed approval read "Approved", with Revoke offered.** The
+  daily sweep marks it expired (see SEC7-6), so until then the table contradicted the
+  allow decision. The response now carries `effective_status`, computed from
+  `valid_until` with the same rule as `_live_or_pending`, and the table shows it, hides
+  Revoke on a lapsed row and gives every approval its expiry date.
+- **SEC7-F4 — LOW — the Security Alerts tiles read 0 after a failed load.** They show a
+  dash until the counts have loaded, and again after a reload fails.
+- **SEC7-F5 — LOW — the Audit Log's load error was not announced and had no retry
+  beside it.** It now has `role="alert"` and a Try again button.
+
+### Flagged (owner decisions, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **SEC7-6 — MED — the daily IP-exception expiry sweep has never expired anything.**
+  It writes its audit row with `performed_by="system"`, and that column is a NOT NULL
+  foreign key to `users.id`, so the first lapsed approval fails the run
+  (reproduced against the database). Enforcement is unaffected. The fix needs a
+  migration.
+- **SEC7-7 — LOW — an approved exception outlives the member it was granted for.**
+  Approval does not check the member is current, and leaving does not revoke it, so the
+  address keeps its pass past the country block for up to 90 days (sign-in is still
+  required).
+
+### Not done
+
+- With no bounds and no sealed rows at all, `verify_integrity` reports verified even if
+  a checkpoint vouches for rows, so deleting the entire chain is not reported as tail
+  truncation.
+- The export route's own `start_id`/`end_id` still read 0 as "no filter"; that route
+  has no anchors, so it is harmless.
+- The IP table-fit spec renders pending rows only, so the new expiry line was not
+  measured in WebKit; it wraps within the Duration cell rather than widening it.
+- Stale responses on the audit log and security alerts filters (pass 6's open item)
+  remain; My IP Exceptions is now sequenced.
+
+### Completion gate
+
+- Backend, from `backend/`: flake8, black and isort clean on every changed file; mypy
+  clean on the changed app files. The new tests (31) pass, and 1,128 tests across the
+  audit chain, retention archival, signing-key cutover, GeoIP, IP security, security
+  monitoring, error logs, request bounds, log shape, org scoping and clock sweeps pass,
+  serially. The unit/integration split collects as intended;
+  `check_endpoint_permissions.py --strict` reports 0 errors.
+- Frontend, from `frontend/`: `npm run typecheck`, `npm run typecheck:tests` and
+  `eslint src --max-warnings 0` clean; prettier clean on changed files; the full Vitest
+  suite, 17,193 tests, passes, and each new test passes alone with `-t`.
+
 ## Pass 6 (2026-11-30) — times, renewals and the admin screens, read end to end (8 fixed, 4 flagged)
 
 Lens for this pass: the behaviour passes 1–5 did not read line by line. On the backend

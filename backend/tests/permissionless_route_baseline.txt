@@ -330,6 +330,12 @@ app/api/v1/endpoints/mcp_oauth.py::revoke_my_connection
 
 app/api/v1/endpoints/medical_screening.py::get_my_compliance
 
+# Added 2026-12-02: the physicals information page every member is sent to by
+# the screening-scheduled email. It returns department policy (office, how to
+# book, FAQ), no member's data, from the caller's own organization; the files it
+# lists are filtered by documents.view and the folder's own access rule.
+app/api/v1/endpoints/medical_screening.py::get_info_page
+
 # Business-meeting waiver requests (2026-11-11): the same engine and the same
 # scoping as attendance_waiver_requests.py above, bound to the meeting
 # workflow. Deciders are the chosen positions, then the Secretary, then
@@ -799,3 +805,9 @@ app/api/v1/endpoints/leave_requests.py::respond_to_leave_request_changes
 app/api/v1/endpoints/leave_requests.py::set_leave_approver_cover
 app/api/v1/endpoints/leave_requests.py::vote_on_leave_request
 app/api/v1/endpoints/leave_requests.py::withdraw_leave_request
+
+# Added 2026-12-02: a member's saved dietary and accessibility needs. Scoped to
+# the caller by construction: both read and write current_user's own row, and
+# there is no user id to point at anyone else's.
+app/api/v1/endpoints/users.py::get_my_event_needs
+app/api/v1/endpoints/users.py::set_my_event_needs

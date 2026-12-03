@@ -17,8 +17,15 @@ every path answers a bare 404 that names nobody.
 Multi-tenant note, as for the public minutes: an anonymous visitor carries no
 organization, so the website answers only on a deployment with exactly one.
 
-Everything a department types is rendered as text. Jinja's autoescaping is on
-for every template and no value is marked safe.
+Everything a department types is rendered as text, with two exceptions.
+Jinja's autoescaping is on for every template, and the only values marked safe
+are a rich-text section of posted minutes, in ``minutes_document.html``, after
+it has been passed through the minutes module's own allowlist sanitizer again
+here (``_minutes_sections``), a person's biography in
+``history_person.html``, which the archive's Markdown renderer has just built
+and cleaned against its own allowlist, and a text block of a History article
+in ``history_record.html``, which History's public service has just cleaned
+against the archive's allowlist.
 """
 
 import hashlib
@@ -26,20 +33,43 @@ from dataclasses import dataclass
 from datetime import datetime, timezone, tzinfo
 from pathlib import Path
 from typing import Any, Callable, Optional
+from uuid import UUID
 from xml.sax.saxutils import escape as xml_escape
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi import Path as PathParam
+from fastapi import Query, Request, status
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.public.history import _article_pdf, _stored_file
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.models.event import EventType
+from app.models.history import HistoryArticle, HistoryDocument, HistoryMedia
+from app.models.minute import MinutesPublicCopy
 from app.models.public_site import PublicSitePost, PublicSiteSettings
 from app.models.user import Organization
 from app.services import branding_service
+from app.services import history_public_links as history_links
+from app.services import public_site_history as history_pages
+from app.services.history_public_service import (
+    TYPE_ARTICLES,
+    TYPE_DOCUMENTS,
+    TYPE_HONOR_ROLL,
+    TYPE_PEOPLE,
+    TYPE_PHOTOS,
+    TYPE_TIMELINE,
+    TYPE_TODAY,
+    HistoryPublicService,
+    PublicRecords,
+)
+from app.services.minutes_publishing_service import (
+    PUBLIC_LIST_LIMIT,
+    MinutesPublishingService,
+)
 from app.services.organization_service import OrganizationService
 from app.services.public_events import upcoming_public_events
 from app.services.public_site_news_service import PublicSiteNewsService
@@ -47,12 +77,15 @@ from app.services.public_site_service import (
     FORMS_MODULE,
     PUBLIC_SITE_MODULE,
     PublicSiteService,
+    donation_links,
     members_address,
+    minutes_posted_publicly,
     paragraphs,
     public_contact,
     theme_of,
 )
-from app.utils.org_timezone import scheduling_timezone
+from app.utils.org_timezone import resolve_org_today, scheduling_timezone
+from app.utils.rich_text import FORMAT_HTML, normalize_format, sanitize_html
 
 ROUTE_PREFIX = "/public-site"
 
@@ -95,6 +128,10 @@ class _Site:
     org: Organization
     row: PublicSiteSettings
     modules: frozenset[str]
+    #: The parts of History the website may show; empty while its History
+    #: switch is off, the History module is off, or History has nothing
+    #: switched on for the public.
+    history: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -111,9 +148,12 @@ class _PageInfo:
 _PAGES: tuple[_PageInfo, ...] = (
     _PageInfo("home", "Home", "/", None),
     _PageInfo("about", "About", "/about", "show_about"),
+    _PageInfo("history", "History", "/history", "show_history"),
     _PageInfo("events", "Events", "/events", "show_events"),
     _PageInfo("news", "News", "/news", "show_news"),
+    _PageInfo("minutes", "Minutes", "/minutes", "show_minutes"),
     _PageInfo("join", "Join us", "/join", "show_join"),
+    _PageInfo("support", "Support us", "/support", "show_support"),
     _PageInfo("contact", "Contact", "/contact", "show_contact"),
 )
 
@@ -134,6 +174,8 @@ _POSTS_PER_PAGE = 10
 #: The most posts the sitemap names. A department with more is still crawled
 #: through the News pages' own links.
 _SITEMAP_POSTS = 1000
+
+_MINUTES_PER_PAGE = 20
 
 _EXCERPT_LENGTH = 220
 
@@ -194,11 +236,35 @@ async def _site(db: AsyncSession) -> Optional[_Site]:
     row = await PublicSiteService(db).settings(str(org.id))
     if not row.enabled:
         return None
-    return _Site(org=org, row=row, modules=frozenset(enabled))
+    history = (
+        await history_pages.website_history_parts(db, str(org.id), enabled)
+        if row.show_history
+        else frozenset()
+    )
+    return _Site(org=org, row=row, modules=frozenset(enabled), history=history)
 
 
-def _pages_on(row: PublicSiteSettings) -> list[_PageInfo]:
-    return [page for page in _PAGES if page.switch is None or getattr(row, page.switch)]
+def _minutes_on(site: _Site) -> bool:
+    """Whether the Minutes page is served: the website's switch is on *and*
+    the department posts its minutes publicly. The second half is the
+    department's own decision in the Minutes settings; the switch here can
+    narrow it and never widen it."""
+    return bool(site.row.show_minutes) and minutes_posted_publicly(
+        site.org, site.modules
+    )
+
+
+def _pages_on(site: _Site) -> list[_PageInfo]:
+    pages = []
+    for page in _PAGES:
+        if page.switch is not None and not getattr(site.row, page.switch):
+            continue
+        if page.key == "minutes" and not _minutes_on(site):
+            continue
+        if page.key == "history" and not site.history:
+            continue
+        pages.append(page)
+    return pages
 
 
 def _clock(moment: datetime) -> str:
@@ -317,7 +383,7 @@ async def _context(
     row = site.row
     base = _base_path(request)
     logo_version = await _logo_version(db)
-    pages = _pages_on(row)
+    pages = _pages_on(site)
     nav = [
         {"key": item.key, "label": item.label, "href": f"{base}{item.path}"}
         for item in pages
@@ -509,6 +575,329 @@ async def news_post(
     return _html("news_post.html", {**context, "post": view})
 
 
+def _text_or_none(value: Any) -> Optional[str]:
+    """A value from a public copy's stored JSON as display text. The copy was
+    built by the application, but it is JSON in a column: anything that is
+    not text or a number is shown as nothing rather than as its repr."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return str(value)
+    return value.strip() or None if isinstance(value, str) else None
+
+
+def _dicts(value: Any) -> list[dict[str, Any]]:
+    return (
+        [item for item in value if isinstance(item, dict)]
+        if isinstance(value, list)
+        else []
+    )
+
+
+def _minutes_brief(copy: MinutesPublicCopy) -> dict[str, Any]:
+    content = copy.content if isinstance(copy.content, dict) else {}
+    return {
+        "path": f"/minutes/{copy.id}",
+        "title": copy.title,
+        "kind": _text_or_none(content.get("meeting_type_display")),
+        "date": _text_or_none(content.get("meeting_date_display")),
+        "under_correction": copy.under_correction_since is not None,
+    }
+
+
+def _minutes_sections(content: dict[str, Any]) -> list[dict[str, Any]]:
+    sections = []
+    for section in _dicts(content.get("sections")):
+        body = section.get("content")
+        is_html = normalize_format(section.get("format")) == FORMAT_HTML
+        sections.append(
+            {
+                "title": _text_or_none(section.get("title")),
+                "presenter": _text_or_none(section.get("presenter")),
+                "not_taken_up": section.get("not_taken_up") is True,
+                # The one place this website emits markup it did not write.
+                # Rich-text sections are stored as HTML, so they are passed
+                # through the same allowlist sanitizer the minutes module
+                # uses on the way in, again, here. minutes_document.html marks
+                # this one value safe; a text section is escaped like
+                # everything else.
+                "html": (
+                    sanitize_html(body if isinstance(body, str) else "")
+                    if is_html
+                    else None
+                ),
+                "paragraphs": (
+                    [] if is_html else paragraphs(body if isinstance(body, str) else "")
+                ),
+            }
+        )
+    return sections
+
+
+def _joined(*parts: Optional[str], separator: str = ", ") -> Optional[str]:
+    return separator.join(part for part in parts if part) or None
+
+
+def _minutes_detail(copy: MinutesPublicCopy, org: Organization) -> dict[str, Any]:
+    content = copy.content if isinstance(copy.content, dict) else {}
+    text = _text_or_none
+    attendance = content.get("attendance")
+    attendance = attendance if isinstance(attendance, dict) else {}
+    counts = [
+        (label, text(attendance.get(key)))
+        for label, key in (
+            ("Present", "present"),
+            ("Excused", "excused"),
+            ("Absent", "absent"),
+            ("Guests", "guests"),
+            ("Represented by proxy", "proxies"),
+        )
+    ]
+    officers = [
+        _joined(
+            text(o.get("name")),
+            f"({text(o.get('role'))})" if text(o.get("role")) else None,
+            separator=" ",
+        )
+        for o in _dicts(attendance.get("officers_present"))
+    ]
+    motions = []
+    for motion in _dicts(content.get("motions")):
+        moved, seconded = text(motion.get("moved_by")), text(motion.get("seconded_by"))
+        motions.append(
+            {
+                "number": text(motion.get("number")),
+                "text": text(motion.get("text")),
+                "movers": _joined(
+                    f"Moved by {moved}" if moved else None,
+                    f"seconded by {seconded}" if seconded else None,
+                ),
+                "outcome": _joined(
+                    text(motion.get("status")),
+                    text(motion.get("vote_display")),
+                    text(motion.get("acceptance")),
+                    separator=" · ",
+                ),
+            }
+        )
+    actions = []
+    for item in _dicts(content.get("action_items")):
+        assignee, due = text(item.get("assignee")), text(item.get("due"))
+        actions.append(
+            _joined(
+                text(item.get("description")),
+                f"assigned to {assignee}" if assignee else None,
+                f"due {due}" if due else None,
+                text(item.get("status")),
+                separator=" — ",
+            )
+        )
+    closed = []
+    for session in _dicts(content.get("closed_sessions")):
+        started, ended = text(session.get("started")), text(session.get("ended"))
+        closed.append(
+            {
+                "reason": text(session.get("reason")),
+                "legal_basis": text(session.get("legal_basis")),
+                "times": _joined(
+                    f"From {started}" if started else None,
+                    f"to {ended}" if ended else None,
+                    separator=" ",
+                ),
+            }
+        )
+    elections = []
+    for election in _dicts(content.get("election_results")):
+        cast, eligible = text(election.get("ballots_cast")), text(
+            election.get("eligible_voters")
+        )
+        closed_on, turnout = text(election.get("closed")), text(
+            election.get("turnout_percentage")
+        )
+        contests = []
+        for contest in _dicts(election.get("contests")):
+            candidates = []
+            for candidate in _dicts(contest.get("candidates")):
+                votes, share = text(candidate.get("votes")), text(
+                    candidate.get("percentage")
+                )
+                outcome = candidate.get("outcome")
+                line = text(candidate.get("name")) or ""
+                line += f": {votes}" if votes else ""
+                line += f" ({share}%)" if share else ""
+                line += (
+                    " — elected"
+                    if outcome == "winner"
+                    else " — tied" if outcome == "tied" else ""
+                )
+                candidates.append(line)
+            contests.append(
+                {"label": text(contest.get("label")), "candidates": candidates}
+            )
+        elections.append(
+            {
+                "title": text(election.get("title")) or "Election results",
+                "addendum": election.get("addendum") is True,
+                "superseded_on": text(election.get("superseded_on")),
+                "replaces_superseded_on": text(election.get("replaces_superseded_on")),
+                "summary": _joined(
+                    f"Closed {closed_on}" if closed_on else None,
+                    f"{cast} of {eligible} voted" if cast and eligible else None,
+                    f"{turnout}% turnout" if turnout else None,
+                    separator=" · ",
+                ),
+                "contests": contests,
+            }
+        )
+    approval = content.get("approval")
+    adoption = None
+    if isinstance(approval, dict):
+        adopted_on = text(approval.get("adopted_on"))
+        signatures = []
+        for signature in _dicts(approval.get("signatures")):
+            signed = text(signature.get("signed_at"))
+            signatures.append(
+                _joined(
+                    _joined(text(signature.get("name")), text(signature.get("title"))),
+                    f"signed {signed}" if signed else None,
+                    separator=" — ",
+                )
+            )
+        adoption = {
+            "sentence": "Adopted"
+            + (f" on {adopted_on}" if adopted_on else "")
+            + (" as amended" if approval.get("as_amended") is True else "")
+            + ".",
+            "signatures": [s for s in signatures if s],
+        }
+    replaces = None
+    if copy.replaced_version is not None or copy.replaced_posted_at is not None:
+        posted = (
+            _aware(copy.replaced_posted_at).astimezone(scheduling_timezone(org))
+            if copy.replaced_posted_at is not None
+            else None
+        )
+        replaces = (
+            "This version replaces "
+            + (
+                f"version {copy.replaced_version}"
+                if copy.replaced_version is not None
+                else "an earlier version"
+            )
+            + (
+                f", posted {posted.strftime('%B')} {posted.day}, {posted.year}"
+                if posted
+                else ""
+            )
+            + "."
+        )
+    return {
+        **_minutes_brief(copy),
+        "replaces": replaces,
+        "facts": [
+            (label, value)
+            for label, value in (
+                ("Location", text(content.get("location"))),
+                ("Called by", text(content.get("called_by"))),
+                ("Called to order", text(content.get("called_to_order"))),
+                ("Adjourned", text(content.get("adjourned"))),
+                ("Quorum", text(content.get("quorum_display"))),
+            )
+            if value
+        ],
+        "attendance": [(label, value) for label, value in counts if value is not None],
+        "officers": _joined(*officers),
+        "sections": _minutes_sections(content),
+        "motions": motions,
+        "action_items": [a for a in actions if a],
+        "closed_sessions": closed,
+        "elections": elections,
+        "adoption": adoption,
+    }
+
+
+@_page("/minutes")
+async def minutes(
+    request: Request,
+    page: int = Query(1, ge=1, le=10_000),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The minutes the department has posted publicly, newest meeting first,
+    while it posts minutes publicly and the page is switched on."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not _minutes_on(site):
+        return await _not_found(request, db, site)
+    copies, total = await MinutesPublishingService(db).list_public(
+        site.org.id, skip=(page - 1) * _MINUTES_PER_PAGE, limit=_MINUTES_PER_PAGE
+    )
+    if page > 1 and not copies:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, "minutes" if page == 1 else None)
+    base = context["base"]
+    return _html(
+        "minutes.html",
+        {
+            **context,
+            "page": "minutes",
+            "minutes": [_minutes_brief(copy) for copy in copies],
+            "page_number": page,
+            "newer_href": (
+                None
+                if page == 1
+                else f"{base}/minutes" + ("" if page == 2 else f"?page={page - 1}")
+            ),
+            "older_href": (
+                f"{base}/minutes?page={page + 1}"
+                if page * _MINUTES_PER_PAGE < total
+                else None
+            ),
+        },
+    )
+
+
+@_page("/minutes/{copy_id}")
+async def minutes_document(
+    copy_id: str, request: Request, db: AsyncSession = Depends(get_db)
+) -> Response:
+    """One set of minutes, as the department posted it publicly."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not _minutes_on(site):
+        return await _not_found(request, db, site)
+    try:
+        wanted = str(UUID(copy_id))
+    except ValueError:
+        return await _not_found(request, db, site)
+    copy = await MinutesPublishingService(db).get_public(site.org.id, wanted)
+    if copy is None:
+        return await _not_found(request, db, site)
+    document = _minutes_detail(copy, site.org)
+    context = await _context(request, db, site, "minutes", path=document["path"])
+    return _html("minutes_document.html", {**context, "document": document})
+
+
+@_page("/support")
+async def support(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
+    """The Support page, while the department has it switched on."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not site.row.show_support:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, "support")
+    return _html(
+        "support.html",
+        {
+            **context,
+            "support": paragraphs(site.row.support_text),
+            "donation_links": donation_links(site.row),
+        },
+    )
+
+
 @_page("/join")
 async def join(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
     """The Join page, while the department has it switched on."""
@@ -524,6 +913,295 @@ async def join(request: Request, db: AsyncSession = Depends(get_db)) -> Response
             **context,
             "join": paragraphs(site.row.join_text),
             "join_form_url": await _form_url(db, site, site.row.join_form_id),
+        },
+    )
+
+
+#: The History pages beneath the History page itself: the part of History
+#: each shows, its name in the page's list, and its address.
+_HISTORY_PARTS: tuple[tuple[str, str, str], ...] = (
+    (TYPE_TIMELINE, "Timeline", "/history/timeline"),
+    (TYPE_HONOR_ROLL, "Honor roll", "/history/honor-roll"),
+    (TYPE_PEOPLE, "People", "/history/people"),
+    *(
+        (kind, label, f"/history/{slug}")
+        for kind, label, slug in history_pages.SECTIONS
+    ),
+)
+
+#: The part of History a signed file link's kind belongs to. A photo reached
+#: through an article is the article's.
+_FILE_PARTS = {
+    history_links.KIND_PHOTO: TYPE_PHOTOS,
+    history_links.KIND_DOCUMENT: TYPE_DOCUMENTS,
+    history_links.KIND_ARTICLE: TYPE_ARTICLES,
+}
+
+
+async def _history_records(
+    db: AsyncSession, site: _Site
+) -> tuple[HistoryPublicService, PublicRecords]:
+    service = HistoryPublicService(db)
+    return service, await service.records(str(site.org.id))
+
+
+@_page("/history")
+async def history(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
+    """The department's History: what happened on this day, and the way in to
+    each part History has made public."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if not site.history:
+        return await _not_found(request, db, site)
+    context = await _context(request, db, site, "history")
+    today = None
+    if TYPE_TODAY in site.history:
+        service, records = await _history_records(db, site)
+        today = await history_pages.today_view(
+            service, records, await resolve_org_today(db, site.org.id)
+        )
+    return _html(
+        "history.html",
+        {
+            **context,
+            "today": today,
+            "parts": [
+                {"label": label, "href": f"{context['base']}{path}"}
+                for key, label, path in _HISTORY_PARTS
+                if key in site.history
+            ],
+        },
+    )
+
+
+@_page("/history/timeline")
+async def history_timeline(
+    request: Request,
+    decade: Optional[int] = Query(None, ge=1700, le=2990, multiple_of=10),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The public timeline, a decade at a time, oldest entry first."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if TYPE_TIMELINE not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    timeline = await history_pages.timeline_view(service, records, decade)
+    if timeline is None:
+        return await _not_found(request, db, site)
+    # Only the page with no decade named is the timeline's own address.
+    context = await _context(
+        request,
+        db,
+        site,
+        "history" if decade is None else None,
+        "/history/timeline",
+    )
+    return _html("history_timeline.html", {**context, "page": "history", **timeline})
+
+
+@_page("/history/honor-roll")
+async def history_honor_roll(
+    request: Request, db: AsyncSession = Depends(get_db)
+) -> Response:
+    """The members who died in the line of duty, in order of their deaths."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if TYPE_HONOR_ROLL not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    context = await _context(request, db, site, "history", "/history/honor-roll")
+    return _html(
+        "history_honor_roll.html",
+        {**context, "fallen": await history_pages.honor_roll_view(service, records)},
+    )
+
+
+@_page("/history/people")
+async def history_people(
+    request: Request,
+    page: int = Query(1, ge=1, le=10_000),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The people whose records History has made public, by surname."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if TYPE_PEOPLE not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    people, total = await history_pages.people_view(service, records, page)
+    if page > 1 and not people:
+        return await _not_found(request, db, site)
+    context = await _context(
+        request, db, site, "history" if page == 1 else None, "/history/people"
+    )
+    base = context["base"]
+    return _html(
+        "history_people.html",
+        {
+            **context,
+            "page": "history",
+            "people": people,
+            "total": total,
+            "page_number": page,
+            "previous_href": (
+                None
+                if page == 1
+                else f"{base}/history/people"
+                + ("" if page == 2 else f"?page={page - 1}")
+            ),
+            "next_href": (
+                f"{base}/history/people?page={page + 1}"
+                if page * history_pages.PEOPLE_PER_PAGE < total
+                else None
+            ),
+        },
+    )
+
+
+@_page("/history/people/{member_id}")
+async def history_person(
+    request: Request,
+    # Looked up among the public people, never put in a query, so an odd id
+    # needs no pattern: it finds nobody and gets the website's own Not Found.
+    member_id: str = PathParam(..., max_length=64),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """One person's public record."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    if TYPE_PEOPLE not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    person = history_pages.person_view(service, records, member_id)
+    if person is None:
+        return await _not_found(request, db, site)
+    context = await _context(
+        request, db, site, "history", f"/history/people/{member_id}"
+    )
+    return _html("history_person.html", {**context, "person": person})
+
+
+@router.api_route(
+    "/history/files/{token}",
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def history_file(
+    token: str = PathParam(..., max_length=history_links.MAX_TOKEN_LENGTH),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """A photo, a document or an article's PDF, by History's own signed link.
+
+    The same link the portal API issues, at the website's address. The
+    signature only says the link was issued: the record is re-checked on every
+    request by History's own rule (still public, its part still switched on),
+    and the website adds its own switch on top. Any failure is a bare 404.
+    """
+    site = await _site(db)
+    claim = history_links.verify(token)
+    if (
+        site is None
+        or claim is None
+        or claim.organization_id != str(site.org.id)
+        or _FILE_PARTS[history_links.KIND_ARTICLE if claim.context else claim.kind]
+        not in site.history
+    ):
+        return _bare_not_found()
+    service = HistoryPublicService(db)
+    record = await service.file_allowed(claim)
+    try:
+        if isinstance(record, HistoryArticle):
+            return await _article_pdf(db, service, record)
+        if isinstance(record, (HistoryMedia, HistoryDocument)):
+            return await _stored_file(record, claim.variant, claim.record_id)
+    except HTTPException:
+        # The portal's own "no such copy" answer, said the website's way.
+        pass
+    return _bare_not_found()
+
+
+@_page("/history/{section}")
+async def history_section(
+    request: Request,
+    section: str = PathParam(..., max_length=32),
+    page: int = Query(1, ge=1, le=10_000),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """One part of History's public records, a page at a time."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    kind, label = history_pages.SECTION_BY_SLUG.get(section, (None, ""))
+    if kind is None or kind not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    items, total = await history_pages.section_list(service, records, kind, page)
+    if page > 1 and not items:
+        return await _not_found(request, db, site)
+    address = f"/history/{section}"
+    context = await _context(
+        request, db, site, "history" if page == 1 else None, address
+    )
+    base = context["base"]
+    return _html(
+        "history_list.html",
+        {
+            **context,
+            "page": "history",
+            "label": label,
+            "items": items,
+            "page_number": page,
+            "previous_href": (
+                None
+                if page == 1
+                else f"{base}{address}" + ("" if page == 2 else f"?page={page - 1}")
+            ),
+            "next_href": (
+                f"{base}{address}?page={page + 1}"
+                if page * history_pages.RECORDS_PER_PAGE < total
+                else None
+            ),
+        },
+    )
+
+
+@_page("/history/{section}/{record_id}")
+async def history_record(
+    request: Request,
+    section: str = PathParam(..., max_length=32),
+    record_id: str = PathParam(..., max_length=64),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """One public record of History."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    kind, label = history_pages.SECTION_BY_SLUG.get(section, (None, ""))
+    if kind is None or kind not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    record = await history_pages.section_record(service, records, kind, record_id)
+    if record is None:
+        return await _not_found(request, db, site)
+    address = f"/history/{section}"
+    context = await _context(request, db, site, "history", f"{address}/{record_id}")
+    return _html(
+        "history_record.html",
+        {
+            **context,
+            "record": record,
+            "back": {
+                "label": f"All {label.lower()}",
+                "href": context["base"] + address,
+            },
         },
     )
 
@@ -603,10 +1281,21 @@ async def sitemap(db: AsyncSession = Depends(get_db)) -> Response:
     site = await _site(db)
     if site is None or not site.row.public_url:
         return _bare_not_found()
-    paths = [page.path for page in _pages_on(site.row)]
+    paths = [page.path for page in _pages_on(site)]
     if site.row.show_news:
         posts, _ = await _posts(db, site, limit=_SITEMAP_POSTS)
         paths.extend(post.path for post in posts)
+    if _minutes_on(site):
+        copies, _ = await MinutesPublishingService(db).list_public(
+            site.org.id, limit=PUBLIC_LIST_LIMIT
+        )
+        paths.extend(f"/minutes/{copy.id}" for copy in copies)
+    paths.extend(path for key, _, path in _HISTORY_PARTS if key in site.history)
+    if site.history:
+        _, records = await _history_records(db, site)
+        if TYPE_PEOPLE in site.history:
+            paths.extend(history_pages.people_paths(records))
+        paths.extend(history_pages.section_paths(records))
     urls = "".join(
         f"<url><loc>{xml_escape(site.row.public_url + path)}</loc></url>"
         for path in paths

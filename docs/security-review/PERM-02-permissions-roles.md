@@ -1,9 +1,277 @@
 # Security Review — Permissions & Roles
 
-**Prefix:** `PERM` · **Iteration:** 02 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup) · **PR:** #1805 (pass 1), #2136 (pass 3), #2391 (pass 4), #2538 (pass 5), #2596 (pass 6), #2933 (pass 7), #3097 (pass 8), #3212 (pass 9), #3398 (pass 10), #3557 (pass 11, the header's own "this PR" placeholder was never filled in after merge; corrected here), #3685 (pass 12), #3803 (pass 13, same stale-placeholder correction applied here), #3871 (pass 14), #4022 (pass 15), #4348 (pass 16, same stale-placeholder correction applied here), #4633 (pass 17, same stale-placeholder correction applied here), pass 18 (this PR)
+**Prefix:** `PERM` · **Iteration:** 02 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19) · **PR:** #1805 (pass 1), #2136 (pass 3), #2391 (pass 4), #2538 (pass 5), #2596 (pass 6), #2933 (pass 7), #3097 (pass 8), #3212 (pass 9), #3398 (pass 10), #3557 (pass 11, the header's own "this PR" placeholder was never filled in after merge; corrected here), #3685 (pass 12), #3803 (pass 13, same stale-placeholder correction applied here), #3871 (pass 14), #4022 (pass 15), #4348 (pass 16, same stale-placeholder correction applied here), #4633 (pass 17, same stale-placeholder correction applied here), #4714 (pass 18, same stale-placeholder correction applied here), #4853 (pass 19)
 
 Passes are recorded in this one file rather than a new `PERM<n>-02-*.md` per
 lap, matching what passes 2 and 3 already did here. Newest pass first.
+
+---
+
+## Pass 19 (2026-12-01) — 0 fixed, 1 new finding (PERM-13, HIGH, FLAGGED); `youth_firesetter.manage` grant seeding (Pitfall #23) verified sound
+
+**Baseline:** `4cffe21fc5` (PR #4714's merge, pass 18's own head). **Head:**
+current `main` (`982b357060`, PR #4847's merge, Feature 01 pass 19). 581
+commits between them (272 non-merge).
+
+### Route inventory — re-enumerated by grep, not diffed
+
+**28 routes, unchanged from pass 18** — re-walked `grep -c '^@router\.'` over
+all four endpoint files: `roles.py` (13), `operational_ranks.py` (7),
+`officers.py` (3), `org_chart.py` (5). `git diff --stat` against all four is
+empty — byte-identical to pass 18, so none of PERM-1 through PERM-12 could
+have regressed.
+
+### What changed since pass 18
+
+`git diff --stat` against every file/pair this feature tracks
+(`dependencies.py`, `core/permissions.py`, `roles.py` + `role_service.py`,
+`operational_ranks.py` + `operational_rank_service.py`, `officers.py` +
+`officer_service.py`, `org_chart.py` + `org_chart_service.py`,
+`admin_continuity_service.py`, and the rank/role-assignment surface in
+`users.py`) is non-empty in three: `core/permissions.py` (+28),
+`admin_continuity_service.py` (+39), `users.py` (+35). `roles.py`,
+`role_service.py`, `operational_ranks.py`, `operational_rank_service.py`,
+`officers.py`, `officer_service.py`, `org_chart.py`, `org_chart_service.py`
+are byte-identical to pass 18.
+
+- **`core/permissions.py` — one new permission, `youth_firesetter.manage`,
+  seeded by evidence pairing (owner decisions, 2026-11-29).** Not this
+  feature's own module (juvenile firesetter intervention is a new
+  `youth_firesetter.py` endpoint, 10 routes, Feature 29's territory per the
+  rotation table), but seeding a new permission into `DEFAULT_POSITIONS`/
+  `OPERATIONAL_RANKS` is exactly this feature's cross-cutting concern
+  (Pitfall #23), so it was checked directly:
+  - **The grant is narrow, confirmed by reading the registry, not just the
+    comment.** `YOUTH_FIRESETTER_MANAGE` (`core/permissions.py:510`) is added
+    to exactly two places: the `fire_chief` rank's `default_permissions`
+    (`core/permissions.py:1671`) and a brand-new seeded position,
+    `youth_firesetter_interventionist` (`core/permissions.py:3121-3131`),
+    whose permission list is `list(DEFAULT_POSITIONS["member"]["permissions"])
+    - [YOUTH_FIRESETTER_MANAGE.name]`— a **copy** of the baseline, not the
+same list object (Pitfall #23's exact failure mode). Grepped the whole
+file for`YOUTH_FIRESETTER_MANAGE`/`youth_firesetter`: no third site, and
+`deputy_chief`/`assistant_chief`(the two sibling chief ranks) do not
+carry it.`member`and`firefighter`themselves are untouched (confirmed
+by diffing just those two blocks — the only hit is the new position's`list(...)` copy, which reads from the baseline but does not write to
+      it).
+  - **The owning endpoint's own gate cannot be widened by this grant.**
+    `app/api/v1/endpoints/youth_firesetter.py`'s all 10 routes (grepped) each
+    gate on the single permission `require_permission("youth_firesetter.manage")`
+    — no OR-gate alternative at all, so there is no second string that could
+    smuggle in a broader grant. Every by-id case lookup (`get_case`,
+    `update_case`, `delete_case`, `add_session`, `delete_session`) passes
+    `org_id = str(current_user.organization_id)` through to
+    `YouthFiresetterService`, confirmed by reading the file — org-scoped, as
+    this feature's cross-tenant concern requires, though the service's own
+    full review is Feature 29's.
+  - **Migration `7e4b1c9d2a63`** (`20261129_1500_youth_firesetter_cases.py`)
+    seeds the new position only where an org has no row under that slug,
+    grants the permission only to stored `is_system = True` positions whose
+    slug is in a locally frozen `_SLUGS = frozenset({"fire_chief"})` tuple
+    (Pitfall #20 — not imported from the registry), and `_grant` only appends
+    where the permission is not already present (idempotent). Guarded by
+    `_has_table("positions")`/`_has_table("organizations")` (Pitfall #26).
+    The two new tables' `ondelete="SET NULL"` columns (`created_by`,
+    `delivered_by`) are both `nullable=True` (Pitfall #2), checked by reading
+    the `create_table` calls directly. `downgrade()` revokes the grant from
+    every stored position (`system_only=False` — correct, since no position
+    could have held a permission that did not exist before this revision)
+    and deletes the seeded position only where `id NOT IN (SELECT
+position_id FROM user_positions)`, never pulling it out from under a
+    department that assigned it. `tests/test_youth_firesetter_grants.py` and
+    `tests/test_baseline_member_grants.py` ran directly: 18 passed.
+  - **No OR-gate or baseline widened beyond the one new string** — confirmed
+    by the AST sweep below finding zero mismatches for `youth_firesetter.*`.
+
+- **`admin_continuity_service.py` + `users.py` — a rank or class change can
+  now cost the sole administrator their access through `update_user_profile`
+  (app-review ORU6-2, commit `9c90e4a995`).** Landed via an app-review pass
+  (B21 pass 6), not this rotation, but `admin_continuity_service.py` is this
+  feature's own tracked file and the change is exactly its subject matter
+  (who may lose `members.manage`), so it got full scrutiny:
+  - **`rank_grants_administrator()`/`assert_rank_change_retains_administrator()`**
+    (`admin_continuity_service.py:276-312`) ask whether a rank's defaults
+    alone satisfy `members.manage` via the same `permission_matches()` every
+    other guard in this module uses, and — if the _old_ rank did and the
+    _new_ one would not — recompute the user's full effective set (positions
+    plus the proposed rank) and hand it to the existing
+    `assert_positions_retain_administrator`, so this is additive wiring
+    around already-reviewed logic, not a new privilege rule.
+  - **Call-site placement in `users.py`** (`:2244-2248` takes the
+    `admin_continuity` lock _before_ the member row is selected, matching
+    every other path's Organization-before-member order; `:2419-2430` calls
+    the guard only when `"rank" in update_data and update_data["rank"] !=
+user.rank`, after `_refuse_administrative_rank`/the implicit-clear branch
+    have already decided the final value, and raises the same
+    `LastAdministratorError` → 400 shape as every sibling guard).
+  - **`user.positions` is loaded for the check despite the query only naming
+    `.options(selectinload(User.roles))`** (`users.py:2256`) — traced this as
+    a possible gap and confirmed it is not one: `User.roles` is a literal
+    `synonym("positions")` (`models/user.py:702`, "so `selectinload(User.roles)`
+    and `user.roles` both resolve to the `positions` relationship"), so the
+    eager load is the same relationship `assert_rank_change_retains_administrator`
+    reads.
+  - **No new finding here** — this closes a real gap (confirmed open through
+    pass 14) on the request path, correctly. The gap it does _not_ close is
+    PERM-13, below.
+
+### Whole-codebase OR-gate sweep (checklist item 2, re-run fresh)
+
+Ran an AST script over every `.py` file under `backend/app/`, collecting
+every `require_permission(...)` call with 2+ string arguments and checking
+each alternative against the current `member`/`firefighter` baseline via
+`permission_matches` (script discarded after the run, not committed — it
+duplicates `tests/test_require_permission_registry.py`'s coverage rather than
+adding a new invariant). 102 OR-gates have an alternative that is itself
+baseline-granted. Every one checked is a `.view`/`.request`/`.submit`/
+`.signup`/`.swap` alternative paired with its own `.manage`/`.approve`
+escalation on a route that is either a read (`GET /funds`, `GET /settings`,
+equipment-check/scheduling/events listings) or itself a deliberate
+self-service action (`finance.request` on an expense-report creation route,
+`apparatus_events.signup`, `scheduling.swap`) — the intended OR-gate shape,
+not Pitfall #23's "one broadly-seeded grant opens a sensitive endpoint"
+failure mode. Spot-checked the two that read as most sensitive by name
+(`finance.py:3011`'s `finance.configure_approvals` alternative and
+`:2868`'s `finance.approve` alternative — both gate a `GET` that only reads
+reference data a member needs to populate their own request). **Diff-only
+check**: no new multi-permission `require_permission`/`require_all_permissions`
+call site was added anywhere in `backend/app/api` since pass 18 — the full
+diff's only new `Depends(require_permission(...))` lines are all
+single-permission (`crr.view_contact`, `evaluations.configure`,
+`events.manage` ×3, `integrations.historical_import` ×2, `settings.manage`
+×7, `scheduling.report`, `youth_firesetter.manage` ×10). **Verified good** —
+mechanism: the script + the diff-only check above, consistent with every
+prior pass's conclusion on this item.
+
+### PERM-13 — HIGH — `MembershipTierService._advance_members` clears a member's rank without checking whether doing so removes the organization's last administrator — RESOLVED 2026-12-01 (app-review ORU2-26, verified by security review USR-07 pass 19)
+
+**Resolved.** App-review's B21 orgs-roles-users pass 7 (`dca7b679b`) fixed
+exactly the shape this finding called for: `_advance_members` now calls
+`assert_rank_change_retains_administrator` _before_ `_move_to_tier` (so a
+protected member's tier is left untouched too — all-or-nothing, matching
+`update_user_profile` and `member_status.py`'s sibling guards), counts the
+skip in a new `kept_for_administrator` field on `advance_all`'s response and
+log line, and is proven against real rows by
+`test_the_tier_scan_keeps_the_only_administrators_rank`
+(`tests/test_orgs_roles_users_pass7_integration.py`, `pytest.mark.integration`).
+Verified by this rotation's own USR-07 pass 19 by reading the fix directly,
+not trusted from the app-review commit message. Mirrored in
+`docs/KNOWN_LIMITATIONS.md`. Original finding text preserved below.
+
+**What:** every other path that can clear `User.rank` calls the
+admin-continuity guard first:
+
+| Writer                                                                          | Guards against losing the last administrator? |
+| ------------------------------------------------------------------------------- | --------------------------------------------- |
+| `update_user_profile` (`users.py:2419-2430`)                                    | ✅ `assert_rank_change_retains_administrator` |
+| `member_status.py`'s tier-change endpoint (`:1443-1454`)                        | ✅ same call                                  |
+| `MembershipTierService._advance_members` (`membership_tier_service.py:922-924`) | ❌ no call at all                             |
+
+`_advance_members` is the scan behind **both** `POST
+/users/advance-membership-tiers` (`member_status.py:1526-1549`, any
+`members.manage` holder may trigger it on demand) **and** the scheduled
+task (`services/scheduled_tasks.py:1447`, run unattended on a timer). When it
+advances a member whose current tier resolves to the legacy
+`administrative` class, it clears their rank unconditionally:
+
+```python
+cleared_rank = member.rank
+if cleared_rank and is_administrative(None, target_tier["id"]):
+    member.rank = None          # <-- no assert_rank_change_retains_administrator
+else:
+    cleared_rank = None
+```
+
+`MembershipTier.id` (`schemas/organization.py:883-888`) is a free-form
+1–50-character string with no reserved-word validation — nothing stops an
+organization from configuring a tier literally named `administrative` with a
+`years_required` threshold, which is precisely the scenario
+`tests/test_administrative_rank_restriction.py`'s own
+`TestAutomaticTierAdvancement` class already exercises, under a docstring
+that calls this writer "the dangerous one" for an unrelated reason (an
+administrative member silently keeping chain-of-command permissions). That
+existing test (`test_advancing_into_an_administrative_tier_clears_the_rank`)
+asserts `member.rank is None` after the scan and never checks whether the
+member was the organization's last administrator — confirmed by reading it
+in full — so it would not catch this gap, and does not.
+
+**Reproduction:** an organization configures
+`tiers = [{"id": "probationary", ...}, {"id": "administrative",
+"years_required": 25, "sort_order": 1}]` (a plausible real naming for "after
+25 years, move to an administrative/emeritus status"). Its sole administrator
+holds rank `"captain"` (confirmed: `OPERATIONAL_RANKS["captain"]
+["default_permissions"]` satisfies `members.manage` via
+`permission_matches`) and no position grants. After 25 years of credited
+service, the next `advance_all` run — scheduled, or triggered by any
+`members.manage` holder including that same captain — clears their rank with
+no HTTP response to catch, no confirmation, and (per
+`admin_continuity_service.py`'s own module docstring) no in-app recovery:
+"Recovery from that state needs a database administrator."
+
+**Why FLAGGED, not fixed:** the correct remediation changes the batch job's
+behavior, not just its guard wiring. `member_status.py`'s sibling guard
+aborts the _whole_ request (raises before the tier or the rank is written)
+when continuity would break; an unattended scan over hundreds of rows cannot
+raise out of the loop the same way without abandoning every other member it
+would otherwise have advanced, so the fix has to decide and implement:
+(a) moving the `is_administrative` check _before_ `_move_to_tier` so a
+protected member's tier is left where it was too, matching every sibling
+writer's all-or-nothing semantics, rather than leaving the tier moved with
+the rank intact; (b) how the skip is surfaced — a counter in the returned
+summary (alongside `off_ladder`), a log line, an audit event, or a
+notification to the department, since the whole point of this writer is that
+nobody is watching it run; and (c) a guard test that fails against the
+current code before any fix lands (Pitfall #37). None of that is a
+"clearly-correct, low-risk" edit to make unreviewed in a permissions path, so
+per this review's own rule — a wrong fix in a permissions path is worse than
+an accurate finding — this is reported rather than patched. Mirrored in
+`docs/KNOWN_LIMITATIONS.md`.
+
+### Re-verified, not re-derived
+
+- **PERM-1 through PERM-12** — unaffected; every file carrying one of them is
+  byte-identical to pass 18 (confirmed by the empty diffs above).
+- **Baseline grants** — `member`/`firefighter` unchanged except for being
+  read (not written) by the new position's `list()` copy; confirmed above
+  and by `tests/test_baseline_member_grants.py` passing unchanged.
+
+### Frontend
+
+One file in this feature's tracked footprint changed:
+`frontend/src/pages/RoleManagementPage.tsx` (+28/-24). Read in full: wraps
+`handleDelete` in the existing `useSubmitGuard()`'s `run()` (app-review
+ORU6-F7 — a double-click while a delete was in flight sent a second request
+that came back as an error). Pure double-submit UX hardening; the delete's
+actual authority is still the server round-trip through `roleService.deleteRole`,
+unchanged. No permission-gating or role-fetch logic touched.
+`OfficersPanel.tsx`, `OrgChartNodeModal.tsx`, `OrgChartPage.tsx`,
+`OrgChartDiagram.tsx` are byte-identical to pass 18.
+
+### Pitfall #23 (seeded-grant machinery)
+
+**Yes, and handled correctly** — see the `youth_firesetter.manage` pairing
+above. Same evidence/slug-pairing shape, migration backfill, and dedicated
+test as every prior pass's seeded grant.
+
+### Completion gate
+
+| Check                                                                                                                                                                                                       | Result                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                                                                             | ✅ 0 violations                                                                                                             |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                                                                    | ✅ clean, 3626 files unchanged                                                                                              |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                                                                 | ✅ clean                                                                                                                    |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                           | ✅ single head `d2f6a8c4e1b7`, 852 revisions                                                                                |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                           | ✅ 347 routes, 0 errors, 0 warnings                                                                                         |
+| `tests/test_youth_firesetter_grants.py` + `tests/test_baseline_member_grants.py`                                                                                                                            | ✅ 18 passed                                                                                                                |
+| Scoped backend tests (`-k "permission or role or operational_rank or officer or org_chart or baseline_member_grant or account_status_gate or admin_continuity or administrative_rank or youth_firesetter"`) | ✅ 1886 passed, 2 pre-existing skips (`py_vapid`; a date-dependent test needing a day of this month before today), 0 failed |
+| `cd frontend && npm run typecheck`                                                                                                                                                                          | ✅ 0 errors                                                                                                                 |
+| `cd frontend && npm run lint`                                                                                                                                                                               | ✅ 0 errors, 0 warnings                                                                                                     |
+
+No fixes applied this pass (PERM-13 is flagged, not fixed). 1 new finding.
+
+Row 02 → ✅ (pending this PR's merge); next is Feature 03 (Public surface &
+webhooks) — re-check `list_pull_requests` fresh rather than trusting this
+note.
 
 ---
 

@@ -407,3 +407,141 @@ class ExpiringScreening(BaseModel):
     # negative for these.
     in_grace_period: bool = False
     grace_period_ends: Optional[date] = None
+
+
+# --- Physicals Information Page ---
+
+#: Bounds for the page's free text. Text columns hold far more; these keep one
+#: page readable on a phone and one save from carrying a novel.
+INFO_TEXT_MAX = 5000
+FAQ_MAX_ENTRIES = 50
+FAQ_QUESTION_MAX = 500
+
+
+def _blank_to_none(value: Any) -> Any:
+    """Strip a string; an empty one is stored as NULL, never as ``''``."""
+    if isinstance(value, str):
+        value = value.strip()
+        return value or None
+    return value
+
+
+class ScreeningFaqEntry(BaseModel):
+    """One question and its answer on the information page."""
+
+    question: str = Field(..., min_length=1, max_length=FAQ_QUESTION_MAX)
+    answer: str = Field(..., min_length=1, max_length=INFO_TEXT_MAX)
+
+    @field_validator("question", "answer", mode="before")
+    @classmethod
+    def _strip(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+
+class ScreeningInfoPageUpdate(BaseModel):
+    """The whole information page, as the officer's form submits it.
+
+    A replace, not a patch: the form owns every field and sends them all, so
+    an omitted or blank field is cleared (pitfall #1's update half).
+    """
+
+    office_name: Optional[str] = Field(None, max_length=255)
+    address_line1: Optional[str] = Field(None, max_length=255)
+    address_line2: Optional[str] = Field(None, max_length=255)
+    city: Optional[str] = Field(None, max_length=100)
+    state: Optional[str] = Field(None, max_length=50)
+    zip_code: Optional[str] = Field(None, max_length=20)
+    phone: Optional[str] = Field(None, max_length=50)
+    email: Optional[str] = Field(None, max_length=255)
+    hours: Optional[str] = Field(None, max_length=INFO_TEXT_MAX)
+    scheduling_instructions: Optional[str] = Field(None, max_length=INFO_TEXT_MAX)
+    preparation_instructions: Optional[str] = Field(None, max_length=INFO_TEXT_MAX)
+    general_information: Optional[str] = Field(None, max_length=INFO_TEXT_MAX)
+    faq_entries: List[ScreeningFaqEntry] = Field(
+        default_factory=list, max_length=FAQ_MAX_ENTRIES
+    )
+
+    @field_validator(
+        "office_name",
+        "address_line1",
+        "address_line2",
+        "city",
+        "state",
+        "zip_code",
+        "phone",
+        "email",
+        "hours",
+        "scheduling_instructions",
+        "preparation_instructions",
+        "general_information",
+        mode="before",
+    )
+    @classmethod
+    def _blank(cls, v: Any) -> Any:
+        return _blank_to_none(v)
+
+    @field_validator("email")
+    @classmethod
+    def _plausible_email(cls, v: Optional[str]) -> Optional[str]:
+        # Shown as a mailto: link, so it must not carry anything a link could
+        # be bent with; a full RFC check is the mail server's job.
+        if v is None:
+            return v
+        local, sep, domain = v.partition("@")
+        if not sep or not local or "." not in domain or any(c in v for c in " <>\"'?&"):
+            raise ValueError("Enter a valid email address for the office")
+        return v
+
+    @field_validator("faq_entries", mode="before")
+    @classmethod
+    def _drop_empty_entries(cls, v: Any) -> Any:
+        # A blank row the officer added and never filled is not an entry.
+        if not isinstance(v, list):
+            return v
+        return [
+            entry
+            for entry in v
+            if not (
+                isinstance(entry, dict)
+                and not str(entry.get("question") or "").strip()
+                and not str(entry.get("answer") or "").strip()
+            )
+        ]
+
+
+class ScreeningInfoDocument(BaseModel):
+    """A file in the Medical Screening documents folder, for download."""
+
+    id: str
+    name: str
+    description: Optional[str] = None
+    file_name: Optional[str] = None
+    file_size: Optional[int] = None
+    file_type: Optional[str] = None
+
+
+class ScreeningInfoPageResponse(UTCResponseBase):
+    """The information page as every member reads it.
+
+    ``is_configured`` is False until an officer first saves the page; the
+    content fields are then all empty. ``documents`` lists only the files the
+    caller may open — empty for a member without ``documents.view``.
+    """
+
+    is_configured: bool
+    office_name: Optional[str] = None
+    address_line1: Optional[str] = None
+    address_line2: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    zip_code: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    hours: Optional[str] = None
+    scheduling_instructions: Optional[str] = None
+    preparation_instructions: Optional[str] = None
+    general_information: Optional[str] = None
+    faq_entries: List[ScreeningFaqEntry] = Field(default_factory=list)
+    updated_at: Optional[datetime] = None
+    documents: List[ScreeningInfoDocument] = Field(default_factory=list)
+    documents_folder_id: Optional[str] = None

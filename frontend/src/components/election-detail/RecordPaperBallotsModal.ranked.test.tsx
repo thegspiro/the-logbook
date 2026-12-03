@@ -105,6 +105,18 @@ describe('RecordPaperBallotsModal ranked-choice entry', () => {
     expect(onSubmit).toHaveBeenCalledWith([], [{ rankings: ['alex', 'blair'], count: 3 }], '', false, undefined);
   });
 
+  it('refuses a copy count that is not a whole number instead of truncating it', async () => {
+    const user = userEvent.setup();
+    renderModal({ votingMethod: 'ranked_choice', ballotItems: [] });
+
+    await user.selectOptions(screen.getByLabelText('1st choice for Chief'), 'alex');
+    const copies = screen.getByLabelText('Identical ballots for Chief');
+    await user.clear(copies);
+    await user.type(copies, '2.5');
+
+    expect(screen.getByRole('button', { name: 'Add ballot for Chief' })).toBeDisabled();
+  });
+
   it('keeps choices in order with no gaps', async () => {
     const user = userEvent.setup();
     renderModal({ votingMethod: 'ranked_choice', ballotItems: [] });

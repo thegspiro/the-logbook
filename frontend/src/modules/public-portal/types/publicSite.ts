@@ -27,6 +27,9 @@ export interface PublicSiteSwitches {
   show_events: boolean;
   show_join: boolean;
   show_news: boolean;
+  show_minutes: boolean;
+  show_support: boolean;
+  show_history: boolean;
 }
 
 export interface PublicSiteText {
@@ -36,6 +39,11 @@ export interface PublicSiteText {
   emergency_notice: string | null;
   join_text: string | null;
   public_url: string | null;
+  support_text: string | null;
+  /** The department's own donation page at each provider; null shows no button. */
+  paypal_url: string | null;
+  venmo_url: string | null;
+  zeffy_url: string | null;
 }
 
 /** The public forms the website links to, by id; null links none. */
@@ -56,6 +64,10 @@ export interface PublicSiteSettings extends PublicSiteSwitches, PublicSiteText, 
   form_options: PublicSiteFormOption[];
   /** False while no form can be linked: Forms is off, or the members' address is not public. */
   form_links_available: boolean;
+  /** Whether the department posts its minutes publicly at all (a Minutes setting, not one of these). */
+  minutes_posted_publicly: boolean;
+  /** Whether History has any part the website can show switched on for the public (a History setting). */
+  history_parts_public: boolean;
   contact_on_record: PublicSiteContactOnRecord;
   /** False when the installation holds more than one department. */
   servable: boolean;

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockStatus = vi.fn();
@@ -67,6 +67,75 @@ describe('SignaturesPanel', () => {
       expect(mockStatus).not.toHaveBeenCalled();
     }
   );
+
+  // App review B6 pass 7, MM7-5: a failed load set the state to null and the
+  // panel vanished, including on the reload just after a signature.
+  it('says the signatures could not be loaded instead of vanishing', async () => {
+    mockStatus.mockRejectedValue(new Error('Server error'));
+    show();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The signatures could not be loaded.');
+  });
+
+  it('keeps the slots on screen when a reload fails', async () => {
+    const view = show();
+    expect(await screen.findByText('Recording Secretary')).toBeInTheDocument();
+
+    mockStatus.mockRejectedValue(new Error('Server error'));
+    view.rerender(
+      <SignaturesPanel minutesId="m1" minutesTitle="October meeting" status="approved" version="v2" defaultOpen />
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent('could not be refreshed');
+    expect(screen.getByText('Recording Secretary')).toBeInTheDocument();
+  });
+
+  it('does not show another set of minutes\u2019 slots when the new one fails to load', async () => {
+    const view = show();
+    expect(await screen.findByText('Recording Secretary')).toBeInTheDocument();
+
+    mockStatus.mockRejectedValue(new Error('Server error'));
+    view.rerender(
+      <SignaturesPanel minutesId="m2" minutesTitle="November meeting" status="approved" version="v1" defaultOpen />
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The signatures could not be loaded.');
+    expect(screen.queryByText('Recording Secretary')).not.toBeInTheDocument();
+  });
+
+  // App review B6 pass 7: a load for the previous minutes that answered
+  // after the panel had moved on put that minutes' slots under these.
+  it('ignores an answer for the previous minutes that lands late', async () => {
+    let answerFirst: (v: SignatureStatus) => void = () => undefined;
+    mockStatus.mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)));
+    mockStatus.mockResolvedValueOnce({
+      version: 1,
+      slots: [{ key: 'chief', title: 'Fire Chief', can_sign: false, signature: null }],
+    });
+    const view = show();
+    view.rerender(
+      <SignaturesPanel minutesId="m2" minutesTitle="November meeting" status="approved" version="v1" defaultOpen />
+    );
+    expect(await screen.findByText('Fire Chief')).toBeInTheDocument();
+
+    await act(async () => answerFirst(unsigned));
+
+    expect(screen.getByText('Fire Chief')).toBeInTheDocument();
+    expect(screen.queryByText('Presiding Officer')).not.toBeInTheDocument();
+  });
+
+  it('does not keep saying the load failed while a reload is in flight', async () => {
+    mockStatus.mockRejectedValueOnce(new Error('Server error'));
+    const view = show();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The signatures could not be loaded.');
+
+    mockStatus.mockReturnValue(new Promise(() => {}));
+    view.rerender(
+      <SignaturesPanel minutesId="m1" minutesTitle="October meeting" status="approved" version="v2" defaultOpen />
+    );
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
 
   it('lists each slot and how many are signed', async () => {
     show();

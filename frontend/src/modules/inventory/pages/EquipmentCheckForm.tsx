@@ -392,6 +392,13 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   // keyboard user was left at <body>. The heading takes it once, on first
   // render, which also announces which check has started.
   const headingFocused = useRef(false);
+  // One submission key per attempt, kept across retries of the same payload
+  // until the server has the check (or the offline queue holds it). A retry
+  // after a timeout whose request the server had already filed then matches
+  // the replay guard (EC2-17) instead of filing a second check. A changed
+  // payload gets a new key: the guard answers a repeated key with the check
+  // it stored, so reusing one would silently drop the crew's edits.
+  const submissionKeyRef = useRef<{ key: string; payload: string } | null>(null);
   const focusHeadingOnce = useCallback((heading: HTMLHeadingElement | null) => {
     if (!heading || headingFocused.current) return;
     headingFocused.current = true;
@@ -1928,27 +1935,31 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       if (!confirmed) return;
     }
 
-    const clientSubmissionId = crypto.randomUUID();
     setSubmissionOutcome(null);
     setSubmitting(true);
     const { items, itemsWithPhotos } = buildSubmissionItems();
     // Named apart from the `seals` state it is built from: shadowing it here
     // would put the wire shape and the UI state under one name in one scope.
     const submittedSeals = buildSubmissionSeals();
-    const basePayload = {
+    const answers = {
       template_id: template.id,
       check_timing: template.checkTiming,
-      client_submission_id: clientSubmissionId,
       items,
       seals: submittedSeals,
       notes: overallNotes || undefined,
     };
+    const signature = JSON.stringify(answers);
+    if (submissionKeyRef.current?.payload !== signature) {
+      submissionKeyRef.current = { key: crypto.randomUUID(), payload: signature };
+    }
+    const basePayload = { ...answers, client_submission_id: submissionKeyRef.current.key };
 
     try {
       // Offline: queue for later sync (shift-based only; standalone requires connectivity)
       if (!navigator.onLine && shiftId) {
         const payload: ShiftEquipmentCheckCreate = basePayload;
         await enqueueCheck(shiftId, payload, itemsWithPhotos);
+        submissionKeyRef.current = null;
         const count = await getPendingCount();
         setPendingQueueCount(count);
         if (draftIdentity) await deleteEquipmentCheckDraft(draftIdentity);
@@ -1974,6 +1985,8 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         };
         checkResult = await equipmentCheckService.submitStandaloneCheck(payload);
       }
+      // The check exists now; anything after this is evidence, not the check.
+      submissionKeyRef.current = null;
 
       const submittedItemIds = Object.fromEntries(
         (checkResult.items ?? [])
@@ -2066,6 +2079,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       try {
         if (shiftId) {
           await enqueueCheck(shiftId, basePayload, itemsWithPhotos);
+          submissionKeyRef.current = null;
         } else {
           setSubmissionOutcome({ status: 'failed', message: 'Could not submit the check. Try again.' });
           toast.error('Could not submit the check. Try again.');

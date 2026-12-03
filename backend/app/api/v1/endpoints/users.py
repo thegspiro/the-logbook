@@ -66,6 +66,7 @@ from app.schemas.user import (
     ContactInfoUpdate,
     DeletionImpactRecord,
     DeletionImpactResponse,
+    EventNeeds,
     MemberAuditLogEntry,
     MemberCreateResponse,
     MemberDirectoryAccountSummary,
@@ -115,6 +116,7 @@ from app.services.member_service_history_service import MemberServiceHistoryServ
 from app.services.member_shift_release_service import (
     release_future_shift_commitments,
 )
+from app.services.notification_erasure import erase_member_from_notifications
 from app.services.operational_rank_service import (
     OperationalRankService,
     rank_not_configured_message,
@@ -722,6 +724,10 @@ async def create_member(
     organization_id = str(current_user.organization_id)
     personal_email = new_user.personal_email
     member_email = str(new_user.email)
+    # The creation's audit row is committed with the member: the directory
+    # work below rolls the session back when it fails, which took this row
+    # with it and left a member with no record of who added them.
+    await db.commit()
 
     # The member is committed: nothing after this point may turn the response
     # into an error. What fails is on the account record, where the member's
@@ -2752,6 +2758,13 @@ async def delete_user(
         instructor = await replace_instructor_name(
             db, str(user_id), str(current_user.organization_id)
         )
+        # Their own notifications go, and their name in everyone else's reads
+        # "Former member" (owner decision 2026-12-02). Before the delete,
+        # which leaves their notifications behind with recipient_id NULL and
+        # takes the name the others are matched by.
+        notices = await erase_member_from_notifications(
+            db, user, str(current_user.organization_id)
+        )
 
         # Deleting the User is also what removes its user_positions rows.
         # Deleting them separately first would leave the User.positions
@@ -2809,6 +2822,8 @@ async def delete_user(
                 "instructor_templates_scrubbed": instructor.templates,
                 "instructor_sessions_scrubbed": instructor.sessions,
                 "instructor_records_scrubbed": instructor.records,
+                "notifications_scrubbed": notices.scrubbed,
+                "notifications_deleted": notices.deleted,
             },
             user_id=str(current_user.id),
             username=current_user.username,
@@ -3979,6 +3994,8 @@ async def anonymize_member(
             "instructor_templates_scrubbed": summary["instructor_templates_scrubbed"],
             "instructor_sessions_scrubbed": summary["instructor_sessions_scrubbed"],
             "instructor_records_scrubbed": summary["instructor_records_scrubbed"],
+            "notifications_scrubbed": summary["notifications_scrubbed"],
+            "notifications_deleted": summary["notifications_deleted"],
             # Files whose rows went but which would not delete, queued for
             # the hourly pending_file_deletions sweep.
             "attendance_waiver_files_queued": summary["attendance_waiver_files_queued"],
@@ -4135,6 +4152,47 @@ async def set_my_profile_visibility(
     await db.commit()
 
     return body
+
+
+@router.get("/me/event-needs", response_model=EventNeeds)
+async def get_my_event_needs(
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The calling member's saved dietary restrictions and accessibility needs,
+    which an RSVP form starts filled with. Self-scoped: there is no user id
+    to read anyone else's. Under ``/users`` so the client never caches it
+    (an accessibility need can be medical).
+    """
+    return EventNeeds(
+        dietary_restrictions=current_user.event_dietary_restrictions,
+        accessibility_needs=current_user.event_accessibility_needs,
+    )
+
+
+@router.put("/me/event-needs", response_model=EventNeeds)
+async def set_my_event_needs(
+    body: EventNeeds,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Replace the calling member's saved needs; a blank clears one. Self-scoped
+    by construction. Not audited: the member is editing their own note of what
+    they need, which grants nothing and is read only by them and, through an
+    RSVP they choose to send, the event's organizers.
+    """
+    current_user.event_dietary_restrictions = (
+        body.dietary_restrictions or ""
+    ).strip() or None
+    current_user.event_accessibility_needs = (
+        body.accessibility_needs or ""
+    ).strip() or None
+    await db.commit()
+    return EventNeeds(
+        dietary_restrictions=current_user.event_dietary_restrictions,
+        accessibility_needs=current_user.event_accessibility_needs,
+    )
 
 
 @router.get("/me/bottom-navigation", response_model=BottomNavigationPreference)

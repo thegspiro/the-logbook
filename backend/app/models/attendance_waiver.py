@@ -27,7 +27,9 @@ from sqlalchemy import (
     SmallInteger,
     String,
     UniqueConstraint,
+    text,
 )
+from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -225,8 +227,14 @@ class AttendanceWaiverRequestAction(Base):
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     note: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    # To the microsecond (migration a4b23dbf1108): whole seconds tied two
+    # entries written in the same second, and the history then showed them in
+    # whatever order the database returned. MySQL refuses a default whose
+    # precision differs from the column's, hence CURRENT_TIMESTAMP(6).
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
+        DateTime(timezone=True).with_variant(mysql.DATETIME(fsp=6), "mysql", "mariadb"),
+        nullable=False,
+        server_default=text("CURRENT_TIMESTAMP(6)"),
     )
 
     __table_args__ = (

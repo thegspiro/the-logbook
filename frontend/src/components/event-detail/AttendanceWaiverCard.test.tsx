@@ -33,6 +33,8 @@ const eligibility = (over: Partial<AttendanceWaiverEligibility> = {}): Attendanc
   cap_period: 'calendar_year',
   cap_used: null,
   cap_remaining: null,
+  on_leave: false,
+  leave_notice: null,
   categories: [],
   category_required: false,
   reason_text: 'optional',
@@ -87,14 +89,15 @@ describe('AttendanceWaiverCard', () => {
     mockEligibility.mockResolvedValue(eligibility());
   });
 
-  it.each([['disabled'], ['cancelled']])('renders nothing when the server refuses with %s', async (code) => {
-    mockEligibility.mockResolvedValue(eligibility({ allowed: false, refusal_code: code, refusal: 'No.' }));
+  it('renders nothing when the server refuses with cancelled', async () => {
+    mockEligibility.mockResolvedValue(eligibility({ allowed: false, refusal_code: 'cancelled', refusal: 'No.' }));
     const { container } = render();
     await vi.waitFor(() => expect(mockEligibility).toHaveBeenCalledWith('evt-1'));
     expect(container).toBeEmptyDOMElement();
   });
 
   it.each([
+    ['disabled', 'This department does not take requests to be excused from training sessions.'],
     ['not_counted', 'This session does not count toward an attendance requirement that applies to you.'],
     ['exempt', 'You are exempt from training requirements, so this session does not count against you.'],
   ])('tells a member why there is nothing to excuse when the server refuses with %s', async (code, refusal) => {

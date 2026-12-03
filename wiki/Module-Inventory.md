@@ -148,7 +148,12 @@ batch scanner is titled **Distribute Items**.
   a 30-day and then a 90-day reminder (see
   [Scheduled tasks](#scheduled-tasks))
 - **Write-Off Approval** — supervisor-reviewed workflow for lost, stolen,
-  damaged or obsolete items before they are removed from inventory
+  damaged or obsolete items before they are removed from inventory. Approval
+  ends the holder's assignment, closes any open checkout as returned **Out of
+  Service** _(2026-11-30)_, and marks the item Lost, Stolen or Retired; a
+  retired write-off leaves the active totals, as **Retire** does. Nothing yet
+  refuses a second pending request for one item or the requester approving
+  their own (INV2-31 in `docs/KNOWN_LIMITATIONS.md`)
 - **Retirement** — the retire action is the only way to deactivate an item
   (see [Retiring an item](#retiring-an-item))
 
@@ -250,7 +255,10 @@ batch scanner is titled **Distribute Items**.
   inspecting (their category requires maintenance, or they carry their own
   interval) but have no inspection on record and no due date, so they would
   otherwise appear nowhere; **Log Maintenance** records the first inspection
-  and starts the schedule. They are not counted as due on the dashboard
+  and starts the schedule. They are not counted as due on the dashboard.
+  The tab shows a spinner while it loads and, if the load fails, "Could not
+  load the items never inspected, so this list may be incomplete." with
+  **Try again** _(2026-11-30)_ — never the all-inspected message
 
 ---
 

@@ -1272,7 +1272,9 @@ There is no delete button on the profile or the Admin Edit page.
 
 Their separation letters in **Member Separations** are kept, but lose the
 member's home address and the reason for leaving, and a class they taught
-shows **Former member** as its instructor _(2026-11-23)_. See
+shows **Former member** as its instructor _(2026-11-23)_. Their own
+notifications are deleted, and other members' notifications that named them
+read **Former member** instead _(2026-12-02)_. See
 [Privacy & Data Rights](./17-privacy-data-rights.md#what-is-removed).
 
 The files go just after the delete. If the server restarts or the file store
@@ -1384,7 +1386,9 @@ member's personal **Member Files** folder in Documents is deleted with
 everything in it, and their separation letters lose the home address and the
 reason for leaving (the letters and their item lists stay). The dialog lists
 both under **Removed** since 2026-11-24. Where the member is named as a
-class's instructor, the name becomes **Former member**. An excused meeting
+class's instructor, the name becomes **Former member**, and so does their
+name in other members' notifications; their own notifications are deleted
+_(2026-12-02)_. An excused meeting
 stays excused. If a document in their personal folder is catalogued in History
 or backs a submitted finance record, anonymizing is refused until it is
 removed from that record. See
@@ -2336,7 +2340,10 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 Record a leave of absence when a member takes time away. The Logbook then
 reduces their training, meeting and shift requirements for that time, and
 removes them from any shifts they were assigned during the leave. Those seats
-then show as open.
+then show as open. The member can still sign themselves up for a shift during
+the leave, and the shift's crew board marks them **On leave**; an officer
+cannot assign them _(2026-12-02)_. See
+[Scheduling > Open Shifts](./03-scheduling.md#open-shifts).
 
 ### Managing Leaves
 
@@ -2425,6 +2432,11 @@ When you create a leave with **Training Requirements** ticked, The Logbook
 - You do not need to create a separate training waiver.
 - If you change the leave's dates, the training waiver's dates change too.
 - If you deactivate the leave, the training waiver is deactivated too.
+- The training waiver cannot be changed or deactivated on its own
+  _(2026-11-30)_. Change or end the leave instead; the Waivers page lists the
+  two as one row, under the leave. An attempt through the API is refused with
+  _"This waiver follows a leave of absence. Change or end the leave
+  instead."_
 
 > **What if the member should stay on their training requirements during the
 > leave?** Tick only **Meeting Attendance & Shift Requirements**. The Logbook
@@ -2854,6 +2866,18 @@ Auto-advancement follows three rules:
 
 There is no button to run it on demand. It runs only on the first of the
 month.
+
+> **Do not name a tier "Administrative" while auto-advancement is on**
+> _(found 2026-12-01, PERM-13)_. A tier's identifier is built from the name
+> you type, so a tier named Administrative gets the identifier
+> `administrative`, which The Logbook reads as the administrative member
+> class. A member advanced into it has their rank cleared, and the monthly
+> run does not check whether that member is the department's last
+> administrator. If your only administrator holds their rights through a
+> rank such as Fire Chief, they can lose them with nobody watching, and
+> getting them back needs a database administrator. Use another name, such
+> as Emeritus. A fix is waiting on an owner decision; see
+> `docs/KNOWN_LIMITATIONS.md`.
 
 **What counts as credited service.** Credited service is the time a member was
 actually in the department:
@@ -3903,6 +3927,13 @@ to **Passed** and the expiration to **March 25, 2027**.
 Converting Alex enrolled them in the **Probationary Firefighter Program**
 automatically (see Part 4). Capt. Davis opens the enrollment in **Training**.
 The program has four phases:
+
+> **Check it yourself: an enrollment made at conversion is incomplete**
+> (MP2-30, open). It is created without its requirements, its starting phase
+> or its target dates, so it shows no requirements and never completes a
+> phase. Open a newly converted member's enrollment and check it lists the
+> program's requirements before relying on it. See
+> [Prospective Members → What Happens on Conversion](./15-prospective-members.md#what-happens-on-conversion).
 
 **Phase 1: Orientation (4 requirements)**
 

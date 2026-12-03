@@ -51,6 +51,12 @@ requests, templates, analytics, and the public outreach request pipeline.
   its attached files from storage too (queued on `pending_file_deletions`,
   retried hourly); a file another event still lists is kept, and the event's
   folder under Event Attachments in Documents is not touched.
+  _(2026-12-01, #4845)_ A successful upload says "_name_ attached"; a failed
+  reload of the list afterwards says "The file list could not be refreshed.
+  Reload the page to see it." instead of reporting the upload as failed.
+  **Remove** is disabled while a removal runs. Saving the edit form no longer
+  sends the attachment list back, so it cannot drop a file attached (or
+  restore one removed) while the form was open.
 - **Reminders** — configurable multi-tier reminders (e.g. 24 hours and 1 hour
   before) with a chosen audience. See
   [Reminders and Notifications](#reminders-and-notifications)
@@ -320,6 +326,12 @@ all read `getEventUrgency`, so they agree.
   three nullable columns.
 - **CSV import** (`POST /events/import-csv`) — validates required fields,
   skips invalid rows with error reporting, and still imports the valid rows.
+  _(2026-12-01, #4845)_ Times without a zone are read on the department's
+  clock, and the dialog says so ("…and are read as the department's local
+  time (_zone_)"); before, they were read as UTC, and events imported then
+  were not corrected. A title over 200 characters or a location over 300 is
+  reported by name ("title is longer than 200 characters"); any other failed
+  row reads "This row could not be saved."
 - **Calendar export** — iCal (`.ics`) export, in the user's timezone.
 - **Tap Tag** reads an NFC tag while the app is in the foreground — see
   [NFC Tags](#nfc-tags).
@@ -359,11 +371,30 @@ all read `getEventUrgency`, so they agree.
   lazily loaded `DeclineWithWaiverFlow`); on any other event, or when
   eligibility cannot be read, they still save in one tap. **Leave Waitlist**
   always saves in one tap (#4811): `useDeclineWithWaiver` skips a decline whose
-  current answer is `waitlisted`. The note rule is enforced in the form only; the RSVP endpoint does not
-  check it. A member left on Not going without a request is reminded once,
+  current answer is `waitlisted`. _(2026-11-30, #4833)_ When eligibility
+  carries `on_leave` (training only: a leave or a training waiver already
+  covers the session; the member may still ask), the note is not required,
+  Not going is prefilled "On an approved leave of absence"
+  (`declineNoteDefault`, also used for a meeting refused with `on_leave`), no
+  request dialog follows, and no decline reminder is sent. The note rule is
+  enforced in the form only; the RSVP endpoint does not check it. A member left on Not going without a request is reminded once,
   24 hours before the request deadline, by the 15-minute
   `attendance_waiver_decline_reminders` task — see
   `backend/app/docs/TRAINING_WAIVERS.md`, "Reminder after a decline".
+- **On leave** _(2026-12-01, #4858)_. A member on an active leave of absence
+  for the day of a training session or business meeting (or, for a session,
+  an active training waiver that is blanket or names a requirement the
+  session counts toward) sees an **On leave** badge instead of the RSVP
+  prompt: on the list card with a **Respond anyway** link, on the Dashboard
+  timeline in place of **Going** / **Can't**, and on the event page beside a
+  plain **Respond** button with no countdown. The event is never urgent or
+  missed for them. Nothing is stored; once they answer, their answer shows,
+  with **Confirmed** and the live check-in state like any attendee
+  _(2026-12-02)_, but never **Missed**. **Remind Non-respondents** and a **Not
+  responded** notification always leave them out. **All active members** and
+  **Remind All Members** leave them out unless they answered **Going** or
+  **Maybe** _(2026-12-02; before, even then)_; the `going` audience reminds
+  them as anyone else.
 - **`requires_rsvp` means "a response is expected", not "responses are
   permitted".** It drives the Required badge, the deadline and the
   non-respondent reminder audience; members can respond to any event.
@@ -504,6 +535,9 @@ and **Not checked in** filter the list. The roster supports:
   (`POST /events/{id}/bulk-add-attendees`). When an add overwrites an existing
   RSVP, the audit log records `event_attendee_overwritten` (severity
   `warning`); a normal add logs `event_attendee_added` (`info`).
+  _(2026-12-01, #4845)_ After check-in closes, **Add a member** adds the
+  member and then sets their times; when only the times are refused, the
+  error is shown and the list is refreshed so the member appears as Going.
 - **Check In**, **Edit Times** (manager override,
   `PATCH /events/{id}/rsvps/{user_id}/override`) and **Remove**
   (`DELETE /events/{id}/rsvps/{user_id}`).
@@ -1074,11 +1108,11 @@ Event and template forms persist the reminder schedule (`reminder_schedule`,
 multi-tier, e.g. 24 hours and 1 hour before) and the audience
 (`reminder_target`) separately:
 
-| `reminder_target` | Audience                               |
-| ----------------- | -------------------------------------- |
-| `going`           | Active members who RSVP'd Going        |
-| `all`             | All active members in the organization |
-| `none`            | No reminders                           |
+| `reminder_target` | Audience                                                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `going`           | Active members who RSVP'd Going or Maybe                                                                                                                             |
+| `all`             | All active members in the organization, less those on leave for a training session or business meeting who have not answered Going or Maybe (2026-12-01, 2026-12-02) |
+| `none`            | No reminders                                                                                                                                                         |
 
 Optional events default to `going`; mandatory events default to `all` until an
 organizer makes an explicit choice. Email follows each recipient's
@@ -1091,7 +1125,9 @@ one reminder, with every due interval marked sent.
 
 `EventNotificationPanel` on the detail page's **Messages** tab sends targeted notifications
 (`POST /events/{id}/notify`), delivered in-app (the notification bell) and by
-email.
+email. _(2026-12-01, #4845)_ A draft is refused with 400 "This event has not
+been published yet." (the panel is still shown on one), as is **Email the
+Membership** on a draft's volunteer sheet.
 
 | Notification types                                                               | Audiences                                                                                        |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -1107,7 +1143,10 @@ Cancelling an event offers "Notify members who RSVP'd Going or Maybe". With it
 ticked, those members get a bell entry linking to the event and the **Event
 Cancelled** email template (`event_cancellation`). Changing an event's title,
 start or end time, or location tells members who answered Going or Maybe in
-the bell and by an "Event Updated" email showing the new time and place. Both
+the bell and by an "Event Updated" email showing the new time and place.
+Cancellation, postponement and change notices reach current members only
+(active or probationary, `EventService.current_member_ids`, 2026-11-30); a
+member who has left gets neither the bell entry nor the email. Both
 emails follow the member's **Event changes and cancellations** switch
 (`event_changes`, on by default), which a department can make required. A
 failed email never undoes the cancellation or the edit.
@@ -1234,7 +1273,13 @@ Administration → Community Outreach → Apparatus Events**
   alternate holding `apparatus_events.manage` are emailed each request
   (Event officer duties). The member is emailed the answer (Event changes).
   `apparatus_seat_request_lapse` (every 15 minutes) declines anything still
-  waiting once a night starts or is cancelled.
+  waiting once a night starts or is cancelled. A request made after the night starts is
+  refused (400, 2026-11-30). Editing or removing a night's crew re-reads its
+  seats under the event lock, so a seat claimed meanwhile is not deleted.
+  A night whose apparatus was archived later can still be edited. Not
+  enforced yet: overlapping nights for one member, crew seats against the
+  RSVP count, and leaving a seat after the night (AP2-22 to AP2-25 in
+  `KNOWN_LIMITATIONS.md`).
 - **Email members** on the crew card emails chosen members about the run's
   open seats: one email listing every upcoming night a member can still take
   a seat on (`POST /apparatus-events/events/{id}/seat-call`). Each send is
@@ -1501,7 +1546,10 @@ event type is not on it.
   email and store reusable templates (e.g. "How to Find Our Building").
 - **Public status page** — token-based page (`/event-request/status/:token`)
   showing status, progress (if the department enables it) and a cancel
-  button. Coordinators copy the status link from the request detail; neither
+  button. _(2026-12-01, #4845)_ A failed cancel shows "We could not cancel
+  your request. Try again." beside the button rather than replacing the page
+  with "Request Not Found"; a cancel that worked shows "Your request was
+  cancelled." even when the refresh after it fails. Coordinators copy the status link from the request detail; neither
   the form's confirmation nor the default emails carry it (reaffirmed
   2026-11-21). The one exception _(2026-11-23)_: once the request is
   Completed, the built-in Completed email links to the status page to ask for

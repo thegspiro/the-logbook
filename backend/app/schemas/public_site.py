@@ -9,9 +9,10 @@ from datetime import datetime
 from typing import Literal, Optional
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from app.models.public_site import (
+    DONATION_URL_MAX_LENGTH,
     EMERGENCY_NOTICE_MAX_LENGTH,
     POST_TITLE_MAX_LENGTH,
     PUBLIC_URL_MAX_LENGTH,
@@ -22,11 +23,62 @@ from app.schemas.base import UTCResponseBase
 WELCOME_TEXT_MAX_LENGTH = 2_000
 ABOUT_TEXT_MAX_LENGTH = 20_000
 JOIN_TEXT_MAX_LENGTH = 5_000
+SUPPORT_TEXT_MAX_LENGTH = 5_000
 
 
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _HOSTNAME = re.compile(rf"{_LABEL}(?:\.{_LABEL})*")
 _NOT_A_HOST = "The website's address has a domain name that is not valid"
+
+
+#: The domains each donation link may point at, by settings column. A link
+#: is accepted on the domain itself or any name beneath it (www.paypal.com,
+#: account.venmo.com), and nowhere else: the Support page labels each button
+#: with its provider's name, so a link that led somewhere else would be
+#: lending that name to it.
+DONATION_DOMAINS: dict[str, tuple[str, ...]] = {
+    "paypal_url": ("paypal.com", "paypal.me"),
+    "venmo_url": ("venmo.com",),
+    "zeffy_url": ("zeffy.com",),
+}
+
+_DONATION_NAMES = {"paypal_url": "PayPal", "venmo_url": "Venmo", "zeffy_url": "Zeffy"}
+
+
+def normalize_donation_url(column: str, value: Optional[str]) -> Optional[str]:
+    """A donation page's address, or ``None`` when blank.
+
+    Held to ``https`` on one of the provider's own domains, with no sign-in
+    details and no port. The path and query are kept as typed: they are what
+    names the department's page.
+    """
+    if value is None or not value.strip():
+        return None
+    text = value.strip()
+    name = _DONATION_NAMES[column]
+    if any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text):
+        raise ValueError(f"The {name} link cannot contain spaces or line breaks")
+    wrong = (
+        f"Enter the address of your {name} page, starting with https://"
+        f"{DONATION_DOMAINS[column][0]}"
+    )
+    try:
+        parts = urlsplit(text)
+        port = parts.port
+    except ValueError as exc:
+        raise ValueError(wrong) from exc
+    host = (parts.hostname or "").lower()
+    on_provider = any(
+        host == domain or host.endswith(f".{domain}")
+        for domain in DONATION_DOMAINS[column]
+    )
+    if parts.scheme != "https" or not on_provider or not _HOSTNAME.fullmatch(host):
+        raise ValueError(wrong)
+    if parts.username or parts.password or port is not None:
+        raise ValueError(
+            f"The {name} link cannot include sign-in details or a port number"
+        )
+    return text
 
 
 def normalize_public_url(value: Optional[str]) -> Optional[str]:
@@ -109,6 +161,13 @@ class PublicSiteSettingsView(BaseModel):
     show_events: bool
     show_join: bool
     show_news: bool
+    show_minutes: bool
+    show_support: bool
+    show_history: bool
+    support_text: Optional[str] = None
+    paypal_url: Optional[str] = None
+    venmo_url: Optional[str] = None
+    zeffy_url: Optional[str] = None
     join_text: Optional[str] = None
     join_form_id: Optional[str] = None
     program_request_form_id: Optional[str] = None
@@ -118,6 +177,15 @@ class PublicSiteSettingsView(BaseModel):
     #: False while the website cannot link to a form at all: the Forms module
     #: is off, or the members' address is not one the public can reach.
     form_links_available: bool
+    #: Whether the department posts its minutes publicly at all (the Minutes
+    #: module is on and its public posting setting is on). While this is
+    #: false the website's Minutes page shows nothing, whatever its switch.
+    minutes_posted_publicly: bool
+    #: Whether History has anything the website can show: its module is on
+    #: and at least one of the parts the website has pages for is switched on
+    #: in History's own public settings. While this is false there is no
+    #: History page, whatever the website's switch says.
+    history_parts_public: bool
     contact_on_record: PublicSiteContactOnRecord
     #: False when this installation holds more than one department: the
     #: website answers only where there is exactly one to answer for.
@@ -144,6 +212,13 @@ class PublicSiteSettingsUpdate(BaseModel):
     show_events: Optional[bool] = None
     show_join: Optional[bool] = None
     show_news: Optional[bool] = None
+    show_minutes: Optional[bool] = None
+    show_support: Optional[bool] = None
+    show_history: Optional[bool] = None
+    support_text: Optional[str] = Field(None, max_length=SUPPORT_TEXT_MAX_LENGTH)
+    paypal_url: Optional[str] = Field(None, max_length=DONATION_URL_MAX_LENGTH)
+    venmo_url: Optional[str] = Field(None, max_length=DONATION_URL_MAX_LENGTH)
+    zeffy_url: Optional[str] = Field(None, max_length=DONATION_URL_MAX_LENGTH)
     join_text: Optional[str] = Field(None, max_length=JOIN_TEXT_MAX_LENGTH)
     join_form_id: Optional[str] = Field(None, max_length=36)
     program_request_form_id: Optional[str] = Field(None, max_length=36)
@@ -153,6 +228,13 @@ class PublicSiteSettingsUpdate(BaseModel):
     @classmethod
     def _public_url_is_an_origin(cls, value: Optional[str]) -> Optional[str]:
         return normalize_public_url(value)
+
+    @field_validator("paypal_url", "venmo_url", "zeffy_url")
+    @classmethod
+    def _donation_link_is_its_providers(
+        cls, value: Optional[str], info: ValidationInfo
+    ) -> Optional[str]:
+        return normalize_donation_url(str(info.field_name), value)
 
 
 POST_BODY_MAX_LENGTH = 20_000

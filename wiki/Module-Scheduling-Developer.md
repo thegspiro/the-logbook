@@ -104,7 +104,7 @@ shift that should not run.
 ### Signup, assignments and standing shifts
 
 ```
-POST   /shifts/{id}/signup              # Self-signup
+POST   /shifts/{id}/signup              # Self-signup (allowed during a leave of absence; approved time off refuses)
 DELETE /shifts/{id}/signup              # Withdraw
 GET    /shifts/{id}/assignments         # List assignments (scheduling.view)
 POST   /shifts/{id}/assignments         # Assign member (scheduling.assign or officer)
@@ -134,6 +134,20 @@ run at most 366 days. Its `apparatus_id` is verified in-org before it is
 stored, and claims go through the same self-service validation as any other
 signup — eligibility, seat capacity, shift mutability and past dates all
 apply.
+
+**Leave and self-signup** _(2026-12-02, #4861)_. `create_assignment` and
+`_validate_assignment_candidate` take `allow_on_leave`. Only the signup
+endpoint passes it, and `create_assignment` honours it only with
+`self_signup=True`; standing-claim seating sets `self_signup` without it. So
+officer assignment, standing claims, pickups, offers and trades keep the leave
+refusal. Approved time off is
+refused on every path. `enrich_assignments` sets `on_leave` on each assignment
+(`_attach_on_leave`: a fixed two reads per batch), which the crew board badges.
+`get_claimable_shifts` drops the member's leave days (`_drop_leave_days`), and
+the open-swap bell skips members on leave that day. `platoon_roster` entries
+report `status` as `assigned`, `available`, `on_leave` (leave of absence) or
+`time_off` (approved `ShiftTimeOff`), sorted in that order; an assigned member
+on leave reads `assigned`.
 
 ### Eligibility
 

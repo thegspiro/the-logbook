@@ -1,0 +1,196 @@
+"""
+Default Email Templates — Medical Screening
+
+- **Screening Scheduled** — to the member when an officer records their
+  medical screening as scheduled for a date that has not passed, or moves it
+  to a new date. Points the member at the department's physicals information
+  page, where the office, what to bring and the forms to fill in are posted.
+  Sent by ``ScreeningScheduleNotices``; see ``screening_schedule_notice_service``.
+
+What it may say is narrower than most notices, because a screening is PHI:
+the requirement's name and the date, never a result, status or note. The
+subject names neither the member nor the screening, since subjects reach mail
+previews and logs. It is never copied to anyone (``RECIPIENT_ONLY_TYPES`` in
+``email_template_service``).
+"""
+
+import html
+from typing import Any, Dict, List, Mapping, Optional, Tuple
+
+from app.models.email_template import EmailTemplateType
+from app.services.email_theme import ACCENT_BLUE, action, build_shell, fact, facts
+
+_CHIP = "Medical screening"
+
+# ``office_details_html`` is built here, from escaped values, by
+# ``office_details`` below; it never carries a value unescaped.
+RAW_HTML_VARIABLES: set[str] = {"office_details_html"}
+
+SCHEDULED_SUBJECT = "Your appointment is scheduled for {{scheduled_date}}"
+
+SCHEDULED_HTML = build_shell(
+    "Your Screening Is Scheduled",
+    """        <p>Hello {{recipient_name}},</p>
+        <p>Your <strong>{{screening_name}}</strong> has been scheduled for
+        <strong>{{scheduled_date}}</strong>.</p>
+"""
+    + facts([[fact("Date", "{{scheduled_date}}")]])
+    + """{{office_details_html}}
+        <p>The information page has the forms to bring, how to prepare and
+        answers to common questions. If the date does not work for you,
+        contact your department's medical officer.</p>
+"""
+    + action("{{info_url}}", "Open the Information Page"),
+    accent=ACCENT_BLUE,
+    chip=_CHIP,
+)
+
+SCHEDULED_TEXT = """Your Screening Is Scheduled
+
+Hello {{recipient_name}},
+
+Your {{screening_name}} has been scheduled for {{scheduled_date}}.
+{{office_details_text}}
+The information page has the forms to bring, how to prepare and answers to
+common questions. If the date does not work for you, contact your
+department's medical officer.
+
+Information page: {{info_url}}
+
+{{footer_text}}"""
+
+
+def _address_lines(page: Mapping[str, Optional[str]]) -> List[str]:
+    lines = [page.get("address_line1") or "", page.get("address_line2") or ""]
+    city_state = ", ".join(filter(None, [page.get("city"), page.get("state")]))
+    if city_state and page.get("zip_code"):
+        city_state += f" {page.get('zip_code')}"
+    lines.append(city_state)
+    return [line.strip() for line in lines if line and line.strip()]
+
+
+def office_variables(page: Optional[Mapping[str, Optional[str]]]) -> Dict[str, str]:
+    """The office fields as single-line template variables, blank when unset."""
+    page = page or {}
+    return {
+        "office_name": (page.get("office_name") or "").strip(),
+        "office_address": ", ".join(_address_lines(page)),
+        "office_phone": (page.get("phone") or "").strip(),
+        "office_hours": (page.get("hours") or "").strip(),
+    }
+
+
+def office_details(page: Optional[Mapping[str, Optional[str]]]) -> Tuple[str, str]:
+    """The "where" block for the default body, as ``(html, text)``.
+
+    Empty strings when the department has posted no office, so the default
+    body reads cleanly before the information page is filled in. Every value
+    is escaped here, which is what lets ``office_details_html`` be a raw
+    variable.
+    """
+    page = page or {}
+    variables = office_variables(page)
+    rows: List[List[tuple]] = []
+    text_lines: List[str] = []
+    where = [variables["office_name"], *_address_lines(page)]
+    where = [line for line in where if line]
+    if where:
+        rows.append([fact("Where", "<br>".join(html.escape(line) for line in where))])
+        text_lines.append("Where: " + ", ".join(where))
+    contact: List[tuple] = []
+    if variables["office_phone"]:
+        contact.append(fact("Phone", html.escape(variables["office_phone"])))
+        text_lines.append(f"Phone: {variables['office_phone']}")
+    if variables["office_hours"]:
+        contact.append(
+            fact(
+                "Hours",
+                html.escape(variables["office_hours"]).replace("\n", "<br>"),
+            )
+        )
+        text_lines.append(f"Hours: {variables['office_hours']}")
+    if contact:
+        rows.append(contact)
+    if not rows:
+        return "", ""
+    return facts(rows), "\n" + "\n".join(text_lines) + "\n"
+
+
+# ----------------------------------------------------------------------
+# Editor catalogue and samples
+# ----------------------------------------------------------------------
+
+_T = EmailTemplateType
+
+TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
+    _T.SCREENING_SCHEDULED.value: [
+        {"name": "recipient_name", "description": "The member"},
+        {
+            "name": "screening_name",
+            "description": "The screening requirement, e.g. Annual Physical",
+        },
+        {"name": "scheduled_date", "description": "The appointment date"},
+        {"name": "office_name", "description": "Office from the information page"},
+        {"name": "office_address", "description": "Office address, on one line"},
+        {"name": "office_phone", "description": "Office phone number"},
+        {"name": "office_hours", "description": "Office hours"},
+        {
+            "name": "office_details_html",
+            "description": "Office, address, phone and hours as a block; empty if none posted",
+        },
+        {
+            "name": "office_details_text",
+            "description": "The same block for the plain-text version",
+        },
+        {"name": "info_url", "description": "Link to the physicals information page"},
+    ],
+}
+
+_SAMPLE_PAGE = {
+    "office_name": "Northside Occupational Health",
+    "address_line1": "250 Hospital Drive, Suite 4",
+    "city": "Anytown",
+    "state": "CA",
+    "zip_code": "90210",
+    "phone": "(555) 010-2000",
+    "hours": "Mon-Fri 7:30 AM - 3:30 PM",
+}
+_SAMPLE_HTML, _SAMPLE_TEXT = office_details(_SAMPLE_PAGE)
+
+SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
+    _T.SCREENING_SCHEDULED.value: {
+        "recipient_name": "Alex",
+        "screening_name": "Annual Physical",
+        "scheduled_date": "January 12, 2027",
+        **office_variables(_SAMPLE_PAGE),
+        "office_details_html": _SAMPLE_HTML,
+        "office_details_text": _SAMPLE_TEXT,
+        "info_url": "https://example.org/medical-screening/info",
+    },
+}
+
+# The test send greets the admin it goes to.
+TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
+    _T.SCREENING_SCHEDULED.value: {"recipient_name": "first"},
+}
+
+# Days from today a test send places the appointment at: two weeks out.
+SAMPLE_DAYS: Dict[str, Dict[str, int]] = {
+    _T.SCREENING_SCHEDULED.value: {"scheduled_date": 14},
+}
+
+DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
+    {
+        "type": _T.SCREENING_SCHEDULED,
+        "name": "Medical Screening Scheduled",
+        "subject": SCHEDULED_SUBJECT,
+        "html": SCHEDULED_HTML,
+        "text": SCHEDULED_TEXT,
+        "description": (
+            "Sent to a member when an officer schedules their medical "
+            "screening, or moves it to a new date. Links to the physicals "
+            "information page. Names the screening and the date only, and is "
+            "never copied to anyone."
+        ),
+    },
+]

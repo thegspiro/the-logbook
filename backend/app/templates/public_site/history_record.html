@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ record.title }} | {{ name }}{% endblock %}
+{% block content %}
+<article class="wrap page">
+  <h1>{{ record.title }}</h1>
+  {% if record.subtitle %}
+  <p class="hero-tagline">{{ record.subtitle }}</p>
+  {% endif %}
+  {% if record.meta %}
+  <p class="post-date">{{ record.meta }}</p>
+  {% endif %}
+  {% if record.summary %}
+  <p class="prose"><strong>{{ record.summary }}</strong></p>
+  {% endif %}
+  {% if record.image %}
+  <figure class="figure"><img src="{{ base }}{{ record.image.src }}" alt="{{ record.image.alt }}"></figure>
+  {% endif %}
+  {% if record.file %}
+  <p><a class="button" href="{{ base }}{{ record.file.href }}">{{ record.file.label }}</a></p>
+  {% endif %}
+  {% if record.facts %}
+  <dl class="facts">
+    {% for label, value in record.facts %}
+    <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+    {% endfor %}
+  </dl>
+  {% endif %}
+  {% for block in record.blocks %}
+  {% if block.kind == "text" %}
+  {# Cleaned against the archive's allowlist by HistoryPublicService.article_view. #}
+  <div class="rich">{{ block.html | safe }}</div>
+  {% else %}
+  <figure class="figure">
+    <img src="{{ base }}{{ block.image.src }}" alt="{{ block.image.alt }}" loading="lazy">
+    {% if block.caption %}
+    <figcaption>{{ block.caption }}</figcaption>
+    {% endif %}
+  </figure>
+  {% endif %}
+  {% endfor %}
+  {% for section in record.sections %}
+  <section>
+    <h2>{{ section.heading }}</h2>
+    {% if section.paragraphs %}
+    <div class="prose">
+      {% for paragraph in section.paragraphs %}
+      <p>{{ paragraph }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if section["items"] %}
+    <ul>
+      {% for item in section["items"] %}
+      <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if section.links %}
+    {% set briefs = section.links %}
+    {% include "_history_briefs.html" %}
+    {% endif %}
+  </section>
+  {% endfor %}
+  <p><a class="more" href="{{ back.href }}">{{ back.label }}</a></p>
+</article>
+{% endblock %}

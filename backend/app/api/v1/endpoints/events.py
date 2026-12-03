@@ -125,6 +125,7 @@ from app.services.documents_service import DocumentsService
 from app.services.event_attendance_petition_service import (
     EventAttendancePetitionService,
 )
+from app.services.event_leave import as_leave_event, events_member_is_on_leave_for
 from app.services.event_organizer_service import (
     EVENT_MANAGER_PERMISSION,
     FALLBACK_POSITIONS_SETTING,
@@ -547,6 +548,7 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         is_mandatory=event.is_mandatory,
         mandatory_membership_types=event.mandatory_membership_types,
         allow_guests=event.allow_guests,
+        ask_dietary_restrictions=event.ask_dietary_restrictions,
         attendee_visibility=event.attendee_visibility,
         send_reminders=event.send_reminders,
         reminder_target=event.reminder_target,
@@ -746,9 +748,24 @@ def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
 
 
 async def _list_items(
-    db: AsyncSession, organization_id: str, rows: list[dict]
+    db: AsyncSession,
+    organization_id: str,
+    rows: list[dict],
+    user_id: str | None = None,
 ) -> list[EventListItem]:
     event_ids = [str(row["event"].id) for row in rows]
+    # Which of these the caller is on leave for: shown "On leave", not asked
+    # to RSVP (owner decision 2026-12-01, event_leave).
+    away = (
+        await events_member_is_on_leave_for(
+            db,
+            organization_id,
+            user_id,
+            [as_leave_event(row["event"]) for row in rows],
+        )
+        if user_id
+        else set()
+    )
     counted = await TrainingSessionService(db).events_counting_toward_attendance(
         event_ids, organization_id
     )
@@ -759,6 +776,7 @@ async def _list_items(
         was_imported = str(row["event"].id) in imported
         item.source = kind_for(was_imported)
         item.source_label = label_for(was_imported)
+        item.user_on_leave = str(row["event"].id) in away
         items.append(item)
     return items
 
@@ -879,7 +897,9 @@ async def list_events(
         limit=limit,
     )
 
-    return await _list_items(db, str(current_user.organization_id), rows)
+    return await _list_items(
+        db, str(current_user.organization_id), rows, str(current_user.id)
+    )
 
 
 @router.get("/missed-mandatory", response_model=list[EventListItem])
@@ -910,7 +930,9 @@ async def list_missed_mandatory_events(
         since=now - timedelta(days=since_days),
         until=now,
     )
-    return await _list_items(db, str(current_user.organization_id), rows)
+    return await _list_items(
+        db, str(current_user.organization_id), rows, str(current_user.id)
+    )
 
 
 def _announce_new_event(
@@ -1718,6 +1740,13 @@ async def get_event(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
         )
+    # Shown "On leave" rather than asked to RSVP (owner decision 2026-12-01).
+    on_leave = str(event.id) in await events_member_is_on_leave_for(
+        db,
+        str(current_user.organization_id),
+        str(current_user.id),
+        [as_leave_event(event)],
+    )
 
     # Count RSVPs
     rsvp_count = len(event.rsvps) if event.rsvps else 0
@@ -1862,6 +1891,7 @@ async def get_event(
         can_view_attendees=_may_view_attendees(
             event, organization.settings if organization else None, current_user
         ),
+        user_on_leave=on_leave,
         user_rsvp_status=(
             (
                 user_rsvp.status.value
@@ -1982,14 +2012,20 @@ async def update_event(
 
             if actually_changed:
                 changes_desc = ", ".join(f.replace("_", " ") for f in actually_changed)
+                notify_ids = [str(rsvp.user_id) for rsvp in rsvps_to_notify]
                 try:
+                    # Inside the guard: the edit is already saved, and the
+                    # email below filters to current members on its own.
+                    bell_ids = await service.current_member_ids(
+                        notify_ids, current_user.organization_id
+                    )
                     notifications_service = NotificationsService(db)
-                    for rsvp in rsvps_to_notify:
+                    for uid in bell_ids:
                         await notifications_service.log_notification(
                             organization_id=current_user.organization_id,
                             log_data={
                                 "channel": NotificationChannel.IN_APP,
-                                "recipient_id": str(rsvp.user_id),
+                                "recipient_id": uid,
                                 "category": "event_update",
                                 "subject": f"Event Updated: {event.title}",
                                 "message": (
@@ -2012,7 +2048,7 @@ async def update_event(
                 try:
                     await service.email_event_change(
                         event,
-                        [str(rsvp.user_id) for rsvp in rsvps_to_notify],
+                        notify_ids,
                         current_user.organization_id,
                         changes_desc,
                     )
@@ -2181,6 +2217,7 @@ async def delete_event(
         success = await service.delete_event(
             event_id=event_id,
             organization_id=current_user.organization_id,
+            actor_id=current_user.id,
         )
     except ValueError as e:
         # Mapped on the raw error like every route, so the next refusal added
@@ -2233,6 +2270,7 @@ async def delete_event_series(
             organization_id=current_user.organization_id,
             delete_future_only=delete_future_only,
             from_event_id=from_event_id,
+            actor_id=current_user.id,
         )
 
         if deleted_count == 0:
@@ -2289,6 +2327,7 @@ async def cancel_event(
             organization_id=current_user.organization_id,
             reason=cancel_data.cancellation_reason,
             send_notifications=cancel_data.send_notifications,
+            actor_id=current_user.id,
         )
 
         if not event:
@@ -2490,6 +2529,7 @@ async def cancel_event_series(
             organization_id=current_user.organization_id,
             reason=cancel_data.cancellation_reason,
             cancel_future_only=cancel_future_only,
+            actor_id=current_user.id,
         )
 
         if cancelled_count == 0:
@@ -4328,7 +4368,26 @@ async def upload_event_attachment(
         user=current_user,
         record_id=event_id,
         upload_kind="event_attachment",
+        drop_photo_metadata=True,
     )
+
+    # Re-read under a row lock before rewriting the list (pitfall #27): two
+    # uploads at once otherwise each wrote back their own copy, and the later
+    # commit left the other's file stored but never listed. Taken after the
+    # file is stored, so the scan and write do not hold the lock.
+    event = (
+        await db.execute(
+            select(Event)
+            .where(Event.id == str(event_id))
+            .where(Event.organization_id == str(current_user.organization_id))
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if event is None:
+        # Deleted while the file was being stored: nothing will list it.
+        await file_storage.delete_quietly(stored.path)
+        raise HTTPException(status_code=404, detail="Event not found")
 
     # Update event attachments list (deep copy to ensure SQLAlchemy detects the change)
     attachments = copy.deepcopy(event.attachments or [])
@@ -4478,10 +4537,14 @@ async def delete_event_attachment(
     **Authentication required**
     **Requires permission: events.manage**
     """
+    # Locked: the list is rewritten whole, and two deletes at once brought a
+    # removed entry back after its file was gone (pitfall #27).
     result = await db.execute(
         select(Event)
         .where(Event.id == str(event_id))
         .where(Event.organization_id == str(current_user.organization_id))
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     event = result.scalar_one_or_none()
 

@@ -378,6 +378,7 @@ class TestEnrollmentProgressRows:
             phases=[],
             time_limit_days=None,
             recert_enabled=False,
+            active=True,
         )
         links = [
             SimpleNamespace(requirement_id=shared_id),
@@ -387,7 +388,7 @@ class TestEnrollmentProgressRows:
         db = RecordingSession(
             [
                 _one(program),  # get_program_by_id
-                _one(SimpleNamespace(id="u1")),  # user lookup
+                _one(SimpleNamespace(id="u1", deleted_at=None, status="active")),
                 _one(None),  # no existing active enrollment
                 _one(program),  # get_program_requirements -> get_program_by_id
                 _scalars(links),  # the program's requirement links

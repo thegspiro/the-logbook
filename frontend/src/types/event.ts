@@ -31,6 +31,8 @@ export interface Event {
   mandatory_membership_types?: string[];
 
   allow_guests: boolean;
+  /** Whether the RSVP form asks about dietary restrictions (2026-12-02). */
+  ask_dietary_restrictions: boolean;
   /** Who may see the going list: 'members', 'managers', or null to inherit the
    * organization's events default. */
   attendee_visibility?: 'members' | 'managers' | null;
@@ -134,6 +136,12 @@ export interface Event {
   not_going_count?: number;
   maybe_count?: number;
   user_rsvp_status?: RSVPStatus;
+  /**
+   * The member is on leave for this training session or business meeting
+   * (backend event_leave): shown "On leave", not asked to RSVP. Derived, never
+   * stored; they may still answer (owner decision 2026-12-01).
+   */
+  user_on_leave?: boolean;
 
   /** How many members are waiting, and where the current user sits in that
    * queue (1-based). Position is null unless the caller is waitlisted. */
@@ -319,6 +327,12 @@ export interface EventListItem {
    * event configured for, say, 'maybe' only. */
   allowed_rsvp_statuses?: RSVPStatus[] | null;
   user_rsvp_status?: RSVPStatus;
+  /**
+   * The member is on leave for this training session or business meeting
+   * (backend event_leave): shown "On leave", not asked to RSVP. Derived, never
+   * stored; they may still answer (owner decision 2026-12-01).
+   */
+  user_on_leave?: boolean;
 
   /**
    * Fields the list needs to rank an event by urgency without a per-card
@@ -456,6 +470,7 @@ export interface EventCreate {
   mandatory_membership_types?: string[] | undefined;
 
   allow_guests?: boolean | undefined;
+  ask_dietary_restrictions?: boolean | undefined;
   /** null means "go back to inheriting the org default" and is a real value the
    * organizer can pick. On an update it MUST be sent, not omitted: the backend
    * dumps with exclude_unset, so an omitted key leaves the old override in
@@ -495,6 +510,7 @@ export interface EventUpdate {
   mandatory_membership_types?: string[] | undefined;
 
   allow_guests?: boolean | undefined;
+  ask_dietary_restrictions?: boolean | undefined;
   /** null means "go back to inheriting the org default" and is a real value the
    * organizer can pick. On an update it MUST be sent, not omitted: the backend
    * dumps with exclude_unset, so an omitted key leaves the old override in
@@ -821,6 +837,7 @@ export interface EventTemplate {
   is_mandatory: boolean;
 
   allow_guests: boolean;
+  ask_dietary_restrictions?: boolean | undefined;
   /** null inherits the organization's events default. */
   attendee_visibility?: 'members' | 'managers' | null;
   check_in_window_type?: 'flexible' | 'strict' | 'window';
@@ -854,6 +871,7 @@ export interface EventTemplateCreate {
   is_mandatory?: boolean | undefined;
 
   allow_guests?: boolean | undefined;
+  ask_dietary_restrictions?: boolean | undefined;
   attendee_visibility?: 'members' | 'managers' | null | undefined;
   check_in_window_type?: 'flexible' | 'strict' | 'window' | null | undefined;
   check_in_minutes_before?: number | null | undefined;
@@ -893,6 +911,7 @@ export interface RecurringEventCreate {
   mandatory_membership_types?: string[] | undefined;
 
   allow_guests?: boolean | undefined;
+  ask_dietary_restrictions?: boolean | undefined;
   /** null means "go back to inheriting the org default" and is a real value the
    * organizer can pick. On an update it MUST be sent, not omitted: the backend
    * dumps with exclude_unset, so an omitted key leaves the old override in

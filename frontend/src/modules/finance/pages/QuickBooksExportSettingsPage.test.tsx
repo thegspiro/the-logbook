@@ -289,6 +289,18 @@ describe('QuickBooksExportSettingsPage readiness', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Network down');
   });
+
+  // App review B20 pass 7: under the failure the page still said "No mappings
+  // yet" and drew an empty categories table, so an Add mapping click could
+  // duplicate a mapping the export would then refuse.
+  it('shows no empty mappings or categories under a failed load', async () => {
+    readiness.mockRejectedValue(new Error('Network down'));
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network down');
+    expect(screen.queryByText('No mappings yet')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Budget categories' })).not.toBeInTheDocument();
+  });
 });
 
 describe('QuickBooksExportSettingsPage mappings', () => {

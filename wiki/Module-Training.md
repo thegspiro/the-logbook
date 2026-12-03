@@ -1417,14 +1417,16 @@ as a printable grid:
 - Per-requirement cells carrying one mark each — **glyphs, not colour and not
   percentages** — with a legend printed under the table:
 
-  | Cell  | Means                                                          |
-  | ----- | -------------------------------------------------------------- |
-  | `✓`   | `completed`                                                    |
-  | `◐`   | `in_progress`                                                  |
-  | `✗`   | `not_started` (or any other unmet status)                      |
-  | `Exp` | `expired`                                                      |
-  | `Due` | `catch_up` — an existing member before their catch-up deadline |
-  | `—`   | **only** "does not apply to this member" — no cell was sent    |
+  | Cell        | Means                                                          |
+  | ----------- | -------------------------------------------------------------- |
+  | `✓`         | `completed`                                                    |
+  | `Exc`       | `completed` with `excused` — excused for the whole period      |
+  | `◐`         | `in_progress`                                                  |
+  | `✗`         | `not_started` (or any other unmet status)                      |
+  | `Exp`       | `expired`                                                      |
+  | `Due`       | `catch_up` — an existing member before their catch-up deadline |
+  | `None held` | `not_applicable` — a session requirement, none held yet        |
+  | `—`         | **only** "does not apply to this member" — no cell was sent    |
 
   _(2026-11-23, #4585)_ In a certification column the member's `expiry_date`
   prints under the mark in short form (`3/14/27`, via `formatCalendarDate`, so
@@ -1456,6 +1458,54 @@ _(2026-11-13, #4272)_ A recorded leave and the training waiver it writes are
 read as one leave, not as months both on leave and waived. A leave marked
 `exempt_from_training_waiver` (Applies To without **Training Requirements**)
 now excuses no training month; before, it still did.
+
+---
+
+## Compliance and skills testing, 2026-12-01
+
+**Excused for the whole period** (#4856, owner decision 2026-12-01). When
+waivers and leave excuse every month of an hours, shifts, calls or evaluation
+requirement's period, or every held session of a session-attendance
+requirement (`tally.charged == 0`), the grader returns `completed` with
+`RequirementEvaluation.excused = True`. It counts as met in the percentage
+and standing, but no screen shows it as met:
+
+| Where              | Reads                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| My Training's card | "Excused for the whole period", footer **Excused**, grey clock, no progress bar      |
+| Compliance Matrix  | `CellTone.EXCUSED`, neutral pill, "Excused for the whole period", legend **Excused** |
+| Printed matrix     | `Exc` (the printed key does not list it yet)                                         |
+
+On 2026-11-30 the same case was `not_applicable` ("Not applicable: excused for
+the whole period", "Nothing owed for this period", legend **Not graded**); a
+session requirement with every session excused read **Complete**. A session
+requirement with nothing held is still `not_applicable`, and its legend entry
+is now **No sessions yet**. The API adds `excused` to the matrix cell
+(`RequirementStatusItem`) and to the requirement detail.
+
+**App review B22 pass 7** (#4852; `docs/app-review/compliance-skills.md`):
+
+- **Load failures are no longer empty lists.** Skills Test Records (and its
+  Needs Validation queue), Skill Test Templates, the member's Available Tests
+  and My Results, Skill Evaluations, the Practical Skills setting and Monthly
+  Status show the error with **Try again** (`LoadFailedNotice`). The skills
+  store sequences its list loads and clears the rows on failure
+  (`templatesError`, `testsError`). The compliance configuration page withholds
+  the Thresholds, Profiles and Auto Reports tabs behind _"Failed to load
+  compliance configuration"_; the annual report keeps its year picker above
+  _"Failed to load annual compliance report"_.
+- **Double taps guarded:** Release on a records row, Duplicate, Retake, and
+  Send in the stored-report Email dialog. Release is hidden on a result still
+  awaiting acceptance.
+- **Skills-test routes lock the row** for save, release and cancel. Return
+  clears `released_at` / `released_by` (CS7-4, for owner confirmation). The
+  emailed scorecard matches results as the scorecard does; a duplicate's name
+  is trimmed to fit "(Copy)"; a racing offline create answers as a replay.
+- **Admin hours in the compliance officer's reports** use the department's
+  day with a half-open end, as `admin_hours_service` does, not UTC.
+- **Open, check it yourself:** CS7-10, "Email this report to…" also sends to
+  `report_email_recipients`; CS7-11, `POST /training/skills-testing/tests`
+  accepts a candidate who is not a current member.
 
 ---
 
@@ -1576,14 +1626,16 @@ switch and the officer's duty-email setting).
   `list_for_decider`, with `total` for that list only; the queue page loads
   and pages each list 50 at a time (`status=` is unchanged).
 - **Cancel or delete gives an approval back.** `void_pending_for_events` voids
-  pending **and approved** requests (denied are kept), clears
+  pending **and approved** requests (denied too since 2026-11-30, #4833), clears
   `reconfirm_requested_at`, takes a meeting waiver off the minutes, adds a
   sentence to the member's notice and records `previous_status` on the void
   audit entry. A second run finds nothing to void.
 - **Held corrections keep an approval.** `_correction_keeps_decision`: when the
   session had started before the edit, or the new start keeps the local date,
   an approved request only updates its title, start and date snapshots. A
-  pending request still reopens on any move.
+  pending request still reopens on any move. _(2026-11-30, #4833)_ A denial
+  is kept the same way; otherwise it is voided (`_supersede_denial`). A
+  postponement (`postponed=True` from `postpone_event`) is never a correction.
 - **Removing a document.** `DELETE /training/waivers/requests/{id}/attachments/{attachment_id}`:
   submitter only, pending only, never the last document under a required
   policy, 200 with the current request for an id already gone; the file is
@@ -1597,22 +1649,25 @@ switch and the officer's duty-email setting).
 - **HEIC stored as JPEG** _(owner decision 2026-11-26)_. `_as_stored` in
   `attendance_waiver_attachments.py` malware-scans the member's
   `image/heic` / `image/heif` original, then `heic_to_jpeg` decodes it with
-  `pi-heif` (decode-only, LGPLv3; not the GPLv2 `pillow-heif`) in a child
-  process, `heic_decode_worker.py` under `python -I`: a crafted file was
-  shown to segfault the decoder. `store_bytes` then checks, scans and
+  `pillow-heif` (the maintainer's PyPI wheels, GPLv2 as a whole because they
+  bundle the x265 encoder; owner decision 2026-12-02, replacing `pi-heif`)
+  in a child process, `heic_decode_worker.py` under `python -I`: a crafted
+  file was shown to segfault the earlier decoder, and libheif and libde265
+  still parse hostile bytes. `store_bytes` then checks, scans and
   records the JPEG under `STORED_FILE_RULES`, which do not admit HEIC. No
   EXIF or XMP is written; every failure in the child is a 400 (a missing
-  decoder a 503); a 25 MP cap applies before decode, on the size libheif
-  reports (the size after any `clap` crop); one conversion at a time per
+  decoder a 503); a 25 MP cap applies before decode, on the larger of the
+  size libheif reports and the coded size any `clap` crop is taken from (a
+  file with no `ispe`, so no declared size, is refused as unreadable); one conversion at a time per
   uvicorn worker, not per container (KNOWN_LIMITATIONS CI2-5), a 15-second
   wait for the slot (then a 503 with `Retry-After`), a
   10-second timeout, no core dumps, and the child runs in the temp
   directory. Native installs need `OOMPolicy=continue` on the backend unit.
   Files stored earlier would stay as filed; none exist, since no installation
-  predates the conversion (owner decision 2026-11-30). **Open before the first
-  release:** pi-heif 1.4.0 is discontinued and bundles a libheif with a
-  published heap overflow (CVE-2026-84383); the replacement decoder is with
-  the owner (KNOWN_LIMITATIONS, the HEIC entry).
+  predates the conversion (owner decision 2026-11-30). The bundled libheif
+  must be 1.23.2 or later (CVE-2026-84383), which a test asserts; libheif
+  and libde265 fixes arrive with each `pillow-heif` release, offered by
+  Dependabot (KNOWN_LIMITATIONS, the HEIC entry).
 - **JPEG and PNG stored without metadata** _(owner decision 2026-11-26)_.
   `_as_stored` malware-scans the member's original JPEG or PNG, then
   `strip_photo_metadata` (`app/utils/photo_metadata.py`) rewrites it from its
@@ -1628,6 +1683,70 @@ switch and the officer's duty-email setting).
   Python, no dependency. Files stored earlier, and
   PDFs, stay as filed; other upload paths are not covered (see
   `docs/KNOWN_LIMITATIONS.md`).
+
+**Waiver requests, 2026-11-30** (#4829 defect fixes; #4833 owner decisions):
+
+- **Denials.** `deny()` requires a note in the service (400 without one,
+  through the API or an email link). The member's decision email puts
+  "Shown on the request page after you sign in" (or "None") in the note's
+  place; a meeting decision email is `TRAINING_RECORD_CHANGES`, like
+  training's.
+- **The cap counts an approval only while it excuses something**
+  (`_still_excuses`): not once its event is gone or cancelled, the member is
+  exempt, or the session no longer counts for them.
+- **Reversal copies.** `_ReversalCopies` sends the CC holders an in-app notice
+  when an approval is voided by a cancel or delete, or reopened by a move;
+  only the member is left out. Pending and denied requests are not copied.
+- **Training on leave.** Eligibility returns `on_leave` and `leave_notice`
+  (leave, or a training waiver covering every counting requirement; names
+  the cap when there is one). The member may still ask; no decline reminder
+  is sent.
+- **Overdue requests.** `_refuse_if_overdue` refuses approve, deny, ask,
+  answer and confirm once `expires_at_for` passes, before the hourly sweep
+  marks the request expired.
+- **Eligibility follows grading.** `session_counts_for`
+  (`training_compliance.py`) drops sessions before the member joined and
+  outside the requirement's window, for both.
+- **Officer-granted waivers** (`training_waivers.py`): `waiver_type` is an
+  enum read in any case (anything else 422, no longer stored as "other"); an
+  empty `requirement_ids` is refused (omit it for all); an edit that leaves
+  the end before the start is a 400. Leave-linked waivers now write the
+  `training_waiver_*` audit entries, and void and reschedule audit entries
+  carry the department.
+- **Settings.** The Session Waivers panel shows "Loading positions…" until
+  the positions arrive, so a save in that moment cannot clear **Who decides**
+  or **Copy decisions to**.
+
+**Officer-granted waivers, 2026-11-30** (#4850; owner decisions 2026-11-30):
+
+- **The member is told.** Create, PATCH and DELETE on `/training/waivers`
+  queue `training_waiver_notices.send_training_waiver_notice` after the
+  commit: an in-app notice (category `training_waiver_update`) titled
+  "Training waiver granted / changed / ended" and an email headed "Training
+  Waiver" with a **View My Training** button, under the required
+  `TRAINING_RECORD_CHANGES` kind. It names the officer, the dates and the
+  requirements ("all of your training requirements" when none were picked;
+  "training requirements that have since been removed" when every named one
+  was deleted), never the reason or the waiver type. `notice_kind` compares
+  start, end, requirements and active before and after, so a repeat or a
+  reason-only edit sends nothing; an officer's own waiver is not notified.
+- **A leave's waiver is read-only.** PATCH and DELETE answer **409** "This
+  waiver follows a leave of absence. Change or end the leave instead." for a
+  waiver a leave's `linked_training_waiver_id` names. The Waivers page shows
+  it under its leave and offers no separate control.
+- **Waivers page without training access.** Without `training.manage` the
+  page says "Training waivers are not listed: viewing them needs the Manage
+  training permission. Leaves of absence are shown."; any other failure
+  except the module being off (`LB-ORG-002`) reads "Training waivers could
+  not be loaded. Refresh the page to try again." Leaves still load.
+- **Reads are audited.** `GET /training/waivers` writes
+  `training_waivers_listed` (waiver ids) when any listed waiver is another
+  member's; the decider list and detail of both waiver-request workflows
+  write `attendance_waiver_requests_read` (request ids). A member's own
+  request, and a decision's response, are not logged.
+- The whole-period excusal this PR added as `not_applicable` was replaced by
+  **Excused** on 2026-12-01 (#4856; see
+  [Compliance and skills testing, 2026-12-01](#compliance-and-skills-testing-2026-12-01)).
 
 ## Former members in pickers _(2026-11-19, #4380, #4432)_
 

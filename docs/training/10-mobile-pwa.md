@@ -232,6 +232,9 @@ computer:
   The top bar has no bell. Select **More** to see the count.
 - The app stops checking for new notifications while it is in the background,
   to save battery.
+- Signing out clears the count _(2026-12-01)_. On a shared station phone or
+  tablet, the next member to sign in no longer sees the previous member's
+  unread number while their own is loading.
 
 ![The phone menu open, with the unread count on the Notifications entry](./images/10-15-mobile-menu-notifications.png)
 
@@ -486,6 +489,15 @@ grid are 44 pixels tall.
 
 The chips, the claim button and the reasons it can be missing are described in
 [The Schedule Board and Standing Shifts](./03-scheduling.md#the-schedule-board-and-standing-shifts).
+
+On a day you are on a leave of absence, the day sheet still offers the claim
+button, with a note above it: _"You are on a leave of absence on this day. You
+can still sign up."_ _(2026-12-02)_ See
+[Open Shifts](./03-scheduling.md#open-shifts).
+
+> **Screenshot needed** (`10-31-day-sheet-on-leave.png`): the phone day sheet
+> for a day the member is on leave, with the note above **Take a seat on this
+> shift**.
 
 ### On a Tablet
 
@@ -829,6 +841,12 @@ you without the notice itself.
 Push goes only to current members _(2026-11-30)_. Once a member's account is
 no longer active or probationary, their phone stops receiving The Logbook's
 pushes, even if they never turned them off.
+
+The notices themselves follow the same rule _(2026-12-01)_. An event's
+cancellation, postponement or change notice reaches only members who are still
+current, even if a member who has left had answered Going or Maybe. Training
+alerts go only to current training officers, and never concern a member who
+has left.
 
 ### Enabling Notifications
 

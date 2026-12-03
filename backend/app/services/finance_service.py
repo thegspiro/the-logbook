@@ -7376,7 +7376,7 @@ class FinanceService:
         await self.require_year_accepts(cr.fiscal_year_id, org_id, action="finish")
         if cr.status != CheckRequestStatus.ISSUED:
             raise ValueError("Only issued checks can be voided")
-        if cr.is_advance and await is_accounted_for(self.db, org_id, cr.id):
+        if cr.is_advance and await is_accounted_for(self.db, org_id, cr.id, lock=True):
             raise ValueError(
                 "This cash advance has expense reports or returns recorded "
                 "against it and cannot be voided"

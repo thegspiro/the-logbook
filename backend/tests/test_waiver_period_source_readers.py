@@ -68,8 +68,20 @@ REVIEWED = {
     ("services/training_compliance.py", "_month_rows"): (
         "reads month_waivers' result (MonthWaiver.sources), which drops the excusal"
     ),
+    ("services/attendance_waiver_service.py", "_training_leave_covers"): (
+        "reads MemberLeaveOfAbsence and TrainingWaiver rows directly, not "
+        "waiver periods, so no session excusal can reach it"
+    ),
     ("services/scheduling_service.py", "_get_unavailable_dates_by_user"): (
         "reads MemberLeaveOfAbsence rows, not waiver periods"
+    ),
+    ("services/scheduling_service.py", "_attach_on_leave"): (
+        "reads MemberLeaveOfAbsence rows to mark a seated member On leave, "
+        "not waiver periods"
+    ),
+    ("services/scheduling_service.py", "_drop_leave_days"): (
+        "reads MemberLeaveOfAbsence rows to leave a member's leave days off "
+        "the open-shift list, not waiver periods"
     ),
     ("services/evaluation_data_service.py", "compute_coverage"): (
         "reads MemberLeaveOfAbsence rows, not waiver periods"

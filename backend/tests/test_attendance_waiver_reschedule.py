@@ -287,17 +287,86 @@ class TestTheMove:
         assert row.status == AttendanceWaiverStatus.PENDING
         assert row.reconfirm_requested_at is not None
 
-    async def test_a_denied_request_is_left_alone(self, db_session, dept):
+    async def test_a_denied_request_is_closed_and_may_be_asked_again(
+        self, db_session, dept, outbox
+    ):
+        """Owner decision 2026-11-30: the denial answered the old date."""
         request = await _submit(db_session, dept)
-        await _training(db_session).deny(dept.org, dept.officer, request.id)
+        await _training(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
+        outbox.clear()
         await _move(db_session, dept, dept.drill)
 
         row = await _row(db_session, request.id)
-        assert row.status == AttendanceWaiverStatus.DENIED
-        assert row.reconfirm_requested_at is None
+        assert row.status == AttendanceWaiverStatus.VOIDED
+        assert row.live_key is None
+        # The record keeps the date that was denied; the log names the move.
         assert row.session_date == date(2030, 1, 10)
+        assert engine._utc(row.event_start_snapshot) == DRILL
         kinds = [a.action for a in await _actions(db_session, request.id)]
-        assert AttendanceWaiverAction.RESCHEDULED not in kinds
+        assert AttendanceWaiverAction.DENIED in kinds
+        assert AttendanceWaiverAction.VOIDED in kinds
+        (mail,) = [m for m in outbox if m.to_emails == [dept.member.email]]
+        assert "you may ask again" in mail.text_body
+        again = await _training(db_session).eligibility(
+            dept.org, dept.member, dept.drill
+        )
+        assert again.allowed is True
+
+    async def test_the_closed_denial_reaches_a_member_who_muted_reminders(
+        self, db_session, dept, outbox
+    ):
+        # Review finding on #4833: like every other notice about a moved
+        # session, it changes the member's record and goes under the
+        # record-changes kind, not the reminders a member can turn off.
+        request = await _submit(db_session, dept)
+        await _training(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
+        dept.member.notification_preferences = {
+            "email_kinds": {"training_reminders": False}
+        }
+        await db_session.flush()
+        outbox.clear()
+        await _move(db_session, dept, dept.drill)
+
+        (mail,) = [m for m in outbox if m.to_emails == [dept.member.email]]
+        assert "you may ask again" in mail.text_body
+
+    async def test_a_correction_keeps_a_denial(self, db_session, dept, monkeypatch):
+        request = await _submit(db_session, dept)
+        await _training(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
+        monkeypatch.setattr(engine, "_now", lambda: DRILL + timedelta(days=2))
+        await _move(db_session, dept, dept.drill, start=DRILL + timedelta(days=1))
+
+        row = await _row(db_session, request.id)
+        assert row.status == AttendanceWaiverStatus.DENIED
+        assert row.session_date == date(2030, 1, 11)
+
+    async def test_a_late_postponement_reopens_an_approval(
+        self, db_session, dept, monkeypatch, outbox
+    ):
+        """Owner decision 2026-11-30: a postponed session did not happen, so
+        its approval reopens even though the old start has passed."""
+        request = await _submit(db_session, dept)
+        await _training(db_session).approve(dept.org, dept.officer, request.id)
+        monkeypatch.setattr(engine, "_now", lambda: DRILL + timedelta(hours=1))
+        await EventService(db_session).postpone_event(
+            dept.drill,
+            dept.org,
+            MOVED,
+            MOVED + timedelta(hours=2),
+            "Rained out",
+            send_notifications=False,
+        )
+
+        row = await _row(db_session, request.id)
+        assert row.status == AttendanceWaiverStatus.PENDING
+        assert row.reconfirm_requested_at is not None
+        assert row.session_date == date(2030, 1, 17)
 
     async def test_a_title_only_edit_does_nothing(self, db_session, dept, outbox):
         request = await _submit(db_session, dept)
@@ -339,7 +408,9 @@ class TestTheMove:
         with pytest.raises(ValueError, match="not yet confirmed"):
             await service.approve(dept.org, dept.officer, request.id)
         with pytest.raises(ValueError, match="not yet confirmed"):
-            await service.deny(dept.org, dept.officer, request.id)
+            await service.deny(
+                dept.org, dept.officer, request.id, "Not approved this time"
+            )
 
         row = await _row(db_session, request.id)
         (decider_view,) = await service.describe(dept.org, dept.officer, [row])
@@ -728,3 +799,248 @@ class TestTheRoutes:
         assert confirmed.json()["can_confirm"] is False
         assert confirmed.json()["reconfirm_requested_at"] is None
         assert again.status_code == 400
+
+
+class TestTheDepartmentTrail:
+    """A move or a cancellation is in the department's own audit trail.
+
+    The audit log takes the department from the acting user, and no user
+    reaches these paths, so both entries used to be stored with no
+    department and were missing from the department's audit screen
+    (waiver review 2026-11-30, reproduced on a live install).
+    """
+
+    async def _trail(self, db, request_id, event_type):
+        from app.models.audit import AuditLog
+
+        rows = await db.execute(
+            select(AuditLog).where(AuditLog.event_type == event_type)
+        )
+        return [
+            r
+            for r in rows.scalars().all()
+            if (r.event_data or {}).get("request_id") == str(request_id)
+        ]
+
+    async def test_a_moved_request(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await _move(db_session, dept, dept.drill)
+
+        (entry,) = await self._trail(
+            db_session, request.id, "attendance_waiver_request_rescheduled"
+        )
+        assert entry.organization_id == dept.org
+
+    async def test_a_voided_request(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await EventService(db_session).cancel_event(dept.drill, dept.org, "Snow")
+
+        (entry,) = await self._trail(
+            db_session, request.id, "attendance_waiver_request_voided"
+        )
+        assert entry.organization_id == dept.org
+
+
+class TestTheOfficerIsNamed:
+    """Owner decision 2026-12-02: the officer whose cancellation, deletion or
+    move closed or reopened a request is named on its history entry and on
+    the waiver's audit event, not only on the event's own audit entry. An
+    automated change still names nobody, and keeps the department.
+    """
+
+    async def _audit(self, db, request_id, event_type):
+        from app.models.audit import AuditLog
+
+        rows = await db.execute(
+            select(AuditLog).where(AuditLog.event_type == event_type)
+        )
+        (entry,) = [
+            r
+            for r in rows.scalars().all()
+            if (r.event_data or {}).get("request_id") == str(request_id)
+        ]
+        return entry
+
+    async def _logged(self, db, request_id, action):
+        (entry,) = [a for a in await _actions(db, request_id) if a.action == action]
+        return entry
+
+    async def test_a_move_names_the_officer(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await EventService(db_session).update_event(
+            dept.drill,
+            dept.org,
+            EventUpdate(start_datetime=MOVED, end_datetime=MOVED + timedelta(hours=2)),
+            updated_by=dept.ids["officer"],
+        )
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.RESCHEDULED
+        )
+        audit = await self._audit(
+            db_session, request.id, "attendance_waiver_request_rescheduled"
+        )
+        assert logged.actor_id == dept.ids["officer"]
+        assert audit.user_id == dept.ids["officer"]
+        assert audit.organization_id == dept.org
+        (body,) = await _training(db_session).describe(
+            dept.org,
+            dept.member,
+            [await _row(db_session, request.id)],
+            with_actions=True,
+        )
+        rescheduled = [a for a in body["actions"] if a["action"] == "rescheduled"]
+        assert rescheduled[0]["actor_name"] == "Officer Member"
+
+    async def test_a_postponement_names_the_officer(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await EventService(db_session).postpone_event(
+            dept.drill,
+            dept.org,
+            MOVED,
+            MOVED + timedelta(hours=2),
+            "Rained out",
+            send_notifications=False,
+            postponed_by=dept.ids["officer"],
+        )
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.RESCHEDULED
+        )
+        assert logged.actor_id == dept.ids["officer"]
+
+    async def test_a_denial_closed_by_a_move_names_the_officer(
+        self, db_session, dept, outbox
+    ):
+        request = await _submit(db_session, dept)
+        await _training(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
+        await EventService(db_session).update_event(
+            dept.drill,
+            dept.org,
+            EventUpdate(start_datetime=MOVED, end_datetime=MOVED + timedelta(hours=2)),
+            updated_by=dept.ids["clerk"],
+        )
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.VOIDED
+        )
+        audit = await self._audit(
+            db_session, request.id, "attendance_waiver_request_voided"
+        )
+        assert logged.actor_id == dept.ids["clerk"]
+        assert audit.user_id == dept.ids["clerk"]
+
+    async def test_cancelling_from_the_events_api_names_the_officer(
+        self, db_session, dept, outbox
+    ):
+        from app.api.v1.endpoints.events import cancel_event
+        from app.schemas.event import EventCancel
+
+        request = await _submit(db_session, dept)
+        await cancel_event(
+            dept.drill,
+            EventCancel(cancellation_reason="Snowed in, no drill tonight"),
+            db=db_session,
+            current_user=dept.officer,
+        )
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.VOIDED
+        )
+        audit = await self._audit(
+            db_session, request.id, "attendance_waiver_request_voided"
+        )
+        assert logged.actor_id == dept.ids["officer"]
+        assert audit.user_id == dept.ids["officer"]
+        assert audit.organization_id == dept.org
+
+    async def test_deleting_from_the_events_api_names_the_officer(
+        self, db_session, dept, outbox
+    ):
+        from app.api.v1.endpoints.events import delete_event
+
+        request = await _submit(db_session, dept)
+        await delete_event(dept.drill, db=db_session, current_user=dept.officer)
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.VOIDED
+        )
+        assert logged.actor_id == dept.ids["officer"]
+
+    async def test_an_automated_change_names_nobody(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await EventService(db_session).cancel_event(dept.drill, dept.org, "Snow")
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.VOIDED
+        )
+        audit = await self._audit(
+            db_session, request.id, "attendance_waiver_request_voided"
+        )
+        assert logged.actor_id is None
+        assert audit.user_id is None
+        assert audit.organization_id == dept.org
+
+    async def test_an_id_from_another_department_is_not_recorded(
+        self, db_session, dept, outbox
+    ):
+        elsewhere = await make_org(db_session)
+        stranger = await make_member(db_session, elsewhere, "Stranger")
+        request = await _submit(db_session, dept)
+        await EventService(db_session).cancel_event(
+            dept.drill, dept.org, "Snow", actor_id=stranger
+        )
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.VOIDED
+        )
+        assert logged.actor_id is None
+
+
+class TestTheExpiryNotice:
+    """A request that closes waiting on the member says so.
+
+    Nobody can decide a request while it waits for the member to confirm a
+    moved date, so "was not decided within seven days" blamed the deciders
+    for the member's silence (waiver review 2026-11-30).
+    """
+
+    async def test_an_unconfirmed_move_is_the_members(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await _move(db_session, dept, dept.drill)
+        outbox.clear()
+
+        await AttendanceWaiverExpiry(db_session).sweep(
+            now=MOVED + timedelta(days=30), organization_ids=[dept.org]
+        )
+
+        assert (await _row(db_session, request.id)).status == (
+            AttendanceWaiverStatus.EXPIRED
+        )
+        (closed,) = [
+            n
+            for n in await _notices(db_session, request.id, MEMBER_UPDATE_CATEGORY)
+            if n.subject.startswith("Waiver request closed")
+        ]
+        assert "waiting for you to confirm" in closed.message
+        assert "was not decided" not in closed.message
+        (email,) = [e for e in outbox if e.subject.startswith("Waiver request closed")]
+        assert "waiting for you to confirm" in email.text_body
+
+    async def test_an_undecided_request_is_still_the_deciders(
+        self, db_session, dept, outbox
+    ):
+        request = await _submit(db_session, dept)
+
+        await AttendanceWaiverExpiry(db_session).sweep(
+            now=DRILL + timedelta(days=30), organization_ids=[dept.org]
+        )
+
+        (closed,) = [
+            n
+            for n in await _notices(db_session, request.id, MEMBER_UPDATE_CATEGORY)
+            if n.subject.startswith("Waiver request closed")
+        ]
+        assert "was not decided" in closed.message

@@ -85,6 +85,7 @@ async def store_as_document(
         user=user,
         record_id=document_id,
         upload_kind=upload_kind,
+        drop_photo_metadata=True,
     )
     document = Document(
         id=document_id,

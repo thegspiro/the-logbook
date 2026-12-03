@@ -48,8 +48,25 @@ vi.mock('../services/apiClient', () => ({
 // ---- Import store AFTER mocks are in place ----
 import { lockedUntilFor, markSignInPending, useAuthStore } from './authStore';
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
+import { useAdminHoursStore } from '../modules/admin-hours/store/adminHoursStore';
+import { useNotificationCountStore } from '../hooks/useNotificationCount';
+import { useIPSecurityStore } from '../modules/ip-security/store/ipSecurityStore';
+import type { IPException } from '../modules/ip-security/types';
 
 // ---- Helpers ----
+
+const previousMemberException: IPException = {
+  id: 'ex-previous',
+  ipAddress: '203.0.113.9',
+  exceptionType: 'country_block',
+  reason: 'Deployed overseas',
+  userId: 'u-previous',
+  organizationId: 'org1',
+  requestedDurationDays: 7,
+  validUntil: '2026-12-31T00:00:00Z',
+  approvalStatus: 'approved',
+  requestedBy: 'u-previous',
+};
 
 function getState() {
   return useAuthStore.getState();
@@ -409,6 +426,32 @@ describe('authStore', () => {
       expect(localStorage.getItem('has_session')).toBeNull();
       expect(getState().user).toBeNull();
       expect(getState().isAuthenticated).toBe(false);
+    });
+
+    it('drops the unread badge, which belongs to the member signing out', async () => {
+      // On a shared station device the next member otherwise sees this one's
+      // count until their first poll answers, and for good if it fails.
+      useAuthStore.setState({ user: fakeUser, isAuthenticated: true });
+      useNotificationCountStore.getState().setUnreadCount(5);
+
+      await act(async () => {
+        await getState().endSessionLocally();
+      });
+
+      expect(useNotificationCountStore.getState().unreadCount).toBe(0);
+    });
+
+    it('drops the signing-out member’s IP exceptions', async () => {
+      // On a shared terminal the next member opened My IP Exceptions and read
+      // the previous member's addresses and justifications.
+      useAuthStore.setState({ user: fakeUser, isAuthenticated: true });
+      useIPSecurityStore.setState({ myExceptions: [previousMemberException] });
+
+      await act(async () => {
+        await getState().endSessionLocally();
+      });
+
+      expect(useIPSecurityStore.getState().myExceptions).toEqual([]);
     });
   });
 
@@ -823,6 +866,72 @@ describe('authStore', () => {
 
       expect(useSchedulingStore.getState().settingsLoaded).toBe(false);
       expect(useSchedulingStore.getState().membersLoaded).toBe(false);
+    });
+
+    it('drops the previous member’s IP exceptions when a member signs in', async () => {
+      // An expired session replaced by a new sign-in never runs logout().
+      useIPSecurityStore.setState({ myExceptions: [previousMemberException] });
+
+      mockLogin.mockResolvedValue({ token_type: 'bearer', expires_in: 1800 });
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      await act(async () => {
+        await getState().login({ username: 'testuser', password: 'password123' });
+      });
+
+      expect(useIPSecurityStore.getState().myExceptions).toEqual([]);
+    });
+  });
+
+  // App review B15 pass 7: the admin-hours store kept the previous member's
+  // summary and entries, rejection reasons included, and showed them to the
+  // next member signing in on the same tab.
+  describe('admin hours at the account boundary', () => {
+    const seedHours = () =>
+      useAdminHoursStore.setState({
+        mySummary: { totalApprovedHours: 12 } as never,
+        myEntries: [{ id: 'e-1', rejectionReason: 'Not on the roster' }] as never,
+        myEntriesTotal: 1,
+        allEntries: [{ id: 'e-2' }] as never,
+        activeSession: { id: 's-1' } as never,
+        pendingCount: 3,
+      });
+
+    const hoursState = () => {
+      const s = useAdminHoursStore.getState();
+      return {
+        mySummary: s.mySummary,
+        myEntries: s.myEntries,
+        myEntriesTotal: s.myEntriesTotal,
+        allEntries: s.allEntries,
+        activeSession: s.activeSession,
+        pendingCount: s.pendingCount,
+      };
+    };
+    const cleared = {
+      mySummary: null,
+      myEntries: [],
+      myEntriesTotal: 0,
+      allEntries: [],
+      activeSession: null,
+      pendingCount: 0,
+    };
+
+    it("drops the previous member's hours on logout", async () => {
+      seedHours();
+      await act(async () => {
+        await getState().logout();
+      });
+      expect(hoursState()).toEqual(cleared);
+    });
+
+    it("drops the previous member's hours when a member signs in", async () => {
+      seedHours();
+      mockLogin.mockResolvedValue({ token_type: 'bearer', expires_in: 1800 });
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      await act(async () => {
+        await getState().login({ username: 'testuser', password: 'password123' });
+      });
+      expect(hoursState()).toEqual(cleared);
     });
   });
 

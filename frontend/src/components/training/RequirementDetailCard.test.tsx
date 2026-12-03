@@ -100,6 +100,29 @@ describe('RequirementDetailCard', () => {
     expect(screen.queryByText(/^Due:/)).not.toBeInTheDocument();
   });
 
+  it('says an hours requirement excused for the whole period is excused, not complete', () => {
+    render(
+      <RequirementDetailCard
+        requirement={{
+          ...base,
+          name: 'Annual Hours',
+          requirement_type: 'hours',
+          required_hours: 2,
+          completed_hours: 0,
+          progress_percentage: 100,
+          is_met: true,
+          excused: true,
+        }}
+        timezone="UTC"
+      />
+    );
+
+    expect(screen.getByText('Excused for the whole period')).toBeInTheDocument();
+    expect(screen.getByText('Excused')).toBeInTheDocument();
+    expect(screen.queryByText('Complete')).not.toBeInTheDocument();
+    expect(screen.queryByText('No sessions held yet')).not.toBeInTheDocument();
+  });
+
   it('counts a courses requirement in courses, not hours', () => {
     render(<RequirementDetailCard requirement={courses} timezone="UTC" audience="officer" />);
     expect(screen.getByText('1/4 courses')).toBeInTheDocument();

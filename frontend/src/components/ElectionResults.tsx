@@ -90,6 +90,7 @@ const CandidateResultCard: React.FC<{ candidate: CandidateResult }> = ({ candida
         }`}
         style={{ width: `${Math.min(100, candidate.percentage)}%` }}
         role="progressbar"
+        aria-label={`${candidate.candidate_name} share of the votes`}
         aria-valuenow={candidate.percentage}
         aria-valuemin={0}
         aria-valuemax={100}

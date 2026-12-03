@@ -103,4 +103,18 @@ describe('EventLateAttendeeForm', () => {
     expect(mockOverride).not.toHaveBeenCalled();
     expect(onRecorded).not.toHaveBeenCalled();
   });
+
+  // App review B17 pass 7: with the member added and only their times
+  // refused, the list was not refreshed, so it did not show them as Going.
+  it('refreshes the list when the member was added but their times were not', async () => {
+    mockOverride.mockRejectedValue({ response: { status: 400, data: { detail: 'Times out of range' } } });
+    const user = userEvent.setup();
+    const onRecorded = openForm();
+
+    await user.selectOptions(screen.getByLabelText('Member'), 'u-blair');
+    await user.click(screen.getByRole('button', { name: 'Record attendance' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Times out of range');
+    expect(onRecorded).toHaveBeenCalledTimes(1);
+  });
 });

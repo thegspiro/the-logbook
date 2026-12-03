@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 
 const mockRevisions = vi.fn();
 const mockVerify = vi.fn();
@@ -74,6 +74,96 @@ describe('RevisionsPanel', () => {
 
     expect(await screen.findByText('These minutes no longer match version 2 as it was approved.')).toBeInTheDocument();
     expect(screen.getByText('Changed since approval: location, attendance.')).toBeInTheDocument();
+  });
+
+  // App review B6 pass 7, MM7-3: a failed load set the list empty, and on
+  // approved minutes the panel then said "No approved version is on file yet",
+  // a false statement about the record.
+  it('says the versions could not be loaded rather than that none exist', async () => {
+    mockRevisions.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The approved versions could not be loaded.');
+    expect(screen.queryByText('No approved version is on file yet.')).not.toBeInTheDocument();
+  });
+
+  // MM7-4: two kinds of change the snapshot hashes had no label, so the
+  // notice read "Changed since approval: closed_sessions".
+  it('says a refresh failed when it keeps the versions it already showed', async () => {
+    const view = renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+    expect(await screen.findByText('Replaced')).toBeInTheDocument();
+
+    mockRevisions.mockRejectedValue(new Error('Server error'));
+    view.rerender(<RevisionsPanel minutesId="m1" status="approved" version="t2" />);
+
+    expect(await screen.findByText(/could not be refreshed/)).toBeInTheDocument();
+    expect(screen.getByText('Replaced')).toBeInTheDocument();
+  });
+
+  // App review B6 pass 7: moving to other minutes kept the previous minutes'
+  // versions and verdict when the new load failed.
+  it("does not show one set of minutes' versions on another", async () => {
+    const view = renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+    expect(await screen.findByText('Replaced')).toBeInTheDocument();
+
+    mockRevisions.mockRejectedValue(new Error('Server error'));
+    mockVerify.mockRejectedValue(new Error('Server error'));
+    view.rerender(<RevisionsPanel minutesId="m2" status="approved" version="t9" />);
+
+    expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText('Replaced')).not.toBeInTheDocument();
+    expect(screen.queryByText(/These minutes match/)).not.toBeInTheDocument();
+  });
+
+  it('ignores an answer for the previous minutes that lands late', async () => {
+    let answerFirst: (v: unknown) => void = () => undefined;
+    mockRevisions
+      .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValueOnce([{ ...v2, id: 'r9', minutes_id: 'm2', version: 9 }]);
+    const view = renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+    view.rerender(<RevisionsPanel minutesId="m2" status="approved" version="t9" />);
+    expect(await screen.findByText(/Version 9/)).toBeInTheDocument();
+
+    await act(async () => answerFirst([v2, v1]));
+
+    expect(screen.getByText(/Version 9/)).toBeInTheDocument();
+    expect(screen.queryByText('Replaced')).not.toBeInTheDocument();
+  });
+
+  it('says nothing about the new minutes until their versions have loaded', async () => {
+    const view = renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+    expect(await screen.findByText('Replaced')).toBeInTheDocument();
+
+    mockRevisions.mockReturnValue(new Promise(() => {}));
+    mockVerify.mockReturnValue(new Promise(() => {}));
+    view.rerender(<RevisionsPanel minutesId="m2" status="approved" version="t9" />);
+
+    await waitFor(() => expect(mockRevisions).toHaveBeenCalledWith('m2'));
+    expect(screen.queryByText(/No approved version is on file yet/)).not.toBeInTheDocument();
+  });
+
+  it('does not keep saying the load failed while a reload is in flight', async () => {
+    mockRevisions.mockRejectedValueOnce(new Error('Server error'));
+    const view = renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+    expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();
+
+    mockRevisions.mockReturnValue(new Promise(() => {}));
+    mockVerify.mockReturnValue(new Promise(() => {}));
+    view.rerender(<RevisionsPanel minutesId="m1" status="approved" version="t2" />);
+
+    await waitFor(() => expect(screen.queryByText(/could not be loaded/)).not.toBeInTheDocument());
+  });
+
+  it('names a change to the closed sessions or the adoption record in words', async () => {
+    mockVerify.mockResolvedValue({
+      verified: false,
+      version: 2,
+      changed: ['closed_sessions', 'adoption'],
+      detail: 'Differs from version 2 as approved.',
+    });
+    renderWithRouter(<RevisionsPanel minutesId="m1" status="approved" version="t1" />);
+
+    expect(await screen.findByText('Changed since approval: closed sessions, adoption record.')).toBeInTheDocument();
   });
 
   it('explains minutes approved before versions were recorded', async () => {

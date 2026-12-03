@@ -24,7 +24,9 @@ from app.models.facilities import (
     Facility,
     FacilityComplianceItem,
     FacilityEmergencyContact,
+    FacilityMaintenance,
     FacilityPhoto,
+    FacilitySystem,
 )
 from app.schemas.facilities import (
     EmergencyContactTypeEnum,
@@ -37,9 +39,11 @@ from app.schemas.facilities import (
     FacilityEmergencyContactCreate,
     FacilityEmergencyContactResponse,
     FacilityEmergencyContactUpdate,
+    FacilityMaintenanceUpdate,
     FacilityOccupantUpdate,
     FacilityPhotoResponse,
     FacilityRoomUpdate,
+    FacilitySystemUpdate,
 )
 from app.services.facilities_service import FacilitiesService
 from app.utils.model_updates import apply_updates
@@ -793,3 +797,159 @@ class TestModelConstructorsMatchTheirColumns:
 
         assert not explicit_issues, explicit_issues
         assert not spread_issues, spread_issues
+
+
+class TestMaintenanceCompletionDates:
+    """App review B4 pass 7, FAC2-19 and FAC2-20.
+
+    Reopening kept the old completion date and completer, and completing it
+    again kept the *first* date, so redone work read as done on the old day.
+    An update could also clear a historic entry's ``occurred_date``, which
+    create refuses.
+    """
+
+    def _record(self, **overrides):
+        values = {
+            "id": str(uuid4()),
+            "organization_id": str(uuid4()),
+            "facility_id": str(uuid4()),
+            "description": "Bay door",
+            "is_completed": False,
+            "is_overdue": False,
+            "is_historic": False,
+        }
+        values.update(overrides)
+        return FacilityMaintenance(**values)
+
+    async def _update(self, service, record, **changes):
+        service.get_maintenance_record = AsyncMock(return_value=record)
+        return await service.update_maintenance_record(
+            record.id,
+            FacilityMaintenanceUpdate(**changes),
+            record.organization_id,
+            "user-now",
+        )
+
+    async def test_reopening_clears_the_completion(self, service):
+        record = self._record(
+            is_completed=True,
+            completed_date=date(2026, 1, 5),
+            completed_by="user-then",
+        )
+
+        await self._update(service, record, is_completed=False)
+
+        assert record.is_completed is False
+        assert record.completed_date is None
+        assert record.completed_by is None
+
+    async def test_completing_again_records_the_new_day_and_who(self, service):
+        record = self._record(
+            is_completed=False,
+            completed_date=date(2026, 1, 5),
+            completed_by="user-then",
+        )
+
+        await self._update(service, record, is_completed=True)
+
+        assert record.completed_date == date.today()
+        assert record.completed_by == "user-now"
+
+    async def test_a_completion_date_sent_with_the_completion_is_kept(self, service):
+        record = self._record()
+
+        await self._update(
+            service, record, is_completed=True, completed_date=date(2026, 2, 1)
+        )
+
+        assert record.completed_date == date(2026, 2, 1)
+
+    async def test_a_historic_entry_keeps_its_date(self, service):
+        record = self._record(
+            is_historic=True,
+            is_completed=True,
+            occurred_date=date(2019, 6, 1),
+        )
+
+        with pytest.raises(ValueError, match="occurred_date"):
+            await self._update(service, record, occurred_date=None)
+        service.db.commit.assert_not_awaited()
+
+
+class TestSystemRestore:
+    """App review B4 pass 7, FAC2-21: archiving a system stamps
+    ``archived_at`` and ``archived_by``, and restoring it through an update
+    left both behind, so an active system still carried an archive date."""
+
+    async def test_restoring_clears_the_archive_stamp(self, service):
+        system = FacilitySystem(
+            id=str(uuid4()),
+            organization_id=str(uuid4()),
+            facility_id=str(uuid4()),
+            name="Generator",
+            is_active=False,
+            archived_at=datetime(2026, 3, 1, tzinfo=timezone.utc),
+            archived_by="user-then",
+        )
+        service.get_system = AsyncMock(return_value=system)
+
+        await service.update_system(
+            system.id, FacilitySystemUpdate(is_active=True), system.organization_id
+        )
+
+        assert system.is_active is True
+        assert system.archived_at is None
+        assert system.archived_by is None
+
+    async def test_an_ordinary_edit_leaves_an_archived_system_archived(self, service):
+        archived_at = datetime(2026, 3, 1, tzinfo=timezone.utc)
+        system = FacilitySystem(
+            id=str(uuid4()),
+            organization_id=str(uuid4()),
+            facility_id=str(uuid4()),
+            name="Generator",
+            is_active=False,
+            archived_at=archived_at,
+            archived_by="user-then",
+        )
+        service.get_system = AsyncMock(return_value=system)
+
+        await service.update_system(
+            system.id,
+            FacilitySystemUpdate(name="Backup generator"),
+            system.organization_id,
+        )
+
+        assert system.archived_at == archived_at
+
+
+class TestListPagingTieBreak:
+    """App review B4 pass 7, FAC2-22: rooms, photos and documents paged on a
+    timestamp alone. Rows created in the same second (an onboarding batch, a
+    multi-file upload) have no defined order between them, so one could
+    appear on two pages and another on none."""
+
+    @staticmethod
+    def _order_by(mock_db) -> str:
+        statement = mock_db.execute.await_args.args[0]
+        sql = str(statement.compile(dialect=mysql.dialect()))
+        return sql.split("ORDER BY", 1)[1].split("LIMIT", 1)[0]
+
+    @staticmethod
+    def _empty_result():
+        return SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: []))
+
+    async def test_rooms_end_on_the_id(self, service, mock_db, org_id):
+        mock_db.execute.return_value = self._empty_result()
+        await service.list_rooms(org_id, include_display_codes=False)
+        assert self._order_by(mock_db).rstrip().endswith("facility_rooms.id DESC")
+
+    async def test_photos_end_on_the_id(self, service, mock_db, org_id):
+        mock_db.execute.return_value = self._empty_result()
+        await service.list_photos(org_id)
+        assert self._order_by(mock_db).rstrip().endswith("facility_photos.id DESC")
+
+    async def test_documents_end_on_the_id(self, service, mock_db, org_id):
+        mock_db.execute.return_value = self._empty_result()
+        await service.list_documents(org_id)
+        assert self._order_by(mock_db).rstrip().endswith("facility_documents.id DESC")

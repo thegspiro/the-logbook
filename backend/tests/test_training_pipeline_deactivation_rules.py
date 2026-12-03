@@ -695,3 +695,57 @@ class TestNoActiveRequirementsCompletesNobody:
 
         assert await svc._is_phase_complete(_uid(), uuid.UUID(phase.id))
         assert await svc.phases_without_active_requirements(program.id) == []
+
+
+# ---------------------------------------------------------------------------
+# App review B18 pass 7: who and what can be enrolled
+# ---------------------------------------------------------------------------
+
+
+class TestEnrollmentRefusesWhatCannotBeFinished:
+    async def test_a_departed_member_is_not_enrolled_or_offered(
+        self, db_session, setup_org_and_admin
+    ):
+        """Enrolling checked only the organization, so a retired, dropped or
+        archived member was listed as eligible and enrolled, with a notice."""
+        from app.models.user import User, UserStatus
+
+        org_id, member_id = setup_org_and_admin
+        svc = TrainingProgramService(db_session)
+        program = await _program(svc, org_id, member_id, "Pump Operator")
+        member = await db_session.get(User, member_id)
+        member.status = UserStatus.RETIRED
+        await db_session.flush()
+
+        rows = await svc.get_enrollment_eligibility(uuid.UUID(program.id), org_id)
+        enrollment, error = await svc.enroll_member(
+            ProgramEnrollmentCreate(
+                user_id=uuid.UUID(member_id), program_id=uuid.UUID(program.id)
+            ),
+            org_id,
+        )
+
+        assert member_id not in {str(r["user_id"]) for r in rows or []}
+        assert enrollment is None
+        assert error == "This member is no longer with the department."
+
+    async def test_a_deactivated_program_takes_no_new_enrollments(
+        self, db_session, setup_org_and_admin
+    ):
+        """Deactivating a program withdraws its members, since nobody can
+        finish a pipeline that has left every list; enrolling in it by id was
+        still accepted."""
+        org_id, member_id = setup_org_and_admin
+        svc = TrainingProgramService(db_session)
+        program = await _program(svc, org_id, member_id, "Retired Curriculum")
+        await _set_active(svc, org_id, program.id, False)
+
+        enrollment, error = await svc.enroll_member(
+            ProgramEnrollmentCreate(
+                user_id=uuid.UUID(member_id), program_id=uuid.UUID(program.id)
+            ),
+            org_id,
+        )
+
+        assert enrollment is None
+        assert error == "This training program is no longer active."

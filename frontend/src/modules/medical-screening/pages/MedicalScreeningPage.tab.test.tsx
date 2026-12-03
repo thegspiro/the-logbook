@@ -26,7 +26,7 @@ import { join } from 'node:path';
 
 const source = readFileSync(join(__dirname, 'MedicalScreeningPage.tsx'), 'utf8');
 
-const TABS = ['requirements', 'records', 'compliance'];
+const TABS = ['requirements', 'records', 'compliance', 'info'];
 
 describe('MedicalScreeningPage tab deep links', () => {
   it('reads the tab back out of the URL', () => {

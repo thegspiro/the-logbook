@@ -269,6 +269,8 @@ If your position owns a budget line (see [Budget Owners](#budget-owners)), you p
 4. Check the draft, then select **Submit**. Submitting needs both the amount and the justification: if either is blank, the draft opens instead with the missing field flagged (_"Enter the amount you are requesting before you submit."_ or _"Say what the money is for before you submit."_), and nothing is sent. The Treasurer is emailed. Editing a submitted request cannot clear either field. Until the deadline you can still **Edit** a submitted request, or **Withdraw** it back to a draft (you are asked to confirm). A draft can be deleted with **Delete draft**.
 5. When the Treasurer decides, you are emailed and the card shows **Approved**, **Adjusted** (with the approved amount and the Treasurer's note) or **Declined** (with the note). A decided request can no longer be changed; after a decline you may **Request again** while requests are open.
 
+_(2026-12-01)_ If more than one draft year is open and you switch **Fiscal year** while the page is still loading, it now shows the year you picked last. Before, a slower answer for the year you left could fill the page, and **Request an amount** then drafted into that year. If you made a request around then, check it is in the year you meant.
+
 **Proposing a new line.** If a line your position needs does not exist yet, select **Propose a new line**, choose the **Category**, optionally a **Station**, and **For your position** (only positions you hold are listed), then the amount and justification. Submit it the same way. If it is approved, the line is created and your position owns it.
 
 > **Hint:** Your current lines and their spending are on **My Budgets**; next year's requests are on **Next year's budget**. You can turn the reminder emails off under your email preferences (_Next year's budget requests_), unless your department has made them required.
@@ -286,7 +288,11 @@ As a finance manager, open **Finance > Budget requests** (or **Review requests**
    - **Decline** — a note saying why is required. The line's amount is not changed.
 5. Select **Record decision**. You cannot decide a request you submitted or one for a line your own position owns (a refusal with a message); a department with one finance manager grants **finance.manage** to a second member. The owner and the submitter are emailed, and the list refreshes. To change a decision while the year is still a draft, filter to its status and select **Change**.
 
-If the decision is refused (for example, an amount below what the line has already spent or committed), the reason is shown and nothing is saved.
+If the decision is refused (for example, an amount below what the line has already spent or committed), the reason is shown and nothing is saved. _(2026-12-01)_ A request its owner withdrew or edited while you were deciding is refused with _"Only a submitted request can be decided."_ Before, it could be approved anyway from what the page last showed, and its amount written into the line. Refresh and decide what the owner left.
+
+_(2026-12-01)_ Switching **Fiscal year** while the list is loading now shows the year picked last. Before, the table, the counts and the totals could be the previous year's under the new year's name, and **Review** opened that year's request.
+
+> **Check it yourself (FIN2-35):** in leadership review, the **Total** row's **Approved** figure adds up only the Treasurer's approved amounts, and the **Leadership** column has no total. Where leadership changed an amount, the line holds leadership's figure, so the Approved total is not what the draft lines add up to. Use the budget's own totals for that.
 
 ### Edge Cases
 
@@ -745,6 +751,13 @@ The chain with the highest score wins. If no chain matches at all (or the matchi
 
 ![The New Chain form filled in with Min Amount 5000 and Max Amount 500, the note that both ends are included, and the message The minimum amount cannot be above the maximum amount; nothing is created](./images/11-29-approval-chain-range-refused.png)
 
+_(2026-12-01)_ **When the chains cannot be loaded**, the page says _"The approval chains could not be loaded, so any configured are not shown."_ with **Try again**, and **New Chain** is hidden. Before, a failed load read _"No approval chains configured"_ with **New Chain** — the same as a department with none — which invited a second default chain beside the real ones. If you set up a chain because the page looked empty, check you do not now have two defaults for one request type.
+
+> **Screenshot needed** (`11-32-approval-chains-load-failed.png`): **Approval
+> Chains** after a failed load: the red alert _"The approval chains could not
+> be loaded, so any configured are not shown."_ with **Try again**, and no
+> **New Chain** button in the header.
+
 A new chain has no steps. Until you add some, the chain card says _"No steps
 yet. Requests routed to this chain get no approval steps."_ — and a request
 routed to it is decided by hand from its detail page (see
@@ -777,6 +790,15 @@ Expand a chain and select **Add step**. The **Add step** dialog asks for:
 Select **Add step**. A new step goes to the end of the chain; use the arrow
 buttons beside it to **Move up** or **Move down**, the pencil to **Edit step**
 (then **Save step**), and the trash icon to **Delete step**.
+
+> **Check it yourself (FIN2-34, FIN2-36):** deleting or moving a step renumbers
+> the others one at a time. If that fails part-way, two steps can end up with
+> the same place in the order, and nothing warns you. An **Email** step that
+> shares its place with a step still pending is sent a link that is refused
+> (_"An earlier approval step is still pending"_), and its 7 days are already
+> running. After an error while deleting or moving a step, reload the page and
+> check the steps' order. _"Could not delete the step."_ can appear when the
+> step was deleted and only the renumbering after it failed.
 
 What the dialog says about approvers is the rule The Logbook applies:
 
@@ -1390,6 +1412,10 @@ Check request numbers are made automatically in the form **CK-YYYY-0001**, where
 
 4. Select **Create Check Request**. It is saved as a **Draft**; open it and select **Submit for Approval**.
 
+_(2026-12-01)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Before, the box read **No budget linked** but the request was still saved on the old year's line. If you changed the year on a check request before then, open it and check its **Budget**.
+
+> **Check it yourself:** the purchase request form still keeps the old line when you change **Fiscal Year**. Choose the year first, and if you change it, choose **Budget** again before saving.
+
 ![Create Check Request form with payee, amount, and budget fields](./images/11-12-create-check-request.png)
 
 ### Issuing a Check
@@ -1400,8 +1426,8 @@ After a check request is approved:
 
 1. Open the check request's detail page.
 2. Select **Issue Check**.
-3. Enter the **check number** from your physical check stock.
-4. Confirm issuance.
+3. Enter the **check number** from your physical check stock (1 to 50 characters; a longer one is refused and nothing is issued).
+4. Select **Issue check**.
 
 The system records the check number and the issuance date. The check amount is added to the linked budget's spent total.
 
@@ -1422,9 +1448,11 @@ If a check needs to be voided after issuance (e.g., lost in the mail, payment ca
 
 1. Open the issued check request.
 2. Select **Void Request**.
-3. Confirm the void action.
+3. Confirm with **Void check**.
 
 The check status changes to **Voided**. The amount is taken off the budget's spent total (which never goes below zero).
+
+A **cash advance** cannot be voided once an expense report or a returned-cash entry is recorded against it: _"This cash advance has expense reports or returns recorded against it and cannot be voided"_. _(2026-12-01)_ This now holds even when the report or return is saved at the same moment as the void; before, that one could slip through.
 
 > **Hint:** Voiding a check does not delete the record. The voided check remains in the system for audit trail purposes. If a replacement check is needed, create a new check request.
 
@@ -1433,6 +1461,8 @@ The check status changes to **Voided**. The amount is taken off the budget's spe
 | Scenario                                        | Behavior                                                                                                               |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Issuing a check without entering a check number | Not permitted -- the check number is required                                                                          |
+| A check number longer than 50 characters        | Refused, and the check is not issued _(2026-12-01; before, an error with no reason)_                                   |
+| Voiding an advance with reports or returns      | Refused -- the reports and returns would point at money never paid                                                     |
 | Voiding a check                                 | The budget spent amount is reduced by the check amount, floored at zero                                                |
 | Duplicate check numbers                         | The system does not enforce unique check numbers -- it is the treasurer's responsibility to track physical check stock |
 | Re-issuing a voided check                       | Create a new check request. The voided request remains as a historical record                                          |
@@ -1493,6 +1523,8 @@ The advance's own page (open the check request) shows **Accounting for this adva
 3. Choose the day, the method and any reference, then **Record return**.
 
 The member who owes the advance cannot record their own return. A return entered by mistake can be removed with the bin icon until a QuickBooks export has included it.
+
+> **Check it yourself (FIN2-33):** a return removed while a QuickBooks export is being made still goes into that file, and nothing reverses it. Do not remove returns while someone is running an export; if it happened, check the file and reverse the entry in QuickBooks by hand.
 
 **Finance › Reports › Cash advances** lists every advance not yet fully accounted for, who has it, when it is due and which are overdue, with a CSV.
 
@@ -2020,6 +2052,13 @@ The export produces a **QuickBooks Online journal-entry import file** (CSV). Eac
 
 ### Account Mappings
 
+_(2026-12-01)_ **If the page cannot load**, it shows _"Could not load the QuickBooks export settings."_ with **Try again**, and the **Budget categories** and mappings sections are hidden. Before, they showed **No budget categories yet** or **No mappings yet** under the error, and **Add mapping** could then create a duplicate the export refuses.
+
+> **Screenshot needed** (`11-33-quickbooks-export-load-failed.png`):
+> **QuickBooks Export** after a failed load: the red alert _"Could not load the
+> QuickBooks export settings."_ with **Try again**, and no categories or
+> mappings sections beneath it.
+
 Open **Finance › QuickBooks Export**. The **Budget categories** table shows, for every category, the account its spending posts to, the account it is paid from, and whether an export would accept it:
 
 | Status                          | What to do                                                                                     |
@@ -2076,7 +2115,7 @@ The balance of the advances account in QuickBooks is then what members still owe
 
 | Column           | Contents                                                                                     |
 | ---------------- | -------------------------------------------------------------------------------------------- |
-| **Journal No**   | The request number (`PR-…`, `CR-…`, `ER-…`); every line of one entry shares it               |
+| **Journal No**   | The request number (`PR-…`, `CK-…`, `ER-…`); every line of one entry shares it               |
 | **Journal Date** | The payment or check date, MM/DD/YYYY, on the department's calendar                          |
 | **Memo**         | The request's title, or the check's memo or purpose                                          |
 | **Account Name** | The expense account (debit line) or the paid-from account (credit line)                      |
@@ -2101,11 +2140,11 @@ The run then appears under **Export history**.
 **Each payment is sent once.** QuickBooks does not stop you importing the same entry twice, so the export keeps track instead:
 
 - A payment a complete export has already carried is **left out** of later exports. Exporting September and then the whole quarter sends September's payments only once. The purchase request, expense report or check request page shows **Sent to QuickBooks** with the date.
-- To send a period again — for example after deleting its entries in QuickBooks — tick **Include payments already sent to QuickBooks**; you are asked to confirm. Do not import the file over entries that are still in QuickBooks, or they will be doubled.
+- To send a period again — for example after deleting its entries in QuickBooks — tick **Include payments already sent to QuickBooks**; you are asked to confirm (**Include them**). **Leave them out** cancels: no file is made. To export without those payments, untick the box and run it again. Do not import the file over entries that are still in QuickBooks, or they will be doubled.
 - If an export is interrupted before the whole file is produced, nothing is marked as sent; the next export carries those payments.
 - Only one export runs at a time. A second one started while the first is still being prepared is refused; wait for it to finish.
 
-**A voided check is reversed.** If a check was already sent to QuickBooks and is then voided, the next export covering the day it was voided carries a **reversing entry**: Journal No **`CR-…-V`**, dated the void day, putting the amount back into the account the check was drawn on and taking it out of the expense account the check was posted to. The check's page shows **Voided** and **Void sent to QuickBooks**. A check voided before it was ever sent appears in neither file.
+**A voided check is reversed.** If a check was already sent to QuickBooks and is then voided, the next export covering the day it was voided carries a **reversing entry**: Journal No **`CK-…-V`**, dated the void day, putting the amount back into the account the check was drawn on and taking it out of the expense account the check was posted to. The check's page shows **Voided** and **Void sent to QuickBooks**. A check voided before it was ever sent appears in neither file.
 
 ### Importing into QuickBooks Online
 
@@ -2143,7 +2182,7 @@ Intuit's requirements for a journal-entry import. They are also listed at the bo
 | **Failed**       | Nothing was delivered                                                                                     |
 | **Not finished** | The log was opened but the download never reported an end. Run the period again                           |
 
-**Mark each file as imported.** After importing a complete file into QuickBooks, select **Mark as imported** on its row (**Undo** reverses a mistake). If you later tick **Include payments already sent to QuickBooks** for a period that includes those payments, the export stops and tells you how many were in a file already imported. Choose **They were deleted, include them** only if you deleted those entries in QuickBooks first; otherwise choose **Leave them out**. A file you never mark is not protected this way.
+**Mark each file as imported.** After importing a complete file into QuickBooks, select **Mark as imported** on its row (**Undo** reverses a mistake). If you later tick **Include payments already sent to QuickBooks** for a period that includes those payments, the export stops and tells you how many were in a file already imported. Choose **They were deleted, include them** only if you deleted those entries in QuickBooks first. **Leave them out** downloads nothing at all, despite its name (FIN2-37); to export the period without those payments, untick **Include payments already sent to QuickBooks** and run it again. A file you never mark is not protected this way.
 
 > **Hint:** Export frequently (monthly or quarterly) rather than waiting for year-end. This makes reconciliation with QuickBooks easier and catches mapping issues early. Each export creates a log entry so you can track what has been exported and when.
 
@@ -2283,7 +2322,8 @@ The Treasurer regularly:
 | "Dues show as Overdue immediately"                                    | Check the schedule's **due date**. Dues with nothing paid turn Overdue on the due date itself; the **Grace period (days)** only delays the late fee. If the due date had passed when you generated them, edit the schedule's due date before generating.                                                                                                        |
 | "QuickBooks export is missing some transactions"                      | The export only includes Purchase Requests with Paid status, Check Requests with Issued status, and Expense Reports with Paid status within the selected date range. Verify the transactions have reached the correct terminal status. Also check that account mappings are configured for all categories.                                                      |
 | "Approval chain not matching the expected chain"                      | The most specific match wins -- see [Chain Resolution](#chain-resolution-specificity) for the scoring rules. Start a request with that amount and budget line and read **Who will approve this** on its form; nothing is sent until it is submitted.                                                                                                            |
-| "Cannot void an issued check"                                         | Voiding is only permitted for checks with **Issued** status. If the check has already been voided, it cannot be voided again.                                                                                                                                                                                                                                   |
+| "Cannot void an issued check"                                         | Voiding is only permitted for checks with **Issued** status. If the check has already been voided, it cannot be voided again. A cash advance with an expense report or a returned-cash entry recorded against it cannot be voided either.                                                                                                                       |
+| "Approval Chains says the chains could not be loaded"                 | Select **Try again**. **New Chain** stays hidden until the chains load, so a second default chain is not created beside ones the page cannot show. Before 2026-12-01 this read _"No approval chains configured"_.                                                                                                                                               |
 | "Member dues not generated for a new member"                          | The **Generate Dues** action only creates records for members who do not already have a record for that schedule. If a member joined after the initial generation, run Generate Dues again -- it will create a record only for that member.                                                                                                                     |
 | "Deleting a category removed its budgets"                             | It no longer does. A category that budget lines, budget requests or approval chains use is deactivated instead, and keeps its lines and history. Only a category nothing uses is deleted. See [Retiring a Category](#retiring-a-category).                                                                                                                      |
 | "Should I delete an old approval chain?"                              | Turn it off instead: **Edit chain**, untick **Active**. A chain any request has been routed through cannot be deleted, because that would erase those requests' approval history.                                                                                                                                                                               |

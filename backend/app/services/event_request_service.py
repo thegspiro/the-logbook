@@ -690,6 +690,26 @@ def render_request_template(
     return subject, body, text
 
 
+async def _load_current_assignee(
+    db: AsyncSession, assigned_to: str, organization_id: str
+) -> Optional[User]:
+    """The request's coordinator, if they are a current member of this
+    department.
+
+    A coordinator who has left keeps the assignment, and a new public request
+    carries the requester's name and contact details, so it must not reach
+    their inbox (pitfall #32). The organization filter is pitfall #14.
+    """
+    result = await db.execute(
+        select(User).where(
+            User.id == str(assigned_to),
+            User.organization_id == str(organization_id),
+            User.is_active,
+        )
+    )
+    return result.scalar_one_or_none()
+
+
 async def send_request_notification(
     db: AsyncSession,
     event_request: EventRequest,
@@ -851,10 +871,9 @@ async def send_request_notification(
 
         # Notify the assigned coordinator
         if trigger_config.get("notify_assignee", False) and event_request.assigned_to:
-            assignee_result = await db.execute(
-                select(User).where(User.id == event_request.assigned_to)
+            assignee = await _load_current_assignee(
+                db, event_request.assigned_to, org.id
             )
-            assignee = assignee_result.scalar_one_or_none()
             if (
                 assignee
                 and assignee.email
@@ -2100,6 +2119,7 @@ async def sync_calendar_event_cancelled(
             organization_id=UUID(str(event_request.organization_id)),
             reason=reason or "The outreach event this covered was cancelled.",
             send_notifications=True,
+            actor_id=actor_id,
         )
         db.add(
             EventRequestActivity(

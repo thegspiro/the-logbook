@@ -209,6 +209,13 @@ export function useMaintenanceForm({
       if (appliedSearch) params.search = appliedSearch;
       const result = await facilitiesService.getMaintenancePage(params);
       if (seq !== requestSeq.current) return;
+      // A page emptied by its last delete or completion moves back to the new
+      // last page: the pager hides once everything fits on one page, which
+      // left an empty list with no way back.
+      if (result.items.length === 0 && result.total > 0 && page > 1) {
+        setPage(Math.max(1, Math.ceil(result.total / MAINTENANCE_PAGE_SIZE)));
+        return;
+      }
       setRecords(result.items);
       setTotal(result.total);
     } catch {

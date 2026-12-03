@@ -1,5 +1,53 @@
 # Script currency
 
+## 2026-12-02 pass
+
+**Edited:** re-record the changed beats.
+
+- **15 Skills testing, "Releasing one".** It said **Release** shows on any
+  unreleased result. It is now hidden on a result waiting to be accepted, and
+  returning a result withdraws an earlier release (#4852). The narration is
+  corrected, with a dated production note.
+- **04 Fire Chief, "Creating an event" add-on.** It said **Members who sign
+  up** means **Going** and not **Maybe**. The code has included **Maybe** all
+  along; this was an older mismatch, found while checking this range. It now
+  also says **All active members** skips a member on leave who has not
+  answered, for sessions and meetings (#4858).
+
+**Flagged, not edited:** nothing they say is wrong.
+
+- **06 Member guide, "RSVPing to an Event".** A member on leave sees **On
+  leave** and a **Respond** button instead of the RSVP button (#4858). Worth a
+  line in the next recording.
+- **07 Secretary, the Waivers page.** Still accurate. An officer recording
+  it without **Manage training** now sees "Training waivers are not
+  listed…" above the list (#4850); record as an officer who holds it.
+- **03 IT manager, 04 Fire Chief, 08 Quick Tips (finance).** Unaffected by
+  #4849. The trade-list short in 08 (members on approved leave dropped) is
+  still right after #4861.
+
+## 2026-12-01 pass
+
+**Edited:** needs re-recording.
+
+- **09 Training Pipelines officer guide, "Falling-behind alerts".** The
+  on-screen notification was invented text; it now shows the real subject and
+  message, and a dated note says the alert opens the program's
+  **Enrollments** tab and reaches only current officers (#4836). An older
+  mismatch, found while checking this range.
+
+**Flagged, not edited:** nothing they say is wrong.
+
+- **06 Member guide, "RSVPing to an Event".** The 2026-11-30 production note
+  is still right, but leaves out two cases: **Leave Waitlist** stays one tap
+  (#4811), and a member already on leave gets the note filled in with "On an
+  approved leave of absence" and no dialog (#4833).
+- **05 and 16 Training Officer.** Still no beat on deciding requests to be
+  excused; one would now need the required denial note, and a denial being
+  voided when the session moves or is cancelled (#4833).
+- **08 Quick Tips.** The kiosk short (8BH) shows only the success path, which
+  is unchanged (#4820).
+
 ## 2026-11-30 pass
 
 **Edited:** each needs re-recording.

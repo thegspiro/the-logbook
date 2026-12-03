@@ -213,7 +213,8 @@ example "62/72 hrs total".
   [Checking an Hours Requirement Month by Month](#checking-an-hours-requirement-month-by-month).
 - A requirement with no monthly rate shows the average alone ("6.9 hrs/mo
   avg"). If every month so far was excused, the card shows the total as
-  before.
+  before. If every month of the whole period is excused, the card reads
+  **Excused** with no figure and no progress bar _(2026-12-01)_.
 - The Compliance Matrix prints the same average for the same member. Both
   screens get it from the server, so they cannot disagree.
 
@@ -382,7 +383,10 @@ they add up to it.
 
 **Nothing owed** _(2026-11-14)_. When leave reduces a shift or call target to
 zero, the card reads **Nothing owed (on leave)** and its note ends "so nothing
-is owed for this period", instead of "0/0 shifts".
+is owed for this period", instead of "0/0 shifts". When leave and waivers
+excuse **every** month of the period, the card reads **Excused** instead (see
+**Excused for the whole period** under
+[Creating a Waiver](#creating-a-waiver)).
 
 **Your leave on My Training** _(2026-11-14)_. Under the requirement details,
 My Training lists your own leaves of absence (dates and type, never the
@@ -2612,6 +2616,12 @@ _"1 of 1 shifts"_, or for a certification **On file** _"(Expires Mar 14,
   lapsed. Blue **Catching up** marks an existing member still inside a
   requirement's catch-up deadline (see
   [Existing Members](#existing-members--exempting-or-giving-a-catch-up-deadline)).
+  _(2026-12-01)_ A neutral **Excused** mark is a requirement the member was
+  excused from for the whole period: it counts as met but is never green (see
+  **Excused for the whole period** under
+  [Creating a Waiver](#creating-a-waiver)). A session requirement with no
+  session held yet is listed in the legend as **No sessions yet**; the legend
+  called it **Not graded** before.
 - Opening a member shows each requirement's figure — _"44 of 24 hours"_,
   _"Not recorded"_, _"1 of 1 shifts"_ — with its status and the date or
   window it was judged against. Since 2026-11-20 an hours requirement leads
@@ -2706,7 +2716,8 @@ the same rules, so their figures agree:
   _(2026-11-10)_. It reads **No sessions held yet** and is left out of the
   percentage until a linked session is held in the member's window, instead of
   "0/0 sessions, Complete". If sessions were held and every one was excused, it
-  still counts as met.
+  counts as met and reads **Excused** _(2026-12-01; before, it read
+  **Complete**)_.
 - **Session wizard review and credit** _(2026-11-10)_: the final step lists the
   requirements ticked on step 2 as **Counts toward attendance**; the Credit Hours
   hint says attendees are credited the time each attended. An officer checking a
@@ -2743,6 +2754,20 @@ the same rules, so their figures agree:
   the forecast also follow your department's **Evaluation Period** setting;
   before, they always counted the current month. In a department with
   profiles, expect these figures to move to match the matrix.
+- **Monthly Status says when it could not load** _(2026-12-01)_. On
+  **Training Admin → Records → Monthly Status**, a failed load now shows
+  _"Failed to load member training status"_ with **Try again**, instead of the
+  previous month's rows or "No members to show". Stepping quickly through
+  months can no longer leave one month's rows under another month's heading,
+  and **Export CSV** names its file after the period the rows were loaded for
+  (`training-status_<start>_to_<end>.csv`); it is greyed out while nothing is
+  loaded.
+
+  > **Screenshot needed** (`02-195-monthly-status-load-failed.png`): Monthly
+  > Status after a failed load: the month picker, Export CSV greyed out, and
+  > _"Failed to load member training status"_ with **Try again** where the
+  > table would be.
+
 - **Optional requirements are listed, never graded** _(2026-11-21)_. A
   profile's **Optional Requirements** appear on the member's My Training page
   and on the officer's view of the member, marked **Optional** (see
@@ -3038,7 +3063,29 @@ month or stops at the end of last month.
 ![Compliance thresholds configuration including the evaluation-period setting](./images/02-66-compliance-thresholds.png)
 
 If the configuration cannot load (for example, on station Wi-Fi that asks you
-to sign in first), the page shows a load error instead of a half-filled form.
+to sign in first), the **Thresholds**, **Profiles** and **Auto Reports** tabs
+show _"Failed to load compliance configuration"_ with a **Try again** button
+in place of the form _(2026-12-01)_. Before, they showed the built-in
+thresholds (100% and 75%) as if they were your department's, and saving would
+have written them over the real ones. **Report History** reads its own list
+and still works.
+
+> **Screenshot needed** (`02-193-compliance-config-load-failed.png`): the
+> **Thresholds** tab of Compliance Requirements Configuration after a failed
+> load, showing _"Failed to load compliance configuration"_ and **Try again**
+> where the form would be.
+
+**Emailing a stored report.** On **Report History**, the send icon on a stored
+report (**Email report**) opens an **Email Report** dialog: type
+comma-separated addresses under **Recipients** and select **Send**. Since
+2026-12-01, **Send** is greyed out while the email goes, so a second tap
+cannot send it twice.
+
+> **Check it yourself (CS7-10, open).** The report also goes to every address
+> in **Email Recipients** on the **Auto Reports** tab, not only the ones you
+> typed, and the success message does not say so. The report's "emailed to"
+> list then shows only the addresses you typed. Until the project owner
+> decides, assume the standing list receives every re-send.
 
 ### Compliance Emails to Members
 
@@ -3221,14 +3268,19 @@ Requests".
 **Turning it on** (training officers with `training.manage`):
 
 1. Open **Training Admin > Settings & Data > Session Waivers**.
-2. Tick **Members may ask to be excused**. Off, members see no button and
-   nothing else changes.
+2. Tick **Members may ask to be excused**. Off, a training session's page
+   says _"This department does not take requests to be excused from training
+   sessions."_ instead of offering a button _(2026-12-02; before, it showed
+   nothing at all, so a member who declined could not tell the feature was
+   off)_, and nothing else changes.
 3. Under **Deadline to ask**, choose **Before the session starts**, **Up to 24
    hours after it ends** or **Up to 7 days after it ends**.
 4. Under **Limit**, tick **Limit how many waivers a member can have** to set
    **Most waivers per member** (1 to 365) and whether it is **Counted over**
    **Each calendar year** or **Any 12 months in a row**. Only approved
-   requests count, including a denial the Chief overrode.
+   requests count, including a denial the Chief overrode, and only while
+   they still excuse something _(2026-11-30)_: see **An approval gives its
+   waiver back** below.
 5. Under **What a request asks for**, add **Reason categories** (such as
    Work, Illness or Family) with **Add a category**, tick **A member must
    choose a category** if one is needed, and set **Written explanation** to
@@ -3239,7 +3291,9 @@ Requests".
    change it).
 7. Under **Who decides**, tick the positions whose holders decide. With none
    chosen, or nobody holding them, requests go to the Chief, and failing a
-   Chief the training managers.
+   Chief the training managers. _(2026-11-30)_ Until the department's
+   positions have loaded, this list and **Copy decisions to** read
+   **Loading positions…**, and nothing you save then clears your choices.
 8. Select **Save**.
 
 **Asking** (any member):
@@ -3279,6 +3333,40 @@ on the waitlist never held a seat, so leaving it asks for nothing. Business meet
 work the same way _(2026-11-30)_: see
 [Events & Meetings](./04-events-meetings.md#declining-a-business-meeting-that-counts-2026-11-30).
 
+**Already on leave** _(2026-11-30)_. When a leave of absence covers the
+session's day, or a training waiver covers every requirement the session
+counts toward, you can still ask to be excused, but the card warns you:
+_"You are already on an approved leave of absence for this training session.
+Asking to be excused may count against your limit of 3 waivers in 2026."_
+(the limit sentence appears only when your department sets one). When it is
+a training waiver rather than a leave, it starts _"A training waiver already
+covers this training session."_ Answering
+**Not going** then needs no note: the **Notes** box starts filled in with
+_"On an approved leave of absence"_, which you can change, and no **Ask to be
+excused** dialog opens after the RSVP saves. The Dashboard's **Can't** and the
+Events list's **Not Going** open the same pre-filled form. A business meeting
+works differently: a leave already excuses it, so you cannot ask, and the RSVP
+note starts with the same text.
+
+> **Screenshot needed** (`02-187-waiver-card-already-on-leave.png`): a
+> training session's page for a member on an approved leave covering that
+> day, the waiver card showing _"You are already on an approved leave of
+> absence for this training session. Asking to be excused may count against
+> your limit of 3 waivers in 2026."_
+
+> **Screenshot needed** (`02-188-rsvp-on-leave-prefilled.png`): the same
+> member's RSVP dialog at **Not Going**, the **Notes** box filled with _"On an
+> approved leave of absence"_ and no error under it.
+
+**The On leave badge** _(2026-12-01)_. On the Events list, the Dashboard and
+the session's own page, a session on a day your leave covers shows **On
+leave** instead of asking whether you are going, and RSVP reminders leave you
+out; see [Events & Meetings → On leave](./04-events-meetings.md#viewing-and-rsvping-to-events).
+For the badge, a training waiver counts when it covers every requirement or
+names at least one the session counts toward, which is wider than the warning
+above: a waiver naming only some of them shows the badge, while the card still
+offers **Request to be excused** without the warning.
+
 > **Screenshot needed** (`02-182-rsvp-decline-note-required.png`): a training
 > session's RSVP dialog with **Not Going** chosen and the note box labelled
 > **Why can't you attend?** with its hint, showing _"Say briefly why you
@@ -3301,6 +3389,9 @@ When there is nothing to excuse, the card says that too, instead of showing
 no button and no reason _(2026-11-20)_: "This session does not count toward
 an attendance requirement that applies to you." or "You are exempt from
 training requirements, so this session does not count against you."
+_(2026-11-30)_ The first one also covers a session held before you joined, or
+outside the period a requirement is counted over: grading never charges you
+with those, so there is no waiver to spend on them.
 Every request you have made is listed under **My Waiver Requests** on **My
 Training**.
 
@@ -3363,12 +3454,29 @@ Chief and the President):
    Training officers can also open **Training Admin > Records > Waiver
    Requests**, which shows how many are waiting on you.
 2. On the request's page, under **Decide**, choose **Approve** or **Deny**.
-   A denial needs a **Note to the member**.
+   A denial needs a **Note to the member** _(2026-11-30: also refused with
+   "Say why the request is denied. The member sees this note." when sent
+   without one through the API or an email link)_.
 3. Select **Record decision** and confirm.
 
-The first decision stands. The Chief alone can approve a request that was
+The first decision stands: another decider cannot change it. It is decided
+again only if the session moves (see
+[When a session you asked about is moved](#when-a-session-you-asked-about-is-moved-2026-11-13)).
+The Chief alone can approve a request that was
 denied, with a **Reason for the override**, under **Chief override**. Nobody
-decides their own request. The member is emailed the decision.
+decides their own request. The member is emailed the decision. The email
+does not repeat your note _(2026-11-30)_: it reads _"Shown on the request page
+after you sign in"_, because an email can be forwarded or read on a shared
+screen. When you wrote no note it reads _"None"_. A business-meeting decision
+email is sent even to a member who turned **Event changes and cancellations**
+emails off _(2026-11-30)_; a training decision already was.
+
+**An approval gives its waiver back** _(2026-11-30)_. Under a limit, an
+approved request counts only while it still excuses something. It stops
+counting when its session is cancelled or deleted, when the member is made
+exempt from training requirements, or when the session no longer counts
+toward any requirement that applies to them. A member near the limit can then
+ask again.
 
 ### A reminder when you declined and have not asked _(2026-11-30)_
 
@@ -3381,8 +3489,8 @@ limit) and an **Ask to Be Excused** button that opens the session's event
 page. Decline later than that, while requests are still open, and the
 reminder comes within 15 minutes. You are reminded once per session, and
 never if you change your answer, ask to be excused, check in, have no
-waivers left, or the deadline has passed, or while the department has
-session waivers turned off. A member who never answered the RSVP is not
+waivers left, are already on leave for the session _(2026-11-30)_, or the
+deadline has passed, or while the department has session waivers turned off. A member who never answered the RSVP is not
 reminded. The email is a **Training and certification reminders** email, so
 you can turn it off under **Settings → Notifications** unless your
 department requires it; the reminder in the app stays. It never repeats your
@@ -3402,7 +3510,13 @@ A member's request to be excused that nobody has approved or denied by seven
 days after the session closes on its own. Its status becomes **Expired**, the
 session counts as missed, and the member is told in the app and by email. It
 cannot be decided after that, and the Chief's override applies only to a
-denial.
+denial. _(2026-11-30)_ That holds from the moment it closes, even before the
+hourly check marks it **Expired**: approving, denying, asking or answering a
+question, or confirming a moved date is refused with _"This request closed
+undecided and can no longer be acted on. The session counts as missed."_, and
+the request's page stops offering them. When the request was waiting on the
+member to confirm a moved date, the member's notice says so rather than
+saying the officers did not decide.
 
 - **When.** At the end of the seventh day after the session, in your
   department's timezone, or later if your deadline would still let the member
@@ -3489,10 +3603,18 @@ reopened when the move does not change your reason for missing the session:
 
 The approval stays, nobody is told, and the request just takes the session's
 new title, start and date. A **pending** request still comes back to you on
-any move.
+any move. _(2026-11-30)_ The same two cases keep a denial. **Postpone** never
+keeps a decision, even on the same day or for a session already started: the
+session did not happen, so an approved request always comes back to you.
+
+**When a denied request's session moves** _(2026-11-30, replacing "a denied
+request is not reopened")_. Any other move closes a **denied** request as
+**Voided**: the denial was for the old date. You are told in the app and by
+email: _"Your request to be excused was denied for the old date, so it is
+closed. If you cannot attend on the new date, you may ask again."_
 
 Officers cannot approve or deny the request until you confirm; their page says
-it is waiting for you. A request that was **denied** is not reopened. Confirm
+it is waiting for you. Confirm
 is refused if you have already checked in to the session: withdraw it instead.
 _(2026-11-23)_ Confirm is also refused for the same reasons a new request would
 be: if you have since been made exempt from training requirements, or the
@@ -3508,9 +3630,27 @@ back**: it no longer counts toward the member's limit of waivers, and the
 member's notice says so ("It had been approved; since nothing is held, it no
 longer counts toward your limit of waivers."). Before, an approval for a
 session that never happened used up one of the member's waivers for the year.
-A **denied** request is kept as it was. _(2026-11-21)_ Undoing a historical
+_(2026-11-30, replacing "a denied request is kept")_ A **denied** request is
+closed as **Voided** too ("It had been denied; since nothing is held, the
+denial no longer applies."), and the Chief can no longer override it: the
+request's page stops offering **Chief override**, and an override sent anyway
+is refused with _"This session was cancelled or deleted, so there is nothing
+to excuse and the denial cannot be overridden."_
+
+> **Screenshot needed** (`02-189-denied-request-voided-cancelled.png`): a
+> denied request's page after its session was cancelled, reading **Voided**
+> with the notice text, and no **Chief override** button.
+
+_(2026-11-21)_ Undoing a historical
 import that created the session closes its requests the same way, and now
 emails the member too.
+
+**Who moved or cancelled it** _(2026-12-02)_. The request's **History** names
+the officer whose move, postponement, cancellation or deletion reopened or
+closed it, for example _"Session rescheduled by Morgan Lee"_ or _"Voided by Morgan
+Lee"_, and so does the department's audit log. Before, these entries named
+nobody, and only the event's own audit entry said who acted. A change the
+system makes on its own, rather than an officer, still names nobody.
 
 **Emails a member cannot switch off** _(2026-11-21)_. Three of these notices
 change how the member's attendance is graded, so they are sent under the
@@ -3590,6 +3730,11 @@ cannot.
 
 5. Select **Create Waiver**.
 
+_(2026-11-30)_ Editing a waiver so its end date falls before its start date
+is refused with _"End date must be after start date"_, as creating one already
+was. Before, the edit was saved, and the waiver excused nothing while it was
+still listed.
+
 **Never your own waiver** _(2026-11-22)_. Nobody can create a waiver for
 themselves, whatever they tick under **Applies To**. Choosing yourself with
 **Training Requirements** only is refused with _"You cannot grant or change
@@ -3605,6 +3750,66 @@ excuses nothing.
 > training, the Chief can no longer excuse their own training this way. Give
 > the training-management permission to another officer, or have the Chief
 > submit a leave request on **Leave Requests**.
+
+**The member is told** _(2026-11-30)_. Granting, changing or ending a
+member's training waiver sends them a notification titled **Training waiver
+granted**, **changed** or **ended**, and an email headed **Training Waiver**
+with a **View My Training** button. Both name the officer, the dates and the
+requirements covered ("all of your training requirements" when none were
+picked). Neither gives the reason or the waiver's type. The email is a
+**Changes to your training record** email, which members cannot turn off.
+Saving a waiver without changing its dates, requirements or whether it is
+active sends nothing, and neither does deactivating one that was already
+inactive. An officer's own waiver sends them nothing.
+
+**A leave's waiver follows its leave** _(2026-11-30)_. The training waiver a
+leave of absence creates (**Auto (LOA)**) cannot be changed or deactivated on
+its own. Change or end the leave instead. An attempt through the API is
+refused with _"This waiver follows a leave of absence. Change or end the
+leave instead."_ Before, such an edit was saved but changed nothing, because
+the leave itself still excused the member.
+
+**Without the training permission** _(2026-11-30)_. The Waivers page needs
+the members-management permission, but listing training waivers needs
+**Manage training**. An officer without it now sees _"Training waivers are
+not listed: viewing them needs the Manage training permission. Leaves of
+absence are shown."_ instead of an empty list. If the list fails to load for
+any other reason, the page says _"Training waivers could not be loaded.
+Refresh the page to try again."_ When the department does not run the
+Training module, an officer who holds **Manage training** sees neither note;
+one without it still sees the first.
+
+**Excused for the whole period** _(2026-11-30, changed 2026-12-01)_. When
+waivers and leave excuse every month of a requirement's period, or every
+session of a session-attendance requirement that was held, the member owes
+nothing for it. The requirement reads **Excused** and counts as met in their
+percentage and standing, but no screen shows it as met: no green tick, no
+**Complete**. My Training's card says _"Excused for the whole period"_ and
+**Excused**, with no progress bar. The Compliance Matrix cell says _"Excused
+for the whole period"_ in a neutral colour, with its own **Excused** entry in
+the legend. The printed matrix marks it **Exc**, and the Compliance Report
+CSV and PDF print **Excused** _(2026-12-02; they printed **Met** before)_. Before, a member excused for
+the whole period still owed a twelfth of an annual target and showed as short,
+and a member excused from every session read **Complete**. A requirement with
+even part of one month left, or one session still charged, is graded as
+before. A session requirement with no session held yet still reads **No
+sessions held yet** and is not graded.
+
+> **Screenshot needed** (`02-191-requirement-card-excused.png`): a My Training
+> requirement card for an hours requirement whose whole period is excused,
+> reading _"Excused for the whole period"_ at the top right and **Excused** in
+> the footer, with a grey clock icon and no progress bar.
+
+> **Screenshot needed** (`02-192-compliance-matrix-excused.png`): the
+> Compliance Matrix detail for a member with one requirement excused for the
+> whole period: the neutral cell reading _"Excused for the whole period"_, and
+> the legend showing **Excused** beside **No sessions yet**.
+
+**Reading waiver reasons is logged** _(2026-11-30)_. Listing training waivers
+(on the Waivers page or the **Training Waivers** tab), and opening the training
+or meeting waiver requests you decide (the list or one request), writes an entry to the audit log when it shows another member's
+reason or notes. The entry names the records read, never their text. Reading
+your own request is not logged. Leave reads were already logged this way.
 
 ### Training Waivers Tab (Officer View)
 
@@ -3639,10 +3844,18 @@ longer current.
   and the decider's note are never in it. Copied officers cannot open the
   request; the notice links to the session's event page, or to nothing if the
   event has since been deleted.
-- **What is not copied.** A request the member withdrew, or one voided because
-  the session was cancelled or deleted, is not a decision, so nobody is
-  copied — not even when a cancelled session's request had already been
-  approved _(2026-11-23)_.
+- **What is not copied.** A request the member withdrew, or a pending or
+  denied one voided because the session was cancelled or deleted, is not a
+  decision, so nobody is copied.
+- **An approval that is undone is copied** _(2026-11-30, replacing the
+  2026-11-23 rule)_. When a cancelled or deleted session withdraws an approved
+  request, or a move reopens one, the ticked positions' holders get a notice
+  in the app: _"Sam Member's approved request to be excused from "Hose Drill"
+  on November 20, 2026 no longer stands: the training session was
+  cancelled."_ or _"… was reopened: the training session moved to …, so it
+  will be decided again."_ No email, and nobody decided it, so the officer who
+  approved hears too if they hold a ticked position. The member is not
+  copied: they get their own notice.
 - **Email.** The copy is sent under the **Training officer duties** email setting, so
   an officer who turned that off still sees it in the app.
 - **A position that was deleted** after being ticked is listed as "no longer
@@ -4116,6 +4329,10 @@ and program progress only when the skill is defined here. Open **Training Admin
 
 Each skill card shows who can sign it off, how many criteria it has, and how
 many sign-offs have been recorded.
+
+If the list cannot be loaded, the page shows the error with **Try again**
+instead of _"No skills defined yet"_ _(2026-12-01)_, so nobody re-creates
+skills the department already has.
 
 > **Who can sign this skill off is not yet enforced** _(found 2026-11-30)_.
 > The choice is saved and shown on the card, but a shift report filed by an
@@ -5220,6 +5437,22 @@ Pick the year (the current one or either of the two before it). **Export CSV**
 downloads the report. Waivers are applied when each member is graded, but the
 report has no separate waiver summary and no comparison with the previous year.
 
+**Admin hours are counted by your department's calendar** _(2026-12-01)_. The
+annual and monthly reports, the contributed-hours figures and the
+effectiveness summary file admin hours by the year and month in your
+department's time zone, as a member's own compliance does. Before, they used
+UTC, so an evening shift on 31 December could count toward the next year.
+
+**If a year fails to load** _(2026-12-01)_, the heading and the **Report
+year** picker stay on screen above _"Failed to load annual compliance
+report"_ and a **Try again** button, so you can retry or pick another year.
+Before, the error replaced the whole section, picker included.
+
+> **Screenshot needed** (`02-194-annual-report-load-failed.png`): the Annual
+> Compliance Report section after a failed load: the heading, the year picker
+> and Export CSV still at the top, and the red _"Failed to load annual
+> compliance report"_ box with **Try again** beneath.
+
 A requirement nobody is held to — usually one used only inside a training
 program — reads **Not applicable** in the breakdown, not "0/0 — 0%".
 
@@ -5572,6 +5805,11 @@ skills on a report record nothing. This is the one place this guide and the
 [Skills Testing guide](./09-skills-testing.md) describe it; everything about
 skills on shift reports applies only under **Shift report sign-offs**.
 
+If the current setting cannot be loaded, the panel shows _"Failed to load
+settings"_ with **Try again**, and offers neither choice nor **Save** until it
+loads _(2026-12-01)_. Before, it offered a choice and **Save** against a
+setting it had not read.
+
 Changing the choice **deletes nothing**. The hidden system keeps what it
 recorded and shows it again if you switch back. The Training Administration
 page's skills-test approval row and its tests-passed figure follow the choice.
@@ -5755,7 +5993,9 @@ The printed matrix includes:
 - one mark per cell, explained in a key under the table: **✓** met, **◐** in
   progress, **✗** not started, **Exp** expired, **Due** an existing member
   before their catch-up deadline, and **—** only where the requirement does not
-  apply to that member;
+  apply to that member. A cell can also read **Exc**, excused for the whole
+  period and counted as met _(2026-12-01)_, or **None held**, a session
+  requirement with no session held yet; the key does not list these two yet;
 - _(2026-11-23)_ under the mark in a certification column, the date the
   member's certificate expires in short form (for example _3/14/27_), and a
   line in the key saying so. A certificate with no expiry date, or none on

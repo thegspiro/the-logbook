@@ -40,7 +40,7 @@ import { useRSVPForm } from '../hooks/useRSVPForm';
 import { useEventNotifications } from '../hooks/useEventNotifications';
 import { useOverrideAttendance } from '../hooks/useOverrideAttendance';
 import { EventType as EventTypeEnum, RSVPStatus as RSVPStatusEnum } from '../constants/enums';
-import { declineNeedsNote, hasAttendanceWaivers } from '../utils/attendanceWaivers';
+import { declineNeedsNote, declineNoteDefault, hasAttendanceWaivers } from '../utils/attendanceWaivers';
 import {
   BookOpen,
   Calendar,
@@ -60,6 +60,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useConfirm } from '../contexts/ConfirmContext';
+import { OnLeaveBadge } from '../components/events/OnLeaveBadge';
 import { fromSession, toTemplateTrainingDetails } from '../components/training-event/trainingDetailsModel';
 import { PromptDialog } from '../components/ux';
 import { EventsPageHeader } from '../components/events/EventsPageHeader';
@@ -337,6 +338,9 @@ export const EventDetailPage: React.FC = () => {
     eventId,
     event,
     requireNoteOnDecline: hasAttendanceWaivers(event?.event_type) && declineNeedsNote(event?.id, waiverEligibility),
+    declineNoteDefault: hasAttendanceWaivers(event?.event_type)
+      ? declineNoteDefault(event?.id, waiverEligibility)
+      : undefined,
     onDeclined: (note) => {
       if (hasAttendanceWaivers(event?.event_type)) setDeclinePrompt({ note });
     },
@@ -441,21 +445,28 @@ export const EventDetailPage: React.FC = () => {
 
   // Files are kept on the event row itself, so the list is re-read from the
   // server after each change rather than patched locally.
+  // A failed reload is said on its own: the change it follows has already
+  // been made, and reporting it as failed invited a second upload.
   const reloadAttachments = async () => {
     if (!eventId) return;
-    const attachments = await eventService.getAttachments(eventId);
-    setEvent((prev) => (prev ? { ...prev, attachments } : prev));
+    try {
+      const attachments = await eventService.getAttachments(eventId);
+      setEvent((prev) => (prev ? { ...prev, attachments } : prev));
+    } catch {
+      toast.error('The file list could not be refreshed. Reload the page to see it.');
+    }
   };
 
   const handleAttachmentUpload = async (file: File) => {
     if (!eventId) return;
     try {
       await eventService.uploadAttachment(eventId, file);
-      await reloadAttachments();
-      toast.success(`${file.name} attached`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'The file could not be attached'));
+      return;
     }
+    toast.success(`${file.name} attached`);
+    await reloadAttachments();
   };
 
   const handleAttachmentDelete = async (attachment: EventAttachment) => {
@@ -471,11 +482,12 @@ export const EventDetailPage: React.FC = () => {
       return;
     try {
       await eventService.deleteAttachment(eventId, attachment.id);
-      await reloadAttachments();
-      toast.success('Attachment removed');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'The attachment could not be removed'));
+      return;
     }
+    toast.success('Attachment removed');
+    await reloadAttachments();
   };
 
   const fetchRSVPs = async () => {
@@ -1064,6 +1076,7 @@ export const EventDetailPage: React.FC = () => {
     !isPastEvent &&
     !isAttendanceFinalized &&
     (!event.rsvp_deadline || new Date(event.rsvp_deadline) > new Date());
+  const onLeaveUnanswered = Boolean(event.user_on_leave) && !event.user_rsvp_status;
   // The QR code exists to check in, so it goes when checking in stops being
   // possible. The close comes from the backend's window rather than the
   // scheduled end: a "window" event accepts check-ins for a while after it.
@@ -1318,17 +1331,26 @@ export const EventDetailPage: React.FC = () => {
                     You&apos;re checked in
                   </span>
                 )}
+                {/* On leave that day: shown, not asked whether they are going;
+                    they may still answer (owner decision 2026-12-01). */}
+                {onLeaveUnanswered && <OnLeaveBadge />}
                 {canRSVP && (
                   <button
                     onClick={rsvpForm.openModal}
-                    className="btn-primary inline-flex items-center rounded-md text-sm font-medium"
+                    className={`${onLeaveUnanswered ? 'btn-secondary' : 'btn-primary'} inline-flex items-center rounded-md text-sm font-medium`}
                   >
                     {/* "Going", the word the list card's button uses for the
                         same action. */}
-                    {event.user_rsvp_status ? 'Update RSVP' : event.requires_rsvp ? 'RSVP Now' : 'Going'}
+                    {event.user_rsvp_status
+                      ? 'Update RSVP'
+                      : onLeaveUnanswered
+                        ? 'Respond'
+                        : event.requires_rsvp
+                          ? 'RSVP Now'
+                          : 'Going'}
                   </button>
                 )}
-                {rsvpCountdown && !event.user_rsvp_status && (
+                {rsvpCountdown && !event.user_rsvp_status && !onLeaveUnanswered && (
                   <span className={`inline-flex items-center gap-1.5 text-sm ${rsvpCountdown.color}`}>
                     <Clock className="h-4 w-4" />
                     {rsvpCountdown.text}
@@ -2443,6 +2465,7 @@ export const EventDetailPage: React.FC = () => {
                     requires_rsvp: event.requires_rsvp,
                     is_mandatory: event.is_mandatory,
                     allow_guests: event.allow_guests,
+                    ask_dietary_restrictions: event.ask_dietary_restrictions,
                     require_checkout: event.require_checkout || false,
                     send_reminders: event.send_reminders,
                     reminder_target: event.reminder_target,

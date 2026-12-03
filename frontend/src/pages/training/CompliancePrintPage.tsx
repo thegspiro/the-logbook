@@ -35,8 +35,10 @@ import PrintPageStyles from '@/components/print/PrintPageStyles';
 // A member's row carries a cell only for requirements that apply to them, so a
 // missing cell is "does not apply". "Not started" printed the same dash, which
 // made an unmet requirement indistinguishable from one the member is exempt from.
-const cellMark = (status: string | undefined): string => {
+const cellMark = (status: string | undefined, excused?: boolean): string => {
   if (status === undefined) return '—';
+  // Counted as met but never shown as met (owner decision 2026-12-01).
+  if (status === 'completed' && excused) return 'Exc';
   if (status === 'completed') return '✓';
   if (status === 'in_progress') return '◐';
   if (status === 'expired') return 'Exp';
@@ -297,7 +299,7 @@ const CompliancePrintPage: React.FC = () => {
                                 : null;
                             return (
                               <td key={req.id} style={{ ...cellStyle, textAlign: 'center', fontSize: '8pt' }}>
-                                {cellMark(memberReq?.status)}
+                                {cellMark(memberReq?.status, memberReq?.excused)}
                                 {expiry && (
                                   <div style={{ fontSize: '6.5pt', color: '#555', whiteSpace: 'nowrap' }}>{expiry}</div>
                                 )}
@@ -312,8 +314,9 @@ const CompliancePrintPage: React.FC = () => {
             </div>
           ))}
           <p style={{ margin: '4pt 0 0', fontSize: '7.5pt', color: '#555' }}>
-            ✓ met · ◐ in progress · ✗ not started · Exp expired · Due existing member, before their catch-up deadline ·
-            — does not apply to this member · a date under a certification is when it expires
+            ✓ met · Exc excused for the whole period (counts as met) · ◐ in progress · ✗ not started · Exp expired · Due
+            existing member, before their catch-up deadline · None held no session held yet · — does not apply to this
+            member · a date under a certification is when it expires
           </p>
 
           {/* Signature Block */}

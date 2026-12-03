@@ -632,7 +632,7 @@ class TestDeferredCommit:
 
         # Pending waiver requests are closed inside the same, deferred write.
         svc._void_waiver_requests.assert_awaited_once_with(
-            [event], "org-1", "cancelled"
+            [event], "org-1", "cancelled", actor_id=None
         )
         assert event.is_cancelled is True
         db.commit.assert_not_awaited()
@@ -1037,7 +1037,9 @@ class TestSeriesPathsHonourTheLock:
         deleted = await svc.delete_event_series("parent-1", "org-1")
 
         assert deleted == 2
-        svc._void_waiver_requests.assert_awaited_once_with(events, "org-1", "deleted")
+        svc._void_waiver_requests.assert_awaited_once_with(
+            events, "org-1", "deleted", actor_id=None
+        )
 
 
 class TestCustomFieldsCannotDropTheMarker:

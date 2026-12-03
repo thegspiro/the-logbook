@@ -102,6 +102,29 @@ describe('useInspectionForm payload contract', () => {
     });
   });
 
+  // App review B4 pass 7, FAC2-17: clearing the corrective actions hides the
+  // deadline field, but the deadline it held was still saved.
+  it('drops the deadline when the corrective actions are cleared', async () => {
+    const { result } = renderHook(() => useInspectionForm({ facilityId: 'fac-1' }));
+
+    await act(async () => {
+      result.current.openEdit({
+        ...existing,
+        correctiveActions: 'Replace the extinguisher',
+        correctiveActionDeadline: '2026-12-15',
+      });
+    });
+    await act(async () => {
+      result.current.setFormData({ ...result.current.formData, corrective_actions: '' });
+    });
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    const payload = updateInspection.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload.corrective_action_deadline).toBeNull();
+  });
+
   it('keeps the NOT NULL columns as values on edit', async () => {
     const { result } = renderHook(() => useInspectionForm({ facilityId: 'fac-1' }));
 
@@ -150,6 +173,34 @@ describe('useInspectionForm payload contract', () => {
     ]) {
       expect(payload[key], `${key} must be omitted on create, not nulled`).toBeUndefined();
     }
+  });
+});
+
+// App review B4 pass 7, FAC2-15: deleting the last row on the last page left
+// the page past the end, and the pager hides once one page fits all.
+describe('useInspectionForm paging', () => {
+  beforeEach(() => {
+    getInspectionsPage.mockReset();
+    getInspectionsPage.mockImplementation((params: { skip: number }) =>
+      Promise.resolve(
+        params.skip >= 100
+          ? { items: [], total: 100, skip: params.skip, limit: 50 }
+          : { items: [existing], total: 100, skip: params.skip, limit: 50 }
+      )
+    );
+  });
+
+  it('moves back to the new last page when the page it is on comes back empty', async () => {
+    const { result } = renderHook(() => useInspectionForm());
+    await waitFor(() => expect(result.current.total).toBe(100));
+
+    await act(async () => {
+      result.current.setPage(3);
+    });
+
+    await waitFor(() => expect(result.current.page).toBe(2));
+    expect(getInspectionsPage).toHaveBeenLastCalledWith({ skip: 50, limit: 50 });
+    expect(result.current.allInspections).toHaveLength(1);
   });
 });
 

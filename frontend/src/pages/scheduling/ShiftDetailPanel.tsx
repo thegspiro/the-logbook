@@ -68,6 +68,7 @@ import { useAuthStore } from '../../stores/authStore';
 import ShiftPreShiftWorkSection from '../../modules/scheduling/components/ShiftPreShiftWorkSection';
 import { useTimezone } from '../../hooks/useTimezone';
 import {
+  addCalendarDays,
   calendarDaysBetween,
   formatCalendarDate,
   formatTime,
@@ -406,10 +407,17 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     );
   }, [signupOptions]);
 
+  // A failed load is not an empty crew: "No crew assigned yet" invited a
+  // sign-up on a shift that might be full, and close-out offered no member
+  // hours to add.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setLoadFailed(false);
       try {
         const [assignData, checkData, attendanceData, allAttData, detail, handoffData] = await Promise.all([
           schedulingService.getShiftAssignments(shift.id),
@@ -441,6 +449,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
         }
       } catch (err) {
         if (!cancelled) {
+          setLoadFailed(true);
           toast.error(getErrorMessage(err, 'Failed to load shift details'));
         }
       } finally {
@@ -453,7 +462,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     return () => {
       cancelled = true;
     };
-  }, [shift.id]);
+  }, [shift.id, loadAttempt]);
 
   // Load members for the assign dropdown and shift officer edit. The member
   // roster comes from the shared store cache (loadMembers is idempotent), so
@@ -953,12 +962,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       }
       if (editForm.end_time) {
         let end = localToUTC(`${editForm.shift_date}T${editForm.end_time}`, tz);
-        // Overnight guard: roll the end to the next day when it falls on/before
-        // the start (e.g. 19:00 → 07:00), so the backend accepts it.
+        // Overnight guard: an end on/before the start (19:00 → 07:00) is on the
+        // next calendar day, at that day's own wall-clock time. Adding 24 UTC
+        // hours put it an hour off on the night the clocks change.
         if (payload.start_time && new Date(end) <= new Date(payload.start_time as string)) {
-          const rolled = new Date(end);
-          rolled.setUTCDate(rolled.getUTCDate() + 1);
-          end = rolled.toISOString();
+          end = localToUTC(`${addCalendarDays(editForm.shift_date, 1)}T${editForm.end_time}`, tz);
         }
         payload.end_time = end;
       }
@@ -1278,6 +1286,13 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               editable={canAssign && !isPast && !isRosterLocked && !assignment.outreach_role_label}
               updatingPosition={pending.updatingPosition}
             />
+            {assignment.on_leave && (
+              // Signed up while on a leave of absence, which a member may
+              // (owner decision 2026-12-01).
+              <span className="mt-0.5 mr-1 inline-block rounded-full border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-400">
+                On leave
+              </span>
+            )}
             {assignment.is_training && (
               <span
                 className="mt-0.5 inline-block rounded-full border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300"
@@ -1545,6 +1560,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   both at once read as two different commitments. */}
                   {canManageShift &&
                     (isPast || hasEnded) &&
+                    !loadFailed &&
                     !shift.is_finalized &&
                     !isCancelled &&
                     !showFinalizeChecklist && (
@@ -2371,7 +2387,18 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               )}
 
               {/* Crew Board (when apparatus has positions) */}
-              {hasApparatusPositions && !loading && (
+              {/* The board draws a seat with no assignment as open, so it is
+                  drawn only from a crew that loaded: a failed load is not a
+                  shift with every seat free. */}
+              {hasApparatusPositions && !loading && loadFailed && (
+                <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+                  <p>The crew could not be loaded, so who is on this shift is not shown.</p>
+                  <button type="button" className="btn-secondary btn-sm" onClick={() => setLoadAttempt((n) => n + 1)}>
+                    Try again
+                  </button>
+                </div>
+              )}
+              {hasApparatusPositions && !loading && !loadFailed && (
                 <div>
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-theme-text-primary flex items-center gap-2 text-base font-semibold">
@@ -2486,6 +2513,17 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   {loading ? (
                     <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
                       <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
+                    </div>
+                  ) : loadFailed ? (
+                    <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+                      <p>The crew could not be loaded, so who is on this shift is not shown.</p>
+                      <button
+                        type="button"
+                        className="btn-secondary btn-sm"
+                        onClick={() => setLoadAttempt((n) => n + 1)}
+                      >
+                        Try again
+                      </button>
                     </div>
                   ) : activeAssignments.length === 0 ? (
                     <div className="border-theme-surface-border rounded-lg border border-dashed py-6 text-center">
@@ -3055,10 +3093,15 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                                 label: 'On leave',
                                 cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20',
                               }
-                            : {
-                                label: 'Available',
-                                cls: 'bg-theme-surface-hover text-theme-text-muted border-theme-surface-border',
-                              };
+                            : entry.status === 'time_off'
+                              ? {
+                                  label: 'Time off',
+                                  cls: 'bg-theme-surface-hover text-theme-text-secondary border-theme-surface-border',
+                                }
+                              : {
+                                  label: 'Available',
+                                  cls: 'bg-theme-surface-hover text-theme-text-muted border-theme-surface-border',
+                                };
                       const canFillIn = entry.status === 'available' && canAssignNow && !shift.is_finalized;
                       return (
                         <div

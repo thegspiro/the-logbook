@@ -10,7 +10,7 @@ import type { ComplianceChecklist, ComplianceChecklistCreate } from '../../../se
 import { enumLabel } from '../types';
 import { inputCls, labelCls, COMPLIANCE_TYPE_OPTIONS } from '../constants';
 import { useTimezone } from '../../../hooks/useTimezone';
-import { formatDate, isPastDate } from '../../../utils/dateFormatting';
+import { calendarDaysFromToday, formatDate } from '../../../utils/dateFormatting';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
@@ -285,7 +285,7 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
                       <span>{enumLabel(checklist.complianceType)}</span>
                       {checklist.dueDate && (
                         <span
-                          className={`flex items-center gap-1 ${isPastDate(checklist.dueDate) && !checklist.isCompleted ? 'font-medium text-red-500' : ''}`}
+                          className={`flex items-center gap-1 ${(calendarDaysFromToday(checklist.dueDate, tz) ?? 0) < 0 && !checklist.isCompleted ? 'font-medium text-red-500' : ''}`}
                         >
                           <Calendar className="h-3 w-3" />
                           Due: {formatDate(checklist.dueDate, tz)}

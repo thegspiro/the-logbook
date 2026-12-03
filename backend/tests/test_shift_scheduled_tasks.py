@@ -698,14 +698,35 @@ class TestEndOfShiftChecklistReminderDedupFlag:
     or a member added/reactivated later in the window never gets one
     (Codex, PR #1915)."""
 
-    async def _make_eos_template(self, db_session, org_id: str) -> None:
-        from app.models.apparatus import EquipmentCheckTemplate
+    async def _make_eos_template(
+        self, db_session, org_id: str, apparatus_id: str | None = None
+    ) -> None:
+        """An engine end-of-shift checklist, and the engine it belongs to.
 
+        The reminder names what the crew is offered, and the crew is offered a
+        type-level checklist only for an apparatus of that type (app review B7
+        pass 7, EC2-35). These tests used a type-less checklist on an apparatus
+        id that resolves to nothing, which only the old, wider fallback named.
+        """
+        from app.models.apparatus import EquipmentCheckTemplate
+        from app.models.training import BasicApparatus
+
+        if apparatus_id is not None:
+            db_session.add(
+                BasicApparatus(
+                    id=apparatus_id,
+                    organization_id=org_id,
+                    unit_number="E-1",
+                    name="Engine 1",
+                    apparatus_type="engine",
+                )
+            )
         db_session.add(
             EquipmentCheckTemplate(
                 id=_uid(),
                 organization_id=org_id,
                 apparatus_id=None,
+                apparatus_type="engine",
                 check_timing="end_of_shift",
                 name="End of Shift Check",
                 is_active=True,
@@ -731,7 +752,7 @@ class TestEndOfShiftChecklistReminderDedupFlag:
         await _insert_assignment(
             db_session, org_id=org_id, shift_id=shift_id, user_id=inactive_user
         )
-        await self._make_eos_template(db_session, org_id)
+        await self._make_eos_template(db_session, org_id, "apparatus-fixture-1")
         await db_session.flush()
 
         await run_end_of_shift_checklist_reminders(db_session)
@@ -773,7 +794,7 @@ class TestEndOfShiftChecklistReminderDedupFlag:
         await _insert_assignment(
             db_session, org_id=org_id, shift_id=shift_id, user_id=active_user
         )
-        await self._make_eos_template(db_session, org_id)
+        await self._make_eos_template(db_session, org_id, "apparatus-fixture-2")
         await db_session.flush()
 
         await run_end_of_shift_checklist_reminders(db_session)
@@ -809,7 +830,7 @@ class TestEndOfShiftChecklistReminderDedupFlag:
         is_check_completed, which the shift screens use, calls a draft still
         outstanding."""
         from app.models.apparatus import EquipmentCheckTemplate
-        from app.models.training import ShiftEquipmentCheck
+        from app.models.training import BasicApparatus, ShiftEquipmentCheck
         from app.services.scheduled_tasks import run_end_of_shift_checklist_reminders
 
         org_id = await _insert_org(db_session)
@@ -825,11 +846,22 @@ class TestEndOfShiftChecklistReminderDedupFlag:
             db_session, org_id=org_id, shift_id=shift_id, user_id=active_user
         )
         template_id = _uid()
+        # A typed checklist on a typed engine: see _make_eos_template.
+        db_session.add(
+            BasicApparatus(
+                id="apparatus-fixture-3",
+                organization_id=org_id,
+                unit_number="E-3",
+                name="Engine 3",
+                apparatus_type="engine",
+            )
+        )
         db_session.add(
             EquipmentCheckTemplate(
                 id=template_id,
                 organization_id=org_id,
                 apparatus_id=None,
+                apparatus_type="engine",
                 check_timing="end_of_shift",
                 name="End of Shift Check",
                 is_active=True,

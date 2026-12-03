@@ -48,7 +48,17 @@ from app.models.training import (
     TrainingStatus,
     TrainingType,
 )
-from app.models.user import Position, User
+from app.models.user import Position, User, UserStatus
+
+# Members who have left the department: never enrolled, and not offered in the
+# enroll picker. Leave and suspension are not in it, since whether a member
+# away for a time can be enrolled is the department's call (B18 pass 7).
+DEPARTED_STATUSES = (
+    UserStatus.RETIRED,
+    UserStatus.DROPPED_VOLUNTARY,
+    UserStatus.DROPPED_INVOLUNTARY,
+    UserStatus.ARCHIVED,
+)
 from app.schemas.training_program import (
     ProgramEnrollmentCreate,
     ProgramMilestoneCreate,
@@ -2897,6 +2907,11 @@ class TrainingProgramService:
         )
         if not program:
             return None, "Training program not found"
+        # Deactivating a program withdraws its members, because nobody can
+        # finish a pipeline that has left every list; a new enrollment by id
+        # would be the same dead end.
+        if program.active is not True:
+            return None, "This training program is no longer active."
 
         # Verify user exists in the same organization — the user_id comes
         # from the request body, so without this filter an officer could
@@ -2910,6 +2925,8 @@ class TrainingProgramService:
         user = user_result.scalar_one_or_none()
         if not user:
             return None, "User not found"
+        if user.deleted_at is not None or user.status in DEPARTED_STATUSES:
+            return None, "This member is no longer with the department."
 
         # Every enrollment path ends here, so the prerequisite gate lives here
         # too: the single-member endpoint used to skip it, while the picker,
@@ -3200,6 +3217,7 @@ class TrainingProgramService:
             select(User).where(
                 User.organization_id == str(organization_id),
                 User.deleted_at.is_(None),
+                User.status.notin_(DEPARTED_STATUSES),
             )
         )
         users = users_result.scalars().all()
@@ -7111,12 +7129,23 @@ class TrainingProgramService:
             RequirementFrequency.ANNUAL,
         )
 
+        # Requirement names are not unique, so a department can hold the same
+        # name twice; scalar_one_or_none() then raised MultipleResultsFound and
+        # the import answered a bare 500. Prefer an active match, then the
+        # oldest, so the choice is the same every time.
         existing = await self.db.execute(
-            select(TrainingRequirement).where(
+            select(TrainingRequirement)
+            .where(
                 TrainingRequirement.organization_id == str(organization_id),
                 TrainingRequirement.name == name,
                 TrainingRequirement.source == source,
             )
+            .order_by(
+                TrainingRequirement.active.desc(),
+                TrainingRequirement.created_at,
+                TrainingRequirement.id,
+            )
+            .limit(1)
         )
         found = existing.scalar_one_or_none()
         if found:
@@ -7383,13 +7412,17 @@ class TrainingProgramService:
 
             # Check if requirement already exists
             if skip_existing and req_data.get("registry_code"):
+                # An existence check: limit(1) so a code held twice skips
+                # rather than raising MultipleResultsFound.
                 existing = await self.db.execute(
-                    select(TrainingRequirement).where(
+                    select(TrainingRequirement.id)
+                    .where(
                         TrainingRequirement.organization_id == str(organization_id),
                         TrainingRequirement.registry_name == registry_name,
                         TrainingRequirement.registry_code
                         == req_data.get("registry_code"),
                     )
+                    .limit(1)
                 )
                 if existing.scalar_one_or_none():
                     continue

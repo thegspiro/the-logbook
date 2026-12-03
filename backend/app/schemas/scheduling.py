@@ -284,7 +284,9 @@ class ShiftAttendanceUpdate(BaseModel):
 
     checked_in_at: Optional[UTCDateTime] = None
     checked_out_at: Optional[UTCDateTime] = None
-    duration_minutes: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+    # Up to 48 hours, close-out's ceiling for manual hours. The 32-bit bound
+    # alone stored a negative duration, which every hours total subtracted.
+    duration_minutes: Optional[int] = Field(None, ge=0, le=48 * 60)
 
 
 class ManualHoursEntry(BaseModel):
@@ -730,8 +732,9 @@ class PlatoonRosterEntry(BaseModel):
 
     user_id: UUID
     user_name: str
-    # "assigned" (on the shift), "on_leave" (approved time-off / leave that
-    # date), or "available" (in the platoon, not assigned, could fill in).
+    # "assigned" (on the shift), "on_leave" (a leave of absence that date),
+    # "time_off" (approved scheduling time off that date, 2026-12-01), or
+    # "available" (in the platoon, not assigned, could fill in).
     status: str
 
     model_config = _response_config
@@ -1442,6 +1445,9 @@ class ShiftAssignmentResponse(UTCResponseBase):
     training_program_name: Optional[str] = None
     training_evaluator_id: Optional[str] = None
     training_evaluator_name: Optional[str] = None
+    # The member is on a leave of absence that shift's day: they signed
+    # themselves up anyway, which a member may (owner decision 2026-12-01).
+    on_leave: bool = False
     shift: Optional[EmbeddedShiftInfo] = None
     # Soft, non-blocking advisories attached by the endpoint (EVOC driver
     # eligibility, overtime/hours). Declared here so response_model does not

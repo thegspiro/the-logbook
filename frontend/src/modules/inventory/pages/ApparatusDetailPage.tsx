@@ -68,6 +68,9 @@ export const ApparatusDetailPage: React.FC = () => {
   const [unit, setUnit] = useState<FleetApparatusReadiness | null>(null);
   const [recent, setRecent] = useState<CheckLogEntry[]>([]);
   const [supply, setSupply] = useState<SupplyExpiringItem[]>([]);
+  // A failed supply load is not an all-clear about expiring stock.
+  const [supplyFailed, setSupplyFailed] = useState(false);
+  const [supplyLoading, setSupplyLoading] = useState(true);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -96,15 +99,32 @@ export const ApparatusDetailPage: React.FC = () => {
   // Supply is only needed by the Findings tab, so it is not on the critical
   // path for opening the page.
   useEffect(() => {
-    if (activeTab !== 'findings') return;
+    if (activeTab !== 'findings') return undefined;
+    // Only this visit's request may set the list: one still in flight from
+    // an earlier visit, or another apparatus, would otherwise land over it.
+    let current = true;
+    // A previous visit's failure is not this load's answer.
+    setSupplyFailed(false);
+    setSupplyLoading(true);
     void (async () => {
       try {
         const overview = await equipmentCheckService.getSupplyExpiringItems(30);
+        if (!current) return;
         setSupply(overview.items.filter((item: SupplyExpiringItem) => item.apparatusId === apparatusId));
+        setSupplyFailed(false);
       } catch (err: unknown) {
+        if (!current) return;
+        // An earlier answer, or another apparatus's, is not this load's list.
+        setSupply([]);
+        setSupplyFailed(true);
         toast.error(getErrorMessage(err, 'Failed to load supply items'));
+      } finally {
+        if (current) setSupplyLoading(false);
       }
     })();
+    return () => {
+      current = false;
+    };
   }, [activeTab, apparatusId]);
 
   const setTab = (tab: TabId) => {
@@ -339,7 +359,15 @@ export const ApparatusDetailPage: React.FC = () => {
 
             <section>
               <h2 className="text-theme-text-primary mb-2 text-sm font-semibold">Expiring or short</h2>
-              {supply.length === 0 ? (
+              {supplyLoading ? (
+                <p className="text-theme-text-muted card p-4 text-sm" role="status">
+                  Loading the supply list…
+                </p>
+              ) : supplyFailed ? (
+                <p className="alert-danger text-sm" role="alert">
+                  The supply list could not be loaded, so expiring or short items are not shown.
+                </p>
+              ) : supply.length === 0 ? (
                 <p className="text-theme-text-muted card p-4 text-sm">
                   Nothing aboard this apparatus is expiring within 30 days or reported short.
                 </p>

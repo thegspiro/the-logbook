@@ -53,6 +53,7 @@ from app.services.attendance_waiver_attachments import (
 )
 from app.services.data_export_service import DataExportService
 from app.services.upload_relocation import collect_references
+from app.utils import heic_to_jpeg as heic_converter
 from app.utils.mime_validation import detect_mime_type
 from app.utils.photo_metadata import strip_photo_metadata
 from tests.waiver_request_support import (
@@ -560,11 +561,27 @@ class TestHeicIsStoredAsJpeg:
         assert _files_on_disk(dept.uploads) == []
         assert await _request_count(db_session, dept.org) == 0
 
-    @pytest.mark.parametrize("fixture", ["corrupt-segfault", "corrupt-infe-v4"])
+    @pytest.mark.parametrize("breakage", ["unsupported-file", "decoder-crash"])
     async def test_a_photo_that_breaks_the_decoder_is_a_400(
-        self, as_user, dept, db_session, fixture
+        self, as_user, dept, db_session, monkeypatch, tmp_path, breakage
     ):
-        broken = (HEIC_FIXTURES / f"{fixture}.heic").read_bytes()
+        if breakage == "unsupported-file":
+            broken = (HEIC_FIXTURES / "corrupt-infe-v4.heic").read_bytes()
+        else:
+            # No known file crashes pillow-heif, so the real worker is made
+            # to segfault where it would import the decoder.
+            worker = Path(heic_converter.WORKER).read_text(encoding="utf-8")
+            assert worker.count("import pillow_heif\n") == 1
+            crashing = tmp_path / "worker.py"
+            crashing.write_text(
+                worker.replace(
+                    "import pillow_heif\n",
+                    "import os, signal; os.kill(os.getpid(), signal.SIGSEGV)\n",
+                ),
+                encoding="utf-8",
+            )
+            monkeypatch.setattr(heic_converter, "WORKER", str(crashing))
+            broken = PHOTO
         resp = await _submit_with(
             as_user,
             dept.member,
@@ -580,8 +597,14 @@ class TestHeicIsStoredAsJpeg:
         retry = await _submit_with(as_user, dept.member, dept.drill, [_pdf()])
         assert retry.status_code == 201, retry.text
 
-    async def test_a_photo_with_broken_exif_is_filed_without_it(self, as_user, dept):
-        broken = (HEIC_FIXTURES / "corrupt-exif-header.heic").read_bytes()
+    # corrupt-exif-header: a damaged EXIF, which is never parsed.
+    # corrupt-segfault: a metadata item type that is not valid UTF-8, which
+    # segfaulted pi-heif's binding and which pillow-heif reads.
+    @pytest.mark.parametrize("fixture", ["corrupt-exif-header", "corrupt-segfault"])
+    async def test_a_photo_with_broken_metadata_is_filed_without_it(
+        self, as_user, dept, fixture
+    ):
+        broken = (HEIC_FIXTURES / f"{fixture}.heic").read_bytes()
         resp = await _submit_with(
             as_user,
             dept.member,
@@ -763,7 +786,9 @@ class TestDownloading:
     ):
         request_id, attachment_id = await self._first(as_user, dept)
         async with as_user(dept.officer) as client:
-            await client.post(f"{BASE}/{request_id}/deny", json={})
+            await client.post(
+                f"{BASE}/{request_id}/deny", json={"note": "Not approved this time"}
+            )
         await db_session.execute(
             text("DELETE FROM user_positions WHERE user_id = :u"),
             {"u": str(dept.officer.id)},

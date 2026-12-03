@@ -314,6 +314,52 @@ describe('EquipmentCheckForm quantity seeding', () => {
     expect(onComplete).toHaveBeenCalledOnce();
   });
 
+  // App review B7 pass 7, EC2-29: each submit minted a new client_submission_id,
+  // so a standalone check retried after a timeout the server had already
+  // filed was filed a second time; the replay guard (EC2-17) never matched.
+  it('retries an unscheduled check under the same submission key', async () => {
+    mockSubmitCheck.mockReset();
+    mockSubmitCheck
+      .mockRejectedValueOnce({ code: 'ERR_NETWORK', message: 'Network Error' })
+      .mockResolvedValue({ id: 'check-1', items: [] });
+    const user = userEvent.setup();
+    renderWithRouter(<EquipmentCheckForm template={template({ quantityOnTruck: 4 }) as never} />);
+
+    await user.click(await screen.findByDisplayValue('4'));
+    await user.click(screen.getByRole('button', { name: 'Submit Report' }));
+    expect(await screen.findByText('Could not submit the check. Try again.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Submit Report' }));
+
+    await waitFor(() => expect(mockSubmitCheck).toHaveBeenCalledTimes(2));
+    const first = mockSubmitCheck.mock.calls[0]?.[0] as { client_submission_id: string };
+    const second = mockSubmitCheck.mock.calls[1]?.[0] as { client_submission_id: string };
+    expect(second.client_submission_id).toBe(first.client_submission_id);
+  });
+
+  // The replay guard answers a repeated key with the check it stored, so a
+  // retry whose answers changed must not reuse the key or the edit is lost.
+  it('sends a changed check under a new submission key', async () => {
+    mockSubmitCheck.mockReset();
+    mockSubmitCheck
+      .mockRejectedValueOnce({ code: 'ERR_NETWORK', message: 'Network Error' })
+      .mockResolvedValue({ id: 'check-1', items: [] });
+    const user = userEvent.setup();
+    renderWithRouter(<EquipmentCheckForm template={template({ quantityOnTruck: 4 }) as never} />);
+
+    const count = await screen.findByDisplayValue('4');
+    await user.click(count);
+    await user.click(screen.getByRole('button', { name: 'Submit Report' }));
+    expect(await screen.findByText('Could not submit the check. Try again.')).toBeInTheDocument();
+    await user.clear(count);
+    await user.type(count, '3');
+    await user.click(screen.getByRole('button', { name: 'Submit Report' }));
+
+    await waitFor(() => expect(mockSubmitCheck).toHaveBeenCalledTimes(2));
+    const first = mockSubmitCheck.mock.calls[0]?.[0] as { client_submission_id: string };
+    const second = mockSubmitCheck.mock.calls[1]?.[0] as { client_submission_id: string };
+    expect(second.client_submission_id).not.toBe(first.client_submission_id);
+  });
+
   it('distinguishes a rejected check submission from retained evidence', async () => {
     mockSubmitCheck.mockRejectedValueOnce({ response: { status: 422, data: { detail: 'Check already submitted' } } });
     const onComplete = vi.fn();

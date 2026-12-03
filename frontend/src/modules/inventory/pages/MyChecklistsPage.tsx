@@ -196,12 +196,18 @@ export const MyChecklistsPage: React.FC = () => {
   // Data fetching
   // ------------------------------------------------------------------
 
+  // A failed load is not an empty one: "Nothing to check right now" reads as
+  // "no check is due", and the crew skips the shift check.
+  const [activeLoadFailed, setActiveLoadFailed] = useState(false);
+
   const fetchActiveChecklists = useCallback(async () => {
     setLoading(true);
     try {
       const data = await equipmentCheckService.getMyChecklists();
       setActiveChecklists(data);
+      setActiveLoadFailed(false);
     } catch (err: unknown) {
+      setActiveLoadFailed(true);
       toast.error(getErrorMessage(err, 'Failed to load active checklists'));
     } finally {
       setLoading(false);
@@ -570,6 +576,13 @@ export const MyChecklistsPage: React.FC = () => {
             <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
             <span className="text-theme-text-muted ml-2 text-sm">Loading checklists...</span>
           </div>
+        ) : activeLoadFailed && activeChecklists.length === 0 ? (
+          <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+            <p>Your checklists could not be loaded, so a check may be due that is not shown here.</p>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void fetchActiveChecklists()}>
+              Try again
+            </button>
+          </div>
         ) : activeChecklists.length === 0 ? (
           <div className="card p-8 text-center">
             <ClipboardCheck className="text-theme-text-muted mx-auto h-10 w-10" />
@@ -584,6 +597,15 @@ export const MyChecklistsPage: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-3">
+            {activeLoadFailed && (
+              <div className="alert-warning flex flex-wrap items-center justify-between gap-3">
+                {/* Only the sentence is announced; the button is not part of the live region. */}
+                <p role="status">Your checklists could not be refreshed, so this list may be out of date.</p>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => void fetchActiveChecklists()}>
+                  Try again
+                </button>
+              </div>
+            )}
             {dueDays.map((day) => {
               const days = calendarDaysFromToday(day.key, timezone);
               // The server marks a check overdue once its shift has ended

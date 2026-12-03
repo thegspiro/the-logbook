@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockOpen = vi.fn();
@@ -88,6 +88,74 @@ describe('CarryForwardDialog', () => {
     expect(mockCarry).toHaveBeenCalledWith('m1', ['i2'], false);
     expect(toastSuccess).toHaveBeenCalledWith('Carried 1 action item forward');
     expect(onCarried).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // App review B6 pass 7, MM7-1: the carry had succeeded and retired the
+  // originals, but a failed reload afterwards was reported as "Failed to carry
+  // the action items forward", with the same items still ticked.
+  it('reports the carry as done when only the reload afterwards fails', async () => {
+    const user = userEvent.setup();
+    onCarried.mockRejectedValue(new Error('Network Error'));
+    open();
+
+    await user.click(await screen.findByRole('checkbox', { name: /Paint the bay/ }));
+    await user.click(screen.getByRole('button', { name: 'Carry forward (1)' }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(toastSuccess).toHaveBeenCalledWith('Carried 1 action item forward');
+    expect(toastError).not.toHaveBeenCalledWith('Failed to carry the action items forward');
+    expect(toastError).toHaveBeenCalledWith('Network Error');
+  });
+
+  // MM7-2: a failed load showed the error and, beneath it, "There are no
+  // open action items", which the failure does not show.
+  it('does not claim there are no open items when the list failed to load', async () => {
+    mockOpen.mockRejectedValue(new Error('Server error'));
+    open();
+
+    expect(await screen.findByText('Server error')).toBeInTheDocument();
+    expect(screen.queryByText('There are no open action items from earlier meetings.')).not.toBeInTheDocument();
+  });
+
+  it('keeps the list of the latest scope when an older load lands last', async () => {
+    const user = userEvent.setup();
+    let releaseWide: (v: unknown) => void = () => undefined;
+    mockOpen.mockImplementation((_id: string, others: boolean) =>
+      others
+        ? new Promise((resolve) => {
+            releaseWide = resolve;
+          })
+        : Promise.resolve(items)
+    );
+    open();
+    await screen.findByText('Order hose');
+
+    const box = screen.getByRole('checkbox', { name: 'Include items from other kinds of meetings' });
+    await user.click(box);
+    await user.click(box);
+    await screen.findByText('Order hose');
+    await act(async () => {
+      releaseWide([{ ...items[0], id: 'other', description: 'Wash the tanker' }]);
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText('Wash the tanker')).not.toBeInTheDocument();
+    expect(screen.getByText('Order hose')).toBeInTheDocument();
+  });
+
+  it('drops the picked items when a reload of the list fails', async () => {
+    // The pick survived a failed reload, so Cancel asked to discard items no
+    // longer on screen.
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole('checkbox', { name: /Paint the bay/ }));
+
+    mockOpen.mockRejectedValueOnce(new Error('Server error'));
+    await user.click(screen.getByRole('checkbox', { name: 'Include items from other kinds of meetings' }));
+    await screen.findByText(/Server error|could not load/i);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

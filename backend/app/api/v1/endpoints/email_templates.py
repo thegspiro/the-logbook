@@ -82,6 +82,7 @@ from app.services.email_template_service import (
     TEST_RECIPIENT_FIELDS,
     EmailTemplateService,
     is_always_sent,
+    is_never_copied,
     live_sample_context,
 )
 from app.services.email_test_records import real_record_context
@@ -434,6 +435,7 @@ async def _with_list_metadata(
             "is_customized": service.is_customized(template),
             "sent_count": counts.get(_type_value(template.template_type), 0),
             "always_sent": is_always_sent(template.template_type),
+            "never_copied": is_never_copied(template.template_type),
         }
     )
     return response
@@ -489,6 +491,7 @@ async def list_email_templates(
                 "is_customized": service.is_customized(template),
                 "sent_count": counts.get(_type_value(template.template_type), 0),
                 "always_sent": is_always_sent(template.template_type),
+                "never_copied": is_never_copied(template.template_type),
             }
         )
         for template in templates
@@ -1091,6 +1094,7 @@ async def upload_attachment(
         user=current_user,
         record_id=template_id,
         upload_kind="email_template_attachment",
+        drop_photo_metadata=True,
     )
 
     # Human-readable file size

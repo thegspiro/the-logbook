@@ -412,6 +412,10 @@ class CertAlertService:
                                     organization_id, compliance_roles
                                 )
                             )
+                        # One notice each: someone holding both a training and
+                        # a compliance role was notified twice, as the
+                        # escalation path already guards against.
+                        officers = list({str(o.id): o for o in officers}.values())
                         for officer in officers:
                             await self._log_in_app_notification(
                                 organization_id=organization_id,
@@ -445,6 +449,7 @@ class CertAlertService:
                                         organization_id, compliance_roles
                                     )
                                 )
+                            cc_emails = list(dict.fromkeys(cc_emails))
 
                         # The record's number and agency are not template
                         # variables; they follow the template's own body.

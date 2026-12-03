@@ -77,8 +77,10 @@ const EventLateAttendeeForm: React.FC<EventLateAttendeeFormProps> = ({
     }
     setBusy(true);
     setError(null);
+    let added = false;
     try {
       await eventService.addAttendee(eventId, { user_id: userId, status: 'going', checked_in: false });
+      added = true;
       await eventService.overrideAttendance(eventId, userId, {
         override_check_in_at: arrivedAt,
         override_check_out_at: leftAt,
@@ -89,6 +91,9 @@ const EventLateAttendeeForm: React.FC<EventLateAttendeeFormProps> = ({
       onRecorded();
     } catch (err) {
       setError(getErrorDetail(err) || 'Failed to record the member');
+      // The member is already on the list as Going; show them, so the times
+      // can be retried against what is really there.
+      if (added) onRecorded();
     } finally {
       setBusy(false);
     }

@@ -37,6 +37,10 @@ interface FormState extends PublicSiteSwitches {
   emergency_notice: string;
   join_text: string;
   public_url: string;
+  support_text: string;
+  paypal_url: string;
+  venmo_url: string;
+  zeffy_url: string;
   /** A form's id, or '' for none: what a <select> holds. */
   join_form_id: string;
   program_request_form_id: string;
@@ -50,6 +54,10 @@ const MAX_LENGTH: Record<TextField, number> = {
   emergency_notice: 200,
   join_text: 5000,
   public_url: 255,
+  support_text: 5000,
+  paypal_url: 255,
+  venmo_url: 255,
+  zeffy_url: 255,
 };
 
 const FIELDS: FieldSpecs<TextField> = {
@@ -59,7 +67,18 @@ const FIELDS: FieldSpecs<TextField> = {
   welcome_text: { id: 'public-site-welcome-text', label: 'Welcome text' },
   about_text: { id: 'public-site-about-text', label: 'About text' },
   join_text: { id: 'public-site-join-text', label: 'Join text' },
+  support_text: { id: 'public-site-support-text', label: 'Support text' },
+  paypal_url: { id: 'public-site-paypal-url', label: 'PayPal link' },
+  venmo_url: { id: 'public-site-venmo-url', label: 'Venmo link' },
+  zeffy_url: { id: 'public-site-zeffy-url', label: 'Zeffy link' },
 };
+
+/** One per provider the backend accepts, in the order the website shows the buttons. */
+const DONATION_FIELDS: readonly { name: 'paypal_url' | 'venmo_url' | 'zeffy_url'; example: string }[] = [
+  { name: 'paypal_url', example: 'https://www.paypal.com/donate/?hosted_button_id=…' },
+  { name: 'venmo_url', example: 'https://venmo.com/u/your-department' },
+  { name: 'zeffy_url', example: 'https://www.zeffy.com/en-US/donation-form/…' },
+];
 
 const FORM_LINK_FIELDS: readonly FormLinkField[] = ['join_form_id', 'program_request_form_id'];
 
@@ -74,6 +93,9 @@ const SWITCH_FIELDS: readonly SwitchField[] = [
   'show_events',
   'show_join',
   'show_news',
+  'show_minutes',
+  'show_support',
+  'show_history',
 ];
 
 const TEXT_FIELDS: readonly TextField[] = [
@@ -83,6 +105,10 @@ const TEXT_FIELDS: readonly TextField[] = [
   'emergency_notice',
   'join_text',
   'public_url',
+  'support_text',
+  'paypal_url',
+  'venmo_url',
+  'zeffy_url',
 ];
 
 function toForm(settings: PublicSiteSettings): FormState {
@@ -94,6 +120,13 @@ function toForm(settings: PublicSiteSettings): FormState {
     show_events: settings.show_events,
     show_join: settings.show_join,
     show_news: settings.show_news,
+    show_minutes: settings.show_minutes,
+    show_support: settings.show_support,
+    show_history: settings.show_history,
+    support_text: settings.support_text ?? '',
+    paypal_url: settings.paypal_url ?? '',
+    venmo_url: settings.venmo_url ?? '',
+    zeffy_url: settings.zeffy_url ?? '',
     join_text: settings.join_text ?? '',
     public_url: settings.public_url ?? '',
     join_form_id: offered(settings.join_form_id),
@@ -196,6 +229,13 @@ const PublicWebsiteSettingsPage: React.FC = () => {
         show_events: form.show_events,
         show_join: form.show_join,
         show_news: form.show_news,
+        show_minutes: form.show_minutes,
+        show_support: form.show_support,
+        show_history: form.show_history,
+        support_text: blankToNull(form.support_text),
+        paypal_url: blankToNull(form.paypal_url),
+        venmo_url: blankToNull(form.venmo_url),
+        zeffy_url: blankToNull(form.zeffy_url),
         join_text: blankToNull(form.join_text),
         public_url: blankToNull(form.public_url),
         join_form_id: blankToNull(form.join_form_id),
@@ -534,6 +574,57 @@ const PublicWebsiteSettingsPage: React.FC = () => {
           </p>
         </section>
 
+        <section aria-labelledby="public-site-minutes" className="card space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="public-site-minutes" className="text-theme-text-primary text-lg font-semibold">
+              Minutes page
+            </h2>
+            <SettingsToggle
+              checked={form.show_minutes}
+              onChange={(next) => setSwitch('show_minutes', next)}
+              disabled={saving}
+              label="Show the Minutes page"
+            />
+          </div>
+          <p className="text-theme-text-secondary text-sm">
+            Lists the meeting minutes your department has posted publicly, each on a page of its own. Only the public
+            copies are shown, exactly as they were posted. This switch can hide them from the website; it cannot show
+            minutes that were not posted publicly.
+          </p>
+          {!settings.minutes_posted_publicly && (
+            <p className="alert-warning rounded-md p-3 text-sm" role="note">
+              Your department does not post its minutes publicly, so this page is not on the website whatever this
+              switch says. That is decided in the Minutes settings, under public posting.
+            </p>
+          )}
+        </section>
+
+        <section aria-labelledby="public-site-history" className="card space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="public-site-history" className="text-theme-text-primary text-lg font-semibold">
+              History pages
+            </h2>
+            <SettingsToggle
+              checked={form.show_history}
+              onChange={(next) => setSwitch('show_history', next)}
+              disabled={saving}
+              label="Show the History pages"
+            />
+          </div>
+          <p className="text-theme-text-secondary text-sm">
+            Shows the parts of History your department has made public: Today in history, the timeline, the honor roll,
+            people, articles, events, photos, documents and apparatus. Which parts, and which records, is decided in
+            History, and only each record’s cleared public copy is shown. This switch can hide them from the website; it
+            cannot show anything History has not made public.
+          </p>
+          {!settings.history_parts_public && (
+            <p className="alert-warning rounded-md p-3 text-sm" role="note">
+              History has no part switched on for the public, so there is no History page on the website whatever this
+              switch says. That is decided in History, under its public website settings.
+            </p>
+          )}
+        </section>
+
         <section aria-labelledby="public-site-join" className="card space-y-4 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="public-site-join" className="text-theme-text-primary text-lg font-semibold">
@@ -571,6 +662,68 @@ const PublicWebsiteSettingsPage: React.FC = () => {
             'Membership interest form',
             'Adds a "Tell us you are interested" button under the text.'
           )}
+        </section>
+
+        <section aria-labelledby="public-site-support" className="card space-y-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="public-site-support" className="text-theme-text-primary text-lg font-semibold">
+              Support page
+            </h2>
+            <SettingsToggle
+              checked={form.show_support}
+              onChange={(next) => setSwitch('show_support', next)}
+              disabled={saving}
+              label="Show the Support page"
+            />
+          </div>
+          <p className="text-theme-text-secondary text-sm">
+            Your own words, and a button for each donation page you link below. A button opens your department&rsquo;s
+            page at that service; the website takes no payment itself.
+          </p>
+          <FormField
+            id={FIELDS.support_text.id}
+            label={FIELDS.support_text.label}
+            optional
+            hint="Plain text. Leave a blank line between paragraphs."
+            error={errors.support_text}
+            maxLength={MAX_LENGTH.support_text}
+            count={form.support_text.length}
+          >
+            {(field) => (
+              <textarea
+                {...field}
+                rows={5}
+                className="form-input"
+                value={form.support_text}
+                disabled={saving}
+                onChange={(event) => setText('support_text', event.target.value)}
+              />
+            )}
+          </FormField>
+          {DONATION_FIELDS.map(({ name, example }) => (
+            <FormField
+              key={name}
+              id={FIELDS[name].id}
+              label={FIELDS[name].label}
+              optional
+              hint={`The address of your department's page, for example ${example}`}
+              error={errors[name]}
+              maxLength={MAX_LENGTH[name]}
+            >
+              {(field) => (
+                <input
+                  {...field}
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  className="form-input"
+                  value={form[name]}
+                  disabled={saving}
+                  onChange={(event) => setText(name, event.target.value)}
+                />
+              )}
+            </FormField>
+          ))}
         </section>
 
         <section aria-labelledby="public-site-contact" className="card space-y-4 p-4">

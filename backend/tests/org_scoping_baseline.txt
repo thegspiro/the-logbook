@@ -156,8 +156,6 @@ app/services/member_archive_service.py::reactivate_member::User::reactivated_by
 #     caller passes leave.linked_training_waiver_id off an org-scoped leave row
 #   - _update_linked_waiver::TrainingWaiver::waiver_id
 #     caller passes leave.linked_training_waiver_id off an org-scoped leave row
-app/services/member_leave_service.py::_deactivate_linked_waiver::TrainingWaiver::waiver_id
-app/services/member_leave_service.py::_update_linked_waiver::TrainingWaiver::waiver_id
 
 # Reviewed 2026-09-06: safe unless noted.
 #   - link_event::User::linked_by
@@ -180,16 +178,10 @@ app/services/push_service.py::_subscribe_once::PushSubscription::peeked_id
 app/services/push_service.py::_subscribe_once::User::uid
 
 # Reviewed 2026-09-06: safe unless noted.
-#   - resolve_check_templates::Apparatus::apparatus_id
-#     caller passes shift.apparatus_id from an org-scoped shift, alongside the same organization_id
-#   - resolve_check_templates::ApparatusType::app_type_id
-#     app_type_id is read from the Apparatus row resolved on the line above
 #   - run_recover_stranded_message_deliveries::DepartmentMessage::message_id
 #     scheduled task invoked from TASK_RUNNERS with no caller org; sweeps system-wide by design
 #   - run_retry_message_deliveries::DepartmentMessage::message_id (2026-10-11, MSG-12)
 #     same shape: system-wide scheduled retry; message_id is read off a delivery row the task's own scan joined to its message
-app/services/scheduled_tasks.py::resolve_check_templates::Apparatus::apparatus_id
-app/services/scheduled_tasks.py::resolve_check_templates::ApparatusType::app_type_id
 app/services/scheduled_tasks.py::run_recover_stranded_message_deliveries::DepartmentMessage::message_id
 app/services/scheduled_tasks.py::run_retry_message_deliveries::DepartmentMessage::message_id
 

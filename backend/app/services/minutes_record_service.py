@@ -570,6 +570,7 @@ class MinutesRecordService:
             user=user,
             record_id=minutes.id,
             upload_kind="minutes_attachment",
+            drop_photo_metadata=True,
         )
         attachment = MinutesAttachment(
             minutes_id=minutes.id,
@@ -780,6 +781,25 @@ class MinutesRecordService:
         revision.superseded_by = str(superseded_by) if superseded_by else None
         revision.superseded_reason = reason
 
+    @staticmethod
+    def _sealed_as_executive(revision: MinutesRevision) -> bool:
+        """Whether a revision was approved while the minutes were executive.
+
+        The minutes' current type is not enough to gate a revision: executive
+        minutes reopened, retyped and approved again pass the restricted gate,
+        and the earlier snapshot still holds the closed-session record.
+
+        Fails closed: a snapshot whose type cannot be read is treated as
+        executive, so a restricted reader is never shown a version that might
+        be one. Every revision written so far records its type.
+        """
+        snapshot = revision.snapshot if isinstance(revision.snapshot, dict) else {}
+        meeting_type = snapshot.get("meeting_type")
+        known_open = {t.value for t in MinutesMeetingType} - {
+            MinutesMeetingType.EXECUTIVE.value
+        }
+        return meeting_type not in known_open
+
     async def list_revisions(
         self, minutes_id: str, organization_id: UUID | str, restricted: bool = False
     ) -> Optional[List[MinutesRevision]]:
@@ -796,7 +816,10 @@ class MinutesRecordService:
             )
             .order_by(MinutesRevision.version.desc())
         )
-        return list(result.scalars().all())
+        revisions = list(result.scalars().all())
+        if restricted:
+            revisions = [r for r in revisions if not self._sealed_as_executive(r)]
+        return revisions
 
     async def get_revision(
         self,
@@ -817,7 +840,10 @@ class MinutesRecordService:
                 MinutesRevision.organization_id == str(organization_id),
             )
         )
-        return result.scalar_one_or_none()
+        revision = result.scalar_one_or_none()
+        if revision is not None and restricted and self._sealed_as_executive(revision):
+            return None
+        return revision
 
     async def verify(
         self, minutes_id: str, organization_id: UUID | str, restricted: bool = False
