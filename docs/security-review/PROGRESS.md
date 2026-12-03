@@ -52,8 +52,11 @@ pre-existing env-only skip), whole-repo typecheck/lint clean. Full
 write-up: `docs/security-review/SKT-19-skills-testing.md`'s **Pass 18**
 section.
 
-**PR pending.** Opening on branch `claude/security-review-skills-testing-p18`
-next.
+**PR [#4895](https://github.com/thegspiro/the-logbook/pull/4895)** (branch
+`claude/security-review-skills-testing-p18` — no `claude/security-review-
+skills-testing*` branch currently exists remotely; the `-p18` suffix was
+used anyway for consistency with sibling features' branches this lap).
+Subscribed to PR activity; awaiting CI and merge.
 
 Next feature once this PR merges: **20 (Compliance)** — `⬜` in the table
 above, confirmed against `docs/security-review/CHECKLIST.md`.
