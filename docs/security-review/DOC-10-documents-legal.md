@@ -1,6 +1,122 @@
 # Security Review — Documents & Legal
 
-**Prefix:** `DOC` · **Iteration:** 10 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-18 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17, PR [#4670](https://github.com/thegspiro/the-logbook/pull/4670) — corrected here from "(this PR)"), 2026-11-29 (pass 18) · **PR:** #1821 (original), fixes landed in #1826 (pass 1 follow-up), (this PR) (pass 2), #2187 (pass 3), #2411 (pass 4), #2559 (pass 5), #2611 (pass 6), #2962 (pass 7), #3160 (pass 8), #3262 (pass 9), #3431 (pass 10), #3579 (pass 11), #3734 (pass 12), #3816 (pass 13), #3913 (pass 14), #4103 (pass 15), #4440 (pass 16), [#4670](https://github.com/thegspiro/the-logbook/pull/4670) (pass 17), #PR-pending (pass 18, this PR)
+**Prefix:** `DOC` · **Iteration:** 10 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-18 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17, PR [#4670](https://github.com/thegspiro/the-logbook/pull/4670) — corrected here from "(this PR)"), 2026-11-29 (pass 18, PR [#4768](https://github.com/thegspiro/the-logbook/pull/4768) — corrected here from "#PR-pending"), 2026-12-03 (pass 19, watchdog pickup) · **PR:** #1821 (original), fixes landed in #1826 (pass 1 follow-up), (this PR) (pass 2), #2187 (pass 3), #2411 (pass 4), #2559 (pass 5), #2611 (pass 6), #2962 (pass 7), #3160 (pass 8), #3262 (pass 9), #3431 (pass 10), #3579 (pass 11), #3734 (pass 12), #3816 (pass 13), #3913 (pass 14), #4103 (pass 15), #4440 (pass 16), [#4670](https://github.com/thegspiro/the-logbook/pull/4670) (pass 17), [#4768](https://github.com/thegspiro/the-logbook/pull/4768) (pass 18), pass 19 (this PR)
+
+---
+
+## Pass 19 (2026-12-03, watchdog pickup) — real delta: app-review's B8 pass 7 closes a real folder-visibility access gap (DOC2-21), plus a History-tree boundary fix and a PII-in-logs fix — 0 fixed, 0 new findings
+
+**Step 0.** The dedicated `/loop 30m /security-review` session remains
+unreachable. A fresh `git fetch origin main && git checkout main && git
+pull --ff-only` and `gh api .../pulls?state=open` (filtered to
+`claude/security-review-*`) found zero open PRs from this rotation. Row 09
+was `✅` (PR #4874, merged); row 10 (Documents & legal) was confirmed the
+next `⬜` row.
+
+**Baseline.** `git log --all --oneline --grep "security(documents" -i`
+finds `ac87af32f` (PR #4768's merge, pass 18) as the newest hit —
+confirmed an ancestor of the current `HEAD`.
+
+**Scope:** unchanged from pass 18 — the fourteen declared backend files
+plus `member_documents.py`/`document_provenance.py` (pass 17's own
+absorption), the frontend tree (`DocumentsPage.tsx`, `legal/LegalPage.tsx`,
+`modules/documents/`), and `components/documents/` (absorbed this pass —
+`FolderManageDialog.tsx` is this feature's own folder-move UI, not
+previously listed by name).
+
+**Real delta.** `git diff --stat ac87af32f..HEAD` across the declared
+scope: `documents.py` (+41), `documents_service.py` (+9), and
+`DocumentsPage.tsx` (+144/−73, mostly reorganization). A broader sweep for
+unclaimed `document`/`legal`/`folder`-named files in the 454-commit window
+found two already-reviewed-elsewhere cross-cutting touches —
+`evaluation_document_service.py` (a pure Pitfall #29 extraction, no
+behavior change, belongs to Skills Testing/evaluations, not this feature)
+and `module_documents.py` (the same `drop_photo_metadata=True` flag
+reviewed below, shared infrastructure) — and one new frontend file pair,
+`FolderManageDialog.tsx`/its test, now absorbed into scope. Two commits
+carry the real delta, both already merged by the app-review rotation:
+`3d153cf72` ("fix(app-review): B8 documents pass 7 — 8 fixed, 2 flagged")
+and `70c581875` ("Strip photo metadata from every member upload path").
+
+### Read in full against this checklist, not trusted from the app-review commit message
+
+- **DOC2-21 (`documents_service.py`) — a real checklist §2 access-control
+  fix, not merely a correctness one.** `ensure_member_folder`'s two
+  lookups (the plain read and the locked re-check inside the same method)
+  and its fast-path re-check all filtered `DocumentFolder.parent_id ==
+members_root_id AND owner_user_id == user_id` with **no visibility
+  filter**. A folder carrying a member's id as `owner_user_id` but a
+  broader visibility (e.g. organization- or shared-visible) would be
+  handed back as "the member's own folder" and used as the destination
+  for documents meant to be private to them — the exact opposite of what
+  "My folder" implies. Fixed by adding `.where(DocumentFolder.visibility
+== FolderVisibility.OWNER)` to all three checks. Narrows what qualifies
+  as the member's private folder, so the fix cannot itself introduce an
+  exposure; verified all three call sites (the plain lookup, the
+  `with_for_update()` re-check, and the in-memory fast-path condition)
+  were updated consistently, not just one of the three.
+- **DOC2-23 (`documents.py`, `create_folder`/`update_folder`) — a schema/
+  invariant-integrity fix (checklist §7).** Both endpoints now call the
+  pre-existing (unchanged since before this window) `is_in_history_tree`
+  before creating or moving a folder, refusing with 409 if the
+  destination is the History root or beneath it. Confirmed
+  `is_in_history_tree` itself is unchanged and already org-scoped (walks
+  parents via `get_folder_by_id(..., organization_id)`) — this pass only
+  wires two new call sites to already-reviewed machinery, closing a gap
+  where upload already refused the History tree but folder create/move
+  did not, which could have left an uncatalogued shelf inside the
+  catalogued archive.
+- **The upload-failure log fix (Pitfall #33), checklist §4/§5.** `logger.error`
+  previously embedded the raw exception `{e}` in an f-string, which for a
+  database insert failure includes the failed statement's parameters —
+  the document's name and description among them. Now logs only the
+  document id and `type(e).__name__`. Closes a real PII/business-data-in-
+  logs exposure, not just a style fix.
+- **`upload_document` now passes `drop_photo_metadata=True`** (the same
+  cross-cutting fix reviewed in Feature 08's pass 20) — checklist §5,
+  strips EXIF/location metadata from an uploaded JPEG/PNG document before
+  storage. The stripping machinery lives in shared `file_storage_service.py`,
+  outside this feature's scope; confirmed this feature's own two call
+  sites (`documents.py`'s `upload_document`, `module_documents.py`'s
+  `store_as_document` — the latter shared with other features' document
+  uploads) both now pass the flag.
+- **Document-name length validation (DOC2-22)** — a 400 naming the
+  255-character limit before anything is stored or scanned, instead of a
+  confusing late insert failure; the long-filename fallback is shortened
+  while keeping the extension. Correctness only, no security surface.
+- **Frontend fixes (DOC2-17/18/19/20)** — `DocumentsPage.tsx`'s folder-exit
+  condition (403/404 only), a post-upload/delete reload counter, holding
+  the delete dialog open during the delete, and `FolderManageDialog.tsx`'s
+  "failed to load" vs. "no folders here" distinction with retry. All
+  rendering/state-management corrections; none adds a fetch, changes a
+  permission check, or touches an endpoint.
+
+**Re-enumeration (AST, not inherited from pass 18's count).**
+`documents.py` 17 / `station_documents.py` 2 / `legal_documents.py` 7
+(26) + the intentionally-public `api/public/legal.py` (1) = **27 routes,
+unchanged**, matching pass 18's own 26+1 breakdown exactly.
+
+**No OPEN or FLAGGED security-review finding exists for this feature** —
+re-confirmed against `docs/KNOWN_LIMITATIONS.md`: DOC-9 and DOC-31 remain
+closed. DOC2-24/DOC2-25 (app-review's own owner-decision items from pass 7) are present in `KNOWN_LIMITATIONS.md` as expected, out of this review's
+findings list since they are app-review's, not security-review's.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 19)
+
+| Check                                                                                                                                     | Result                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                                                                             | ✅ 0 violations                                             |
+| `black --check app/ tests/ alembic/`                                                                                                      | ✅ 3651 files unchanged                                     |
+| `isort --check-only app/ tests/ alembic/`                                                                                                 | ✅ clean                                                    |
+| `validate_migrations.py --strict`                                                                                                         | ✅ 855 revisions, single head                               |
+| `check_route_permissions.py --strict`                                                                                                     | ✅ 347 routes, 0 errors, 0 warnings                         |
+| `pytest -k "document or legal or station_document or facility_folder or folder or admin_only or minutes_attachment or published_minutes"` | ✅ 891 passed, 1 pre-existing env-only skip, 0 failed, 159s |
+| `npm run typecheck`                                                                                                                       | ✅ 0 errors                                                 |
+| `npx eslint src/pages/DocumentsPage.tsx src/pages/legal/LegalPage.tsx src/modules/documents src/components/documents`                     | ✅ 0 errors, 0 warnings                                     |
+| `npx vitest run` (Documents/Legal)                                                                                                        | ✅ 91 passed (10 files)                                     |
+| `npm run lint` (whole repo)                                                                                                               | ✅ 0 errors, 0 warnings                                     |
 
 ---
 
