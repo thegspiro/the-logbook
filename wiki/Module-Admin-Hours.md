@@ -520,6 +520,47 @@ saying so; and a retired category cannot be reactivated from the screen.
   from the server's figure and catches up when the page is shown again, and
   the session-limit warning uses the same figure.
 
+## Shared computers, compliance totals and the other writers _(2026-12-01)_
+
+App-review B15 pass 7. Three open decisions from the same pass (AH2-27 to
+AH2-29) are in `docs/KNOWN_LIMITATIONS.md`: the historical import has no
+ceiling on a row's hours (`1e7` writes one approved entry of 600,000,000
+minutes), an event-hour mapping's `event_type` is not checked (a typo never
+matches, 51 characters is a 500), and the free-text fields have no length
+limit (over 64 KB is a 500).
+
+- **Sign-out clears the store.** `adminHoursStore.reset()` registers with
+  `registerSessionReset` (`utils/sessionReset.ts`) when the module loads, and
+  the auth store's `runSessionResets()` runs it on logout and at sign-in,
+  without the auth store importing the module. It also drops a summary request
+  still in flight. The next member on a shared
+  computer no longer sees the last one's summary or, on a failed load, their
+  entries and rejection reasons.
+- **Reject starts empty.** Opening **Reject** on a second entry no longer
+  carries the first one's typed reason.
+- **The compliance officer's admin hours use the department's day.** The
+  contributed-hours view and the annual and monthly compliance reports bound
+  admin hours with `_department_period_bounds` (department midnight, exclusive
+  end) instead of UTC days with `<= 23:59:59`. The view's per-category
+  breakdown counts current members only, as its total does.
+- **The QR clock-in page settles a session already ended.** A refused
+  **Clock Out** asks the server what is running; if nothing is, it says "That
+  session had already ended, so there was nothing to clock out." and offers
+  **Clock In**. This is the QR page's twin of the 2026-11-28 fix above.
+- **A failed category load is not an empty one.** The Categories tab shows
+  "The categories could not be loaded." with **Try again**, not **Load Default
+  Categories**, whose name-matched seed would re-create every renamed default.
+- **Historical import:** an `inf` or `nan` hours cell is a row error ("… is
+  not a number of hours."), not a 500 for the whole upload or a silently
+  dropped row.
+- **Category edit:** field errors are cleared when you move to another
+  category, and **Save changes** runs inside the form's submit guard, so a
+  double tap sends one update.
+- **Audited:** `DELETE /categories/{id}` and `PATCH /event-mappings/{id}` now
+  write audit events (ids and field names only).
+- **Still open:** My Admin Hours' summary and Pending Review still read a
+  failed load as empty ("No hours logged …", "No entries pending review").
+
 ## Times in the department's timezone _(2026-09-25 → 09-26)_
 
 - **CSV export** — Date, Clock In and Clock Out were written as UTC with no

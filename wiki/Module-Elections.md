@@ -573,7 +573,8 @@ single and atomic multi-vote submissions.
 
 Casting a vote refetches the election in place — the loading skeleton shows
 only until the election has loaded once — so the ballot and its receipt stay
-on screen.
+on screen. _(2026-11-30, ELEC2-24)_ The receipt is issued once, with the cast,
+so it also stays on screen when the refetch after a successful cast fails.
 
 ### Emailed (Token) Ballot
 
@@ -665,6 +666,23 @@ with `{"receipt": …}` in the body verifies one publicly (rate-limited); the
 - **Name collisions.** When a plain position and a ballot item share a name,
   a vote must clear **both** rule sets (and every colliding name). The check
   is defined once and reused by every vote-submission route.
+- _(2026-11-30, ELEC2-28)_ **The token routes read earlier votes with a
+  locking read**, as `_get_user_votes(for_update=True)` does in the app. A
+  plain read answered from the snapshot taken before the election lock, so a
+  vote the same member had just committed in the app was missed.
+- _(2026-11-30, ELEC2-26)_ **A motion is one answer on every route.** The
+  in-app ballot already held an Approve/Deny item to one vote whatever the
+  election's method. `cast_vote_with_token` now caps it at one vote too, and
+  `submit_ballot_with_token` refuses a multi-select or ranking on one with
+  "Choose one answer, Approve or Deny, for: <item>". Before, one link in an
+  approval or multi-seat election could vote both Approve and Deny. Votes
+  already stored were not changed.
+- _(2026-11-30, ELEC2-27)_ **Writers of the election's JSON lists lock the
+  row.** Check-in and attendee removal, the meeting-attendee import, proxy
+  grant and revoke, and the three voter-override writers read the election
+  `FOR UPDATE` with `populate_existing`, so two officers at once can no longer
+  each write back their own copy and lose the other's change. A proxy revoke
+  checks for a cast proxy vote with a locking read.
 - **Mixed elections.** Position eligibility is checked before a member with
   zero eligible ballot items is skipped, and a plain-position vote does not
   mark a token fully used while a ballot-item vote is outstanding.
@@ -739,6 +757,14 @@ ballots count. A disputed batch is voided with a reason.
   overwrite each other's reason and timestamp.
 - Voided batches carry `voided_by`, `voided_at`, `void_reason` and
   `over_count_override`, shown on the batch card.
+- _(2026-11-30, ELEC2-25)_ The **Record Paper Ballots** dialog accepts whole
+  numbers only (digits; "2.5" was read as 2) for every count, the identical-
+  ballots copy count and **Physical ballots in this stack** (at least 1, or
+  blank). A bad entry is named and holds the record button. Escape does not
+  close the dialog while a batch is recording.
+- A retried request records the batch again: `record_manual_ballots` takes no
+  idempotency key (ELEC2-31, open). The over-count guard and **Void Batch**
+  limit the damage.
 - Merge, void and batch-void remain allowed after close. _(2026-11-24,
   ELEC2-15)_ The panel now offers **Void Batch** after close too (it hid the
   button once voting ended); **Attest Count** stays open-only.
@@ -1114,9 +1140,15 @@ no meeting, and prints the time zone. An edited template keeps its own text.
 - **Emailed ballots cover ballot items only.** An election built from plain
   positions alone cannot email ballots; members vote in the app. Opening such
   an election shows a warning.
-- **Paper tallies record candidates only.** `ManualBallotEntry` takes a
-  `candidate_id`, so paper votes on Approve/Deny ballot items cannot be
-  recorded, although the printable ballot carries them.
+- **Emailed links use the eligibility frozen at send time** (ELEC2-30). The
+  app judges a vote live against the item's rules; a link uses the token's
+  `eligible_item_ids`, so a member checked in after the send cannot vote an
+  attendance-required item by link, and one removed from attendance after it
+  still can.
+- **An older election's quorum count ignores tier attendance** (ELEC2-32).
+  With no frozen roll and no election rules, `_count_eligible_voters` leaves
+  out a tier's attendance threshold, which the vote check enforces. Elections
+  opened normally use the frozen roll and agree.
 - Owner decisions still open are tabled in `docs/KNOWN_LIMITATIONS.md` under
   "Elections — Owner Decisions From the W50 Drive".
 

@@ -91,7 +91,10 @@ program enrollments, external training integrations, and compliance reporting.
   event page, the dashboard's **Can't** or the events list _(2026-11-29,
   2026-11-30)_; a decliner who has not asked is reminded once, 24 hours
   before the deadline, in the app and by email (Training and certification
-  reminders). See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
+  reminders). With the policy off, the event page says the department does
+  not take requests instead of showing nothing; a request's history names the
+  officer whose move or cancellation reopened or voided it _(2026-12-02,
+  #4869)_. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
   Requests"
 - **Bulk Record Creation** — Up to 500 records per request with duplicate
   detection (same member + course name + completion date within ±1 day)

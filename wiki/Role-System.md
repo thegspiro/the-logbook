@@ -343,6 +343,17 @@ position carrying permissions the person saving does not hold (the grant
 ceiling); positions the member already held are not re-checked. The baseline
 Member position can be removed only from an archived member.
 
+> **Open (ORU2-34).** The ceiling applies to giving a position, not to taking
+> one apart. `DELETE /roles/{id}` checks no ceiling, so a holder of
+> `positions.delete` can delete a custom position carrying permissions they
+> lack, removing it from every holder; removing a position from a member
+> (`DELETE /users/{id}/roles/{role_id}`, `PUT /users/{id}/roles`) checks none
+> either; and `PUT /roles/{id}` checks it only when the permission list
+> changes, so a more privileged custom position can be renamed or re-kinded.
+> The last-administrator guard still holds. Grant `positions.delete` only to
+> people trusted with every custom position. See "ORU2-34" in
+> `docs/KNOWN_LIMITATIONS.md`.
+
 ### Editing positions
 
 - **System positions cannot be deleted**, and cannot be renamed — except the
@@ -364,6 +375,11 @@ Member position can be removed only from an archived member.
     save, or moving the member to the administrative class (which clears the
     rank), is refused the same way ("Cannot change the rank of the only remaining
     administrator…").
+  - **The monthly tier scan is covered too** _(2026-12-01, ORU2-26)_.
+    Automatic tier advancement into an administrative tier clears the rank,
+    and has nobody to refuse to. It leaves the sole administrator on their
+    current tier instead and reports them as `kept_for_administrator` in the
+    run's result and log line.
   - **"Current" means Active or Probationary** (`ACTIVE_ACCOUNT_STATUSES`):
     both sign in, both are counted, and moving the sole administrator to
     Probationary is allowed _(2026-11-27; it was refused before)_.

@@ -39,8 +39,14 @@ Go to **My Account → Privacy → Privacy Choices**.
 | Choice                         | What it means if you turn it on                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ |
 | **Photo use**                  | The department may use your photo in publications, on social media, and in other public material |
-| **Public roster listing**      | Your name and rank may appear on the department's public website roster                          |
+| **Public roster listing**      | Your name and rank may appear on a public roster of the department                               |
 | **Text message notifications** | The department may send you notifications by text message at your mobile number                  |
+
+**Nothing reads Public roster listing yet.** The department's public website
+(see [Administration & Reports > The Public Website](./08-admin-reports.md#the-public-website))
+has no roster page; your answer is kept for when one exists. The website's
+History pages can name people, but that is decided by what your department's
+historian makes public in History, not by this choice.
 
 **Photo use** and **Public roster listing** are a **Yes / No** pair with
 neither chosen until you answer _(2026-10-25)_. Choosing **No** records your
@@ -230,6 +236,34 @@ of those is a permission that opens only this page. By default the
 positions hold it.
 
 ![Photo Use Consent, captured as the administrator (who holds users.view_consents): one member agreed, one declined and twenty not answered, with the roster showing each member's standing](./images/19-43-photo-use-consent.png)
+
+### Location in the Photos You Upload
+
+_(2026-12-02)_ A phone records where a photo was taken, and the time and the
+phone's make, inside the photo file. The Logbook removes that hidden
+information from every JPEG or PNG photo you upload, before it is kept:
+
+- documents you add in **Documents**, and attachments on events, meeting
+  minutes, email templates, training submissions and training records;
+- an applicant's documents in **Prospective Members**;
+- apparatus and facility photos and documents, and finance receipts;
+- photos filed with a training waiver request (since 2026-11-26; a HEIC
+  photo there is turned into a JPEG with nothing hidden in it).
+
+The picture itself is not changed or re-compressed, and a photo taken
+sideways still shows the right way up. Profile photos, equipment-check
+photos, Department Store product pictures and suggestion screenshots were
+already saved without it.
+
+**What is not changed:** PDFs, Word and Excel files are kept as you upload
+them, and so are WebP and GIF pictures, which can also carry a location. If
+the location matters, save the picture as a JPEG or PNG first. The History
+module keeps the original of each archive photo on purpose; members other
+than the historians see a copy without the hidden information.
+
+**A damaged photo is refused.** A JPEG or PNG whose file cannot be read is
+turned away with "We couldn't read this photo. Save it again and retry."
+Open the photo, save it again (or take a screenshot of it) and upload that.
 
 ---
 
@@ -720,6 +754,7 @@ putting her name back into it would defeat the purpose.
 | Old message history is not being deleted even though retention is set    | The job runs daily. Check the class is not set to _keep forever_, and that the records really are older than the retention period. The period is counted from the date the message was sent.   |
 | Documents older than our retention schedule are still present            | Intentional. Documents and meeting minutes are never deleted automatically. Disposing of official records is a decision for a person.                                                          |
 | An export is missing a module we use                                     | The export covers every record holding personal details about the member. If something is really missing, report it as a bug.                                                                  |
+| A photo upload is refused with "We couldn't read this photo. Save it again and retry." | The file is damaged or not really a JPEG or PNG. Open it, save it again (or take a screenshot), and upload the new file. See [Location in the Photos You Upload](#location-in-the-photos-you-upload). _(2026-12-02)_ |
 
 ---
 
@@ -741,6 +776,11 @@ work differently from what they may say.
   is gone from a colleague's profile for anyone who does not issue cards.
 - **Download my data is on the Privacy tab**, under **Your Data** — not on the
   Security tab.
+- **Photos lose their hidden location when you upload them** _(2026-12-02)_.
+  Until then, a JPEG or PNG added to Documents, an event, minutes, a training
+  submission or the other places above was kept exactly as uploaded, location
+  included, and a damaged one was accepted. Files uploaded before then are
+  unchanged.
 
 ---
 

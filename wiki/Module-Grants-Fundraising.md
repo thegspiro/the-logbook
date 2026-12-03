@@ -82,6 +82,12 @@ not match anonymous donors. Amounts, dates, campaign and payment fields stay
 visible, since the totals are built from them. The logic lives in
 `app/services/donor_privacy.py`.
 
+Not covered (GF2-28, open in `docs/KNOWN_LIMITATIONS.md`):
+`GET /grants/zeffy/payments` is open to `fundraising.view` and returns
+`payer_name`, `receipt_url` and `donation_id` unmasked, so a view-only member
+can name the payer of a Zeffy gift the donation list shows as anonymous. A
+Zeffy donation's `notes` also carry the receipt address.
+
 ### Dates
 
 The dashboards' "today", the default due date of a generated equipment
@@ -362,6 +368,19 @@ The full column list for each table is in the generated
   totals, and a budget line's `amount_spent`, are recomputed by the service when
   donations or expenditures change, under a row lock on the campaign, donor or
   budget line so concurrent writes do not lose an update.
+- **Re-fetch after a detail write** _(2026-12-01, GF2-22)_ — budget line,
+  expenditure, compliance task and note writes re-read the grant through
+  `refreshAfterWrite` in `grantsStore.ts`, outside the write's own `try`. A
+  saved write whose re-read fails sets "Saved, but the grant could not be
+  refreshed. Reload the page to see the latest totals." rather than a failed
+  save, and the re-read applies only while that grant is still open and no
+  newer load has started.
+- **List loads** _(2026-12-01, GF2-24)_ — Donors and Campaigns keep only the
+  newest request's answer and show a load failure with **Try again**, not an
+  empty directory. Pledges, Events, Reports and Zeffy have no such guard yet.
+- **Money edits are not audit-logged** (GF2-29, open): donation, pledge,
+  budget-line and expenditure writes call no `log_audit_event`; Zeffy's own
+  writes are audited.
 
 ---
 

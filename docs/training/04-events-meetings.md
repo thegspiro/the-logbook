@@ -257,9 +257,9 @@ A cancelled event has no buttons beside its title.
    **Notes**, **Dietary Restrictions** and **Accessibility Needs**. Event
    officers see these; other members never do. _(2026-12-02)_ The form asks
    only what applies: **Dietary Restrictions** appears only on an event whose
-   organizer ticked **Ask about dietary restrictions** (food will be served),
-   and on **Not Going** the guest, dietary and accessibility boxes are hidden
-   and not sent. Both needs start filled in from your profile and are saved
+   organizer ticked **Ask about dietary restrictions (food will be served)**,
+   **Number of Guests** only on **Going**, and on **Not Going** the dietary and
+   accessibility boxes are hidden and not sent. Both needs start filled in from your profile and are saved
    back to it when you send them, so you type them once; see
    [Saved event needs](#saved-event-needs-2026-12-02). _(2026-11-30)_ **Not Going**
    to a training session or business meeting you could ask to be excused
@@ -276,16 +276,24 @@ the dialog it starts from your current answer and notes, so nothing is lost.
 #### Saved event needs _(2026-12-02)_
 
 Your dietary restrictions and accessibility needs live on your profile, under
-**Account → Event Needs**. Every RSVP form starts with them, and whatever you
-send on an RSVP becomes the saved value; clearing a box on an RSVP clears it
-on your profile too. They are encrypted at rest, shown only to the organizers
-of an event you RSVP **Going** to (dietary restrictions only where the event
-asks), and removed if your account is anonymized. If your saved needs cannot
-be loaded, the boxes start empty and an RSVP you send without typing in them
-leaves whatever that event already has alone.
+**My Account → Event Needs** (the RSVP form links there as **your profile**).
+Every RSVP form starts with them, and whatever you send on an RSVP becomes the
+saved value; clearing a box on an RSVP clears it on your profile too. Only an
+RSVP of **Going** or **Maybe** sends them, and dietary restrictions only where
+the event asks. They are encrypted at rest, never shown to other members, and
+removed if your account is anonymized. If your saved needs cannot be loaded,
+the boxes start empty and an RSVP you send without typing in them leaves
+whatever that event already has alone. On **Event Needs**, a box left empty
+and saved clears that need.
 
-> **Screenshot needed** (`04-140-account-event-needs.png`): **Account → Event
-> Needs** with both boxes filled in and **Save**.
+> **Check it yourself:** the answers are stored with each RSVP and returned
+> to event managers by the system, but no screen shows them yet: the
+> **Attendance** tab, **Export CSV** and **Print Roster** leave out dietary
+> restrictions and accessibility needs. Until that changes, ask attendees
+> directly if you need a head count for food or access.
+
+> **Screenshot needed** (`04-144-account-event-needs.png`): **My Account →
+> Event Needs** with both boxes filled in and **Save**, as any member.
 
 ![RSVP modal with its dietary and accessibility fields](./images/04-09-rsvp-modal.png)
 
@@ -314,7 +322,8 @@ are ready for one at a time.
 **Who's going.** A member can see a **Who's going** list on an event — names
 and going status only — when the department allows it. Contact details, notes,
 dietary and accessibility needs, guest counts and check-in times are never
-shown to members; they stay in the organizer's view.
+shown to members; they stay with event managers (dietary and accessibility
+needs have no screen yet; see [Saved event needs](#saved-event-needs-2026-12-02)).
 
 | Setting                | Where                                                        | Starts as                    |
 | ---------------------- | ------------------------------------------------------------ | ---------------------------- |
@@ -1081,9 +1090,11 @@ of **Manage Events**.
    - set **Max Attendees** to cap the event (leave blank for unlimited);
    - tick the **RSVP Status Options** to offer — Going, Not Going, Maybe;
    - tick **Allow guests** if members may bring guests;
-   - tick **Ask about dietary restrictions** if food will be served
-     _(2026-12-02)_. Off by default; an event that already had dietary answers
-     before this change was switched on for you. Templates carry it;
+   - tick **Ask about dietary restrictions (food will be served)**
+     _(2026-12-02)_. Off by default, including on every existing template; an
+     event that already had dietary answers before this change was switched
+     on for you. Templates, duplicates and new occurrences of a series carry
+     it;
    - choose **Who can see who's going** — **Use organization default**,
      **Everyone in the department** or **Only event managers**.
 7. Under **Notifications**, choose who gets reminders and when (see
@@ -2981,7 +2992,7 @@ suggestions and the sections stay open.
 | **Motions**           | Mover, seconder and result; a motion can link to the election or ballot item that decided it                                                                                                                                                                                                                                                                                                                        |
 | **Closed sessions**   | Reason, legal basis, start and end times, who stayed (someone who stepped out is recorded), a summary, and the motion that moved into it                                                                                                                                                                                                                                                                            |
 | **Election results**  | A closed election's certified tally, frozen into the minutes. If the election ends after minutes are circulated, the result is filed as a permanent, labelled **addendum**                                                                                                                                                                                                                                          |
-| **Action items**      | Items, with **Carry action items forward** to bring open ones from earlier adopted minutes of the same meeting type (an item is open in only one place)                                                                                                                                                                                                                                                             |
+| **Action items**      | Items, with **Carry forward open items** to bring open ones from earlier adopted minutes of the same meeting type (tick **Include items from other kinds of meetings** for the rest; an item is open in only one place). _(2026-11-30)_ If the carry works but the page cannot reload afterwards, it still says **Carried … forward** and closes, with a separate error for the reload: do not carry again, reload the page                                                                                                                                                                                                                                                             |
 | **Attachments**       | Reports, handouts and the signed copy. Files are scanned and stored encrypted; members see them only once the minutes are adopted. The scanned **signed copy** can be added after adoption and cannot be removed                                                                                                                                                                                                    |
 | **Approved versions** | One entry per adoption, with a SHA-256 fingerprint. It opens itself and says **Needs attention** if the record no longer matches the adopted version                                                                                                                                                                                                                                                                |
 
@@ -3008,6 +3019,26 @@ and corrected, the new version starts unsigned and the earlier signatures stay
 on file against the text they were given for. Signing is rate-limited, since it
 is a place a password could be guessed from a signed-in session.
 
+_(2026-11-30)_ If the signatures cannot be loaded, the panel says _"The
+signatures could not be loaded."_ instead of disappearing. If they cannot be
+refreshed (for example just after you sign), the slots stay on screen with
+_"The signatures could not be refreshed, so this may be out of date."_ Reload
+the page to check. The **Approved versions** panel does the same: _"The
+approved versions could not be loaded."_ means the list failed, not that no
+version is on file, and a change to the closed sessions or the adoption
+record is now named in words in its _"Changed since approval"_ line.
+
+**Executive versions stay with leadership** _(2026-11-30)_. If executive
+minutes are approved, reopened, changed to another meeting type and approved
+again, members see only the versions approved after the change. The earlier
+version, sealed while the minutes were executive, holds the closed-session
+record and is shown only to members who manage minutes.
+
+> **Check it yourself (MM7-8, open):** nothing stops a reopened set of
+> executive minutes being changed to another meeting type and approved, which
+> then shows them to every member who can read minutes. Check the meeting
+> type before approving minutes you reopened.
+
 ![Minutes Settings, Signatures: the Recording Secretary and Presiding Officer slots, each open to anyone who manages minutes](./images/04-74-minutes-settings-signatures.png)
 
 ![The Signatures panel on adopted minutes: 1 of 2 signed, the Recording Secretary slot signed with the signer's name and date, and the Presiding Officer slot waiting with its Sign as Presiding Officer button](./images/04-85-minutes-signatures-panel.png)
@@ -3020,7 +3051,9 @@ type: title, prefilled text and a **required** flag. **Make default** chooses th
 one new minutes start from. When a meeting type has more than one outline,
 starting minutes asks which; **Apply outline** on a draft lays an outline over
 it, keeping every section that already has text. Deleting an outline does not
-change minutes already written from it.
+change minutes already written from it. **Duplicate** copies an outline with
+its header and footer settings, including the logo, date and page numbers
+_(2026-11-30; before, a copy kept only the subtitle and notice)_.
 
 ![Minutes > Outlines: each meeting type's outlines, with Make default beside Edit and Duplicate on the business outline that is not the default](./images/04-68-minutes-outlines.png)
 
@@ -3149,6 +3182,12 @@ This dashboard and the voting-eligibility check count meetings the same way.
 
 **Not yet on this screen:** granting a waiver for one meeting. Waivers are
 granted from the meeting.
+
+> **Check it yourself (MM7-9, open):** a meeting card's **Attendance
+> Waivers** list on the Minutes page shows every waiver granted for that
+> meeting, including one for a member who was also marked present or was on
+> leave that day. This dashboard counts that member as attended or on leave,
+> not waived, so the two can disagree. Go by the dashboard.
 
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
 
@@ -3338,6 +3377,11 @@ The email is an **Event reminders** email, which members can turn off under
 **Settings → Notifications** unless the department requires it; the
 reminder in the app stays. Nothing is sent while the department's meeting
 waiver policy is off. It never repeats the RSVP note.
+
+> **Check it yourself (MM7-10, open):** the reminder is sent once per member
+> per meeting, and not again if the meeting is later moved. A reminder sent
+> before a reschedule can therefore name the old deadline; the meeting's page
+> always shows the current one.
 
 > **Screenshot needed** (`04-139-meeting-decline-reminder-email.png`): the
 > **Waiver Reminder** email for a business meeting, subject _"You declined

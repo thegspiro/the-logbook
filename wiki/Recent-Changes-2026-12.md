@@ -5,6 +5,49 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 2 – 3, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-2--3-2026).
+
+- **Food questions only where food is served.** The RSVP form asks about
+  dietary restrictions only on an event with **Ask about dietary restrictions
+  (food will be served)** ticked. Events that were already collecting answers
+  keep asking; every other event and every template starts with it off.
+  Members can save their needs once under **My Account → Event Needs**, and
+  each RSVP starts with them. **Organizers cannot see these answers on any
+  screen yet**; the owner has to decide where they go. See
+  [Events](Module-Events).
+- **A Physicals page, and an email when a screening is scheduled.** Medical
+  Screening has a fourth tab, **Info Page**, for where to go, the hours and
+  what to bring. Members read it on a **Physicals** page. A member is emailed
+  when an officer schedules their screening. Change or switch off the email
+  under **Medical Screening Scheduled** in Email Templates. Departments set up
+  before 2026-12-02 have no **Medical Screening** documents folder, so the page
+  shows no forms there (a known gap). See
+  [Medical Screening](Module-Medical-Screening).
+- **The public website gains History, Minutes and Support.** Each is off until
+  you turn it on. Minutes shows only minutes you already post publicly, and
+  History only what History has made public. Support links to your own
+  PayPal, Venmo or Zeffy page; the website takes no payment. See
+  [Public Website](Public-Website).
+- **IP exceptions.** An approved exception lets that exact address past a
+  country block until it expires. Earlier wiki text said it did not. A lapsed
+  one now reads **Expired**. See [Security Overview](Security-Overview).
+- **Settings that could not load are not saved over.** Organization Email,
+  Storage and Sign-in, and the shift settings, say so and turn saving off
+  until **Try again** works, instead of writing the defaults over yours.
+- **Ten review passes** fixed load failures, double taps and wording across
+  elections, minutes, messaging, integrations, grants, admin hours, training,
+  scheduling, roles and security. The monthly tier advancement now holds back
+  your only administrator. The Microsoft 365 client ID no longer has to be
+  re-entered on every save.
+- **Photos.** Location data is stripped from every member photo upload, and
+  HEIC waiver photos are decoded with pillow-heif.
+- **Before upgrading:** five migrations, all additive. Nothing to do first;
+  read "Dietary questions, a new screening email and three website pages" in
+  `docs/UPGRADING.md` for what changes after.
+
 ## Recent changes: December 1 – 2, 2026
 
 The engineering audit is
