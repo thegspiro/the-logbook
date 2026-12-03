@@ -6,6 +6,159 @@
 
 ---
 
+## Pass 7 (2026-12-01) — programs and enrollment, cert alerts, the review queue and the requirement editor: 6 fixed, 4 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the backend:
+  - `training_program_service.py` (programs, enrollments, progress, import);
+  - `training_session_service.py`;
+  - the rest of the training endpoints (programs, sessions, enhancements,
+    module config, cert routes) with their permission gates;
+- the frontend:
+  - the submission review queue;
+  - the requirement and record modals;
+  - External Training, Training Enhancements, Training Programs;
+  - the training-event wizard.
+
+`cert_alert_service` was already reviewed in Notifications pass 6, so its open
+items there (NOTIF2-12, NOTIF2-13) are not repeated. Both reads were
+delegated, and every finding was re-checked against the code before it was
+recorded. Each fix has a test that was red on the unfixed code.
+
+### Fixed — backend
+
+#### TR2-18 — MED — A member who had left could be enrolled — ✅ FIXED
+
+`enroll_member` checked only the organization, and the enroll picker's
+eligibility filtered only `deleted_at`. A retired, dropped or archived member
+was offered as "eligible", then enrolled, and sent a notice. Both now refuse
+departed members (`DEPARTED_STATUSES`). Members on leave or suspended are
+still allowed, which is TR2-24. Test: `test_training_pipeline_deactivation_rules.py`
+→ "a departed member is not enrolled or offered".
+
+#### TR2-19 — MED-LOW — A deactivated program still took new enrollments — ✅ FIXED
+
+Deactivating a program withdraws its members, because "nobody can finish a
+pipeline that has left every list". Enrolling in it by id was still accepted
+and created an active enrollment. `enroll_member`, which every enrollment
+path goes through, now refuses an inactive program. Test: as TR2-18 → "a
+deactivated program takes no new enrollments".
+
+#### TR2-20 — LOW-MED — Importing a program failed with a 500 when two requirements shared a name — ✅ FIXED
+
+The import matches each requirement to the department's own by name and
+source with `scalar_one_or_none()`, but requirement names are not unique. Two
+named "Annual SCBA Fit Test" raised `MultipleResultsFound`, which the route
+does not catch, so the preview and the import both answered a bare 500. The
+match now prefers an active requirement, then the oldest. The registry
+import's existence check takes one row the same way. Test:
+`test_training_program_import_duplicate_names.py`.
+
+#### TR2-21 — LOW — An officer in both roles got two notices for one certificate — ✅ FIXED
+
+At the 7-day tier, cert alerts appended the training-officer and
+compliance-officer lists without removing duplicates. Someone holding both
+roles got two bell entries and two CCs. The escalation path already removed
+duplicates; the 7-day tier now does too. Test: `test_cert_alert_service.py`
+→ "an officer in both roles is notified once".
+
+### Fixed — frontend
+
+#### TR2-22 — MED — Editing a requirement with no year pinned it to this year — ✅ FIXED
+
+An annual requirement stored without a year means "the current year", and
+the grader reads it that way. The requirement editor filled the year box with
+this year when the stored year was empty, and sent it on every save. Fixing a
+typo in such a requirement pinned it to 2026, so from January 2027 it would
+still grade against 2026. An edit now keeps the stored year, empty included;
+a new requirement still starts on this year. Test:
+`RequirementModal.save.test.tsx` → "keeps an annual requirement without a
+year yearless".
+
+#### TR2-23 — MED — The review queue read "All caught up!" when its load failed — ✅ FIXED
+
+The settings, the pending count and the list loaded in one `try`, and a
+failure left the list empty. The officer saw "All caught up! No submissions
+waiting for review" while entries were waiting. The list now has its own
+error and Try again, and the settings load on their own. Only the newest
+request may set the list, so switching view or filter cannot let an older
+answer land last. Test: `ReviewSubmissionsPage.test.tsx` → "says the queue
+could not be loaded".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **TR2-24 (LOW-MED) —** Whether a member on leave or suspended can be enrolled
+  in a program.
+- **TR2-25 (MED) —** Program notices (enrolled, phase advanced, completed,
+  deadline passed, recertification reset) are in-app only, against the
+  email-first rule (pitfall #18).
+- **TR2-26 (MED-LOW) —** A member can set their own officer-verified or waived
+  requirement back to not started, which reopens a completed enrollment.
+- **TR2-27 (LOW) —** A new requirement defaults its year to the browser's
+  current year rather than leaving it empty ("the current year").
+
+### Open (recorded here only)
+
+- The review queue's record editor fills from the submission rather than the
+  record, so a record corrected elsewhere shows its old values. An emptied
+  hours box saves 0.
+- External Training's mappings dialog keeps the previous provider's data.
+  Training Enhancements, Training Programs and the provider list show a failed
+  load as empty (the shared `useLoadData` swallows errors).
+- The queue's pipeline picker has no stale-response guard. Several labels on
+  the review page are not tied to their controls. The override hours field
+  allows 0, which the server refuses.
+- `process-alerts` pressed during the daily run can double-send (no claim on
+  the manual route).
+- Opening a progress page during the weekly sweep can expire or reset an
+  enrollment twice, sending its notices twice.
+- Pass 6's open items were not re-checked.
+
+### Verified good ✅
+
+- **Routes:**
+  - program, session, enhancement and module-config writes need
+    `training.manage` or `events.manage`;
+  - member routes are confined to the caller;
+  - approve-by-token is org-scoped and refuses self-approval.
+- **Org scoping:** every by-id read in programs, enrollments, approvals and
+  attachments is org-scoped through its parent (#14), and client-supplied
+  category and effectiveness ids are checked in-org (#14c).
+- **Locking and idempotency:**
+  - enrolling serializes on an org lock and a locking read (#27);
+  - progress updates lock their row;
+  - pipeline credit is idempotent on its ledger key (#36).
+- **Cert alerts:** use the department's date, current members and officers,
+  the email policy, and escaped HTML.
+- **Frontend:**
+  - the record editor and the requirement editor send cleared fields as null
+    (#1), have in-flight guards, and pair their labels;
+  - Training Programs guards stale loads;
+  - the wizard locks submit before any request.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` (all of `app/` and `tests/`) and
+    `isort --check-only` on the changed files: clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - The training, program, enrollment, waiver, submission, compliance and
+    cert-alert test files: 3,195 passed under `-n 3`. The 21 that failed or
+    errored there (the workers share one local database) pass serially (277
+    passed in their files).
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the training pages, components and module: 911 passed in
+    88 files.
+- Docs link check: 0 broken links.
+
+---
+
 ## Pass 6 (2026-11-26) — compliance grading, member stats, self-reports and the training screens (8 fixed, 5 flagged)
 
 Earlier passes read schemas and update paths. This pass read the grader

@@ -82,7 +82,6 @@ Left open:
   `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above.
 
   **Deliberately not stripped:**
-
   - **History keeps each photo's and scan's original as received**, on
     purpose: downloadable only with `history.manage`, with copies re-encoded
     without EXIF for everyone else (`history_media_files.py`). History stores
@@ -154,7 +153,15 @@ An installation can now publish a website for its department's community
 
 ### Accepted
 
-- **History is not on the website yet.** It is planned as its own change.
+- **History is on the website in part** (owner decision, 2026-12-02: one
+  History switch on the website, showing whatever History's own public
+  switches allow). Today in history, the timeline, the honor roll and people
+  were added on 2026-12-02. **Photos, documents, events, apparatus and
+  articles are not on the website yet**: their files are served by signed
+  links under the portal API's address, which the public website port does
+  not carry, so they need a file route of their own and are planned as the
+  next change. Until then they are public through the portal API only, and
+  the website's switch does not open them.
   Events, Join us and News were added on 2026-11-30, Minutes and Support on
   2026-12-02.
 - **Minutes are shown only where the department posts them publicly** (owner
@@ -541,8 +548,8 @@ wrong (listed in `docs/CHANGE_AUDIT_2026-11.md`) and changed no code.
   although the search also matches the description (GF2-16).
 - **A department message's email step failed five times on the screenshot
   demo stack** (2026-11-29, seeding and capture). The backend logged
-  "Department message email escalation failed: greenlet_spawn has not been
-  called; can't call await_() here", from the catch-all at the end of
+  "Department message email escalation failed: greenlet*spawn has not been
+  called; can't call await*() here", from the catch-all at the end of
   `MessageDeliveryService._send_email`. That is SQLAlchemy's error for a lazy
   load outside the async context. The stack had no mail server, so no email
   was expected to arrive, but the failure came before any send was tried.
@@ -1839,8 +1846,9 @@ Phase 7, publishing outward (2026-11-24 spec), ships with these:
   case.
 - **No public pages inside the app.** The department's own website shows the
   records; only the widget is served by the app. (Since 2026-11-26 an
-  installation can publish a website of its own, but its first version has no
-  History pages; see "Public Website" at the top of this file.)
+  installation can publish a website of its own, which since 2026-12-02 has
+  History pages for the timeline, "Today in history", the honor roll and
+  people; see "Public Website" at the top of this file.)
 
 ## Department Store — Decisions for the Owner (2026-11-13)
 
@@ -15094,6 +15102,51 @@ Moving an approved report to flagged hides it from the trainee but leaves the
 requirement credit it released.
 
 **The decision:** whether flagging an approved report withdraws its credit.
+
+## Training — Decisions From App Review B18 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/training.md` → Pass 7.
+
+### TR2-24 (LOW-MED) — Whether a member on leave or suspended can be enrolled
+
+Enrolling now refuses members who have left (retired, dropped, archived;
+TR2-18). Members on leave or suspended are still offered and enrolled, because
+enrolling someone away for a time may be intended, for example ahead of their
+return.
+
+**The decision:** keep allowing them, or refuse them too (the stricter
+`ACTIVE_ACCOUNT_STATUSES` rule of pitfall #32).
+
+### TR2-25 (MED) — Program notices are in-app only
+
+The enrolled, phase advanced, program completed, deadline passed and
+recertification reset notices in `training_program_service.py` are logged as
+in-app notifications, which reach the bell and push only. A member who reads
+only email never learns that their recertification cycle reset their progress,
+or that their deadline passed and their enrollment expired. Pitfall #18 makes
+email the channel of record.
+
+**The decision:** which of these send email, with what templates.
+
+### TR2-26 (MED-LOW) — A member can undo an officer's sign-off on their own requirement
+
+The member path of a progress update refuses only setting `completed`,
+`verified` or `waived`. Setting an officer-verified or waived requirement back
+to `in_progress` or `not_started` is allowed, clears its completion, and
+reopens a completed enrollment. Only an officer can put it back.
+
+**The decision:** whether a member may change the status of a requirement an
+officer has already satisfied (the proposed rule: they may not).
+
+### TR2-27 (LOW) — A new requirement's year defaults to this year
+
+A new annual requirement starts with this year in its year box, from the
+browser's clock, so it is pinned to this year unless the officer empties the
+box. An empty year means "the current year", which is likely what most
+departments want for a standing requirement. Edits now keep the stored year
+(TR2-22).
+
+**The decision:** whether a new requirement should start with the year empty.
 
 ## Reports & Analytics — Decisions From App Review B16 Pass 7 (2026-12-01)
 
