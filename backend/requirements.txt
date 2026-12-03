@@ -9,7 +9,7 @@ fastapi==0.165.0
 # starlette pinned explicitly (normally transitive): the 1.x line carries
 # the security fixes pip-audit flagged; fastapi>=0.141 accepts it.
 starlette==1.10.0
-uvicorn[standard]==0.54.0
+uvicorn[standard]==0.55.0
 pydantic==2.14.4
 pydantic-settings==2.16.3
 slowapi==0.1.10
@@ -76,7 +76,7 @@ pywebpush==2.5.0
 # ============================================
 # File Storage
 # ============================================
-boto3==1.44.12  # AWS S3
+boto3==1.44.15  # AWS S3
 azure-storage-blob==12.31.1
 google-cloud-storage==3.17.2
 python-magic==0.4.27
@@ -151,7 +151,7 @@ pytest-cov==7.1.0
 pytest-randomly==5.1.0
 pytest-timeout==2.4.0
 pytest-xdist==3.8.0  # CI runs the no-database suite with -n auto
-hypothesis==6.170.22  # schemathesis 4.x requires >=6.130.12
+hypothesis==6.170.26  # schemathesis 4.x requires >=6.130.12
 schemathesis==4.34.4
 # Pinned because these two move together. 4.24.3 called
 # CanonicalSchema.is_satisfiable(), which jsonschema-rs 0.50 removed, and an
@@ -190,7 +190,7 @@ isort==9.0.2
 # an isort bump on its own makes this file unresolvable. 3.x capped it at <7,
 # 4.0.7 at <9, and 4.0.8 widens it to <10. Raise pylint past the cap in the
 # same commit that raises isort.
-pylint==4.1.4
+pylint==4.1.5
 
 # ============================================
 # Utilities

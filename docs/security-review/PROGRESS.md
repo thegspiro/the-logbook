@@ -16,7 +16,55 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None yet.** PR [#4886](https://github.com/thegspiro/the-logbook/pull/4886)
+**None yet.** PR [#4890](https://github.com/thegspiro/the-logbook/pull/4890)
+(Feature 18, Training extended, pass 18) merged (via GitHub auto-merge,
+enabled by the owner) — confirmed via the `pull_request.closed` /
+`outcome: merged` webhook event this watchdog session received while
+subscribed to it. Row 18 is already `✅` in the table above.
+
+A fresh `gh api .../pulls` (state=open) check for `claude/security-review-`
+head branches returned zero results, so this watchdog continued the
+rotation: Feature 19 (Skills testing), pass 18 — 0 fixed, 0 new findings;
+real delta since pass 17's baseline (289 lines in the endpoint file, 33 in
+the service) — all of it already-merged **app-review** work (its own
+`CS6-*` numbering): correct lock ordering on `complete_test`/`cancel_test`/
+`release_test_results` (Pitfall #27 shape, capacity lock before row lock,
+unchanged order), a savepoint-wrapped `IntegrityError` catch on the offline
+replay path for two racing deliveries of the same client-supplied id
+(Pitfall #36 shape), a section/criterion result-matching fix (id-first,
+label-fallback-only-when-no-id) mirrored into a new frontend helper, a
+timezone-local date filter/export fix, and a guard against rewriting a
+completed test's marks under the "notes only" update carve-out — every one
+independently re-verified against the checklist rather than taken on
+app-review's word, including tracing a separation-of-duties docstring
+widening (non-officer self-service now covers an official test, not only
+practice) back to the still-unchanged, still-enforced
+`assert_different_person` gate that makes it safe. Route count unchanged
+(29/29), re-confirmed by AST; route-permission registry 348/0 errors (up
+from 345 by other features' growth). SKT17-1's voided-before-validation
+disguise in `list_tests` re-confirmed untouched and still passing its guard
+test. Completion gate green: flake8/black/isort clean (CI-pinned binaries
+used explicitly via `python3.13 -m black`/`-m isort` — the stale `black`
+shadowing the pin on this sandbox's `PATH`, first flagged pass 17, is still
+there), single migration head (857 revisions), `check_route_permissions.py
+--strict` 348 routes/0 errors, 237 scoped backend tests passed (1
+pre-existing env-only skip), whole-repo typecheck/lint clean. Full
+write-up: `docs/security-review/SKT-19-skills-testing.md`'s **Pass 18**
+section.
+
+**PR [#4895](https://github.com/thegspiro/the-logbook/pull/4895)** (branch
+`claude/security-review-skills-testing-p18` — no `claude/security-review-
+skills-testing*` branch currently exists remotely; the `-p18` suffix was
+used anyway for consistency with sibling features' branches this lap).
+Subscribed to PR activity; awaiting CI and merge.
+
+Next feature once this PR merges: **20 (Compliance)** — `⬜` in the table
+above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 17, Training core, pass 18, PR #4886, merged), preserved for history</summary>
+
+**None.** PR [#4886](https://github.com/thegspiro/the-logbook/pull/4886)
 (Feature 17, Training core, pass 18) merged (via GitHub auto-merge, enabled
 by the owner) — confirmed via the `pull_request.closed` / `outcome: merged`
 webhook event this watchdog session received while subscribed to it. Row 17
@@ -50,6 +98,8 @@ Subscribed to PR activity; awaiting CI and merge.
 
 Next feature once this PR merges: **19 (Skills testing)** — `⬜` in the
 table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 16, Events & requests, pass 18, PR #4883, merged), preserved for history</summary>
@@ -31154,7 +31204,7 @@ commit" rule.
 | 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (31 routes, +3 pass 18 — feedback follow-up; public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 113 total; `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training)                                                                                                                           | ✅     |
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated pass 18; `services/requirement_seat.py` (added pass 17, credited-seat rule)                                                                                                                                                                | ✅     |
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (21, corrected pass 16; added pass 15) — 130 total, re-enumerated by AST pass 18                                                                                                                                                                                       | ✅     |
-| 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,234 L, re-enumerated pass 17), `services/skills_testing_service.py` (1,607 L)                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜     |
+| 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,234 L, re-enumerated pass 17), `services/skills_testing_service.py` (1,607 L)                                                                                                                                                                                                                                                                                                                                                                                                                  | ✅     |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 17; `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                          | ⬜     |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 17), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                    | ⬜     |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 17); frontend `modules/grants-fundraising`                                                                                                                                                                        | ⬜     |
