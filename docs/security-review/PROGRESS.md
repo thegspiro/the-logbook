@@ -16,28 +16,28 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR (pending — this iteration) (branch `claude/security-review-apparatus-nfc-p26` —
-the conventional unsuffixed `claude/security-review-apparatus-nfc` is stale,
-backing ten closed prior PRs going back to pass 1; renamed per Pitfall #24's
-logic)**: Feature 13 (Apparatus & NFC), pass 26 — watchdog pickup, new
-rotation lap (the rotation completed a full lap through 00–34 and reset to
-`⬜`; this is the new lap's pass through this feature), same unreachable
-dedicated session noted below. 0 fixed, 0 new findings; the only in-scope
-delta since pass 25's baseline (PR #4775, `e8950ef21eb6`) is app-review's
-own already-fixed, already-tested B2 pass 7 work on the apparatus-nights
-crew board (AP2-16 through AP2-21; AP2-22–25 are owner-decision flags
-already mirrored into `KNOWN_LIMITATIONS.md`), re-verified sound against
-this checklist rather than re-implemented — in particular AP2-16's capacity-
-locking fix (Pitfall #27 shape: event row locked, then seats re-read with
-`with_for_update()`) and AP2-17's archived-apparatus allowance (confirmed
-the loosened filter does not touch the unconditional `organization_id`
-clause in the same `WHERE`). Route counts re-confirmed unchanged by AST
-(94/11/23). Completion gate green: flake8/black/isort clean, single
-migration head (857 revisions), `check_route_permissions.py --strict` 348
-routes/0 errors, 1663 scoped backend tests passed (1 pre-existing env-only
-skip), module-scoped frontend vitest (233 passed/24 files), whole-repo
-typecheck clean, lint run in progress at the time this row was written —
-confirmed clean before the branch was pushed. Full write-up:
+**PR [#4879](https://github.com/thegspiro/the-logbook/pull/4879) (branch
+`claude/security-review-apparatus-nfc-p26` — the conventional unsuffixed
+`claude/security-review-apparatus-nfc` is stale, backing ten closed prior
+PRs going back to pass 1; renamed per Pitfall #24's logic)**: Feature 13
+(Apparatus & NFC), pass 26 — watchdog pickup, new rotation lap (the rotation
+completed a full lap through 00–34 and reset to `⬜`; this is the new lap's
+pass through this feature), same unreachable dedicated session noted below.
+0 fixed, 0 new findings; the only in-scope delta since pass 25's baseline
+(PR #4775, `e8950ef21eb6`) is app-review's own already-fixed, already-tested
+B2 pass 7 work on the apparatus-nights crew board (AP2-16 through AP2-21;
+AP2-22–25 are owner-decision flags already mirrored into
+`KNOWN_LIMITATIONS.md`), re-verified sound against this checklist rather
+than re-implemented — in particular AP2-16's capacity-locking fix (Pitfall
+#27 shape: event row locked, then seats re-read with `with_for_update()`)
+and AP2-17's archived-apparatus allowance (confirmed the loosened filter
+does not touch the unconditional `organization_id` clause in the same
+`WHERE`). Route counts re-confirmed unchanged by AST (94/11/23). Completion
+gate green: flake8/black/isort clean, single migration head (857
+revisions), `check_route_permissions.py --strict` 348 routes/0 errors, 1663
+scoped backend tests passed (1 pre-existing env-only skip), module-scoped
+frontend vitest (233 passed/24 files), whole-repo typecheck/lint clean.
+Subscribed to PR activity; awaiting CI and merge. Full write-up:
 `docs/security-review/AP-13-apparatus-nfc.md`'s **Pass 26** section.
 
 <details>
