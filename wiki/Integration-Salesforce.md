@@ -262,6 +262,13 @@ is pushed or pulled on a schedule, whatever the direction.
 | Member already exists in Salesforce (no Logbook external ID yet) | Matched by the configured strategy (email / email+lastname) and **adopted** — the Logbook ID is stamped on and the record updated, never duplicated                                                                                 |
 | Target org is missing a custom field referenced by a mapping     | Field is dropped at write time and reported in `skipped_fields`; the record still saves (unless `graceful_fields` is disabled)                                                                                                      |
 | Custom fields for external IDs not yet created                   | Readiness check reports `external_id_fields_ready: false`; Contacts still de-dup by email, but Events/Tasks may duplicate until the fields exist                                                                                    |
+| Refresh-token rotation is on in the Connected App                | Not supported (INT2-27, open): `salesforce_service.py` never reads `refresh_token` from a refresh response, so the stored token stops working after its first use. Keep rotation off                                                |
+
+**The OAuth flow is weaker than the calendar flows** (INT2-26, open): the state
+token names no administrator, the callback does not re-check
+`integrations.manage` (the calendar flows use `may_still_manage`), the state is
+not single-use within its 10 minutes, and the `salesforce.oauth.connected`
+audit event carries no `user_id`.
 
 ---
 

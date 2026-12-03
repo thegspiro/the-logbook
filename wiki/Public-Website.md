@@ -1,7 +1,8 @@
 # Public Website
 
 _Added 2026-11-26 (#4732); Events, Join us and the website address
-2026-11-30 (#4791); News posts 2026-11-30 (#4802)._ A website your department publishes for its
+2026-11-30 (#4791); News posts 2026-11-30 (#4802); Minutes and Support
+2026-12-02 (#4868); History 2026-12-02 and 2026-12-03 (#4872, #4878)._ A website your department publishes for its
 community, drawn and served by your own installation of The Logbook. The full
 reference, including the server steps, is
 [`docs/PUBLIC_WEBSITE.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/PUBLIC_WEBSITE.md).
@@ -13,11 +14,10 @@ Settings**, and both need the **Public Information** module.
 
 ## What is on it
 
-Six pages: **Home**, **About**, **Events**, **News**, **Join us** and
-**Contact**. Every page but Home has its own switch. History, minutes and
-donations are planned as separate changes and are not on it yet. There are no
-custom pages, formatted text or hero photographs: the owner chose fixed
-sections with switches.
+Nine pages, in menu order: **Home**, **About**, **History**, **Events**,
+**News**, **Minutes**, **Join us**, **Support us** and **Contact**. Every page
+but Home has its own switch. There are no custom pages, formatted text or
+hero photographs: the owner chose fixed sections with switches.
 
 - **Events** lists the next upcoming events (up to 50) of four types: public
   education, fundraiser, ceremony and social. An event is public by its type;
@@ -27,6 +27,24 @@ sections with switches.
   of its own at `/news/<address>`. The home page shows the latest three.
 - **Join us** shows the department's join text and, optionally, a button to a
   public membership interest form.
+- **Minutes** _(2026-12-02)_ lists the minutes the department **posts
+  publicly** (the Minutes module's own public posting setting), newest
+  first, twenty to a page, each on a page of its own. The website's switch
+  can hide them; it cannot show minutes that were not posted publicly. A
+  withdrawn copy, or public posting switched off, takes effect at once.
+- **History** _(2026-12-02, completed 2026-12-03)_ shows whatever the
+  [History](Module-History) module has made public, under its own **public
+  website settings**: Today in history, the timeline, the honor roll, people,
+  articles, events, photos, documents and apparatus. One website switch
+  covers them all; which parts and which records is decided in History, and
+  only each record's cleared public copy is shown. Photos, document copies
+  and article PDFs are served through History's day-long signed links;
+  originals never are, and recordings and films are listed but not played.
+- **Support us** _(2026-12-02)_ shows the department's **Support text** and a
+  **Give with PayPal** / **Give with Venmo** / **Give with Zeffy** button for
+  each donation page linked. The website takes no payment. Each link must be
+  `https` on that provider's own domain (`paypal.com` or `paypal.me`,
+  `venmo.com`, `zeffy.com`), or it is refused when saved.
 
 ## Setting it up (officers)
 
@@ -43,6 +61,9 @@ Open **Administration → Organization Settings → Public Website**
 | **Events page**                  | **Show the Events page**, and an optional **Program request form**                                |
 | **News page**                    | **Show the News page**, and **Write and manage posts**                                            |
 | **Join page**                    | **Show the Join page**, **Join text**, and an optional **Membership interest form**               |
+| **Minutes page**                 | **Show the Minutes page**. A warning shows while the department does not post minutes publicly    |
+| **History pages**                | **Show the History pages**. A warning shows while History has no part switched on for the public  |
+| **Support page**                 | **Show the Support page**, **Support text**, **PayPal link**, **Venmo link**, **Zeffy link**      |
 | **Contact page**                 | **Show the Contact page**, and a switch each for **Phone number**, **Email address**, **Address** |
 | **Member sign-in link**          | A footer link to the members' address. Off by default                                             |
 

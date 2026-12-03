@@ -1,5 +1,33 @@
 # Script currency
 
+## 2026-12-03 pass
+
+**Edited:** re-record the changed beats.
+
+- **03 IT manager, IP Security callout.** It said an approved exception
+  "doesn't lift a country block". It does: the security middleware lets an
+  exact, in-date excepted address past the block. The callout is rewritten,
+  with a dated production note. An approved exception past its end date now
+  reads **Expired**, and **Revoke** is hidden on it (#4854). This supersedes the
+  2026-08 IP Security row below, which repeats the old claim.
+- **06 Member guide, "My Account".** The section list gains **Event Needs**,
+  with one line of narration (#4869).
+- **07 Secretary, "Public Portal".** The Public Website narration now names
+  History, Minutes and Support (#4868, #4872, #4878).
+
+**Flagged, not edited:** nothing they say is wrong.
+
+- **03 IT manager, integrations (about line 722).** Worth one line on the
+  **Failing** badge a connected integration now shows (#4838).
+- **12 Elections, chapter 15 (about line 839).** Paper counts must be whole
+  numbers now (#4824).
+- **03 IT manager, anonymizing a member (about line 2259).** It could add that
+  the member's own notifications are deleted and other notices read "Former
+  member" (#4869).
+- **04 Fire Chief, "Creating an event".** Still accurate. A department
+  that serves food should tick **Ask about dietary restrictions (food will be
+  served)** on its templates; worth a line in the next recording (#4869).
+
 ## 2026-12-02 pass
 
 **Edited:** re-record the changed beats.

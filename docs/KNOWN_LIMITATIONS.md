@@ -379,6 +379,67 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the December 2 – 3 Documentation Pass (2026-12-03)
+
+Found while checking the guides against the code for #4824 to #4878. None
+was fixed in this pass, because each needs a decision or a code change with a
+test, not a correction to wording. The guides describe the behaviour as it
+stands.
+
+**Open:**
+
+- **Organizers cannot see the dietary and accessibility answers** (#4869).
+  The RSVP answers are returned only by `GET /events/{id}/rsvps`. No screen
+  shows them: not the Attendance tab (`EventRSVPSection.tsx`), not **Export
+  CSV** (`EventDetailPage.tsx`, about line 1207), and not **Print Roster**
+  (about line 581). The new **My Account → Event Needs** tab tells members
+  their needs "are shown to an event's organizers only when you RSVP as
+  going". Since #4869 a member can save them on their profile, and an event
+  asks for food only when it serves it. Those answers are collected, but
+  nobody in the department can read them. **Owner decision needed:** which screens show the answers, and to whom.
+  They are encrypted, health-adjacent text, so the decision covers who may
+  see them as well as where they appear.
+- **The Medical Screening documents folder is never created for an existing
+  department** (#4863). The folder is added only to `SYSTEM_FOLDERS`
+  (`models/document.py`). `initialize_system_folders` fills in missing system
+  folders. But it runs only when the General root is missing
+  (`documents_service.py`, about line 563) or the meeting-minutes root is
+  missing (`document_service.py`, about line 221). No migration adds the
+  folder. A department whose system folders already exist never gets it. The
+  Physicals page's **Forms** section then never appears, and the editor's
+  "Upload blank forms there" hint points at a folder that is not there. A new
+  installation is unaffected. **Fix:** create the folder on demand where the
+  info page looks for it, or reconcile system folders once at startup. Either
+  way, add a test with the other system folders already present.
+- **A failed screening-scheduled email is not retried by the next save**
+  (#4863). `screening_schedule_notice_service.py`'s module docstring says a
+  failed send "deletes the claim, so the next save that schedules the record
+  tries again". `schedule_notice_due` returns False when neither the status nor
+  the date changed. A plain re-save after a mail failure therefore sends
+  nothing. Guide 13 describes the behaviour as it is: change the date, or the
+  status and back. **Decision:** make a re-save retry while no notice row
+  exists for the date, or correct the docstring.
+- **The screening email's date is zero-padded** (#4863). It uses `%B %d, %Y`,
+  which prints "January 05, 2027". Cosmetic.
+- **An IP exception's owner-decision id points at the wrong entry.**
+  `security_middleware.py` (around lines 1430 and 1471) and
+  `ip_security_service.py:565` cite "owner decision INT2-28" for letting an
+  approved exception past a country block. INT2-28 in this file is "Webhook
+  URLs reach the logs through httpx's request line". One of the two ids is
+  wrong. The behaviour is not in doubt: an exact, in-date excepted address is
+  let through. `wiki/Security-Overview.md` and YouTube script 03 had said the
+  opposite, and this pass corrected both.
+- **Waivers page wording and an empty Active tab** (#4851).
+  `WaiverManagementPage.tsx`, about line 114: the load-failure text says
+  "Refresh the page to try again." beside a **Try again** button. About line
+  480: while the "needs Manage training" note shows and there are no leaves,
+  "No active waivers." is suppressed, so the tab shows the note and nothing
+  else.
+- **The member import's drop zone still opens on Enter or Space while busy**
+  (#4851). `ImportMembers.tsx`, about line 1155: the keyboard handler ignores
+  `aria-disabled`. The guard then discards the file, so nothing is imported
+  twice. The control is still announced as disabled while it reacts.
+
 ## Found by the December 1 – 2 Documentation Pass (2026-12-02)
 
 Found while checking the guides against the code for #4832 to #4849. Two

@@ -393,7 +393,12 @@ back to read it (anonymous with no key).
 Notices go through the background task `send_suggestion_notice` to active
 members only. Each recipient gets an in-app notification (category
 `suggestions`, linking to the submission), a web push where push is configured,
-and **their own email**, so no recipient sees another's address. Every channel
+and **their own email**, so no recipient sees another's address.
+_(2026-11-30, MSG2-22)_ The order is bell entry, email, then push. Push used to
+run before the email and await each device in turn, so a failing or stalled
+push service skipped the email; `_push` now catches each member's failure on
+its own and logs only the exception type, since a push library's message can
+carry the subscription endpoint. Every channel
 **carries a link and never the content**, and nothing identifying the submitter
 goes into the notification row.
 

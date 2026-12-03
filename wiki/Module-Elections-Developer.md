@@ -82,6 +82,14 @@ items as per-candidate rank selects; a confirmation modal summarises every
 choice before the ballot is submitted atomically. A test ballot shows a
 **TEST BALLOT** banner.
 
+_(2026-11-30, ELEC2-23)_ A submit refused with "This ballot has already been
+submitted" or a voting-closed message goes through the same `describeLoadError`
+as the lookup and shows its card (**You've already voted**, or the closed
+card) instead of the form, since a repeated submit after a lost response means
+the vote is recorded. Each lookup and cast carries a sequence number, so a
+second link opened before the first answers cannot land its ballot or outcome
+under the new token.
+
 ---
 
 ## API Endpoints
@@ -208,6 +216,12 @@ one as `nominations_announcement` for election managers, which the
 Nominations tab follows. A miss or an outright failure is audited
 (`nominations_announcement_failed`) and emails the managers. A failed
 announcement never undoes the phase change.
+
+**Locking the election row.** Any code that reads a JSON list off
+`Election` (attendees, proxy authorizations, voter overrides) and writes it
+back takes `get_election(..., for_update=True)`, which adds `FOR UPDATE` and
+`populate_existing` so the identity map is refreshed after the lock
+(ELEC2-27, Pitfall #27).
 
 **Paper ballots.** A recorded tally is plausibility-guarded; exceeding it
 needs `allow_over_count`, which is audited. The recording officer cannot

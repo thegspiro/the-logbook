@@ -1130,6 +1130,38 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### Dietary questions, a new screening email and three website pages (2026-12-03)
+
+Nothing here blocks a restart. Five migrations run on startup
+(`e7b3c9d1a5f2`, `dc1577ba3a1d`, `f4a8c2e6b9d1`, `a4b23dbf1108`,
+`35e2ddbe31ae`). Each only adds columns, tables or an enum value, and none
+narrows a column. They come from #4863, #4868, #4869, #4872 and #4878.
+
+- **Most events stop asking about dietary restrictions** (#4869). The RSVP
+  form asks only on an event with **Ask about dietary restrictions (food will
+  be served)** ticked. The upgrade ticks it on every event whose RSVPs already
+  hold a dietary answer. Every other event, and **every event template**,
+  starts with it off. Re-tick it on templates for events that serve food.
+  Members can now save their needs under **My Account → Event Needs**. No
+  screen shows the answers to organizers yet; see "Found by the December 2 – 3
+  Documentation Pass" in `KNOWN_LIMITATIONS.md`.
+- **Members get an email when an officer schedules their medical screening**
+  (#4863). It sends as soon as a record is saved as **Scheduled** with a date
+  that is today or later. Records already scheduled are not confirmed until
+  their date changes. To change its wording or switch it off, use **Medical
+  Screening Scheduled** under **Communications → Email Templates**. Fill in
+  the new **Info Page** tab under Medical Screening first, because the email
+  links to it.
+- **The public website gains History, Minutes and Support pages** (#4868,
+  #4872, #4878). All three are off until someone turns them on. Minutes shows
+  only minutes the department already posts publicly. History shows only what
+  History has made public.
+- **Waiver request history keeps its order within a second** (#4869).
+  `attendance_waiver_request_actions.created_at` is widened to microseconds.
+  Entries written before the upgrade keep a fraction of zero.
+- **Location data is stripped from every member photo upload** (#4865), not
+  only from waiver photos. Files already stored are unchanged.
+
 ### Figures, reminders and refusals changed by the pass 6 reviews (2026-11-28)
 
 Nothing blocks a restart and none of these has a migration or a setting to

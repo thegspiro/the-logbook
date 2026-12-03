@@ -459,7 +459,11 @@ single organization.
   every tenant, not just the admin's own org
 - When runtime management is enabled, `CountryBlockRule` rows overlay the config
   defaults; `sync_blocked_countries_to_geoip()` reconciles them into the running
-  GeoIP service at startup and on every rule change
+  GeoIP service at startup and on every rule change. The change applies to an
+  address already seen, too: the per-address cache holds only the country, and
+  the blocked verdict is read from the current list on every request
+  _(2026-12-01, SEC7-1; before, a cached verdict outlived the change until a
+  restart)_
 - **Multi-worker sync:** `core/geoip_sync.py` publishes a Redis `geoip:invalidate`
   message on rule changes; each worker's `GeoIPInvalidationListener` re-syncs from
   the DB. If Redis is down, the publish is a no-op and changes apply on the next

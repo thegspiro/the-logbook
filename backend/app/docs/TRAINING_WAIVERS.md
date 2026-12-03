@@ -231,6 +231,14 @@ compliance, who checked in (or was recorded as attending), or who has no
 waivers left under the cap. Withdrawing a pending request frees the session to
 ask again; a denied request does not, unless its session moves (below).
 
+**A department that takes no requests** _(owner decision, 2026-12-02)_. With
+the workflow's policy switched off, eligibility refuses with `refusal_code`
+`disabled` ("This department does not take requests to be excused from
+training sessions.", or "... from meetings."), and the event page's
+`AttendanceWaiverCard` now shows that sentence instead of rendering nothing,
+so a member who declined can tell the feature is off rather than broken. A
+cancelled session still shows nothing.
+
 **A member already on leave** _(owner decision, 2026-11-30)_. A training
 session on a day covered by an active leave of absence, or by an active
 training waiver whose `requirement_ids` cover every requirement the session
@@ -446,6 +454,22 @@ writes nothing. A member who never answers is closed by the seven-day expiry,
 which for a request waiting on its member runs at least seven days from the
 notice: a start corrected weeks after the session still gives the member a
 week to answer before the session counts as missed.
+
+**Who moved or cancelled it** _(owner decision, 2026-12-02)_.
+`void_pending_for_events` and `reconfirm_for_rescheduled_events` take an
+optional `actor_id`: the officer is set as the actor on the `voided` or
+`rescheduled` log entry and as the user on the audit event, so the request's
+history reads "Voided by …" or "Session rescheduled by …". `EventService`
+passes it from every path (edit, series edit, postpone, cancel, cancel series,
+delete, delete series), and course cohorts, event requests and the
+historical-import undo pass the actor they already had. An id that is not one
+of the department's members is ignored, and an automated change names nobody.
+
+**Log order within a second** _(2026-12-02, migration `a4b23dbf1108`)_.
+`attendance_waiver_request_actions.created_at` is `DATETIME(6)`, so two entries
+written in the same second (an override then a reschedule) keep the order
+they were written in. Entries stored before the upgrade have a zero fraction
+and still fall back to the lifecycle-rank tie-break among themselves.
 
 **Where it is in the app.**
 
@@ -677,7 +701,8 @@ a denial. What differs:
   record created by hand, with no event, cannot be requested; the Secretary's
   grant still works on it.
 - Cancelling or deleting the event voids pending **and approved** requests
-  (training ones too); a denied one is kept. An approved request voided this
+  (training ones too), and since 2026-11-30 denied ones as well (see "A moved
+  session" above). An approved request voided this
   way stops counting toward the member's yearly limit, and a meeting waiver
   comes off the minutes (owner decision 2026-11-23, #4619). Before then only
   pending requests were voided. A correction to a session that had already

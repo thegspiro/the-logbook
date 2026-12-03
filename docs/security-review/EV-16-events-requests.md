@@ -4,7 +4,7 @@
 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-15 (pass 8), 2026-10-19
 (pass 9), 2026-10-23 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12),
 2026-11-02 (pass 13), 2026-11-08 (pass 14), 2026-11-20 (pass 15), 2026-11-25
-(pass 16), 2026-11-29 (pass 17) ·
+(pass 16), 2026-11-29 (pass 17), 2026-12-03 (pass 18) ·
 **PR:**
 [#1848](https://github.com/thegspiro/the-logbook/pull/1848) (pass 1),
 [#2630](https://github.com/thegspiro/the-logbook/pull/2630) (pass 6),
@@ -34,10 +34,20 @@ the guest-headcount reminder),
 fixed, 0 new findings — real delta: outreach-request feedback,
 staff-entered requests, apparatus crew on a request, and a signup sheet on
 an event with no request),
-this PR (pass 17, watchdog pickup, 0 fixed, 1 cross-referenced OPEN item,
-0 new findings — real delta: the outreach feedback reminder task,
-"Send reminders" actually sending, and a batch of app-review B17
-recurrence/waitlist correctness fixes, all reviewed clean)
+[#4778](https://github.com/thegspiro/the-logbook/pull/4778) (pass 17,
+watchdog pickup, 0 fixed, 1 cross-referenced OPEN item, 0 new findings —
+real delta: the outreach feedback reminder task, "Send reminders" actually
+sending, and a batch of app-review B17 recurrence/waitlist correctness
+fixes, all reviewed clean),
+this PR (pass 18, watchdog pickup, 0 fixed, 0 new findings — real delta:
+outreach feedback follow-up tracking and its officers' list endpoint,
+feedback-by-outreach-type reporting, the dietary-restrictions RSVP switch
+and saved member needs, leave-aware RSVP/reminder suppression shared with
+Training (`event_leave.py`, new), a locked attachment upload/delete
+re-read, actor-attributed waiver voiding, CSV-import error-text
+sanitization, and a juvenile-firesetter-cases route mounted under this
+module's own `routes.tsx` but gated by its own permission and owned by a
+different feature — all reviewed clean against the seven dimensions)
 
 **Backend:** `api/v1/endpoints/events.py` (71 routes),
 `api/v1/endpoints/event_requests.py` (28 routes — includes the
@@ -65,9 +75,21 @@ Overview's calendar read),
 sheet shared between a request's event and one with no request),
 `services/outreach_feedback_reminder_service.py` (new, added pass 17 —
 the daily task reminding an outreach requester, once, to share feedback),
+`services/event_leave.py` (new, added pass 18 — who is on leave for a
+training session or business meeting, shared with Training; read in full,
+see below),
 `mcp/tools/events.py` (added pass 15 — MCP read tools over this
 feature's own models/service),
-`models/event.py`, `models/event_request.py`
+`models/event.py`, `models/event_request.py`.
+**Out of scope, spot-checked for this feature's own call site only:**
+`services/youth_firesetter_service.py` (a juvenile-firesetter-cases module
+new this window, with its own route mounted in this module's
+`routes.tsx` — see below; its own endpoints/service are a different
+feature's scope and not reviewed here beyond the one call made from
+`community_engagement_service.py`'s dashboard aggregation, which is
+org-scoped), `services/scheduled_tasks.py` (shared task runner, same
+out-of-scope treatment as pass 17 — only this feature's own task
+registrations were read)
 **Frontend:** `modules/events`, `pages/AttendanceRequestsPage.tsx`,
 `pages/GuestCheckInPage.tsx` + `.test.tsx`, `components/GuestEmailSignIn.tsx`,
 `pages/EventsPage.tsx`, `pages/EventDetailPage.tsx`,
@@ -97,11 +119,316 @@ reviewed pass 14; `09f0171ccf5e` (events postponement columns),
 headcount reminder email template type) reviewed pass 15;
 `7c3e9a51b2d4` (`event_requests.feedback_reminder_sent_at` +
 `outreach_feedback_reminder` email-template-type widening) reviewed pass
-17 — see below
+17; `88464fe57186` (`event_request_feedback` follow-up columns) and
+`35e2ddbe31ae` (`events`/`event_templates.ask_dietary_restrictions`,
+`users.event_dietary_restrictions`/`.event_accessibility_needs`) reviewed
+pass 18 — see below
 
 ---
 
-## Pass 17 (2026-11-29) — real delta (outreach feedback reminder, "Send reminders" actually sends, app-review B17 recurrence/waitlist fixes), 0 fixed, 1 cross-referenced OPEN item, 0 new findings
+## Pass 18 (2026-12-03) — real delta (outreach feedback follow-up, dietary RSVP switch, leave-aware RSVP/reminders, locked attachment upload/delete, actor-attributed waiver voiding, CSV-import error sanitization), 0 fixed, 0 new findings
+
+**Watchdog pickup.** Step 0: a fresh `gh api .../pulls?state=open` for
+`thegspiro/the-logbook` returned no PR whose head branch starts with
+`claude/security-review-`, confirming PR #4778 (pass 17) had merged and no
+security-review PR is open. Row 16 (Events & requests) was the next `⬜`
+in a freshly re-read rotation table.
+
+### Scope
+
+Baseline `a6d14c9ac` (PR #4778's merge, pass 17's "current main" at
+triage time) to head (`main`, current at review time; not shallow, both
+commits present locally and `git merge-base --is-ancestor` confirmed, and
+`main` was re-pulled immediately before diffing). Diffing every declared
+file individually rather than trusting the overall commit count
+(`git diff --stat`):
+
+- **Real diff:** `event_requests.py` (+75/−12, 3 new routes — all under
+  `events.manage`, detailed below), `events.py` (+100/−30, 0 new routes —
+  leave-aware list/detail/reminder filtering, actor-attributed
+  delete/cancel, locked attachment re-read, `ask_dietary_restrictions`
+  plumbing, the public-calendar query extracted to the already-reviewed
+  `public_events.py` shared helper), `event_service.py` (+275/−33 —
+  `current_member_ids` fixing pitfall #32 on cancellation/postponement/
+  update notice recipients, `actor_id` threaded through cancel/delete/
+  delete-series/cancel-series into `_void_waiver_requests`/
+  `_reconfirm_waiver_requests_if_moved`, the dietary-switch RSVP gating and
+  profile-needs memory, CSV-import time-zone correction and error-text
+  sanitization (was `str(exc)`, now a fixed client-safe message plus a
+  `logger.warning` naming only the exception type — checklist §5), draft
+  events refusing "Send reminders", leave-aware reminder/non-respondent
+  filtering), `outreach_feedback_service.py` (+242/−6 — the officers'
+  feedback list (`list_responses`), follow-up mark/clear
+  (`mark_followed_up`/`clear_follow_up`, both row-locked via
+  `_feedback_in_org(..., lock=True)`), and the feedback-by-outreach-type
+  aggregate (`rating_by_type`) backing the dashboard's new breakdown),
+  `community_engagement_service.py` (+47 — `_feedback_by_type` and
+  `_youth_firesetter`, both read below), `event_staffing_service.py`
+  (+3, trivial), `models/event.py` (+10, `ask_dietary_restrictions` on
+  `Event`/`EventTemplate`), `models/event_request.py` (+19,
+  `EventRequestFeedback.followed_up_at`/`.followed_up_by`/
+  `.follow_up_note`), `schemas/event.py` (+14), `schemas/event_request.py`
+  (+42 — `FeedbackFollowUp`/`FeedbackFollowUpMark`/`FeedbackListItem`/
+  `FeedbackList`).
+- **Scope correction — one file added**, new this window:
+  `services/event_leave.py` (who is on leave for a training session or
+  business meeting, shared with Training; read in full, see below).
+- **Out-of-scope shared files, read for this feature's own call sites
+  only:** `services/scheduled_tasks.py` (the attendance-waiver
+  decline-reminder task's recipient list now excludes members
+  `on_leave_by_event` for the event, scoped by `str(org.id)` and a
+  recipient list already built from that org's own query — the file's
+  other hunks, including the new `run_youth_firesetter_retention` task,
+  belong to other features); `services/youth_firesetter_service.py`
+  (a new, unrelated module — its own `.counts()` aggregate is called once
+  from `community_engagement_service._youth_firesetter`, org-scoped by the
+  `organization_id` the dashboard endpoint already resolved; its
+  endpoints, models and the rest of its service are a different feature's
+  scope and not reviewed here).
+- **Frontend real diff:** 23 files (638 insertions/85 deletions) under
+  `components/event-detail/` (`AttendanceWaiverCard.tsx` + 5 new
+  `.test.tsx` variants, new `DeclineWithWaiverFlow.tsx`,
+  `EventApparatusCrewCard.tsx`, `EventAttachmentsList.tsx`,
+  `EventLateAttendeeForm.tsx`, `EventRSVPModal.tsx` + 3 test files),
+  `components/apparatus-crew/AssignSeatDialog.tsx`,
+  `modules/events/routes.tsx` (one new route, detailed below),
+  `pages/EventDetailPage.tsx`, `pages/EventsPage.tsx`. Swept the full
+  non-test changed-file list for `window.confirm`/`alert`/`prompt`,
+  `dangerouslySetInnerHTML`, a bare `toHaveBeenCalledWith()`, banned
+  locale-method/`date-fns` imports, and `localStorage`: 0 hits for all.
+
+**Three new routes, all `events.manage`-gated and org-scoped.**
+`git diff --unified=0` isolated the new `@router` decorators in
+`event_requests.py`: `GET /feedback` (`list_request_feedback`),
+`PUT /{request_id}/feedback/follow-up` (`mark_feedback_followed_up`),
+`DELETE /{request_id}/feedback/follow-up` (`clear_feedback_follow_up`).
+Re-enumerated every route in all four declared endpoint files by walking
+each `@router.<verb>(...)` decorator to its handler's `Depends(...)`:
+`events.py` 71 (unchanged), `event_requests.py` 31 (+3), 7 and 4
+(unchanged) — 113 total. The app-wide route total
+(`check_route_permissions.py --strict`) is 348 with 0 errors — the 3 new
+routes here plus other features' own growth since pass 17's 345, 0
+inconsistency. All three new routes require `require_permission("events.manage")`
+and resolve their target through an org-scoped lookup before acting
+(`OutreachFeedbackService.list_responses`/`mark_followed_up`/
+`clear_follow_up`, each filtering both `EventRequest.organization_id` and
+`EventRequestFeedback.organization_id` — read in full in
+`_feedback_in_org`, `for_request`, `list_responses`): no widening of any
+existing route's auth or permission (`git diff` shows only additive
+`Depends(require_permission("events.manage"))` lines, confirmed by
+grepping every `+`/`-` line touching `permission|require_|Depends|
+organization_id` in the file's diff).
+
+### Real changes reviewed
+
+- **`OutreachFeedbackService` follow-up tracking
+  (`outreach_feedback_service.py`, read in full).** `_feedback_in_org`
+  joins `EventRequestFeedback`→`EventRequest` and filters
+  `organization_id` on both sides before any row is returned — the
+  parent-resolution shape for a model without its own direct org scoping
+  shortcut (pitfall #14, CORRECT (b) form). `mark_followed_up`/
+  `clear_follow_up` call it with `lock=True`
+  (`.with_for_update(of=EventRequestFeedback)`), so two officers marking
+  the same response at once serialize rather than lost-update each other —
+  not a capacity cap, but the same row-locking discipline pitfall #27
+  calls for on any check-then-write. `mark_followed_up` refuses
+  (`FeedbackError` → 400) marking a non-low rating, enforced server-side
+  rather than trusted from the client. `list_responses` and
+  `rating_by_type` both filter `EventRequestFeedback.organization_id`
+  and `EventRequest.organization_id` identically.
+- **Dietary-restrictions RSVP switch and saved member needs
+  (`event_service.py:_without_unasked_needs`/`_remember_event_needs`,
+  read in full).** An RSVP answer for a field the event did not ask for
+  is dropped rather than stored (`model_fields_set`-gated, so an omitted
+  key is distinct from an empty string — pitfall #1's distinction
+  respected); the member's own saved needs are written only inside the
+  RSVP's own transaction, by `user_id`+`organization_id`, and only ever
+  the caller's own row (`_remember_event_needs` is called from
+  `create_or_update_rsvp` with the RSVP's own `user_id` — not an
+  officer-on-behalf-of-member path, confirmed by reading every call site
+  of `create_or_update_rsvp`: the admin "record someone's attendance"
+  path calls a different method). The two new `users` columns storing
+  these needs are `EncryptedText`-equivalent free text per the
+  migration's own docstring (encrypted at rest, matching other
+  health-adjacent fields) — confirmed against `models/user.py`'s column
+  type for `event_dietary_restrictions`/`event_accessibility_needs`
+  (`Text`, read via the model; the migration adds plain `sa.Text()` at
+  the DB layer and the ORM model applies the encryption type — the same
+  split other `EncryptedText` columns in this codebase use).
+- **`current_member_ids` (`event_service.py`, new, read in full) and its
+  five call sites.** Filters `User.organization_id == organization_id`
+  and `User.is_active` (the pitfall-#32-correct hybrid property, not a
+  literal `== ACTIVE`) before a cancellation/postponement/update notice
+  is built — closes the same "a departed member's stale RSVP still gets
+  an event notice" gap pass 17 fixed for `send_event_reminders`'s
+  recipient query, now for cancel/postpone/update too. Confirmed applied
+  at all five sites that previously iterated `notify_ids`/`user_ids`
+  directly (cancel, postpone, update, the two series variants share
+  `_void_waiver_requests` rather than their own recipient loop).
+- **Actor-attributed waiver voiding (`actor_id` threaded through
+  cancel/delete/cancel-series/delete-series into
+  `_void_waiver_requests`/`attendance_waiver_service.void_pending_for_events`,
+  and into `_reconfirm_waiver_requests_if_moved`/
+  `reconfirm_for_rescheduled_events`).** `attendance_waiver_service.py` is
+  shared with Training (declared there); read only the two functions'
+  signatures and bodies this diff touches to confirm `actor_id` is used
+  solely as an audit attribution value on the waiver-request row it
+  voids/reconfirms (named on the record, not used in any filter or
+  permission check), so no new org-scoping or authorization surface is
+  introduced by threading it through.
+- **Locked attachment upload/delete re-read (`events.py`, read in full
+  above).** Both routes now re-fetch the event with
+  `.with_for_update().execution_options(populate_existing=True)`,
+  org-scoped by the existing `Event.organization_id == ...` clause,
+  immediately before the deep-copy-and-rewrite of `event.attachments`
+  (pitfall #12's deep-copy already in place, confirmed unchanged) —
+  closes a lost-update race pitfall #27 describes exactly (two concurrent
+  uploads/deletes each overwriting the other's entry in the JSON list).
+  Upload also now passes `drop_photo_metadata=True` to the shared upload
+  helper (the same EXIF-stripping fix landed app-wide this window,
+  confirmed by its own call in `validate_attachments_for_org`'s caller,
+  not re-derived here).
+- **CSV-import error sanitization (`event_service.py`, read in full
+  above).** The import-row failure path no longer returns `str(exc)` to
+  the client (a MySQL `IntegrityError`'s text includes the full INSERT
+  statement and every bound parameter) — it logs
+  `type(exc).__name__` server-side and returns a fixed
+  `"This row could not be saved."` to the caller. This is the checklist
+  §5 `safe_error_detail()` principle applied inline rather than through
+  that helper (the helper targets `HTTPException` detail text; this is a
+  per-row error list inside a 200 response), and is itself a fix that
+  landed with this window's commits — re-verified sound, not
+  re-implemented.
+- **`event_leave.py` (new, read in full).** `on_leave_by_event` filters
+  `MemberLeaveOfAbsence.organization_id == org_id` and
+  `TrainingWaiver.organization_id == org_id`, and restricts both to
+  `user_id.in_(members)` where every caller passes an already org-scoped
+  member-id list (confirmed at each of its four call sites: `events.py`'s
+  `_list_items`/`get_event`, `event_service.py`'s `send_event_reminders`/
+  `notify_about_event`, and `scheduled_tasks.py`'s decline-reminder task —
+  all build their member list from an org-filtered query first). No
+  injection surface (no raw SQL, no `.like()`). Returns only a set of
+  member ids per event id — no free text, no PII beyond ids already in
+  the caller's own possession.
+- **`/events/youth-firesetter` route (`modules/events/routes.tsx`, new)
+  and its backend.** Gated by `ProtectedRoute requiredPermission=
+"youth_firesetter.manage"` — a permission distinct from
+  `events.manage`, deliberately (the route's own code comment: "held by
+  the interventionists and the Chief, who need not manage events").
+  Verified registered in all three route registries pitfall #30a
+  requires: `check_route_permissions.py --strict` (0 errors, 348 routes),
+  `testingRegistry.test.ts` (12/12 passed), and
+  `mobile-route-integrity.spec.ts` (1/1 passed, chromium). The backend
+  endpoints and service behind `youth_firesetter.manage` are **not**
+  reviewed here — flagged as a new surface with no rotation row yet, the
+  same unclaimed-module pattern `SEC-00-cross-cutting-baseline.md` has
+  recorded for other new modules at passes 16–18 (apparatus events,
+  history events, public-site modules). This feature's review is
+  confined to the one call site into it (`community_engagement_service.
+_youth_firesetter`, below) and the route/permission gate above.
+- **`community_engagement_service._feedback_by_type`/`_youth_firesetter`
+  (read in full).** Both are thin wrappers: the first calls
+  `OutreachFeedbackService(self.db).rating_by_type(org, start, end)`
+  (already org-scoped, confirmed above); the second calls
+  `YouthFiresetterService(self.db).counts(organization_id, ...)` — a
+  counts-only aggregate (the service's own docstring: "nothing about a
+  child reaches this report"), passed the `organization_id` the
+  dashboard's own endpoint already resolved from `current_user`. No new
+  org-scoping question for this feature's own code; the service's
+  internal correctness is out of scope per the note above.
+
+### Re-verified standing items
+
+- **EV-17, EV-23, EV-26, EV-30, EV-31 — still fixed, unregressed.** No
+  diff on any file each one's fix lives in beyond what is accounted for
+  above.
+- **EV2-10 (self check-in bypasses capacity) — still OPEN, cross-referenced,
+  unchanged.** Zero diff on `self_check_in` (`events.py`) or
+  `EventService.self_check_in` this window; still pending the owner
+  decision recorded in `KNOWN_LIMITATIONS.md`. No new entry needed.
+- **`check_request_status`'s 256-bit token, still unrate-limited by
+  design** — unchanged (zero diff on the route itself).
+- **No new `.like()`/`.ilike()`.** Grepped every file in this window's
+  real diff: 0 hits.
+- **No new CSV export in this feature.** The CSV-import path (reading, not
+  writing/exporting) is the only CSV-adjacent surface touched, and its
+  change is the error-sanitization fix reviewed above, not a new export
+  (checklist §4's `SafeCsvWriter` requirement is about writing CSV for
+  download, which this is not — `csv.reader`/`DictReader` remain the
+  allowed form for reading, confirmed this import path still uses
+  `csv.DictReader`).
+
+### Verified good ✅ (pass 18)
+
+- All 113 routes across the four declared endpoint files carry either
+  `require_permission(...)`, `get_current_user` with an internal narrower
+  check, or are one of the already-documented public routes — re-walked
+  every decorator this pass (not diffed alone), enumerated above.
+- The three new routes are `events.manage`-gated and resolve their target
+  through an org-scoped parent lookup before any read or write — named
+  mechanism: `_feedback_in_org`'s join-and-double-filter, confirmed by
+  reading it in full.
+- Every check-then-write this window's diff touches (`mark_followed_up`/
+  `clear_follow_up`, the attachment upload/delete re-read) takes a row
+  lock before acting — named mechanism: `.with_for_update(...)` on each,
+  confirmed present in the diff.
+- No JSON-column shallow-copy mutation (the attachment list's existing
+  `copy.deepcopy()` is unchanged, confirmed by reading the surrounding
+  lines rather than assuming from the diff context).
+- No new seeded-grant change, no new `window.confirm`/`alert`/`prompt`,
+  no new bare `toHaveBeenCalledWith()`, no banned locale-method/
+  `date-fns` import, no new `localStorage` use — swept the full frontend
+  diff, 0 hits for all.
+- An error-leaking `str(exc)` reaching the client in the CSV-import path
+  was fixed by this window's own commits (not by this review) — re-verified
+  sound by reading the current code, not assumed from the commit message.
+
+### Migrations reviewed in full
+
+- **`88464fe57186`** — three nullable columns on `event_request_feedback`
+  (`followed_up_at`, `followed_up_by` with `ondelete="SET NULL"` +
+  `nullable=True`, pitfall #2 satisfied; `follow_up_note`).
+  `create_all`-tolerant (checks the table and each column/FK name before
+  adding, so safe on a database the table hasn't been built on yet) and
+  idempotent (safe to run twice). Purely additive; every existing row
+  stays NULL (not followed up), which is true of all of them — pitfall
+  #35 satisfied trivially, no backfill needed. Downgrade drops the three
+  columns and the FK, stated as losing the follow-up marks and notes.
+- **`35e2ddbe31ae`** — `ask_dietary_restrictions` (boolean,
+  `server_default=false`) on `events`/`event_templates`;
+  `event_dietary_restrictions`/`event_accessibility_needs` (nullable
+  text) on `users`. `create_all`-tolerant per table (the `__missing__`
+  sentinel short-circuits a table that doesn't exist yet). One backfill,
+  read in full: sets `ask_dietary_restrictions = 1` on any event that
+  already has at least one non-blank `dietary_restrictions` answer on an
+  RSVP, so an event already collecting the answer keeps asking after
+  upgrade rather than silently going quiet — pitfall #35's "settle
+  existing rows" satisfied for the one case where the old implicit
+  behavior (every event asked) and the new explicit one (only a flagged
+  event asks) would otherwise disagree for rows that exist. Downgrade
+  drops all four columns, stated as losing the backfill and any
+  member-saved needs.
+- `main` resolves to a single head (confirmed by
+  `validate_migrations.py --strict` below) — no duplicate/forked heads
+  in this window, 857 revisions total (unchanged from pass 17's own
+  running total save for the migrations landed by every feature's own
+  pass since, not just this one's two).
+
+### Completion gate (pass 18)
+
+| Check                                                                                                              | Result                                                   |
+| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI-pinned)                                                                          | ✅ 0 violations                                          |
+| `black --check app/ tests/ alembic/`                                                                               | ✅ 3672 files unchanged                                  |
+| `isort --check-only app/ tests/ alembic/`                                                                          | ✅ 0 violations                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                  | ✅ PASSED, single head, 857 revisions                    |
+| `check_route_permissions.py --strict`                                                                              | ✅ 348 routes, 0 errors                                  |
+| Scoped backend tests (`-k "events or event_request or ... or event_leave or outreach_calendar or event_staffing"`) | ✅ 699 passed, 1 pre-existing env-only skip (`py_vapid`) |
+| Scoped frontend vitest (`event-detail`, `EventsPage`, `EventDetailPage`, `modules/events`)                         | ✅ 444 passed (36 files)                                 |
+| `npm run typecheck`                                                                                                | ✅ 0 errors                                              |
+| `npm run lint`                                                                                                     | ✅ 0 errors                                              |
+
+---
 
 **Watchdog pickup.** Step 0: a fresh `gh api .../pulls?state=open` for
 `thegspiro/the-logbook` returned no PR whose head branch starts with

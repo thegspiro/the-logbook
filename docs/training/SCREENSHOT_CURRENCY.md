@@ -1,5 +1,42 @@
 # Screenshot currency
 
+## Queued by the December 2 – 3 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-2--3-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide. The ids were checked against `images/` and
+every guide; `08-140` was already taken and the IP-exception shot is `08-146`.
+
+| Guide | Screen                                                                                                                              | Action                                                  |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 02    | Training session page in a department that takes no waiver requests, with the notice (#4869)                                       | Create `02-196-waivers-off-notice`                      |
+| 03    | Shift details, as a scheduling officer, after the crew failed to load (#4848)                                                       | Create `03-162-shift-details-crew-load-failed`          |
+| 03    | Shift Reports review queue after a failed load (#4848)                                                                              | Create `03-163-shift-reports-load-failed`               |
+| 03    | The **Reset shift settings?** confirmation (#4848)                                                                                  | Create `03-164-settings-reset-confirm`                  |
+| 04    | **My Account → Event Needs** with both boxes filled (#4869)                                                                         | Create `04-144-account-event-needs`                     |
+| 08    | **All Exceptions** with an **Expires …** line on one approved row and **Expired** on another (#4854)                                | Create `08-141-ip-exception-expiry-line`                |
+| 08    | Public Website settings at the **Minutes page**, **History pages** and **Support page** sections, Minutes warning showing (#4868)   | Create `08-142-public-website-minutes-history-support`  |
+| 08    | The public **Meeting minutes** list, one set "being corrected" (#4868)                                                              | Create `08-143-public-website-minutes-list`             |
+| 08    | The public **Support** page with **Give with PayPal** and **Give with Zeffy** (#4868)                                               | Create `08-144-public-website-support`                  |
+| 08    | The public **Our history** page with "Today in history" (#4872, #4878)                                                              | Create `08-145-public-website-history`                  |
+| 08    | **My IP Exceptions** after a failed load (#4854)                                                                                    | Create `08-146-my-ip-exceptions-load-failed`            |
+| 13    | The **Physicals** page as a member (#4863)                                                                                          | Create `13-12-physicals-page-member`                    |
+| 13    | Medical Screening's **Info Page** tab as a manager (#4863)                                                                          | Create `13-13-info-page-tab-editor`                     |
+| 13    | The **Medical Screening Scheduled** email as received, office details filled (#4863)                                                | Create `13-14-screening-scheduled-email`                |
+| 16    | Integrations catalog with a connected card showing **Failing** (#4838)                                                              | Create `16-36-integration-card-failing`                 |
+| 00    | `00-09-account-settings`: the tab row lacks **Event Needs** (#4869)                                                                 | Replace                                                 |
+| 04    | `04-09-rsvp-modal`: the dietary box now shows only on events that serve food, with the "Saved to your profile…" hint (#4869)         | Replace                                                 |
+| 13    | `13-01-medical-landing`: three tabs; there are now four, with **Info Page** (#4863)                                                 | Replace                                                 |
+| 16    | `16-31-microsoft-365-settings`: the client ID box now reads "Leave blank to keep the saved ID" (#4838)                              | Replace                                                 |
+| 08    | `08-131-public-website-settings`: the screen now has the Minutes, History and Support sections (#4868)                              | Check                                                   |
+| 08    | `08-103-ip-exception-request-form`: an approved row now shows an **Expires …** line (#4854)                                         | Check                                                   |
+| 08    | `08-104-ip-pending-requests` (#4854)                                                                                                | Check                                                   |
+| 16    | `16-01-integrations-catalog`: no change unless a failing integration was captured (#4838)                                           | Check                                                   |
+| 14    | `14-28-paper-ballots-ranked`, `19-27-paper-ballot-over-roster`: no change unless an invalid count was captured (#4824)              | Check                                                   |
+
+Also noted: `04-09-rsvp-modal.png` and `04-09-event-templates.png` share the
+id `04-09`. Renumber one when either is replaced.
+
 ## Queued by the December 1 – 2 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-1--2-2026).
