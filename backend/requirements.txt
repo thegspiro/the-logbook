@@ -34,7 +34,7 @@ cryptography==50.0.2  # Required by PyMySQL for secure connections; includes CVE
 # ============================================
 # Redis & Caching
 # ============================================
-redis==8.1.0
+redis==8.2.0
 hiredis==3.5.0
 
 # ============================================
@@ -43,7 +43,7 @@ hiredis==3.5.0
 PyJWT[crypto]==2.15.1
 bcrypt==5.0.0
 python-multipart==0.0.34
-pyotp==2.12.1
+pyotp==2.12.2
 # Passkeys (WebAuthn) as a second factor
 webauthn==3.0.1
 qrcode==8.2
@@ -76,9 +76,9 @@ pywebpush==2.5.0
 # ============================================
 # File Storage
 # ============================================
-boto3==1.44.7  # AWS S3
+boto3==1.44.12  # AWS S3
 azure-storage-blob==12.31.1
-google-cloud-storage==3.17.1
+google-cloud-storage==3.17.2
 python-magic==0.4.27
 
 # ============================================
@@ -86,8 +86,8 @@ python-magic==0.4.27
 # ============================================
 python-docx==1.2.0
 openpyxl==3.1.5
-reportlab==5.1.0
-pypdf==7.1.1  # 6.14.2 is vulnerable: CVE-2026-71852, CVE-2026-71870; 6.21.0 is vulnerable: CVE-2026-113786; 6.21.1 is vulnerable: CVE-2026-115572, CVE-2026-115580, CVE-2026-115585; 6.21.2 is vulnerable: CVE-2026-119206, CVE-2026-119207, CVE-2026-119208, CVE-2026-119209; 6.21.3 is vulnerable: CVE-2026-119203, CVE-2026-119204, CVE-2026-119205
+reportlab==5.1.2
+pypdf==7.2.0  # 6.14.2 is vulnerable: CVE-2026-71852, CVE-2026-71870; 6.21.0 is vulnerable: CVE-2026-113786; 6.21.1 is vulnerable: CVE-2026-115572, CVE-2026-115580, CVE-2026-115585; 6.21.2 is vulnerable: CVE-2026-119206, CVE-2026-119207, CVE-2026-119208, CVE-2026-119209; 6.21.3 is vulnerable: CVE-2026-119203, CVE-2026-119204, CVE-2026-119205
 pypdfium2==5.15.2  # PDFium bindings: draws a History document's first page for its preview
 Pillow==13.0.0
 pillow-heif==1.9.0  # HEIC waiver photos to JPEG, decoded in a child process. Bundles libheif 1.23.7 + libde265; wheels include x265 and are GPLv2 as a whole (owner decision 2026-12-02)
@@ -98,7 +98,7 @@ markdown-it-py==4.3.0  # Markdown for history biographies (app/utils/markdown_re
 # ============================================
 # API & Networking
 # ============================================
-httpx==0.28.1
+httpx==0.29.0
 requests==2.34.2  # For health checks (CVE-2024-35195 & CVE-2024-47081 fixes)
 aiofiles==25.1.0
 websockets==17.4
@@ -138,7 +138,7 @@ celery==5.7.0
 # ============================================
 msal==1.39.0
 msgraph-core==1.5.2
-google-auth==2.62.2
+google-auth==2.63.1
 google-auth-oauthlib==1.5.0
 google-api-python-client==2.202.0
 
@@ -151,8 +151,8 @@ pytest-cov==7.1.0
 pytest-randomly==5.1.0
 pytest-timeout==2.4.0
 pytest-xdist==3.8.0  # CI runs the no-database suite with -n auto
-hypothesis==6.170.17  # schemathesis 4.x requires >=6.130.12
-schemathesis==4.33.4
+hypothesis==6.170.22  # schemathesis 4.x requires >=6.130.12
+schemathesis==4.34.4
 # Pinned because these two move together. 4.24.3 called
 # CanonicalSchema.is_satisfiable(), which jsonschema-rs 0.50 removed, and an
 # unbounded transitive upgrade made every generated API contract case fail
@@ -168,10 +168,10 @@ schemathesis==4.33.4
 # the same way). Read that range off the schemathesis release being pinned
 # before changing this line; the dependency bot does not read this comment and
 # has now proposed an out-of-range bump twice.
-jsonschema-rs==0.61.2
-faker==40.55.0
+jsonschema-rs==0.63.2
+faker==40.63.0
 # Stands in for a department's S3 bucket in tests; never imported by app/.
-moto[s3]==5.2.5
+moto[s3]==5.2.6
 
 # Code Quality
 black==26.10.1
