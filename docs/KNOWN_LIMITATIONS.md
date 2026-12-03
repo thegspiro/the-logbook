@@ -15148,6 +15148,40 @@ departments want for a standing requirement. Edits now keep the stored year
 
 **The decision:** whether a new requirement should start with the year empty.
 
+## Meetings & Minutes — Decisions From App Review B6 Pass 7 (2026-11-30)
+
+Details in `docs/app-review/meetings-minutes.md` → Pass 7.
+
+### MM7-8 — Approved executive minutes can be retyped after a reopen
+
+`update_minutes` applies `meeting_type` with no guard. Executive minutes can be
+reopened, retyped to a business meeting and approved again, which publishes
+them to members. MM7-7 keeps the earlier executive version from members, but
+the retyped minutes themselves are a choice someone made.
+
+**The decision:** whether the type may change once a version has been approved,
+and if so whether moving away from executive needs a stated reason.
+
+### MM7-9 — A meeting's waiver list shows waivers that no longer count
+
+`list_waivers` returns every attendee with a waiver reason, including members
+also marked present and meetings inside a leave of absence. The attendance
+tally counts those as attended or on leave, not waived. The clerk's list
+therefore says "waived" for a member the dashboard counts as present.
+
+**The decision:** whether the list should mark such a waiver as superseded, by
+the same rule the tally uses.
+
+### MM7-10 — A decline reminder is not resent after the session moves
+
+The reminder is claimed once per member per session. If the session is
+rescheduled after it went out, its stated deadline is stale and no new
+reminder follows. That matches the rule as written, "once per member per
+session".
+
+**The decision:** confirm the rule holds across a reschedule, or key the
+reminder on the deadline.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →
