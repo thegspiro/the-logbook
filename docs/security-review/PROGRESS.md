@@ -16,7 +16,8 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR pending push** (branch `claude/security-review-documents-legal-p19`):
+**PR [#4875](https://github.com/thegspiro/the-logbook/pull/4875) (branch
+`claude/security-review-documents-legal-p19`)**:
 Feature 10 (Documents & legal), pass 19 — watchdog pickup, same
 unreachable dedicated session noted below. 0 fixed, 0 new findings; real
 delta since pass 18's baseline (`ac87af32f`) is two already-merged
@@ -33,7 +34,7 @@ green: flake8/black/isort clean, single migration head (855 revisions),
 backend tests passed (1 pre-existing env-only skip), module-scoped
 frontend eslint/vitest and whole-repo typecheck/lint all clean. Full
 write-up: `docs/security-review/DOC-10-documents-legal.md`'s **Pass 19**
-section. About to push and open the PR.
+section. Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 09, Medical screening, pass 19, PR #4874, merged), preserved for history</summary>
