@@ -319,7 +319,12 @@ class ExternalShiftHoursService:
         return ShiftEvaluationService(self.db)
 
     async def get(
-        self, organization_id: str, entry_id: str, *, user_id: Optional[str] = None
+        self,
+        organization_id: str,
+        entry_id: str,
+        *,
+        user_id: Optional[str] = None,
+        for_update: bool = False,
     ) -> Optional[ExternalShiftHours]:
         query = select(ExternalShiftHours).where(
             ExternalShiftHours.id == str(entry_id),
@@ -327,6 +332,8 @@ class ExternalShiftHoursService:
         )
         if user_id is not None:
             query = query.where(ExternalShiftHours.user_id == str(user_id))
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
         result = await self.db.execute(query)
         entry: Optional[ExternalShiftHours] = result.scalar_one_or_none()
         return entry
@@ -338,7 +345,13 @@ class ExternalShiftHoursService:
         entry_id: str,
         updates: Mapping[str, Any],
     ) -> Optional[ExternalShiftHours]:
-        entry = await self.get(organization_id, entry_id, user_id=user_id)
+        # Locked, as a review is: an approval landing between this read and
+        # the write left the edit deciding from "pending", so it neither sent
+        # the entry back for review nor stopped its hours replacing the ones
+        # the officer had just approved.
+        entry = await self.get(
+            organization_id, entry_id, user_id=user_id, for_update=True
+        )
         if entry is None:
             return None
         if entry.status == _REJECTED:
@@ -423,7 +436,10 @@ class ExternalShiftHoursService:
     async def delete_own(
         self, organization_id: str, user_id: str, entry_id: str
     ) -> Optional[ExternalShiftHours]:
-        entry = await self.get(organization_id, entry_id, user_id=user_id)
+        # Locked so a rejection landing at the same moment is seen.
+        entry = await self.get(
+            organization_id, entry_id, user_id=user_id, for_update=True
+        )
         if entry is None:
             return None
         if entry.status == _REJECTED:

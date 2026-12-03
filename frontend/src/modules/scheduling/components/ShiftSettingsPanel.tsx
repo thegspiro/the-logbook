@@ -20,6 +20,7 @@ import { getCachedShiftSettings, loadShiftSettings, shiftSettingsService } from 
 import type { SettingsTab } from './schedulingSettingsSections';
 import { LOCALLY_SAVED_SECTIONS } from './schedulingSettingsSections';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { SchedulingNotificationsPanel } from './SchedulingNotificationsPanel';
 import { TemplatesOverviewCard } from './TemplatesOverviewCard';
 import { ApparatusTypeDefaultsCard } from './ApparatusTypeDefaultsCard';
@@ -307,17 +308,30 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
   const [settings, setSettings] = useState<ShiftSettings>(() => getCachedShiftSettings());
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Save writes the whole object, so it waits for the department's copy: a
+  // failed load showed the built-in defaults as theirs, and Save wrote them
+  // over the stored settings.
+  const [settingsLoad, setSettingsLoad] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  const [settingsLoadAttempt, setSettingsLoadAttempt] = useState(0);
+  const { confirm } = useConfirm();
 
   useEffect(() => {
     let cancelled = false;
+    setSettingsLoad('loading');
     void (async () => {
-      const loaded = await loadShiftSettings({ migrateLocal: true });
-      if (!cancelled) setSettings(loaded);
+      try {
+        const loaded = await loadShiftSettings({ migrateLocal: true, failClosed: true });
+        if (cancelled) return;
+        setSettings(loaded);
+        setSettingsLoad('loaded');
+      } catch {
+        if (!cancelled) setSettingsLoad('failed');
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [settingsLoadAttempt]);
 
   // Normalize apparatus positions to flat strings for child components
   const normalizedApparatusList = useMemo(
@@ -351,6 +365,15 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
   };
 
   const handleReset = async () => {
+    // Department-wide, for every member at once.
+    const agreed = await confirm({
+      title: 'Reset shift settings?',
+      message:
+        "This replaces the department's custom positions and apparatus and resource defaults with the built-in ones, for everyone.",
+      confirmLabel: 'Reset settings',
+      cancelLabel: 'Keep settings',
+    });
+    if (!agreed) return;
     setSaving(true);
     try {
       const defaults = await shiftSettingsService.resetShiftSettings();
@@ -978,13 +1001,24 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
       {activeTab === 'outside-apparatus' && <OutsideApparatusSettings />}
 
       {/* Save Actions — only on the sections this button actually writes. */}
+      {LOCALLY_SAVED_SECTIONS.includes(activeTab) && settingsLoad === 'failed' && (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>
+            The department&apos;s shift settings could not be loaded, so what is shown may not be theirs. Saving is off
+            until they load.
+          </p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => setSettingsLoadAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </div>
+      )}
       {LOCALLY_SAVED_SECTIONS.includes(activeTab) && (
         <div className="border-theme-surface-border flex items-center justify-between border-t pt-4">
           <button
             onClick={() => {
               void handleReset();
             }}
-            disabled={saving}
+            disabled={saving || settingsLoad !== 'loaded'}
             className="text-theme-text-muted hover:text-theme-text-primary mobile-touch-target text-sm transition-colors disabled:opacity-50"
           >
             Reset to defaults
@@ -999,7 +1033,7 @@ export const ShiftSettingsPanel: React.FC<ShiftSettingsPanelProps> = ({
               onClick={() => {
                 void handleSave();
               }}
-              disabled={saving}
+              disabled={saving || settingsLoad !== 'loaded'}
               className="btn-primary px-6 py-2 text-sm disabled:opacity-50"
             >
               Save Settings
