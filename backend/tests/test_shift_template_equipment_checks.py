@@ -352,6 +352,33 @@ class TestResolveCheckTemplatesForReminders:
         # apparatus branch runs and finds the checklist.
         assert [t.name for t in resolved] == ["Engine Daily"]
 
+    async def test_a_basic_apparatus_names_only_its_own_type(self, db_session):
+        """App review B7 pass 7, EC2-35: the type fallback looked the id up in
+        the full ``Apparatus`` table only. A BasicApparatus id found no type,
+        so no type filter was added and the reminder named every type-level
+        checklist with that timing: the Ladder's on an Engine shift, which the
+        crew is never offered and so can never do."""
+        org = await _org(db_session)
+        rig = await _engine(db_session, org)
+        await _check_template(db_session, org, "Engine Daily", apparatus_type="engine")
+        await _check_template(db_session, org, "Ladder Daily", apparatus_type="ladder")
+
+        resolved = await resolve_check_templates(
+            db_session, org.id, rig.id, "start_of_shift", shift_template_id=None
+        )
+
+        assert [t.name for t in resolved] == ["Engine Daily"]
+
+    async def test_an_unknown_apparatus_names_nothing(self, db_session):
+        org = await _org(db_session)
+        await _check_template(db_session, org, "Engine Daily", apparatus_type="engine")
+
+        resolved = await resolve_check_templates(
+            db_session, org.id, str(uuid.uuid4()), "start_of_shift"
+        )
+
+        assert resolved == []
+
     async def test_a_shift_with_neither_resolves_to_nothing(self, db_session):
         org = await _org(db_session)
         resolved = await resolve_check_templates(

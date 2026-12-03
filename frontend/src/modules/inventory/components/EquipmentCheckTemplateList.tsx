@@ -65,12 +65,17 @@ export const EquipmentCheckTemplateList: React.FC = () => {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [hideInactive, setHideInactive] = useState(false);
   const [cloneTarget, setCloneTarget] = useState<EquipmentCheckTemplate | null>(null);
+  // A failed load is not an empty list: "No check templates configured" with
+  // a Create button led admins to re-create checklists that already exist.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const loadTemplates = useCallback(async () => {
     try {
       const data = await equipmentCheckService.getEquipmentCheckTemplates();
       setTemplates(data);
+      setLoadFailed(false);
     } catch (err) {
+      setLoadFailed(true);
       toast.error(getErrorMessage(err, 'Failed to load templates'));
     } finally {
       setLoading(false);
@@ -189,6 +194,20 @@ export const EquipmentCheckTemplateList: React.FC = () => {
       {loading ? (
         <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
+        </div>
+      ) : loadFailed && templates.length === 0 ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The check templates could not be loaded.</p>
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => {
+              setLoading(true);
+              void loadTemplates();
+            }}
+          >
+            Try again
+          </button>
         </div>
       ) : templates.length === 0 ? (
         <div className="border-theme-surface-border rounded-lg border border-dashed py-8 text-center">
