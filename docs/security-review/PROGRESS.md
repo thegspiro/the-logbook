@@ -16,28 +16,44 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR [#4873](https://github.com/thegspiro/the-logbook/pull/4873) (branch
-`claude/security-review-membership-pipeline-p20`)**: Feature 08
-(Membership pipeline), pass 20 — watchdog pickup, same unreachable
-dedicated session noted below. 0 fixed, 0 new findings; real delta since
-this file's own pass 19 baseline (`2119294df`) is an already-merged
-app-review batch (MP2-11…17) plus a cross-cutting photo-metadata privacy
-fix at one call site — read in full against this checklist. Closes a
-real same-org misattribution bug (MP2-12, an interview form that could
-post against a stale applicant id) and a state-machine gap (MP2-13,
-converting a rejected/withdrawn application to a member bypassed the
-movable-state gate every other action enforces). Two log-message fixes
-(Pitfall #33) also close a PII-in-logs exposure as a side effect. Routes
-re-enumerated by AST (64, unchanged). Completion gate green (after
-installing `pillow-heif==1.9.0`, a sandbox-staleness gap from an owner
-decision the same day — not an application defect): flake8/black/isort
-clean, single migration head (853 revisions), `check_route_permissions.py
---strict` 347 routes/0 errors, 1819 scoped backend tests passed (1
-pre-existing env-only skip), module-scoped frontend lint/vitest and
-whole-repo typecheck/lint all clean. Full write-up:
-`docs/security-review/MP-08-membership-pipeline.md`'s **Pass 20** section
-(this file's own counter runs one ahead of the rotation-lap number).
-Subscribed to PR activity; awaiting CI and merge.
+**PR pending push** (branch `claude/security-review-medical-screening-p19`):
+Feature 09 (Medical screening, PHI), pass 19 — watchdog pickup, same
+unreachable dedicated session noted below. 0 fixed, 0 new findings; real
+delta since pass 18's baseline (`947fc51d6`) is one already-merged
+app-review commit — read in full against this checklist. Closes a
+denial-of-service-shaped crash (a stored expiration date past the
+calendar 500'd the whole department's roster, every member's own
+dashboard, and the reminder run) and a position-scope gap in the
+expiring-screenings list (consolidated into the one shared function all
+three callers use, Pitfall #29). Routes re-enumerated by AST (16,
+unchanged, every name matching). Completion gate green (after an
+`alembic upgrade head` to bring this freshly-resumed sandbox's schema
+current with two migrations from an unrelated window — not an
+application defect): flake8/black/isort clean, single migration head
+(855 revisions), `check_route_permissions.py --strict` 347 routes/0
+errors, 270 scoped backend tests passed (1 pre-existing env-only skip),
+module-scoped frontend vitest and whole-repo typecheck/lint all clean.
+Full write-up: `docs/security-review/MS-09-medical-screening.md`'s **Pass
+19** section. About to push and open the PR.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 08, Membership pipeline, pass 20, PR #4873, merged), preserved for history</summary>
+
+**None.** PR [#4873](https://github.com/thegspiro/the-logbook/pull/4873)
+(Feature 08, Membership pipeline, pass 20) merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this watchdog
+session received while subscribed to it. The owner (`thegspiro`) enabled
+auto-merge on this PR directly; the recurring superseded-commit `CI
+Success` false alarm appeared again (same shape as PRs #4857/#4859),
+commented once, left for the real head's own green run. Row 08 is already
+`✅` in the table above. A further unrelated window landed on `main`
+(RSVP/event-needs settings, notification erasure, attendance-waiver
+ordering) — none of it touches Feature 09's declared scope.
+
+Next feature: **09 (Medical screening, PHI)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 07, Users & organizations, pass 19, PR #4871, merged), preserved for history</summary>
@@ -30927,7 +30943,7 @@ commit" rule.
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                    | ✅     |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                        | ✅     |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                                                                                                                                                                                                                                                                                 | ✅     |
-| 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                    | ⬜     |
+| 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17)                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                         | ⬜     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4401 L, 102 routes), `facilities_service.py` (3780 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ⬜     |
