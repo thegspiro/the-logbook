@@ -15182,6 +15182,43 @@ session".
 **The decision:** confirm the rule holds across a reschedule, or key the
 reminder on the deadline.
 
+## Elections — Decisions From App Review B5 Pass 8 (2026-11-30)
+
+Details in `docs/app-review/elections.md` → Pass 8.
+
+### ELEC2-30 — Emailed links use the eligibility frozen at send time
+
+The owner decision of 2026-11-13 says a vote in an election whose items carry
+their own voter rules "is judged live against the rules of the item being
+voted on". The in-app check does that, but the link routes use the item ids
+frozen on the token when the ballot was sent. The same holds for
+attendance-required items:
+
+- a member checked in after the send cannot vote that item by link;
+- a member removed from attendance after the send still can.
+
+**The decision:** re-check links live, or correct the documented rule.
+
+### ELEC2-31 — A retried paper-ballot request records the batch twice
+
+`record_manual_ballots` takes no key, so a request that timed out after it was
+processed, then resubmitted, records the same stack again. The over-count guard
+and Void Batch limit the damage but do not prevent it.
+
+**The decision:** whether to add a client-supplied batch key, which is an API
+change.
+
+### ELEC2-32 — An older election's quorum count ignores tier attendance
+
+For an election with no frozen voter roll and no election rules,
+`_count_eligible_voters` leaves out a membership tier's attendance threshold,
+which the vote check enforces. The quorum denominator can therefore include
+members who cannot vote. Elections opened normally use the frozen roll and
+agree.
+
+**The decision:** whether to correct the count for such elections, which would
+change the quorum outcome they display.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

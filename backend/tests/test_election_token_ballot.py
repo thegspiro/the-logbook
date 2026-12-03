@@ -1189,6 +1189,122 @@ class TestMethodAwareTokenVoting(TestTokenBallotSetup):
         )
         assert err3 is None
 
+    # App review B5 pass 8, ELEC2-26: an Approve/Deny motion takes one
+    # answer per voter, as ``_validate_vote_limits`` rules for the in-app
+    # ballot. The two emailed-link routes applied the election's method
+    # instead, so one link could vote both Approve and Deny on a motion and
+    # count on both sides of it.
+
+    async def _add_motion(self, db_session, data) -> tuple[str, str]:
+        approve_id, deny_id = _uid(), _uid()
+        ballot_items = (
+            '[{"id": "board", "type": "officer_election", "title": "Board Seats", '
+            '"eligible_voter_types": ["all"], "vote_type": "candidate_selection", '
+            '"position": "Board"}, '
+            '{"id": "bylaw", "type": "bylaw_change", "title": "Adopt the bylaws", '
+            '"eligible_voter_types": ["all"], "vote_type": "approval"}]'
+        )
+        await db_session.execute(
+            text("UPDATE elections SET ballot_items = :items WHERE id = :id"),
+            {"items": ballot_items, "id": data["election_id"]},
+        )
+        for cid, name, order in ((approve_id, "Approve", 10), (deny_id, "Deny", 11)):
+            await db_session.execute(
+                text(
+                    "INSERT INTO candidates "
+                    "(id, election_id, name, position, accepted, is_write_in, "
+                    "display_order, nomination_date, created_at, updated_at) "
+                    "VALUES (:id, :eid, :name, 'bylaw', 1, 0, :ord, "
+                    "NOW(), NOW(), NOW())"
+                ),
+                {"id": cid, "eid": data["election_id"], "name": name, "ord": order},
+            )
+        await db_session.flush()
+        return approve_id, deny_id
+
+    async def test_single_link_route_takes_one_answer_on_a_motion(
+        self, db_session: AsyncSession, setup_candidate_election
+    ):
+        from app.models.election import Vote
+
+        data = setup_candidate_election  # approval method
+        approve_id, deny_id = await self._add_motion(db_session, data)
+        _, raw = await self._issue_token(db_session, data)
+        svc = ElectionService(db_session)
+
+        _, err1 = await svc.cast_vote_with_token(
+            token=raw, candidate_id=uuid.UUID(approve_id), position="bylaw"
+        )
+        assert err1 is None
+        _, err2 = await svc.cast_vote_with_token(
+            token=raw, candidate_id=uuid.UUID(deny_id), position="bylaw"
+        )
+
+        assert err2 is not None
+        votes = (
+            (
+                await db_session.execute(
+                    select(Vote).where(
+                        Vote.election_id == data["election_id"],
+                        Vote.position == "bylaw",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(votes) == 1
+
+    async def test_full_ballot_refuses_several_answers_on_a_motion(
+        self, db_session: AsyncSession, setup_candidate_election
+    ):
+        data = setup_candidate_election  # approval method
+        approve_id, deny_id = await self._add_motion(db_session, data)
+        _, raw = await self._issue_token(db_session, data)
+        svc = ElectionService(db_session)
+
+        result, err = await svc.submit_ballot_with_token(
+            token=raw,
+            votes=[{"ballot_item_id": "bylaw", "candidate_ids": [approve_id, deny_id]}],
+        )
+
+        assert result is None
+        assert err is not None
+        assert "Adopt the bylaws" in err
+
+    async def test_full_ballot_refuses_a_ranking_on_a_motion(
+        self, db_session: AsyncSession, setup_candidate_election
+    ):
+        data = setup_candidate_election
+        await self._set_method(db_session, data["election_id"], "ranked_choice")
+        approve_id, deny_id = await self._add_motion(db_session, data)
+        _, raw = await self._issue_token(db_session, data)
+        svc = ElectionService(db_session)
+
+        result, err = await svc.submit_ballot_with_token(
+            token=raw,
+            votes=[{"ballot_item_id": "bylaw", "rankings": [approve_id, deny_id]}],
+        )
+
+        assert result is None
+        assert err is not None
+        assert "Adopt the bylaws" in err
+
+    async def test_full_ballot_still_takes_one_answer_on_a_motion(
+        self, db_session: AsyncSession, setup_candidate_election
+    ):
+        data = setup_candidate_election
+        await self._add_motion(db_session, data)
+        _, raw = await self._issue_token(db_session, data)
+        svc = ElectionService(db_session)
+
+        result, err = await svc.submit_ballot_with_token(
+            token=raw,
+            votes=[{"ballot_item_id": "bylaw", "choice": "approve"}],
+        )
+
+        assert err is None
+
 
 # ── Token out of GET URLs (R-D3) ──────────────────────────────────────
 
