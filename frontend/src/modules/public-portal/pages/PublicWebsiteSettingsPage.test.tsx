@@ -331,7 +331,7 @@ describe('PublicWebsiteSettingsPage', () => {
     const user = userEvent.setup();
     await renderPage();
 
-    expect(screen.getByText(/History has none of these parts switched on/)).toBeInTheDocument();
+    expect(screen.getByText(/History has no part switched on/)).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Show the History pages' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ ...everyFieldOf(saved), show_history: true }));
@@ -340,7 +340,7 @@ describe('PublicWebsiteSettingsPage', () => {
   it('does not warn about History where it has parts switched on for the public', async () => {
     await renderPage();
 
-    expect(screen.queryByText(/History has none of these parts switched on/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/History has no part switched on/)).not.toBeInTheDocument();
   });
 
   it('warns that nothing is served where there is more than one department', async () => {
