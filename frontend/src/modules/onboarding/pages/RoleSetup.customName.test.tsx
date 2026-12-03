@@ -90,10 +90,16 @@ const createCustom = async (user: ReturnType<typeof userEvent.setup>, name: stri
   await user.click(screen.getAllByRole('button', { name: /create custom position/i })[0] as HTMLElement);
   const field = screen.getByLabelText(/position name/i);
   await user.clear(field);
-  await user.type(field, name);
+  // Pasted, not typed: each keystroke re-renders the whole step, and typing
+  // two padded names took the first test past the 5s timeout on CI's runners.
+  await user.click(field);
+  await user.paste(name);
   await user.click(screen.getByRole('button', { name: 'Create Position' }));
 };
 
+// The step renders every seeded position: the first render alone is over a
+// second locally and runs about 2.5x slower on CI's shared runners, so the two
+// tests that drive the form get more than the default 5s.
 describe('custom position name', () => {
   it('treats a padded name as the same position', async () => {
     const user = userEvent.setup();
@@ -103,7 +109,7 @@ describe('custom position name', () => {
     await createCustom(user, 'Social Media Manager');
 
     expect(toastError).toHaveBeenCalledWith('A position with this name already exists');
-  });
+  }, 10000);
 
   it('submits the trimmed name and a slug with no stray separators', async () => {
     const user = userEvent.setup();
@@ -116,7 +122,7 @@ describe('custom position name', () => {
     const payload = savePositionsConfig.mock.calls[0]?.[0] as { positions: { id: string; name: string }[] };
     const custom = payload.positions.find((p) => p.name.includes('Social Media Manager'));
     expect(custom).toMatchObject({ id: 'social_media_manager', name: 'Social Media Manager' });
-  });
+  }, 10000);
 
   it('stops at the lengths the backend accepts', async () => {
     const user = userEvent.setup();
