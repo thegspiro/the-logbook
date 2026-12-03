@@ -16,25 +16,34 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR [#4875](https://github.com/thegspiro/the-logbook/pull/4875) (branch
-`claude/security-review-documents-legal-p19`)**:
-Feature 10 (Documents & legal), pass 19 — watchdog pickup, same
-unreachable dedicated session noted below. 0 fixed, 0 new findings; real
-delta since pass 18's baseline (`ac87af32f`) is two already-merged
-app-review commits — read in full against this checklist. Closes a real
-access-control gap (DOC2-21: a member's "own" folder lookup admitted any
-visibility, not just owner-visible, so documents meant to be private
-could land in a shared folder), a History-tree boundary gap (DOC2-23:
-folder create/move could put an uncatalogued shelf inside the catalogued
-archive), and a PII-in-logs exposure (an upload-failure log embedded the
-raw DB error, which carries the document's name/description). Also wires
-the same `drop_photo_metadata` privacy fix reviewed at Feature 08's pass 20. Routes re-enumerated by AST (26+1=27, unchanged). Completion gate
-green: flake8/black/isort clean, single migration head (855 revisions),
-`check_route_permissions.py --strict` 347 routes/0 errors, 891 scoped
-backend tests passed (1 pre-existing env-only skip), module-scoped
-frontend eslint/vitest and whole-repo typecheck/lint all clean. Full
-write-up: `docs/security-review/DOC-10-documents-legal.md`'s **Pass 19**
-section. Subscribed to PR activity; awaiting CI and merge.
+**PR TBD (branch `claude/security-review-inventory`)**: Feature 11
+(Inventory), pass 19 — watchdog pickup, same unreachable dedicated session
+noted below. 0 fixed, 0 new findings; real delta since pass 18's baseline
+(`c1f2800d8`) is 2 backend files + 7 frontend files, all of it already-
+merged app-review pass 7 work (INV2-18 through INV2-25), re-verified in full
+against this checklist rather than re-implemented. Route count re-confirmed
+unchanged by AST (199). Completion gate green: flake8/black/isort clean,
+single migration head (856 revisions), `check_route_permissions.py --strict`
+348 routes/0 errors, 2168 scoped backend tests passed (1 pre-existing
+env-only skip), module-scoped frontend vitest (2021 passed/133 files) and
+whole-repo typecheck/lint all clean. Full write-up:
+`docs/security-review/INV-11-inventory.md`'s **Pass 19** section. PR not
+yet opened — recorded in a follow-up commit on this same branch once pushed.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 10, Documents & legal, pass 19, PR #4875, merged), preserved for history</summary>
+
+**None.** PR [#4875](https://github.com/thegspiro/the-logbook/pull/4875)
+(Feature 10, Documents & legal, pass 19) merged — confirmed via
+`git merge-base --is-ancestor` against `origin/main` at the start of this
+pass (`c1f2800d8` is PR #4772's merge commit, the pass-18 baseline for this
+feature; `159e0ac8b`, `origin/main`'s head at review time, is a descendant
+of it, and the PR #4875 merge commit itself precedes it in the log). Row 10
+is already `✅` in the table above. Next feature: **11 (Inventory)** — `⬜`
+in the table above before this pass, confirmed against
+`docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 09, Medical screening, pass 19, PR #4874, merged), preserved for history</summary>
@@ -30963,7 +30972,7 @@ commit" rule.
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                                                                                                                                                                                                                                                                                 | ✅     |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                  | ✅     |
-| 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                         | ⬜     |
+| 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                         | ✅     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4401 L, 102 routes), `facilities_service.py` (3780 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ⬜     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2151 L, new pass 24)                                                                                                                                                                                                                                                                                            | ⬜     |
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,209 L), `shift_completion_service.py` (2,626 L)                                                                                                                                                                                                                                                                                                                                                   | ⬜     |

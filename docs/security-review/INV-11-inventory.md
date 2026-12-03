@@ -1,6 +1,195 @@
 # Security Review 11 — Inventory
 
-**Prefix:** `INV` · **Iteration:** 11 · **Reviewed:** 2026-08-28 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-19 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-29 (pass 18, watchdog pickup) · **PR:** [#1957](https://github.com/thegspiro/the-logbook/pull/1957) (pass 2), [#2188](https://github.com/thegspiro/the-logbook/pull/2188) (pass 3), [#2422](https://github.com/thegspiro/the-logbook/pull/2422) (pass 4), [#2561](https://github.com/thegspiro/the-logbook/pull/2561) (pass 5), [#2616](https://github.com/thegspiro/the-logbook/pull/2616) (pass 6), [#2966](https://github.com/thegspiro/the-logbook/pull/2966) (pass 7), [#3166](https://github.com/thegspiro/the-logbook/pull/3166) (pass 8), [#3272](https://github.com/thegspiro/the-logbook/pull/3272) (pass 9), [#3432](https://github.com/thegspiro/the-logbook/pull/3432) (pass 10), [#3580](https://github.com/thegspiro/the-logbook/pull/3580) (pass 11), [#3738](https://github.com/thegspiro/the-logbook/pull/3738) (pass 12), [#3823](https://github.com/thegspiro/the-logbook/pull/3823) (pass 13), [#3919](https://github.com/thegspiro/the-logbook/pull/3919) (pass 14), [#4106](https://github.com/thegspiro/the-logbook/pull/4106) (pass 15), [#4445](https://github.com/thegspiro/the-logbook/pull/4445) (pass 16), [#4678](https://github.com/thegspiro/the-logbook/pull/4678) (pass 17), pass 18 (this PR)
+**Prefix:** `INV` · **Iteration:** 11 · **Reviewed:** 2026-08-28 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-19 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-29 (pass 18, watchdog pickup), 2026-12-03 (pass 19, watchdog pickup) · **PR:** [#1957](https://github.com/thegspiro/the-logbook/pull/1957) (pass 2), [#2188](https://github.com/thegspiro/the-logbook/pull/2188) (pass 3), [#2422](https://github.com/thegspiro/the-logbook/pull/2422) (pass 4), [#2561](https://github.com/thegspiro/the-logbook/pull/2561) (pass 5), [#2616](https://github.com/thegspiro/the-logbook/pull/2616) (pass 6), [#2966](https://github.com/thegspiro/the-logbook/pull/2966) (pass 7), [#3166](https://github.com/thegspiro/the-logbook/pull/3166) (pass 8), [#3272](https://github.com/thegspiro/the-logbook/pull/3272) (pass 9), [#3432](https://github.com/thegspiro/the-logbook/pull/3432) (pass 10), [#3580](https://github.com/thegspiro/the-logbook/pull/3580) (pass 11), [#3738](https://github.com/thegspiro/the-logbook/pull/3738) (pass 12), [#3823](https://github.com/thegspiro/the-logbook/pull/3823) (pass 13), [#3919](https://github.com/thegspiro/the-logbook/pull/3919) (pass 14), [#4106](https://github.com/thegspiro/the-logbook/pull/4106) (pass 15), [#4445](https://github.com/thegspiro/the-logbook/pull/4445) (pass 16), [#4678](https://github.com/thegspiro/the-logbook/pull/4678) (pass 17), [#4772](https://github.com/thegspiro/the-logbook/pull/4772) (pass 18), pass 19 (this PR)
+
+---
+
+## Pass 19 (2026-12-03) — watchdog pickup, real backend delta (6 app-review pass-7 fixes already shipped and re-verified correct from a security lens), 0 fixed, 0 new findings, route count re-confirmed unchanged (199)
+
+**Watchdog pickup.** Step 0/1 of the rotation (no open `claude/security-review-*`
+PR; PR #4875, Feature 10/Documents & legal pass 19, confirmed merged; row 11
+Inventory next, still `⬜`) were established immediately before this pass
+started. Baseline `c1f2800d8` (PR #4772's merge commit, pass 18), confirmed an
+ancestor of `origin/main` (`HEAD` `159e0ac8b` at review time) via
+`git merge-base --is-ancestor`.
+
+### Route count re-confirmed unchanged (199)
+
+AST-walked all five scope files fresh (`inventory.py`, `inventory_kiosk.py`,
+`inventory_last_seen.py`, `inventory_nfc.py`, `labels.py`): **199** routes
+(152 + 4 + 2 + 29 + 12), unchanged from pass 18. `check_route_permissions.py
+--strict`: 348 routes app-wide (up from 345 — growth elsewhere in the
+rotation window, confirmed none of it is a new inventory route), 0 errors, 0
+warnings. No route decorator, `Depends`, or permission-string literal in any
+of the five files has a diff against baseline, so dimensions 1/2's
+route-by-route verdict from pass 18 (199/199 authenticated; permission-string
+sweep: `inventory.manage`, `inventory.view`, `inventory.kiosk`,
+`inventory.check_manage`/`inventory.check_submit`, `settings.manage` OR
+`organization.update_settings`) stands unchanged — re-confirmed by the empty
+decorator/import diff rather than re-derived from scratch.
+
+### Real delta: 2 backend files, all of it already reviewed by app-review pass 7
+
+`git diff c1f2800d8..origin/main` on the six backend scope files
+(`inventory.py`, `inventory_kiosk.py`, `inventory_last_seen.py`,
+`inventory_nfc.py`, `labels.py`, `inventory_service.py`) plus
+`models/inventory.py` and `schemas/inventory.py` touches exactly two:
+`inventory.py` (+13/−5) and `inventory_service.py` (+23/−1). Every hunk in
+both maps one-to-one onto a fix `docs/app-review/inventory.md`'s **Pass 7**
+(2026-11-30) already recorded, read here in full against this checklist
+rather than taken on app-review's own description:
+
+- **INV2-18 (app-review, MED)** — `_release_item_holders`
+  (`inventory_service.py:860`) now also closes every open `CheckOutRecord` of
+  a written-off item (`is_returned=True`, `is_overdue=False`,
+  `checked_in_at=now`, `return_condition=OUT_OF_SERVICE`), org-scoped by the
+  query's own `CheckOutRecord.organization_id == str(organization_id)`
+  filter in addition to `item_id`. Correctness/data-integrity (a checked-out
+  item kept counting as the member's overdue loan after being written off,
+  and checking it in later silently returned it to service), not an
+  authorization or tenant-isolation defect — the write stays inside the
+  item's own org either way.
+- **INV2-19 (app-review, MED)** — the write-off approval's Retired branch
+  (`inventory_service.py:7849`) now sets `item.active = False`, matching
+  `retire_item`'s own behavior. No new query, no new input; the item was
+  already resolved org-scoped by the time this line runs.
+- **INV2-20 (app-review, LOW)** — `list_write_off_requests`'s `status`
+  query param is now typed `WriteOffStatus` (`inventory.py:5639`) instead of
+  a bare `str`, so an unrecognized value is refused by FastAPI/Pydantic with
+  a 422 before reaching the service, rather than the service's old
+  string-to-enum conversion raising past a try/except into a 500. Checked
+  `WriteOffStatus(str, enum.Enum)` (`models/inventory.py:2074`) — the
+  project's standard string-enum shape, so the wire value is unchanged for
+  every existing caller. This closes a (query-param-shaped) denial-of-service
+  surface at the dimension-6 (abuse resistance) boundary — an unrecognized
+  value previously 500'd rather than 422'd — rather than any auth or
+  tenant-isolation gap.
+- **INV2-21 (app-review, LOW)** — `transfer_inventory_item`'s error path
+  (`inventory.py:3824`) now passes the service's `str(exc)` through
+  `sanitize_error_message` before it reaches the client, closing a
+  dimension-4/5 raw-exception leak (the same class SEC-00 pass 18 traced at
+  `inventory.py:2052` and found safe; this one was the real thing).
+  `sanitize_error_message` (`app/core/utils.py:112`) is the same
+  already-reviewed, already-tested helper `meetings.py`/`medical_supplies.py`/
+  `forms_service.py` use — not a new sanitizer, so no new review surface.
+- **INV2-22 (app-review, LOW)** — `import_items_csv`'s per-row error
+  (`inventory.py:2008`) is now also sanitized before being echoed back in the
+  dry-run/import response body, closing the same class of leak as INV2-21 for
+  a value that overflowed a column's length and reached the row as the
+  driver's raw `DataError`.
+- **INV2-23 (app-review, LOW)** — `retire_item` (`inventory_service.py:4039`)
+  now takes `retired_by` and records it as `user_id` on the
+  `inventory_item_retired` audit event, alongside `organization_id`
+  (previously neither was recorded). All three call sites
+  (`retire_item`/`bulk_retire_items`/the medical-supplies retire path,
+  confirmed by `grep -n "retire_item("` across the two files) pass
+  `current_user.id`. Checklist dimension 5 ("PII/PHI is absent from audit and
+  activity-log payloads") — the fix adds an actor id, not free text, so no
+  new exposure; its absence before this fix was itself the gap (an audit
+  trail that couldn't say who retired an item).
+
+None of the six is new work in Inventory's own surface — each already has
+its own red-before-green test in app-review's pass 7 (`test_inventory_gaps.py`,
+`test_inventory_error_details.py`), confirmed present and passing in this
+pass's own scoped test run (completion gate below). Re-reading them here
+answers this rotation's own question — does the fix hold up against the
+seven security-checklist dimensions, not just correctness — and the answer
+for all six is yes: every query touched by the delta is org-scoped on a
+filter that was already there or carries one unchanged, no new client input
+is trusted past validation (`WriteOffStatus` narrows input, it does not
+widen it), and the two sanitization fixes close real (if low-severity)
+dimension-4/5 gaps rather than opening new ones.
+
+The frontend delta (7 files, +187/−21, all read in full) is the same app-
+review pass's frontend half — INV2-16/INV2-17 (`InventoryMaintenancePage.tsx`
+
+- test, a dedicated loading/error state and a request-sequence guard for the
+  Never Inspected tab and maintenance history, replacing a state that read
+  "nothing to inspect" while a request was still in flight or had failed),
+  INV2-24 (`InventoryKioskPage.tsx` + test, a failed post-action refresh no
+  longer reports the checkout/return itself as failed), and INV2-25
+  (`InventoryNfcEnrollPage.tsx` + test, a tag whose link failed or arrived
+  mid-save is no longer discarded as a repeat read for good). All four are UI
+  correctness/availability fixes with no new fetch, no new permission, no
+  `dangerouslySetInnerHTML`, `window.confirm`/`alert`/`prompt`, `localStorage`,
+  hand-rolled `Authorization` header, bare `axios.create`/`fetch(`, locale-
+  method date formatting, or `date-fns` import introduced — swept for all of
+  these across the full +187 added lines, zero matches.
+
+### Standing findings, each re-verified directly against the current line
+
+- **INV-22 — re-confirmed OPEN, unchanged.** `get_fulfillment_options`
+  (`inventory_service.py:12314`) and `get_requestable_categories`
+  (`inventory_service.py:12505`) — lines shifted by the delta above, logic
+  byte-identical — both still truncate in Python after loading every
+  matching row. Owner-accepted since 2026-10-05 (`KNOWN_LIMITATIONS.md`).
+- **INV2-11 (app-review, HIGH) — re-confirmed present and correctly tracked
+  outside this rotation**, not duplicated here: `update_lot` applies a
+  caller's absolute `quantity` without locking the row first, so a save
+  racing a concurrent consumption silently re-credits drawn stock. Mirrored
+  in `docs/app-review/inventory.md` and `KNOWN_LIMITATIONS.md`; owner's call
+  (a 409/expected-quantity conflict), not a safe drive-by fix.
+- **INV2-26 through INV2-32 (app-review pass 7, 2026-11-30) — cross-checked
+  against this pass's own read of the write-off/transfer/impact-planner
+  paths, confirmed present and correctly tracked in
+  `docs/app-review/inventory.md` and mirrored into `KNOWN_LIMITATIONS.md`;
+  not duplicated here.** Of these, INV2-28 (the impact planner's bulk issue
+  and reorder repeat their effect when run twice, Pitfall #36) and INV2-32
+  (an online shelf audit that times out can be filed twice) sit closest to
+  this rotation's own checklist (dimension 6, abuse resistance / idempotency)
+  rather than pure correctness — re-read both call sites this pass to
+  confirm neither is reachable without `inventory.manage` and neither is a
+  new regression in this window (zero diff on either file this pass).
+
+### Findings
+
+**0 fixed, 0 new findings.** Every real change this window — 2 backend
+files, 7 frontend files — is app-review's own pass 7, already fixed and
+tested there, re-verified here against the seven security-checklist
+dimensions rather than re-implemented or re-flagged.
+
+| ID                                  | Status                                                                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| INV-22                              | Re-confirmed OPEN, unchanged (owner-accepted)                                                                                           |
+| INV2-11 (app-review)                | Re-confirmed present; correctly FLAGGED in `docs/app-review/inventory.md` and mirrored into `KNOWN_LIMITATIONS.md`; not duplicated here |
+| INV2-18/19/20/21/22/23 (app-review) | Re-verified FIXED this window; no security-dimension gap found in any of the six                                                        |
+| INV2-26–32 (app-review)             | Re-confirmed present; correctly FLAGGED and mirrored; not duplicated here                                                               |
+
+### Schema & migration notes
+
+No migration in this feature's scope since pass 18 —
+`backend/app/models/inventory.py` and `backend/app/schemas/inventory.py` both
+have zero diff against baseline. 9 migration files landed repo-wide in this
+window (youth-firesetter cases, outreach-feedback follow-up, public-site
+events/news/minutes, attendance-waiver reminders/microseconds, RSVP dietary),
+confirmed by filename and by the empty `models.py`/`schemas.py` diff that
+none touches an inventory table. `validate_migrations.py --strict` confirms a
+single head (see completion gate below).
+
+### Guard tests added
+
+None — 0 fixes this pass. The six app-review fixes re-verified above each
+already carry their own regression test from app-review's pass 7
+(`test_inventory_gaps.py::TestWriteOffReleasesHolders::test_checkout_is_closed_on_writeoff`,
+`test_retiring_writeoff_takes_the_item_out_of_the_active_set`,
+`test_inventory_error_details.py::TestWriteOffStatusFilter`,
+`TestTransferErrorDetail`, `TestImportRowErrorDetail`,
+`test_inventory_gaps.py::TestRetireAuditActor`), confirmed present and
+collected in this pass's own scoped test run below.
+
+### Completion gate
+
+| Check                                                   | Result                                                            |
+| ------------------------------------------------------- | ----------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                           | ✅ 0 violations (flake8 7.4.1, CI's pin)                          |
+| `black --check app/ tests/ alembic/`                    | ✅ 3659 files unchanged (black 26.10.1)                           |
+| `isort --check-only app/ tests/ alembic/`               | ✅ clean (isort 9.0.2)                                            |
+| `python3 scripts/validate_migrations.py --strict`       | ✅ single head `dc1577ba3a1d`, 856 revisions                      |
+| `python3 scripts/check_route_permissions.py --strict`   | ✅ 348 routes app-wide, 0 errors, 0 warnings                      |
+| `pytest tests/ -k "inventory or nfc or kiosk or label"` | ✅ 2168 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                      | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint`                           | ✅ 0 errors (within the 10 max-warnings budget)                   |
+| `npx vitest run src/modules/inventory`                  | ✅ 2021 passed (133 files)                                        |
 
 ---
 
