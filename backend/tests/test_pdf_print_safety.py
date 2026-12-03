@@ -91,24 +91,58 @@ def _runs(
     for number, page in enumerate(PdfReader(BytesIO(pdf)).pages, start=1):
         width = float(page.mediabox.width)
         height = float(page.mediabox.height)
+        drawn_lead: Dict[Tuple[float, float], int] = {}
 
-        def visit(text, cm, tm, font, size, number=number, w=width, h=height):
+        def shown(operator, operands, cm, tm, drawn_lead=drawn_lead):
+            if operator == b"Tj":
+                strings = list(operands[:1])
+            elif operator == b"TJ":
+                strings = [o for o in operands[0] if not isinstance(o, (int, float))]
+            else:
+                return
+            raw = strings[0] if strings else b""
+            if hasattr(raw, "get_original_bytes"):
+                raw = raw.get_original_bytes()
+            if isinstance(raw, str):
+                raw = raw.encode("latin-1", "replace")
+            # pypdf reports every string a text object shows at its origin,
+            # so two strings on one line share a key; keep the widest lead.
+            origin = _origin(cm, tm)
+            lead = len(raw) - len(raw.lstrip(b" "))
+            drawn_lead[origin] = max(drawn_lead.get(origin, 0), lead)
+
+        def visit(
+            text, cm, tm, font, size, number=number, w=width, h=height, dl=drawn_lead
+        ):
             text = text.rstrip("\n")
             if not text.strip() or not font:
                 return
             name = _metrics_font(str(font.get("/BaseFont", "/Helvetica")))
             size = size * tm[0] if tm[0] else size
-            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
-            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
-            lead = len(text) - len(text.lstrip())
-            x0 = x + stringWidth(text[:lead], name, size)
-            x1 = x + stringWidth(text.rstrip(), name, size)
+            x, y = _origin(cm, tm)
+            # pypdf 7.2 starts a run shown after a text move with the word-gap
+            # space it infers, a space the page never draws. Spaces the shown
+            # string itself begins with are drawn and push its first glyph
+            # right, so the lead is read off the string, not the extracted text.
+            extracted_lead = len(text) - len(text.lstrip())
+            lead = min(extracted_lead, dl.get((x, y), extracted_lead))
+            ink = text[extracted_lead - lead :]
+            x0 = x + stringWidth(ink[:lead], name, size)
+            x1 = x + stringWidth(ink.rstrip(), name, size)
             found.append(
                 (number, w, h, x0, y - _DESCENT * size, x1, y + _ASCENT * size, text)
             )
 
-        page.extract_text(visitor_text=visit)
+        page.extract_text(visitor_operand_before=shown, visitor_text=visit)
     return found
+
+
+def _origin(cm: List[float], tm: List[float]) -> Tuple[float, float]:
+    """Where text drawn under these matrices starts on the page, to 0.01pt."""
+    return (
+        round(tm[4] * cm[0] + tm[5] * cm[2] + cm[4], 2),
+        round(tm[4] * cm[1] + tm[5] * cm[3] + cm[5], 2),
+    )
 
 
 def _offences(pdf: bytes) -> List[str]:
