@@ -92,7 +92,11 @@ vi.mock('../services/api', () => ({
   },
 }));
 
-vi.mock('../../../utils/storeHelpers', () => ({
+// Partial: other stores loaded through the import graph (the auth store resets
+// the IP security store, which builds its fetches with `createFetchAction`)
+// need the rest of the module real.
+vi.mock('../../../utils/storeHelpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../utils/storeHelpers')>()),
   handleStoreError: (err: unknown, fallback: string) => {
     if (err instanceof Error) return err.message;
     return fallback;

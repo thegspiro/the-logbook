@@ -12,6 +12,7 @@ Provides endpoints for:
 
 import hashlib
 from datetime import datetime, timezone
+from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from sqlalchemy import and_, func, select
@@ -304,8 +305,12 @@ async def list_monitored_exports(
 @router.get("/audit-log/integrity")
 async def verify_audit_integrity(
     request: Request,
-    start_id: int | None = Query(None, description="Start log ID for range check"),
-    end_id: int | None = Query(None, description="End log ID for range check"),
+    # Row ids start at 1; a 0 bound names no row and is refused rather than
+    # read as "no bound".
+    start_id: int | None = Query(
+        None, ge=1, description="Start log ID for range check"
+    ),
+    end_id: int | None = Query(None, ge=1, description="End log ID for range check"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("audit.view")),
 ):
@@ -623,31 +628,22 @@ async def export_audit_logs(
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "exported_by": current_user.username,
         "total_entries": len(logs),
-        "entries": [
-            {
-                "id": log.id,
-                "timestamp": log.timestamp.isoformat() if log.timestamp else None,
-                "timestamp_nanos": log.timestamp_nanos,
-                "event_type": log.event_type,
-                "event_category": log.event_category,
-                "severity": (
-                    log.severity.value
-                    if hasattr(log.severity, "value")
-                    else log.severity
-                ),
-                "user_id": log.user_id,
-                "username": log.username,
-                "session_id": _fingerprint_session_id(log.session_id),
-                "ip_address": log.ip_address,
-                "user_agent": log.user_agent,
-                "event_data": log.event_data,
-                "chain_seq": log.chain_seq,
-                "previous_hash": log.previous_hash,
-                "current_hash": log.current_hash,
-            }
-            for log in logs
-        ],
+        # serialize_row is the one record format the retention archive and
+        # off-host shipping also use. It carries every field the row hash
+        # covers (organization_id, the normalized timestamp) plus
+        # hash_version and signing_key_id, without which the offline
+        # verification this export exists for cannot recompute a hash.
+        "entries": [_export_entry(log) for log in logs],
     }
+
+
+def _export_entry(log: AuditLog) -> dict[str, Any]:
+    entry = audit_logger.serialize_row(log)
+    entry["username"] = log.username
+    # Neither field is in the row hash; the raw session id is a bearer
+    # credential and leaves only as its fingerprint.
+    entry["session_id"] = _fingerprint_session_id(log.session_id)
+    return entry
 
 
 @router.get("/intrusion-detection/status")

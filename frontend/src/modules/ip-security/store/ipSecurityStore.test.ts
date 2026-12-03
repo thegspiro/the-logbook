@@ -360,6 +360,73 @@ describe('ipSecurityStore', () => {
     });
   });
 
+  // On a shared terminal the next member signs in to the same tab, and the
+  // Show expired toggle fires a second load while the first is in flight.
+  describe('the caller’s own list across requests and sign-outs', () => {
+    beforeEach(() => {
+      mockGetMyExceptions.mockReset();
+      mockGetMyExceptions.mockResolvedValue([]);
+    });
+
+    it('keeps the newer response when an older one arrives after it', async () => {
+      let releaseOlder: (rows: IPException[]) => void = () => undefined;
+      mockGetMyExceptions
+        .mockReturnValueOnce(
+          new Promise<IPException[]>((resolve) => {
+            releaseOlder = resolve;
+          })
+        )
+        .mockResolvedValueOnce([exception('newer')]);
+
+      const older = store().fetchMyExceptions(false);
+      await store().fetchMyExceptions(true);
+      releaseOlder([exception('older')]);
+      await older;
+
+      expect(store().myExceptions.map((e) => e.id)).toEqual(['newer']);
+      expect(store().isLoading).toBe(false);
+    });
+
+    it('drops the previous rows as soon as a load starts', () => {
+      useIPSecurityStore.setState({ myExceptions: [exception('previous-member')] });
+      mockGetMyExceptions.mockReturnValue(new Promise<IPException[]>(() => undefined));
+
+      void store().fetchMyExceptions(false);
+
+      expect(store().myExceptions).toEqual([]);
+    });
+
+    it('reset restores the initial state', () => {
+      useIPSecurityStore.setState({
+        myExceptions: [exception('e-1')],
+        allExceptions: [exception('e-2')],
+        allExceptionsTotal: 1,
+        error: 'boom',
+        activeTab: 'all',
+      });
+
+      store().reset();
+
+      expect(useIPSecurityStore.getState()).toMatchObject(INITIAL);
+    });
+
+    it('discards a load that answers after a reset', async () => {
+      let release: (rows: IPException[]) => void = () => undefined;
+      mockGetMyExceptions.mockReturnValueOnce(
+        new Promise<IPException[]>((resolve) => {
+          release = resolve;
+        })
+      );
+
+      const pending = store().fetchMyExceptions(false);
+      store().reset();
+      release([exception('previous-member')]);
+      await pending;
+
+      expect(store().myExceptions).toEqual([]);
+    });
+  });
+
   describe('error and UI state', () => {
     // Fetches feed a table and resolve; only mutations reject, because a failed
     // decision needs the caller to know it did not take effect.

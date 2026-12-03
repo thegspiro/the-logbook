@@ -65,8 +65,6 @@ const STATE_OPTIONS: { value: SecurityAlertState; label: string }[] = [
   { value: 'resolved', label: 'Resolved' },
 ];
 
-const EMPTY_COUNTS: SecurityAlertCounts = { open: 0, unacknowledged: 0, acknowledged: 0, resolved: 0 };
-
 const formatBytes = (bytes: number | null): string => {
   if (bytes === null || bytes === undefined) return '—';
   if (bytes < 1024) return `${formatNumber(bytes)} B`;
@@ -90,7 +88,10 @@ const SecurityAlertsPage: React.FC = () => {
   const [tab, setTab] = useState<Tab>('alerts');
   const [state, setState] = useState<SecurityAlertState>('open');
   const [alerts, setAlerts] = useState<SecurityAlert[]>([]);
-  const [counts, setCounts] = useState<SecurityAlertCounts>(EMPTY_COUNTS);
+  // Null until the alerts first load, and again whenever the latest load
+  // fails: a tile reading 0 over a failed request tells an officer nothing is
+  // open, as plainly as an empty list would.
+  const [counts, setCounts] = useState<SecurityAlertCounts | null>(null);
   const [exportsList, setExportsList] = useState<MonitoredExport[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +111,7 @@ const SecurityAlertsPage: React.FC = () => {
       setAlerts(data.alerts);
       setCounts(data.counts);
     } catch (err) {
+      setCounts(null);
       setError(getErrorMessage(err, 'Failed to load security alerts'));
     } finally {
       setLoading(false);
@@ -206,7 +208,7 @@ const SecurityAlertsPage: React.FC = () => {
       <StatGrid columns={4} className="mb-6">
         <div className="card p-4">
           <p className="text-theme-text-muted text-xs font-medium uppercase">Open</p>
-          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts.open}</p>
+          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts?.open ?? '—'}</p>
         </div>
         <div className="card p-4">
           <p className="text-theme-text-muted text-xs font-medium uppercase">
@@ -215,15 +217,15 @@ const SecurityAlertsPage: React.FC = () => {
                 browser may not have; this break point is always there. */}
             {'Unacknow\u00ADledged'}
           </p>
-          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts.unacknowledged}</p>
+          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts?.unacknowledged ?? '—'}</p>
         </div>
         <div className="card p-4">
           <p className="text-theme-text-muted text-xs font-medium uppercase">Acknowledged</p>
-          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts.acknowledged}</p>
+          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts?.acknowledged ?? '—'}</p>
         </div>
         <div className="card p-4">
           <p className="text-theme-text-muted text-xs font-medium uppercase">Resolved</p>
-          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts.resolved}</p>
+          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts?.resolved ?? '—'}</p>
         </div>
       </StatGrid>
 
