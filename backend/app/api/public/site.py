@@ -21,9 +21,11 @@ Everything a department types is rendered as text, with two exceptions.
 Jinja's autoescaping is on for every template, and the only values marked safe
 are a rich-text section of posted minutes, in ``minutes_document.html``, after
 it has been passed through the minutes module's own allowlist sanitizer again
-here (``_minutes_sections``), and a person's biography in
+here (``_minutes_sections``), a person's biography in
 ``history_person.html``, which the archive's Markdown renderer has just built
-and cleaned against its own allowlist.
+and cleaned against its own allowlist, and a text block of a History article
+in ``history_record.html``, which History's public service has just cleaned
+against the archive's allowlist.
 """
 
 import hashlib
@@ -42,17 +44,23 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.public.history import _article_pdf, _stored_file
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.models.event import EventType
+from app.models.history import HistoryArticle, HistoryDocument, HistoryMedia
 from app.models.minute import MinutesPublicCopy
 from app.models.public_site import PublicSitePost, PublicSiteSettings
 from app.models.user import Organization
 from app.services import branding_service
+from app.services import history_public_links as history_links
 from app.services import public_site_history as history_pages
 from app.services.history_public_service import (
+    TYPE_ARTICLES,
+    TYPE_DOCUMENTS,
     TYPE_HONOR_ROLL,
     TYPE_PEOPLE,
+    TYPE_PHOTOS,
     TYPE_TIMELINE,
     TYPE_TODAY,
     HistoryPublicService,
@@ -915,7 +923,19 @@ _HISTORY_PARTS: tuple[tuple[str, str, str], ...] = (
     (TYPE_TIMELINE, "Timeline", "/history/timeline"),
     (TYPE_HONOR_ROLL, "Honor roll", "/history/honor-roll"),
     (TYPE_PEOPLE, "People", "/history/people"),
+    *(
+        (kind, label, f"/history/{slug}")
+        for kind, label, slug in history_pages.SECTIONS
+    ),
 )
+
+#: The part of History a signed file link's kind belongs to. A photo reached
+#: through an article is the article's.
+_FILE_PARTS = {
+    history_links.KIND_PHOTO: TYPE_PHOTOS,
+    history_links.KIND_DOCUMENT: TYPE_DOCUMENTS,
+    history_links.KIND_ARTICLE: TYPE_ARTICLES,
+}
 
 
 async def _history_records(
@@ -1046,9 +1066,9 @@ async def history_people(
 @_page("/history/people/{member_id}")
 async def history_person(
     request: Request,
-    member_id: str = PathParam(
-        ..., min_length=1, max_length=36, pattern=r"^[A-Za-z0-9-]+$"
-    ),
+    # Looked up among the public people, never put in a query, so an odd id
+    # needs no pattern: it finds nobody and gets the website's own Not Found.
+    member_id: str = PathParam(..., max_length=64),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """One person's public record."""
@@ -1065,6 +1085,125 @@ async def history_person(
         request, db, site, "history", f"/history/people/{member_id}"
     )
     return _html("history_person.html", {**context, "person": person})
+
+
+@router.api_route(
+    "/history/files/{token}",
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def history_file(
+    token: str = PathParam(..., max_length=history_links.MAX_TOKEN_LENGTH),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """A photo, a document or an article's PDF, by History's own signed link.
+
+    The same link the portal API issues, at the website's address. The
+    signature only says the link was issued: the record is re-checked on every
+    request by History's own rule (still public, its part still switched on),
+    and the website adds its own switch on top. Any failure is a bare 404.
+    """
+    site = await _site(db)
+    claim = history_links.verify(token)
+    if (
+        site is None
+        or claim is None
+        or claim.organization_id != str(site.org.id)
+        or _FILE_PARTS[history_links.KIND_ARTICLE if claim.context else claim.kind]
+        not in site.history
+    ):
+        return _bare_not_found()
+    service = HistoryPublicService(db)
+    record = await service.file_allowed(claim)
+    try:
+        if isinstance(record, HistoryArticle):
+            return await _article_pdf(db, service, record)
+        if isinstance(record, (HistoryMedia, HistoryDocument)):
+            return await _stored_file(record, claim.variant, claim.record_id)
+    except HTTPException:
+        # The portal's own "no such copy" answer, said the website's way.
+        pass
+    return _bare_not_found()
+
+
+@_page("/history/{section}")
+async def history_section(
+    request: Request,
+    section: str = PathParam(..., max_length=32),
+    page: int = Query(1, ge=1, le=10_000),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """One part of History's public records, a page at a time."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    kind, label = history_pages.SECTION_BY_SLUG.get(section, (None, ""))
+    if kind is None or kind not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    items, total = await history_pages.section_list(service, records, kind, page)
+    if page > 1 and not items:
+        return await _not_found(request, db, site)
+    address = f"/history/{section}"
+    context = await _context(
+        request, db, site, "history" if page == 1 else None, address
+    )
+    base = context["base"]
+    return _html(
+        "history_list.html",
+        {
+            **context,
+            "page": "history",
+            "label": label,
+            "items": items,
+            "page_number": page,
+            "previous_href": (
+                None
+                if page == 1
+                else f"{base}{address}" + ("" if page == 2 else f"?page={page - 1}")
+            ),
+            "next_href": (
+                f"{base}{address}?page={page + 1}"
+                if page * history_pages.RECORDS_PER_PAGE < total
+                else None
+            ),
+        },
+    )
+
+
+@_page("/history/{section}/{record_id}")
+async def history_record(
+    request: Request,
+    section: str = PathParam(..., max_length=32),
+    record_id: str = PathParam(..., max_length=64),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """One public record of History."""
+    site = await _site(db)
+    if site is None:
+        return _bare_not_found()
+    kind, label = history_pages.SECTION_BY_SLUG.get(section, (None, ""))
+    if kind is None or kind not in site.history:
+        return await _not_found(request, db, site)
+    service, records = await _history_records(db, site)
+    record = await history_pages.section_record(service, records, kind, record_id)
+    if record is None:
+        return await _not_found(request, db, site)
+    address = f"/history/{section}"
+    context = await _context(request, db, site, "history", f"{address}/{record_id}")
+    return _html(
+        "history_record.html",
+        {
+            **context,
+            "record": record,
+            "back": {
+                "label": f"All {label.lower()}",
+                "href": context["base"] + address,
+            },
+        },
+    )
 
 
 @router.api_route(
@@ -1152,9 +1291,11 @@ async def sitemap(db: AsyncSession = Depends(get_db)) -> Response:
         )
         paths.extend(f"/minutes/{copy.id}" for copy in copies)
     paths.extend(path for key, _, path in _HISTORY_PARTS if key in site.history)
-    if TYPE_PEOPLE in site.history:
+    if site.history:
         _, records = await _history_records(db, site)
-        paths.extend(history_pages.people_paths(records))
+        if TYPE_PEOPLE in site.history:
+            paths.extend(history_pages.people_paths(records))
+        paths.extend(history_pages.section_paths(records))
     urls = "".join(
         f"<url><loc>{xml_escape(site.row.public_url + path)}</loc></url>"
         for path in paths
