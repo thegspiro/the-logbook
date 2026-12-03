@@ -14962,6 +14962,79 @@ scheduled emails and history all accept `settings.manage` or
 **The decision:** open the screen to `organization.update_settings` as well,
 in the route, the navigation and the three route registries.
 
+## Integrations — Decisions From App Review B12 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/integrations.md` → Pass 7.
+
+### INT2-25 (MED, payments) — A PayPal webhook that fails partway is answered as a duplicate on retry
+
+`api/public/paypal_webhook.py` calls `is_duplicate_webhook`, which records the
+body in Redis before `record_external_payment` runs. If the record or the
+apply then fails (a deadlock, a lost connection, `apply_payment_event`
+raising), the request answers 500 and rolls back. PayPal resends the identical
+body, and a resend within 10 minutes is answered 200 "duplicate" with nothing
+written.
+
+The capture then arrives only through the daily `paypal_capture_backfill`, up
+to a day late. That task needs the Transaction Search permission, so a
+department without it loses the capture entirely.
+
+A second gap is in the same place. If the event row commits and
+`apply_payment_event` then fails, a redelivery returns the existing row
+without applying it, so the order stays unpaid until someone applies it by
+hand.
+
+The Zeffy handler's docstring rejects a replay cache for exactly this reason.
+`(organization, provider, external_id)` is already unique, and the lookup
+returns the existing row on a repeat (pitfall #36).
+
+**The decision:**
+
+- whether to drop the replay check from the PayPal handler;
+- whether a redelivery should re-apply a row that is still matched while
+  auto-apply is on.
+
+It is flagged rather than changed because it is a payments path.
+
+### INT2-26 (LOW, auth) — The Salesforce OAuth flow is weaker than the calendar flows
+
+In `salesforce_sync.py`:
+
+- the state token names no administrator;
+- the callback does not re-check that the administrator still holds
+  `integrations.manage`, which the calendar flows do through
+  `may_still_manage`;
+- the state is not single-use within its 10 minutes;
+- the `salesforce.oauth.connected` audit event carries no `user_id`, so
+  nothing records who connected the CRM.
+
+**The decision:** bring it into line with the calendar flows (pitfall #29).
+
+### INT2-28 (MED, security) — Webhook URLs reach the logs through httpx's request line
+
+httpx logs every request at INFO with the full URL, and
+`app/core/logging.py`'s filter on the httpx logger redacts named query
+parameters only. Slack, Discord, Teams and generic webhook URLs carry their
+token in the path, so each send writes the token to stdout and `logs/app.log`.
+This happens on success too, not only on failure. INT2-23 stopped the generic
+webhook's own warnings from repeating the URL; this line is outside it.
+
+**The decision:**
+
+- raise the httpx logger to WARNING, which drops request lines for every
+  outbound call;
+- redact the path of known webhook hosts at the filter;
+- or log through the integration client with the URL masked.
+
+### INT2-27 (LOW) — A rotated Salesforce refresh token is thrown away
+
+`salesforce_service.py` never reads `refresh_token` from a refresh response.
+With Salesforce's optional refresh-token rotation on, the stored token stops
+working after its first use.
+
+**The decision:** whether to support rotation now, or to document that it
+must stay off.
+
 ## Scheduling — Decisions From App Review B19 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/scheduling.md` → Pass 7.

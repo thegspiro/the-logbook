@@ -10,6 +10,7 @@ import hmac
 import json
 import time
 from typing import Any
+from urllib.parse import urlsplit
 
 from loguru import logger
 
@@ -97,9 +98,16 @@ async def send_webhook(
     try:
         assert_outbound_url_safe(url)
     except ValueError as exc:
-        logger.warning("Blocked outbound webhook to unsafe URL {}: {}", url, exc)
+        logger.warning(
+            "Blocked outbound webhook to unsafe URL on {}: {}",
+            urlsplit(url).hostname or "unknown host",
+            type(exc).__name__,
+        )
         return False
 
+    # The host only: a generic webhook's path often carries its token
+    # (Zapier, Make, n8n), and a failure logs up to four lines (pitfall #33).
+    host = urlsplit(url).hostname or "unknown host"
     for attempt in range(MAX_RETRIES):
         try:
             async with create_integration_client() as client:
@@ -108,7 +116,7 @@ async def send_webhook(
                     return True
                 logger.warning(
                     "Webhook to {} returned {} (attempt {}/{})",
-                    url,
+                    host,
                     response.status_code,
                     attempt + 1,
                     MAX_RETRIES,
@@ -116,7 +124,7 @@ async def send_webhook(
         except Exception:
             logger.opt(exception=True).warning(
                 "Webhook to {} failed (attempt {}/{})",
-                url,
+                host,
                 attempt + 1,
                 MAX_RETRIES,
             )
@@ -125,7 +133,7 @@ async def send_webhook(
 
             await asyncio.sleep(BACKOFF_SECONDS[attempt])
 
-    logger.error("Webhook to {} failed after {} attempts", url, MAX_RETRIES)
+    logger.error("Webhook to {} failed after {} attempts", host, MAX_RETRIES)
     return False
 
 

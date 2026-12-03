@@ -42,7 +42,8 @@ async def send_discord_notification(
 
     async with create_integration_client() as client:
         response = await client.post(webhook_url, json=payload)
-        if response.status_code == 204:
+        # 204 by default; a URL ending ?wait=true answers 200 with the message.
+        if 200 <= response.status_code < 300:
             return True
         logger.warning(
             "Discord webhook returned {}: {}",
