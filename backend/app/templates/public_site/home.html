@@ -16,13 +16,20 @@
     {% endfor %}
   </section>
   {% endif %}
-  {% if href.about or events or posts or href.join or href.support or (contact and contact.any) %}
+  {% if href.about or href.history or events or posts or href.join or href.support or (contact and contact.any) %}
   <div class="cards">
     {% if href.about %}
     <section class="card">
       <h2>About us</h2>
       <p>Who we are and the community we serve.</p>
       <p><a class="more" href="{{ href.about }}">About {{ name }}</a></p>
+    </section>
+    {% endif %}
+    {% if href.history %}
+    <section class="card">
+      <h2>Our history</h2>
+      <p>The people and events that made {{ name }}.</p>
+      <p><a class="more" href="{{ href.history }}">Explore our history</a></p>
     </section>
     {% endif %}
     {% if events %}

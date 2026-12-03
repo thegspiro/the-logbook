@@ -16,6 +16,29 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**PR [#4877](https://github.com/thegspiro/the-logbook/pull/4877) (branch
+`claude/security-review-facilities-p19` — the conventional unsuffixed
+`claude/security-review-facilities` was stale, carrying an old `pass 12`
+commit and backing six closed, unmerged prior PRs; renamed per Pitfall
+#24's logic)**: Feature 12 (Facilities), pass 19 — watchdog pickup, same
+unreachable dedicated session noted below. 0 fixed, 0 new findings; real
+delta since pass 18's baseline (`134f6f5de8`) is five already-fixed
+app-review correctness items (FAC2-19 through FAC2-23) plus Documents &
+legal pass 19's own DOC2-21 fix in the shared `documents_service.py`, all
+re-verified in full against this checklist rather than re-implemented.
+Route count re-confirmed unchanged by AST (102), every route carrying both
+an auth dependency and a permission check. Completion gate green:
+flake8/black/isort clean, single migration head (856 revisions),
+`check_route_permissions.py --strict` 348 routes/0 errors, 341 scoped
+backend tests passed (1 pre-existing env-only skip) plus 182 cross-cutting
+guard tests, module-scoped frontend vitest (229 passed/27 files) and
+whole-repo typecheck/lint all clean. Full write-up:
+`docs/security-review/FAC-12-facilities.md`'s **Pass 19** section.
+Subscribed to PR activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 11, Inventory, pass 19, PR #4876, merged), preserved for history</summary>
+
 **PR [#4876](https://github.com/thegspiro/the-logbook/pull/4876) (branch
 `claude/security-review-inventory-p19` — the conventional unsuffixed
 `claude/security-review-inventory` was stale, pointing at two closed-
@@ -31,8 +54,12 @@ single migration head (856 revisions), `check_route_permissions.py --strict`
 348 routes/0 errors, 2168 scoped backend tests passed (1 pre-existing
 env-only skip), module-scoped frontend vitest (2021 passed/133 files) and
 whole-repo typecheck/lint all clean. Full write-up:
-`docs/security-review/INV-11-inventory.md`'s **Pass 19** section. Subscribed
-to PR activity; awaiting CI and merge.
+`docs/security-review/INV-11-inventory.md`'s **Pass 19** section.
+
+Next feature: **12 (Facilities)** — `⬜` in the table above, confirmed
+against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 10, Documents & legal, pass 19, PR #4875, merged), preserved for history</summary>
@@ -30977,7 +31004,7 @@ commit" rule.
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                  | ✅     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                         | ✅     |
-| 12  | Facilities                | FAC    | `endpoints/facilities.py` (4401 L, 102 routes), `facilities_service.py` (3780 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ⬜     |
+| 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ✅     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2151 L, new pass 24)                                                                                                                                                                                                                                                                                            | ⬜     |
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,209 L), `shift_completion_service.py` (2,626 L)                                                                                                                                                                                                                                                                                                                                                   | ⬜     |
 | 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 17; `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                             | ⬜     |
@@ -59300,3 +59327,58 @@ errors. `npm run lint` — 0 errors/warnings.
 Row 31 → ✅ (pending this PR's merge); scope cell above corrected with
 current line/route/task counts. Next is Feature 32 (Locations & kiosk) —
 re-check `list_pull_requests` fresh rather than trusting this note.
+
+### 2026-12-03 — Feature 12 (Facilities, pass 19): 0 fixes, 0 new findings; five already-fixed app-review correctness items and a cross-feature access-control fix reviewed and found sound
+
+Picked up mid-session: PR #4876 (Feature 11, Inventory, pass 19) had
+already merged, and the dedicated `/loop 30m /security-review` session
+remains unreachable. Row 12 (Facilities) was the next `⬜` row.
+
+Baseline `134f6f5de8` (pass 18's own merge, PR #4774).
+`endpoints/facilities.py`: +5 L, description-only (FAC2-23). Route count
+re-confirmed by AST at 102, unchanged, every one of the 102 carrying both
+a `Depends(...)` and a permission check. `services/facilities_service.py`:
++54/−33 L — five already-fixed app-review correctness items (FAC2-19
+through FAC2-23: completion/historic-date handling on
+`update_maintenance_record`, archive-clearing on `update_system`,
+pagination-tiebreaker `id` columns on three list queries, a corrected
+OpenAPI description), each read in full and confirmed to sit after the
+method's existing org-scoped fetch and existing FK re-validation rather
+than touching either. `services/documents_service.py` (+9 L) carries
+Documents & legal pass 19's own DOC2-21 fix (an owner-folder lookup
+visibility filter); reviewed only for this feature's own invariants —
+touches no `facility_*` table and preserves the FAC-34/35/36 lock order.
+15 frontend files (8 source, 7 test): a restored Delete-button visibility
+for a delete-only role in `MaintenanceListPage.tsx` (verified against the
+backend's own `facilities.delete`/`facilities.manage` permission set — a
+display fix, not a privilege change), a dashboard error state, a pager
+fix after a page empties, and a timezone-aware past-date check swapped in
+for the untimezoned `isPastDate`. Grepped the full diff for raw SQL,
+unescaped `LIKE`, CSV writers, f-string-plus-logger-args, blocking browser
+dialogs, `dangerouslySetInnerHTML`, axios-instance bypasses and banned
+locale methods — none found beyond the two reviewed timezone swaps.
+
+9 migrations landed in this window, all additions, none naming a
+`facility_*` table. FAC-30 (P2, owner-accepted) remains the only standing
+flagged item; FAC-13/FAC-41/FAC-44 re-confirmed untouched.
+`docs/app-review/facilities.md`'s FAC2-24 through FAC2-28 (owner-decision/
+UX items, already in `KNOWN_LIMITATIONS.md`) are outside this checklist's
+seven dimensions and untouched by this window's delta.
+
+**0 new findings, 0 fixes needed** (the real delta was entirely
+already-shipped, already-tested app-review work). Full write-up:
+[`FAC-12-facilities.md`](./FAC-12-facilities.md).
+
+**Completion gate:** `flake8`/`black --check`/`isort --check-only` on
+`app/ tests/ alembic/` — all clean. `validate_migrations.py --strict` —
+single head (`dc1577ba3a1d`), 856 revisions. `check_route_permissions.py
+--strict` — 348 routes, 0 errors/warnings. Scoped backend pytest
+(`-k "facilit"`) — 341 passed, 1 pre-existing environment-only skip
+(`py_vapid`). Cross-cutting guard suite (capacity locking, org-scoping
+ratchet, LIKE escaping, CSV writer sweep, migration chain, create_all
+tables) — 182 passed. `npm run typecheck` — 0 errors. `npm run lint` — 0
+errors/warnings. `npx vitest run src/modules/facilities` — 229 passed (27
+files).
+
+Row 12 → ✅ (pending this PR's merge). Next is Feature 13 (Apparatus &
+NFC) — re-check `list_pull_requests` fresh rather than trusting this note.

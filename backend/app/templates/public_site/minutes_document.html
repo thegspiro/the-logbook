@@ -48,7 +48,7 @@
     {% if section.not_taken_up %}
     <p>Not taken up at this meeting.</p>
     {% elif section.html is not none %}
-    {# Sanitized by _minutes_sections in app/api/public/site.py. The only "safe" on this website. #}
+    {# Sanitized by _minutes_sections in app/api/public/site.py. #}
     <div class="rich">{{ section.html | safe }}</div>
     {% else %}
     <div class="prose">

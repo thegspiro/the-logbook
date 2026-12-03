@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Honor roll | {{ name }}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <h1>Honor roll</h1>
+  {% if fallen %}
+  <p class="prose">The members of {{ name }} who died in the line of duty.</p>
+  <ul class="posts">
+    {% for person in fallen %}
+    <li class="card post-brief">
+      <h2>{% if person.path %}<a href="{{ base }}{{ person.path }}">{{ person.name }}</a>{% else %}{{ person.name }}{% endif %}</h2>
+      {% if person.titles or person.died %}
+      <p class="post-date">{{ [person.titles | join(", "), person.died] | select | join(" · ") }}</p>
+      {% endif %}
+      {% if person.circumstances %}
+      <p class="prose">{{ person.circumstances }}</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No names have been added to the honor roll.</p>
+  {% endif %}
+  <p><a class="more" href="{{ href.history }}">Our history</a></p>
+</div>
+{% endblock %}
