@@ -1950,6 +1950,9 @@ export interface IntegrationConfig {
   last_error?: string | null;
   last_error_at?: string | null;
   consecutive_error_count?: number;
+  /** The backend's verdict on those runs (`health_state`); the card reports
+   * it rather than re-deriving one from the fields above (pitfall #29). */
+  health?: 'healthy' | 'degraded' | 'failing' | 'unknown';
   /** Days until the stored credential expires (negative once it has), where
    * one is recorded — today only Microsoft 365's client secret. */
   credential_days_left?: number | null;

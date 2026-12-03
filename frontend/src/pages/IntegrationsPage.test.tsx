@@ -172,6 +172,30 @@ describe('IntegrationsPage', () => {
     expect(screen.getByText('ImageTrend')).toBeInTheDocument();
   });
 
+  it('says the integrations could not be loaded instead of that none match', async () => {
+    mockGetIntegrations.mockRejectedValueOnce(new Error('Server error'));
+    renderPage();
+
+    expect(await screen.findByText(/integrations could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText('No integrations match your search')).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Slack')).toBeInTheDocument();
+  });
+
+  it('does not call a failing integration connected', async () => {
+    // The list reports each integration's run health; a green "Connected"
+    // beside one whose syncs keep failing contradicted the detail page.
+    const epcr = mockIntegrations.find((i) => i.id === 'int-3');
+    const failing = { ...epcr, health: 'failing' };
+    mockGetIntegrations.mockResolvedValue([failing]);
+    renderPage();
+
+    expect(await screen.findByText('Generic ePCR Import')).toBeInTheDocument();
+    expect(screen.getByText('Failing')).toBeInTheDocument();
+    expect(screen.queryByText('Connected')).not.toBeInTheDocument();
+  });
+
   it('shows correct stats', async () => {
     renderPage();
     await screen.findByText('Slack');
@@ -766,6 +790,26 @@ describe('IntegrationsPage', () => {
 
       expect(await screen.findByText('Interview: J. Doe')).toBeInTheDocument();
       expect(screen.getByText('jane@example.com')).toBeInTheDocument();
+    });
+
+    it('says the bookings could not be loaded, and asks again on the next open', async () => {
+      const user = userEvent.setup();
+      const calcomConnected = { ...calcomAvailable, status: 'connected' as const, enabled: true };
+      mockGetIntegrations.mockResolvedValue([calcomConnected]);
+      mockGetCalcomBookings.mockReset();
+      mockGetCalcomBookings.mockRejectedValueOnce(new Error('Server error')).mockResolvedValue([]);
+
+      renderPage();
+      await screen.findByText('Cal.com');
+      await user.click(screen.getByText('Bookings'));
+
+      expect(await screen.findByText(/bookings could not be loaded/i)).toBeInTheDocument();
+      expect(screen.queryByText('No upcoming bookings')).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await user.click(screen.getByText('Bookings'));
+      expect(await screen.findByText('No upcoming bookings')).toBeInTheDocument();
+      expect(mockGetCalcomBookings).toHaveBeenCalledTimes(2);
     });
 
     it('shows an empty state when there are no Cal.com bookings', async () => {
@@ -2163,6 +2207,26 @@ describe('IntegrationsPage', () => {
         groups: ['members@firedept.org'],
         suspend_on_retirement: false,
       });
+    });
+
+    it('saves settings without the client ID it is never shown', async () => {
+      // A directory connected through this screen stores the client ID
+      // encrypted, so the list never carries it. Sending it blank was refused
+      // with 422; leaving it out keeps the stored one.
+      const user = userEvent.setup();
+      const { client_id: _omitted, ...withoutClient } = microsoftConnected.config;
+      mockGetIntegrations.mockResolvedValue([{ ...microsoftConnected, config: withoutClient }]);
+      renderPage();
+      await screen.findByText('Microsoft 365');
+      await user.click(screen.getByRole('button', { name: 'Microsoft 365 settings' }));
+
+      expect(screen.getByLabelText('Application (client) ID')).toHaveAttribute(
+        'placeholder',
+        'Leave blank to keep the saved ID'
+      );
+      await user.click(screen.getByTestId('settings-submit'));
+
+      expect(mockUpdateIntegration).toHaveBeenCalledWith('ms-1', expect.objectContaining({ client_id: undefined }));
     });
 
     it('records the client secret expiry date and sends a cleared one as blank', async () => {
