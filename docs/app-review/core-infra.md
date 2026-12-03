@@ -2,7 +2,71 @@
 
 **Prefix:** `CI2` · **Iteration:** B24 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-29 (pass 5), 2026-11-30 (pass 6)
+2026-10-29 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7)
+
+## Pass 7 (2026-12-03) — the delta since pass 6, and what pass 6 left unread (1 fixed)
+
+Lens for this pass: the `backend/app/core/` and shared `utils/` commits since 2026-11-30
+(the pillow-heif decoder and its coded-size cap, the audit-chain bounds and checkpoint
+ids, the GeoIP verdict cache, the youth firesetter permission, the portal access-log
+widths, and the shared PDF running header), plus the two items pass 6 recorded as not
+read. The portal access-log fix (B26) cut two caller-controlled headers to their
+columns, so the pass looked for the same defect at every other place a request header
+is stored in a bounded column.
+
+### Fixed
+
+- **CI2-7 — MED — a long browser header refused a member's ballot.** `Vote.user_agent`
+  is `String(500)`, and all six ballot paths (`cast_vote_with_token`,
+  `submit_ballot_with_token`, `submit_member_ballot`, both `cast_vote` routes and
+  `cast_proxy_vote`, from `api/v1/endpoints/elections.py`) stored the `User-Agent`
+  header as sent. Under the default strict `sql_mode` a longer header fails the insert
+  with `1406 Data too long` (reproduced on the dev MariaDB), so the member saw a 500 and
+  the vote was not recorded. The model now keeps the first 500 characters through a
+  `@validates` hook, which covers every writer, present and future, in one place; the
+  header is audit context, not the ballot (`test_vote_user_agent_bound.py`, red on the
+  unfixed model for both construction and later assignment).
+
+### Checked and left alone
+
+- **Every other stored request header fits its column.** Push subscriptions
+  (`notifications.py`), public forms, follow-up forms and the outreach feedback form
+  cut the header to 500; shift and member evaluations cut it to 512 in
+  `evaluation_service`; the audit log, sign-in sessions, IP-exception attempts,
+  onboarding and the portal access log store it as `Text`. The client IP beside it comes
+  from `get_client_ip`, whose forwarded value is the hop the trusted proxy appended, not
+  one the client wrote.
+- **HEIC coded-size cap** (`heic_decode_worker._pixels`): the cap is taken on the larger
+  of the displayed size and every `clap` entry's coded size, a declared size of zero is
+  refused before decoding, and a missing private attribute refuses every photo rather
+  than falling back to the crop. Rotation keeps the pixel count, so `irot` cannot slip
+  past it.
+- **Audit chain** (`verify_integrity`, `create_checkpoint`, the checkpoint walk): a 0
+  bound is now treated as a bound everywhere, checkpoints attest the ids found rather
+  than those asked for, and a gap of ids nobody holds no longer ends the walk. All three
+  are B23 pass 7 fixes with their own tests; nothing further found.
+- **GeoIP**: only the country is cached and the blocked verdict is read from the list in
+  force, so a change to the blocked list takes effect for cached addresses at once.
+- **`burn_password_verification`** (pass 6 "not done"): one Argon2 verification against
+  a dummy hash built once with the live parameters, called on each sign-in refusal that
+  comes before the real verify (no such user, no password, locked).
+- **The `aclose()` changes** (pass 6 "not done"): the Redis client and the three pub/sub
+  listeners close with `aclose()`, which the pinned `redis==8.1.0` provides.
+- **`pdf_running_header`**: `page_mark` centres on a letter page, and both of its users
+  (draft minutes, evaluation previews) are letter; the header text is drawn on the
+  canvas, so no markup is parsed.
+
+### Not done
+
+- The `db_retry` write helpers stay OPEN for the owner, as in passes 5 and 6.
+- CI2-5 and CI2-6 stay flagged as recorded in pass 6.
+
+**Completion gate (pass 7):**
+
+- `flake8`, `black --check` and `isort --check-only` clean on the changed files.
+- The new test passes (5), and the election, vote and ballot test files pass with it
+  (see the PR); no frontend change.
+- No existing test changed.
 
 ## Pass 6 (2026-11-30) — the delta since pass 5 (3 fixed, 2 flagged)
 

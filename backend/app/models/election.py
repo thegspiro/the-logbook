@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from sqlalchemy import JSON, Boolean, DateTime
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import ForeignKey, Index, Integer, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
+from sqlalchemy.orm import Mapped, backref, mapped_column, relationship, validates
 from sqlalchemy.sql import func
 
 from app.core.database import Base
@@ -743,6 +743,14 @@ class Vote(Base):
     # IP and user agent for audit (not shown to users)
     ip_address: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)
     user_agent: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+
+    @validates("user_agent")
+    def _fit_user_agent(self, _key: str, value: Optional[str]) -> Optional[str]:
+        # The browser's header, stored as sent by every ballot path. Under
+        # strict sql_mode a longer one failed the insert ("Data too long") and
+        # refused the member's ballot with a 500; it is audit context, not the
+        # ballot, so what fits is kept.
+        return value[:500] if value is not None else None
 
     # Soft-delete for audit trail (votes are never hard-deleted)
     deleted_at: Mapped[Optional[datetime]] = mapped_column(

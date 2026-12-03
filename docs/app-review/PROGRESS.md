@@ -62,7 +62,7 @@ from its open list.
 | B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
-| B24 | core infra                 | CI2    | ⬜     |
+| B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
 | B27 | frontend shared            | FE2    | ⬜     |
@@ -3884,6 +3884,21 @@ secrets redacted for non-admins. See
   gifts; GF2-8 (MED) the Budget tab versus the overspend banner. One MEDIUM and
   several LOW items are recorded as open. Gate clean. See grants-fundraising.md
   → Pass 6. Next: B15 admin-hours.
+
+- **B24 core infra ✅ (pass 7).** Read the core and shared-utility delta since pass 6
+  (the pillow-heif decoder's coded-size cap, the audit-chain bounds and checkpoint ids,
+  the GeoIP verdict cache, the youth firesetter permission, the portal access-log widths,
+  the shared PDF running header) and what pass 6 left unread (`burn_password_verification`,
+  the `aclose()` changes). Then looked for the portal access-log defect, a request header
+  stored past its column, everywhere else a header is stored.
+
+  **1 fix**, test red first.
+  - CI2-7 (MED): `Vote.user_agent` is 500 characters and all six ballot paths stored the
+    browser's header as sent, so under strict `sql_mode` a longer one refused the
+    member's ballot with a 500. The model now keeps what fits.
+
+  Nothing new flagged; CI2-5, CI2-6 and the `db_retry` question stay open as recorded.
+  Gate clean. See core-infra.md → Pass 7. Next: B25 onboarding.
 
 - **B22 compliance & skills ✅ (pass 7).** Read what pass 6 left unread:
   - the remaining skills-test routes (save, release, cancel, return, email,
