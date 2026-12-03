@@ -154,6 +154,9 @@ class EmailTemplateType(str, enum.Enum):
     # A training session's sign-off still waiting 7, then 14, days after
     # finalize; see email_templates_training_approval.py.
     TRAINING_APPROVAL_REMINDER = "training_approval_reminder"
+    # To the member when an officer schedules their medical screening; see
+    # email_templates_medical_screening.py.
+    SCREENING_SCHEDULED = "screening_scheduled"
     CUSTOM = "custom"
 
 

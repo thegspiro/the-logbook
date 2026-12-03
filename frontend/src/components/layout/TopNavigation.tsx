@@ -41,6 +41,7 @@ import { useHasAssignedApplicants } from '../../modules/prospective-members/hook
 import { useHasCrew } from '../../hooks/useHasCrew';
 import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRequestNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
+import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
 
 interface TopNavigationProps {
   departmentName: string;
@@ -204,6 +205,8 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
     // department on this layout had no way to reach either screen.
     { label: 'Messages', path: '/messages' },
     { label: 'Suggestions', path: '/suggestions' },
+    // Gate mirrors SideNavigation's Physicals — see there.
+    ...(isModuleOn('medical_screening') ? [{ label: 'Physicals', path: SCREENING_INFO_PATH } as NavItem] : []),
     { label: 'Learning Center', path: '/learning' },
     // Gate mirrors SideNavigation's Department Store — see there.
     ...(isModuleOn('storefront')
@@ -329,7 +332,14 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                 : []),
               { label: 'Waivers', path: '/members/admin/waivers', permission: 'members.manage' },
               ...(isModuleOn('medical_screening')
-                ? [{ label: 'Medical Screening', path: '/medical-screening', permission: 'medical_screening.view' }]
+                ? [
+                    {
+                      label: 'Medical Screening',
+                      path: '/medical-screening',
+                      permission: 'medical_screening.view',
+                      excludePrefixes: [SCREENING_INFO_PATH],
+                    },
+                  ]
                 : []),
               DIV,
               { label: 'Manage Events', path: '/events/admin', permission: 'events.manage' },

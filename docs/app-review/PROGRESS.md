@@ -50,7 +50,7 @@ from its open list.
 | B9  | membership pipeline        | MP2    | ✅     |
 | B10 | messaging & communications | MSG2   | ✅     |
 | B11 | notifications              | NOTIF2 | ✅     |
-| B12 | integrations               | INT2   | ⬜     |
+| B12 | integrations               | INT2   | ✅     |
 | B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
@@ -4137,6 +4137,33 @@ secrets redacted for non-admins. See
   - MSG2-26: the email-templates screen asks for less than its routes allow.
 
   Gate clean. See messaging.md → Pass 7. Next: B11 notifications.
+
+- **B12 integrations ✅ (pass 7).** Read what pass 6 left unread:
+  - OAuth;
+  - the PayPal and Zeffy webhooks;
+  - the Discord and Teams senders;
+  - the historical-import pages.
+
+  **6 fixes**, each test red first.
+  - INT2-18 (MED): Microsoft 365 settings could not be saved.
+  - INT2-19 (MED): a failing integration read green "Connected".
+  - INT2-20: a failed list load read "No integrations match".
+  - INT2-21: a failed Cal.com bookings load read "No upcoming bookings" for
+    good.
+  - INT2-22: delivered Teams and Discord messages were reported failed.
+  - INT2-23: a failed generic webhook logged its full URL.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - INT2-25 (MED, payments): a partly failed PayPal webhook is answered as a
+    duplicate on retry;
+  - INT2-26 (auth): the Salesforce OAuth flow is weaker than the calendar
+    flows;
+  - INT2-27: a rotated Salesforce refresh token is dropped;
+  - INT2-28 (MED, security): webhook URLs reach the logs through httpx's
+    request line.
+
+  Pass 6's MED items INT2-13, INT2-14 and the Salesforce JSON page stay
+  open. Gate clean. See integrations.md → Pass 7. Next: B13 forms.
 
 - **B16 reports & analytics ✅ (pass 7).** Read what pass 6 left unread:
   - platform analytics and the call-volume helpers;

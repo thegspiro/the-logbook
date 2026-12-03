@@ -22,6 +22,7 @@ import {
   AlertCircle,
   Settings,
   Wifi,
+  AlertTriangle,
   Link,
   Loader2,
   CloudSun,
@@ -433,6 +434,8 @@ const IntegrationsPage: React.FC = () => {
   const [showSyncPanel, setShowSyncPanel] = useState(false);
   const [showBookingsPanel, setShowBookingsPanel] = useState(false);
   const [calcomBookings, setCalcomBookings] = useState<CalcomBooking[] | null>(null);
+  const [bookingsFailed, setBookingsFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loadingBookings, setLoadingBookings] = useState(false);
 
   // Salesforce readiness / preview panel state
@@ -549,8 +552,11 @@ const IntegrationsPage: React.FC = () => {
     try {
       const data = await integrationsService.getIntegrations();
       setIntegrations(data);
+      setLoadFailed(false);
     } catch {
-      toast.error('Could not load integrations. Refresh the page to try again.');
+      // Left as an empty list, a failure read "No integrations match your
+      // search" with nothing to retry.
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -803,7 +809,9 @@ const IntegrationsPage: React.FC = () => {
       case 'microsoft-365':
         return {
           tenant_id: msTenantId.trim(),
-          client_id: msClientId.trim(),
+          // Stored encrypted and never shown, so blank on a settings save
+          // means "keep the saved one"; connecting still requires it.
+          client_id: msClientId.trim() || undefined,
           // Blank means "keep the stored secret" on a settings save.
           client_secret: msClientSecret.trim() || undefined,
           domain: msDomain.trim(),
@@ -1093,11 +1101,14 @@ const IntegrationsPage: React.FC = () => {
     setShowBookingsPanel(next);
     if (next && calcomBookings === null) {
       setLoadingBookings(true);
+      setBookingsFailed(false);
       try {
         setCalcomBookings(await integrationsService.getCalcomBookings());
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Failed to load Cal.com bookings'));
-        setCalcomBookings([]);
+        // Left null so the next open asks again; an empty list read "No
+        // upcoming bookings" and was cached until a reload.
+        setBookingsFailed(true);
       } finally {
         setLoadingBookings(false);
       }
@@ -1834,7 +1845,9 @@ const IntegrationsPage: React.FC = () => {
                 type="text"
                 value={msClientId}
                 onChange={(e) => setMsClientId(e.target.value)}
-                placeholder="00000000-0000-0000-0000-000000000000"
+                placeholder={
+                  editingSettings ? 'Leave blank to keep the saved ID' : '00000000-0000-0000-0000-000000000000'
+                }
                 className={inputClass}
               />
             </div>
@@ -2553,12 +2566,29 @@ const IntegrationsPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
-                    {integration.status === ConnectionStatus.CONNECTED && (
-                      <span className="flex items-center space-x-1 rounded-sm border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-xs text-green-800 dark:text-green-400">
-                        {activation ? <Check className="h-3 w-3" /> : <Wifi className="h-3 w-3" />}
-                        <span>{activation ? 'Active' : 'Connected'}</span>
-                      </span>
-                    )}
+                    {integration.status === ConnectionStatus.CONNECTED &&
+                      (integration.health === 'failing' || integration.health === 'degraded') && (
+                        // The backend's health verdict, as on the detail page:
+                        // green "Connected" beside failing syncs said otherwise.
+                        <span
+                          className={`text-theme-text-primary flex items-center space-x-1 rounded-sm border px-2 py-0.5 text-xs ${
+                            integration.health === 'failing'
+                              ? 'border-red-700/70 bg-red-500/10'
+                              : 'border-amber-600/70 bg-amber-500/10'
+                          }`}
+                        >
+                          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                          <span>{integration.health === 'failing' ? 'Failing' : 'Recent failure'}</span>
+                        </span>
+                      )}
+                    {integration.status === ConnectionStatus.CONNECTED &&
+                      integration.health !== 'failing' &&
+                      integration.health !== 'degraded' && (
+                        <span className="flex items-center space-x-1 rounded-sm border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-xs text-green-800 dark:text-green-400">
+                          {activation ? <Check className="h-3 w-3" /> : <Wifi className="h-3 w-3" />}
+                          <span>{activation ? 'Active' : 'Connected'}</span>
+                        </span>
+                      )}
                     {integration.status === 'coming_soon' && (
                       <span className="bg-theme-surface-secondary text-theme-text-muted border-theme-surface-border rounded-sm border px-2 py-0.5 text-xs">
                         Coming Soon
@@ -2862,6 +2892,10 @@ const IntegrationsPage: React.FC = () => {
                   <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
                   <span className="sr-only">Loading bookings…</span>
                 </div>
+              ) : bookingsFailed ? (
+                <p className="alert-danger text-sm" role="alert">
+                  The bookings could not be loaded. Close this panel and open it again to retry.
+                </p>
               ) : calcomBookings && calcomBookings.length > 0 ? (
                 <ul className="divide-theme-surface-border divide-y">
                   {calcomBookings.map((b) => (
@@ -3161,7 +3195,23 @@ const IntegrationsPage: React.FC = () => {
           </div>
         )}
 
-        {filteredIntegrations.length === 0 && !showDelegatedMcpCard && !delegatedMcpError && (
+        {loadFailed && (
+          <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+            <p>The integrations could not be loaded.</p>
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              onClick={() => {
+                setLoading(true);
+                void loadIntegrations();
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {!loadFailed && filteredIntegrations.length === 0 && !showDelegatedMcpCard && !delegatedMcpError && (
           <div className="py-12 text-center">
             <Plug className="text-theme-text-muted mx-auto mb-4 h-12 w-12" />
             <p className="text-theme-text-secondary text-lg">No integrations match your search</p>
