@@ -171,13 +171,15 @@ describe('ShiftSettingsPanel', () => {
     renderPanel('general');
 
     await waitFor(() => {
-      expect(mockLoadShiftSettings).toHaveBeenCalledWith({ migrateLocal: true });
+      expect(mockLoadShiftSettings).toHaveBeenCalledWith({ migrateLocal: true, failClosed: true });
     });
   });
 
   it('saves through the backend service and confirms', async () => {
     const user = userEvent.setup();
     renderPanel('general');
+    // Save waits for the department's settings to load.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save Settings' })).toBeEnabled());
 
     await user.click(screen.getByRole('button', { name: 'Save Settings' }));
 
@@ -191,11 +193,41 @@ describe('ShiftSettingsPanel', () => {
     const user = userEvent.setup();
     renderPanel('general');
 
-    await user.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+    await user.click(await screen.findByRole('button', { name: 'Reset to defaults' }));
+    await user.click(await screen.findByRole('button', { name: 'Reset settings' }));
 
     await waitFor(() => {
       expect(mockResetShiftSettings).toHaveBeenCalledTimes(1);
     });
+  });
+
+  // App review B19 pass 7: Reset deletes the department's settings for every
+  // member at once, on a single tap.
+  it('asks before resetting, and resets nothing when the officer keeps them', async () => {
+    const user = userEvent.setup();
+    renderPanel('general');
+
+    await user.click(await screen.findByRole('button', { name: 'Reset to defaults' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep settings' }));
+
+    expect(mockResetShiftSettings).not.toHaveBeenCalled();
+  });
+
+  // App review B19 pass 7: a failed load showed the built-in defaults as if
+  // they were the department's, and Save wrote them over the stored ones.
+  it('will not save defaults over settings it could not load', async () => {
+    mockLoadShiftSettings.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderPanel('general');
+
+    expect(await screen.findByText(/settings could not be loaded/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Settings' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reset to defaults' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save Settings' })).toBeEnabled());
+    expect(screen.queryByText(/settings could not be loaded/i)).not.toBeInTheDocument();
   });
 
   it('shows EVOC driver enforcement as on, matching the backend default', async () => {
@@ -540,6 +572,7 @@ describe('ShiftSettingsPanel when the server refuses a write', () => {
     mockSaveShiftSettings.mockRejectedValue(refusal(detail));
 
     renderPanel('general');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save Settings' })).toBeEnabled());
 
     await user.click(screen.getByRole('button', { name: 'Save Settings' }));
 
@@ -553,7 +586,8 @@ describe('ShiftSettingsPanel when the server refuses a write', () => {
 
     renderPanel('general');
 
-    await user.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+    await user.click(await screen.findByRole('button', { name: 'Reset to defaults' }));
+    await user.click(await screen.findByRole('button', { name: 'Reset settings' }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(detail));
   });
@@ -565,6 +599,7 @@ describe('ShiftSettingsPanel when the server refuses a write', () => {
     mockSaveShiftSettings.mockRejectedValue(new Error(''));
 
     renderPanel('general');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save Settings' })).toBeEnabled());
 
     await user.click(screen.getByRole('button', { name: 'Save Settings' }));
 
