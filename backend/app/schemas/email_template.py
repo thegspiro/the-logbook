@@ -93,6 +93,9 @@ class EmailTemplateResponse(UTCResponseBase):
     # so the editor disables the switch rather than offering one the API
     # refuses.
     always_sent: bool = False
+    # True where the editor offers no CC/BCC: the credential templates and the
+    # ones naming a member's medical screening (is_never_copied).
+    never_copied: bool = False
     created_at: datetime
     updated_at: datetime
     created_by: Optional[str] = None

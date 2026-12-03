@@ -1,0 +1,199 @@
+"""The department's physicals information page.
+
+One page per organization (owner decision 2026-12-02: one page per
+department, not per requirement): the office where screenings happen, how to
+book one, what to bring, the department's FAQ, and the files in the Medical
+Screening documents folder. Every member reads it; ``medical_screening.manage``
+edits it. Nothing here is PHI — it describes department policy, not a person.
+"""
+
+from typing import Any, Dict, List, Optional
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.dependencies import user_has_permission
+from app.core.utils import generate_uuid
+from app.models.document import (
+    MEDICAL_SCREENING_FOLDER_SLUG,
+    Document,
+    DocumentFolder,
+    DocumentStatus,
+)
+from app.models.medical_screening import ScreeningInfoPage
+from app.models.user import User
+from app.schemas.medical_screening import (
+    ScreeningInfoDocument,
+    ScreeningInfoPageResponse,
+    ScreeningInfoPageUpdate,
+)
+from app.services.documents_service import DocumentsService
+
+#: The page's content columns, in the order the form shows them.
+CONTENT_FIELDS = (
+    "office_name",
+    "address_line1",
+    "address_line2",
+    "city",
+    "state",
+    "zip_code",
+    "phone",
+    "email",
+    "hours",
+    "scheduling_instructions",
+    "preparation_instructions",
+    "general_information",
+)
+
+#: Files listed on the page at most. A folder of forms runs to a handful; the
+#: cap keeps one misfiled bulk upload from turning the page into an archive.
+MAX_LISTED_DOCUMENTS = 100
+
+
+class ScreeningInfoPageService:
+    """Reads and writes one organization's information page."""
+
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def get_page(self, organization_id: str) -> Optional[ScreeningInfoPage]:
+        result = await self.db.execute(
+            select(ScreeningInfoPage).where(
+                ScreeningInfoPage.organization_id == str(organization_id)
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def office_fields(self, organization_id: str) -> Dict[str, Optional[str]]:
+        """The office columns as a dict, empty when no page is saved."""
+        page = await self.get_page(organization_id)
+        if page is None:
+            return {}
+        return {field: getattr(page, field) for field in CONTENT_FIELDS}
+
+    async def save_page(
+        self,
+        organization_id: str,
+        data: ScreeningInfoPageUpdate,
+        updated_by: str,
+    ) -> ScreeningInfoPage:
+        """Replace the page's content, creating the row on first save.
+
+        Locks the existing row so two officers saving at once serialize
+        rather than interleave fields. The first save of all can still race;
+        the unique key on ``organization_id`` turns the loser into an
+        IntegrityError, which the endpoint reports as a conflict.
+        """
+        result = await self.db.execute(
+            select(ScreeningInfoPage)
+            .where(ScreeningInfoPage.organization_id == str(organization_id))
+            .with_for_update()
+        )
+        page = result.scalar_one_or_none()
+        if page is None:
+            page = ScreeningInfoPage(
+                id=generate_uuid(), organization_id=str(organization_id)
+            )
+            self.db.add(page)
+        for field in CONTENT_FIELDS:
+            setattr(page, field, getattr(data, field))
+        # Assigned whole, never mutated in place (pitfall #12).
+        page.faq_entries = [entry.model_dump() for entry in data.faq_entries]
+        page.updated_by = str(updated_by)
+        await self.db.flush()
+        await self.db.refresh(page)
+        return page
+
+    async def _folder(self, organization_id: str) -> Optional[DocumentFolder]:
+        # The system root only: a member-made folder that happens to share the
+        # slug is not the one this page is about.
+        result = await self.db.execute(
+            select(DocumentFolder)
+            .where(
+                DocumentFolder.organization_id == str(organization_id),
+                DocumentFolder.slug == MEDICAL_SCREENING_FOLDER_SLUG,
+                DocumentFolder.is_system.is_(True),
+                DocumentFolder.parent_id.is_(None),
+            )
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
+
+    async def _documents_for(
+        self, organization_id: str, user: User
+    ) -> tuple[Optional[str], List[ScreeningInfoDocument]]:
+        """The folder's id and files, or nothing if ``user`` may not open it.
+
+        The same two gates the Documents module applies: the
+        ``documents.view`` grant its routes require, and the folder's own
+        access rule. A member who fails either sees no files rather than
+        names they could not download.
+        """
+        if not user_has_permission(user, "documents.view"):
+            return None, []
+        folder = await self._folder(organization_id)
+        if folder is None:
+            return None, []
+        if not await DocumentsService(self.db).can_access_folder(
+            folder, organization_id, user
+        ):
+            return None, []
+        result = await self.db.execute(
+            select(Document)
+            .where(
+                Document.organization_id == str(organization_id),
+                Document.folder_id == str(folder.id),
+                Document.status == DocumentStatus.ACTIVE,
+            )
+            .order_by(Document.name)
+            .limit(MAX_LISTED_DOCUMENTS)
+        )
+        documents = [
+            ScreeningInfoDocument(
+                id=str(doc.id),
+                name=doc.name,
+                description=doc.description,
+                file_name=doc.file_name,
+                file_size=doc.file_size,
+                file_type=doc.file_type,
+            )
+            for doc in result.scalars().all()
+        ]
+        return str(folder.id), documents
+
+    async def build_response(
+        self, organization_id: str, user: User
+    ) -> ScreeningInfoPageResponse:
+        page = await self.get_page(organization_id)
+        folder_id, documents = await self._documents_for(organization_id, user)
+        content: Dict[str, Any] = {}
+        if page is not None:
+            content = {field: getattr(page, field) for field in CONTENT_FIELDS}
+            content["faq_entries"] = _stored_faq(page.faq_entries)
+            content["updated_at"] = page.updated_at
+        return ScreeningInfoPageResponse(
+            is_configured=page is not None,
+            documents=documents,
+            documents_folder_id=folder_id,
+            **content,
+        )
+
+
+def _stored_faq(value: Any) -> List[Dict[str, str]]:
+    """The stored FAQ, read defensively.
+
+    Writes go through ``ScreeningInfoPageUpdate``, so the column holds the
+    canonical shape; this only keeps a hand-edited row from failing the page
+    every member opens (pitfall #19's "read free-form JSON defensively").
+    """
+    if not isinstance(value, list):
+        return []
+    entries = []
+    for entry in value:
+        if not isinstance(entry, dict):
+            continue
+        question = str(entry.get("question") or "").strip()
+        answer = str(entry.get("answer") or "").strip()
+        if question and answer:
+            entries.append({"question": question, "answer": answer})
+    return entries

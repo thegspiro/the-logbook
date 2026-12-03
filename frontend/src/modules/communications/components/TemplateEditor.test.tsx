@@ -302,6 +302,21 @@ describe('CC by position', () => {
     expect(screen.queryByLabelText(/default cc/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: /cc positions/i })).not.toBeInTheDocument();
   });
+
+  it('says a medical screening email goes to the member alone, and offers no copies', async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        template={makeTemplate({ template_type: 'screening_scheduled', always_sent: false, never_copied: true })}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /default cc \/ bcc/i }));
+
+    expect(screen.getByText(/names a member's medical screening/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/default cc/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /cc positions/i })).not.toBeInTheDocument();
+  });
 });
 
 /** A draft object for the one test that renders the editor without a page. */

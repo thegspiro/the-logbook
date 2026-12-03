@@ -520,7 +520,10 @@ class Microsoft365Config(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tenant_id: str
-    client_id: str
+    # Stored encrypted, so a settings form cannot show it and sends it blank;
+    # a save that omits it keeps the stored one. Connecting still requires it
+    # (_CREDENTIALS_REQUIRED_TO_CONNECT).
+    client_id: str = ""
     client_secret: str = ""
     domain: str
     usage_location: str = "US"
@@ -544,6 +547,8 @@ class Microsoft365Config(BaseModel):
     def _check_client(cls, value: str) -> str:
         from app.utils.microsoft_oauth import MicrosoftOAuthError, validate_client_id
 
+        if not value:
+            return value
         try:
             return validate_client_id(value)
         except MicrosoftOAuthError as exc:

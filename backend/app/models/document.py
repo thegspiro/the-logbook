@@ -244,7 +244,23 @@ SYSTEM_FOLDERS = [
         "color": "text-yellow-400",
         "required_permissions": HISTORY_FOLDER_PERMISSIONS,
     },
+    {
+        # The forms and handouts the physicals information page lists. A
+        # library folder like Forms & Templates: every documents.view holder
+        # reads it, because every member is sent to that page. It is for the
+        # department's blank forms only — a member's own results are PHI and
+        # belong in the Medical Screening records, never here.
+        "slug": "medical-screening",
+        "name": "Medical Screening",
+        "description": "Blank forms and handouts for physicals (no member results)",
+        "sort_order": 14,
+        "icon": "stethoscope",
+        "color": "text-sky-400",
+    },
 ]
+
+#: The system folder the physicals information page lists.
+MEDICAL_SCREENING_FOLDER_SLUG = "medical-screening"
 
 
 def system_folder_fields(slug: str) -> dict:
