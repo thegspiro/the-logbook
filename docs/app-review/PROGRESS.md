@@ -64,7 +64,7 @@ from its open list.
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ✅     |
-| B26 | public-portal              | PP2    | ⬜     |
+| B26 | public-portal              | PP2    | ✅     |
 | B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
@@ -3915,6 +3915,21 @@ secrets redacted for non-admins. See
 
   Nothing new flagged; ONB2-9 and ONB2-10 stay open. Gate clean. See onboarding.md →
   Pass 7. Next: B26 public-portal.
+
+- **B26 public-portal ✅ (pass 7).** Read the delta since pass 6, which is mostly the
+  public website's Minutes, Support and History pages, plus what pass 6 left unread
+  (the portal's event listing, and the API Keys tab against its response). A
+  separate reader found no record leaking to anonymous visitors and no XSS on the
+  new pages. **5 fixed:**
+  - PP7-1: a huge events `offset` answered 500; it is now capped.
+  - PP7-2: the API Keys tab now shows Expires, and "Never" for an unused key. The
+    created-key type was corrected to the real response.
+  - PP7-3 (MED): a non-ASCII History file link answered 500.
+  - PP7-4: article dates were UTC dates.
+  - PP7-5: an early timeline decade got the API's JSON 422.
+
+  **1 flagged:** PP7-6, every History page loads the whole public archive.
+  Gate clean. See public-portal.md → Pass 7. Next: B27 frontend shared.
 
 - **B27 frontend shared ✅ (pass 7).** Read the shared layer's delta since pass 6 and
   the three items pass 6 left undone, with a separate reader tracing the delta against

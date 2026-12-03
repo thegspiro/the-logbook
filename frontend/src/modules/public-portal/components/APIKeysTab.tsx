@@ -298,6 +298,9 @@ const RevokeConfirmModal: React.FC<RevokeConfirmModalProps> = ({ isOpen, keyName
 
 export const APIKeysTab: React.FC = () => {
   const tz = useTimezone();
+  // No expiry means the key never expires, and no last use means nothing has
+  // used it yet; the formatter's "N/A" would read as missing data.
+  const neverIfUnset = (value: string | null): string => (value ? formatDateTime(value, tz) : 'Never');
   const { apiKeys, loading, error, refetch, createKey, revokeKey } = useAPIKeys(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newApiKey, setNewApiKey] = useState<string | null>(null);
@@ -465,6 +468,8 @@ export const APIKeysTab: React.FC = () => {
                 <div className="text-theme-text-muted flex flex-wrap gap-x-4 gap-y-1 text-xs">
                   <span>{key.rate_limit_override ?? key.effective_rate_limit}/hour</span>
                   <span>Created: {formatDateTime(key.created_at, tz)}</span>
+                  <span>Expires: {neverIfUnset(key.expires_at)}</span>
+                  <span>Last used: {neverIfUnset(key.last_used_at)}</span>
                 </div>
                 {key.is_active && (
                   <button
@@ -522,6 +527,12 @@ export const APIKeysTab: React.FC = () => {
                     scope="col"
                     className="text-theme-text-muted px-6 py-3 text-left text-xs font-medium tracking-wider uppercase"
                   >
+                    Expires
+                  </th>
+                  <th
+                    scope="col"
+                    className="text-theme-text-muted px-6 py-3 text-left text-xs font-medium tracking-wider uppercase"
+                  >
                     Created
                   </th>
                   <th
@@ -550,7 +561,10 @@ export const APIKeysTab: React.FC = () => {
                       {key.rate_limit_override ?? key.effective_rate_limit}/hour
                     </td>
                     <td data-label="Last Used" className="text-theme-text-muted px-6 py-4 text-sm whitespace-nowrap">
-                      {formatDateTime(key.last_used_at, tz)}
+                      {neverIfUnset(key.last_used_at)}
+                    </td>
+                    <td data-label="Expires" className="text-theme-text-muted px-6 py-4 text-sm whitespace-nowrap">
+                      {neverIfUnset(key.expires_at)}
                     </td>
                     <td data-label="Created" className="text-theme-text-muted px-6 py-4 text-sm whitespace-nowrap">
                       {formatDateTime(key.created_at, tz)}

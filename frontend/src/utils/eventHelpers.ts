@@ -424,3 +424,11 @@ export function formatEventTimeRange(
   if (duration) parts.push(duration);
   return parts.join(' · ');
 }
+
+/**
+ * Shown wherever a member's request is. A courtesy note and nothing more: it
+ * asks, and neither binds the reader to anything nor promises the member
+ * anything (owner decision 2026-12-03).
+ */
+export const SHARED_REQUEST_NOTE =
+  'The member shared this to help you plan. Please keep it to the people who need it for this event.';

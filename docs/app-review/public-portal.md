@@ -2,7 +2,81 @@
 
 **Prefix:** `PP2` · **Iteration:** B26 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-31 (pass 5), 2026-11-30 (pass 6)
+2026-10-31 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7)
+
+## Pass 7 (2026-12-03) — the portal's own edges, and the website's History pages (5 fixed, 1 flagged)
+
+Lens for this pass: the delta since pass 6. That delta is mostly the public website's
+Minutes, Support and History pages (`site.py`, `public_site_history.py`, the History
+signed links). It also includes what pass 6 left unread: the portal API's event
+listing and the API Keys tab against the response it renders. A separate reader went
+through the new website code for disclosure, switch, XSS and correctness defects and
+found **no record leaking to an anonymous visitor and no XSS**. Each fix below has a
+test that went red on the unfixed code first.
+
+### Fixed
+
+- **PP7-1 — LOW — `/public/v1/events/public` answered 500 for a huge offset.**
+  `offset` had a floor and no ceiling. A key holder sending `offset=10**20` got a
+  MySQL 1064 and a 500. It is now capped at 100,000, like the other public routes, so
+  the request is a 422 that never reaches the database
+  (`test_public_portal_events_offset_bound.py`).
+- **PP7-2 — LOW — the API Keys tab hid a key's expiry.** A key's `expires_at` was
+  never shown, so an admin could not see a key about to lapse. A key nothing had used
+  read "N/A". The table and the phone cards now show Expires and Last used, and both
+  read "Never" when unset (`APIKeysTab.test.tsx`). The new column was re-measured with
+  `table-fit-public-portal-wide.spec.ts` in Chromium at every width.
+  - **Type correction.** `PublicPortalAPIKeyCreated` extended the list row, but
+    `POST /api-keys` returns `PublicPortalAPIKeyCreatedResponse`. That response has no
+    `effective_rate_limit`, `last_used_at`, `is_expired`, `organization_id` or
+    `created_by`, so the type claimed fields that read `undefined`. It now declares
+    what the response carries, and the hook test's fixture was trimmed to match.
+- **PP7-3 — MED — a non-ASCII file link answered 500.** History's `verify()` encoded
+  the token as ASCII and compared signatures with `hmac.compare_digest`. Both raise on
+  a non-ASCII string. The portal's route is protected by a pattern, but the website's
+  `/public-site/history/files/{token}` route is not, so `%C3%A9.x` answered 500
+  whatever the website's state. The module promises a bare 404 for every failure.
+  `verify()` now refuses a non-ASCII token before either call, which covers both
+  routes. (`test_public_site_history_review_p7.py`)
+- **PP7-4 — LOW — article dates were UTC dates.** `_article_brief` and
+  `_article_record` wrote `published_at.date()`. An article published at 20:30 on
+  2 December in New York therefore read 3 December. Both now convert to the
+  department's zone first, as the minutes pages do.
+- **PP7-5 — LOW — an early timeline decade got the API's JSON 422.**
+  `/history/timeline` limited `decade` to 1700 or later, but History's own dates have
+  no such floor. An archive reaching back to the 1640s linked a page that answered
+  with a JSON validation error. The bounds are now 0–9990, and a decade with no
+  entries is the website's Not Found, as before.
+
+### Flagged
+
+- **PP7-6 — LOW — every History page loads the whole public archive.**
+  `HistoryPublicService.records()` loads every public row of every part that is
+  switched on, then pages the result in Python. Each website History page and the
+  sitemap call it, and so do the portal's History routes. Article lists add one
+  media query per article, and an article's PDF is rendered again on each request.
+  This is acceptable for one department's archive. Caching or SQL paging is an owner
+  decision (`KNOWN_LIMITATIONS.md` → Public Portal — Decision From App Review B26
+  Pass 7).
+
+### Not done
+
+- A malformed `page` or `decade` on any website page (`?page=abc`) still gets the
+  app's JSON 422 rather than the website's Not Found. Changing that means a
+  validation handler for the website's routes alone, which is broader than this
+  pass.
+- iCal line folding for long event descriptions in the calendar feed was not
+  revisited.
+
+### Completion gate
+
+- Backend:
+  - flake8 and black are clean on the changed files.
+  - The new unit tests pass, plus 460 in the public site, History and portal suites.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests` are clean.
+  - The public-portal Vitest suite passes (101).
+  - The API Keys table-fit spec passes in Chromium with `--repeat-each=2`.
 
 ## Pass 6 (2026-11-30) — a new key's secret could be lost, and the admin screens' load and filter states (5 fixed, 4 flagged)
 

@@ -66,11 +66,18 @@ export const EventNeedsSettings: React.FC = () => {
     <div className="space-y-6">
       <div>
         <h2 className="text-theme-text-primary mb-4 text-xl font-semibold">Event Needs</h2>
-        <p className="text-theme-text-secondary mb-6 text-sm">
-          What events should know about you. Your RSVP starts with these, so you only type them once. They are shown to
-          an event&apos;s organizers only when you RSVP as going, and dietary restrictions only on events that serve
-          food.
+        <p className="text-theme-text-secondary mb-4 text-sm">
+          What events should know about you. Your RSVP starts with these, so you only type them once.
         </p>
+        <div className="alert-info mb-6 text-sm" role="note">
+          <p className="text-theme-alert-info-title font-medium">Shared with the people running an event</p>
+          <p className="text-theme-alert-info-text mt-1">
+            When you RSVP as going, what you enter here is shown to the people running that event, such as its organizer
+            and the department&apos;s event managers, so they can plan with it in mind. Dietary restrictions are shown
+            only for events that serve food. Both boxes are optional: leave one empty, or clear it on an RSVP, if you
+            would rather not share it.
+          </p>
+        </div>
       </div>
 
       {loading ? (

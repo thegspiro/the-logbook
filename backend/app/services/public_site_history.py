@@ -9,7 +9,7 @@ turns the service's answers into words for a template: the same records the
 portal API serves, so the two cannot disagree (CLAUDE.md pitfall #29).
 """
 
-from datetime import date
+from datetime import date, datetime, timezone, tzinfo
 from typing import Any, Iterable, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -418,14 +418,22 @@ def _apparatus_brief(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _article_brief(item: dict[str, Any]) -> dict[str, Any]:
-    published = item.get("published_at")
+def _local_day(moment: Optional[datetime], zone: tzinfo) -> Optional[str]:
+    """The department's calendar date for a stored instant, written out.
+    Stored as UTC; MySQL hands it back without a zone."""
+    if moment is None:
+        return None
+    aware = moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    return written_date(aware.astimezone(zone).date(), DatePrecision.DAY)
+
+
+def _article_brief(item: dict[str, Any], zone: tzinfo) -> dict[str, Any]:
     return {
         "title": _text(item.get("title")) or "Untitled",
         "path": f"/history/articles/{item['id']}",
         "meta": _joined(
             _text(item.get("byline")),
-            written_date(published.date(), DatePrecision.DAY) if published else None,
+            _local_day(item.get("published_at"), zone),
         ),
         "summary": _text(item.get("summary")),
         "thumb": file_path((item.get("cover") or {}).get("thumbnail_url")),
@@ -433,14 +441,18 @@ def _article_brief(item: dict[str, Any]) -> dict[str, Any]:
 
 
 async def section_list(
-    service: HistoryPublicService, records: PublicRecords, kind: str, page: int
+    service: HistoryPublicService,
+    records: PublicRecords,
+    kind: str,
+    page: int,
+    zone: tzinfo,
 ) -> tuple[list[dict[str, Any]], int]:
     """One page of a part's public records, in the order the portal API gives
     them, and how many there are in all."""
     offset = (page - 1) * RECORDS_PER_PAGE
     if kind == TYPE_ARTICLES:
         listed = await service.list_articles(records, RECORDS_PER_PAGE, offset)
-        return [_article_brief(item) for item in listed["items"]], listed["total"]
+        return [_article_brief(item, zone) for item in listed["items"]], listed["total"]
     lister, brief = {
         TYPE_PHOTOS: (service.list_media, _media_brief),
         TYPE_DOCUMENTS: (service.list_documents, _document_brief),
@@ -581,7 +593,7 @@ def _photo_in_article(photo: Optional[dict[str, Any]]) -> Optional[dict[str, Any
     return {"src": display, "alt": _text(photo.get("title")) or "Photograph"}
 
 
-def _article_record(view: dict[str, Any]) -> dict[str, Any]:
+def _article_record(view: dict[str, Any], zone: tzinfo) -> dict[str, Any]:
     blocks: list[dict[str, Any]] = []
     for block in view["blocks"]:
         if block["kind"] == "text":
@@ -593,14 +605,13 @@ def _article_record(view: dict[str, Any]) -> dict[str, Any]:
             blocks.append(
                 {"kind": "photo", "image": image, "caption": _text(block["caption"])}
             )
-    published = view.get("published_at")
     pdf = file_path(view.get("pdf_url"))
     return _record(
         view.get("title"),
         subtitle=_text(view.get("subtitle")),
         meta=_joined(
             _text(view.get("byline")),
-            written_date(published.date(), DatePrecision.DAY) if published else None,
+            _local_day(view.get("published_at"), zone),
         ),
         summary=_text(view.get("summary")),
         image=_photo_in_article(view.get("cover")),
@@ -619,7 +630,11 @@ def _article_record(view: dict[str, Any]) -> dict[str, Any]:
 
 
 async def section_record(
-    service: HistoryPublicService, records: PublicRecords, kind: str, record_id: str
+    service: HistoryPublicService,
+    records: PublicRecords,
+    kind: str,
+    record_id: str,
+    zone: tzinfo,
 ) -> Optional[dict[str, Any]]:
     """One public record's page, or ``None`` when the website may not show
     it. A part that is switched off loaded no records, so it has none."""
@@ -638,7 +653,7 @@ async def section_record(
     article = records.articles.get(record_id)
     if article is None:
         return None
-    return _article_record(await service.article_view(article, records))
+    return _article_record(await service.article_view(article, records), zone)
 
 
 def section_paths(records: PublicRecords) -> list[str]:

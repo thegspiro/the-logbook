@@ -44,4 +44,16 @@ describe('EventNeedsSettings', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByLabelText(/Dietary restrictions/)).not.toBeInTheDocument();
   });
+
+  // Owner decision 2026-12-03: a member is told who sees these before typing
+  // them, and that both are theirs to leave out.
+  it('says who sees what is entered, and that sharing it is optional', async () => {
+    renderWithRouter(<EventNeedsSettings />);
+
+    const notice = await screen.findByRole('note');
+    expect(notice).toHaveTextContent('Shared with the people running an event');
+    expect(notice).toHaveTextContent(/When you RSVP as going, what you enter here is shown to the people running/);
+    expect(notice).toHaveTextContent(/Dietary restrictions are shown only for events that serve food/);
+    expect(notice).toHaveTextContent(/Both boxes are optional/);
+  });
 });

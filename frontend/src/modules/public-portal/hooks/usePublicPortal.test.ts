@@ -132,17 +132,12 @@ describe('usePublicPortal hooks', () => {
     it('returns the created key and refreshes the list', async () => {
       const createdKey: PublicPortalAPIKeyCreated = {
         id: 'k-1',
-        organization_id: 'org-1',
         key_prefix: 'pk_live',
         name: 'reporting',
         rate_limit_override: null,
-        effective_rate_limit: 1000,
         expires_at: null,
-        last_used_at: null,
         is_active: true,
-        created_by: null,
         created_at: '2026-01-01T00:00:00Z',
-        is_expired: false,
         api_key: 'pk_live_secret',
       };
       mockCreateAPIKey.mockResolvedValue(createdKey);

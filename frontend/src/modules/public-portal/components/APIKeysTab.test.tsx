@@ -219,3 +219,54 @@ describe('APIKeysTab', () => {
     });
   });
 });
+
+/**
+ * When a key expires, and whether it was ever used (app review B26, PP7-2).
+ *
+ * The list showed neither: no column carried `expires_at`, so a key about to
+ * stop working looked like any other until it did, and a key never used read
+ * "N/A" in Last Used, which says the value is missing rather than that nothing
+ * has used the key. The phone cards showed neither field at all.
+ */
+describe('APIKeysTab expiry and last use', () => {
+  const cellOf = (row: HTMLElement, label: string): HTMLElement => {
+    const column = screen
+      .getAllByRole('columnheader')
+      .findIndex((header) => header.textContent?.trim().toLowerCase() === label.toLowerCase());
+    const cell = within(row).getAllByRole('cell')[column];
+    if (column < 0 || !cell) throw new Error(`no ${label} cell`);
+    return cell;
+  };
+
+  beforeEach(() => {
+    mockListAPIKeys.mockReset();
+    mockCreateAPIKey.mockReset();
+    mockRevokeAPIKey.mockReset();
+    mockListAPIKeys.mockResolvedValue([
+      apiKey({ id: 'web', name: 'Website', expires_at: '2027-01-15T17:00:00Z', last_used_at: '2026-11-30T12:00:00Z' }),
+      apiKey({ id: 'kiosk', name: 'Kiosk' }),
+    ]);
+  });
+
+  it('shows when a key expires, and Never for one that does not', async () => {
+    await renderTab();
+
+    expect(cellOf(tableRowFor('Website'), 'Expires')).toHaveTextContent(/2027/);
+    expect(cellOf(tableRowFor('Kiosk'), 'Expires')).toHaveTextContent(/^Never$/);
+  });
+
+  it('says Never for a key nothing has used yet', async () => {
+    await renderTab();
+
+    expect(cellOf(tableRowFor('Kiosk'), 'Last Used')).toHaveTextContent(/^Never$/);
+    expect(cellOf(tableRowFor('Website'), 'Last Used')).toHaveTextContent(/2026/);
+  });
+
+  it('puts both on the phone cards too', async () => {
+    await renderTab();
+
+    expect(screen.getByText(/^Expires: .*2027/)).toBeInTheDocument();
+    expect(screen.getByText('Expires: Never')).toBeInTheDocument();
+    expect(screen.getByText('Last used: Never')).toBeInTheDocument();
+  });
+});

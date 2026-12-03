@@ -472,7 +472,7 @@ async def get_public_events(
     api_key: PublicPortalAPIKey = Depends(authenticate_api_key),
     db: AsyncSession = Depends(get_db),
     limit: int = Query(10, ge=1, le=100, description="Number of events to return"),
-    offset: int = Query(0, ge=0, description="Pagination offset"),
+    offset: int = Query(0, ge=0, le=100_000, description="Pagination offset"),
 ):
     """
     Get public events (community events, open houses, etc.).

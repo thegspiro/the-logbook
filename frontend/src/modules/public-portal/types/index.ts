@@ -31,8 +31,21 @@ export interface PublicPortalAPIKey {
   is_expired: boolean;
 }
 
-export interface PublicPortalAPIKeyCreated extends PublicPortalAPIKey {
-  api_key: string; // Full key shown only once
+/**
+ * What `POST /api-keys` returns: the full key, once, with the fields
+ * `PublicPortalAPIKeyCreatedResponse` declares. It is not a list row: it has no
+ * `effective_rate_limit`, `last_used_at`, `is_expired`, `organization_id` or
+ * `created_by`, so it must not be read as one.
+ */
+export interface PublicPortalAPIKeyCreated {
+  id: string;
+  api_key: string;
+  key_prefix: string;
+  name: string;
+  rate_limit_override: number | null;
+  expires_at: string | null;
+  is_active: boolean;
+  created_at: string;
 }
 
 export interface PublicPortalAccessLog {
