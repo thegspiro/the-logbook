@@ -186,6 +186,20 @@ every seat there has the same one.
 printed roster and emails. A seat your department created shows the name your
 administrator gave it.
 
+**If the crew does not load** _(2026-12-01)_. The window says _"The crew could
+not be loaded, so who is on this shift is not shown."_ with a **Try again**
+button, in place of the crew board and the crew list. Before, a failed load
+read **No crew assigned yet** and invited you to sign up for a shift that
+might already be full. Until the crew loads, the window also does not offer
+an officer the close-out of a past shift, because close-out builds its list of
+members to credit from that crew.
+
+> **Screenshot needed** (`03-162-shift-details-crew-load-failed.png`): the
+> Shift Details window for a past, unfinalized shift with apparatus seats,
+> opened as a scheduling officer while the crew request fails, showing the
+> red _"The crew could not be loaded…"_ notice with **Try again** where the
+> crew board would be, and no close-out button.
+
 ### Past shifts lock
 
 After a shift is over, its roster locks. You can't confirm, decline or
@@ -746,9 +760,18 @@ when it is approved; it simply stops being marked.
   hours or unit puts it back to **Awaiting approval** ("Shift updated; it
   counts once an officer approves it"), because the approval was for the
   hours you first logged. Changing only the position or notes leaves it
-  counted.
+  counted. This holds even when an officer approves the entry at the very
+  moment you save your edit _(2026-12-01)_: your edit waits for the approval,
+  sees it, and sends the entry back for review. Before, the new hours could
+  land on the approved entry without a second look.
 - **Entries logged before your department switched approval on keep
   counting.**
+
+> **Check it yourself (SCH2-41, open).** Logging an outside shift has no
+> protection against a double submit. Tapping **Log shift** twice, or a
+> retry on a poor connection, can save two entries, and with approval off
+> both count. If your hours look doubled, check **All shifts** for a
+> duplicate entry and delete it.
 
 **Shift evaluations** _(2026-11-02)_. If your department evaluates shifts on
 that agency's units and you are in a training program with an evaluation form,
@@ -768,6 +791,12 @@ link** stops the old one; **Turn off link** stops it outright. A training
 officer can make the same link. A shift still **Awaiting approval** can be
 evaluated too, but the credit waits for the approval. See
 [Training > Shifts on an outside agency's unit](./02-training.md#shifts-on-an-outside-agencys-unit-2026-11-02).
+
+> **Check it yourself (SCH2-42, open).** A submitted shift evaluation is not
+> final. A training officer, or that shift's officer, can save over it, and
+> the evaluation then names them as the evaluator (for an outside shift, in
+> place of the preceptor), with no history of the earlier ratings. If a
+> preceptor's ratings matter, print or note them when they come in.
 
 > **What if an old entry has only a date and hours?** Some entries were logged
 > that way. They open with _"This shift was logged as a date and hours,
@@ -841,6 +870,11 @@ You need to be able to manage schedules for both of these.
     for approval.";
   - **Restore** on a rejected entry makes it count straight away, without a
     second approval.
+
+  > **Check it yourself (SCH2-40, open).** Nothing stops an officer who can
+  > manage schedules from approving or restoring their own outside shift.
+  > If approval matters to your department, agree that officers leave their
+  > own entries for someone else.
 
   Switching the setting on leaves entries already logged counting. Switching
   it off does **not** approve the ones waiting: an officer still has to
@@ -2199,6 +2233,18 @@ On a phone, the status badges sit on their own row under the name.
 The view you pick is kept in the page address. Refreshing, sharing the link or
 using the back button returns you to the same view.
 
+**If the list does not load** _(2026-12-01)_, the view says _"The shift
+reports could not be loaded, so none are shown here."_ with a **Try again**
+button. Before, a failed load looked like an empty list, so the **Review
+Queue** could read "All reports have been reviewed" while reports were
+waiting. Switching views quickly also no longer leaves the previous view's
+reports under the new heading: only the view you picked last fills the list.
+
+> **Screenshot needed** (`03-163-shift-reports-load-failed.png`): the Shift
+> Reports tab on **Review Queue**, as a training officer, while the reports
+> request fails, showing the red _"The shift reports could not be loaded…"_
+> notice with **Try again** instead of the empty-queue message.
+
 ### Writing Shift Reports for a Crew
 
 You write reports for a whole crew at once, starting from the shift.
@@ -2308,7 +2354,11 @@ Drafts are also made automatically when a shift is closed out. See
 | The shift has no apparatus, or its type has no list    | The department's general skills and tasks are used                             |
 | The report date does not match the shift's date        | Refused: "Report date does not match the linked shift date"                    |
 | The member has no attendance or assignment on the shift | Refused: "Trainee has no attendance or assignment record for this shift"      |
+| The member has no attendance, and declined, cancelled or was a no-show for their seat | Refused with the same message _(2026-12-01)_. Before, the report gave them attendance from the seat they gave up, which then counted toward shift requirements and hours |
+| The shift is already closed out, and a member who held a seat has no attendance | The report still records attendance for them and credits the shift, after close-out (SCH2-39, open). The missing attendance usually means they did not come, or close-out missed them. Check before filing; to add missed hours, reopen the shift and correct its close-out |
 | No crew loads                                          | Select **Retry** or **Refresh**                                                |
+| You pick a second shift before the first one's crew has loaded | Only the shift you picked last fills the crew list _(2026-12-01)_. Before, the first shift's crew could appear under the second, every one was skipped as **Already reported**, and the draft was deleted |
+| You type **Hours on Shift** and a member has attendance on the shift | That member's report takes their attendance hours, not the figure you typed, while an edited call count is kept. Correct hours in the shift's attendance instead (SCH2-43, open) |
 
 ### Working Offline
 
@@ -2370,9 +2420,9 @@ Training credit is given only when a report is approved.
 
 A reviewer who holds the review role but cannot manage training records does
 not see reports they filed themselves, in the queue or anywhere else, and
-cannot review them _(2026-11-15)_. Someone else reviews those. Only reports
-that are pending review or flagged can be reviewed; a draft or an approved
-report is refused.
+cannot review them _(2026-11-15)_. Someone else reviews those. Such a
+reviewer can review only reports that are pending review or flagged; a draft
+or an approved report is refused with "This report is not awaiting review".
 
 #### Reviewing one report
 
@@ -2394,7 +2444,7 @@ Below the report are:
   them: the rating, Areas of Strength, Areas for Improvement, Officer
   Narrative and Skills Observed.
 - **Reviewer Comment.** "Visible to the officer who filed the report. Not shown
-  to the trainee."
+  to the trainee." The box is labelled for screen readers too _(2026-12-01)_.
 - Three buttons: **Cancel**, **Flag for Revision** and **Approve**.
 
 The window is taller than the screen, so scroll down to reach the controls.
@@ -2468,6 +2518,11 @@ after you clear the last one.
 | You select more than 100 reports in a batch    | Refused. Review them in smaller groups                              |
 | Some reports in a batch fail                   | The rest are still reviewed                                         |
 | A flagged report is approved                   | Training credit is applied, if it is linked to a program           |
+
+> **Check it yourself (SCH2-44, open).** A training officer can flag a report
+> that is already approved. The member no longer sees it, but the training
+> credit it gave stays. If you flag an approved report because its content
+> was wrong, check the member's program progress by hand.
 
 ### Printing a Shift Report
 
@@ -3744,6 +3799,12 @@ times you see when you edit a shift are the local times. A shift starting at
 
 ![Shift edit form showing start and end times in the department timezone](./images/03-31-shift-edit-times.png)
 
+**Overnight shifts.** When you edit a shift and its end time is at or before
+its start (19:00 to 07:00), the end is saved on the next day, at the time you
+typed. On the night the clocks change, a 07:00 end now stays 07:00
+_(2026-12-01)_. Before, the edit form added 24 hours, which saved it as 06:00
+when the clocks went back.
+
 > **What if my department has no time zone set?** The screens use your own
 > device's time zone instead.
 
@@ -4005,6 +4066,24 @@ administrator sees the same values on any device. Your browser keeps a copy of
 the last saved values in case The Logbook can't be reached. The copy is marked
 with your department, so another department signing in on the same station
 computer never sees your values.
+
+**If the settings do not load** _(2026-12-01)_. On **General** and
+**Apparatus**, a red notice says _"The department's shift settings could not
+be loaded, so what is shown may not be theirs. Saving is off until they
+load."_ with a **Try again** button, and **Save Settings** and **Reset to
+defaults** stay greyed out. What you see then is your browser's copy or the
+built-in defaults. **Save Settings** writes the whole page, so saving it would
+have replaced the department's own seats and vehicle defaults with that copy.
+
+**Reset asks first** _(2026-12-01)_. **Reset to defaults** opens **Reset shift
+settings?**: _"This replaces the department's custom positions and apparatus
+and resource defaults with the built-in ones, for everyone."_ Choose **Reset
+settings** to go ahead, or **Keep settings**. Before, one tap reset them.
+
+> **Screenshot needed** (`03-164-settings-reset-confirm.png`): Scheduling
+> Settings on **General**, as a scheduling officer, with the **Reset shift
+> settings?** dialog open over the page, showing its message and the **Keep
+> settings** and **Reset settings** buttons.
 
 ### What is in General
 
@@ -4418,6 +4497,10 @@ on a shift that is neither cancelled nor closed out. Seat names are capped at
 2. On the rank, select **+ Choose shift positions this rank can fill** (or
    **Edit** beside the seats it already has).
 3. Select each seat to turn it on or off. Each change saves as you make it.
+   Quick taps are saved in order, so tapping two seats one after the other
+   keeps both _(2026-12-01; before, the second tap could undo the first)_. If
+   a save fails, "Failed to update eligible positions" appears and the list
+   is read again, so it shows what is really stored.
 4. Select **Done**.
 
 You set one rank at a time. The list of seats shows the built-in seats first,
@@ -5248,6 +5331,11 @@ rather than starting from zero. It needs `scheduling.manage`.
 2. Download the CSV template (one row per member per shift), fill it in, choose
    the **time zone** the times were written in (it defaults to the department's)
    and upload it. The upload is a **draft**; nothing is written yet.
+   A file the reader cannot handle, such as one with a single huge cell or
+   one that is not plain text, is refused with _"The file could not be read
+   as CSV: a cell may be too large, or the file may not be plain text. Save
+   it again as CSV and upload that."_ _(2026-12-01; it used to answer "An
+   unexpected error occurred")_.
 3. Open the draft and work through its tabs. Each issue links to the tab that
    settles it: **Members** (map to an existing member, or create a former member
    as an **archived** former member with no password and no email (they stay off the current roster; the Members list opens on **All Current**, and **Archived** or **All Statuses** still show them) — a bulk create handles names

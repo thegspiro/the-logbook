@@ -3542,10 +3542,11 @@ class EventService:
             # omitted key means "leave this alone" (Pitfall #1's update
             # mirror). This matters most for dietary_restrictions/
             # accessibility_needs — the RSVP modal deliberately can't show
-            # their current value (PHI, and GET /events/{id} is cacheable),
-            # so it always reopens them blank. A full dump would have sent
-            # that blank back as an explicit clear on every edit — silently
-            # deleting real accommodation data the next time a member changed
+            # this RSVP's stored value (PHI, and GET /events/{id} is
+            # cacheable), so it reopens them blank or prefilled from the
+            # member's saved Event Needs, never from what this RSVP holds. A
+            # full dump would have sent that value back on every edit — silently
+            # replacing or deleting real accommodation data the next time a member changed
             # an unrelated field like guest_count or status. The frontend
             # sends `notes`/`status`/`guest_count` explicitly on every submit
             # (including an explicit null to actually clear notes), so they

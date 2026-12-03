@@ -548,6 +548,11 @@ Logbook shrinks large photos to fit 512 × 512 pixels.
 To take a photo away, select the small **×** (**Remove photo**) on the corner
 of the picture.
 
+> **Check it yourself (ORU2-36, open).** "Anyone's" includes members more
+> senior than the officer: an officer who can manage members can replace or
+> remove the Chief's or an administrator's photo, though other edits to such a
+> member are refused.
+
 ### Member Self-Edit
 
 You can edit some of your own details from your profile page:
@@ -938,6 +943,13 @@ file.
 8. If any rows were rejected, select **Download Error Report**, fix the rows
    and upload the file again.
 
+**One file at a time** _(2026-12-01)_. While a file is being checked or
+imported, the upload area does not take another file and **Remove file** is
+not shown. Wait for the check or the import to finish, then choose the next
+file. Before, a file swapped part-way could show one file's name above
+another's rows, and **Import** then created the members of the file no longer
+on screen.
+
 ![Import Members page with the file upload area and template download link](./images/01-06-import-members.png)
 
 **CSV columns.** The template has all of them. The order does not matter.
@@ -1217,6 +1229,12 @@ profile once per visit.
 > **Note.** The history only holds changes recorded since the audit history
 > feature was installed. Earlier changes do not appear.
 
+**If the history does not load** _(2026-12-01)_, a red error is shown, and the
+page no longer adds "There are no recorded changes for this member yet"
+beneath it. If **Load More** fails, select it again: it asks for the same
+page. Before, a failed **Load More** skipped that page, leaving 50 entries out
+of a trail that looked complete.
+
 ---
 
 ## Deleting Members
@@ -1418,6 +1436,17 @@ beyond your own."_ Ask an administrator who holds every permission.
 their name and details, and anonymizing leaves it as it is. If the request
 should reach that record too, ask your historian to edit or delete it. A
 published record must be returned to draft before it can be deleted.
+
+**Reinstated at the same moment** _(2026-12-01)_. If another officer
+reactivates the member while you are anonymizing them, the anonymize waits
+for that change, sees the member is current again, and is refused. Before,
+both could go through, and a current member was erased for good.
+
+> **Check it yourself (ORU2-35, open).** Anonymizing does not reach the
+> member's [audit history](#member-audit-history). Its entries still show
+> their old username, email and changed addresses to officers who can manage
+> members. If a request to erase someone's details must cover that too, raise
+> it with your administrator.
 
 ![The Anonymize Member dialog for an archived former member: the warning, what is removed, what is kept under Former Member, and the typed confirmation with Anonymize still disabled](./images/01-49-anonymize-member.png)
 
@@ -2676,6 +2705,15 @@ waiver.
 | **Create Waiver**  | Create a new waiver for a member                            |
 | **All Waivers**    | The full history, including expired and deactivated waivers |
 
+**If training waivers do not load** _(2026-12-01)_, a red notice says
+_"Training waivers could not be loaded. Refresh the page to try again."_ with
+a **Try again** button, and the lists do not claim "No active waivers." Leaves
+of absence are still shown. Before, any failure read as no training waivers,
+which invited creating a duplicate. If you cannot see training waivers
+because you lack the **Manage training** permission, the page says so
+instead: _"Training waivers are not listed: viewing them needs the Manage
+training permission. Leaves of absence are shown."_
+
 ### Creating a Waiver
 
 1. Open the **Create Waiver** tab.
@@ -2856,13 +2894,18 @@ next month.
 Turn it off if your department promotes by vote, by application, or on a date
 of its own choosing.
 
-Auto-advancement follows three rules:
+Auto-advancement follows four rules:
 
 - **Only up, never down.** Nobody is moved to a lower tier.
 - **Only along the ladder.** A member whose current membership status is not one
   of your tiers is skipped. Set a starting tier for them by hand.
 - **Only Active or Probationary members.** Members with any other status are
   not moved.
+- **Never the last administrator out of their rank** _(2026-12-01)_. A move
+  into the administrative class clears the member's rank. If that rank is what
+  makes them the department's only administrator, the run leaves them where
+  they are. Change their tier by hand once someone else holds administrator
+  rights.
 
 There is no button to run it on demand. It runs only on the first of the
 month.
@@ -2871,13 +2914,14 @@ month.
 > _(found 2026-12-01, PERM-13)_. A tier's identifier is built from the name
 > you type, so a tier named Administrative gets the identifier
 > `administrative`, which The Logbook reads as the administrative member
-> class. A member advanced into it has their rank cleared, and the monthly
-> run does not check whether that member is the department's last
-> administrator. If your only administrator holds their rights through a
-> rank such as Fire Chief, they can lose them with nobody watching, and
-> getting them back needs a database administrator. Use another name, such
-> as Emeritus. A fix is waiting on an owner decision; see
-> `docs/KNOWN_LIMITATIONS.md`.
+> class. A member advanced into it has their rank cleared, with nobody
+> watching, and loses whatever that rank gave them. Since 2026-12-01 the
+> monthly run does check for one case: a member who is the department's last
+> administrator through their rank (such as Fire Chief) is held on their
+> current tier rather than advanced, so the department is never left with no
+> administrator. Every other member is still advanced and loses their rank.
+> Use another name, such as Emeritus. A fix is waiting on an owner decision;
+> see `docs/KNOWN_LIMITATIONS.md`.
 
 **What counts as credited service.** Credited service is the time a member was
 actually in the department:

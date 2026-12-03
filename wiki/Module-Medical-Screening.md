@@ -28,27 +28,32 @@ While it is off, the menu entry is hidden, the page refuses to open, and every
 deletes nothing.
 
 Once it is on, the page is at **Administration → Members → Medical Screening**
-(`/medical-screening`).
+(`/medical-screening`), and every member gets **Physicals** in the main menu
+(`/medical-screening/info`, see
+[The Physicals page](#4-the-physicals-page-2026-12-02)).
 
 ## Who can see what
 
-| Permission                 | Grants                                                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `medical_screening.view`   | The page; the requirements; every member's and applicant's records, including results and notes; the compliance roster; expiring lists |
-| `medical_screening.manage` | Create, edit and delete requirements and records; the member/applicant picker on **Add Record**                                        |
+| Permission                       | Grants                                                                                                                                        |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `medical_screening.view`         | The page; the requirements; every member's and applicant's records and their status, dates and outcome; the compliance roster; expiring lists |
+| `medical_screening.view_details` | Also a record's clinical detail: provider, result summary, structured results and notes _(2026-11-04)_. `.manage` reads it too                |
+| `medical_screening.manage`       | Create, edit and delete requirements and records; the member/applicant picker on **Add Record**; the **Info Page** tab                        |
 
 - **No built-in position carries either permission** except IT Manager, whose
   `*` wildcard grants everything. Not the Chief, not the Safety Officer, not
   the Membership Coordinator. A department decides who handles medical records
   and grants it deliberately under **Administration → Organization Settings →
   Role Management** — see [Role System](Role-System).
-- **`view` is not a summary permission.** It opens the records themselves —
-  provider, result summary, structured results and notes — for every member
-  and applicant in the department. Grant it only to people whose job needs the
-  results, not merely the status.
-- **Either permission makes the holder "privileged" for two-factor
+- **`view` is not a summary permission.** It opens every member's and
+  applicant's records: which screening, when, and whether it passed. The
+  provider, result summary, structured results and notes need
+  `view_details` as well (since 2026-11-04). Grant `view` only to people
+  whose job needs the status, and `view_details` only to those who need the
+  results.
+- **Any of the three makes the holder "privileged" for two-factor
   authentication.** Whatever the department's own MFA setting, a member holding
-  `medical_screening.view` or `.manage` must enrol in MFA. They are emailed
+  `medical_screening.view`, `.view_details` or `.manage` must enrol in MFA. They are emailed
   once and have `MFA_GRACE_DAYS` (default 14) to do it; after that they can
   reach only the MFA setup screens. See
   [Security-Authentication](Security-Authentication).
@@ -58,6 +63,10 @@ Once it is on, the page is at **Administration → Members → Medical Screening
   how many days until the next one lapses. It never names the screening, its
   type, date or result, because the dashboard is often left open on a station
   tablet.
+- **Every member reads the Physicals page** _(2026-12-02)_ with no
+  permission, while the module is on. It holds department information (the
+  office, how to book, what to bring, an FAQ and blank forms), never anyone's
+  screening; editing it needs `medical_screening.manage`.
 - **The Members Administration hub** (`/members/admin`, a `members.manage`
   screen) adds a **Screenings current** metric and a "members not compliant
   with medical screening" attention item, only for a viewer who also holds
@@ -87,9 +96,12 @@ The department-wide picture — access control, audit chain, BAAs — is on
 
 ## The page
 
-`/medical-screening` has three tabs, and the tab is in the address
-(`?tab=requirements`, `?tab=records`, `?tab=compliance`) so a link can open
-the right one. It opens on **Requirements**.
+`/medical-screening` has four tabs, and the tab is in the address
+(`?tab=requirements`, `?tab=records`, `?tab=compliance`, `?tab=info`) so a
+link can open the right one. It opens on **Requirements**. **Info Page**
+_(2026-12-02)_ edits the Physicals page; a `.view`-only role sees there that
+editing needs the manage permission, with an **Open the information page**
+button.
 
 A banner across the top counts screenings expiring in the next 30 days.
 
@@ -166,6 +178,58 @@ Below the roster, **Screenings Expiring Within 60 Days** lists each lapsing
 screening with days left — "(by frequency)" when the date was derived from the
 requirement rather than entered.
 
+### 4. The Physicals page _(2026-12-02)_
+
+One page per department (owner decision 2026-12-02), at
+`/medical-screening/info`, headed **Physicals**. It shows only what is filled
+in: the office (name, or **Where to go**; address; a tappable phone and email;
+hours), **How to schedule**, **What to bring and how to prepare**, **More
+information** (web addresses become links), **Forms** (each with
+**Download**) and **Frequently asked questions** (each opens to its answer).
+Empty, it reads "Your department has not posted physicals information yet.
+Ask your medical officer." A `.manage` holder sees **Edit this page**.
+
+**Info Page** tab: **Where physicals take place** (Office name, Address,
+Address line 2, City, State, ZIP code, Phone, Email, Hours), **Instructions**
+(the three text sections, 5,000 characters each), **Frequently asked
+questions** (**Add question**, up to 50, each needing both a question and an
+**Answer**), and a **Forms** box with **Open Documents**. **Save page** saves
+every field as it stands, so a cleared box clears the page; **View as a
+member** opens the page. Each save is audited
+(`medical_screening.info_page_updated`, by page id and FAQ count).
+
+**Forms** are the files in the **Medical Screening** system folder in
+Documents (`slug` `medical-screening`, readable by every `documents.view`
+holder), sorted by name, up to 100. A member without `documents.view`, or who
+the folder's rule refuses, sees no Forms section. The folder is for blank
+forms only: never a member's results. It is created with the other system
+roots by `initialize_system_folders`, which runs only when the General or
+meeting-minutes root is missing, so a department whose roots already existed
+may not have it (reported to the maintainers, 2026-12-03).
+
+### 5. The scheduled-screening email _(2026-12-02)_
+
+Saving a member's record as **Scheduled** with a **Scheduled Date** of today
+or later (in the department's timezone) emails the member. So does moving a
+scheduled record to a new date, or setting an existing record's status to
+Scheduled. Notes-only edits, prospects, past dates, and records scheduled
+before this existed (until their date changes) send nothing.
+
+- Template **Medical Screening Scheduled** (`screening_scheduled`), under
+  **Training & Certifications** in Email Templates; on by default, and a
+  department can reword or switch it off. Subject "Your appointment is
+  scheduled for {date}". The body names the requirement (or the screening
+  type when none is linked) and the date, the office block from the
+  Physicals page, and an **Open the Information Page** button. Never a result,
+  status or note.
+- Never copied: the editor offers no CC, BCC or CC positions on it, and the
+  server refuses them. Sent without a message-history copy.
+- Current members with an address only; muted by the member's **Training and
+  certification reminders** choice. Email only.
+- Runs twice, sends once: `(screening_record_id, scheduled_date)` is unique on
+  `screening_schedule_notices`. A failed send deletes its claim, but the
+  record is not re-checked until a later save changes its status or date.
+
 ---
 
 ## Rules and gotchas
@@ -204,7 +268,9 @@ requirement rather than entered.
 - **API:** `/api/v1/medical-screening` — `requirements`, `records`, `subjects`
   (picker), `compliance` (roster, `?standing=`), `compliance/me` (the
   caller's counts, any signed-in member), `compliance/{user_id}`,
-  `compliance/prospect/{prospect_id}`, `expiring?days=` (1–365, default 30).
+  `compliance/prospect/{prospect_id}`, `expiring?days=` (1–365, default 30),
+  `info` (`GET` any signed-in member; `PUT` `.manage`, a whole-page replace,
+  409 on two simultaneous first saves).
   The router is gated on the `medical_screening` module. Responses are
   snake_case.
 - **Models:** `app/models/medical_screening.py` — `screening_requirements`,
@@ -212,7 +278,11 @@ requirement rather than entered.
   `requirement_id` is an encrypted reference with no foreign key, cleared in
   code when its requirement is deleted; `self_recorded` flag).
   `screening_reminder_sends` keys the expiry reminders
-  (`app/services/screening_reminder_service.py`).
+  (`app/services/screening_reminder_service.py`). `screening_info_pages`
+  (one per organization) and `screening_schedule_notices` back the Physicals
+  page (`screening_info_page_service.py`) and the scheduled email
+  (`screening_schedule_notice_service.py`,
+  `email_templates_medical_screening.py`).
 - **Grading:** `_grade` in `app/services/medical_screening_service.py` is the
   one definition of compliant used by the roster, per-person summary, dashboard
   counts and expiring list.
@@ -223,7 +293,10 @@ requirement rather than entered.
   plaintext stays readable — `backend/scripts/reencrypt_to_aesgcm.py`
   re-encrypts it); `9c1445489666` adds `self_recorded`; `80fa2c83bf9d`
   encrypts the status; `cf93f3b65274` adds the reminder table and
-  `ac1687769b62` encrypts the type and requirement link.
+  `ac1687769b62` encrypts the type and requirement link; `dc1577ba3a1d`
+  _(2026-12-02)_ adds `screening_scheduled` to the template-type enums and
+  creates `screening_info_pages` and `screening_schedule_notices` (additive;
+  no existing row touched).
 
 ## Related
 

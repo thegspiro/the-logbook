@@ -1057,8 +1057,29 @@ found — "18 of 22 eligible". **Show eligible only** is on at first and hides
 the rest. Turn it off to see members who cannot be enrolled, with the reason on
 the row. They cannot be selected. A member cannot be enrolled when they:
 
-- have **not completed every prerequisite program**; or
-- are already on this program (marked **Enrolled**).
+- have **not completed every prerequisite program**;
+- are already on this program (marked **Enrolled**); or
+- have left the department (retired, dropped or archived). They are no longer
+  offered at all _(2026-12-01)_; before, they were listed as eligible, could be
+  enrolled and were sent the notice.
+
+An inactive program takes no new enrollments _(2026-12-01)_: enrolling into
+one is refused with _"This training program is no longer active."_, and a
+member who has left with _"This member is no longer with the department."_
+
+> **Check it yourself (TR2-24, open):** members on leave or suspended can
+> still be enrolled. Whether they should be is awaiting an owner decision, so
+> check a member's status before enrolling them.
+
+> **Check it yourself (TR2-25, open):** program notices (enrolled, phase
+> advanced, completed, deadline passed, recertification reset) arrive in the
+> app only, with no email. Tell members to watch their bell, or tell them
+> yourself.
+
+> **Check it yourself (TR2-26, open):** a member can set a requirement an
+> officer verified or waived back to in progress or not started, which clears
+> the sign-off and reopens a completed enrollment. Only an officer can put it
+> back. If a finished member shows in progress again, check their progress.
 
 If a program's **Allow members to be enrolled in other programs at the same
 time** box is unticked, nobody becomes ineligible. A member already active in
@@ -1901,6 +1922,18 @@ course, match it on the integration's **Courses** tab so it keeps counting.
 | **Monthly**       | Starts again each month                                                         |
 | **One Time**      | Must be completed once                                                          |
 
+**Leave Year empty to mean "the current year".** A requirement with no
+**Year** rolls over by itself each January. A new requirement starts with this
+year filled in, so clear the box if you want it to roll over. Editing a
+requirement now keeps an empty **Year** empty _(2026-12-01)_: before, the form
+filled in this year and saved it, so fixing a typo pinned the requirement to
+that year and it kept grading against it after New Year. If you edited a
+yearless requirement before this date, open it and check its **Year**.
+
+> **Check it yourself (TR2-27, open):** the year a new requirement starts with
+> is your device's current year, not an empty "current year". Whether new
+> requirements should start empty is awaiting an owner decision.
+
 | Due-date type       | What it means                                          |
 | ------------------- | ------------------------------------------------------ |
 | **Calendar Period** | Based on the calendar year, quarter or month           |
@@ -2279,6 +2312,12 @@ members submitted and that is waiting for review.
    your note in an in-app notification. On an approval the note is optional.
 
 ![Review Submissions page listing pending training submissions](./images/02-18-review-submissions.png)
+
+**If the list cannot be loaded** _(2026-12-01)_, the page says _"The
+submissions could not be loaded, so some may be waiting that are not shown."_
+with **Try again**. Before, a failed load read **All caught up!**, so
+submissions could sit unseen. If the settings fail, _"The review settings
+could not be loaded."_ appears with its own **Try again**.
 
 > **You cannot approve your own submission.** If you submit your own training,
 > a **different** officer must approve it. You can still reject your own
@@ -3236,7 +3275,9 @@ member's own **My Training** page; before, both opened a Not Found page.
 | 7 days             | Member + training and compliance officers | In-app + email (officers copied) |
 | Expired            | Member + all escalation officers          | In-app + email (officers copied) |
 
-Each stage is sent only once per certification. An expired certification is
+Each stage is sent only once per certification. An officer who is both the
+training and the compliance officer gets one notice at the 7-day stage, not
+two _(2026-12-01)_. An expired certification is
 escalated to the training and compliance officers. The chief officers are
 copied, and the member's personal email address is added, only if you ticked
 those two choices above.
@@ -3295,6 +3336,11 @@ Requests".
    positions have loaded, this list and **Copy decisions to** read
    **Loading positions…**, and nothing you save then clears your choices.
 8. Select **Save**.
+
+> **Screenshot needed** (`02-196-waivers-off-notice.png`): a published
+> training session's event page, as an ordinary member, with session waivers
+> switched off: the waiver card reading _"This department does not take
+> requests to be excused from training sessions."_ and no request button.
 
 **Asking** (any member):
 
@@ -3650,7 +3696,10 @@ the officer whose move, postponement, cancellation or deletion reopened or
 closed it, for example _"Session rescheduled by Morgan Lee"_ or _"Voided by Morgan
 Lee"_, and so does the department's audit log. Before, these entries named
 nobody, and only the event's own audit entry said who acted. A change the
-system makes on its own, rather than an officer, still names nobody.
+system makes on its own, rather than an officer, still names nobody. Two
+entries written in the same second, such as a Chief's override followed at
+once by a move, now stay in the order they happened; entries from before
+this version can still show such a pair in the wrong order.
 
 **Emails a member cannot switch off** _(2026-11-21)_. Three of these notices
 change how the member's attendance is graded, so they are sent under the
@@ -4985,6 +5034,10 @@ deleting the program afterwards leaves them in your requirement list.
   course is reused. No duplicate is made.
 - Phases are created with the names in the file, even if another of your
   programs has a phase of the same name.
+- If your department has two requirements with the same name as one in the
+  file, the import links to the active one, or failing that the oldest
+  _(2026-12-01)_. Before, the preview and the import both failed with a server
+  error.
 - Registry codes from the other department come with it.
 
 ---

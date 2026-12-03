@@ -219,11 +219,30 @@ deployment-wide rather than per-organization:
   overlaid onto `CountryBlockRule` rows) is **disabled by default** and enabled
   only when the operator sets `GEOIP_ALLOW_COUNTRY_RULE_MANAGEMENT=true` —
   because a change affects every tenant
-- Approved IP exceptions are recorded but **not** read by enforcement — the
-  middleware passes an empty allowlist, because it runs before any tenant
-  context exists and one organization's exception would otherwise relax the
-  block for every tenant — so an approved address is still blocked if its
-  country is
+- **An approved allowlist exception lets its exact address past the country
+  block** (owner decision INT2-28). The middleware still passes an empty
+  allowlist to `is_ip_blocked`, then asks
+  `ip_has_active_allowlist_exception` for a blocked address: approved,
+  `valid_from <= now < valid_until`, keyed on the single address, never a
+  range. The lookup fails closed and its answer is cached for 60 seconds per
+  worker; a revoke clears it (`invalidate_ip_exception_cache()`, published to
+  the other workers through `geoip_sync`). The cost the owner accepted:
+  with no tenant context, one department's exception admits that address for
+  every request. An exception is not tied to the member's status, so it keeps
+  working after they leave until it lapses or is revoked (SEC7-7, open);
+  sign-in is still required
+- **Lapsed approvals read as expired** _(2026-12-01, SEC7-F3)_. Exception
+  responses carry `effective_status`, computed from `valid_until` by the same
+  rule `_live_or_pending` applies in SQL; the tables show it and hide
+  **Revoke** on a lapsed row. The stored `approval_status` stays `approved`
+  because the daily `expire_old_exceptions` sweep fails on its first lapsed
+  row (`performed_by="system"` against a NOT NULL foreign key to `users.id`;
+  SEC7-6, open, needs a migration). Enforcement compares `valid_until` itself
+  and is unaffected
+- **A block or unblock applies at once** _(2026-12-01, SEC7-1)_. The lookup
+  cache holds only an address's country; whether that country is blocked is
+  read from the list in force on every request. Before, the cached verdict
+  outlived a block-list change until a restart, in both directions
 - **Fail-open by default, or fail-closed via `GEOIP_FAIL_CLOSED`**: when set,
   an IP whose country can't be resolved (including a missing/corrupt MaxMind
   DB) is blocked; private/reserved IPs are always allowed so an internal

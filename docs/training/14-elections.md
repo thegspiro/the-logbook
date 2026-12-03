@@ -1056,6 +1056,9 @@ up to N", or a ranking).
    your vote was counted. It cannot reveal how you voted."_ The check form
    under the ballot verifies a receipt later. See
    [Vote Receipt Verification](#vote-receipt-verification).
+   _(2026-11-30)_ The receipt is shown only once, so it stays on screen even
+   if the ballot then fails to reload. A red error box above it does not
+   mean the vote was lost — copy the receipt, then reload the page.
 
 **An item you abstain on stays open** in the app, so you can vote on it later.
 An item you have already voted on is shown as done.
@@ -1080,9 +1083,22 @@ An item you have already voted on is shown as done.
 
 **The emailed link works once.** After you submit, it cannot be used again,
 even for items you abstained on. Opening it again shows **You've already
-voted**, not an error. To check a receipt you saved, sign in, open the election
-and use **Verify a vote receipt** _(2026-11-13)_. The form stays on the
-**Results** section after the election closes.
+voted**, not an error. _(2026-11-30)_ The same card appears if you select
+**Submit Ballot** a second time because the first try seemed to hang: the
+first try got through and your vote is recorded. To check a receipt you saved,
+sign in, open the election and use **Verify a vote receipt** _(2026-11-13)_.
+The form stays on the **Results** section after the election closes.
+
+**A motion takes one answer.** On an Approve or Deny item the link records
+either **Approve** or **Deny**, never both, whatever voting method the rest of
+the election uses _(2026-11-30)_.
+
+> **Check it yourself (ELEC2-30, open): a link carries the items it was sent
+> with.** The app judges a vote against who may vote right now. An emailed
+> link uses the items the member could vote on when the ballot was sent. So a
+> member removed from the meeting attendance after the send can still vote an
+> attendance-required item by link. Settle the attendance list before you
+> select **Send Ballot Emails**.
 
 > **Why there is no picture of the emailed ballot.** Reaching it needs a live
 > ballot link, and The Logbook keeps those out of everyone's reach — including
@@ -1091,18 +1107,19 @@ and use **Verify a vote receipt** _(2026-11-13)_. The form stays on the
 
 ### What if …?
 
-| What happened                                         | What it means                                                                                                   |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| You try to vote twice in the same race                | Refused. On approval ballots you can still approve _different_ candidates; on ranked ballots, one vote per rank |
-| You try to vote on an item you may not vote on        | Refused when you submit, not just hidden                                                                        |
-| Your link has expired                                 | Links expire at the election's end, or after 30 days, whichever is sooner. Ask the secretary to resend          |
-| An old link says it was replaced                      | A reminder sent you a newer link. Use the newest email                                                          |
-| The link says **You've already voted**                | _(2026-11-13)_ The ballot was submitted and your vote is recorded. Each link works once                         |
-| An old link says **Voting has closed**                | The election is closed                                                                                          |
-| An old link says the election was closed and reopened | Ask the secretary for a new link                                                                                |
-| A write-in matches an existing candidate's name       | Saved as a separate write-in. The secretary can merge them                                                      |
-| You rank only some candidates                         | Only the ranked candidates count                                                                                |
-| One choice in your ballot is refused                  | Nothing is saved — no partial ballots                                                                           |
+| What happened                                            | What it means                                                                                                   |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| You try to vote twice in the same race                   | Refused. On approval ballots you can still approve _different_ candidates; on ranked ballots, one vote per rank |
+| You try to vote on an item you may not vote on           | Refused when you submit, not just hidden                                                                        |
+| Your link has expired                                    | Links expire at the election's end, or after 30 days, whichever is sooner. Ask the secretary to resend          |
+| An old link says it was replaced                         | A reminder sent you a newer link. Use the newest email                                                          |
+| The link says **You've already voted**                   | _(2026-11-13)_ The ballot was submitted and your vote is recorded. Each link works once                         |
+| **You've already voted** appears after **Submit Ballot** | _(2026-11-30)_ An earlier try got through before the page heard back. Your vote is recorded                     |
+| An old link says **Voting has closed**                   | The election is closed                                                                                          |
+| An old link says the election was closed and reopened    | Ask the secretary for a new link                                                                                |
+| A write-in matches an existing candidate's name          | Saved as a separate write-in. The secretary can merge them                                                      |
+| You rank only some candidates                            | Only the ranked candidates count                                                                                |
+| One choice in your ballot is refused                     | Nothing is saved — no partial ballots                                                                           |
 
 ---
 
@@ -1126,8 +1143,26 @@ toward results.
    each approval item. Optionally add **Physical ballots in this stack** and
    notes, such as "counted by Lt. Reyes and FF Park, 2 spoiled ballots
    discarded".
-4. Submit. Each paper ballot is saved as a vote, marked as paper and
-   credited to you as the recording officer.
+4. Select **Record N Ballots**. Each paper ballot is saved as a vote, marked
+   as paper and credited to you as the recording officer.
+
+_(2026-11-30)_ **Counts must be whole numbers.** A count such as "2.5" is no
+longer read as 2. The dialog says _"Each count must be a whole number of
+ballots."_ and the record button stays greyed out until it is fixed.
+**Physical ballots in this stack** must be at least 1 or left blank; a 0 shows
+_"Physical ballots in this stack must be at least 1, or left blank."_ The
+**Identical ballots** count on a ranked race works the same way: **Add
+ballot** stays greyed out until it is a whole number of at least 1.
+
+While the button reads **Recording…**, Escape does not close the dialog. If
+the record fails, the message lands where you can see it, rather than in a
+closed dialog that leaves you guessing whether the batch went in.
+
+> **Check it yourself (ELEC2-31, open): a retried batch can be recorded
+> twice.** If the record seemed to fail because the connection dropped, open
+> the **Paper-Ballot Batches** panel before you record the stack again. The
+> first try may have gone through. If the batch is there twice, select **Void
+> Batch** on one copy with a reason.
 
 Paper votes go into the ordinary counts, so the results show no separate
 "paper" figure. The **Paper-Ballot Batches** panel (below) keeps the itemized

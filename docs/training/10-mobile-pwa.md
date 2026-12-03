@@ -790,6 +790,13 @@ Two things that might look like a sign-out do **not** clear the device:
   code again; it does not clear the device or send you back to the sign-in
   page.
 
+**Pages showing your own records are cleared too** _(2026-12-01)_. Signing
+out, or a different member signing in, now also empties **My Admin Hours**
+(totals, entries and rejection reasons) and **My IP Exceptions** (addresses,
+reasons and rejection notes). The app does not reload at sign-out, so before
+this the next member saw the previous member's figures until their own
+loaded, and kept seeing them if that load failed.
+
 On your own phone this rarely matters, because you stay signed in. It matters
 on the shared terminal in the bay — exactly where someone is most likely to
 sign out mid-shift.

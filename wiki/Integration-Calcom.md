@@ -115,16 +115,16 @@ Secret values (`api_key`, `webhook_secret`) are stored in the encrypted
 
 ## Edge Cases
 
-| Scenario                                                        | Behavior                                                                                   |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Webhook received with no secret configured                      | Rejected with 401 — the endpoint never trusts unverified payloads                          |
-| Signature mismatch                                              | Rejected with 401; logged                                                                  |
-| `MEETING_ENDED` for an email with no matching active prospect   | Acknowledged; no stage advanced (normal, non-error)                                        |
-| Matching prospect's current stage isn't a Cal.com meeting stage | Acknowledged; not advanced                                                                 |
-| The stage's other requirements are not met (its gate refuses)   | Acknowledged (`advanced: false`) and audited; not advanced. Answered 500 before 2026-11-30 |
-| Any other trigger (`BOOKING_CREATED`, cancelled, rescheduled)   | Acknowledged and ignored — a booking is not attendance                                     |
-| Bookings fetch fails upstream                                   | `GET /integrations/calcom/bookings` returns 502 with a sanitized error                     |
-| Self-hosted base URL points at a private/internal address       | Rejected at save time by SSRF URL validation                                               |
+| Scenario                                                        | Behavior                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Webhook received with no secret configured                      | Rejected with 401 — the endpoint never trusts unverified payloads                                                                                                                                                                                                                                     |
+| Signature mismatch                                              | Rejected with 401; logged                                                                                                                                                                                                                                                                             |
+| `MEETING_ENDED` for an email with no matching active prospect   | Acknowledged; no stage advanced (normal, non-error)                                                                                                                                                                                                                                                   |
+| Matching prospect's current stage isn't a Cal.com meeting stage | Acknowledged; not advanced                                                                                                                                                                                                                                                                            |
+| The stage's other requirements are not met (its gate refuses)   | Acknowledged (`advanced: false`) and audited; not advanced. Answered 500 before 2026-11-30                                                                                                                                                                                                            |
+| Any other trigger (`BOOKING_CREATED`, cancelled, rescheduled)   | Acknowledged and ignored — a booking is not attendance                                                                                                                                                                                                                                                |
+| Bookings fetch fails upstream                                   | `GET /integrations/calcom/bookings` returns 502 with a sanitized error. _(2026-12-01, INT2-21)_ The panel says "The bookings could not be loaded. Close this panel and open it again to retry." and the next open asks again; before, the failure was cached as "No upcoming bookings" until a reload |
+| Self-hosted base URL points at a private/internal address       | Rejected at save time by SSRF URL validation                                                                                                                                                                                                                                                          |
 
 ---
 
