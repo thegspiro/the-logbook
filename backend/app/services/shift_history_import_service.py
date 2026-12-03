@@ -118,6 +118,19 @@ def decode_upload(contents: bytes) -> str:
 
 def read_csv(text: str) -> Tuple[List[str], List[Dict[str, str]]]:
     """Header row and data rows, refusing what cannot be imported faithfully."""
+    # The parser's own refusals (a cell over its 128 KiB field limit, a NUL
+    # byte) are csv.Error, not ValueError, so they reached the upload route as
+    # a bare 500 rather than as something wrong with the file.
+    try:
+        return _read_csv_rows(text)
+    except csv.Error as exc:
+        raise ValueError(
+            "The file could not be read as CSV: a cell may be too large, or the "
+            "file may not be plain text. Save it again as CSV and upload that."
+        ) from exc
+
+
+def _read_csv_rows(text: str) -> Tuple[List[str], List[Dict[str, str]]]:
     reader = csv.reader(io.StringIO(text))
     try:
         header_row = next(reader)
