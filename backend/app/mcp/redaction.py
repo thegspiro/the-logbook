@@ -95,6 +95,9 @@ DENIED_FIELDS: frozenset[str] = frozenset(
         "profile_visibility",
         "dietary_restrictions",
         "accessibility_needs",
+        # The member's saved copies of the two above (2026-12-02).
+        "event_dietary_restrictions",
+        "event_accessibility_needs",
     }
 )
 

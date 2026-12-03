@@ -2,7 +2,135 @@
 
 **Prefix:** `MSG2` · **Iteration:** B10 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4), 2026-08-13
-(pass 5, owner-requested docs/screenshots verification), 2026-11-26 (pass 6)
+(pass 5, owner-requested docs/screenshots verification), 2026-11-26 (pass 6), 2026-11-30 (pass 7)
+
+---
+
+## Pass 7 (2026-11-30) — push, the communications module, and pass 6's open list: 6 fixed, 4 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- web push;
+- `message_history` and the test email;
+- recipient rows on a hard user delete;
+- the rest of the communications module: suggestions, templates, footers,
+  officers and scheduled emails.
+
+It also confirmed every item on pass 6's open list.
+`docs/security-review/MSG-25-messaging-notifications.md` already covers much of
+push (MSG-13, MSG-15, MSG-16) and the test email to any address (MSG-3); none of
+that is reported again. Both reads were delegated, and every finding was
+re-checked against the code before it was recorded. Each fix has a test that
+was red on the unfixed code.
+
+### Fixed
+
+#### MSG2-17 — MED — A failed footer load opened an editor whose Save wiped the footer library — ✅ FIXED
+
+After a failed load the Footers panel showed an empty editor with "Add a
+footer". `PUT /footers` replaces the library whole, so an admin who added one
+footer and saved deleted every other, and templates fell back silently. Until
+the library loads, the panel now shows the error with Try again and no editor.
+Test: `FootersPanel.test.tsx` → "offers no editor when the footers failed to
+load".
+
+#### MSG2-21 — MED-LOW — The signature directory kept naming a member who had left — ✅ FIXED
+
+`_load_members` read an assigned officer by id and organization alone.
+Deactivating or retiring a member is a soft delete that leaves the
+assignment's `user_id` in place, so the departed member kept signing every
+templated email with their own email and phone, and the nightly sync rebuilt
+the same snapshot. Only current members resolve now (pitfall #32); a departed
+one falls through to auto-detection, as a hard delete already did. Test:
+`test_officer_directory.py::TestAssignedMemberWhoHasLeft`.
+
+#### MSG2-22 — LOW — A suggestion-box push failure took the email with it — ✅ FIXED
+
+The notice ran push before email, awaiting each device in turn. A failing or
+stalled push service skipped the email, the channel of record (pitfall #18).
+Email now goes first, and a push failure is logged on its own. Test:
+`test_suggestion_boxes.py` → `test_the_email_goes_out_even_when_the_push_fails`.
+
+#### MSG2-18 — LOW — Delete could fire twice — ✅ FIXED
+
+There was no in-flight guard, so a double tap sent two deletes and a success
+toast was followed by "Unable to delete". The delete is now guarded, and the
+dialog shows it is working. Test: `MessagesAdminPage.test.tsx` → "deletes once
+however fast Delete is pressed".
+
+#### MSG2-19 — LOW — The acknowledgment report could show another message's figures — ✅ FIXED
+
+A report arriving after another message's report was opened replaced it under
+the second row. Only the report of the message opened last lands now. Test:
+"shows the report of the message opened last, whatever answers first".
+
+#### MSG2-20 — LOW — A failed scheduled-email load read "No scheduled emails yet" — ✅ FIXED
+
+An admin could schedule a duplicate or leave a queued one uncancelled. The
+list now says the load failed, with Try again. Test:
+`ScheduledEmailList.test.tsx` → "says the scheduled emails could not be loaded
+instead of that there are none".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **MSG2-23 —** A template test email to another address carries the
+  department's real records and the template's attachments, and the address
+  is not validated as an email.
+- **MSG2-24 —** Scheduled emails send, then stamp SENT, with no comment
+  stating that choice (pitfall #36). The row lock is held through the SMTP
+  send, so a cancel during a slow batch can time out.
+- **MSG2-25 —** The footer library is saved whole with no concurrency check,
+  so one admin's save overwrites another's.
+- **MSG2-26 —** `/communications/email-templates` needs `settings.manage`,
+  while every backend route it calls also accepts
+  `organization.update_settings`.
+
+### Open (LOW, not fixed this pass)
+
+- Message History search fires per keystroke with no stale guard, and the
+  history and inbox show a failed load beside their empty state.
+- The message detail page has no stale guard, and shows "Acknowledged" with
+  no date until reload.
+- Unread inbox rows have no text or screen-reader cue.
+- Overlapping officer saves can show an older directory.
+- The suggestion review panel has no stale guard.
+- The footer save writes no audit event, and `to_emails` has no length cap.
+
+### Verified good ✅
+
+- **Web push:**
+  - subscribe takes no client ids;
+  - sends skip inactive members (#32);
+  - dead endpoints are pruned;
+  - push is off without VAPID keys;
+  - the queue is capped (#9).
+- **Message history and test email:** org-scoped, LIKE escaped (#25), the
+  address redacted in logs, each log message formatted once (#33).
+- **Hard delete:** recipient, read and delivery rows cascade, set-null columns
+  are nullable (#2), and stats and the report count the same rows (#29).
+- **Templates:** no Jinja; a single escaped substitution pass, with the preview
+  in a sandboxed iframe.
+- **Scheduled emails:** template ids are checked in-org, times are UTC, and a
+  cancel cannot cross a send.
+- **Suggestions:** anonymity as documented.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - `pytest -k "message or communication or officer or suggestion or
+email_template or scheduled_email or push or footer"`: 2,491 passed, 1
+    skipped (the optional `py_vapid`).
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run src/modules/communications`: 326 passed in 43 files.
+- Docs link check: 0 broken links.
 
 ---
 
