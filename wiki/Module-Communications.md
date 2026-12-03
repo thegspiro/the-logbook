@@ -45,7 +45,7 @@ _rules_ and the member notification inbox are covered under
 | --------------------------- | --------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Messages (inbox)            | `/messages`                                   | All members | Authenticated                                                                                                                           |
 | Department Messages (admin) | `/communications/messages`                    | Officers    | `notifications.manage`                                                                                                                  |
-| Email Templates             | `/communications/email-templates`             | Admins      | `settings.manage`                                                                                                                       |
+| Email Templates             | `/communications/email-templates`             | Admins      | `settings.manage` (every backend route it calls also accepts `organization.update_settings`; open, MSG2-26)                             |
 | ↳ **Footers** tab           | `/communications/email-templates?tab=footers` | Admins      | `settings.manage` **or** `organization.update_settings` _(2026-08-10; linkable 2026-08-11)_                                             |
 | Suggestions                 | `/suggestions`                                | All members | Authenticated — the **Review** tab appears only for a box's reviewers _(2026-09-23)_                                                    |
 | Suggestion Box Management   | `/communications/suggestion-boxes`            | Admins      | `suggestions.manage` — configures boxes, **does not read them** _(2026-09-23)_                                                          |
@@ -121,7 +121,9 @@ that suggestion only.
   `7d2b4e8a1c35` (switch on unedited seeds). The position also signs email as
   `{{compliance_officer_name}}` and friends.
 - **Notices.** Reviewers get a bell entry, a web push where configured, and an
-  email; **Also notify** names positions or members who are told a box received
+  email. _(2026-11-30, MSG2-22)_ The email is sent before the push, and each
+  device's push failure is caught and logged by type on its own, so a failing
+  or stalled push service no longer skips the email (Pitfall #18); **Also notify** names positions or members who are told a box received
   something but cannot open it. A **Suggestion Submitted** notification rule
   switches the new-submission notices off. The email is the optional
   "Suggestion box" kind a member can turn off.
@@ -322,6 +324,12 @@ auto-detection from members carrying the matching position slug. The last of
 these means a department that never opens the Officers tab still signs its
 notices correctly.
 
+_(2026-11-30, MSG2-21)_ The linked member resolves only while current
+(`User.is_active`). Deactivating or retiring a member leaves the assignment's
+`user_id` in place, and the departed member used to keep signing every
+templated email with their own email and phone, rebuilt nightly. Now the
+office falls through to auto-detection, as it already did after a hard delete.
+
 **Caching.** The resolved values are flattened into
 `Organization.settings["officer_directory"]`, which the _synchronous_
 `EmailTemplateService.render()` reads from the organization it already receives —
@@ -415,6 +423,20 @@ GET    /api/v1/email-templates/footers        # The library, seeded on first rea
                                               #   with a live per-footer usage count
 PUT    /api/v1/email-templates/footers        # Replace the library (whole, not per-footer)
 ```
+
+Because the `PUT` replaces the library whole, the **Footers** tab offers no
+editor until the library has loaded _(2026-11-30, MSG2-17)_. After a failed
+load it shows "The footers could not be loaded, so they cannot be edited yet."
+with **Try again**; before, it opened an empty editor whose save deleted every
+footer but the one just added. The save still carries no concurrency check, so
+two admins saving at once overwrite each other (MSG2-25, open), and it writes
+no audit event.
+
+The **Scheduled** tab likewise says "The scheduled emails could not be loaded,
+so any still queued are not shown." with **Try again** after a failed load,
+instead of "No scheduled emails yet" _(2026-11-30, MSG2-20)_. The scheduled
+task sends, then stamps `SENT`, holding the row lock through the SMTP send, so
+a cancel during a slow batch can time out (MSG2-24, open).
 
 ### Edge cases
 

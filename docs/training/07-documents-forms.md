@@ -1031,7 +1031,9 @@ read, such as an SOP change.
   they select it — just opening it is not enough.
 - Officers open the **acknowledgment report** (the bar-chart button on a
   message). It shows **X of Y acknowledged / read** and lists exactly who still
-  owes an acknowledgment.
+  owes an acknowledgment. _(2026-11-30)_ If you open one message's report and
+  then another's before the first arrives, only the one you opened last is
+  shown. Before, the first report could land under the second message.
 - Acknowledgments are recorded in the audit log as evidence.
 
 ![Acknowledgment report showing who has and has not acknowledged a message](./images/07-12-acknowledgment-report.png)
@@ -1068,7 +1070,11 @@ be marked as posted while reaching nobody, and was never tried again)_.
 - **Search and filter** — the officers' list has a search box and a priority
   filter, and pages through long histories.
 - **Delete** — the bin button removes the message from members' view. The
-  read and acknowledgment records are kept as evidence.
+  read and acknowledgment records are kept as evidence. _(2026-11-30)_ While
+  the delete runs, the **Delete message** window shows a spinner and its
+  buttons are greyed out, so a double tap deletes once. Before, the second tap
+  answered "Unable to delete the message. Try again." after the first had
+  worked.
 
 ### Persistent messages
 
@@ -1423,7 +1429,9 @@ Open a submission to:
 **Notices to reviewers.** Reviewers get an in-app notification (and a push
 notification, where your department has them on) and an email when a
 submission or a sender's reply arrives. **Neither includes the submission's
-content, only a link.** Members can turn the email off — **Suggestion box**
+content, only a link.** _(2026-11-30)_ The email goes out first, so a push
+service that fails or stalls no longer stops the email, which is the record
+that the reviewer was told. Members can turn the email off — **Suggestion box**
 under Settings → Notifications — unless the department has made it required.
 The in-app notice always arrives. A department can turn the new-submission
 notices off with a **Suggestion Submitted** rule under **Notifications →

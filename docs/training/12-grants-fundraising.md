@@ -364,6 +364,14 @@ bank. Instead:
 | An expenditure goes over its line      | Recorded, with a warning                                                   |
 | An expenditure is not linked to a line | It still counts toward the grant's total spending, but not toward any line |
 
+_(2026-12-01)_ **"Saved, but the grant could not be refreshed."** After a
+budget line, expenditure, compliance task or note is saved, the page re-reads
+the grant to update its totals. If only that re-read fails, the red box at the
+top says _"Saved, but the grant could not be refreshed. Reload the page to see
+the latest totals."_ The entry **is** saved — reload rather than enter it
+again. Before, this read as a failed save, and officers entered the same line
+twice.
+
 ---
 
 ## Compliance Tasks
@@ -398,6 +406,8 @@ these as tasks on the **Compliance & Follow-Up** tab.
 You set a task's status yourself from the list on each task. **Mark Complete**
 records the completion date (the department's date) and adds an entry to the
 **Activity Log**. A task does not become **Overdue** by itself.
+_(2026-12-01)_ The button greys out while the completion saves, so a double
+click no longer records it twice.
 
 ### Tasks created when a grant is awarded
 
@@ -539,11 +549,12 @@ did not give for a stated purpose."
 
 ### Edge Cases
 
-| Situation                                  | What happens                                                                               |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| A campaign passes its goal or its end date | Nothing changes by itself. The campaign keeps its status                                   |
-| A campaign's status needs to change        | Use the **Status** list on the campaign's card (managers only). Nothing moves it by itself |
-| A donation is not linked to a campaign     | It does not count toward any campaign's total                                              |
+| Situation                                  | What happens                                                                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| A campaign passes its goal or its end date | Nothing changes by itself. The campaign keeps its status                                                                            |
+| A campaign's status needs to change        | Use the **Status** list on the campaign's card (managers only). Nothing moves it by itself                                          |
+| A donation is not linked to a campaign     | It does not count toward any campaign's total                                                                                       |
+| The list cannot be loaded                  | _(2026-12-01)_ The page says _"The campaigns could not be loaded."_ with **Try again**. Before, it looked like you had no campaigns |
 
 ---
 
@@ -596,10 +607,18 @@ gift is dated the day it was given.
 
 ### Edge Cases
 
-| Situation          | What happens                                                                                                                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An anonymous donor | Members with view access only see **Anonymous donor** with no contact details, and searching by the donor's name does not find them. Officers who can manage fundraising see the full record |
-| Duplicate donors   | The Logbook does not spot duplicates, and they cannot be merged. Search before adding                                                                                                        |
+| Situation                 | What happens                                                                                                                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An anonymous donor        | Members with view access only see **Anonymous donor** with no contact details, and searching by the donor's name does not find them. Officers who can manage fundraising see the full record |
+| Duplicate donors          | The Logbook does not spot duplicates, and they cannot be merged. Search before adding                                                                                                        |
+| The list cannot be loaded | _(2026-12-01)_ The page says _"The donors could not be loaded."_ with **Try again**, instead of "No donors yet"                                                                              |
+
+> **Check it yourself (GF2-28, open): the Zeffy payments list names the
+> payer.** **Grants & Fundraising → Zeffy → Payments** shows each payer's name
+> to anyone with view access, including the payer of a gift marked anonymous.
+> The donation's note also carries the Zeffy tax-receipt address. If your
+> department promises anonymous donors that no member will see their name,
+> keep view access to fundraising to the people who may.
 
 ---
 
@@ -963,6 +982,14 @@ A dispute the department loses is treated like a full refund. A refund made
 more than seven days after the sale reaches The Logbook only if the Zeffy
 webhook is set up; ask your administrator if **Instant updates** reads _Off_.
 
+> **Check it yourself (GF2-27, open): Zeffy puts back a hand edit to its own
+> donations.** If you edit a donation that Zeffy created — marking it
+> **Refunded** for a refund made outside Zeffy or a bounced transfer, or
+> correcting its amount — the next webhook or hourly sync sets it back to
+> Zeffy's figure and **Completed**, for seven days after the sale. It then
+> counts again toward the campaign, the donor and any pledge. Make refunds in
+> Zeffy, and check the donation the next day after any hand correction.
+
 ### What a Zeffy Payment Looks Like Elsewhere
 
 - **A donation** carries the note _Received through Zeffy._ followed by the web
@@ -972,6 +999,9 @@ webhook is set up; ask your administrator if **Instant updates** reads _Off_.
 - **A donor** is matched by email. A payer with no email match is added as a
   new donor; one who gave a business name is added as a business. A payer with
   no usable name stays on the donation as a name only, not a donor record.
+  _(2026-12-01)_ A new donor is added only if the donation is recorded too. A
+  payment that cannot be recorded, typically because its linked campaign was
+  retired, no longer leaves an empty donor behind each hour it is retried.
 - **A dues payment** appears in the member's **Payment history** with the
   method **zeffy**, a reference starting `zeffy:` and the note "Paid through
   Zeffy; confirmed by a treasurer." The treasurer who confirmed it is shown as

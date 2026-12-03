@@ -74,7 +74,22 @@ The page shows:
   badge (**Active** for a feature such as NFC ID Cards). A planned one carries
   **Coming Soon**. One that can carry patient information carries **PHI**.
 
+_(2026-12-01)_ **A connected card that is failing says so.** When its recent
+syncs or sends have failed, the card shows a red **Failing** or an amber
+**Recent failure** badge in place of the green **Connected** — the same words
+as its **Details** page. Before, a card read **Connected** however often it
+failed. Open **Details** to see what went wrong.
+
+If the page cannot load the list, it says _"The integrations could not be
+loaded."_ with **Try again**. Before, it read "No integrations match your
+search", as if none existed.
+
 ![Integrations catalog grid with connection status on each card](./images/16-01-integrations-catalog.png)
+
+> **Screenshot needed** (`16-36-integration-card-failing.png`): the
+> Integrations catalog with one connected card (for example Slack) showing
+> the red **Failing** badge beside other cards reading **Connected**, as an
+> administrator.
 
 ---
 
@@ -246,6 +261,12 @@ Never enter or store the Run As user's password.
 The saved interactive sign-in is thrown away and nothing else changes. The next
 sync signs in with the Connected App's own client ID and secret.
 
+> **Check it yourself (INT2-27, open): leave refresh-token rotation off.** The
+> Logbook does not keep a new refresh token that Salesforce hands back. If
+> your Connected App has refresh-token rotation turned on, the interactive
+> connection stops working after its first renewal. Keep rotation off, or use
+> the service account.
+
 **Before the first push**, run the readiness check and preview (below). Also
 create the recommended Logbook ID fields in Salesforce. Contacts can be matched
 by email without them, but tasks and events may be duplicated.
@@ -414,6 +435,11 @@ On the connected Cal.com card, select **Bookings**. It lists upcoming bookings
 from your Cal.com account: title, attendee, time and status. The list comes
 straight from Cal.com each time you open it.
 
+_(2026-12-01)_ If Cal.com cannot be reached, the panel says _"The bookings
+could not be loaded. Close this panel and open it again to retry."_ Closing and
+reopening asks Cal.com again. Before, a failure read "No upcoming bookings" and
+stayed that way until the page was reloaded.
+
 ### Auto-Advancing a Meeting Stage (Webhooks)
 
 When you set a **Webhook Secret**, the connect window shows a **callback URL**
@@ -542,6 +568,15 @@ This needs one more setting in PayPal: turn on **Transaction Search** for your
 REST app. Without it the daily check cannot see your payments, and your error
 monitoring reports it. PayPal's search runs a few hours behind, so a missed
 payment appears the next day.
+
+> **Check it yourself (INT2-25, open): a payment message that failed once may
+> wait for the daily check.** If The Logbook hit an error while recording a
+> PayPal payment, PayPal sends it again, and a resend within 10 minutes is
+> taken as a duplicate and dropped. The payment then appears only through the
+> daily check — so without **Transaction Search** it never appears. A payment
+> recorded but not applied to its order also stays unapplied. If a member says
+> they paid and the order still reads unpaid, look for the payment on the
+> store console's **Payments** tab (below) and select **Apply to order**.
 
 ### Getting the Order Number onto the Payment
 
@@ -727,7 +762,7 @@ Enter the secret's **Expires** date as **Client secret expires on**. From 30 day
 
 ![The Microsoft 365 card connected, with Client secret expires in 12 days, 3 need attention, Link existing members, Settings and Details](./images/16-20-microsoft-365-card.png)
 
-**To change these later**, or to replace the client secret before it expires, an organization administrator selects **Settings** on that card. The form opens with the saved values except two: the secret, and the **Application (client) ID**, which is stored encrypted and is not shown again. **Enter the Application (client) ID again on every save.** If it is left blank the save is refused, because the client ID is required (open; INT2-16 in `docs/KNOWN_LIMITATIONS.md`). Leave **Client secret value** blank to keep the saved one. To replace it, enter the new secret and its new **Client secret expires on** date in the same save; clearing the date stops the expiry warnings. Clearing **License SKU ID** leaves licensing to your groups for accounts created after the save. As with Google Workspace, a save applies to the next member converted, existing accounts are not changed, and the domain must still match **Department Email**.
+**To change these later**, or to replace the client secret before it expires, an organization administrator selects **Settings** on that card. The form opens with the saved values except two: the secret, and the **Application (client) ID**, which is stored encrypted and is not shown again. _(2026-12-01)_ Its box reads **Leave blank to keep the saved ID**: leave it blank to keep the saved one, or enter a new ID to replace it. Before, a save with that box blank was refused, so the settings could not be saved at all. Leave **Client secret value** blank to keep the saved one. To replace it, enter the new secret and its new **Client secret expires on** date in the same save; clearing the date stops the expiry warnings. Clearing **License SKU ID** leaves licensing to your groups for accounts created after the save. As with Google Workspace, a save applies to the next member converted, existing accounts are not changed, and the domain must still match **Department Email**.
 
 ![Microsoft 365 settings on a connected card: the saved tenant ID, the Application (client) ID box empty because it is never shown again, the Client secret value box with its note that a secret is stored and is entered only to replace it, Client secret expires on, Domain, Usage location, License SKU ID, groups, Block sign-in when a member retires, and the notice that saved settings apply to the next member converted](./images/16-31-microsoft-365-settings.png)
 
@@ -937,9 +972,24 @@ one, including an officer, can see another member's link.
 
 ### Microsoft Teams
 
-1. In your Teams channel, create an incoming webhook.
+1. In your Teams channel, create an incoming webhook, or a Workflows (Power
+   Automate) flow that posts webhook requests to the channel. Microsoft is
+   retiring the old connector webhooks in favour of Workflows.
 2. Paste its address and select **Connect**.
 3. Select **Test** on the card. Messages arrive as cards in the channel.
+
+_(2026-12-01)_ **Test** and every send now count any "accepted" answer as
+delivered. Before, a Workflows address (which answers "accepted, 202") and a
+Discord address ending `?wait=true` (which answers 200) were reported failed
+even though the message posted, and each send counted against the card's
+health.
+
+> **Check it yourself (INT2-28, open): webhook addresses reach the system
+> log.** A Slack, Discord, Teams or generic webhook address carries its secret
+> in the address itself, and each send writes the full address into the
+> server's log. Anyone who can read those logs can post to your channel. Ask
+> your IT administrator to restrict who reads the logs, and replace the
+> webhook in Slack, Discord or Teams if the logs were shared.
 
 ### What gets posted
 
@@ -1251,6 +1301,10 @@ events ticked, so it is sent all of them.
   else counts as a failure.
 - **The Logbook tries three times in all**, waiting 1 second, then 2 seconds.
   After that it gives up. The message is not kept or sent later.
+- _(2026-12-01)_ The failure warnings in the system log name only the
+  receiving server, not the full address, because the address often carries a
+  token. (The address still reaches the log another way; see the INT2-28 note
+  under [Microsoft Teams](#microsoft-teams).)
 
 Without a **Secret**, messages are sent unsigned. The receiving system then
 cannot tell a message from The Logbook apart from one sent by someone else.
