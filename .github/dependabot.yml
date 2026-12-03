@@ -66,6 +66,12 @@ updates:
         update-types:
           ["version-update:semver-major", "version-update:semver-minor"]
 
+  # The nginx stage is pinned to nginx's stable line (docs/POST_QUANTUM_TLS.md).
+  # nginx numbers stable lines even (1.30, 1.32) and mainline odd (1.31, 1.33),
+  # so close a PR proposing an odd minor with "@dependabot ignore this minor
+  # version" and take the next even one. Apply an accepted bump to the nginx
+  # service in docker-compose.yml too; tests/test_post_quantum_tls.py fails
+  # the PR until the two tags match.
   - package-ecosystem: "docker"
     directory: "/frontend"
     schedule:

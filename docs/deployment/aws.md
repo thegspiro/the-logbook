@@ -200,6 +200,10 @@ sudo certbot --nginx -d logbook.yourdomain.com
 sudo certbot renew --dry-run
 ```
 
+For quantum-resistant key exchange on this nginx — it depends on the host's
+OpenSSL version — or on an AWS load balancer in front of it, see
+[POST_QUANTUM_TLS.md](../POST_QUANTUM_TLS.md).
+
 ### Step 6: Access The Logbook
 
 Open your browser: `https://logbook.yourdomain.com`
