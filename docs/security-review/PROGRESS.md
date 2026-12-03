@@ -16,25 +16,26 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR pending push** (branch `claude/security-review-medical-screening-p19`):
-Feature 09 (Medical screening, PHI), pass 19 — watchdog pickup, same
-unreachable dedicated session noted below. 0 fixed, 0 new findings; real
-delta since pass 18's baseline (`947fc51d6`) is one already-merged
-app-review commit — read in full against this checklist. Closes a
-denial-of-service-shaped crash (a stored expiration date past the
-calendar 500'd the whole department's roster, every member's own
-dashboard, and the reminder run) and a position-scope gap in the
-expiring-screenings list (consolidated into the one shared function all
-three callers use, Pitfall #29). Routes re-enumerated by AST (16,
-unchanged, every name matching). Completion gate green (after an
-`alembic upgrade head` to bring this freshly-resumed sandbox's schema
-current with two migrations from an unrelated window — not an
-application defect): flake8/black/isort clean, single migration head
-(855 revisions), `check_route_permissions.py --strict` 347 routes/0
-errors, 270 scoped backend tests passed (1 pre-existing env-only skip),
-module-scoped frontend vitest and whole-repo typecheck/lint all clean.
-Full write-up: `docs/security-review/MS-09-medical-screening.md`'s **Pass
-19** section. About to push and open the PR.
+**PR [#4874](https://github.com/thegspiro/the-logbook/pull/4874) (branch
+`claude/security-review-medical-screening-p19`)**: Feature 09 (Medical
+screening, PHI), pass 19 — watchdog pickup, same unreachable dedicated
+session noted below. 0 fixed, 0 new findings; real delta since pass 18's
+baseline (`947fc51d6`) is one already-merged app-review commit — read in
+full against this checklist. Closes a denial-of-service-shaped crash (a
+stored expiration date past the calendar 500'd the whole department's
+roster, every member's own dashboard, and the reminder run) and a
+position-scope gap in the expiring-screenings list (consolidated into
+the one shared function all three callers use, Pitfall #29). Routes
+re-enumerated by AST (16, unchanged, every name matching). Completion
+gate green (after an `alembic upgrade head` to bring this
+freshly-resumed sandbox's schema current with two migrations from an
+unrelated window — not an application defect): flake8/black/isort
+clean, single migration head (855 revisions), `check_route_permissions.py
+--strict` 347 routes/0 errors, 270 scoped backend tests passed (1
+pre-existing env-only skip), module-scoped frontend vitest and
+whole-repo typecheck/lint all clean. Full write-up:
+`docs/security-review/MS-09-medical-screening.md`'s **Pass 19** section.
+Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 08, Membership pipeline, pass 20, PR #4873, merged), preserved for history</summary>
