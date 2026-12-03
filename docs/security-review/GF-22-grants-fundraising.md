@@ -5,7 +5,7 @@
 (pass 5), 2026-10-03 (pass 6), 2026-10-07 (pass 7), 2026-10-16 (pass 8),
 2026-10-20 (pass 9), 2026-10-24 (pass 10), 2026-10-27 (pass 11), 2026-10-30
 (pass 12), 2026-11-02 (pass 13), 2026-11-10 (pass 14), 2026-11-21 (pass 15),
-2026-11-25 (pass 16), 2026-11-30 (pass 17) · **PR:**
+2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-03 (pass 18) · **PR:**
 [#1904](https://github.com/thegspiro/the-logbook/pull/1904)
 (pass 1), pass 7 merged as commit `9da13118` (no PR — pushed directly), pass
 6 merged as PR [#2875](https://github.com/thegspiro/the-logbook/pull/2875),
@@ -18,7 +18,216 @@ pass 13 merged as PR [#3962](https://github.com/thegspiro/the-logbook/pull/3962)
 pass 14 merged as PR [#4226](https://github.com/thegspiro/the-logbook/pull/4226),
 pass 15 merged as PR [#4503](https://github.com/thegspiro/the-logbook/pull/4503),
 pass 16 merged as PR [#4697](https://github.com/thegspiro/the-logbook/pull/4697),
-pass 17 (this PR)
+pass 17 merged as PR [#4794](https://github.com/thegspiro/the-logbook/pull/4794),
+pass 18 (this PR)
+
+---
+
+## Pass 18 (2026-12-03) — watchdog pickup, 0 fixed, 0 new findings; real delta is an already-merged, already-tested app-review correctness commit (B14 pass 7), re-verified good from the security lens
+
+**Watchdog pickup.** This iteration is running as a one-shot stand-in for
+the normal `/loop 30m /security-review` session, which appeared stalled.
+Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls?state=open`
+showed zero PRs with a `claude/security-review-` head branch; PR #4899
+(Feature 21, Admin hours, pass 18) was already merged. Step 1:
+`docs/security-review/PROGRESS.md`'s rotation table showed row 22
+(Grants & fundraising) as the next `⬜` — confirmed directly against the
+table rather than trusted from the (stale) "Open PR" narrative at the top
+of that file, which still described PR #4794/pass 17 as open.
+
+**Backend (declared scope, re-enumerated, not assumed):**
+`app/api/v1/endpoints/grants.py` (46 routes, AST-walked — unchanged from
+pass 17), `app/api/v1/endpoints/zeffy.py` (9 routes, unchanged),
+`app/api/public/zeffy_webhook.py` (1 route, unchanged),
+`app/services/grant_service.py`, `app/services/fundraising_service.py`,
+`app/services/grant_federal_programs.py`,
+`app/services/integration_services/zeffy_service.py`,
+`app/services/zeffy_sync_service.py`, `app/models/grant.py`,
+`app/models/zeffy.py`, `app/schemas/grant.py`, `app/schemas/zeffy.py`.
+**Frontend:** `frontend/src/modules/grants-fundraising/`.
+
+### Diff-scoping methodology
+
+Baseline `f8334fc3e` (PR #4794's merge commit, pass 17 — confirmed via
+`git merge-base --is-ancestor f8334fc3e HEAD`, not trusted from the
+findings-file header alone, since that header had been written while the
+PR was still open and the file's own text said "this PR"). `git diff
+f8334fc3e..HEAD --stat` against each file in the declared scope
+individually (not a single combined pathspec — a combined one silently
+picked up unrelated commits touching directories with the same prefix)
+found exactly **two** changed files in the backend surface
+(`zeffy_sync_service.py`, +76/−30) and **seven** frontend files (nine
+counting the two touched test files), from **three** commits:
+`da0c1a450` ("fix(app-review): B14 grants & fundraising pass 7 — 5 fixes,
+4 flagged"), `82f59c2be` ("fix(grants): give the post-write refresh its
+own counter"), `f2630e93f` ("test(grants): release the held completion
+before the double-click test ends"), and `ba02cab35` ("chore(grants):
+type the Zeffy donation helper; correct a comment on the campaign
+list") — four commits once the chore is counted separately. `grants.py`,
+`zeffy.py`, `zeffy_webhook.py`, `zeffy_service.py`,
+`grant_federal_programs.py`, `models/grant.py`, `models/zeffy.py`,
+`schemas/grant.py` and `schemas/zeffy.py` are all byte-identical to pass
+17 — confirmed by an empty `git log --oneline f8334fc3e..HEAD -- <path>`
+for each, individually, not by the absence of a line in a combined diff.
+
+This is the **app-review** rotation's own fix (its Pass 7:
+`docs/app-review/grants-fundraising.md` → GF2-22 through GF2-26, plus a
+from-review typing/comment follow-up), not this rotation's — it already
+landed with its own tests
+(`grantsStore.writeRefresh.test.ts`,
+`DonorsPage.contactHidden.test.tsx`,
+`CampaignsPage.statusFilter.test.tsx`,
+`GrantDetailPage.completeTask.test.tsx`) and its own findings-file update
+before this pass began. Re-verified here from the security checklist's
+seven dimensions, not re-derived:
+
+### `zeffy_sync_service.py` — a donor-then-donation write now shares one savepoint (GF2-23)
+
+Lines 416-483. Previously `_donor_for` (which can insert a new `Donor`
+row) ran, then `create_donation` ran in its own `try`/`except ValueError`
+— so a donation refused because its linked campaign had been retired left
+the just-created donor behind with nothing given, and the hourly sync
+retry made one more orphaned donor each pass. Both calls now run inside
+`async with self.db.begin_nested(): donor_id = await self._donor_for(...);
+donation = await self._create_zeffy_donation(...)`, so a `ValueError` from
+`create_donation` rolls back the nested savepoint and the donor insert
+with it. Confirmed this is safe to nest: neither `_donor_for` nor
+`FundraisingService.create_donation` calls `db.commit()` internally (both
+only `flush()`, grepped across both files) — a commit inside a
+`begin_nested()` block would raise, and this pattern already exists
+elsewhere in the same file (line 297) for the same reason. No tenancy or
+auth change: `create_donation`'s own `campaign_id`/`donor_id` in-org
+validation (GF-1/GF-6) runs unchanged inside the now-nested block.
+
+### Frontend: a stale-write-then-refetch race fixed with its own request counter, not a new data path
+
+`grantsStore.ts`'s eight detail-mutation actions (`addBudgetItem`,
+`addExpenditure`, `updateBudgetItem`, `deleteBudgetItem`,
+`updateExpenditure`, `deleteExpenditure`, `addComplianceTask`,
+`updateComplianceTask`, `addGrantNote`) previously re-fetched the grant
+inside the mutation's own `try`, so a save that succeeded but whose
+re-fetch failed was reported as a failed save (risking a duplicate
+submit), and a re-fetch that landed after the officer navigated to a
+different grant overwrote that grant on screen. The new shared
+`refreshAfterWrite` helper moves the re-fetch out of the write's result
+path and gives it its own `latestRefreshRequestId` counter plus a check
+against the existing `latestApplicationRequestId` (list-load) counter and
+`get().currentApplication?.id`, so a late answer is dropped rather than
+applied. The re-fetch still goes through `grantsService.getApplication`,
+the same org-scoped, permission-gated endpoint every other read on this
+page uses — no new network call, no new field read, no change to what
+caller can reach what data. Same-org, same-caller correctness fix only.
+
+### Frontend: two list pages gained a stale-response guard and a distinguishable failure state
+
+`CampaignsPage.tsx` and `DonorsPage.tsx` each added a `loadRequest` ref
+counter (only the newest request may call `setCampaigns`/`setDonors`) and
+a `loadFailed` state that renders "could not be loaded / Try again"
+instead of silently showing an empty list on a failed fetch. Both still
+call the same `fundraisingService.listCampaigns` /
+`listDonors` with the same params as before; no response field or
+permission check changed. This also does not reopen GF-8 (anonymous-donor
+masking): `DonorsPage`'s list still renders whatever `donor_privacy.py`
+already redacted server-side — the frontend change is only about which
+request's _list_ lands, not what each row contains.
+
+### Frontend: a double-click guard on "Mark Complete"
+
+`GrantDetailPage.tsx`'s `handleMarkTaskComplete` now tracks in-flight task
+ids in a `Set` and disables the button while a completion for that task
+is in flight, closing a duplicate-completion-note bug (GF2-25). The
+underlying call is still `updateComplianceTask`, already org-scoped and
+gated on `fundraising.manage`; this only removes a double-submit path, it
+does not change who can call it or what it writes.
+
+### Re-verified against all seven checklist dimensions, found no new issue
+
+- **1–2 (auth/authz):** route and permission-string enumeration below is
+  unchanged from pass 17; no auth/permission code in the diff.
+- **3 (tenant isolation):** the one backend change (the Zeffy savepoint)
+  touches no org filter — `create_donation`'s existing org-scoped FK
+  checks (GF-1/GF-6) run unchanged inside it. No other by-id query in the
+  diff.
+- **4 (injection):** no new `.ilike()`/raw SQL in the diff; re-checked
+  every existing `.ilike()` call site in `fundraising_service.py` and
+  `grant_service.py` (5 total, same as pass 17) — still carries
+  `escape=LIKE_ESCAPE_CHAR` via `like_pattern()`. No `csv` reference
+  anywhere in the module's declared scope (grepped).
+- **5 (data exposure):** no new response field; the frontend diff only
+  changes which already-authorized fetch a page retries or when it
+  re-renders, and donor-privacy redaction (GF-8) is unaffected — it
+  happens server-side before any of these responses are formed.
+- **6 (abuse resistance):** n/a — no new list/export/public surface; the
+  two list pages' stale-response guards reduce redundant state writes,
+  they do not change request volume or add an unbounded structure.
+- **7 (schema/migration):** no migration in this window; no model/column
+  change. Chain re-validated below.
+
+### Re-confirmed unchanged (not re-derived)
+
+- **GF-1 through GF-9, GF-14, GF-15, GF-24a, GF-27a, GF-33, GF-35, GF-36**
+  — all unchanged since pass 17; `docs/module-audit/grants-fundraising.md`
+  and `docs/app-review/grants-fundraising.md` re-read in full (Step 2),
+  both current. `docs/app-review/grants-fundraising.md`'s Pass 7 items
+  (GF2-22 through GF2-26, fixed; GF2-27 through GF2-30, flagged) are all
+  correctness/UX or owner-decision items, none security-relevant per the
+  dimension check above — already mirrored into `KNOWN_LIMITATIONS.md`'s
+  "Grants & Fundraising — Decisions From App Review B14 Pass 7" section
+  by that rotation itself, so nothing new to mirror here.
+- **ADV2-11 (pass 16's Zeffy dues-match/confirm surface)** — unchanged;
+  `zeffy.py`, `schemas/zeffy.py` are byte-identical to pass 17; the only
+  `zeffy_sync_service.py` change this window is the savepoint above, which
+  touches a different code path (`_apply_donation`, not the dues-match
+  endpoints).
+- **LIKE escaping** — no new `.ilike()` call site this window; all five
+  existing ones still carry `escape=LIKE_ESCAPE_CHAR`.
+- **CSV export** — still n/a; grepped the full declared scope for `csv`,
+  no hit anywhere in this module.
+
+### Route surface — re-enumerated from scratch, not carried forward
+
+AST-walked (not grepped) with a script that parses each file and records
+every `@router.<verb>` decorator plus every `require_permission(...)` /
+`require_all_permissions(...)` call inside that handler's body: **46**
+routes in `grants.py` (unchanged from pass 17), each with exactly one
+`require_permission(...)` call (19 `fundraising.view`, 27
+`fundraising.manage` — 19+27=46, a 1:1 match, matching pass 17's own
+count). **9** routes in `zeffy.py` (unchanged), permission strings: 3
+`fundraising.view`, 4 `fundraising.manage`, 2 `finance.manage`. **1**
+route in `zeffy_webhook.py` (the public, signature-verified webhook —
+unchanged, no `require_permission` call, by design). `scripts/
+check_route_permissions.py --strict` (run from the repo root): 348 routes
+repo-wide (up from pass 17's 345 — the increase is outside this feature,
+confirmed by the unchanged 46+9+1 count above), 0 errors, 0 warnings.
+
+### Schema & migration notes
+
+No migration in scope this window — the real delta added no model field,
+only a transaction-nesting fix and frontend request-lifecycle guards over
+existing columns. Chain re-validated: 857 revisions, single head
+`f4a8c2e6b9d1`, no duplicate ids.
+
+### Completion gate (pass 18)
+
+| Check                                                                                                                                                                                                                          | Result                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, matching CI's pin — the sandbox's default `pip`/`python3` resolve to a mismatched 3.11 install; reinstalled the CI-pinned versions and ran via `python3.13`'s console scripts) | ✅ 0 violations                                                                       |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`)                                                                                                                                                                        | ✅ clean, 3678 files unchanged                                                        |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`)                                                                                                                                                                     | ✅ clean                                                                              |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                              | ✅ 857 revisions, single head `f4a8c2e6b9d1`                                          |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                                           | ✅ `DATABASE_SCHEMA.md` up to date                                                    |
+| `python3.13 -m pytest tests/ -q -k "grant or fundraising or donor or pledge or zeffy or federal_program or current_member_guards"`                                                                                             | ✅ 1689 passed, 1 pre-existing environment skip (`py_vapid`), up from 1682 at pass 17 |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                                          | ✅ 348 routes, 0 errors, 0 warnings                                                   |
+| `npm run typecheck`                                                                                                                                                                                                            | ✅ 0 errors                                                                           |
+| `npm run lint`                                                                                                                                                                                                                 | ✅ 0 errors/warnings                                                                  |
+| `npx vitest run src/modules/grants-fundraising`                                                                                                                                                                                | ✅ 217 passed (43 files, up from 211/42 at pass 17)                                   |
+| `npx vitest run src/modules/testing/testingRegistry.test.ts`                                                                                                                                                                   | ✅ 12 passed (unchanged — no new page route)                                          |
+| `npx playwright test src/e2e/mobile-route-integrity.spec.ts --project=chromium`                                                                                                                                                | ✅ 1 passed                                                                           |
+
+No source file was changed by this pass — the window's real delta had
+already landed correctly (with its own tests and gate run, under the
+app-review rotation) before this pass began. This pass's own diff is
+documentation-only (this file + `PROGRESS.md`).
 
 ---
 
