@@ -57,6 +57,14 @@ describe('EquipmentCheckReportsPage compliance tab', () => {
     expect(within(screen.getByTestId('compliance-summary')).getByText('2 missed')).toBeInTheDocument();
   });
 
+  // EC2-32: a failed load showed the toolbar alone, with no word of it.
+  it('says the compliance report could not be loaded', async () => {
+    mockGetReport.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<EquipmentCheckReportsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server error');
+  });
+
   it('shows a plain count when nothing was expected', async () => {
     mockGetReport.mockResolvedValue(
       report({

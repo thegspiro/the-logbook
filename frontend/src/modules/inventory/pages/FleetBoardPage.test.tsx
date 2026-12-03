@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import { FleetBoardPage } from './FleetBoardPage';
@@ -21,8 +21,11 @@ vi.mock('../../../hooks/useTimezone', () => ({
   useTimezone: () => 'America/New_York',
 }));
 
+const pullToRefresh = vi.hoisted(() => ({ handler: null as null | (() => Promise<void>) }));
 vi.mock('../../../hooks/useRegisterPullToRefresh', () => ({
-  useRegisterPullToRefresh: () => undefined,
+  useRegisterPullToRefresh: (handler: () => Promise<void>) => {
+    pullToRefresh.handler = handler;
+  },
 }));
 
 const mockCheckPermission = vi.fn(() => true);
@@ -78,9 +81,75 @@ function makeResponse(apparatus: FleetApparatusReadiness[]): FleetReadinessRespo
 describe('FleetBoardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Shared across tests: a test that fails before rendering must not hand
+    // the next one its handler.
+    pullToRefresh.handler = null;
     mockCheckPermission.mockReturnValue(true);
     mockGetFleetReadiness.mockResolvedValue(makeResponse([makeUnit()]));
     mockGetMyChecklists.mockResolvedValue([]);
+  });
+
+  // App review B7 pass 7, EC2-31: a failed load left the board empty, and it
+  // read "No apparatus found" with a link to set up templates.
+  it('says readiness could not be loaded instead of that there is no apparatus', async () => {
+    mockGetFleetReadiness.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<FleetBoardPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Fleet readiness could not be loaded');
+    expect(screen.queryByText(/No apparatus found/)).not.toBeInTheDocument();
+  });
+
+  it("still shows the fleet when only the member's own checklists fail", async () => {
+    mockGetMyChecklists.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<FleetBoardPage />);
+
+    expect(await screen.findByRole('link', { name: /E-1/ })).toBeInTheDocument();
+    // The strip of the member's own due checks cannot be shown, so the page
+    // says so rather than drop it without a word.
+    expect(screen.getByText(/your checks could not be loaded/i)).toBeInTheDocument();
+  });
+
+  it('drops the checks-waiting strip when a reload of them fails', async () => {
+    // The strip and the warning that due checks are not shown must not
+    // appear together: the strip would be the previous load's.
+    mockGetFleetReadiness.mockRejectedValueOnce(new Error('Server error'));
+    mockGetMyChecklists.mockResolvedValueOnce([
+      {
+        shiftId: 'shift-1',
+        shiftDate: '2020-01-01',
+        apparatusName: 'E1',
+        templateId: 'tmpl-1',
+        templateName: 'Engine Morning Check',
+        checkTiming: 'start_of_shift',
+        status: 'not_started',
+        totalItems: 4,
+        completedItems: 0,
+        isOverdue: true,
+      },
+    ]);
+    renderWithRouter(<FleetBoardPage />);
+    expect(await screen.findByText('You have 1 check waiting')).toBeInTheDocument();
+
+    mockGetMyChecklists.mockRejectedValueOnce(new Error('Server error'));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText(/your checks could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText('You have 1 check waiting')).not.toBeInTheDocument();
+  });
+
+  it('says a refresh failed when it keeps the board it already showed', async () => {
+    // The earlier board stays useful, but its "As of" time is now old, and a
+    // toast alone was gone before anyone read the board.
+    renderWithRouter(<FleetBoardPage />);
+    expect(await screen.findByRole('link', { name: /E-1/ })).toBeInTheDocument();
+
+    mockGetFleetReadiness.mockRejectedValueOnce(new Error('Server error'));
+    await act(async () => {
+      await pullToRefresh.handler?.();
+    });
+
+    expect(screen.getByText(/could not be refreshed/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /E-1/ })).toBeInTheDocument();
   });
 
   it('renders an apparatus card keyed by its unit number', async () => {

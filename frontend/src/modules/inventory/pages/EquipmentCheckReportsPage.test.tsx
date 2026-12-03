@@ -5,7 +5,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
@@ -101,5 +101,65 @@ describe('EquipmentCheckReportsPage failure pagination', () => {
     resolveNext({ items: [failure(2)], total: 60 });
     expect(await screen.findByText('Item 2')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Failure log' })).toHaveAttribute('aria-busy', 'false');
+  });
+});
+
+// App review B7 pass 7, EC2-32: the failure log caught a failed load and did
+// nothing, so it read "No failed items found for this period".
+describe('EquipmentCheckReportsPage failures that could not load', () => {
+  beforeEach(() => {
+    mockGetFailureLog.mockReset();
+    mockGetFailureLog.mockRejectedValue(new Error('Server error'));
+    mockGetCompliance.mockReset();
+    mockGetCompliance.mockResolvedValue({ apparatus: [], members: [], summary: {} });
+  });
+
+  it('says the failure log could not be loaded instead of that there were no failures', async () => {
+    renderAt('/inventory/admin/checklists/reports?tab=failures');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server error');
+    expect(screen.queryByText('No failed items found for this period.')).not.toBeInTheDocument();
+  });
+
+  // A request for the filter shown last decides what is on screen: an older
+  // one failing late used to clear the current results and show its error.
+  it('keeps the newer failure-log search when an older one fails late', async () => {
+    let failOld: (e: Error) => void = () => undefined;
+    mockGetFailureLog.mockReset();
+    mockGetFailureLog
+      .mockResolvedValueOnce({ items: [], total: 0 })
+      .mockImplementationOnce(() => new Promise((_, reject) => (failOld = reject)))
+      .mockResolvedValue({ items: [], total: 0 });
+    renderAt('/inventory/admin/checklists/reports?tab=failures');
+    const search = await screen.findByLabelText('Search by item name...');
+
+    fireEvent.change(search, { target: { value: 'r' } });
+    fireEvent.change(search, { target: { value: 'ra' } });
+    await waitFor(() => expect(mockGetFailureLog).toHaveBeenCalledTimes(3));
+    await screen.findByText(/No failed items found/);
+
+    await act(async () => failOld(new Error('Old search failed')));
+
+    expect(screen.queryByText('Old search failed')).not.toBeInTheDocument();
+    expect(screen.getByText(/No failed items found/)).toBeInTheDocument();
+  });
+
+  it('keeps the newer compliance range when an older one fails late', async () => {
+    let failOld: (e: Error) => void = () => undefined;
+    mockGetCompliance.mockReset();
+    mockGetCompliance
+      .mockImplementationOnce(() => new Promise((_, reject) => (failOld = reject)))
+      .mockResolvedValue({ apparatus: [], members: [], summary: {} });
+    renderAt('/inventory/admin/checklists/reports?tab=compliance');
+    await waitFor(() => expect(mockGetCompliance).toHaveBeenCalledTimes(1));
+
+    await userEvent.click(screen.getByRole('button', { name: /^Date range:/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Date range' });
+    fireEvent.change(within(sheet).getByLabelText('Start date'), { target: { value: '2026-01-01' } });
+    await waitFor(() => expect(mockGetCompliance).toHaveBeenCalledTimes(2));
+
+    await act(async () => failOld(new Error('Old range failed')));
+
+    expect(screen.queryByText('Old range failed')).not.toBeInTheDocument();
   });
 });

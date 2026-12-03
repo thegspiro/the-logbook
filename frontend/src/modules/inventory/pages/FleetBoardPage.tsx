@@ -97,19 +97,36 @@ export const FleetBoardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<BoardFilter>('all');
   const [legendOpen, setLegendOpen] = useState(false);
+  // A failed load is not an empty fleet: "No apparatus found" with a link to
+  // set up templates read as a fleet with nothing on it.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [mineFailed, setMineFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
       // The member's own checklists come from the endpoint that already
-      // resolves them by position; the board does not re-derive that.
-      const [readiness, checklists] = await Promise.all([
+      // resolves them by position; the board does not re-derive that. They
+      // load apart, so their failure cannot blank the readiness board.
+      const [readiness, checklists] = await Promise.allSettled([
         equipmentCheckService.getFleetReadiness(),
         equipmentCheckService.getMyChecklists(),
       ]);
-      setFleet(readiness);
-      setMine(checklists);
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load fleet readiness'));
+      if (readiness.status === 'fulfilled') {
+        setFleet(readiness.value);
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
+        toast.error(getErrorMessage(readiness.reason, 'Failed to load fleet readiness'));
+      }
+      if (checklists.status === 'fulfilled') {
+        setMine(checklists.value);
+        setMineFailed(false);
+      } else {
+        // The previous load's checks would sit beside a notice saying they
+        // are not shown.
+        setMine([]);
+        setMineFailed(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -200,6 +217,15 @@ export const FleetBoardPage: React.FC = () => {
           A link now, not an in-place swap: the scheduling tab that used to
           host both views is gone, and an officer's own checklists have a route
           of their own. */}
+      {mineFailed && (
+        <p className="alert-warning text-sm">
+          {/* Only the sentence is announced; the link is not part of the live region. */}
+          <span role="status">Your checks could not be loaded, so any that are due are not shown here.</span>{' '}
+          <Link to="/inventory/checklists/my" className="underline">
+            Open My Checklists
+          </Link>
+        </p>
+      )}
       {owed.length > 0 && (
         <Link
           to="/inventory/checklists/my"
@@ -279,7 +305,19 @@ export const FleetBoardPage: React.FC = () => {
       )}
 
       {/* The board */}
-      {apparatus.length === 0 ? (
+      {loadFailed && fleet && (
+        <p className="alert-warning text-sm" role="status">
+          Fleet readiness could not be refreshed, so this board is as of {formatDateTime(fleet.generatedAt, tz)}.
+        </p>
+      )}
+      {loadFailed && !fleet ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>Fleet readiness could not be loaded, so no apparatus is shown.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+            Try again
+          </button>
+        </div>
+      ) : apparatus.length === 0 ? (
         <div className="border-theme-surface-border bg-theme-surface rounded-lg border p-8 text-center">
           <Truck className="text-theme-text-muted mx-auto h-10 w-10" aria-hidden="true" />
           <p className="text-theme-text-muted mt-3 text-sm">
