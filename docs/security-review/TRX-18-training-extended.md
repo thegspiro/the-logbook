@@ -4501,3 +4501,183 @@ owns). No `SET NULL` nullability issue found.
 | frontend training/attendance-waiver tests                                                                                                        | n/a — no frontend file changed this iteration (`git diff --stat` confirmed 0 files under `frontend/src/modules/training`, `frontend/src/components/training`, `frontend/src/components/event-detail`, `frontend/src/services/attendanceWaiverService.ts` since baseline) |
 
 ---
+
+## Pass 18 (2026-12-03) — watchdog pickup, real delta (attendance-waiver session-move/reschedule handling, a decline-reminder sweep, metadata-stripped photo uploads already covered by pass 17), 0 fixed, 0 new findings
+
+**Prefix:** `TRX18` · **PR:** see `PROGRESS.md`'s **Open PR** row
+
+**Watchdog note.** The dedicated `/loop 30m /security-review` session remains
+unreachable; this pass continues the watchdog pattern already used through
+Features 15–17 in this same rotation lap. A fresh GitHub PR listing for head
+branches starting with `claude/security-review-` returned none before this
+pass started.
+
+Baseline `59c3434d7` (pass 17's own commit, PR #4780's merge). Head: current
+`main` at the start of this pass.
+
+### Route re-enumeration
+
+AST-walked `@router.get/post/put/patch/delete` decorators directly in all
+eight declared endpoint files: `training_submissions.py` 22,
+`training_waivers.py` 5, `training_enhancements.py` 31,
+`external_training.py` 20, `course_cohorts.py` 17, `course_syllabus.py` 6,
+`training_module_config.py` 8, `attendance_waiver_requests.py` 21 — **130
+routes**, unchanged from pass 17; no drift. Every one of the 130 still
+carries `Depends(get_current_user)` or `Depends(require_permission(...))`,
+checked programmatically (no route's decorated function lacks a `Depends`
+argument naming either), not sampled.
+`python3 scripts/check_route_permissions.py --strict` (repo root): **348
+total application routes** (up from 345 at pass 17 — other features' merges
+since then, not this one's), 0 errors, 0 warnings.
+
+### Real delta since pass 17 (baseline `59c3434d7`)
+
+`git diff --stat` across this feature's declared endpoint/service/model/
+schema files plus the attendance-waiver engine found real changes in 18
+files (933 insertions in the 8 files git recognized by the old scope list
+plus 10 more sibling service files in the same engine — 1,750 insertions,
+155 deletions total). Three genuinely new pieces, each read end to end
+against all seven checklist dimensions rather than accepted from the commit
+messages:
+
+- **Session-move/postponement/cancellation handling for pending, approved and
+  denied waiver requests** (`attendance_waiver_service.py`'s
+  `reconfirm_for_rescheduled_events`/`void_pending_for_events`/
+  `_supersede_denial`/`_correction_keeps_decision`, plus the `approve`/`deny`/
+  `chief_override`/`confirm`/`withdraw` decision paths they interact with, and
+  `training_waivers.py`'s `_refuse_if_follows_leave` for the leave-of-absence
+  integration). Read every function this delta touched directly at current
+  citation, not from the diff hunks alone:
+  - **Tenancy (XC-3)** — every query in the moved functions filters
+    `organization_id == org_id`/`.where(Event.organization_id == org_id)`
+    (`reconfirm_for_rescheduled_events:3620-3631`,
+    `void_pending_for_events`'s equivalent, `_locked_request:2496-2529`); the
+    `org_id` these take is always a parameter threaded from a caller that
+    already resolved it from `current_user.organization_id` or an
+    already-org-scoped event (`event_service.py`'s `_void_waiver_requests`/
+    `_reconfirm_waiver_requests_if_moved`, themselves called from
+    `EventService` methods whose own `organization_id` parameter is the
+    caller's, per Events' own already-completed pass, EV-16).
+  - **Capacity/locking (Pitfall #27)** — `approve`'s cap check takes a locking
+    read of the member's own approved-date range only after `_locked_request`
+    already holds the member's row, so two approvals for the same member
+    serialize while one for a different member does not contend at all
+    (`attendance_waiver_service.py:1424-1439`, comment names the mechanism
+    directly).
+  - **Separation of duties** — `_require_decider` refuses `str(request.user_id)
+== str(actor.id)` before checking `may_decide` at all
+    (`attendance_waiver_service.py:1579-1584`); `chief_override` separately
+    refuses a Chief overriding their own request
+    (`:1486-1487`) and requires `holds_chief_position` and a non-empty reason.
+  - **Idempotency (Pitfall #36)** — `reconfirm_for_rescheduled_events` only
+    acts on a request whose `event_start_snapshot` differs from the event's
+    current start; a request already at the new start is left alone, so
+    running it twice for the same move writes nothing the second time
+    (confirmed by reading the `moved = [...]` filter and the loop body
+    directly, `:3647-3654`, not merely the docstring's claim of it).
+  - **Data exposure** — waiver reasons and notes stay off every audit payload
+    (`training_waivers.py`'s `_audit` passes ids and field names only,
+    `:393-420`; `attendance_waiver_service.py`'s `_ids` likewise, `:2552` on);
+    a new commit this delta ("Audit reads of waiver reasons and notes")
+    extends the same pattern to a read path rather than introducing a new one
+    that leaks the reason.
+  - **Schema (dimension 7)** — the `created_at` precision widening on
+    `attendance_waiver_request_actions` (migration `a4b23dbf1108`) is a
+    `DATETIME` → `DATETIME(6)` widen with every existing value kept (fraction
+    zero) — no data loss, confirmed by reading the migration's own guard
+    (`_has_table()`) and its upgrade/downgrade bodies directly, not from the
+    docstring alone. The new `attendance_waiver_decline_reminders` table
+    (migration `5d2e8a17c4b9`, below) is additive.
+- **A decline-reminder sweep** (new `attendance_waiver_decline_reminders.py`,
+  352 L, driven by `scheduled_tasks.run_attendance_waiver_decline_reminders`
+  every 15 minutes) that nudges a member who RSVP'd Not going to a session
+  that counts, and has not asked to be excused, 24h before the request
+  deadline. Read in full:
+  - **Idempotency (Pitfall #36)** — the new `AttendanceWaiverDeclineReminder`
+    model carries a `UniqueConstraint("event_id", "user_id", "workflow")`
+    (`models/attendance_waiver.py`); `_remind` claims that row and commits
+    _before_ sending anything, and a second claim racing the first hits the
+    unique constraint and returns `False` rather than sending a second notice
+    (`attendance_waiver_decline_reminders.py:295-310`) — claim-then-send, the
+    same order the existing waiver emails use, so a crash between claiming
+    and sending loses one nudge rather than repeating it (at most once,
+    which the module's own docstring states as the deliberate choice for a
+    reminder rather than a request decision).
+  - **Tenancy** — `_candidates`' query filters `EventRSVP.organization_id ==
+org_id`, `Event.organization_id == org_id` and `User.organization_id ==
+org_id` together (`:233-236`); the sweep iterates every organization by
+    design (a cron task, not a request), scoped per-iteration rather than
+    unscoped.
+  - **Data exposure** — `reminder_notice` builds its subject/sentences from
+    the event title and the engine's own computed eligibility figures only,
+    never the RSVP note, which the docstring states explicitly and the
+    function body (`:59-104`) confirms carries no `eligibility.note`/`rsvp`
+    field reference.
+  - **Abuse resistance** — this is a scheduled sweep with no client-facing
+    route, each organization's reminders in their own try/except so one
+    org's failure does not stop the sweep (`:149-172`), and each member's
+    `_remind` likewise isolated (`:174-195`).
+  - **Logging (Pitfall #33)** — both `logger.error` calls pass the org id/
+    workflow or event id/member id as separate positional arguments to a
+    fixed `{}`-placeholder message, never an f-string combined with logger
+    arguments (`:159-164`, `:181-186`).
+  - Its own migration (`5d2e8a17c4b9`) is additive, guarded against
+    `create_all`-only tables being absent (Pitfall #26) and touches no
+    existing row (Pitfall #35) — read directly, not from the docstring.
+- **HEIC/photo-metadata attachment hardening** — this is pass 17's own
+  addition (`heic_to_jpeg.py`/`photo_metadata.py`/`heic_decode_worker.py`),
+  already given a full seven-dimension read there. `git diff --stat` against
+  those three files since pass 17's baseline is empty — unchanged this pass,
+  re-confirmed rather than re-read.
+
+Also in this delta but outside this feature's declared scope, already
+claimed by another feature's own pass and not re-reviewed here:
+`training_compliance.py`/`training_program_service.py`/`training_service.py`
+(the `excused` status threaded through compliance grading, TR-17's pass 18)
+and `training.py` (4-line addition, same TR-17 scope).
+
+**0 fixed, 0 new findings.**
+
+### Standing findings re-verified
+
+TRX-1 through TRX-10, TRX2-1, TRX3-1/TRX4-1, and TRX14-1 re-read directly at
+their current citation; none reopened. No OPEN or FLAGGED item existed
+entering this pass, and none is added by it.
+
+## Flagged, not fixed
+
+Nothing this pass.
+
+## Schema & migration notes
+
+Two migrations touch this feature's tables since pass 17's baseline:
+`a4b23dbf1108` (widens `attendance_waiver_request_actions.created_at` to
+microsecond precision; existing rows keep their value with a zero fraction,
+no data loss) and `5d2e8a17c4b9` (adds
+`attendance_waiver_decline_reminders`, a new empty table, additive and
+`create_all`-guarded). Both read in full above. No `SET NULL` nullability
+issue found — the new table's three foreign keys are all `ondelete="CASCADE"`.
+
+## Completion gate (pass 18)
+
+| Check                                                                                                                                                                | Result                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                                      | ✅ 0 violations                                                   |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                             | ✅ clean, 3674 files unchanged                                    |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                          | ✅ clean                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                    | ✅ 857 revisions, single head `f4a8c2e6b9d1`                      |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                    | ✅ 348 routes, 0 errors, 0 warnings                               |
+| `python3.13 scripts/generate_schema_docs.py --check` (backend)                                                                                                       | ✅ up to date                                                     |
+| `pytest tests/ -q -k "training_submission or training_waiver or training_enhancement or external_training or course_cohort or course_syllabus or attendance_waiver"` | ✅ 1089 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                                                                   | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint`                                                                                                                                        | ✅ 0 errors (`--max-warnings 10`)                                 |
+| Targeted frontend tests (`useDeclineWithWaiver`, `AttendanceWaiverCard*`, `EventRSVPModal.needs`/`.notes`)                                                           | ✅ 42 passed (5 files)                                            |
+
+Backend linters (`flake8==7.4.1`, `black==26.10.1`, `isort==9.0.2`) were run
+against their CI-pinned binaries explicitly (`/usr/local/bin/black` and
+`/usr/local/bin/isort`, not whichever resolves first on `PATH` — a second,
+stale `black` 26.5.1 shadows the pinned one earlier on `PATH` in this
+sandbox, confirmed by running both and comparing `pip show black`'s reported
+version against each binary's own `--version`).
+
+---
