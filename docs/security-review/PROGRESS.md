@@ -16,6 +16,46 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None yet.** PR [#4881](https://github.com/thegspiro/the-logbook/pull/4881)
+(Feature 15, Scheduling, pass 18) merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this watchdog
+session received while subscribed to it. Row 15 is already `✅` in the
+table above.
+
+A fresh `gh api .../pulls` (state=open) check for `claude/security-review-`
+head branches returned zero results, so this watchdog continued the
+rotation: Feature 16 (Events & requests), pass 18 — 0 fixed, 0 new
+findings; real delta — outreach feedback follow-up tracking (3 new
+`events.manage` routes, row-locked and org-scoped), feedback-by-outreach-
+type reporting, the dietary-restrictions RSVP switch and saved member
+needs, leave-aware RSVP/reminder suppression (new `event_leave.py`, shared
+with Training), locked attachment upload/delete re-reads closing a
+pitfall #27 lost-update race, actor-attributed waiver voiding, and
+CSV-import error-text sanitization — all already landed clean by other
+work this window, re-verified rather than re-implemented. The one standing
+OPEN item (EV2-10, self check-in bypasses capacity) is unchanged,
+re-confirmed, still pending its owner decision. Route count 113 (+3 from
+pass 17's 110), re-confirmed by AST. Completion gate green: flake8/
+black/isort clean, single migration head (857 revisions),
+`check_route_permissions.py --strict` 348 routes/0 errors, 699 scoped
+backend tests passed (1 pre-existing env-only skip), module-scoped
+frontend vitest (444 passed/36 files), whole-repo typecheck/lint clean.
+Full write-up: `docs/security-review/EV-16-events-requests.md`'s **Pass
+18** section.
+
+**PR [#4883](https://github.com/thegspiro/the-logbook/pull/4883)** (branch
+`claude/security-review-events-requests-p18` — the conventional unsuffixed
+`claude/security-review-events-requests` was never merged, and a stale
+suffixed `-p15` branch also exists with no merged PR history, so a fresh
+`-p18` name was used per Pitfall #24's logic). Subscribed to PR activity;
+awaiting CI and merge.
+
+Next feature once this PR merges: **17 (Training core)** — `⬜` in the
+table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 15, Scheduling, pass 18, PR #4881, merged), preserved for history</summary>
+
 **None yet.** PR [#4880](https://github.com/thegspiro/the-logbook/pull/4880)
 (Feature 14, Equipment check & shifts, pass 19) merged — confirmed via the
 `pull_request.closed` / `outcome: merged` webhook event this watchdog
@@ -48,6 +88,8 @@ CI and merge.
 
 Next feature once this PR merges: **16 (Events & requests)** — `⬜` in the
 table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 13, Apparatus & NFC, pass 26, PR #4879, merged), preserved for history</summary>
