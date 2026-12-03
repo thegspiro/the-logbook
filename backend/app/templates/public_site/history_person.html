@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name }} | {{ name }}{% endblock %}
+{% block content %}
+<article class="wrap page">
+  <h1>{{ person.name }}</h1>
+  {% if person.titles %}
+  <p class="post-date">{{ person.titles | join(", ") }}</p>
+  {% endif %}
+  {% if person.line_of_duty %}
+  <p><strong>Died in the line of duty.</strong></p>
+  {% endif %}
+  {% if person.facts %}
+  <dl class="facts">
+    {% for label, value in person.facts %}
+    <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+    {% endfor %}
+  </dl>
+  {% endif %}
+  {% if person.periods %}
+  <section>
+    <h2>Service</h2>
+    <ul>
+      {% for period in person.periods %}
+      <li>{{ period }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if person.circumstances %}
+  <section>
+    <h2>In the line of duty</h2>
+    <p class="prose">{{ person.circumstances }}</p>
+  </section>
+  {% endif %}
+  {% if person.biography_html %}
+  <section>
+    <h2>Biography</h2>
+    {# Built and cleaned by app/utils/markdown_render.py from the cleared copy's Markdown. #}
+    <div class="rich">{{ person.biography_html | safe }}</div>
+  </section>
+  {% endif %}
+  <p><a class="more" href="{{ base }}/history/people">All people</a></p>
+</article>
+{% endblock %}

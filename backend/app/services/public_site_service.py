@@ -42,6 +42,7 @@ SWITCHES = (
     "show_news",
     "show_minutes",
     "show_support",
+    "show_history",
 )
 
 #: The columns that hold a donation page's address, and the name a visitor

@@ -136,6 +136,12 @@ class PublicSiteSettings(Base):
         Boolean, nullable=False, default=False, server_default="0"
     )
     support_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Opens the History pages, and decides nothing else: what they show is
+    # what History's own "public website" switches allow, from each record's
+    # cleared public copy. With all of those off there is no History page.
+    show_history: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     # Where a visitor gives: the department's own pages at each provider. The
     # website only links to them; it takes no money and holds no payment
     # detail. Each is held to its provider's own addresses when it is saved.

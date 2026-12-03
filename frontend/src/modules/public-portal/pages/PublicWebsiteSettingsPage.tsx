@@ -95,6 +95,7 @@ const SWITCH_FIELDS: readonly SwitchField[] = [
   'show_news',
   'show_minutes',
   'show_support',
+  'show_history',
 ];
 
 const TEXT_FIELDS: readonly TextField[] = [
@@ -121,6 +122,7 @@ function toForm(settings: PublicSiteSettings): FormState {
     show_news: settings.show_news,
     show_minutes: settings.show_minutes,
     show_support: settings.show_support,
+    show_history: settings.show_history,
     support_text: settings.support_text ?? '',
     paypal_url: settings.paypal_url ?? '',
     venmo_url: settings.venmo_url ?? '',
@@ -229,6 +231,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
         show_news: form.show_news,
         show_minutes: form.show_minutes,
         show_support: form.show_support,
+        show_history: form.show_history,
         support_text: blankToNull(form.support_text),
         paypal_url: blankToNull(form.paypal_url),
         venmo_url: blankToNull(form.venmo_url),
@@ -592,6 +595,32 @@ const PublicWebsiteSettingsPage: React.FC = () => {
             <p className="alert-warning rounded-md p-3 text-sm" role="note">
               Your department does not post its minutes publicly, so this page is not on the website whatever this
               switch says. That is decided in the Minutes settings, under public posting.
+            </p>
+          )}
+        </section>
+
+        <section aria-labelledby="public-site-history" className="card space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="public-site-history" className="text-theme-text-primary text-lg font-semibold">
+              History pages
+            </h2>
+            <SettingsToggle
+              checked={form.show_history}
+              onChange={(next) => setSwitch('show_history', next)}
+              disabled={saving}
+              label="Show the History pages"
+            />
+          </div>
+          <p className="text-theme-text-secondary text-sm">
+            Shows the parts of History your department has made public: Today in history, the timeline, the honor roll
+            and people. Which parts, and which records, is decided in History, and only each record’s cleared public
+            copy is shown. This switch can hide them from the website; it cannot show anything History has not made
+            public.
+          </p>
+          {!settings.history_parts_public && (
+            <p className="alert-warning rounded-md p-3 text-sm" role="note">
+              History has none of these parts switched on for the public, so there is no History page on the website
+              whatever this switch says. That is decided in History, under its public website settings.
             </p>
           )}
         </section>
