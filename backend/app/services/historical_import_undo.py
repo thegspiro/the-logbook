@@ -520,7 +520,9 @@ class HistoricalImportUndoService:
                     )
                 )
 
-    async def _delete_staffing(self, org_id: str, plan: StepUndoPlan) -> int:
+    async def _delete_staffing(
+        self, org_id: str, plan: StepUndoPlan, undone_by: str
+    ) -> int:
         """Re-seated members back where they were, then check-ins and seats,
         then the events and shifts they were on."""
         removed = 0
@@ -550,7 +552,9 @@ class HistoricalImportUndoService:
             from app.services.attendance_waiver_service import void_pending_for_events
 
             self.waiver_notices.extend(
-                await void_pending_for_events(self.db, org_id, event_ids, "deleted")
+                await void_pending_for_events(
+                    self.db, org_id, event_ids, "deleted", actor_id=undone_by
+                )
             )
         removed += await self._delete_ids(Event, org_id, event_ids)
         removed += await self._delete_ids(
@@ -831,9 +835,11 @@ class HistoricalImportUndoService:
                 org_id, plan._remove_ids, undone_by
             )
         elif step == STEP_DRILLS:
-            counts["removed"] = await self._delete_drills(record, plan._remove_ids)
+            counts["removed"] = await self._delete_drills(
+                record, plan._remove_ids, undone_by
+            )
         elif step == STEP_STAFFING:
-            counts["removed"] = await self._delete_staffing(org_id, plan)
+            counts["removed"] = await self._delete_staffing(org_id, plan, undone_by)
             counts["positions_restored"] = plan.positions_restored
         else:
             counts["removed"] = await self._delete_shifts(org_id, plan)
@@ -956,7 +962,7 @@ class HistoricalImportUndoService:
         return removed
 
     async def _delete_drills(
-        self, record: HistoricalImport, session_ids: Sequence[str]
+        self, record: HistoricalImport, session_ids: Sequence[str], undone_by: str
     ) -> int:
         """Delete each drill's session and its event, and detach its records.
 
@@ -1011,7 +1017,9 @@ class HistoricalImportUndoService:
         from app.services.attendance_waiver_service import void_pending_for_events
 
         self.waiver_notices.extend(
-            await void_pending_for_events(self.db, org_id, event_ids, "deleted")
+            await void_pending_for_events(
+                self.db, org_id, event_ids, "deleted", actor_id=undone_by
+            )
         )
         # Files attached to a drill's event since the import go with it.
         events = await self._load(Event, org_id, event_ids)

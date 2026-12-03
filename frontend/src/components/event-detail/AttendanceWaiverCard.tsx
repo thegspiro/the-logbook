@@ -35,10 +35,13 @@ import AttendanceWaiverRequestDialog from './AttendanceWaiverRequestDialog';
  * is named: they can fix it by asking. `not_counted` and `exempt` say there
  * is nothing to excuse; they are shown because a member who came to this page
  * to ask otherwise found no button and no reason, and could not tell "you do
- * not need to" from "you cannot". The department taking no requests at all
- * stays silent: that is the same on every session and a notice would be noise.
+ * not need to" from "you cannot". `disabled`, the department taking no
+ * requests at all, is shown too (owner decision 2026-12-02): it stayed
+ * silent, and a member who declined found no prompt and no reason, which read
+ * as the feature being broken rather than switched off.
  */
 const SHOWN_REFUSALS: ReadonlySet<string> = new Set([
+  'disabled',
   'checked_in',
   'deadline_passed',
   'no_waivers_left',

@@ -273,6 +273,7 @@ export const EventEditPage: React.FC = () => {
     // and the form refused to save it until somebody ticked them again.
     mandatory_membership_types: event.mandatory_membership_types ?? undefined,
     allow_guests: event.allow_guests,
+    ask_dietary_restrictions: event.ask_dietary_restrictions,
     // ?? null, not ?? undefined: null is the "inherit the org default" state
     // and has to reach the form as a real value. Omitting it left the select
     // showing "Use organization default" for an event that actually overrode
