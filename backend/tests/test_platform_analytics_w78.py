@@ -172,3 +172,33 @@ class TestModuleSwitches:
         assert enabled["Elections"] is False
         assert enabled["Training"] is True
         assert enabled["Events"] is True
+
+
+class TestAdoptionCountsCurrentMembers:
+    async def test_a_former_member_is_not_counted_as_a_member(self, db_session):
+        """App review B16 pass 7: adoption divided by every member not
+        soft-deleted, so archived and dropped members read as "inactive
+        users" and pulled the rate down (pitfall #32)."""
+        from app.models.user import UserStatus
+
+        org, user = await _setup(db_session)
+        name = f"gone-{uuid.uuid4().hex[:8]}"
+        db_session.add(
+            User(
+                organization_id=org.id,
+                username=name,
+                first_name="Former",
+                last_name="Member",
+                email=f"{name}@example.com",
+                status=UserStatus.ARCHIVED,
+                last_login_at=datetime.now(timezone.utc),
+            )
+        )
+        await db_session.flush()
+
+        result = await get_platform_analytics(db=db_session, current_user=user)
+
+        assert result.total_users == 1
+        assert result.active_users == 1
+        assert result.inactive_users == 0
+        assert result.adoption_rate == 100.0

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'react-router';
 import { analyticsService, type QRCodeMetrics } from '../services/analytics';
 import { useTimezone } from '../hooks/useTimezone';
@@ -47,20 +47,52 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
     };
   }, [eventId, embedded]);
 
+  // A failed ten-second refresh keeps the figures already shown and says so;
+  // only a failed first load is the error page.
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const hasMetrics = useRef(false);
+  // One request at a time per scope, and only the newest may land: a slow
+  // refresh overlapping the next poll could otherwise answer out of order.
+  const inFlightFor = useRef<string | null>(null);
+  const requestSeq = useRef(0);
+  const loadedScope = useRef<string | null>(null);
+  const scopeKey = eventId ?? '';
+
   const loadMetrics = useCallback(async () => {
+    if (inFlightFor.current === scopeKey) return;
+    inFlightFor.current = scopeKey;
+    // Another event's figures are not this one's to keep through a failure.
+    if (loadedScope.current !== scopeKey) {
+      loadedScope.current = scopeKey;
+      hasMetrics.current = false;
+      setMetrics(null);
+      setRefreshFailed(false);
+    }
+    const request = ++requestSeq.current;
     setLoading(true);
     try {
       const data = eventId
         ? await analyticsService.getEventMetrics(eventId)
         : await analyticsService.getOverallMetrics();
+      if (request !== requestSeq.current) return;
       setMetrics(data);
+      hasMetrics.current = true;
       setError(null);
-    } catch {
-      setError('Could not load analytics.');
+      setRefreshFailed(false);
+    } catch (err: unknown) {
+      if (request !== requestSeq.current) return;
+      if (hasMetrics.current) {
+        setRefreshFailed(true);
+      } else {
+        setError(getErrorMessage(err, 'Could not load analytics.'));
+      }
     } finally {
-      setLoading(false);
+      if (request === requestSeq.current) {
+        inFlightFor.current = null;
+        setLoading(false);
+      }
     }
-  }, [eventId]);
+  }, [eventId, scopeKey]);
 
   useEffect(() => {
     void loadMetrics();
@@ -161,7 +193,9 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
         {renderHeader(null)}
         <div className="flex items-center justify-center py-24">
           <div className="text-center">
-            <p className="mb-4 text-red-700 dark:text-red-400">{error || 'No analytics data available'}</p>
+            <p className="mb-4 text-red-700 dark:text-red-400" role="alert">
+              {error || 'No analytics data available'}
+            </p>
             <button
               onClick={() => {
                 void loadMetrics();
@@ -179,6 +213,11 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
   return (
     <div className={`mx-auto min-h-screen max-w-7xl ${shellPadding}`}>
       {header}
+      {refreshFailed && (
+        <p className="alert-warning mb-4 text-sm" role="status">
+          The figures could not be refreshed, so they may be out of date. The next refresh will try again.
+        </p>
+      )}
 
       {/* Key Metrics */}
       <StatGrid columns={4} gap={4} className="mb-6">

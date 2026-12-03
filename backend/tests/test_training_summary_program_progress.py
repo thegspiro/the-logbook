@@ -165,3 +165,30 @@ async def test_the_reports_are_titled_as_program_progress():
     assert reports["training_summary"]["title"] == "Training & Program Progress Summary"
     for report_id in ("compliance_status", "training_summary"):
         assert "Not requirement compliance" in reports[report_id]["description"]
+
+
+async def test_a_member_who_is_not_current_is_not_graded(monkeypatch):
+    """App review B16 pass 7: the population was every enrolled member not
+    soft-deleted, so a dropped or compliance-exempt member with a completed
+    enrollment raised the completion figure, while Compliance Status, which
+    grades current non-exempt members only, did not count them."""
+    current = _member("current", VETERAN)
+    dropped = _member("dropped", VETERAN)
+    db = MagicMock()
+    # records, users (current, non-exempt only), course count, requirements,
+    # enrollments, and the population the old code queried separately.
+    db.execute = AsyncMock(
+        side_effect=[
+            _all([]),
+            _all([current]),
+            _scalar(0),
+            _all([_requirement()]),
+            _all([_enrollment("current", False), _enrollment("dropped", True)]),
+            _all([current, dropped]),
+        ]
+    )
+
+    out = await ReportsService(db)._generate_training_summary(uuid4())
+    row = out["requirement_breakdown"][0]
+
+    assert (row["total_members"], row["completed"]) == (1, 0)

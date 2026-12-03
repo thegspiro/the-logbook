@@ -4,7 +4,7 @@
  * the evaluator's form or the member's self-evaluation.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../../test/utils';
 import type { PreviewOptions, TemplateDefinition, TemplatePreview, TemplateWorkflow } from '../../types/evaluations';
@@ -191,6 +191,46 @@ describe('TemplatePreviewPanel', () => {
     expect(screen.getByText(/One officer-only section is hidden/)).toBeInTheDocument();
   });
 
+  // App review B16 pass 7: switching members quickly let the first member's
+  // slower answer land last, so the panel showed their figures under the
+  // second member's name in the picker.
+  it("shows the chosen member's figures even when an earlier choice answers late", async () => {
+    previewOptions.mockResolvedValue({
+      ...OPTIONS,
+      can_use_member_data: true,
+      members: [
+        { id: 'm1', name: 'Pat Member' },
+        { id: 'm2', name: 'Sam Member' },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(panel);
+    await screen.findByText('36 h');
+
+    let answerPat: (v: TemplatePreview) => void = () => undefined;
+    preview
+      .mockImplementationOnce(() => new Promise((resolve) => (answerPat = resolve)))
+      .mockResolvedValueOnce(
+        result({ sample: false, member_name: 'Sam Member', data: { 'training.hours': { available: true, value: 22 } } })
+      );
+    await user.selectOptions(screen.getByLabelText('Figures from'), 'm1');
+    await user.selectOptions(screen.getByLabelText('Figures from'), 'm2');
+    expect(await screen.findByText('22 h')).toBeInTheDocument();
+
+    await act(async () =>
+      answerPat(
+        result({
+          sample: false,
+          member_name: 'Pat Member',
+          data: { 'training.hours': { available: true, value: 11.5 } },
+        })
+      )
+    );
+
+    expect(screen.getByText('22 h')).toBeInTheDocument();
+    expect(screen.queryByText('11.5 h')).not.toBeInTheDocument();
+  });
+
   it("shows only the self-evaluation's items, without a suggested rating, as the member", async () => {
     const user = userEvent.setup();
     renderWithRouter(panel);
@@ -258,6 +298,29 @@ describe('TemplatePreviewPanel', () => {
 
       await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(PDF, 'Operational Annual - preview.pdf'));
       expect(previewPdf).toHaveBeenCalledWith(expect.objectContaining({ memberId: 'm1', part: 'evaluator' }));
+    });
+
+    // App review B16 pass 7 (from review): a failed switch from sample
+    // figures to a member left the sample preview up, and Download PDF then
+    // skipped the confirmation while asking for the member's figures.
+    it("never sends a member's figures without asking, when their preview failed", async () => {
+      previewOptions.mockResolvedValue({
+        ...OPTIONS,
+        can_use_member_data: true,
+        members: [{ id: 'm1', name: 'Pat Member' }],
+      });
+      const user = userEvent.setup();
+      renderWithRouter(panel);
+      await screen.findByText('36 h');
+
+      preview.mockRejectedValue(new Error('Server error'));
+      await user.selectOptions(screen.getByLabelText('Figures from'), 'm1');
+      expect(await screen.findByText('Server error')).toBeInTheDocument();
+
+      // The sample preview is gone, so there is nothing to download.
+      expect(screen.getByRole('button', { name: 'Download PDF' })).toBeDisabled();
+      expect(previewPdf).not.toHaveBeenCalled();
+      expect(screen.queryByText('36 h')).not.toBeInTheDocument();
     });
 
     it('says why when the PDF cannot be made, and saves nothing', async () => {

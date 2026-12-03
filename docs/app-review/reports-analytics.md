@@ -13,6 +13,173 @@
 
 ---
 
+## Pass 7 (2026-12-01) — platform analytics, the remaining report builders, the evaluation builder and the analytics dashboard: 9 fixed, 4 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it:
+
+- the call-volume helpers in `CallTrackingService`;
+- `platform_analytics.py`;
+- the report builders pass 6 checked only for dates and derived numbers;
+- the evaluation services and endpoints (gates, org scoping, client-supplied
+  ids);
+- the evaluation template builder's editors (sections, items, workflow), the
+  rest of `EvaluationsPage.tsx`, the preview panel and the analytics
+  dashboard.
+
+Both reads were delegated, and every finding was re-checked against the code
+before it was recorded. Each fix has a test that was red on the unfixed code.
+
+### Fixed — backend
+
+#### RPT2-50 — MED — Training Summary graded members Compliance Status leaves out — ✅ FIXED
+
+The requirement breakdown's population was every enrolled member not
+soft-deleted. A dropped, retired or compliance-exempt member with a completed
+enrollment therefore raised the completion figure, while Compliance Status,
+which grades current non-exempt members, did not count them. The two reports
+disagreed about the same requirement (pitfall #29). The population is now the
+enrolled members among the current, non-exempt ones the report already loads.
+Test: `test_training_summary_program_progress.py` → "a member who is not
+current is not graded".
+
+#### RPT2-51 — LOW — Training Progress counted deleted members' enrollments — ✅ FIXED
+
+The report's member list left soft-deleted members out, but their enrollments
+were still counted. Each was listed as "Unknown" and counted in the total, the
+status counts and the average progress. This is the class of defect RPT2-37
+fixed in the Annual Training report. Such enrollments are now left out with
+the member. Test: `test_training_progress_report_members.py`.
+
+#### RPT2-52 — MED — Platform analytics counted former members as members — ✅ FIXED
+
+Adoption divided by every account not soft-deleted. Retired, dropped and
+archived members were counted as "inactive users" and pulled the rate down,
+and one who signed in counted as active. The four user counts (total, active,
+new, and the sign-in trend) now count current members only (pitfall #32).
+Test: `test_platform_analytics_w78.py` → "adoption counts current members".
+
+### Fixed — frontend
+
+#### RPT2-53 — LOW-MED — One failed analytics refresh replaced the figures with the error page — ✅ FIXED
+
+The dashboard refreshes every ten seconds. One failed refresh set the page's
+error, and the page then swapped figures already on screen for "Could not
+load analytics" and Retry. A slow request could also overlap the next poll and
+land after it. A failed refresh now keeps the figures and says they may be out
+of date. Only one request runs at a time, and only the newest may land. A
+failed first load shows the server's message. Tests:
+`AnalyticsDashboardPage.test.tsx` → "when a refresh fails or answers late".
+
+#### RPT2-54 — LOW-MED — The template preview could show the wrong member's figures — ✅ FIXED
+
+Switching the preview from one member to another quickly let the first
+member's slower answer land last. The panel then showed that member's figures
+under the second member's name in the picker, and the PDF warning named the
+wrong member. Only the newest preview now lands. Test:
+`TemplatePreviewPanel.test.tsx` → "an earlier choice answers late".
+
+#### RPT2-55 — MED — The template builder could not save after a rank or position it used was deleted — ✅ FIXED
+
+A rank deleted after the form named it had no checkbox, so it could not be
+unticked. Every save and publish was then refused with "These ranks are not
+defined in your department". An approval step naming a deleted position
+showed the first position as chosen, and picking it changed nothing. The rank
+is now listed as "(no longer defined)" so it can be removed, and the step
+shows "Choose a position…" until one is picked. Tests:
+`SectionsEditor.grading.test.tsx` → "officer ranks" and
+`WorkflowEditor.test.tsx`.
+
+#### RPT2-56 — MED — A change on the builder's Details tab was lost on a refresh without a prompt — ✅ FIXED
+
+The Details tab saves on its own and was not counted as an unsaved change, so
+a typed name or description was lost on a refresh or a closed tab without a
+word. It is now compared with what the server last returned. Test:
+`EvaluationTemplateBuilderPage.unsaved.test.tsx`.
+
+#### RPT2-57 — LOW — A failed ranks load blocked template creation until a reload — ✅ FIXED
+
+The new-template dialog loaded the department's ranks once and never retried.
+After a failure, Create stayed disabled for every starter with officer
+sections. The error now offers Try again. Test: `EvaluationsPage.test.tsx` →
+"try the ranks again".
+
+#### RPT2-58 — LOW — Error messages were not announced — ✅ FIXED
+
+Six error boxes in the reports and evaluations screens had no `role="alert"`:
+the bulk draft and reassign dialogs, the evaluations page, the template
+builder, the preview panel and the reports page. The analytics error page had
+none either. They now carry it.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **RPT2-59 (MED) —** The Certification Expiration report lists every completed
+  record, so a renewed certificate's old record still counts as expired.
+- **RPT2-60 (LOW) —** The department overview's average training hours divides
+  all members' hours, departed ones included, by the current members.
+- **RPT2-61 (LOW-MED) —** The template builder does not ask before an in-app
+  link discards unsaved edits; only a refresh or a closed tab is guarded.
+- **RPT2-62 (LOW) —** A scheduled report whose email failed for some
+  recipients still moves on, and those recipients are not retried; its
+  `last_30_days` period is 31 days.
+
+### Open (recorded here only)
+
+- The builder's number boxes (due days, item weight, band "From") snap back
+  while a value is being typed.
+- Picking a starter overwrites a name already typed, and removing an item
+  does not ask, though removing a section does.
+- The evaluation list still has no stale-response guard (pass 6's item).
+- Platform analytics counts check-ins on cancelled events beside an event
+  total that leaves them out.
+- A manual `/scheduled/run-task` overlapping the background loop can send a
+  scheduled report twice (a scheduler-wide question).
+
+### Verified good ✅
+
+- **Endpoints:** every route in `reports.py`, `analytics.py`,
+  `platform_analytics.py` and `evaluations.py` is gated. Platform analytics
+  takes no client input, is scoped to the caller's department, and returns
+  aggregates only.
+- **Call tracking:** the call-volume helpers are org-scoped, and per-unit runs
+  are counted apart from department calls on purpose.
+- **Evaluations:**
+  - every by-id read is org-scoped (#14);
+  - client-supplied member, evaluator, template, period and assignee ids are
+    checked in-org and current;
+  - writes use locking reads (#27);
+  - a caller with no role on an evaluation gets a 404;
+  - holders of `manage` without `view_all` do not receive grades.
+- **Saved reports:** the PII gate covers save, update, run, export and the
+  scheduled send; CSV goes through `SafeCsvWriter` (#15).
+- **Frontend:**
+  - wire casing matches the snake_case schemas;
+  - create payloads use `|| undefined` and the Details update uses
+    `blankToNull` (#1);
+  - publish errors come from the server (#29);
+  - the bulk draft retry relies on the unique constraint;
+  - every confirmation uses `useConfirm` (#16).
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - The report, analytics, training summary and progress, and evaluation test
+    files: 1,277 passed serially. Under `-n 3`, 12 tests failed (the workers
+    share one local database); all pass serially.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest run` on the reports module and the analytics pages: 331 passed in
+    40 files.
+- Docs link check: 0 broken links.
+
+---
+
 ## Pass 6 (2026-11-26) — the report builders, the reports screens and analytics (13 fixed, 7 flagged)
 
 Pass 5 left the report builders, the export and schedule services, and the

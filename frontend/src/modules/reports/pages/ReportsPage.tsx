@@ -585,7 +585,10 @@ export const ReportsPage: React.FC = () => {
 
         {/* Error Banner */}
         {error && !activeCard && (
-          <div className="border-theme-alert-danger-border bg-theme-alert-danger-bg mb-6 rounded-lg border p-4">
+          <div
+            className="border-theme-alert-danger-border bg-theme-alert-danger-bg mb-6 rounded-lg border p-4"
+            role="alert"
+          >
             <div className="flex items-start space-x-3">
               <AlertCircle className="text-theme-alert-danger-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
               <div className="flex-1">

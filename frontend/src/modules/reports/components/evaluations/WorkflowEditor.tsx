@@ -117,11 +117,18 @@ export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({ workflow, kind, 
                   <select
                     id={`step-${step.key}-actor`}
                     className="form-input-sm w-full"
-                    value={step.actor.position_id ?? ''}
+                    // A position deleted since the step was set is shown as
+                    // unchosen: displaying the first option instead hid the
+                    // stale id that made every save fail, and picking that
+                    // option fired no change.
+                    value={positions.some((p) => p.id === step.actor.position_id) ? (step.actor.position_id ?? '') : ''}
                     onChange={(e) =>
                       setStep(index, { ...step, actor: { kind: 'position', position_id: e.target.value } })
                     }
                   >
+                    <option value="" disabled>
+                      Choose a position…
+                    </option>
                     {positions.map((position) => (
                       <option key={position.id} value={position.id}>
                         Position: {position.name}
