@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}History | {{ name }}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <h1>Our history</h1>
+  {% if today %}
+  <section class="card" aria-labelledby="history-today">
+    <h2 id="history-today">{{ today.heading }}</h2>
+    {% set entries = today.entries %}
+    {% include "_history_entries.html" %}
+  </section>
+  {% endif %}
+  {% if parts %}
+  <nav class="decades" aria-label="Parts of our history">
+    {% for part in parts %}
+    <a class="more" href="{{ part.href }}">{{ part.label }}</a>
+    {% endfor %}
+  </nav>
+  {% elif not today %}
+  <p class="muted">Nothing in our history falls on this week. Please check back soon.</p>
+  {% endif %}
+</div>
+{% endblock %}

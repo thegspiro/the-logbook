@@ -316,6 +316,43 @@ class TestTieredAlerts:
         assert record.alert_30_sent_at is not None
 
 
+class TestOfficerNoticesAreNotDoubled:
+    async def test_an_officer_in_both_roles_is_notified_once(self):
+        """App review B18 pass 7: the 7-day tier appended the training and
+        compliance officer lists without removing duplicates, so someone who
+        holds both got two bell entries (and two CCs) for one certificate."""
+        record = _record(5)
+        member = _member(email_enabled=False)
+        both = SimpleNamespace(
+            id="officer-1",
+            roles=[
+                SimpleNamespace(slug="training_officer"),
+                SimpleNamespace(slug="compliance_officer"),
+            ],
+        )
+        db = MagicMock()
+        db.execute = AsyncMock(
+            side_effect=[
+                _one(_org({"enabled": True})),  # config
+                _scalars([]),  # no notification rules -> enabled
+                _one(_org({"enabled": True})),  # process org
+                _scalars([record]),  # expiring
+                _one(member),  # member
+                _scalars([both]),  # training officers (in-app)
+                _scalars([both]),  # compliance officers (in-app)
+                _scalars([]),  # expired
+            ]
+        )
+        db.commit = AsyncMock()
+        service = CertAlertService(db)
+        logged = AsyncMock()
+        with patch.object(service, "_log_in_app_notification", logged):
+            await service.process_alerts("org-1")
+
+        recipients = [c.kwargs["recipient_id"] for c in logged.await_args_list]
+        assert recipients.count("officer-1") == 1
+
+
 class TestSalutation:
     async def test_member_is_greeted_by_preferred_name(self, monkeypatch):
         """An email to the member greets them by the name they go by; their

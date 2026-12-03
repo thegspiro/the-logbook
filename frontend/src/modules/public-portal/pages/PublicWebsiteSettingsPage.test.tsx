@@ -33,11 +33,13 @@ const saved: PublicSiteSettings = {
   show_news: false,
   show_minutes: false,
   show_support: false,
+  show_history: false,
   support_text: null,
   paypal_url: null,
   venmo_url: null,
   zeffy_url: null,
   minutes_posted_publicly: true,
+  history_parts_public: true,
   join_text: 'We need you.',
   join_form_id: 'form-join',
   program_request_form_id: null,
@@ -69,6 +71,7 @@ const everyFieldOf = (settings: PublicSiteSettings) => ({
   show_news: settings.show_news,
   show_minutes: settings.show_minutes,
   show_support: settings.show_support,
+  show_history: settings.show_history,
   support_text: settings.support_text,
   paypal_url: settings.paypal_url,
   venmo_url: settings.venmo_url,
@@ -321,6 +324,23 @@ describe('PublicWebsiteSettingsPage', () => {
     await renderPage();
 
     expect(screen.queryByText(/does not post its minutes publicly/)).not.toBeInTheDocument();
+  });
+
+  it('says there is no History page while History has made nothing public', async () => {
+    mockGet.mockResolvedValue({ ...structuredClone(saved), history_parts_public: false });
+    const user = userEvent.setup();
+    await renderPage();
+
+    expect(screen.getByText(/History has none of these parts switched on/)).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: 'Show the History pages' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ ...everyFieldOf(saved), show_history: true }));
+  });
+
+  it('does not warn about History where it has parts switched on for the public', async () => {
+    await renderPage();
+
+    expect(screen.queryByText(/History has none of these parts switched on/)).not.toBeInTheDocument();
   });
 
   it('warns that nothing is served where there is more than one department', async () => {

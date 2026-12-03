@@ -161,6 +161,26 @@ describe('RequirementModal save (training forms batch 1)', () => {
     expect(screen.getByText(/Requirement saved, except required hours/)).toBeInTheDocument();
   });
 
+  // App review B18 pass 7: an annual requirement stored without a year (one
+  // that means "the current year") was shown with this year filled in, and
+  // the next save pinned it to that year for good.
+  it('keeps an annual requirement without a year yearless when it is edited', async () => {
+    const yearless: TrainingRequirement = { ...existing };
+    delete yearless.year;
+    const user = userEvent.setup();
+    renderModal(yearless, onSave);
+
+    const description = screen.getByLabelText(/^Description/);
+    await user.clear(description);
+    await user.type(description, 'Typo fixed');
+    await user.click(screen.getByRole('button', { name: 'Update Requirement' }));
+    await user.click(screen.getByRole('button', { name: 'Save for everyone' }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const [body] = onSave.mock.calls[0] as [Record<string, unknown>];
+    expect(body.year).toBeNull();
+  });
+
   it('asks before discarding a changed form', async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();

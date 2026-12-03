@@ -56,7 +56,7 @@ from its open list.
 | B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ✅     |
-| B18 | training                   | TR2    | ⬜     |
+| B18 | training                   | TR2    | ✅     |
 | B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ✅     |
 | B21 | orgs, roles & users        | ORU2   | ✅     |
@@ -4224,6 +4224,27 @@ secrets redacted for non-admins. See
 
   Pass 6's MED items INT2-13, INT2-14 and the Salesforce JSON page stay
   open. Gate clean. See integrations.md → Pass 7. Next: B13 forms.
+
+- **B18 training ✅ (pass 7).** Read what pass 6 left unread:
+  - programs and enrollment, sessions, and the other training routes;
+  - the review queue, the requirement and record modals, and External
+    Training, Enhancements and Programs.
+
+  **6 fixes**, each test red first.
+  - TR2-18 (MED): a member who had left could be enrolled.
+  - TR2-19: a deactivated program still took new enrollments.
+  - TR2-20: a program import failed when two requirements shared a name.
+  - TR2-21: an officer in both roles got two cert notices.
+  - TR2-22 (MED): editing a requirement with no year pinned it to this year.
+  - TR2-23 (MED): the review queue read "All caught up!" on a failed load.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - TR2-24: enrolling members on leave or suspended;
+  - TR2-25 (MED): program notices are in-app only;
+  - TR2-26: a member can undo an officer's sign-off;
+  - TR2-27: a new requirement's year defaults to this year.
+
+  Gate clean. See training.md → Pass 7. Next: B19 scheduling.
 
 - **B8 documents ✅ (pass 7).** Read what pass 6 left unread: the folder
   creators, upload scanning, storage and encryption, and the print sheet; and
