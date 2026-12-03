@@ -19,6 +19,7 @@ Covers:
   stay editable (title-only PATCH succeeds).
 """
 
+import inspect
 import secrets
 import uuid as uuid_module
 from datetime import datetime, timedelta, timezone
@@ -836,3 +837,87 @@ class TestQuorumCheckOnlyWhenTouched:
         )
         assert response.quorum_type == "percentage"
         assert response.quorum_value == 50
+
+
+# ===================================================================
+# App review B5 pass 8 — read-then-write races on the election row
+# ===================================================================
+
+
+def _election_select_is_locked(source: str) -> bool:
+    """True when the first ``select(Election)`` in ``source`` is a locking
+    read that refreshes the identity map."""
+    start = source.find("select(Election)")
+    if start == -1:
+        return False
+    end = source.find("scalar_one_or_none()", start)
+    if end == -1:
+        return False
+    statement = source[start:end]
+    return ".with_for_update()" in statement and "populate_existing" in statement
+
+
+class TestElectionListWritersLockTheRow:
+    """ELEC2-27: check-in, attendee removal, proxy grant and revoke, and the
+    voter-override writers read the election plainly, deep-copy a JSON list,
+    change one entry and write the whole list back. Two officers working at
+    once each wrote back their own copy, and one change was lost with a 200.
+    Each now locks the election row first (pitfall #27)."""
+
+    @pytest.mark.parametrize(
+        "method_name",
+        [
+            "check_in_attendee",
+            "remove_attendee",
+            "add_proxy_authorization",
+            "revoke_proxy_authorization",
+        ],
+    )
+    def test_service_writer_locks_the_election(self, method_name):
+        source = inspect.getsource(getattr(ElectionService, method_name))
+        assert _election_select_is_locked(source)
+
+    @pytest.mark.parametrize(
+        "endpoint_name",
+        [
+            "add_voter_override",
+            "remove_voter_override",
+            "bulk_add_voter_overrides",
+        ],
+    )
+    def test_override_endpoint_locks_the_election(self, endpoint_name):
+        from app.api.v1.endpoints import elections as endpoints
+
+        source = inspect.getsource(getattr(endpoints, endpoint_name))
+        assert _election_select_is_locked(source)
+
+    def test_attendee_import_reads_the_election_locked(self):
+        from app.api.v1.endpoints import elections as endpoints
+
+        source = inspect.getsource(endpoints.import_meeting_attendees)
+        assert "get_election(" in source
+        call = source[source.index("get_election(") :].split(")", 1)[0]
+        assert "for_update=True" in call
+
+    def test_revoke_checks_for_a_cast_vote_with_a_locking_read(self):
+        source = inspect.getsource(ElectionService.revoke_proxy_authorization)
+        statement = source[source.index("select(Vote)") :].split(
+            "scalar_one_or_none()", 1
+        )[0]
+        assert ".with_for_update()" in statement
+
+
+class TestTokenRoutesReadEarlierVotesLocked:
+    """ELEC2-28: both emailed-link routes checked the member's earlier votes
+    with a plain read after taking the election lock. The snapshot predates
+    the lock, so a vote the same member committed in the app meanwhile was
+    missed, and a multi-seat race took more choices than its cap."""
+
+    @pytest.mark.parametrize(
+        "method_name", ["cast_vote_with_token", "submit_ballot_with_token"]
+    )
+    def test_earlier_vote_read_is_locking(self, method_name):
+        source = inspect.getsource(getattr(ElectionService, method_name))
+        anchor = source.index("Vote.voter_hash == voting_token.voter_hash")
+        statement = source[anchor : source.index(".scalars()", anchor)]
+        assert ".with_for_update()" in statement

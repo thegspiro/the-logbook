@@ -43,7 +43,7 @@ from its open list.
 | B2  | apparatus                  | AP2    | ✅     |
 | B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ✅     |
-| B5  | elections                  | ELEC2  | ⬜     |
+| B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ✅     |
 | B7  | equipment-check            | EC2    | ⬜     |
 | B8  | documents                  | DOC2   | ✅     |
@@ -4287,6 +4287,29 @@ secrets redacted for non-admins. See
 
   Gate clean. See meetings-minutes.md → Pass 7. Next: B7 equipment-check
   (carry B3's three equipment-check findings).
+
+- **B5 elections ✅ (pass 7; the module's pass 8).** Read the paths the tally
+  pass left to the security review: casting a vote, the emailed links, proxies
+  and eligibility, plus the voting screens. **7 fixes**, each test red first.
+  - ELEC2-26 (HIGH): one emailed link could vote both Approve and Deny on a
+    motion.
+  - ELEC2-27 (MED): concurrent changes to attendance, proxy and override lists
+    could silently lose one.
+  - ELEC2-28 (MED): the link routes checked earlier votes against a stale
+    snapshot.
+  - ELEC2-23 (MED): the token ballot reported a recorded vote as a failure.
+  - ELEC2-24 (MED): the in-app ballot lost the receipt when the reload after
+    voting failed.
+  - ELEC2-25: the paper-ballot tally truncated counts and closed mid-record.
+  - ELEC2-29: the result bars had no accessible name.
+
+  **3 flagged** to KNOWN_LIMITATIONS:
+  - ELEC2-30: links use the eligibility frozen at send time;
+  - ELEC2-31: a retried paper batch records twice;
+  - ELEC2-32: an older election's quorum count ignores tier attendance.
+
+  The proxy form's raw user IDs (MED) stay open. Gate clean. See
+  elections.md → Pass 8. Next: B6 meetings & minutes.
 
 - **B4 facilities ✅ (pass 7).** Read what pass 6 left unread: the photo and
   document endpoints, the whole store, and pass 6's open list. **10 fixes**,

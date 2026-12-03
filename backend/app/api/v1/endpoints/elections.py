@@ -4680,7 +4680,10 @@ async def import_meeting_attendees(
     **Requires permission: elections.manage**
     """
     service = ElectionService(db)
-    election = await service.get_election(election_id, current_user.organization_id)
+    # Locked: the attendance list is rewritten whole (#27).
+    election = await service.get_election(
+        election_id, current_user.organization_id, for_update=True
+    )
 
     if not election:
         raise HTTPException(
@@ -4868,6 +4871,10 @@ async def add_voter_override(
         select(Election)
         .where(Election.id == str(election_id))
         .where(Election.organization_id == str(current_user.organization_id))
+        # Locked: the override list is rewritten whole, so two officers at
+        # once each wrote back their own copy and one change was lost (#27).
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     election = result.scalar_one_or_none()
     if not election:
@@ -4983,6 +4990,10 @@ async def remove_voter_override(
         select(Election)
         .where(Election.id == str(election_id))
         .where(Election.organization_id == str(current_user.organization_id))
+        # Locked: the override list is rewritten whole, so two officers at
+        # once each wrote back their own copy and one change was lost (#27).
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     election = result.scalar_one_or_none()
     if not election:
@@ -5058,6 +5069,10 @@ async def bulk_add_voter_overrides(
         select(Election)
         .where(Election.id == str(election_id))
         .where(Election.organization_id == str(current_user.organization_id))
+        # Locked: the override list is rewritten whole, so two officers at
+        # once each wrote back their own copy and one change was lost (#27).
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     election = result.scalar_one_or_none()
     if not election:

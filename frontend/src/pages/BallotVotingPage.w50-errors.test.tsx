@@ -150,6 +150,164 @@ describe('BallotVotingPage public error states (W50-44, W50-52)', () => {
     expect(window.location.href).not.toContain('late-token');
   });
 
+  // App review B5 pass 8, ELEC2-23: a submit whose response was lost, repeated,
+  // finds the ballot already cast. The vote is recorded, but the voter was
+  // left on the open form under a red error with Submit still enabled.
+  it('treats a repeated submit that finds the ballot cast as a recorded vote', async () => {
+    mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
+    mockSubmitBallot.mockRejectedValue(apiError('This ballot has already been submitted'));
+    const user = userEvent.setup();
+
+    render(<BallotVotingPage />);
+
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+
+    expect(await screen.findByRole('heading', { name: "You've already voted" })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit Ballot' })).not.toBeInTheDocument();
+  });
+
+  it('starts a new token clean after an earlier ballot was found cast', async () => {
+    // A second link pasted into the same tab loads its own ballot; a
+    // retryable error on it must not be shown under the first ballot's
+    // "already voted" card.
+    mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
+    mockSubmitBallot.mockRejectedValueOnce(apiError('This ballot has already been submitted'));
+    const user = userEvent.setup();
+
+    render(<BallotVotingPage />);
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+    expect(await screen.findByRole('heading', { name: "You've already voted" })).toBeInTheDocument();
+
+    await act(async () => {
+      window.location.hash = '#token=second-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await waitFor(() => expect(mockLookupBallot).toHaveBeenCalledWith('second-token'));
+
+    mockSubmitBallot.mockRejectedValueOnce(apiError('Something else went wrong'));
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something else went wrong');
+    expect(screen.queryByRole('heading', { name: "You've already voted" })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit Ballot' })).toBeInTheDocument();
+  });
+
+  it('shows only the load error when a second token fails to load', async () => {
+    // The first ballot's form must not come back under the second token:
+    // its selections would be submitted with a token they were never for.
+    mockLookupBallot.mockResolvedValueOnce({ election: election(), candidates: [], is_test: false });
+    render(<BallotVotingPage />);
+    await screen.findByText('Adopt the new bylaws');
+
+    mockLookupBallot.mockRejectedValueOnce(apiError('This voting link is not valid'));
+    await act(async () => {
+      window.location.hash = '#token=broken-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await waitFor(() => expect(mockLookupBallot).toHaveBeenCalledWith('broken-token'));
+
+    expect(await screen.findByText('This voting link is not valid')).toBeInTheDocument();
+    expect(screen.queryByText('Adopt the new bylaws')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit Ballot' })).not.toBeInTheDocument();
+  });
+
+  it('does not carry an open confirmation over to a new token', async () => {
+    mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
+    const user = userEvent.setup();
+    render(<BallotVotingPage />);
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    expect(screen.getByRole('button', { name: 'Cast Ballot' })).toBeInTheDocument();
+
+    await act(async () => {
+      window.location.hash = '#token=next-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await waitFor(() => expect(mockLookupBallot).toHaveBeenCalledWith('next-token'));
+    await screen.findByRole('radio', { name: 'Approve' });
+
+    expect(screen.queryByRole('button', { name: 'Cast Ballot' })).not.toBeInTheDocument();
+  });
+
+  // App review B5 pass 7: a cast still in flight for the old token held the
+  // new token's confirm buttons disabled, and its answer, when it came,
+  // marked the new token's ballot as submitted.
+  it("does not let an earlier token's cast settle the next token's ballot", async () => {
+    mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
+    let answerCast: (v: unknown) => void = () => undefined;
+    mockSubmitBallot.mockImplementationOnce(() => new Promise((resolve) => (answerCast = resolve)));
+    const user = userEvent.setup();
+    render(<BallotVotingPage />);
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+
+    await act(async () => {
+      window.location.hash = '#token=next-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await waitFor(() => expect(mockLookupBallot).toHaveBeenCalledWith('next-token'));
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    expect(screen.getByRole('button', { name: 'Cast Ballot' })).toBeEnabled();
+
+    await act(async () => answerCast({ success: true, votes_cast: 1, message: 'Recorded' }));
+
+    expect(screen.getByRole('button', { name: 'Cast Ballot' })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Approve' })).toBeInTheDocument();
+  });
+
+  it('shows the ballot of the token sent last, whatever answers first', async () => {
+    // Two links pasted in quick succession: the first lookup answering late
+    // must not put its ballot under the second token.
+    window.history.replaceState(null, '', '/ballot');
+    let answerFirst: (v: unknown) => void = () => undefined;
+    const second = { ...election(), title: 'Second Election' };
+    mockLookupBallot
+      .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValueOnce({ election: second, candidates: [], is_test: false });
+    render(<BallotVotingPage />);
+    await screen.findByText(/This link has no voting token/);
+
+    await act(async () => {
+      window.location.hash = '#token=first-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await act(async () => {
+      window.location.hash = '#token=second-token';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(await screen.findByText('Second Election')).toBeInTheDocument();
+
+    await act(async () =>
+      answerFirst({ election: { ...election(), title: 'First Election' }, candidates: [], is_test: false })
+    );
+
+    expect(screen.queryByText('First Election')).not.toBeInTheDocument();
+    expect(screen.getByText('Second Election')).toBeInTheDocument();
+  });
+
+  it('keeps the voter on the form, with the error announced, for any other refusal', async () => {
+    mockLookupBallot.mockResolvedValue({ election: election(), candidates: [], is_test: false });
+    mockSubmitBallot.mockRejectedValue(apiError('Something else went wrong'));
+    const user = userEvent.setup();
+
+    render(<BallotVotingPage />);
+
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something else went wrong');
+    expect(screen.getByRole('button', { name: 'Submit Ballot' })).toBeInTheDocument();
+  });
+
   it('makes the bordered write-in card the label and gives the confirm buttons a 44px target', async () => {
     // A write-in belongs to a candidate race; an Approve/Deny item never offers one.
     mockLookupBallot.mockResolvedValue({
