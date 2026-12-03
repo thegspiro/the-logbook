@@ -1,6 +1,125 @@
 # Security Review — Medical Screening
 
-**Prefix:** `MS` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9, PR [#3256](https://github.com/thegspiro/the-logbook/pull/3256) — corrected here from "(this PR)", which pass 9's own section never filled in after merge), 2026-10-18 (pass 10, PR [#3427](https://github.com/thegspiro/the-logbook/pull/3427)), 2026-10-23 (pass 11, PR [#3577](https://github.com/thegspiro/the-logbook/pull/3577)), 2026-10-25 (pass 12, PR [#3711](https://github.com/thegspiro/the-logbook/pull/3711)), 2026-10-28 (pass 13, PR [#3813](https://github.com/thegspiro/the-logbook/pull/3813)), 2026-11-01 (pass 14, PR [#3911](https://github.com/thegspiro/the-logbook/pull/3911) — corrected here from "(this PR)"), 2026-11-06 (pass 15, PR [#4098](https://github.com/thegspiro/the-logbook/pull/4098)), 2026-11-19 (pass 16, PR [#4439](https://github.com/thegspiro/the-logbook/pull/4439) — corrected here from "(this PR)", which pass 16's own section never filled in after merge), 2026-11-24 (pass 17, PR [#4666](https://github.com/thegspiro/the-logbook/pull/4666)), 2026-11-29 (pass 18) · **PR:** [#1816](https://github.com/thegspiro/the-logbook/pull/1816) (pass 1), [#1952](https://github.com/thegspiro/the-logbook/pull/1952) (pass 2), [#2180](https://github.com/thegspiro/the-logbook/pull/2180) (pass 3), [#2409](https://github.com/thegspiro/the-logbook/pull/2409) (pass 4), [#2557](https://github.com/thegspiro/the-logbook/pull/2557) (pass 5), [#2608](https://github.com/thegspiro/the-logbook/pull/2608) (pass 6) — corrected here from "(this PR)", which pass 6's own section never filled in after merge, [#2957](https://github.com/thegspiro/the-logbook/pull/2957) (pass 7) — likewise never filled in after merge, corrected here, [#2978](https://github.com/thegspiro/the-logbook/pull/2978) (pass 8) — also never filled in after merge; found via its own PR title ("security(medical-screening): 0 fixes, 1 flagged (MS-15)") rather than assumed, [#3256](https://github.com/thegspiro/the-logbook/pull/3256) (pass 9), [#3427](https://github.com/thegspiro/the-logbook/pull/3427) (pass 10), [#3577](https://github.com/thegspiro/the-logbook/pull/3577) (pass 11), [#3711](https://github.com/thegspiro/the-logbook/pull/3711) (pass 12), [#3813](https://github.com/thegspiro/the-logbook/pull/3813) (pass 13), [#3911](https://github.com/thegspiro/the-logbook/pull/3911) (pass 14), [#4098](https://github.com/thegspiro/the-logbook/pull/4098) (pass 15), [#4439](https://github.com/thegspiro/the-logbook/pull/4439) (pass 16), [#4666](https://github.com/thegspiro/the-logbook/pull/4666) (pass 17), #PR-pending (pass 18, this PR)
+**Prefix:** `MS` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9, PR [#3256](https://github.com/thegspiro/the-logbook/pull/3256) — corrected here from "(this PR)", which pass 9's own section never filled in after merge), 2026-10-18 (pass 10, PR [#3427](https://github.com/thegspiro/the-logbook/pull/3427)), 2026-10-23 (pass 11, PR [#3577](https://github.com/thegspiro/the-logbook/pull/3577)), 2026-10-25 (pass 12, PR [#3711](https://github.com/thegspiro/the-logbook/pull/3711)), 2026-10-28 (pass 13, PR [#3813](https://github.com/thegspiro/the-logbook/pull/3813)), 2026-11-01 (pass 14, PR [#3911](https://github.com/thegspiro/the-logbook/pull/3911) — corrected here from "(this PR)"), 2026-11-06 (pass 15, PR [#4098](https://github.com/thegspiro/the-logbook/pull/4098)), 2026-11-19 (pass 16, PR [#4439](https://github.com/thegspiro/the-logbook/pull/4439) — corrected here from "(this PR)", which pass 16's own section never filled in after merge), 2026-11-24 (pass 17, PR [#4666](https://github.com/thegspiro/the-logbook/pull/4666)), 2026-11-29 (pass 18, PR [#4766](https://github.com/thegspiro/the-logbook/pull/4766) — corrected here from "#PR-pending", which pass 18's own section never filled in after merge), 2026-12-02 (pass 19, watchdog pickup) · **PR:** [#1816](https://github.com/thegspiro/the-logbook/pull/1816) (pass 1), [#1952](https://github.com/thegspiro/the-logbook/pull/1952) (pass 2), [#2180](https://github.com/thegspiro/the-logbook/pull/2180) (pass 3), [#2409](https://github.com/thegspiro/the-logbook/pull/2409) (pass 4), [#2557](https://github.com/thegspiro/the-logbook/pull/2557) (pass 5), [#2608](https://github.com/thegspiro/the-logbook/pull/2608) (pass 6) — corrected here from "(this PR)", which pass 6's own section never filled in after merge, [#2957](https://github.com/thegspiro/the-logbook/pull/2957) (pass 7) — likewise never filled in after merge, corrected here, [#2978](https://github.com/thegspiro/the-logbook/pull/2978) (pass 8) — also never filled in after merge; found via its own PR title ("security(medical-screening): 0 fixes, 1 flagged (MS-15)") rather than assumed, [#3256](https://github.com/thegspiro/the-logbook/pull/3256) (pass 9), [#3427](https://github.com/thegspiro/the-logbook/pull/3427) (pass 10), [#3577](https://github.com/thegspiro/the-logbook/pull/3577) (pass 11), [#3711](https://github.com/thegspiro/the-logbook/pull/3711) (pass 12), [#3813](https://github.com/thegspiro/the-logbook/pull/3813) (pass 13), [#3911](https://github.com/thegspiro/the-logbook/pull/3911) (pass 14), [#4098](https://github.com/thegspiro/the-logbook/pull/4098) (pass 15), [#4439](https://github.com/thegspiro/the-logbook/pull/4439) (pass 16), [#4666](https://github.com/thegspiro/the-logbook/pull/4666) (pass 17), [#4766](https://github.com/thegspiro/the-logbook/pull/4766) (pass 18), pass 19 (this PR)
+
+---
+
+## Pass 19 (2026-12-02, watchdog pickup) — real delta: an app-review batch closes a position-scope gap in the expiring-screenings list and fixes a date-overflow crash; verified sound — 0 fixed, 0 new findings
+
+**Step 0.** The dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) remains unreachable. A fresh `git
+fetch origin main && git checkout main && git pull --ff-only` and `gh api
+.../pulls?state=open` (filtered to `claude/security-review-*`) found zero
+open PRs from this rotation. Row 08 was `✅` (PR #4873, merged); row 09
+(Medical screening, PHI) was confirmed the next `⬜` row.
+
+**Baseline.** `git log --all --oneline --grep "security(medical-screening"
+-i` finds `947fc51d6` (PR #4766's merge, pass 18) as the newest hit —
+confirmed an ancestor of the current `HEAD` (unlike several earlier passes'
+baselines, which this file's own history notes stopped being reachable
+after a squash/orphan-merge history rewrite — not the case this time).
+
+**Scope:** unchanged from pass 18 — the five declared backend files
+(`endpoints/medical_screening.py`, `services/medical_screening_service.py`,
+`models/medical_screening.py`, `schemas/medical_screening.py`,
+`mcp/tools/medical.py`), `services/screening_reminder_service.py`, and the
+full `frontend/src/modules/medical-screening/` tree.
+
+**Real delta.** `git diff --stat 947fc51d6..HEAD` across the declared
+scope: `medical_screening_service.py` (+46/−?) and 8 frontend files
+(components, pages, tests). A broader sweep for any unclaimed
+`screening`/`medical`-named file added or touched in the 436-commit window
+found `medical_supplies.py` touched — a different feature (MSUP-23,
+Medical supplies), not this one; confirmed by reading the path, no import
+or call from this feature's files. One commit,
+`b4c99fc6b` ("docs(app-review): open pass 7; B1 medical-screening — 6
+fixes, 3 flagged"), carries the whole delta — already merged by the
+app-review rotation before this iteration started.
+
+### Read in full against this checklist, not trusted from the app-review commit message
+
+- **A date-overflow/crash fix, checklist §6 (abuse resistance/error
+  handling).** `screening_deadline()` now catches `OverflowError`/`ValueError`
+  from `_effective_expiration` (a stored expiration date past the calendar
+  — a deliberate "never expires" sentinel like `9999-12-31`, or a typo'd
+  frequency in the thousands of months — previously raised uncaught) and
+  returns a non-expiring `ScreeningDeadline` instead; the grace-period
+  addition is likewise guarded and clamps to `date.max` on overflow rather
+  than raising. Before this fix, one such row 500'd the **whole
+  department's roster**, every member's own compliance dashboard, and the
+  unattended reminder run — a single bad row denying service to everyone,
+  not merely itself. Verified the guard is narrowly scoped to the two
+  specific exceptions a date-arithmetic overflow raises, not a bare
+  `except Exception` that would also swallow a real bug.
+- **Closes a real position-scope gap in `_due_in_window`, checklist §2
+  (role fit) / Pitfall #29 (one rule, not two copies).** The "due soon"
+  list already filtered out a position-scoped requirement the member no
+  longer holds (via `_applicable_requirements`); the "expiring" list fed by
+  `_due_in_window` — which also backs `get_expiring_screenings` and the
+  reminder/MCP-tool paths — did not, so a member who gave up a
+  position could still appear on the officer-facing expiring-soon list for
+  a requirement that no longer applies to them. Fixed by moving the
+  position-scope filter into `_due_in_window` itself (the one function all
+  three callers share) rather than re-adding a second copy at each caller.
+  This narrows what is surfaced (a requirement no longer applicable is
+  removed from the list), so the fix cannot itself introduce an exposure;
+  checked the `not record.user_id or ...` guard specifically, which lets a
+  prospect record (no `user_id`, no position to look up) through unfiltered
+  rather than being silently dropped.
+- **Frontend changes are all display-correctness fixes with no PHI
+  exposure change**: a loading-state fix so the 60-day expiring list does
+  not briefly read "No screenings expire" while still loading (previously
+  showed the page's _other_ list's stale/empty state under the wrong
+  heading); the roster's "N of M met" denominator now reads the
+  position-applicable count (matching the backend change above) rather
+  than the department's total column count — this can only make the
+  figure _less_ alarming/more accurate for a non-applicable person, not
+  reveal anything new; a `WAIVED`-status label fix; a "no requirement
+  applies" message distinguishing that case from "no active requirements
+  exist"; and a double-submit guard on the requirement/record delete
+  confirmation (prevents a second DELETE racing the first, which answered
+  404 and toasted a spurious failure beside the real success). None
+  changes a permission gate or what PHI a response carries.
+
+**Re-enumeration (AST, not inherited from pass 18's count).**
+`medical_screening.py`: **16 routes — unchanged**, every name matching
+pass 18's list exactly (`list_requirements`, `get_requirement`,
+`create_requirement`, `update_requirement`, `delete_requirement`,
+`list_records`, `list_subjects`, `get_record`, `create_record`,
+`update_record`, `delete_record`, `get_compliance_roster`,
+`get_my_compliance`, `get_user_compliance`, `get_prospect_compliance`,
+`get_expiring_screenings`), 0 routes without a `Depends(` reference.
+
+**Standing items re-confirmed unchanged:** MS-15 (unbounded
+`get_compliance_roster`, LOW, owner-accepted) remains OPEN —
+`medical_screening_service.py:908`'s `list_requirements`/`list_records`
+calls are unchanged by this diff. MS-14 (narrative tier gating) and MS-18
+(PHI encryption at rest) remain RESOLVED, unchanged.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 19)
+
+| Check                                                          | Result                                                      |
+| -------------------------------------------------------------- | ----------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI pin)                         | ✅ 0 violations                                             |
+| `black --check app/ tests/ alembic/`                           | ✅ 3651 files unchanged                                     |
+| `isort --check-only app/ tests/ alembic/`                      | ✅ clean                                                    |
+| `validate_migrations.py --strict`                              | ✅ 855 revisions, single head                               |
+| `check_route_permissions.py --strict`                          | ✅ 347 routes, 0 errors, 0 warnings                         |
+| `pytest -k "medical_screening or medical_screen or screening"` | ✅ 270 passed, 1 pre-existing env-only skip, 0 failed, 103s |
+| `npm run typecheck`                                            | ✅ 0 errors                                                 |
+| `npx vitest run src/modules/medical-screening`                 | ✅ 92 passed (16 files)                                     |
+| `npm run lint` (whole repo)                                    | ✅ 0 errors, 0 warnings                                     |
+
+**Sandbox note:** the scoped pytest run initially failed 36 tests with
+`Unknown column 'users.event_dietary_restrictions'` — the session had
+resumed in a fresh container and its database had not yet run the two
+newest migrations (`a4b23dbf1108`/`35e2ddbe31ae`, from the unrelated
+RSVP/event-needs window that had already landed on `main`). Ran `alembic
+upgrade head` to bring the sandbox's schema current; the re-run above is
+clean. Sandbox staleness, not an application defect — no application code
+changed to fix it.
 
 ---
 

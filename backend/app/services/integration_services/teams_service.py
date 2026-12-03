@@ -69,7 +69,9 @@ async def send_teams_notification(
 
     async with create_integration_client() as client:
         response = await client.post(webhook_url, json=payload)
-        if response.status_code == 200:
+        # A Workflows (Power Automate) trigger answers 202 Accepted, the old
+        # connector webhooks 200; both delivered the card.
+        if 200 <= response.status_code < 300:
             return True
         logger.warning(
             "Teams webhook returned {}: {}",
