@@ -26,7 +26,7 @@ import { useAuthStore } from '../stores/authStore';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { EventTypeBadge } from '../components/EventTypeBadge';
 import { RSVPStatusBadge } from '../components/RSVPStatusBadge';
-import { downloadICSFile } from '../utils/eventHelpers';
+import { downloadICSFile, SHARED_REQUEST_NOTE } from '../utils/eventHelpers';
 import {
   formatDateTime,
   formatShortDateTime,
@@ -1202,9 +1202,32 @@ export const EventDetailPage: React.FC = () => {
     }
   })();
 
-  const exportAttendanceCSV = () => {
+  const exportAttendanceCSV = async () => {
     if (!rsvps || !event) return;
-    const headers = ['Name', 'Email', 'RSVP Status', 'Guest Count', 'Checked In', 'Check-In Time', 'Notes', 'Source'];
+    // The file leaves the app, and the page, with what members asked the
+    // event to know; say so before it is made rather than after it is sent on.
+    const carriesRequests = rsvps.some((r) => r.dietary_restrictions?.trim() || r.accessibility_needs?.trim());
+    if (carriesRequests) {
+      const confirmed = await confirm({
+        title: 'This file includes members\u2019 requests',
+        message: `The export lists the dietary restrictions and accessibility needs attendees shared. ${SHARED_REQUEST_NOTE}`,
+        confirmLabel: 'Export',
+        cancelLabel: 'Don\u2019t export',
+      });
+      if (!confirmed) return;
+    }
+    const headers = [
+      'Name',
+      'Email',
+      'RSVP Status',
+      'Guest Count',
+      'Checked In',
+      'Check-In Time',
+      'Notes',
+      'Dietary Restrictions',
+      'Accessibility Needs',
+      'Source',
+    ];
     const rows = rsvps.map((r) => [
       r.user_name || '',
       r.user_email || '',
@@ -1213,6 +1236,8 @@ export const EventDetailPage: React.FC = () => {
       r.checked_in ? 'Yes' : 'No',
       r.checked_in_at ? formatDateTime(r.checked_in_at, tz) : '',
       r.notes || '',
+      r.dietary_restrictions?.trim() || '',
+      r.accessibility_needs?.trim() || '',
       r.source_label || '',
     ]);
     downloadCsv(buildCsv([headers, ...rows]), `${event.title.replace(/[^a-zA-Z0-9]/g, '_')}_attendance.csv`);
@@ -2106,7 +2131,7 @@ export const EventDetailPage: React.FC = () => {
                         void handleRemoveAttendee(userId);
                       }}
                       onPrintRoster={printRoster}
-                      onExportCSV={exportAttendanceCSV}
+                      onExportCSV={() => void exportAttendanceCSV()}
                       attendanceFinalized={isAttendanceFinalized}
                       canCorrectTimes={canCorrectAttendanceTimes}
                       readOnlyUserId={readOnlyAttendeeId}

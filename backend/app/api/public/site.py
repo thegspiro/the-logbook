@@ -978,7 +978,9 @@ async def history(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
 @_page("/history/timeline")
 async def history_timeline(
     request: Request,
-    decade: Optional[int] = Query(None, ge=1700, le=2990, multiple_of=10),
+    # History's own dates have no 1700 floor, so neither may the timeline's
+    # links; a decade with no entries is answered as Not Found below.
+    decade: Optional[int] = Query(None, ge=0, le=9990, multiple_of=10),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """The public timeline, a decade at a time, oldest entry first."""
@@ -1143,7 +1145,9 @@ async def history_section(
     if kind is None or kind not in site.history:
         return await _not_found(request, db, site)
     service, records = await _history_records(db, site)
-    items, total = await history_pages.section_list(service, records, kind, page)
+    items, total = await history_pages.section_list(
+        service, records, kind, page, scheduling_timezone(site.org)
+    )
     if page > 1 and not items:
         return await _not_found(request, db, site)
     address = f"/history/{section}"
@@ -1188,7 +1192,9 @@ async def history_record(
     if kind is None or kind not in site.history:
         return await _not_found(request, db, site)
     service, records = await _history_records(db, site)
-    record = await history_pages.section_record(service, records, kind, record_id)
+    record = await history_pages.section_record(
+        service, records, kind, record_id, scheduling_timezone(site.org)
+    )
     if record is None:
         return await _not_found(request, db, site)
     address = f"/history/{section}"

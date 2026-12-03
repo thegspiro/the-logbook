@@ -399,6 +399,16 @@ stands.
   nobody in the department can read them. **Owner decision needed:** which screens show the answers, and to whom.
   They are encrypted, health-adjacent text, so the decision covers who may
   see them as well as where they appear.
+  **Resolved (2026-12-03), owner decision.** Everyone the roster endpoint
+  already answers sees them: the event's organizer and alternate, an
+  `events.manage` holder, and `training.manage` on a Training event. A row
+  with an answer is marked on the Attendance tab and the text is in that
+  row's menu; **Export CSV** carries both columns and says so before the file
+  is made; **Print Roster** leaves them out, because the printed sheet is
+  passed around. The member is told who sees them on **Event Needs** and on
+  the RSVP form. The wording on both sides informs and asks: it makes no
+  promise to the member and asks no undertaking of the reader, and should
+  stay that way unless the department's counsel says otherwise.
 - **The Medical Screening documents folder is never created for an existing
   department** (#4863). The folder is added only to `SYSTEM_FOLDERS`
   (`models/document.py`). `initialize_system_folders` fills in missing system
@@ -14192,6 +14202,25 @@ addresses. Account lockout and the suspicious-IP throttle are unaffected.
 cap lockouts per address, or use a plain window (as the address backstop does)
 for the per-account key while Redis is down. Either change alters the
 brute-force posture decided on 2026-11-01.
+
+## Public Portal — Decision From App Review B26 Pass 7 (2026-12-03)
+
+Details in `docs/app-review/public-portal.md` → Pass 7.
+
+### PP7-6 — Every public History page loads the whole public archive
+
+`HistoryPublicService.records()` loads every public row of every History part that
+is switched on (photos and documents with their files), then pages the result in
+Python. Every public History page on the website, its sitemap and the portal API's
+History routes call it. The timeline and "Today" rebuild every entry on each request.
+An article list runs one media query per article, and an article's PDF is rendered
+again on each request. These routes are anonymous, limited to 240 requests a minute
+per address.
+
+For one department's archive this is acceptable today. It grows with the archive.
+
+**The decision:** keep it, cache the loaded records for a short time, or move the
+paging into SQL.
 
 ## Public Portal — Decisions From App Review B26 Pass 6 (2026-11-30)
 

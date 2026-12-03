@@ -371,10 +371,17 @@ all read `getEventUrgency`, so they agree.
   sends becomes the saved value in the same transaction (a blank clears it).
   If they cannot be loaded the boxes start blank and untouched, so the RSVP
   leaves stored values alone. A dietary answer sent to an event that does not
-  ask is dropped, not refused. Anonymisation clears the saved copies. No
-  screen shows the RSVP answers to managers yet (they are on
-  `GET /events/{id}/rsvps` only; the Attendance tab, CSV and roster omit
-  them).
+  ask is dropped, not refused. Anonymisation clears the saved copies.
+- **Who sees the answers** _(2026-12-03)_. Whoever may open the roster
+  (`GET /events/{id}/rsvps`): the event's organizer and alternate, an
+  `events.manage` holder, and `training.manage` on a Training event. On the
+  Attendance tab a row with an answer shows **Has a request**, and the text is
+  in that row's menu with a line asking the reader to keep it to the people
+  who need it. **Export CSV** has **Dietary Restrictions** and
+  **Accessibility Needs** columns and, when any row has an answer, asks before
+  making the file. **Print Roster** omits them. **Event Needs** and the RSVP
+  form tell the member who will see what they enter and that both are
+  optional.
 - **Declining a session that counts** _(2026-11-29, #4771; 2026-11-30,
   #4788, #4801)_. On a training session or business meeting whose waiver
   eligibility answer is `allowed`, a change to Not going requires the note

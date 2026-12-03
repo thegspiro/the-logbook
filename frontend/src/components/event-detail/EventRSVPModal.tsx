@@ -193,7 +193,8 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
               maxLength={500}
             />
             <p id="rsvp-needs-saved" className="text-theme-text-muted mt-1 text-xs">
-              Saved to your profile, so your next RSVP starts with it. Change it any time in{' '}
+              The people running this event will see what you enter here, to help them plan. Saved to your profile, so
+              your next RSVP starts with it. Change it any time in{' '}
               <Link to="/account?tab=events" className="underline">
                 your profile
               </Link>
