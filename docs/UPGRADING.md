@@ -135,6 +135,33 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### The nginx images are pinned, and the production nginx offers post-quantum key exchange (2026-12-03)
+
+The web container (`frontend/Dockerfile`) and the production-profile nginx
+(`docker-compose.yml`) move from the floating `nginx:alpine` to
+**`nginx:1.30-alpine`**, nginx's stable line on Alpine 3.24 and OpenSSL 3.5.
+`nginx:alpine` currently resolves to the 1.31 mainline, so this is a step from
+mainline to stable, not a feature change; none of the bundled configs uses
+anything 1.31 added. Patch and Alpine security rebuilds still arrive by
+re-pulling the tag.
+
+`infrastructure/nginx/docker.conf` adds
+`ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;`, offering hybrid
+post-quantum key exchange to browsers with a classical fallback. **An nginx
+linked against OpenSSL older than 3.5 refuses to start on this line.** The
+bundled image is fine; it matters only if you run `docker.conf` in an nginx
+image of your own, or overrode the `nginx` service's `image:`. Check before
+restarting:
+
+```sh
+docker compose --profile production run --rm --no-deps nginx nginx -t
+```
+
+`infrastructure/nginx/nginx.conf` (host installs) is unchanged and does not set
+the group, because it runs on the host's OpenSSL. No migration, no
+environment variable. Per-deployment steps, including Cloudflare Tunnel and
+AWS: [POST_QUANTUM_TLS.md](./POST_QUANTUM_TLS.md).
+
 ### The public website gains Events, Join us and News pages (2026-11-30)
 
 Nothing blocks a restart. Migration `b8e4d2a6c1f3` (building on

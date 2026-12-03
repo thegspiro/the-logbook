@@ -135,6 +135,11 @@ Insurance Services Office grading vs. ISO/IEC standards).
 **[KEY_ROTATION.md](./KEY_ROTATION.md)** — rotating `ENCRYPTION_KEY` with no
 downtime or data loss, via the legacy-key ring and drain script.
 
+**[POST_QUANTUM_TLS.md](./POST_QUANTUM_TLS.md)** — hybrid post-quantum key
+exchange on the browser connection, by deployment: Cloudflare Tunnel, the
+bundled nginx, a host or third-party proxy, AWS; and keeping the pinned nginx
+image current.
+
 **[AES256_GCM_BACKFILL_RUNBOOK.md](./AES256_GCM_BACKFILL_RUNBOOK.md)** —
 operator runbook for re-encrypting legacy Fernet fields to AES-256-GCM with
 `backend/scripts/reencrypt_to_aesgcm.py`; zero downtime, both formats readable

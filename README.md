@@ -412,6 +412,7 @@ ARMv7 (32-bit) hosts cannot run the stack: the ClamAV image every profile requir
 - [Compliance Hub](docs/COMPLIANCE.md) — Framework alignment, control inventory, known gaps
 - [Backup & Disaster Recovery](docs/BACKUP.md) — Backups, restore drills, RTO/RPO
 - [Key Rotation](docs/KEY_ROTATION.md) — Rotating encryption keys safely
+- [Post-Quantum TLS](docs/POST_QUANTUM_TLS.md) — Quantum-resistant key exchange for the browser connection
 - [Troubleshooting Guide](docs/TROUBLESHOOTING.md) — All modules including locations, kiosk, and training
 - [Deployment Troubleshooting](docs/TROUBLESHOOTING.md#container--docker-diagnostics) — Docker and deployment issues (same guide, Docker section)
 

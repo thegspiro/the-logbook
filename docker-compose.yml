@@ -511,7 +511,12 @@ services:
 
   # Nginx Reverse Proxy (Optional - for production-like setup)
   nginx:
-    image: nginx:alpine
+    # Pinned to the stable line: a re-pull still brings its patch releases and
+    # Alpine/OpenSSL security rebuilds, but the tag cannot drift to an image
+    # whose OpenSSL lacks X25519MLKEM768, which docker.conf requires. Must
+    # match frontend/Dockerfile (tests/test_post_quantum_tls.py); Dependabot
+    # proposes the next line there. See docs/POST_QUANTUM_TLS.md.
+    image: nginx:1.30-alpine
     container_name: intranet-nginx
     restart: unless-stopped
     # SEC: Harden container — nginx needs NET_BIND_SERVICE for ports 80/443
