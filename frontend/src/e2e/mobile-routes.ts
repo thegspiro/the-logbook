@@ -1645,6 +1645,7 @@ export const ALL_ROUTES: RouteCheck[] = [
   },
   { path: '/reports/evaluations/mine', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/medical-screening', maxSmallTargets: 0, maxTinyText: 0, permissions: ['medical_screening.view'] },
+  { path: '/medical-screening/info', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/history', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/history/media', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/history/documents', maxSmallTargets: 0, maxTinyText: 0 },

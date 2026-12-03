@@ -6,13 +6,14 @@
  */
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { useSearchParams } from 'react-router';
-import { Stethoscope, Plus, Loader2, AlertTriangle, CheckCircle, Shield, Trash2, Edit2 } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { Stethoscope, Plus, Loader2, AlertTriangle, CheckCircle, Shield, Trash2, Edit2, BookOpen } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useMedicalScreeningStore } from '../store/medicalScreeningStore';
 import { ScreeningRequirementForm } from '../components/ScreeningRequirementForm';
 import { ScreeningRecordForm } from '../components/ScreeningRecordForm';
 import { ComplianceDashboard } from '../components/ComplianceDashboard';
+import { ScreeningInfoPageForm } from '../components/ScreeningInfoPageForm';
 import { SelfRecordedBadge } from '../components/SelfRecordedBadge';
 import { useCanViewNarrative } from '../hooks/useCanViewNarrative';
 import { useAuthStore } from '../../../stores/authStore';
@@ -21,7 +22,7 @@ import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { mapServerFieldErrors } from '../../../utils/serverFieldErrors';
 import { formatCalendarDate } from '../../../utils/dateFormatting';
-import { SCREENING_TYPE_LABELS, SCREENING_STATUS_LABELS, SCREENING_STATUS_COLORS } from '../types';
+import { SCREENING_TYPE_LABELS, SCREENING_STATUS_LABELS, SCREENING_STATUS_COLORS, SCREENING_INFO_PATH } from '../types';
 import type {
   ScreeningRequirement,
   ScreeningRecord,
@@ -32,7 +33,7 @@ import type {
   ScreeningSaveOptions,
 } from '../types';
 
-const MEDICAL_SCREENING_TABS = ['requirements', 'records', 'compliance'] as const;
+const MEDICAL_SCREENING_TABS = ['requirements', 'records', 'compliance', 'info'] as const;
 type Tab = (typeof MEDICAL_SCREENING_TABS)[number];
 
 export const MedicalScreeningPage: React.FC = () => {
@@ -176,6 +177,8 @@ export const MedicalScreeningPage: React.FC = () => {
     { id: 'requirements', label: 'Requirements', icon: Shield },
     { id: 'records', label: 'Records', icon: Stethoscope },
     { id: 'compliance', label: 'Compliance', icon: CheckCircle },
+    // The page every member reads; edited here, so it sits with the module.
+    { id: 'info', label: 'Info Page', icon: BookOpen },
   ];
 
   return (
@@ -257,8 +260,8 @@ export const MedicalScreeningPage: React.FC = () => {
         </div>
       )}
 
-      {/* Loading */}
-      {isLoading && (
+      {/* Loading — the Info Page tab loads its own content */}
+      {isLoading && activeTab !== 'info' && (
         <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
@@ -409,6 +412,25 @@ export const MedicalScreeningPage: React.FC = () => {
 
       {/* Compliance Tab */}
       {activeTab === 'compliance' && !isLoading && <ComplianceDashboard />}
+
+      {/* Info Page Tab — the form saves through medical_screening.manage, so a
+          reader is sent to the page itself rather than shown a form the
+          server would refuse. */}
+      {activeTab === 'info' &&
+        (canManage ? (
+          <ScreeningInfoPageForm />
+        ) : (
+          <div className="card p-4 text-sm sm:p-6">
+            <p className="text-theme-text-secondary mb-3">
+              The physicals information page is what every member reads. Editing it needs the Medical Screening manage
+              permission.
+            </p>
+            <Link to={SCREENING_INFO_PATH} className="btn-secondary inline-flex items-center gap-2 text-sm">
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              Open the information page
+            </Link>
+          </div>
+        ))}
 
       {/* Requirement Form Modal */}
       {showRequirementForm && (

@@ -17,6 +17,8 @@ import type {
   ComplianceSummary,
   ExpiringScreening,
   ScreeningSubjects,
+  ScreeningInfoPage,
+  ScreeningInfoPageUpdate,
 } from '../types';
 import { asArray, expectArray } from '../../../utils/asArray';
 
@@ -115,5 +117,25 @@ export const medicalScreeningService = {
   async getExpiringScreenings(days?: number): Promise<ExpiringScreening[]> {
     const { data } = await api.get<ExpiringScreening[]>(`${BASE}/expiring`, { params: days ? { days } : undefined });
     return asArray(data);
+  },
+
+  // --- Physicals information page ---
+
+  async getInfoPage(): Promise<ScreeningInfoPage> {
+    const { data } = await api.get<ScreeningInfoPage>(`${BASE}/info`);
+    return {
+      ...data,
+      faq_entries: asArray(data.faq_entries),
+      documents: asArray(data.documents),
+    };
+  },
+
+  async updateInfoPage(payload: ScreeningInfoPageUpdate): Promise<ScreeningInfoPage> {
+    const { data } = await api.put<ScreeningInfoPage>(`${BASE}/info`, payload);
+    return {
+      ...data,
+      faq_entries: asArray(data.faq_entries),
+      documents: asArray(data.documents),
+    };
   },
 };
