@@ -90,7 +90,11 @@ const createCustom = async (user: ReturnType<typeof userEvent.setup>, name: stri
   await user.click(screen.getAllByRole('button', { name: /create custom position/i })[0] as HTMLElement);
   const field = screen.getByLabelText(/position name/i);
   await user.clear(field);
-  await user.type(field, name);
+  // Pasted, not typed: a keystroke per character re-renders this whole step
+  // each time, which took the case past the 5s timeout on a loaded CI runner.
+  // The padded value still arrives padded, which is what the cases test.
+  await user.click(field);
+  await user.paste(name);
   await user.click(screen.getByRole('button', { name: 'Create Position' }));
 };
 

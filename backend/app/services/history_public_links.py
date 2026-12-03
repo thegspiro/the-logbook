@@ -124,7 +124,14 @@ def link(
 def verify(token: str, *, now: Optional[datetime] = None) -> Optional[FileClaim]:
     """The claim a token makes, or None when it is malformed, forged, for a
     copy its kind may not name, or expired."""
-    if not token or len(token) > MAX_TOKEN_LENGTH or token.count(".") != 1:
+    # A token is URL-safe base64; anything else is refused here, before the
+    # ASCII encode and compare_digest below, both of which raise on it.
+    if (
+        not token
+        or len(token) > MAX_TOKEN_LENGTH
+        or not token.isascii()
+        or token.count(".") != 1
+    ):
         return None
     payload, signature = token.split(".")
     expected = _b64(hmac.new(_key(), payload.encode("ascii"), hashlib.sha256).digest())
