@@ -216,10 +216,16 @@ class OfficerService:
     ) -> Dict[str, User]:
         if not user_ids:
             return {}
+        # Current members only (pitfall #32). Deactivating or retiring a
+        # member is a soft delete that leaves an assignment's user_id in
+        # place, so without this the departed member kept signing every
+        # templated email with their own email and phone. Not found, the
+        # office falls through to auto-detection, as for a hard delete.
         result = await self.db.execute(
             select(User).where(
                 User.id.in_(user_ids),
                 User.organization_id == organization_id,
+                User.is_active,
             )
         )
         return {str(user.id): user for user in result.scalars().all()}

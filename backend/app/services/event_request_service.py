@@ -2119,6 +2119,7 @@ async def sync_calendar_event_cancelled(
             organization_id=UUID(str(event_request.organization_id)),
             reason=reason or "The outreach event this covered was cancelled.",
             send_notifications=True,
+            actor_id=actor_id,
         )
         db.add(
             EventRequestActivity(

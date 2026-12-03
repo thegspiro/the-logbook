@@ -36,6 +36,7 @@ export const DEFAULT_FORM_DATA: EventCreate = {
   is_mandatory: false,
   mandatory_membership_types: undefined,
   allow_guests: false,
+  ask_dietary_restrictions: false,
   send_reminders: true,
   reminder_target: 'going',
   reminder_schedule: [24],

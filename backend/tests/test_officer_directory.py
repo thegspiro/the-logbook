@@ -284,3 +284,28 @@ class TestRenderInjection:
         )
         assert "{{president_name}}" not in html
         assert "[]" in html
+
+
+class TestAssignedMemberWhoHasLeft:
+    """App review B10 pass 7, MSG2-21: ``_load_members`` read the assigned
+    member by id and organization alone. A member who retired or was
+    deactivated (a soft delete, which leaves ``user_id`` in place) kept
+    signing every templated email, with their own email and phone, and the
+    nightly sync rebuilt the same snapshot. Only current members resolve."""
+
+    async def test_the_assigned_member_lookup_reads_current_members_only(self):
+        from unittest.mock import AsyncMock
+
+        from sqlalchemy.dialects import mysql
+
+        db = MagicMock()
+        result = MagicMock()
+        result.scalars.return_value.all.return_value = []
+        db.execute = AsyncMock(return_value=result)
+
+        await OfficerService(db)._load_members("org-1", ["u1"])
+
+        statement = db.execute.await_args.args[0]
+        sql = str(statement.compile(dialect=mysql.dialect()))
+        assert "deleted_at IS NULL" in sql
+        assert "users.status IN" in sql
