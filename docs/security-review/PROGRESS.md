@@ -16,6 +16,55 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None yet.** PR [#4899](https://github.com/thegspiro/the-logbook/pull/4899)
+(Feature 21, Admin hours, pass 18) merged — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs with a
+`claude/security-review-` head branch. Row 21 is already `✅` in the
+table above.
+
+This watchdog iteration continued the rotation: Feature 22 (Grants &
+fundraising), pass 18 — 0 fixed, 0 new findings. Real delta since pass
+17's baseline (PR #4794's merge, `f8334fc3e`) is three app-review commits
+plus one from-review follow-up — all already-merged, already-tested
+**App Review B14 pass 7** work (a different rotation; GF2-22 through
+GF2-26), re-verified against this feature's own seven dimensions rather
+than re-derived from that rotation's writeup: a Zeffy donor-then-donation
+write now shares one `begin_nested()` savepoint so a donation refused by a
+retired linked campaign no longer leaves an orphaned donor for the hourly
+retry to duplicate (GF2-23, confirmed safe to nest — neither call commits
+internally, and the existing in-org FK checks on `campaign_id`/`donor_id`
+run unchanged inside it); eight `grantsStore.ts` detail-mutation actions
+now re-fetch through a shared `refreshAfterWrite` helper with its own
+request counter instead of inside the write's own `try` (GF2-22, same
+org-scoped endpoint, no new data path); `CampaignsPage`/`DonorsPage`
+gained a stale-response guard and a distinguishable load-failure state
+(GF2-24, donor-privacy redaction unaffected — it happens server-side
+before these responses are formed); `GrantDetailPage`'s Mark Complete
+gained a double-click guard (GF2-25). Route surface re-enumerated by AST
+from scratch: 46 routes in `grants.py` (19 view/27 manage), 9 in
+`zeffy.py`, 1 public webhook route — all unchanged from pass 17.
+Completion gate green: flake8/black/isort clean (CI-pinned 7.4.1/26.10.1/
+9.0.2 — reinstalled explicitly and run via `python3.13`'s console
+scripts, since this sandbox's default `python3`/`pip` resolve to a
+mismatched 3.11 install, same as every recent pass's note), single
+migration head (857 revisions, no migration needed), schema docs up to
+date, `check_route_permissions.py --strict` 348 routes/0 errors, 1689
+scoped backend tests passed (1 pre-existing `py_vapid` skip), frontend
+typecheck/lint both clean, 217 vitest passed (43 files, up from pass 17's
+211/42), `testingRegistry.test.ts` 12 passed, the mobile-route-integrity
+Playwright spec passed. Full write-up:
+`docs/security-review/GF-22-grants-fundraising.md`'s **Pass 18** section.
+
+**PR [#4900](https://github.com/thegspiro/the-logbook/pull/4900)** (branch
+`claude/security-review-grants-fundraising-p18`). Subscribed to PR
+activity; awaiting CI and merge.
+
+Next feature once this PR merges: **23 (Medical supplies)** — `⬜` in the
+table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 18, PR #4899, merged), preserved for history</summary>
+
 **None yet.** PR [#4897](https://github.com/thegspiro/the-logbook/pull/4897)
 (Feature 20, Compliance, pass 18) merged — confirmed via `gh api
 .../pulls/4897` reporting a `merged_at` timestamp. Row 20 is already `✅`
@@ -61,6 +110,8 @@ awaiting CI and merge.
 
 Next feature once this PR merges: **22 (Grants & fundraising)** — `⬜` in
 the table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 20, Compliance, pass 18, PR #4897, merged), preserved for history</summary>
@@ -31488,6 +31539,91 @@ whole.
 ---
 
 ## Log
+
+### 2026-12-03 — Feature 21 (Admin hours, pass 18) merged (PR #4899); Feature 22 (Grants & fundraising, pass 18): watchdog pickup, real delta already landed and verified good, 0 fixed, 0 new findings
+
+Watchdog pickup, run as a one-shot stand-in for the normal
+`/loop 30m /security-review` session. Step 0: `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returned zero PRs with a
+`claude/security-review-` head branch; PR #4899 (Feature 21, Admin hours,
+pass 18) had already merged. Step 1: row 22 (Grants & fundraising) was
+the next `⬜` in the rotation table, confirmed directly against the
+table rather than trusted from the (stale) "Open PR" narrative, which
+still described PR #4794/pass 17 as open.
+
+Loaded `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+`docs/module-audit/grants-fundraising.md`,
+`docs/app-review/grants-fundraising.md` and the tail (Pass 17) of
+`docs/security-review/GF-22-grants-fundraising.md` before reading any
+code, per the skill.
+
+**Baseline `f8334fc3e`** (PR #4794's merge, pass 17 — confirmed via
+`git merge-base --is-ancestor`, not trusted from the findings file's own
+header text, which had been written while that PR was still open).
+Diffed every file in the declared scope individually against that
+baseline (not one combined pathspec, which silently picks up unrelated
+commits sharing a directory prefix): `grants.py`, `zeffy.py`,
+`zeffy_webhook.py`, `grant_service.py`, `grant_federal_programs.py`,
+`zeffy_service.py`, `models/grant.py`, `models/zeffy.py`,
+`schemas/grant.py` and `schemas/zeffy.py` are all byte-identical to pass 17. The real delta is `zeffy_sync_service.py` (+76/−30) and nine frontend
+files, from three commits — `da0c1a450` (app-review B14 pass 7: GF2-22
+through GF2-26), `82f59c2be` and `f2630e93f` (same pass's own follow-up
+fix/test), and `ba02cab35` (a from-review typing/comment cleanup, no
+behaviour change, confirmed by reading the diff).
+
+Each change traced and re-verified from the security lens rather than
+re-derived from the app-review writeup: the Zeffy donor-then-donation
+write now shares one `begin_nested()` savepoint (GF2-23) — confirmed safe
+to nest (neither `_donor_for` nor `create_donation` commits internally,
+grepped across both files) and confirmed the existing in-org FK
+validation on `campaign_id`/`donor_id` (GF-1/GF-6) is unchanged inside
+the block; `grantsStore.ts`'s eight detail-mutation actions re-fetch
+through a new `refreshAfterWrite` helper with its own request counter
+instead of inside the write's own `try` (GF2-22) — same org-scoped
+`getApplication` endpoint, no new data path; `CampaignsPage`/`DonorsPage`
+gained a stale-response guard and a load-failure state (GF2-24) —
+donor-privacy redaction (GF-8) happens server-side before these
+responses are formed, so unaffected; `GrantDetailPage`'s Mark Complete
+gained a double-click guard (GF2-25) on the same org-scoped,
+permission-gated `updateComplianceTask` call.
+
+Route surface re-enumerated from scratch with an AST walk (not grepped,
+not carried forward): 46 routes in `grants.py` (19 `fundraising.view` /
+27 `fundraising.manage`, 1:1 with `require_permission`), 9 in `zeffy.py`
+(3 view / 4 manage / 2 `finance.manage`), 1 public signature-verified
+webhook route — all unchanged from pass 17's own count. Re-checked all 5
+`.ilike()` call sites in the two services still carry
+`escape=LIKE_ESCAPE_CHAR` via `like_pattern()`; no CSV export anywhere in
+the module's declared scope (grepped). GF-1 through GF-9, GF-14, GF-15,
+GF-24a, GF-27a, GF-33, GF-35, GF-36 all re-confirmed unchanged, not
+re-derived; `docs/app-review/grants-fundraising.md`'s Pass 7 items
+(GF2-22 through GF2-30) are all correctness/UX or owner-decision items,
+already mirrored into `KNOWN_LIMITATIONS.md` by that rotation itself —
+none security-relevant, nothing new to mirror here.
+
+**Completion gate:** `flake8`/`black --check`/`isort --check-only` on
+`app/ tests/ alembic/` (CI-pinned flake8 7.4.1, black 26.10.1, isort
+9.0.2 — reinstalled explicitly and run via `python3.13`'s console
+scripts, since this sandbox's default `python3`/`pip` resolve to a
+mismatched 3.11 install) all clean; `validate_migrations.py --strict`
+857 revisions, single head `f4a8c2e6b9d1`; `generate_schema_docs.py
+--check` up to date; `check_route_permissions.py --strict` 348 routes,
+0 errors/warnings; the targeted pytest subset (`grant or fundraising or
+donor or pledge or zeffy or federal_program or current_member_guards`)
+1689 passed, 1 pre-existing environment-only skip (`py_vapid`); frontend
+`typecheck`/`lint` both clean; `npx vitest run
+src/modules/grants-fundraising` 217 passed (43 files, up from pass 17's
+211/42); `testingRegistry.test.ts` 12 passed; the
+mobile-route-integrity Playwright spec (chromium) passed.
+
+No source file was changed by this pass — the window's real delta had
+already landed correctly, with its own tests, under the app-review
+rotation. Full write-up: `docs/security-review/GF-22-grants-fundraising.md`
+→ **Pass 18**. Row 22 marked `✅ (pending PR merge)` in the table above,
+scope cell updated to "re-enumerated pass 18". PR
+[#4900](https://github.com/thegspiro/the-logbook/pull/4900) opened on
+branch `claude/security-review-grants-fundraising-p18`; subscribed to its
+activity.
 
 ### 2026-12-01 — Feature 02 (Permissions & roles, pass 19): 0 fixed, 1 new finding (PERM-13, HIGH, flagged)
 
