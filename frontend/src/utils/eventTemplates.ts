@@ -37,6 +37,7 @@ export function templateToInitialData(template: EventTemplate, tz: string): Part
     max_attendees: template.max_attendees || undefined,
     is_mandatory: template.is_mandatory,
     allow_guests: template.allow_guests,
+    ask_dietary_restrictions: template.ask_dietary_restrictions ?? false,
     // ?? rather than ||: null here means "inherit the org default" and is a
     // real choice, so it must survive rather than being coerced away.
     attendee_visibility: template.attendee_visibility ?? null,

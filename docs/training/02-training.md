@@ -3268,8 +3268,11 @@ Requests".
 **Turning it on** (training officers with `training.manage`):
 
 1. Open **Training Admin > Settings & Data > Session Waivers**.
-2. Tick **Members may ask to be excused**. Off, members see no button and
-   nothing else changes.
+2. Tick **Members may ask to be excused**. Off, a training session's page
+   says _"This department does not take requests to be excused from training
+   sessions."_ instead of offering a button _(2026-12-02; before, it showed
+   nothing at all, so a member who declined could not tell the feature was
+   off)_, and nothing else changes.
 3. Under **Deadline to ask**, choose **Before the session starts**, **Up to 24
    hours after it ends** or **Up to 7 days after it ends**.
 4. Under **Limit**, tick **Limit how many waivers a member can have** to set
@@ -3641,6 +3644,13 @@ to excuse and the denial cannot be overridden."_
 _(2026-11-21)_ Undoing a historical
 import that created the session closes its requests the same way, and now
 emails the member too.
+
+**Who moved or cancelled it** _(2026-12-02)_. The request's **History** names
+the officer whose move, postponement, cancellation or deletion reopened or
+closed it, for example _"Session rescheduled by Morgan Lee"_ or _"Voided by Morgan
+Lee"_, and so does the department's audit log. Before, these entries named
+nobody, and only the event's own audit entry said who acted. A change the
+system makes on its own, rather than an officer, still names nobody.
 
 **Emails a member cannot switch off** _(2026-11-21)_. Three of these notices
 change how the member's attendance is graded, so they are sent under the

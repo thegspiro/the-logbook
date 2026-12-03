@@ -139,6 +139,20 @@ def normalize_bottom_nav_slots(stored: object) -> Optional[list[str]]:
     return slots or None
 
 
+class EventNeeds(BaseModel):
+    """What the calling member wants every event that asks to know.
+
+    Owner decision 2026-12-02: kept on the profile so an RSVP starts filled
+    in. Written as a whole; a blank or ``null`` clears the value. 500
+    characters, the same limit as the RSVP's own fields they are copied into.
+    """
+
+    dietary_restrictions: Optional[str] = Field(default=None, max_length=500)
+    accessibility_needs: Optional[str] = Field(default=None, max_length=500)
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class BottomNavigationPreference(BaseModel):
     """The calling member's bottom-bar tabs, written as a whole.
 

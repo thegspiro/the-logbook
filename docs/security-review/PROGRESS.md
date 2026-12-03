@@ -16,27 +16,47 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR [#4871](https://github.com/thegspiro/the-logbook/pull/4871) (branch
-`claude/security-review-users-organizations-p19`)**: Feature 07 (Users &
-organizations), pass 19 — watchdog pickup, same unreachable dedicated
-session noted below. 0 fixed directly, 0 new findings; real delta since
-pass 18's baseline (`6e7d71c9e`) is an already-merged app-review batch
-(ORU2-11…28) — read in full against this checklist. Closes this rotation's
-own PERM-13 (HIGH) via the tier-scan's new continuity check, matching
-every requirement that finding's write-up named (checked before the move,
-surfaced in the response, proven by a DB-backed test) — marked resolved in
-`PERM-02-permissions-roles.md` and `KNOWN_LIMITATIONS.md`. Also closes a
-real XC-3/Pitfall #14a gap (a linked training-waiver lookup missing an
-`organization_id` filter) and adds PHI-safe audit events for leave-linked
-waiver changes. A cross-cutting shared-station session-reset
-generalization (`authStore.ts`/`sessionReset.ts`) verified sound and
-flagged for Feature 01/21 to note. Routes re-enumerated by AST (108,
-unchanged). Completion gate green: flake8/black/isort clean, single
-migration head (852 revisions), `check_route_permissions.py --strict` 347
-routes/0 errors, 1243 scoped backend tests passed (2 pre-existing env-only
-skips), frontend typecheck and lint both clean. Full write-up:
-`docs/security-review/USR-07-users-organizations.md`'s **Pass 19** section.
+**PR [#4873](https://github.com/thegspiro/the-logbook/pull/4873) (branch
+`claude/security-review-membership-pipeline-p20`)**: Feature 08
+(Membership pipeline), pass 20 — watchdog pickup, same unreachable
+dedicated session noted below. 0 fixed, 0 new findings; real delta since
+this file's own pass 19 baseline (`2119294df`) is an already-merged
+app-review batch (MP2-11…17) plus a cross-cutting photo-metadata privacy
+fix at one call site — read in full against this checklist. Closes a
+real same-org misattribution bug (MP2-12, an interview form that could
+post against a stale applicant id) and a state-machine gap (MP2-13,
+converting a rejected/withdrawn application to a member bypassed the
+movable-state gate every other action enforces). Two log-message fixes
+(Pitfall #33) also close a PII-in-logs exposure as a side effect. Routes
+re-enumerated by AST (64, unchanged). Completion gate green (after
+installing `pillow-heif==1.9.0`, a sandbox-staleness gap from an owner
+decision the same day — not an application defect): flake8/black/isort
+clean, single migration head (853 revisions), `check_route_permissions.py
+--strict` 347 routes/0 errors, 1819 scoped backend tests passed (1
+pre-existing env-only skip), module-scoped frontend lint/vitest and
+whole-repo typecheck/lint all clean. Full write-up:
+`docs/security-review/MP-08-membership-pipeline.md`'s **Pass 20** section
+(this file's own counter runs one ahead of the rotation-lap number).
 Subscribed to PR activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 07, Users & organizations, pass 19, PR #4871, merged), preserved for history</summary>
+
+**None.** PR [#4871](https://github.com/thegspiro/the-logbook/pull/4871)
+(Feature 07, Users & organizations, pass 19) merged — confirmed via the
+`pull_request.closed` / `outcome: merged` webhook event this watchdog
+session received while subscribed to it. CI was fully green on the
+current head (`mergeable_state: clean`) before merge; the one Codex bot
+comment during the wait was its own "reached usage limits" notice, not a
+review finding. Row 07 is already `✅` in the table above. A large,
+unrelated window landed on `main` at the same merge (public-site minutes
+support, HEIC decode fixes, grants-fundraising, training docs) — none of
+it touches Feature 08's declared scope, confirmed before continuing.
+
+Next feature: **08 (Membership pipeline)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 06, Elections & ballots, pass 19, PR #4870, merged), preserved for history</summary>
@@ -30906,7 +30926,7 @@ commit" rule.
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                      | ✅     |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                    | ✅     |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                        | ✅     |
-| 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                                                                                                                                                                                                                                                                                 | ⬜     |
+| 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                                                                                                                                                                                                                                                                                 | ✅     |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                    | ⬜     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17)                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                         | ⬜     |

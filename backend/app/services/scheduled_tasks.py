@@ -7329,6 +7329,7 @@ ROLLING_OCCURRENCE_FIELDS = (
     "is_mandatory",
     "mandatory_membership_types",
     "allow_guests",
+    "ask_dietary_restrictions",
     "attendee_visibility",
     "send_reminders",
     "reminder_schedule",

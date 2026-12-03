@@ -11,8 +11,8 @@ What is scrubbed (see docs/module-audit and the PII survey behind
 docs/COMPLIANCE.md):
 - users: names → placeholders, email/username → per-id tokens (the org-scoped
   unique indexes forbid constant placeholders), contact details, addresses,
-  date of birth, photo (stored in-row), emergency contacts, notification
-  preferences, free-text reasons, credentials, MFA secrets, OAuth linkage,
+  date of birth, photo (stored in-row), emergency contacts, saved dietary
+  and accessibility needs, notification preferences, free-text reasons, credentials, MFA secrets, OAuth linkage,
   and unguessable tokens (calendar feed, password reset).
 - sessions + password_history rows: deleted.
 - member_size_preferences (body measurements): deleted.
@@ -53,6 +53,9 @@ docs/COMPLIANCE.md):
   with its documents, the files queued on pending_file_deletions
   (app.services.member_documents). Runs first, while the name, address and
   status reason that find the letters are still on the users row.
+- Notifications (owner decision 2026-12-02): the member's own are deleted,
+  and their name in everyone else's subject and text reads "Former member"
+  (app.services.notification_erasure).
 - The member's name where it is stored as an instructor (owner decision
   2026-11-23): an event template's lead instructor (its id cleared), a
   training session's instructor name, and the copy of that name on its
@@ -128,6 +131,7 @@ from app.services.member_files import (
     referenced_elsewhere,
 )
 from app.services.membership_pipeline_service import prospect_document_path
+from app.services.notification_erasure import erase_member_from_notifications
 from app.services.passkey_service import delete_all_passkeys
 from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
@@ -208,6 +212,15 @@ class MemberAnonymizationService:
         counts["personal_folders_deleted"] = documents.personal_folders_deleted
         counts["personal_documents_deleted"] = documents.personal_documents_deleted
         counts["personal_document_files_queued"] = len(self.queued_file_deletion_ids)
+
+        # --- notifications ---------------------------------------------
+        # Also before the users row: the name written over in everyone
+        # else's notifications is read from it (owner decision 2026-12-02).
+        notices = await erase_member_from_notifications(
+            self.db, user, str(user.organization_id)
+        )
+        counts["notifications_scrubbed"] = notices.scrubbed
+        counts["notifications_deleted"] = notices.deleted
         now = datetime.now(UTC)
         token = uuid.uuid4().hex[:12]
 
@@ -238,6 +251,10 @@ class MemberAnonymizationService:
         user.referral_source = None
         user.interest_reason = None
         user.emergency_contacts = None
+        # Saved dietary and accessibility needs (owner decision 2026-12-02);
+        # an accessibility need can be medical.
+        user.event_dietary_restrictions = None
+        user.event_accessibility_needs = None
         user.notification_preferences = None
         user.status_change_reason = None
         # Free text a secretary wrote about the member when overriding their
