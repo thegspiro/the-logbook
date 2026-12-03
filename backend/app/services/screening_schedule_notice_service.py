@@ -1,0 +1,295 @@
+"""The "your screening is scheduled" email (owner decision 2026-12-02).
+
+When an officer records a member's medical screening as scheduled for a date
+that has not passed, the member is emailed the date, the office from the
+physicals information page, and a link to that page. Rescheduling sends a new
+confirmation for the new date.
+
+When it goes out — ``schedule_notice_due``:
+
+* the record is for a member (``user_id``); prospects are out of scope until
+  they have a way to read the information page;
+* its status is *scheduled* and it carries a scheduled date of today or later
+  in the department's own zone — recording an appointment after the fact
+  confirms nothing;
+* and the save made it so: a new record, a status changed to scheduled, or a
+  new date. Editing the notes on a scheduled record sends nothing, and nor do
+  records scheduled before this email existed until somebody moves them.
+
+Who gets it: a current member with an address who has not muted
+``EmailKind.TRAINING_REMINDERS`` — the choice the screening expiry reminders
+honour, so one preference governs the module's member email. The department
+can switch the template off. Email only (pitfall #18).
+
+What it may say: the requirement's name and the date. No result, status or
+note; the subject names neither. It is never copied (``RECIPIENT_ONLY_TYPES``)
+and is sent without a ``db`` so no plaintext copy lands in message history,
+the same reason the expiry reminder gives.
+
+Run twice, it sends once (pitfall #36): the key is
+``(screening_record_id, scheduled_date)``, unique on
+``screening_schedule_notices``. The claim is inserted, the email sent, then
+the claim committed. A failed send deletes the claim, so the next save that
+schedules the record tries again: at least once, which is right for a
+confirmation, where a duplicate is a nuisance and a missed one is a missed
+appointment.
+"""
+
+import enum
+from dataclasses import dataclass
+from datetime import date
+from typing import Optional
+
+from loguru import logger
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.models.email_template import EmailTemplateType
+from app.models.medical_screening import (
+    ScreeningRecord,
+    ScreeningRequirement,
+    ScreeningScheduleNotice,
+    ScreeningStatus,
+    ScreeningType,
+)
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.services import email_templates_medical_screening as templates
+from app.services.email_policy import (
+    EmailKind,
+    department_required_kinds,
+    member_receives_email,
+)
+from app.services.email_service import EmailService
+from app.services.email_template_service import EmailTemplateService
+from app.services.screening_info_page_service import ScreeningInfoPageService
+from app.utils.org_timezone import org_today
+
+TEMPLATE = EmailTemplateType.SCREENING_SCHEDULED
+INFO_PAGE_PATH = "/medical-screening/info"
+
+#: What the email calls a screening whose record names no requirement.
+_TYPE_NAMES = {
+    ScreeningType.PHYSICAL_EXAM: "physical exam",
+    ScreeningType.MEDICAL_CLEARANCE: "medical clearance",
+    ScreeningType.DRUG_SCREENING: "drug screening",
+    ScreeningType.VISION_HEARING: "vision and hearing screening",
+    ScreeningType.FITNESS_ASSESSMENT: "fitness assessment",
+    ScreeningType.PSYCHOLOGICAL: "psychological evaluation",
+}
+
+
+class NoticeOutcome(str, enum.Enum):
+    """What happened to one confirmation; returned for tests and logs."""
+
+    SENT = "sent"
+    NOT_DUE = "not_due"
+    SWITCHED_OFF = "switched_off"
+    NO_MEMBER = "no_member"
+    OPTED_OUT = "opted_out"
+    ALREADY_SENT = "already_sent"
+    FAILED = "failed"
+
+
+@dataclass(frozen=True)
+class ScheduleState:
+    """A record's status and date as they stood before a save."""
+
+    status: Optional[str]
+    scheduled_date: Optional[date]
+
+    @classmethod
+    def of(cls, record: ScreeningRecord) -> "ScheduleState":
+        return cls(status=_status(record.status), scheduled_date=record.scheduled_date)
+
+
+def _status(value: object) -> Optional[str]:
+    if value is None:
+        return None
+    return str(getattr(value, "value", value))
+
+
+def schedule_notice_due(
+    record: ScreeningRecord, before: Optional[ScheduleState], today: date
+) -> bool:
+    """Whether this save scheduled the record in a way the member should hear.
+
+    ``before`` is None for a new record.
+    """
+    if not record.user_id or record.scheduled_date is None:
+        return False
+    if _status(record.status) != ScreeningStatus.SCHEDULED.value:
+        return False
+    if record.scheduled_date < today:
+        return False
+    if before is None:
+        return True
+    return (
+        before.status != ScreeningStatus.SCHEDULED.value
+        or before.scheduled_date != record.scheduled_date
+    )
+
+
+class ScreeningScheduleNotices:
+    """Sends the confirmation for one record, when it is due."""
+
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def _screening_name(self, record: ScreeningRecord) -> str:
+        if record.requirement_id:
+            result = await self.db.execute(
+                select(ScreeningRequirement.name).where(
+                    ScreeningRequirement.id == str(record.requirement_id),
+                    ScreeningRequirement.organization_id == str(record.organization_id),
+                )
+            )
+            name = result.scalar_one_or_none()
+            if name:
+                return name
+        screening_type = record.screening_type
+        try:
+            return _TYPE_NAMES[ScreeningType(_status(screening_type))]
+        except (KeyError, ValueError):
+            return "medical screening"
+
+    async def _member(self, organization_id: str, user_id: str) -> Optional[User]:
+        result = await self.db.execute(
+            select(User).where(
+                User.id == str(user_id),
+                User.organization_id == organization_id,
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.deleted_at.is_(None),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def _claim(self, organization_id: str, record_id: str, on: date) -> bool:
+        """Insert the notice row; False if another save already has it."""
+        try:
+            async with self.db.begin_nested():
+                self.db.add(
+                    ScreeningScheduleNotice(
+                        organization_id=organization_id,
+                        screening_record_id=record_id,
+                        scheduled_date=on,
+                    )
+                )
+                await self.db.flush()
+        except IntegrityError:
+            return False
+        return True
+
+    async def _release(self, record_id: str, on: date) -> None:
+        """Remove a claim whose email did not go, so a later save retries.
+
+        A delete and commit rather than a rollback: a rollback expires every
+        loaded row, and the endpoint still builds its response from the
+        record after this returns.
+        """
+        await self.db.execute(
+            delete(ScreeningScheduleNotice).where(
+                ScreeningScheduleNotice.screening_record_id == record_id,
+                ScreeningScheduleNotice.scheduled_date == on,
+            )
+        )
+        await self.db.commit()
+
+    async def notify(
+        self,
+        record: ScreeningRecord,
+        before: Optional[ScheduleState] = None,
+    ) -> NoticeOutcome:
+        """Send the confirmation for ``record`` if this save made it due.
+
+        Called after the record's own commit. Never raises: the record is
+        saved whatever happens to its email, and a failure is logged with the
+        record's id, never its content.
+        """
+        record_id = str(record.id)
+        organization_id = str(record.organization_id)
+        try:
+            return await self._notify(record, before)
+        except Exception as exc:
+            logger.error(
+                "Screening schedule notice failed for record {}: {}", record_id, exc
+            )
+            try:
+                if record.scheduled_date is not None:
+                    await self._release(record_id, record.scheduled_date)
+            except Exception as release_exc:
+                logger.error(
+                    "Could not release the schedule notice claim for record {} "
+                    "in org {}: {}",
+                    record_id,
+                    organization_id,
+                    release_exc,
+                )
+                await self.db.rollback()
+                await self.db.refresh(record)
+            return NoticeOutcome.FAILED
+
+    async def _notify(
+        self, record: ScreeningRecord, before: Optional[ScheduleState]
+    ) -> NoticeOutcome:
+        organization_id = str(record.organization_id)
+        org: Optional[Organization] = await self.db.get(Organization, organization_id)
+        if org is None or not schedule_notice_due(record, before, org_today(org)):
+            return NoticeOutcome.NOT_DUE
+        scheduled_on = record.scheduled_date
+        if scheduled_on is None or record.user_id is None:
+            return NoticeOutcome.NOT_DUE
+
+        template_service = EmailTemplateService(self.db)
+        if await template_service.is_switched_off(organization_id, TEMPLATE):
+            return NoticeOutcome.SWITCHED_OFF
+        member = await self._member(organization_id, str(record.user_id))
+        if member is None:
+            return NoticeOutcome.NO_MEMBER
+        if not member.email or not member_receives_email(
+            getattr(member, "notification_preferences", None),
+            EmailKind.TRAINING_REMINDERS,
+            department_required_kinds(org),
+        ):
+            return NoticeOutcome.OPTED_OUT
+
+        record_id = str(record.id)
+        screening_name = await self._screening_name(record)
+        office = await ScreeningInfoPageService(self.db).office_fields(organization_id)
+        details_html, details_text = templates.office_details(office)
+        member_email = member.email
+        context = {
+            "recipient_name": member.preferred_name or member.first_name or "",
+            "screening_name": screening_name,
+            "scheduled_date": scheduled_on.strftime("%B %d, %Y"),
+            **templates.office_variables(office),
+            "office_details_html": details_html,
+            "office_details_text": details_text,
+            "info_url": f"{settings.FRONTEND_URL}{INFO_PAGE_PATH}",
+        }
+        subject, html_body, text_body = await template_service.render_stored_or_default(
+            org, TEMPLATE, context
+        )
+
+        if not await self._claim(organization_id, record_id, scheduled_on):
+            return NoticeOutcome.ALREADY_SENT
+        # No db=: the message-history copy would keep the body, and with it
+        # the member's screening, in plaintext. Without it no template copies
+        # are looked up either, on top of RECIPIENT_ONLY_TYPES refusing them.
+        accepted, _failed = await EmailService(org).send_email(
+            to_emails=[member_email],
+            subject=subject,
+            html_body=html_body,
+            text_body=text_body or None,
+        )
+        if accepted > 0:
+            await self.db.commit()
+            logger.info(
+                "Screening schedule notice sent | org={} record={}",
+                organization_id,
+                record_id,
+            )
+            return NoticeOutcome.SENT
+        await self._release(record_id, scheduled_on)
+        return NoticeOutcome.FAILED
