@@ -73,7 +73,10 @@ ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build
 
 # Production stage
-FROM nginx:alpine AS production
+# Pinned to nginx's stable line (even minor); patch and Alpine security
+# rebuilds still arrive by re-pulling the tag. docker-compose.yml's nginx
+# service pins the same line. See docs/POST_QUANTUM_TLS.md.
+FROM nginx:1.30-alpine AS production
 
 # Limit worker processes — 'auto' detects host CPUs, not container limits,
 # which can spawn dozens of unnecessary workers in Docker.

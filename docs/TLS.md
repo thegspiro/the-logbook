@@ -4,7 +4,8 @@ Traffic between the backend, MySQL (or MariaDB) and Redis carries member
 records, sessions and cached data. This page covers encrypting that traffic with
 certificates you control, verifying who is on the other end, and optionally
 requiring the backend to prove who it is too (mutual TLS). TLS to the
-**browser** is separate: see the reverse-proxy guides.
+**browser** is separate: see the reverse-proxy guides, and
+[POST_QUANTUM_TLS.md](./POST_QUANTUM_TLS.md) for quantum-resistant key exchange.
 
 The setup has two steps, deliberately:
 

@@ -310,6 +310,14 @@ server {
 3. Forward to: `YOUR-UNRAID-IP:7880`
 4. Enable SSL with Let's Encrypt.
 
+### Post-quantum key exchange
+
+Whichever proxy terminates HTTPS decides whether browsers get quantum-resistant
+key exchange. A Cloudflare Tunnel gets it from Cloudflare when the tunnel runs
+over QUIC; Swag and Nginx Proxy Manager need OpenSSL 3.5 or later inside their
+container. How to check each:
+[POST_QUANTUM_TLS.md](../POST_QUANTUM_TLS.md).
+
 ---
 
 ## Backup and Restore
