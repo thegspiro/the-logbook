@@ -2,7 +2,156 @@
 
 **Prefix:** `MM2` · **Iteration:** B6 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-13 (pass 5), 2026-11-26 (pass 6)
+2026-10-13 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7)
+
+---
+
+## Pass 7 (2026-11-30) — closed sessions, versions, signatures and the editors: 7 fixed, 3 flagged
+
+### Scope
+
+Pass 6 named what it did not read. This pass read it.
+
+**Backend:**
+
+- the rest of `minutes_record_service`: attendance suggestions, election
+  capture, attachments, closed sessions and revisions;
+- `minutes_print_data`;
+- `attendance_waiver_service` with the meeting waiver and dashboard routes;
+- the one commit since pass 6, the decline reminder (f374a7618c).
+
+**Frontend:** the signatures, revisions, outline-editor, agenda-editor,
+carry-forward, adopt and publishing-settings components, and the waiver queue
+and decision pages.
+
+Both reads were delegated, and every finding below was re-checked against the
+code before it was recorded. Each fix has a test that was red on the unfixed
+code.
+
+### Fixed
+
+#### MM7-7 — MED — An earlier approved version of executive minutes stayed readable after they were retyped — ✅ FIXED
+
+`list_revisions` and `get_revision` decided access by the minutes' current type
+and status. Executive minutes approved as version 1, reopened, retyped to a
+business meeting and approved again passed the restricted gate. Every
+`minutes.view` member could then list version 1 and read its snapshot, which
+holds the closed-session record: sections, the full roll, closed-session
+participants and summaries. A restricted caller now never sees a revision
+sealed while the minutes were executive. Managers still see every version.
+Tests: `test_minutes_revision_access.py`.
+
+#### MM7-1 — MED — A carry that worked was reported as failed when the reload afterwards failed — ✅ FIXED
+
+The carry retires the original items, then the page reloads. A failed reload
+was caught by the carry's own handler. It said "Failed to carry the action
+items forward" and kept the dialog open with the same items ticked, so the
+secretary carried again and was refused. The dialog now treats the carry as
+done once the call returns, and reports a failed reload as that. This is the
+MM6-3 pattern. Test: `CarryForwardDialog.test.tsx` → "reports the carry as
+done when only the reload afterwards fails".
+
+#### MM7-2 — LOW — The carry-forward list could be stale, and a failed load contradicted itself — ✅ FIXED
+
+- Ticking and unticking "Include items from other kinds of meetings" quickly
+  let the older, wider list land last. The carry it offered was then refused.
+- A failed load also showed "There are no open action items" beneath the
+  error.
+
+Only the latest load now lands, and the empty text waits for a successful
+load. Tests: "keeps the list of the latest scope when an older load lands
+last" and "does not claim there are no open items when the list failed to
+load".
+
+#### MM7-3 — LOW — A failed load told adopted minutes they had no approved version — ✅ FIXED
+
+On a failed load the revisions panel set an empty list. On approved minutes it
+then said "No approved version is on file yet", which is a false statement
+about the record's integrity. It now says the versions could not be loaded. A
+failed verify keeps the last answer rather than dropping the notice. Test:
+`RevisionsPanel.test.tsx` → "says the versions could not be loaded rather than
+that none exist".
+
+#### MM7-4 — LOW — Two kinds of change showed their raw key — ✅ FIXED
+
+The snapshot hashes `adoption` and `closed_sessions`, and neither had a label,
+so the notice read "Changed since approval: closed_sessions". Test: "names a
+change to the closed sessions or the adoption record in words".
+
+#### MM7-5 — LOW — The Signatures panel vanished on a failed load — ✅ FIXED
+
+A failed status load cleared the state and the panel returned nothing. That
+included the reload just after a signature, so the signer could not see it was
+recorded. A failed first load now says so, and a failed reload keeps the slots
+with a note that they may be out of date. Tests:
+`SignaturesPanel.test.tsx` → "says the signatures could not be loaded instead
+of vanishing" and "keeps the slots on screen when a reload fails".
+
+#### MM7-6 — LOW — Duplicating an outline dropped its header and footer settings — ✅ FIXED
+
+The copy spread the header and footer of the outline being edited, which on a
+duplicate is none. It lost the source's logo, date and page-number settings,
+keeping only the subtitle and notice. Test: `OutlineEditorModal.test.tsx` →
+"keeps the source outline's header and footer settings on a copy".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **MM7-8 —** Approved executive minutes can be retyped after a reopen. MM7-7
+  keeps the old version from members, but whether the type may change at all
+  once a version exists is the owner's call.
+- **MM7-9 —** A meeting's waiver list shows a waiver the attendance tally no
+  longer counts: a member also checked in, or on leave (pitfall #29).
+- **MM7-10 —** A decline reminder is sent once per member per session, and not
+  again when the session moves, so its stated deadline can be stale.
+
+### Open (LOW, not fixed this pass)
+
+- After a partial outline save, the keys computed for new sections are not
+  kept, so a rename before the next save gives a different key.
+- Opening another waiver request on the same page keeps the last one's error
+  and typed note (the MM6-4 class).
+- A failed "Show more" hides the whole waiver queue.
+- The adopt dialog does not say when its meeting list failed to load.
+
+### Verified good ✅
+
+- **Closed sessions:** every read goes through `get_minutes(restricted=…)`, so
+  executive and draft minutes answer 404 to members. That covers the list, PDF
+  and print data, verify, attachments and election results.
+- **Print data:** printed times use the department's zone, drafts are stamped,
+  and an executive adopting title is suppressed.
+- **Waivers:**
+  - nobody decides their own request;
+  - approve and deny lock the request and refuse anything not pending;
+  - the cap is a locking read (#27);
+  - the queue and the attention count share one rule (#29);
+  - every read is org-scoped.
+- **Decline reminder:** its unique claim is committed before anything is sent,
+  so a second run sends nothing (#36). It formats the deadline in the
+  department's zone and emails only the member.
+- **Frontend:**
+  - sign, adopt, carry, agenda save, sync and outline save each hold their
+    button while busy, and the server refuses a second sign, adopt or carry;
+  - every dialog goes through `Modal` and the discard guard;
+  - no `??` reaches an outgoing value, and response casing matches.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - `pytest -k "minute or meeting or waiver or attendance or agenda or
+action_item or quorum"`: 2,894 passed, 1 skipped (the optional
+    `py_vapid`).
+  - The new revision test is mocked and marked `unit`.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest` on minutes, meetings and the training waiver pages: 909 passed in
+    102 files.
+- Docs link check: 0 broken links.
 
 ---
 

@@ -1,0 +1,16 @@
+<ul class="posts{% if briefs | selectattr("thumb") | list %} thumbs{% endif %}">
+  {% for item in briefs %}
+  <li class="card post-brief">
+    {% if item.thumb %}
+    <a class="thumb" href="{{ base }}{{ item.path }}" tabindex="-1" aria-hidden="true"><img src="{{ base }}{{ item.thumb }}" alt="" loading="lazy"></a>
+    {% endif %}
+    <h2><a href="{{ base }}{{ item.path }}">{{ item.title }}</a></h2>
+    {% if item.meta %}
+    <p class="post-date">{{ item.meta }}</p>
+    {% endif %}
+    {% if item.summary %}
+    <p>{{ item.summary }}</p>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
