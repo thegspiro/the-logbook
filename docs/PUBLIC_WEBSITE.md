@@ -170,15 +170,23 @@ must all be true for a History page to be served:
 
 The website's switch can hide History from the website. It cannot show a part
 History has switched off, and the settings screen says so while History has
-none of these parts on.
+no part on.
 
 | Page                   | History's own switch | Shows                                                                   |
 | ---------------------- | -------------------- | ----------------------------------------------------------------------- |
-| `/history`             | any of the four      | "Today in history" (or this week's anniversaries) and links to the rest |
+| `/history`             | any of them          | "Today in history" (or this week's anniversaries) and links to the rest |
 | `/history/timeline`    | Timeline             | Dated entries a decade at a time, oldest first (`?decade=1950`)         |
 | `/history/honor-roll`  | Honor roll           | Members who died in the line of duty, in order of their deaths          |
 | `/history/people`      | People               | People whose records are public, by surname, fifty to a page            |
 | `/history/people/<id>` | People               | One person's public record                                              |
+| `/history/articles`    | Articles             | Articles, newest first, and each article with its photos and a PDF      |
+| `/history/events`      | Events               | Events, oldest first, and each event with the records it links          |
+| `/history/photos`      | Photos               | Photos, recordings and films, oldest first, and each one's page         |
+| `/history/documents`   | Documents            | Documents, oldest first, and each one's page with its readable copy     |
+| `/history/apparatus`   | Apparatus            | Apparatus, by the date it entered service, and each one's page          |
+
+The last five each list twenty-four records to a page and give every record
+a page of its own at `/history/<part>/<id>`.
 
 Everything is read from each record's **cleared public copy**, through the
 same service the portal API uses, so a draft, a withdrawn record, a
@@ -187,14 +195,30 @@ a page, and a change in History takes effect on the next request. With the
 Honor roll on and People off, the fallen are named and nobody has a page of
 their own. The portal API does not need to be on.
 
+A record links to another record (an event to its photos, an article to its
+documents, a timeline line to its event) only when that record is itself
+public and its part of History is on.
+
 A biography is written in Markdown and is rendered by the archive's own
 renderer, which allows no raw HTML and no images and cleans its output against
-an allowlist.
+an allowlist. An article's text is cleaned against the archive's allowlist in
+the same way. Every other value is shown as plain text.
 
-Photos, documents, events, apparatus and articles that History has made public
-are not on the website yet; see
-[What is not built yet](#what-is-not-built-yet). An event or a vehicle still
-appears as a dated line on the timeline when its part of History is on.
+#### Files
+
+A photo, a document's readable copy and an article's PDF are served at
+`/history/files/<token>`, where the token is the **signed link** History
+already issues for the portal API: it names one copy of one record and expires
+after a day. The signature only says the link was issued. On every request the
+record is checked again by History's own rule (still public, its part still on)
+and the website's History switch is checked on top, so withdrawing a photo or
+switching a part off closes its file at once. Any failure is a 404.
+
+Only the copies History makes for the public are ever served: a photo's
+display copy and thumbnail, a document's cleaned copy. An original is never
+served. Recordings and films are listed with their details but not played, as
+on the portal API (owner decision, 2026-11-24). An article's own photos show
+with the Photos part off, because they are part of the article.
 
 ### Support
 
@@ -274,13 +298,10 @@ off it serves nothing either way.
 
 ## What is not built yet
 
-Decided with the owner on 2026-11-26 and planned as separate changes:
+Every stage decided with the owner on 2026-11-26 is built; History was the
+last.
 
-- **The rest of History:** the photos, documents, events, apparatus and
-  articles History has made public. The timeline, "Today in history", the
-  honor roll and people are on the website (see [History](#history)).
-
-Also not built: custom pages or a page builder (the owner chose fixed sections
+Not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a
 per-event "show on the website" switch, pictures in a news post, a post
 published at a set future time, a permission of its own for writing posts, an
