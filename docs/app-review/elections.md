@@ -2,7 +2,199 @@
 
 **Prefix:** `ELEC2` · **Iteration:** B5 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-08-21 (pass 5), 2026-10-13 (pass 6), 2026-11-24 (pass 7)
+2026-08-21 (pass 5), 2026-10-13 (pass 6), 2026-11-24 (pass 7), 2026-11-30 (pass 8)
+
+---
+
+## Pass 8 (2026-11-30) — casting a vote, links, proxies and lists: 7 fixed, 3 flagged
+
+This is the rotation's pass 7. Elections had its own pass 7 six days earlier,
+so this is the module's eighth.
+
+### Scope
+
+Nothing in elections changed since pass 7, which checked the tally and left
+these paths to the security review:
+
+- casting a vote;
+- the emailed ballot links;
+- proxy votes;
+- eligibility.
+
+The security review checked who may act, not whether the result is right.
+This pass read those paths for correctness:
+
+- every vote route (in-app, link, bulk link, proxy, paper);
+- the link lifecycle;
+- proxy grant and revoke;
+- the eligibility roster and the quorum denominator;
+- the attendance service and minutes filing.
+
+It also read the voting screens and pass 7's open frontend list. Both reads
+were delegated, and every finding below was re-checked against the code
+before it was recorded. Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### ELEC2-26 — HIGH — One emailed ballot link could vote both Approve and Deny on a motion — ✅ FIXED
+
+The in-app ballot treats an Approve/Deny motion as one answer per voter,
+whatever the election's method (`_validate_vote_limits`). The two
+emailed-link routes did not:
+
+- `cast_vote_with_token` applied the election's method, so in an approval
+  election, or any race allowing two votes, one link could vote Approve and
+  then Deny on the same motion.
+- `submit_ballot_with_token` accepted `candidate_ids` or `rankings` on a
+  motion, recording both sides in one submission.
+
+Approve and Deny are different candidates, so the unique vote key never
+caught it. The tally counts every row, so the voter counted for and against
+the motion, and the total grew with them. Both routes now hold a motion to
+one answer: the single-vote route caps it at one vote, and the full-ballot
+route refuses a multi-select or ranking on it with "Choose one answer, Approve
+or Deny". Votes already stored are not changed. Tests:
+`test_election_token_ballot.py::TestMethodAwareTokenVoting` →
+`test_single_link_route_takes_one_answer_on_a_motion`,
+`test_full_ballot_refuses_several_answers_on_a_motion`,
+`test_full_ballot_refuses_a_ranking_on_a_motion`, with a control for a single
+Approve.
+
+#### ELEC2-27 — MED — Concurrent changes to an election's lists could silently lose one — ✅ FIXED
+
+Each of these reads the election without a lock, deep-copies a JSON list,
+changes one entry and writes the whole list back:
+
+- check-in and attendee removal;
+- proxy grant and revoke;
+- the three voter-override writers;
+- the meeting-attendee import.
+
+Two officers working at once each wrote back their own copy, and one change
+was lost behind a 200. That could drop a check-in, which decides who may vote
+on attendance-required items, or let the proxy cap be passed. A revoke that
+waited on a proxy vote's lock could also stamp an authorization that had
+already voted. Each now locks the election row and refreshes it first, and
+the revoke checks for a cast vote with a locking read. `get_election` gains an
+optional `for_update`. Tests: `test_election_codex_fixes.py::TestElectionListWritersLockTheRow`.
+
+#### ELEC2-28 — MED — The link routes checked earlier votes against a stale snapshot — ✅ FIXED
+
+Both link routes took the election lock, then checked the member's earlier
+votes with a plain read. That read answers from the snapshot taken before the
+lock (pitfall #27). A vote the same member committed in the app meanwhile was
+therefore missed, and a multi-seat race could take more choices than its cap.
+Both reads now lock, matching `_get_user_votes(for_update=True)`. Tests:
+`TestTokenRoutesReadEarlierVotesLocked`.
+
+#### ELEC2-23 — MED — The token ballot reported a recorded vote as a failure — ✅ FIXED
+
+A submit whose response was lost, then repeated, finds the ballot already
+cast. The voter was left on the form under a red "This ballot has already been
+submitted", with Submit enabled and no receipt. A submit that finds the ballot
+cast or the voting closed now shows the same card the lookup does ("You've
+already voted"). The inline error also carries `role="alert"`. Tests:
+`BallotVotingPage.w50-errors.test.tsx` → "treats a repeated submit that finds
+the ballot cast as a recorded vote", with a control for any other refusal.
+
+#### ELEC2-24 — MED — The in-app ballot lost the receipt when the reload after voting failed — ✅ FIXED
+
+The receipt is handed out once, with the cast. If the reload after a
+successful cast failed, the ballot cleared and the receipt went with it, for
+good. The failure branch now keeps the receipt on screen. Test:
+`ElectionBallot.w50-receipt.test.tsx` → "keeps the receipt on screen when the
+reload after the cast fails".
+
+#### ELEC2-25 — LOW — The paper-ballot tally truncated a count, and Escape closed it mid-record — ✅ FIXED
+
+- `parseInt` read "2.5" as 2 and recorded it without a word. A count must now
+  be a whole number; anything else is named and holds Record.
+- Escape closed the dialog while a batch was recording, so a failure landed in
+  a closed dialog and the officer could record the batch again. Escape now
+  waits for the record to finish, through `useDialog`'s own handler; the
+  second handler is gone.
+
+Tests: `RecordPaperBallotsModal.w50.test.tsx` → "refuses a count that is not
+a whole number…" and "does not close on Escape while the batch is recording",
+with a control for a whole count.
+
+#### ELEC2-29 — LOW — The result bars had no accessible name — ✅ FIXED
+
+Each bar has `role="progressbar"` and was announced as a bare percentage. It
+is now named after the candidate whose share it shows. Test:
+`ElectionResults.w50-label.test.tsx` → "names each bar after the candidate
+whose share it shows".
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **ELEC2-30 —** Emailed links are judged against the eligibility frozen when
+  the ballot was sent, not live as the owner decision of 2026-11-13 describes.
+- **ELEC2-31 —** Retrying the paper-ballot request records the batch twice;
+  there is no batch key (pitfall #36).
+- **ELEC2-32 —** For an older election with no frozen roll, the quorum
+  denominator ignores a tier's attendance threshold, which the vote check
+  enforces (pitfall #29).
+
+### Open (not fixed this pass)
+
+- **MED:** the proxy form asks a secretary for raw user IDs, and none of its
+  four labels is tied to its field.
+- A rejected in-app vote leaves the stale ballot on screen; retries fail the
+  same way until a reload.
+- A gap in a ranking is closed up without saying so; the confirm summary does
+  show the renumbered order.
+- `cast_vote_with_token`'s rank check reads the election's method, not an
+  item's own override, unlike the in-app route.
+- From pass 7:
+  - a member's results do not refresh after they vote;
+  - raw ballot-item ids show where an item has no title (four places);
+  - the results email labels an approved motion "Elected";
+  - the tie banner can contradict a failed quorum.
+
+### Verified good ✅
+
+- **One vote per member:** in-app and proxy votes lock the election, then read
+  earlier votes with a locking read. The unique `vote_dedup_hash` is built from
+  the same voter hash on every route, so app, link and proxy votes cannot
+  double.
+- **Links:**
+  - used, retired and expired tokens are re-checked under the row lock;
+  - a reminder retires the old link only once delivery is confirmed;
+  - a ballot change or a reopen retires every live link;
+  - test ballots stay apart from real votes.
+- **Proxies:**
+  - no self-proxy;
+  - one active authorization per member, and the per-proxy cap holds;
+  - the absent member's eligibility and limits govern;
+  - a revoked authorization is refused;
+  - the member's own later vote is refused, not substituted.
+- **Account status:** every roster and denominator query uses
+  `ACTIVE_ACCOUNT_STATUSES` (#32).
+- **Candidates:** an unaccepted candidate is refused on every route. Write-ins
+  are refused on motions and when disabled.
+- **Ballots:**
+  - in-app all-or-nothing ballots roll back fully;
+  - minutes filing is unique per minutes and election, and safe to run twice;
+  - both ballots disable Cast while submitting, and a failed lookup is never
+    shown as an empty ballot.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `scripts/mypy_ratchet.py`: 0 errors, matching the baseline.
+  - `check_endpoint_permissions.py --strict`: 0 warnings.
+  - `pytest -k "election or ballot or proxy or vote or minutes"`: 2,484 passed,
+    1 skipped (the optional `py_vapid`).
+  - Marker routing (#30b): the new locking checks read source only and run in
+    the no-database job; the motion tests sit in the integration module.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check`: clean.
+  - `vitest` across the election components, ballots, election pages and
+    minutes: 822 passed in 144 files.
+- Docs link check: 0 broken links.
 
 ---
 

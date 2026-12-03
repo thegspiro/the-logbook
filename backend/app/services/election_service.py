@@ -958,13 +958,21 @@ class ElectionService:
         self,
         election_id,
         organization_id,
+        for_update: bool = False,
     ) -> Optional[Election]:
-        """Get a single election by ID within the given organization."""
-        result = await self.db.execute(
+        """Get a single election by ID within the given organization.
+
+        ``for_update`` locks the row and refreshes the identity map, for a
+        caller that reads a JSON list off it and writes the list back.
+        """
+        query = (
             select(Election)
             .where(Election.id == str(election_id))
             .where(Election.organization_id == str(organization_id))
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         election: Optional[Election] = result.scalar_one_or_none()
         return election
 
@@ -1621,6 +1629,10 @@ class ElectionService:
             select(Election)
             .where(Election.id == str(election_id))
             .where(Election.organization_id == str(organization_id))
+            # Locked: this rewrites a JSON list on the row, and two officers
+            # working at once each wrote back their own copy (#27).
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         election = result.scalar_one_or_none()
         if not election:
@@ -1687,6 +1699,10 @@ class ElectionService:
             select(Election)
             .where(Election.id == str(election_id))
             .where(Election.organization_id == str(organization_id))
+            # Locked: this rewrites a JSON list on the row, and two officers
+            # working at once each wrote back their own copy (#27).
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         election = result.scalar_one_or_none()
         if not election:
@@ -8629,6 +8645,10 @@ class ElectionService:
             select(Election)
             .where(Election.id == str(election_id))
             .where(Election.organization_id == str(organization_id))
+            # Locked: this rewrites a JSON list on the row, and two officers
+            # working at once each wrote back their own copy (#27).
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         election = result.scalar_one_or_none()
         if not election:
@@ -8772,6 +8792,10 @@ class ElectionService:
             select(Election)
             .where(Election.id == str(election_id))
             .where(Election.organization_id == str(organization_id))
+            # Locked: this rewrites a JSON list on the row, and two officers
+            # working at once each wrote back their own copy (#27).
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         election = result.scalar_one_or_none()
         if not election:
@@ -8789,6 +8813,10 @@ class ElectionService:
                     .where(Vote.election_id == str(election_id))
                     .where(Vote.proxy_authorization_id == authorization_id)
                     .where(Vote.deleted_at.is_(None))
+                    # Locking: a proxy vote committed while this waited on
+                    # the election lock must be seen, or the revoke stamps an
+                    # authorization that has already voted.
+                    .with_for_update()
                 )
                 if vote_result.scalar_one_or_none():
                     return (
@@ -11123,6 +11151,9 @@ class ElectionService:
             )
         else:
             position_filter = Vote.position.is_(None)
+        # A locking read, as _validate_vote_limits takes: the snapshot can
+        # predate the election lock, and a plain read here missed a vote the
+        # same member committed through the app while this waited (#27).
         existing_votes_result = await self.db.execute(
             select(Vote)
             .where(Vote.election_id == election.id)
@@ -11130,10 +11161,22 @@ class ElectionService:
             .where(Vote.is_test == voting_token.is_test)
             .where(Vote.deleted_at.is_(None))
             .where(position_filter)
+            .with_for_update()
         )
         position_votes = existing_votes_result.scalars().all()
 
-        if election.voting_method == "ranked_choice":
+        # An Approve/Deny motion is one answer per voter whatever the method,
+        # as _validate_vote_limits rules for the in-app ballot. Without this a
+        # link in an approval or multi-seat election voted both Approve and
+        # Deny on a motion. (The rank check above still reads the election's
+        # method, so the item's own method override is left to that check.)
+        method = election.voting_method
+        is_yes_no = (
+            matching_item is not None and matching_item.get("vote_type") == "approval"
+        )
+        if is_yes_no:
+            method = "simple_majority"
+        if method == "ranked_choice":
             if any(v.vote_rank == vote_rank for v in position_votes):
                 return None, (
                     f"You have already cast a rank-{vote_rank} vote"
@@ -11141,11 +11184,11 @@ class ElectionService:
                 )
             if any(str(v.candidate_id) == str(candidate_id) for v in position_votes):
                 return None, "You have already ranked this candidate"
-        elif election.voting_method == "approval":
+        elif method == "approval":
             if any(str(v.candidate_id) == str(candidate_id) for v in position_votes):
                 return None, "You have already voted for this candidate"
         else:
-            max_votes = election.max_votes_per_position or 1
+            max_votes = 1 if is_yes_no else (election.max_votes_per_position or 1)
             if any(str(v.candidate_id) == str(candidate_id) for v in position_votes):
                 return None, "You have already voted for this candidate"
             if len(position_votes) >= max_votes:
@@ -11568,6 +11611,9 @@ class ElectionService:
                 )
                 .where(Vote.deleted_at.is_(None))
                 .limit(1)
+                # Locking, for the same reason as cast_vote_with_token's
+                # read: the snapshot predates the election lock (#27).
+                .with_for_update()
             )
             if existing_check.scalars().first():
                 return (
@@ -11582,6 +11628,17 @@ class ElectionService:
                 ballot_item.get("voting_method") or election.voting_method
             )
             item_title = ballot_item.get("title", ballot_item_id)
+
+            # A motion is one answer, Approve or Deny, whatever the method
+            # (as _validate_vote_limits rules in the app). A ranking or a
+            # multi-select on one recorded both sides of it.
+            if (rankings is not None or candidate_ids is not None) and (
+                _is_approval_item(ballot_item, ballot_item_id in position_item_ids)
+            ):
+                return (
+                    None,
+                    f"Choose one answer, Approve or Deny, for: {item_title}",
+                )
 
             if rankings is not None:
                 if effective_method != "ranked_choice":

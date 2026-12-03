@@ -140,6 +140,32 @@ describe('ElectionBallot (ballot convergence, W50-10, W50-53)', () => {
     expect(within(receipts).getByText('hash-chief')).toBeInTheDocument();
   });
 
+  // App review B5 pass 8, ELEC2-24: the receipt is returned only with the
+  // cast. When the reload after a successful cast failed, the ballot was
+  // cleared and the receipt went with it, for good.
+  it('keeps the receipt on screen when the reload after the cast fails', async () => {
+    mockSubmitMemberBallot.mockResolvedValue({
+      success: true,
+      votes_cast: 2,
+      abstentions: 0,
+      message: 'Ballot recorded. 2 vote(s) cast, 0 item(s) left open.',
+      receipt_hashes: ['hash-budget', 'hash-chief'],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ElectionBallot electionId="el1" election={election} />);
+
+    await user.click(await screen.findByRole('radio', { name: 'Approve' }));
+    await user.click(screen.getByRole('radio', { name: /Bob Baker/ }));
+    mockGetMemberBallot.mockRejectedValue(new Error('Network Error'));
+    await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
+    await confirmCast(user);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    const receipts = screen.getByTestId('ballot-receipts');
+    expect(within(receipts).getByText('hash-budget')).toBeInTheDocument();
+    expect(within(receipts).getByText('hash-chief')).toBeInTheDocument();
+  });
+
   it('holds Cast Ballot until each open item has a choice or an explicit Abstain (W50-25)', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ElectionBallot electionId="el1" election={election} />);
