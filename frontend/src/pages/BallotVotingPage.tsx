@@ -88,7 +88,12 @@ const REOPENED_PREFIX = 'This election was closed and reopened';
 const BALLOT_CHANGED_PREFIX = 'The ballot changed after this link was sent';
 
 const describeLoadError = (detail: string): LoadError => {
-  if (detail === 'This ballot has already been fully submitted') {
+  // The lookup says "fully submitted"; a submit that finds the ballot already
+  // cast says "already been submitted". Both mean the vote is recorded.
+  if (
+    detail === 'This ballot has already been fully submitted' ||
+    detail === 'This ballot has already been submitted'
+  ) {
     return {
       title: "You've already voted",
       message:
@@ -152,6 +157,9 @@ export const BallotVotingPage: React.FC = () => {
   const [loadErrorHint, setLoadErrorHint] = useState<string | null>(CONTACT_SECRETARY_HINT);
   const [loadErrorTitle, setLoadErrorTitle] = useState<string | undefined>(undefined);
   const [loadErrorTone, setLoadErrorTone] = useState<LoadErrorTone>('error');
+  // Set when a submit learns the ballot can no longer be cast (already cast,
+  // or voting closed), so the page shows that card instead of the form.
+  const [ballotFinished, setBallotFinished] = useState(false);
   const { choices, resetChoices, updateChoice, updateWriteInName, toggleCandidate, setCandidateRank } =
     useBallotChoices();
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -189,15 +197,38 @@ export const BallotVotingPage: React.FC = () => {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Only the lookup for the token sent last may land: two links pasted in
+  // quick succession could otherwise answer out of order and put the first
+  // ballot under the second token.
+  const lookupRef = useRef(0);
+
   const loadBallot = async () => {
+    const lookup = ++lookupRef.current;
     try {
       setLoading(true);
       setError(null);
+      // A new token is a new ballot: an earlier one's "already voted" or
+      // "closed" outcome must not cover this one's form or its errors.
+      setBallotFinished(false);
+      setLoadErrorHint(CONTACT_SECRETARY_HINT);
+      setLoadErrorTitle(undefined);
+      setLoadErrorTone('error');
+      setSubmitted(false);
+      setSubmitResult(null);
+      // Nor may its form survive a failed lookup: its selections would then
+      // be submitted under the new token.
+      setElection(null);
+      setCandidates([]);
+      setShowConfirmation(false);
+      // A cast still in flight belongs to the earlier token; it must not hold
+      // this ballot's buttons (handleConfirmSubmit drops its outcome).
+      setSubmitting(false);
       const {
         election: electionData,
         candidates: candidateData,
         is_test: testBallot,
       } = await electionService.lookupBallot(token);
+      if (lookup !== lookupRef.current) return;
       setElection(electionData);
       setCandidates(candidateData);
       setIsTest(testBallot === true);
@@ -206,6 +237,7 @@ export const BallotVotingPage: React.FC = () => {
       // an explicit Abstain on each (W50-25).
       resetChoices(electionData.ballot_items || []);
     } catch (err: unknown) {
+      if (lookup !== lookupRef.current) return;
       const { message, hint, title, tone } = describeLoadError(
         publicErrorText(err, "Couldn't load your ballot. The link may have expired or be invalid.")
       );
@@ -214,7 +246,7 @@ export const BallotVotingPage: React.FC = () => {
       setLoadErrorTitle(title);
       setLoadErrorTone(tone ?? 'error');
     } finally {
-      setLoading(false);
+      if (lookup === lookupRef.current) setLoading(false);
     }
   };
 
@@ -232,6 +264,9 @@ export const BallotVotingPage: React.FC = () => {
   /** Transforms choices into BallotItemVote[] and submits them atomically via the token endpoint. */
   const handleConfirmSubmit = async () => {
     if (!election) return;
+    // The token this cast is for. If another link is opened before it
+    // answers, its outcome is that token's, not the ballot now on screen.
+    const lookup = lookupRef.current;
 
     try {
       setSubmitting(true);
@@ -240,14 +275,29 @@ export const BallotVotingPage: React.FC = () => {
       const votes = Object.entries(choices).map(([itemId, itemChoice]) => choiceToVote(itemId, itemChoice));
 
       const result = await electionService.submitBallot(token, votes);
+      if (lookup !== lookupRef.current) return;
       setSubmitResult(result);
       setSubmitted(true);
       setShowConfirmation(false);
     } catch (err: unknown) {
-      setError(publicErrorText(err, 'Failed to submit ballot. Try again.'));
+      if (lookup !== lookupRef.current) return;
+      // A submit whose response was lost and is then repeated finds the
+      // ballot already cast. That vote is recorded, so say so rather than
+      // leave the voter on the form with an error and Submit still enabled.
+      const detail = publicErrorText(err, 'Failed to submit ballot. Try again.');
+      const outcome = describeLoadError(detail);
+      if (outcome.tone === 'done' || outcome.tone === 'closed') {
+        setError(outcome.message);
+        setLoadErrorHint(outcome.hint);
+        setLoadErrorTitle(outcome.title);
+        setLoadErrorTone(outcome.tone);
+        setBallotFinished(true);
+      } else {
+        setError(detail);
+      }
       setShowConfirmation(false);
     } finally {
-      setSubmitting(false);
+      if (lookup === lookupRef.current) setSubmitting(false);
     }
   };
 
@@ -270,7 +320,7 @@ export const BallotVotingPage: React.FC = () => {
     );
   }
 
-  if (error && !election) {
+  if (error && (!election || ballotFinished)) {
     return (
       <main
         id="main-content"
@@ -390,7 +440,10 @@ export const BallotVotingPage: React.FC = () => {
       <main id="main-content" className="mx-auto max-w-2xl px-4 py-8">
         {isTest && <TestBallotBanner />}
         {error && (
-          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
+          <div
+            role="alert"
+            className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10"
+          >
             <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
           </div>
         )}

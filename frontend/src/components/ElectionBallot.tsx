@@ -199,6 +199,9 @@ export const ElectionBallot: React.FC<ElectionBallotProps> = ({ electionId, onVo
         <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-4">
           <p className="text-sm text-red-700 dark:text-red-300">{error ?? 'Failed to load ballot'}</p>
         </div>
+        {/* The receipt is handed out once, with the cast; a reload after it
+            that fails must not take it off the screen. */}
+        {receiptBlock}
       </div>
     );
   }

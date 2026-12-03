@@ -171,3 +171,36 @@ describe('ElectionResults ballot-item labels (W50 S05)', () => {
     expect(screen.getByText('Casey Cole')).toBeInTheDocument();
   });
 });
+
+// App review B5 pass 8, ELEC2-29: each result row's bar had role="progressbar"
+// and no name, so a screen reader announced a bare percentage and axe's
+// aria-progressbar-name rule failed.
+describe('ElectionResults result bars', () => {
+  beforeEach(() => {
+    mockGetResults.mockReset();
+  });
+
+  it('names each bar after the candidate whose share it shows', async () => {
+    mockGetResults.mockResolvedValue({
+      ...baseResults,
+      results_by_position: [
+        {
+          position: ITEM_ID,
+          label: 'Amend Article IV',
+          total_votes: 8,
+          candidates: [
+            candidate('c1', 'Approve', { is_winner: true, vote_count: 6, percentage: 75 }),
+            candidate('c2', 'Deny', { vote_count: 2, percentage: 25 }),
+          ],
+        },
+      ],
+    });
+    render(<ElectionResults electionId="e1" election={election} />);
+
+    expect(await screen.findByRole('progressbar', { name: 'Approve share of the votes' })).toHaveAttribute(
+      'aria-valuenow',
+      '75'
+    );
+    expect(screen.getByRole('progressbar', { name: 'Deny share of the votes' })).toBeInTheDocument();
+  });
+});
