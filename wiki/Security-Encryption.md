@@ -169,6 +169,15 @@ accepted until you set `DB_REQUIRE_TLS=true` / `REDIS_REQUIRE_TLS=true`; run
 TLS. Administrators get a banner 30 days before a certificate expires. Setup,
 enforcement, renewal and CA-key custody: [`docs/TLS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/TLS.md).
 
+### Post-quantum key exchange
+
+The bundled production nginx offers hybrid post-quantum key exchange
+(`X25519MLKEM768`) to browsers, so traffic recorded today cannot be decrypted
+later by a quantum computer; its image is pinned to a line whose OpenSSL
+supports it. A deployment that terminates HTTPS elsewhere — Cloudflare, a host
+nginx, Swag, an AWS load balancer — sets it there. Per-deployment steps:
+[`docs/POST_QUANTUM_TLS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/POST_QUANTUM_TLS.md).
+
 ### Encrypted backups
 
 Backups are encrypted once `scripts/backup-keygen.sh` has created a key
