@@ -53,9 +53,9 @@ revisions), schema docs up to date, `check_route_permissions.py --strict`
 errors/warnings, `--max-warnings 10`). Full write-up:
 `docs/security-review/CMP-20-compliance.md`'s **Pass 18** section.
 
-Opening a PR for branch `claude/security-review-compliance`; the PR number
-will be recorded here in a follow-up commit per the rotation's own rule
-(Step 8) against opening one for a tracker-only change.
+**PR [#4897](https://github.com/thegspiro/the-logbook/pull/4897)** (branch
+`claude/security-review-compliance`). Subscribed to PR activity; awaiting
+CI and merge.
 
 Next feature once this PR merges: **21 (Admin hours)** — `⬜` in the table
 above, confirmed against `docs/security-review/CHECKLIST.md`.
