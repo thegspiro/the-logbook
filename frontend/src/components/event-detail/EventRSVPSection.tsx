@@ -9,11 +9,16 @@
  * always-visible actions, which made a 14-person meeting 42 buttons tall; the
  * one action a row is opened for, Check In, stays on the row and the rest sit
  * behind its menu with the email.
+ *
+ * What a member asked the event to know (dietary restrictions, accessibility
+ * needs) is marked on the row and spelled out only in that menu (owner
+ * decision 2026-12-03): the roster is often open on a tablet at the door, and
+ * the text of a request should not be readable over a shoulder.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Printer, Download, History as HistoryIcon, MoreVertical, Users } from 'lucide-react';
-import { getRSVPStatusLabel, getRSVPStatusColor } from '../../utils/eventHelpers';
+import { getRSVPStatusLabel, getRSVPStatusColor, SHARED_REQUEST_NOTE } from '../../utils/eventHelpers';
 import { formatTime, formatDateTime } from '../../utils/dateFormatting';
 import { RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
 import { Collapsible, EmptyState } from '../ux';
@@ -137,8 +142,10 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
 
   return (
     <>
-      {/* Attendance List */}
-      <div className="card p-6">
+      {/* Attendance List. Every card blurs its backdrop, which makes each one
+          a stacking context, so the open menu's own z-index cannot lift it
+          over the card that follows: this card is raised instead. */}
+      <div className={`card p-6 ${openMenuUserId !== null ? 'relative z-20' : ''}`}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-theme-text-primary text-lg font-medium">Attendance ({rsvps.length})</h2>
           {rsvps.length > 0 && (
@@ -217,7 +224,10 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                 const isRemoving = removeConfirmUserId === rsvp.user_id;
                 const canWriteRow = !attendanceFinalized && rsvp.user_id !== readOnlyUserId;
                 const isMenuOpen = openMenuUserId === rsvp.user_id;
-                const hasMenu = canWriteRow || Boolean(rsvp.user_email);
+                const dietary = rsvp.dietary_restrictions?.trim() || '';
+                const accessibility = rsvp.accessibility_needs?.trim() || '';
+                const hasRequest = Boolean(dietary || accessibility);
+                const hasMenu = canWriteRow || Boolean(rsvp.user_email) || hasRequest;
                 // Checked In says everything Going does, so it takes its place
                 // rather than sitting beside it. Any other answer keeps its
                 // badge: a "Maybe" who turned up is worth seeing as one.
@@ -231,6 +241,14 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                         {rsvp.guest_count > 0 && (
                           <span className="text-theme-text-muted ml-2 text-xs font-normal">
                             +{rsvp.guest_count} guest{rsvp.guest_count > 1 ? 's' : ''}
+                          </span>
+                        )}
+                        {/* With the name, not among the badges: a fourth item
+                            there pushed the row menu onto a line of its own on
+                            a phone, where it opened off the left edge. */}
+                        {hasRequest && (
+                          <span className="border-theme-surface-border text-theme-text-secondary ml-2 inline-block rounded-full border px-2 py-0.5 align-middle text-xs font-normal whitespace-nowrap">
+                            Has a request
                           </span>
                         )}
                       </p>
@@ -301,6 +319,25 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                             <div className="popover-panel absolute top-full right-0 z-20 mt-1 w-64 py-1">
                               {rsvp.user_email && (
                                 <p className="text-theme-text-muted px-4 py-2 text-xs break-all">{rsvp.user_email}</p>
+                              )}
+                              {hasRequest && (
+                                <div className="border-theme-surface-border border-b px-4 py-2 text-xs">
+                                  <dl className="space-y-1">
+                                    {dietary && (
+                                      <div>
+                                        <dt className="text-theme-text-muted">Dietary restrictions</dt>
+                                        <dd className="text-theme-text-primary break-words">{dietary}</dd>
+                                      </div>
+                                    )}
+                                    {accessibility && (
+                                      <div>
+                                        <dt className="text-theme-text-muted">Accessibility needs</dt>
+                                        <dd className="text-theme-text-primary break-words">{accessibility}</dd>
+                                      </div>
+                                    )}
+                                  </dl>
+                                  <p className="text-theme-text-muted mt-2">{SHARED_REQUEST_NOTE}</p>
+                                </div>
                               )}
                               {canWriteRow && canCorrectTimes && (
                                 <button
