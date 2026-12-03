@@ -1,5 +1,57 @@
 # Application Review — Onboarding (Tier B)
 
+## Pass 7 (2026-12-03) — the owner's credit, an email in the log, and two wizard pages (4 fixed)
+
+Lens for this pass: the onboarding code barely moved after pass 6 (the youth
+firesetter position template and grants were the only change), so the pass took
+the four items pass 6 recorded as not done and read them against the code. Each fix
+has a test that went red on the unfixed code first.
+
+### Fixed
+
+- **ONB7-1 — LOW — the seeded categories were credited to an arbitrary account.**
+  `_seed_default_data` passed `select(User).limit(1)` to the admin-hours seed as
+  `created_by`: whichever user the database returned first, from any organization,
+  and possibly an IT contact created moments earlier at the same completion. It now
+  credits the System Owner the wizard recorded (`admin_username`) in the
+  organization being seeded, and falls back to that organization's earliest account
+  (`test_onboarding_seed_credit.py`, database stubbed because the method picks the
+  oldest organization, which the shared test database cannot make the test's own;
+  the unfixed method credited the stub's unrelated user).
+- **ONB7-2 — LOW — a dropped rank was logged with the IT contact's email**
+  (Pitfall #33's second half). The warning now names the contact's place in the
+  wizard's list ("IT contact 2"), which is what an administrator needs to find the
+  row (`test_onboarding_it_team_ranks.py`, new class).
+- **ONB7-3 — LOW — a failed save on the last step toasted nothing, then the wrong
+  reason.** `NavigationChoice` toasted the hook's `error` state, which is the value
+  the render that started the request captured: null on the first failure, and the
+  previous failure's text on a later one. It now toasts what `execute` returns for
+  this request, and skips a cancelled request or an ignored double click
+  (`NavigationChoice.errorToast.test.tsx`). The inline alert was already right.
+- **ONB7-4 — LOW — a custom position's name was used as typed.**
+  `" Social Media Manager "` became a second position beside
+  `"Social Media Manager"`, with the slug `_social_media_manager_` and the name
+  stored with its spaces. The name is trimmed before it becomes the id, and the name
+  and description fields now stop at the 100 and 500 characters the backend accepts,
+  rather than the department learning of it at Continue
+  (`RoleSetup.customName.test.tsx`).
+
+### Checked and left alone
+
+- The youth firesetter position added to `positionTemplates.ts` and
+  `seededPositionGrants.ts` matches the backend's `DEFAULT_POSITIONS` entry; the
+  template and grant parity tests cover it.
+- `_require_owner_authority` guarding the minting of a session rather than its use
+  remains ONB-7's accepted in-progress window.
+
+### Not done
+
+- The rest of the route file and wizard was not re-read; passes 1–6 stand. ONB2-9 and
+  ONB2-10 stay flagged as recorded in pass 6.
+
+**Completion gate (pass 7):** see the PR. One existing test file gained a class
+(`test_onboarding_it_team_ranks.py`); no existing assertion changed.
+
 ## Pass 6 (2026-11-30) — completion and positions unlocked, and the owner signed out by a session restart (5 fixed, 2 flagged)
 
 Lens for this pass: the delta since 2026-10-31 (15 commits), then the rest of the route

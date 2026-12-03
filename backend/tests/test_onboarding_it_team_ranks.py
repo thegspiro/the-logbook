@@ -277,3 +277,31 @@ class TestItContactPhone:
             )
         ).scalar_one()
         assert user.phone is None
+
+
+class TestTheDroppedRankWarningNamesNoEmail:
+    """A dropped rank is logged with the contact's place in the list, not
+    their email address (app review B25, ONB7-2; Pitfall #33's second half).
+    The position answers which row to fix; the address is personal data the
+    log does not need."""
+
+    async def test_the_warning_carries_the_row_not_the_address(
+        self, db_session: AsyncSession
+    ):
+        from loguru import logger
+
+        service, org = await _org(db_session)
+        await OperationalRankService(db_session).seed_defaults(str(org.id))
+        first = _contact("captain")
+        second = _contact("battalion_chief_we_deleted")
+        lines: list[str] = []
+        sink = logger.add(lambda m: lines.append(str(m)), level="WARNING")
+        try:
+            await service.create_it_team_users(str(org.id), [first, second])
+        finally:
+            logger.remove(sink)
+
+        dropped = [line for line in lines if "Dropping rank" in line]
+        assert len(dropped) == 1
+        assert "IT contact 2" in dropped[0]
+        assert second["email"] not in dropped[0]

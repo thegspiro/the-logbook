@@ -1249,7 +1249,7 @@ class OnboardingService:
         self,
         organization_id: str,
         chosen: Optional[str],
-        email: str,
+        contact: int,
     ) -> Optional[str]:
         """The rank to store for an IT contact, or ``None``.
 
@@ -1285,10 +1285,10 @@ class OnboardingService:
             # placeholders logged literally and recorded neither the rank nor
             # the contact, which is the whole content of the warning.
             logger.warning(
-                "Dropping rank {rank!r} for IT contact {email} during "
+                "Dropping rank {rank!r} for IT contact {contact} during "
                 "onboarding: the organization has no such rank",
                 rank=chosen,
-                email=email,
+                contact=contact,
             )
         return resolved
 
@@ -1324,7 +1324,9 @@ class OnboardingService:
         )
         member_role = member_role_result.scalar_one_or_none()
 
-        for member in it_team_members:
+        # *contact* is the row's place in the wizard's list (1-based), which
+        # a log line names instead of the address (Pitfall #33).
+        for contact, member in enumerate(it_team_members, start=1):
             email = member.get("email", "").strip()
             name = member.get("name", "").strip()
             phone = member.get("phone", "").strip()
@@ -1364,7 +1366,7 @@ class OnboardingService:
                 # earlier would be the same silent loss in the other direction.
                 if existing_user.rank is None:
                     deferred = await self._deferred_rank(
-                        organization_id, member.get("rank"), email
+                        organization_id, member.get("rank"), contact
                     )
                     if deferred is not None:
                         existing_user.rank = deferred
@@ -1426,7 +1428,7 @@ class OnboardingService:
             # unresolvable one is a member with no seats and no permissions and
             # nothing saying why.
             user.rank = await self._deferred_rank(
-                organization_id, member.get("rank"), email
+                organization_id, member.get("rank"), contact
             )
 
             # Assign member role
@@ -1711,7 +1713,7 @@ class OnboardingService:
         await self.db.flush()
 
         # Seed default data for the new organization
-        await self._seed_default_data()
+        await self._seed_default_data(owner_username=status.admin_username)
 
         # Log completion
         await log_audit_event(
@@ -1793,12 +1795,14 @@ class OnboardingService:
             # already detached `status`, and the winner wrote the same fact.
             pass
 
-    async def _seed_default_data(self):
+    async def _seed_default_data(self, *, owner_username: Optional[str]):
         """Seed default admin hours categories and event mappings.
 
-        Looks up the first organization and admin user created during
-        onboarding and seeds standard hour-tracking categories so they
-        are available immediately after setup.
+        Seeds the department's standard hour-tracking categories so they are
+        available immediately after setup, credited to the System Owner the
+        wizard recorded (*owner_username*). An unscoped ``select(User)`` here
+        credited whichever account the database returned first, which could
+        be an IT contact created moments earlier at this same completion.
         """
         try:
             org_result = await self.db.execute(
@@ -1806,8 +1810,27 @@ class OnboardingService:
             )
             org = org_result.scalar_one_or_none()
 
-            user_result = await self.db.execute(select(User).limit(1))
-            user = user_result.scalar_one_or_none()
+            user = None
+            if org and owner_username:
+                user = (
+                    await self.db.execute(
+                        select(User).where(
+                            User.organization_id == org.id,
+                            User.username == owner_username,
+                        )
+                    )
+                ).scalar_one_or_none()
+            if org and user is None:
+                # The owner is a required step, so this is a backstop: credit
+                # the department's earliest account rather than skip the seed.
+                user = (
+                    await self.db.execute(
+                        select(User)
+                        .where(User.organization_id == org.id)
+                        .order_by(User.created_at.asc())
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
 
             if org and user:
                 result = await seed_admin_hours_data(self.db, org.id, user.id)
