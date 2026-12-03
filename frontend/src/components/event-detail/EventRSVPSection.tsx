@@ -137,8 +137,10 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
 
   return (
     <>
-      {/* Attendance List */}
-      <div className="card p-6">
+      {/* Attendance List. Every card blurs its backdrop, which makes each one
+          a stacking context, so the open menu's own z-index cannot lift it
+          over the card that follows: this card is raised instead. */}
+      <div className={`card p-6 ${openMenuUserId !== null ? 'relative z-20' : ''}`}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-theme-text-primary text-lg font-medium">Attendance ({rsvps.length})</h2>
           {rsvps.length > 0 && (
