@@ -327,7 +327,13 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
             so it is never copied to anyone.
           </p>
         )}
-        {showRecipients && !template.always_sent && (
+        {showRecipients && !template.always_sent && template.never_copied && (
+          <p className="text-theme-text-muted mt-2 text-xs">
+            This email names a member&apos;s medical screening, so it goes to the member alone and is never copied to
+            anyone.
+          </p>
+        )}
+        {showRecipients && !template.always_sent && !template.never_copied && (
           <div className="mt-2 space-y-3">
             <div>
               <label htmlFor="template-default-cc" className={labelClass}>

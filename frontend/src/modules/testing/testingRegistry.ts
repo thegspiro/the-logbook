@@ -913,6 +913,11 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         permission: 'medical_screening.view',
         module: 'medical_screening',
       },
+      {
+        path: '/medical-screening/info',
+        label: 'Physicals information',
+        module: 'medical_screening',
+      },
     ],
   },
   {

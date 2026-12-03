@@ -4625,6 +4625,39 @@ const leaveInProgress = () => ({
  * registers them in order and Playwright matches the last registration first,
  * so later entries win.
  */
+/** The physicals information page, filled in, for the member route. */
+const SCREENING_INFO_PAGE = {
+  is_configured: true,
+  office_name: 'Northside Occupational Health',
+  address_line1: '250 Hospital Drive, Suite 4',
+  address_line2: null,
+  city: 'Anytown',
+  state: 'CA',
+  zip_code: '90210',
+  phone: '(555) 010-2000',
+  email: 'clinic@example.org',
+  hours: 'Mon-Fri 7:30 AM - 3:30 PM\nClosed on holidays',
+  scheduling_instructions: 'Book online at https://example.org/book or call the clinic.',
+  preparation_instructions: 'Bring photo ID, your glasses and the medical history form.',
+  general_information: null,
+  faq_entries: [
+    { question: 'Do I need to fast?', answer: 'Yes, nothing but water for 8 hours before the blood draw.' },
+    { question: 'Can I reschedule?', answer: 'Call the clinic at least 24 hours ahead.' },
+  ],
+  updated_at: '2026-12-01T12:00:00Z',
+  documents: [
+    {
+      id: 'doc-physical-1',
+      name: 'Medical History Questionnaire',
+      description: 'Fill in before your visit',
+      file_name: 'medical-history.pdf',
+      file_size: 120000,
+      file_type: 'application/pdf',
+    },
+  ],
+  documents_folder_id: 'folder-medical-screening',
+};
+
 const routes = ({
   empty = false,
   permissions = [],
@@ -6087,6 +6120,7 @@ const routes = ({
     () => (empty ? { isReviewer: false, openCount: 0, boxes: [] } : SUGGESTION_REVIEW_SUMMARY),
   ],
   ['**/api/v1/suggestions/admin/boxes', () => (empty ? [] : SUGGESTION_BOXES)],
+  ['**/api/v1/medical-screening/info', () => (empty ? { is_configured: false } : SCREENING_INFO_PAGE)],
   ['**/api/v1/suggestions/admin/reviewer-options', () => SUGGESTION_REVIEWER_OPTIONS],
   ['**/api/v1/messages?**', (request) => departmentMessageList(request, empty)],
   ['**/api/v1/messages/roles', () => MESSAGE_ROLES],

@@ -1318,6 +1318,34 @@ def delivered(db_session, monkeypatch):
 
 @pytest.mark.integration
 class TestDelivery:
+    async def test_the_email_goes_out_even_when_the_push_fails(
+        self, db_session, dept, upload_dir, delivered, monkeypatch
+    ):
+        """App review B10 pass 7, MSG2-22: push ran before email, so a push
+        that failed (or stalled past a deploy restart) took the email, the
+        channel of record, with it (pitfall #18)."""
+        from app.services import suggestion_service
+
+        async def _failing_push(*_args, **_kwargs):
+            raise RuntimeError("push service unreachable")
+
+        monkeypatch.setattr(suggestion_service, "_push", _failing_push)
+        box = await _box(
+            db_session, dept, reviewer_member_ids=[dept["direct_reviewer"]]
+        )
+        suggestion, _ = await _submit(db_session, box, dept["member"], anonymous=True)
+        recipients = await SuggestionService(db_session).reviewer_recipient_ids(
+            dept["org"], box.id
+        )
+
+        await send_suggestion_notice(
+            dept["org"],
+            recipients,
+            reviewer_notice(box.name, suggestion.id, reply=False),
+        )
+
+        assert len(delivered) == len(recipients)
+
     async def test_each_recipient_gets_a_bell_entry_and_their_own_email(
         self, db_session, dept, upload_dir, delivered
     ):
@@ -1641,3 +1669,77 @@ async def test_grant_migration_rewrites_only_seeded_rows(db_session):
         lambda s: migration._rewrite(s.connection(), migration._remove)
     )
     assert await perms(seeded) == ["members.view"]
+
+
+@pytest.mark.unit
+class TestPushFailureLogging:
+    async def test_a_push_failure_logs_its_type_and_not_its_message(self, monkeypatch):
+        """App review B10 pass 7: ``_push`` caught every failure itself and
+        logged the exception's text, which for a push library can carry the
+        subscription endpoint that identifies the device (pitfall #33). The
+        type-only handler around the call never saw it."""
+        from types import SimpleNamespace
+
+        from loguru import logger
+
+        from app.services import push_service, suggestion_service
+
+        class _FailingPush:
+            def __init__(self, _session):
+                pass
+
+            def is_configured(self):
+                return True
+
+            async def send_to_user(self, **_kwargs):
+                raise RuntimeError("https://push.example/endpoint/DEVICE-SECRET")
+
+        monkeypatch.setattr(push_service, "PushService", _FailingPush)
+        messages: list[str] = []
+        sink_id = logger.add(messages.append, level="WARNING")
+        try:
+            await suggestion_service._push(
+                None,
+                str(uuid.uuid4()),
+                [SimpleNamespace(id=uuid.uuid4())],
+                {"subject": "New suggestion"},
+            )
+        finally:
+            logger.remove(sink_id)
+
+        assert messages, "the failure was not logged at all"
+        assert not any("DEVICE-SECRET" in m for m in messages)
+        assert any("RuntimeError" in m for m in messages)
+
+    async def test_one_members_failed_push_does_not_stop_the_rest(self, monkeypatch):
+        """From review on #4834: the handler wrapped the whole loop, so the
+        first member whose push failed (a stale subscription) stopped the
+        push to every reviewer after them."""
+        from types import SimpleNamespace
+
+        from app.services import push_service, suggestion_service
+
+        first, second = uuid.uuid4(), uuid.uuid4()
+        reached: list[uuid.UUID] = []
+
+        class _FirstFails:
+            def __init__(self, _session):
+                pass
+
+            def is_configured(self):
+                return True
+
+            async def send_to_user(self, *, user_id, **_kwargs):
+                reached.append(user_id)
+                if user_id == first:
+                    raise RuntimeError("stale subscription")
+
+        monkeypatch.setattr(push_service, "PushService", _FirstFails)
+        await suggestion_service._push(
+            None,
+            str(uuid.uuid4()),
+            [SimpleNamespace(id=first), SimpleNamespace(id=second)],
+            {"subject": "New suggestion"},
+        )
+
+        assert reached == [first, second]

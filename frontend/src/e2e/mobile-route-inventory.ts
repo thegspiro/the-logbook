@@ -1150,6 +1150,12 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
     detail: 'fast route-level mobile presentation ratchet — medical screening hub',
   },
   {
+    path: '/medical-screening/info',
+    source: 'src/modules/medical-screening/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
+  },
+  {
     path: '/medical-supplies',
     source: 'src/modules/medical-supplies/routes.tsx',
     coverage: 'ratchet',

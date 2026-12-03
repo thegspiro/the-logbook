@@ -317,3 +317,95 @@ class ScreeningReminderSend(Base):
         ),
         Index("idx_screening_reminder_org", "organization_id"),
     )
+
+
+class ScreeningScheduleNotice(Base):
+    """One "your screening is scheduled" email sent for one record and date.
+
+    The unique key ``(screening_record_id, scheduled_date)`` is what makes a
+    retried save, or two saves racing, send the confirmation once (pitfall
+    #36). The date is part of the key so a rescheduled appointment gets a
+    confirmation for its new date.
+
+    Holds no PHI beyond what ``screening_records`` already keeps in plaintext:
+    the record id and the scheduled date.
+    """
+
+    __tablename__ = "screening_schedule_notices"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    screening_record_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("screening_records.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    scheduled_date: Mapped[date] = mapped_column(
+        Date,
+        nullable=False,
+        comment="The appointment date the confirmation was about.",
+    )
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "screening_record_id",
+            "scheduled_date",
+            name="uq_screening_schedule_notice",
+        ),
+        Index("idx_screening_schedule_notice_org", "organization_id"),
+    )
+
+
+class ScreeningInfoPage(Base):
+    """The department's physicals information page, one per organization.
+
+    What members read before a physical: where it happens, how to book it,
+    what to bring, and the department's own FAQ. It describes department
+    policy, not a person, so nothing here is PHI and the columns are plain.
+    The confirmation email reads the office fields as template variables.
+    """
+
+    __tablename__ = "screening_info_pages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    office_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    address_line1: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    address_line2: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    city: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    state: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    zip_code: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    hours: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    scheduling_instructions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    preparation_instructions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    general_information: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Canonical shape (pitfall #20): [{"question": str, "answer": str}], settled
+    # by ScreeningInfoPageUpdate on every write.
+    faq_entries: Mapped[Optional[list[dict[str, str]]]] = mapped_column(
+        JSON, nullable=True
+    )
+    updated_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

@@ -541,6 +541,11 @@ export interface EmailTemplate {
    * to get what it carries. It cannot be switched off.
    */
   always_sent?: boolean;
+  /**
+   * The editor offers no CC/BCC: the credential templates, and the ones that
+   * name a member's medical screening, which go to the member alone.
+   */
+  never_copied?: boolean;
   created_at: string;
   updated_at: string;
   attachments: EmailAttachment[];

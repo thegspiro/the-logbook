@@ -5,7 +5,7 @@
  * read/acknowledgment stats. Gated on notifications.manage at the route level.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Megaphone,
   Plus,
@@ -92,6 +92,12 @@ const MessagesAdminPage: React.FC = () => {
   const [pendingDelete, setPendingDelete] = useState<DepartmentMessageRecord | null>(null);
   const [reportFor, setReportFor] = useState<string | null>(null);
   const [report, setReport] = useState<AcknowledgmentReport | null>(null);
+  // The report a response is for: opening another message's report while
+  // the first was loading let the first land under the second's row.
+  const reportForRef = useRef<string | null>(null);
+  // One delete at a time: a double tap sent two, and the second answered
+  // "Unable to delete" after the first had succeeded.
+  const [isDeleting, setIsDeleting] = useState(false);
   // id -> name, so role-targeted messages show role names instead of raw ids.
   const [roleNames, setRoleNames] = useState<Record<string, string>>({});
   // Filters + pagination.
@@ -152,7 +158,8 @@ const MessagesAdminPage: React.FC = () => {
   }, []);
 
   const handleDelete = async () => {
-    if (!pendingDelete) return;
+    if (!pendingDelete || isDeleting) return;
+    setIsDeleting(true);
     try {
       await messagesService.deleteMessage(pendingDelete.id);
       toast.success('Message deleted');
@@ -160,21 +167,28 @@ const MessagesAdminPage: React.FC = () => {
       void load();
     } catch {
       toast.error('Unable to delete the message. Try again.');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
   const handleShowReport = async (id: string) => {
     if (reportFor === id) {
+      reportForRef.current = null;
       setReportFor(null);
       setReport(null);
       return;
     }
+    reportForRef.current = id;
     setReportFor(id);
     setReport(null);
     try {
-      setReport(await messagesService.getAcknowledgmentReport(id));
+      const loaded = await messagesService.getAcknowledgmentReport(id);
+      if (reportForRef.current === id) setReport(loaded);
     } catch {
+      if (reportForRef.current !== id) return;
       toast.error('Unable to load the acknowledgment report.');
+      reportForRef.current = null;
       setReportFor(null);
     }
   };
@@ -460,6 +474,7 @@ const MessagesAdminPage: React.FC = () => {
         variant="danger"
         onConfirm={() => void handleDelete()}
         onClose={() => setPendingDelete(null)}
+        loading={isDeleting}
       />
     </div>
   );
