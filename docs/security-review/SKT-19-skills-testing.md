@@ -3742,3 +3742,228 @@ pass 16 going in; the fix and its two guard tests are the entire diff. Route
 surface (29/29) and the route-permission registry (345, 0 errors, up from 344
 by other features' growth) unchanged in shape. No open findings remain in
 this feature after this pass.
+
+## Pass 18 (2026-12-03) — watchdog pickup, real delta, 0 new findings
+
+**Prefix:** `SKT18` · **PR:** see `PROGRESS.md`'s **Open PR** row.
+
+**Watchdog note.** No PR with a `claude/security-review-` head was open
+(`gh api repos/thegspiro/the-logbook/pulls?state=open` → 0, confirmed before
+starting). PR #4890 (Feature 18, Training extended, pass 18 of the overall
+rotation) had just merged; row 19 (Skills testing) confirmed as the next `⬜`
+row.
+
+### Scope check — real backend delta since pass 17, confirmed by diff
+
+```
+git diff f8c450877..HEAD --stat -- \
+  backend/app/api/v1/endpoints/skills_testing.py \
+  backend/app/services/skills_testing_service.py \
+  backend/app/schemas/skills_testing.py \
+  backend/app/models/skills_testing.py
+```
+
+(`f8c450877` is pass 17's merge commit, PR #4781.) 289 lines changed in the
+endpoint file, 33 in the service; schema and model files byte-identical. No
+new migration touches a skills-testing table (`git log -- backend/alembic/versions/`
+over the same range, filtered for "skill", empty).
+
+Every line of the delta is already-merged, already-landed **app-review**
+work (its own `CS6-*` numbering, distinct from this file's `CS-*` module-audit
+items), read in full rather than taken on the strength of its commit message:
+
+- **CS6-1** — `_find_section_result`/`_find_criterion_result` in
+  `skills_testing_service.py` matched by `id == x OR label == y` in one pass,
+  so two sections (or two criteria) sharing a label both returned whichever
+  came first — a failed critical step behind a passed namesake graded as the
+  pass. Now id-first, label only as a fallback for an entry carrying no id.
+  Mirrored into a new frontend helper, `utils/skillResultMatch.ts`
+  (`findSectionResult`/`findCriterionResult`), and every read site in
+  `ActiveSkillTestPage.tsx`/`MySkillTestResultPage.tsx` switched to call it
+  instead of re-implementing the same first-match search — confirmed by grep,
+  no stray inline `.find(...criterion_id === ... || ...label === ...)` left
+  in either file.
+- **CS6-2** — `update_test` let a completed test's `section_results` be
+  replaced wholesale under the "notes only" carve-out, rewriting a validated
+  pass's marks with no audit trail. Now a new `_recorded_marks` comparison
+  (marks only, notes excluded) rejects a payload that changes any section's
+  or criterion's `passed`/`score`/`waived`/`checklist_completed`/`time_seconds`
+  once the test is completed — verified the check sits strictly after the
+  existing "cannot update \<fields\> on a completed test" guard and before the
+  version-conflict check, so it cannot be bypassed by the fields it doesn't
+  name.
+- **CS6-5** — `_apply_test_filters`'s `date_from`/`date_to` compared UTC
+  `datetime.combine(date, time.min/max)` against `_test_activity_date()`, so a
+  test finished at 20:00 local in a UTC-behind timezone (stored the next UTC
+  day) fell outside the department's own day's filter and CSV export, while
+  the unfiltered list still showed it on the correct local day. Now resolved
+  through `resolve_scheduling_timezone` + `local_range_utc`, applied
+  identically in `list_tests` and `export_tests_csv` (confirmed both call
+  sites pass the same `tz` resolution, guarded so a request with neither
+  `date_from` nor `date_to` skips the extra org-settings lookup).
+- **CS6-6** — `complete_test`, `cancel_test`, `release_test_results` read the
+  row unlocked before deciding whether a transition was legal, so a double
+  tap or an offline-queue replay could pass the "not yet completed" /
+  "not yet released" guard twice before either write committed — re-stamping
+  completion (duplicate candidate notice + audit entry), double-cancelling,
+  or double-releasing (duplicate notice email). All three now go through
+  `_lock_test_for_transition` (`.with_for_update()`, plus a new
+  `populate_existing=True` so a row this same session already loaded in the
+  request doesn't serve its pre-lock, stale attributes once the wait clears).
+  `complete_test` additionally takes `lock_attempt_capacity` on the test's
+  `requirement_id` **before** the row lock — same order `validate_test`
+  already used, preserved rather than inverted, per Pitfall #27's requirement
+  that the capacity lock and the row lock are always taken in one fixed order
+  to avoid a deadlock between two concurrent completions.
+  `_replay_offline_create` (the existing idempotent-create-by-client-id path,
+  Pitfall #36 shape) additionally wraps the insert in `db.begin_nested()` and
+  catches `IntegrityError`: two deliveries of the same offline-queued create
+  can both miss the replay lookup's snapshot and both attempt the insert: the
+  loser's `IntegrityError` is caught inside the savepoint (so only that one
+  insert unwinds, not the whole transaction), and it re-reads the winning row
+  with `.with_for_update()` — a locking read, not a plain `SELECT`, for the
+  same REPEATABLE READ reason Pitfall #27 documents — and answers as a
+  replay of the winner's test instead of a 500.
+- **Separation-of-duties widening, intentional and bounded.** `update_test`
+  and `cancel_test`'s docstrings and logic changed from "a non-officer may only
+  act on a **practice** test they examine" to "...a test, practice or
+  official, that they examine, **until an officer validates it**." Traced:
+  the actual gate in both is still `is_officer or str(test.examiner_id) ==
+str(current_user.id)`, unchanged; what moved is a **separate**, pre-existing
+  status check this diff did not touch — a non-draft/non-in-progress test
+  (which includes anything an officer has validated) is already refused by
+  the "only draft/in_progress can be updated" / "cannot cancel a completed
+  test" guards elsewhere in each function. So the widening is real (an
+  examiner can now self-administer and self-correct an official test up to
+  the point an officer signs off on it, not only a practice one) but it is
+  exactly what `assert_different_person` (examiner ≠ candidate, confirmed
+  still present and unchanged at all four call sites: `create_test`,
+  `validate_test`, `void_test`, `return_test_for_correction`) was already
+  relying on to make self-scoring impossible — the examiner is never the
+  candidate, so "may update/cancel their own official test as examiner"
+  never means "may update/cancel their own result." No new self-certification
+  path opened.
+- **`duplicate_template`** now truncates the copy's name
+  (`_copy_name`/`_TEMPLATE_NAME_MAX = 255`) so a source template named at the
+  `String(255)` column limit doesn't 500 on the `" (Copy)"` suffix overflowing
+  the column — a correctness/availability fix, not a security one.
+- **`return_test_for_correction`** now clears `released_at`/`released_by`
+  when a test is sent back — previously a corrected resubmission re-completed
+  with the old release still standing, so it read as already shared with the
+  candidate the moment it was completed again, before any officer reviewed
+  the correction. Checked against `release_test_results`' own "already
+  released, return unchanged" short-circuit (added by CS6-6 above): the two
+  do not race, since `return_test_for_correction` only runs on a test an
+  officer currently has in hand for review, not one in flight to the
+  candidate.
+- **`_build_test_response`**'s `template_require_all_critical` now reads
+  `bool(getattr(scored_against, "require_all_critical", False))` instead of
+  passing the raw (possibly-`None`) attribute through — matches
+  `build_score_breakdown`'s own `bool()` read of the same field, so a
+  snapshot predating the column (`None`) now reports the same "off" the
+  grader actually applies, rather than a `None` the frontend had no defined
+  meaning for.
+- Frontend: `skillsTestingStore.ts` gained per-list request sequencing
+  (`templatesRequestSeq`/`testsRequestSeq`) so a slower, superseded filter
+  request can no longer overwrite the list for a filter the officer has since
+  changed away from — a race-condition correctness fix with no security
+  content, confirmed by reading both `loadTemplates`/`loadTests` call sites
+  end to end. `testsError`/`templatesError` plus a new `LoadFailedNotice` give
+  the review-queue screen a distinct "load failed" state instead of silently
+  reading an errored load as "nothing waiting" (an empty list). Double-tap
+  guards (`releasingRef`/`retakingRef`) on release and practice-retake avoid a
+  duplicate release email / orphaned practice draft from two taps landing
+  before React disables the button — client-side UX hardening behind the
+  server's own idempotent/locked endpoints, not a substitute for them.
+  `SkillTemplateBuilderPage.tsx` now distinguishes "still loading" from
+  "load failed" (`loadedId` tracking) so a failed edit-template fetch shows a
+  retry instead of rendering the (blank) form and risking a Save that
+  overwrites the stored template with blanks — re-confirmed this cannot fire
+  on the **create** path, which never sets `isEditing`.
+
+None of the above was reviewed only by reading its commit message or PR
+description — each was read against the current file at its cited location,
+and the five load-bearing ones (CS6-1, CS6-2, CS6-5, CS6-6, and the
+separation-of-duties trace) were independently re-derived against the
+checklist's injection/tenant-isolation/abuse-resistance/schema dimensions
+rather than assumed correct because "app-review already looked at it."
+
+**Route surface.** Fresh AST walk over every `@router.get/post/put/patch/delete`
+decorator (script, not a re-read of any prior table): **29/29 routes**, same
+paths and methods as pass 17. `python3 scripts/check_route_permissions.py
+--strict` (repo root): **348 total application routes, 0 errors, 0
+warnings** (up from pass 17's 345 by other features merging in the interim —
+no new top-level page from this feature, Pitfall #30a n/a).
+
+### Re-verification, by direct grep/read against current code
+
+All standing fixes re-confirmed present: `apply_updates` in `update_template`;
+the four `assert_different_person` call sites; `lock_attempt_capacity`'s
+`.with_for_update()` and the capacity count's locking read; zero `is_practice
+==` literal comparisons; `add_test_viewer`'s examiner rejection;
+`redact_test_for_view`'s `waive_reason` scrub; the `max_length` caps on
+template sections/criteria/checklist items/result-viewer positions;
+`update_test`'s refusal of a direct `result`/`overall_score`/non-`in_progress`
+`status` write; `search_candidates`' `ACTIVE_ACCOUNT_STATUSES` (Pitfall #32);
+the milestone hook's guard; and SKT17-1's `list_tests` disguise for a
+voided-before-validation row (`status="completed"`, `voided_at=None`,
+`pending_validation=True` for a non-officer viewer; the real values preserved
+for `is_officer=True`) — `tests/test_skill_test_list_paging.py::TestVoidedBeforeValidationStaysUndisclosedInTheList`
+still present and passing.
+
+Also re-checked against this pass's own delta: the new
+`_recorded_marks`/lock-based guards do not create a gap in SKT17-1's
+disguise — `list_tests`' hand-rolled redaction is untouched by this delta
+(confirmed byte-range unchanged in the diff above), so the one path CS6-6's
+locking changes run through (`complete_test`/`cancel_test`/
+`release_test_results`) never touches the list's own response construction.
+
+### Findings
+
+None. Every item in this pass's delta was independently re-verified sound —
+correct locking order (Pitfall #27), correct idempotent-replay handling under
+a race (Pitfall #36), correct timezone-local filtering, and a
+separation-of-duties widening that traced back to an unchanged, still-enforced
+`assert_different_person` gate — rather than taken on faith from app-review's
+own write-up.
+
+### Corrections to prior write-ups
+
+None.
+
+### Guard tests added
+
+None this pass — the delta's own guard tests (added by app-review, not this
+pass) were re-confirmed present and passing rather than duplicated:
+`tests/test_skill_test_list_paging.py` (SKT17-1, pre-existing) plus whatever
+app-review's own CS6-* commits added for the locking/replay/mark-lock
+behaviors above, covered by the scoped test run below.
+
+### Completion gate (pass 18)
+
+| Check                                                        | Result                                                   |
+| ------------------------------------------------------------ | -------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin)    | ✅ 0 violations                                          |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`)      | ✅ 3676 files unchanged                                  |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`)   | ✅ clean                                                 |
+| `python3 scripts/validate_migrations.py --strict`            | ✅ 857 revisions, single head `f4a8c2e6b9d1`             |
+| `python3 scripts/check_route_permissions.py --strict` (root) | ✅ 348 routes, 0 errors, 0 warnings                      |
+| `pytest tests/ -q -k "skills_testing or skill_test"`         | ✅ 237 passed, 1 skipped (pre-existing `pywebpush` skip) |
+| `cd frontend && npm run typecheck`                           | ✅ 0 errors                                              |
+| `cd frontend && npm run lint`                                | ✅ 0 errors                                              |
+
+**Note on tooling:** this sandbox's `black`/`isort` resolved first to a stale
+`uv`-installed `black==26.5.1` on `PATH` (`/root/.local/bin/black`), which
+silently shadows the pinned CI version. Ran `python3.13 -m black`/
+`python3.13 -m isort` explicitly instead, which resolve the pinned
+`black==26.10.1`/`isort==9.0.2` already installed under that interpreter's
+`site-packages` (confirmed via `pip show`) — the same gap pass 17's own gate
+note first flagged; worth fixing at the sandbox-image level so a future pass
+does not have to rediscover it.
+
+**Final disposition: 0 fixes, 0 newly flagged, 0 findings closed.** Real
+backend + frontend delta since pass 17, entirely already-merged app-review
+work, independently re-verified against all seven checklist dimensions rather
+than re-implemented. Route surface (29/29) and the route-permission registry
+(348, 0 errors, up from 345 by other features' growth) unchanged in shape. No
+open findings remain in this feature after this pass.
