@@ -841,6 +841,164 @@ class TestTheDepartmentTrail:
         assert entry.organization_id == dept.org
 
 
+class TestTheOfficerIsNamed:
+    """Owner decision 2026-12-02: the officer whose cancellation, deletion or
+    move closed or reopened a request is named on its history entry and on
+    the waiver's audit event, not only on the event's own audit entry. An
+    automated change still names nobody, and keeps the department.
+    """
+
+    async def _audit(self, db, request_id, event_type):
+        from app.models.audit import AuditLog
+
+        rows = await db.execute(
+            select(AuditLog).where(AuditLog.event_type == event_type)
+        )
+        (entry,) = [
+            r
+            for r in rows.scalars().all()
+            if (r.event_data or {}).get("request_id") == str(request_id)
+        ]
+        return entry
+
+    async def _logged(self, db, request_id, action):
+        (entry,) = [a for a in await _actions(db, request_id) if a.action == action]
+        return entry
+
+    async def test_a_move_names_the_officer(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await EventService(db_session).update_event(
+            dept.drill,
+            dept.org,
+            EventUpdate(start_datetime=MOVED, end_datetime=MOVED + timedelta(hours=2)),
+            updated_by=dept.ids["officer"],
+        )
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.RESCHEDULED
+        )
+        audit = await self._audit(
+            db_session, request.id, "attendance_waiver_request_rescheduled"
+        )
+        assert logged.actor_id == dept.ids["officer"]
+        assert audit.user_id == dept.ids["officer"]
+        assert audit.organization_id == dept.org
+        (body,) = await _training(db_session).describe(
+            dept.org,
+            dept.member,
+            [await _row(db_session, request.id)],
+            with_actions=True,
+        )
+        rescheduled = [a for a in body["actions"] if a["action"] == "rescheduled"]
+        assert rescheduled[0]["actor_name"] == "Officer Member"
+
+    async def test_a_postponement_names_the_officer(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await EventService(db_session).postpone_event(
+            dept.drill,
+            dept.org,
+            MOVED,
+            MOVED + timedelta(hours=2),
+            "Rained out",
+            send_notifications=False,
+            postponed_by=dept.ids["officer"],
+        )
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.RESCHEDULED
+        )
+        assert logged.actor_id == dept.ids["officer"]
+
+    async def test_a_denial_closed_by_a_move_names_the_officer(
+        self, db_session, dept, outbox
+    ):
+        request = await _submit(db_session, dept)
+        await _training(db_session).deny(
+            dept.org, dept.officer, request.id, "Not approved this time"
+        )
+        await EventService(db_session).update_event(
+            dept.drill,
+            dept.org,
+            EventUpdate(start_datetime=MOVED, end_datetime=MOVED + timedelta(hours=2)),
+            updated_by=dept.ids["clerk"],
+        )
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.VOIDED
+        )
+        audit = await self._audit(
+            db_session, request.id, "attendance_waiver_request_voided"
+        )
+        assert logged.actor_id == dept.ids["clerk"]
+        assert audit.user_id == dept.ids["clerk"]
+
+    async def test_cancelling_from_the_events_api_names_the_officer(
+        self, db_session, dept, outbox
+    ):
+        from app.api.v1.endpoints.events import cancel_event
+        from app.schemas.event import EventCancel
+
+        request = await _submit(db_session, dept)
+        await cancel_event(
+            dept.drill,
+            EventCancel(cancellation_reason="Snowed in, no drill tonight"),
+            db=db_session,
+            current_user=dept.officer,
+        )
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.VOIDED
+        )
+        audit = await self._audit(
+            db_session, request.id, "attendance_waiver_request_voided"
+        )
+        assert logged.actor_id == dept.ids["officer"]
+        assert audit.user_id == dept.ids["officer"]
+        assert audit.organization_id == dept.org
+
+    async def test_deleting_from_the_events_api_names_the_officer(
+        self, db_session, dept, outbox
+    ):
+        from app.api.v1.endpoints.events import delete_event
+
+        request = await _submit(db_session, dept)
+        await delete_event(dept.drill, db=db_session, current_user=dept.officer)
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.VOIDED
+        )
+        assert logged.actor_id == dept.ids["officer"]
+
+    async def test_an_automated_change_names_nobody(self, db_session, dept, outbox):
+        request = await _submit(db_session, dept)
+        await EventService(db_session).cancel_event(dept.drill, dept.org, "Snow")
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.VOIDED
+        )
+        audit = await self._audit(
+            db_session, request.id, "attendance_waiver_request_voided"
+        )
+        assert logged.actor_id is None
+        assert audit.user_id is None
+        assert audit.organization_id == dept.org
+
+    async def test_an_id_from_another_department_is_not_recorded(
+        self, db_session, dept, outbox
+    ):
+        elsewhere = await make_org(db_session)
+        stranger = await make_member(db_session, elsewhere, "Stranger")
+        request = await _submit(db_session, dept)
+        await EventService(db_session).cancel_event(
+            dept.drill, dept.org, "Snow", actor_id=stranger
+        )
+
+        logged = await self._logged(
+            db_session, request.id, AttendanceWaiverAction.VOIDED
+        )
+        assert logged.actor_id is None
+
+
 class TestTheExpiryNotice:
     """A request that closes waiting on the member says so.
 

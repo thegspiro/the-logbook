@@ -14918,6 +14918,50 @@ only as ciphertext.
 **The decision:** set the engine flag. It changes logging for the whole
 application.
 
+## Messaging — Decisions From App Review B10 Pass 7 (2026-11-30)
+
+Details in `docs/app-review/messaging.md` → Pass 7.
+
+### MSG2-23 — A template test email sends real records to any address
+
+With a template chosen, the test send merges in the department's next real
+event or shift, the officer directory and the template's attachments, then
+sends to the address the admin typed. `email_test_records.py` says nothing is
+sent anywhere but to the admin who asked. `to_email` is a bare string, not
+`EmailStr`, so a comma list may reach several recipients. That last part is
+uncertain and was not reproduced.
+
+**The decision:** use real records and attachments only when the test goes to
+the admin's own address. Either way, validate `to_email` as an email.
+
+### MSG2-24 — Scheduled emails send, then stamp, unstated
+
+`send_email` runs and then `status=SENT` is committed. A crash between the two
+sends again on the next run (at least once), which pitfall #36 asks to be
+stated. The row lock is held through the SMTP send, so a cancel during a slow
+batch waits on the lock timeout.
+
+**The decision:** confirm at-least-once for scheduled notices, and say so in
+the code, or stamp a sending state first.
+
+### MSG2-25 — The footer library is saved whole
+
+The library is fetched once per session and saved whole, so a second admin's
+save silently overwrites the first's.
+
+**The decision:** whether to add a version check. On a single-department
+install, two admins editing footers at once may be acceptable.
+
+### MSG2-26 — The email-templates screen asks for less than its routes allow
+
+`/communications/email-templates` and its navigation link require
+`settings.manage`. The backend routes for templates, footers, officers,
+scheduled emails and history all accept `settings.manage` or
+`organization.update_settings`.
+
+**The decision:** open the screen to `organization.update_settings` as well,
+in the route, the navigation and the three route registries.
+
 ## Elections — Decisions From App Review B5 Pass 8 (2026-11-30)
 
 Details in `docs/app-review/elections.md` → Pass 8.

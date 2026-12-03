@@ -67,6 +67,16 @@ export interface ContactInfoSettings {
  * work fields on top of it. Personal email and the mailing address answer to
  * the member alone. Mirrors `ProfileVisibility` in backend/app/schemas/user.py.
  */
+/**
+ * What a member wants every event that asks to know (owner decision
+ * 2026-12-02): kept on their profile so an RSVP starts filled in. Served only
+ * by /users/me/event-needs, which is never cached.
+ */
+export interface EventNeeds {
+  dietary_restrictions: string | null;
+  accessibility_needs: string | null;
+}
+
 export interface ProfileVisibility {
   email: boolean;
   personal_email: boolean;

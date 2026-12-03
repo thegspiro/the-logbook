@@ -69,6 +69,20 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
       </span>
     </label>
   );
+  // Owner decision 2026-12-02: the RSVP form asks about food only where the
+  // event serves it.
+  const dietary = (
+    <label className="mobile-touch-target flex items-center justify-start space-x-3">
+      <input
+        type="checkbox"
+        id="ask-dietary-restrictions"
+        checked={formData.ask_dietary_restrictions === true}
+        onChange={(e) => update({ ask_dietary_restrictions: e.target.checked })}
+        className={checkboxClass}
+      />
+      <span className="text-theme-text-secondary text-sm">Ask about dietary restrictions (food will be served)</span>
+    </label>
+  );
   const statuses = (
     <fieldset>
       <legend className={labelClass}>RSVP Status Options</legend>
@@ -177,12 +191,14 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
               {visibility}
             </div>
             {guests}
+            {dietary}
             {statuses}
           </>
         ) : (
           <>
             {maxAttendees}
             {guests}
+            {dietary}
             {statuses}
             {visibility}
           </>
