@@ -55,9 +55,9 @@ migration needed), schema docs up to date, `check_route_permissions.py
 files, up from pass 17's 136). Full write-up:
 `docs/security-review/AH-21-admin-hours.md`'s **Pass 18** section.
 
-Opening a PR for branch `claude/security-review-admin-hours`; the PR number
-will be recorded here in a follow-up commit per the rotation's own rule
-(Step 8) against opening one for a tracker-only change.
+**PR [#4899](https://github.com/thegspiro/the-logbook/pull/4899)** (branch
+`claude/security-review-admin-hours-p18`). Subscribed to PR activity;
+awaiting CI and merge.
 
 Next feature once this PR merges: **22 (Grants & fundraising)** — `⬜` in
 the table above, confirmed against `docs/security-review/CHECKLIST.md`.
