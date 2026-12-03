@@ -7,7 +7,7 @@
  * is open in exactly one place.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../../components/Modal';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
@@ -43,13 +43,23 @@ export const CarryForwardDialog: React.FC<CarryForwardDialogProps> = ({ isOpen, 
   // here rather than given to Modal so Cancel asks too.
   const requestClose = useDiscardGuard({ isDirty: selected.size > 0, onClose });
 
+  // Only the latest load may land: ticking and unticking "other kinds"
+  // quickly let the older, wider list arrive last, and the carry it offered
+  // was then refused.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setItems(null);
+    // The pick belongs to the list it was made from; kept across a failed
+    // reload, Cancel asked to discard items no longer on screen.
+    setSelected(new Set());
     setError(null);
     try {
-      setItems(await minutesService.getOpenActionItems(minutesId, otherTypes));
-      setSelected(new Set());
+      const open = await minutesService.getOpenActionItems(minutesId, otherTypes);
+      if (seq !== loadSeq.current) return;
+      setItems(open);
     } catch (err: unknown) {
+      if (seq !== loadSeq.current) return;
       setItems([]);
       setError(getErrorMessage(err, 'Could not load open action items'));
     }
@@ -79,7 +89,14 @@ export const CarryForwardDialog: React.FC<CarryForwardDialogProps> = ({ isOpen, 
       toast.success(
         selected.size === 1 ? 'Carried 1 action item forward' : `Carried ${selected.size} action items forward`
       );
-      await onCarried();
+      // The carry is done once the call returns: the originals are retired.
+      // A reload that fails after it must not read as the carry failing, or
+      // the secretary carries again and is refused.
+      try {
+        await onCarried();
+      } catch (reloadErr: unknown) {
+        toast.error(getErrorMessage(reloadErr, 'Carried, but the minutes could not be reloaded'));
+      }
       onClose();
     } catch (err: unknown) {
       const mapped = mapServerFieldErrors(err, CARRY_FIELDS);
@@ -134,7 +151,9 @@ export const CarryForwardDialog: React.FC<CarryForwardDialogProps> = ({ isOpen, 
           Loading open action items…
         </p>
       ) : items.length === 0 ? (
-        <p className="text-theme-text-muted text-sm">There are no open action items from earlier meetings.</p>
+        error ? null : (
+          <p className="text-theme-text-muted text-sm">There are no open action items from earlier meetings.</p>
+        )
       ) : (
         <fieldset
           aria-invalid={itemsError ? true : undefined}

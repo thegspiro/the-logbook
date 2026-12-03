@@ -14,22 +14,53 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.history import DatePrecision
+from app.models.history import DatePrecision, MediaKind
+from app.services import history_public_links as links
 from app.services.history_public_service import (
+    _DISPOSITION_TEXT,
+    TYPE_APPARATUS,
+    TYPE_ARTICLES,
+    TYPE_DOCUMENTS,
+    TYPE_EVENTS,
     TYPE_HONOR_ROLL,
     TYPE_PEOPLE,
+    TYPE_PHOTOS,
     TYPE_TIMELINE,
     TYPE_TODAY,
     HistoryPublicService,
     PublicRecords,
 )
+from app.services.public_site_service import paragraphs
 
 HISTORY_MODULE = "history"
 
-#: The parts of History the website has pages for, in the order the History
-#: page lists them. Photos, documents, events, apparatus and articles are
-#: public through the portal API only until the website can serve their files.
-WEBSITE_PARTS = (TYPE_TODAY, TYPE_TIMELINE, TYPE_HONOR_ROLL, TYPE_PEOPLE)
+#: The parts of History whose records each have a list and a page of their
+#: own: the part, its name on the website, and the last piece of its address.
+SECTIONS: tuple[tuple[str, str, str], ...] = (
+    (TYPE_ARTICLES, "Articles", "articles"),
+    (TYPE_EVENTS, "Events", "events"),
+    (TYPE_PHOTOS, "Photos and recordings", "photos"),
+    (TYPE_DOCUMENTS, "Documents", "documents"),
+    (TYPE_APPARATUS, "Apparatus", "apparatus"),
+)
+SECTION_BY_SLUG = {slug: (kind, label) for kind, label, slug in SECTIONS}
+_SLUG = {kind: slug for kind, _, slug in SECTIONS}
+
+#: The parts of History the website has pages for.
+WEBSITE_PARTS = (
+    TYPE_TODAY,
+    TYPE_TIMELINE,
+    TYPE_HONOR_ROLL,
+    TYPE_PEOPLE,
+    *(kind for kind, _, _ in SECTIONS),
+)
+
+RECORDS_PER_PAGE = 24
+
+#: Where the website serves a file History's signed link names. The link is
+#: issued for the portal API's address, which the website's port does not
+#: carry; the token after it is the same.
+FILES_PATH = "/history/files/"
 
 PEOPLE_PER_PAGE = 50
 
@@ -86,16 +117,29 @@ def _text(value: Any) -> Optional[str]:
     return value.strip() or None
 
 
-def _entry_view(entry: dict[str, Any], people_on: bool) -> dict[str, Any]:
+def _entry_path(entry: dict[str, Any], records: PublicRecords) -> Optional[str]:
+    """The page of the record a timeline entry is about, when it has one the
+    website may open."""
+    record_type, record_id = entry["record_type"], entry["record_id"]
+    if record_type == "member":
+        on = HistoryPublicService.is_on(records.settings, TYPE_PEOPLE)
+        return f"/history/people/{record_id}" if on else None
+    if record_type == "event" and record_id in records.events:
+        return f"/history/events/{record_id}"
+    if record_type == "apparatus" and record_id in records.apparatus:
+        return f"/history/apparatus/{record_id}"
+    return None
+
+
+def _entry_view(entry: dict[str, Any], records: PublicRecords) -> dict[str, Any]:
     start = written_date(entry["date"], entry["precision"], entry["circa"])
     end = written_date(entry["end_date"], entry["end_precision"], entry["end_circa"])
-    person = entry["record_type"] == "member" and people_on
     return {
         "when": f"{start} to {end}" if end and end != start else start,
         "label": entry["label"],
         "detail": _text(entry["detail"]),
         "kind": _text(entry["event_type_name"]),
-        "path": f"/history/people/{entry['record_id']}" if person else None,
+        "path": _entry_path(entry, records),
         "years_ago": entry.get("years_ago"),
         "anniversary": entry.get("anniversary_label"),
     }
@@ -109,7 +153,6 @@ async def today_view(
     answer = await service.today(records, today)
     if answer["mode"] == "none":
         return None
-    people_on = service.is_on(records.settings, TYPE_PEOPLE)
     return {
         "heading": (
             "Today in history" if answer["mode"] == "today" else "This week in history"
@@ -117,7 +160,7 @@ async def today_view(
         "week": answer["mode"] == "week",
         "entries": [
             {
-                **_entry_view(entry, people_on),
+                **_entry_view(entry, records),
                 # On the day itself every entry falls on today; only a week's
                 # worth needs each one's day said.
                 **({} if answer["mode"] == "week" else {"anniversary": None}),
@@ -144,7 +187,6 @@ async def timeline_view(
     entries = await service.timeline(records, chosen)
     if not entries:
         return None
-    people_on = service.is_on(records.settings, TYPE_PEOPLE)
     return {
         "decade": chosen,
         "decades": [
@@ -155,7 +197,7 @@ async def timeline_view(
             }
             for item in decades
         ],
-        "entries": [_entry_view(entry, people_on) for entry in entries],
+        "entries": [_entry_view(entry, records) for entry in entries],
     }
 
 
@@ -272,3 +314,345 @@ def people_paths(records: PublicRecords) -> list[str]:
     return [f"/history/people/{member_id}" for member_id in sorted(records.people)][
         :SITEMAP_PEOPLE
     ]
+
+
+# ----------------------------------------------------------------------
+# Records with a list and a page of their own
+# ----------------------------------------------------------------------
+
+
+def file_path(url: Any) -> Optional[str]:
+    """A signed file link, as the website addresses it."""
+    if not isinstance(url, str) or not url.startswith(links.FILES_PATH):
+        return None
+    return FILES_PATH + url[len(links.FILES_PATH) :]
+
+
+def _names(values: Any) -> list[str]:
+    return [v.strip() for v in values or [] if isinstance(v, str) and v.strip()]
+
+
+def _span(view: dict[str, Any], start: str, end: str) -> str:
+    opening = written_date(
+        view.get(f"{start}_date"),
+        view.get(f"{start}_precision"),
+        view.get(f"{start}_circa"),
+    )
+    closing = written_date(
+        view.get(f"{end}_date"), view.get(f"{end}_precision"), view.get(f"{end}_circa")
+    )
+    return f"{opening} to {closing}" if closing and closing != opening else opening
+
+
+def _taken(view: dict[str, Any]) -> str:
+    return written_date(
+        view.get("taken_date"),
+        view.get("taken_date_precision"),
+        view.get("taken_date_circa"),
+    )
+
+
+def _joined(*parts: Any) -> Optional[str]:
+    return " · ".join(str(p) for p in parts if p) or None
+
+
+def _facts(*pairs: tuple[str, Any]) -> list[tuple[str, str]]:
+    return [(label, str(value)) for label, value in pairs if value]
+
+
+def _section(heading: str, **content: Any) -> Optional[dict[str, Any]]:
+    """A headed part of a record's page, or nothing when it would be empty."""
+    if not any(content.values()):
+        return None
+    return {"heading": heading, "paragraphs": [], "items": [], "links": [], **content}
+
+
+_MEDIA_KIND = {MediaKind.AUDIO.value: "Recording", MediaKind.VIDEO.value: "Film"}
+
+
+def _media_brief(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "title": _text(item.get("title")) or "Untitled",
+        "path": f"/history/photos/{item['id']}",
+        "meta": _joined(_MEDIA_KIND.get(str(item.get("kind"))), _taken(item)),
+        "summary": None,
+        "thumb": file_path(item.get("thumbnail_url")),
+    }
+
+
+def _document_brief(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "title": _text(item.get("title")) or "Untitled",
+        "path": f"/history/documents/{item['id']}",
+        "meta": _joined(_text(item.get("document_type_name")), _taken(item)),
+        "summary": None,
+        "thumb": file_path(item.get("thumbnail_url")),
+    }
+
+
+def _event_brief(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "title": _text(item.get("title")) or "Untitled",
+        "path": f"/history/events/{item['id']}",
+        "meta": _joined(
+            _text(item.get("event_type_name")),
+            _span(item, "start", "end"),
+            _text(item.get("place")),
+        ),
+        "summary": None,
+        "thumb": None,
+    }
+
+
+def _apparatus_brief(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "title": _text(item.get("name")) or "Unnamed",
+        "path": f"/history/apparatus/{item['id']}",
+        "meta": _joined(
+            _text(item.get("apparatus_type_name")),
+            item.get("year"),
+            ", ".join(_names(item.get("designations"))),
+        ),
+        "summary": None,
+        "thumb": None,
+    }
+
+
+def _article_brief(item: dict[str, Any]) -> dict[str, Any]:
+    published = item.get("published_at")
+    return {
+        "title": _text(item.get("title")) or "Untitled",
+        "path": f"/history/articles/{item['id']}",
+        "meta": _joined(
+            _text(item.get("byline")),
+            written_date(published.date(), DatePrecision.DAY) if published else None,
+        ),
+        "summary": _text(item.get("summary")),
+        "thumb": file_path((item.get("cover") or {}).get("thumbnail_url")),
+    }
+
+
+async def section_list(
+    service: HistoryPublicService, records: PublicRecords, kind: str, page: int
+) -> tuple[list[dict[str, Any]], int]:
+    """One page of a part's public records, in the order the portal API gives
+    them, and how many there are in all."""
+    offset = (page - 1) * RECORDS_PER_PAGE
+    if kind == TYPE_ARTICLES:
+        listed = await service.list_articles(records, RECORDS_PER_PAGE, offset)
+        return [_article_brief(item) for item in listed["items"]], listed["total"]
+    lister, brief = {
+        TYPE_PHOTOS: (service.list_media, _media_brief),
+        TYPE_DOCUMENTS: (service.list_documents, _document_brief),
+        TYPE_EVENTS: (service.list_events, _event_brief),
+        TYPE_APPARATUS: (service.list_apparatus, _apparatus_brief),
+    }[kind]
+    listed = await lister(records, None, RECORDS_PER_PAGE, offset)
+    return [brief(item) for item in listed["items"]], listed["total"]
+
+
+def _record(title: Any, fallback: str = "Untitled", **parts: Any) -> dict[str, Any]:
+    return {
+        "title": _text(title) or fallback,
+        "subtitle": None,
+        "meta": None,
+        "summary": None,
+        "image": None,
+        "file": None,
+        "facts": [],
+        "blocks": [],
+        **parts,
+        "sections": [s for s in parts.get("sections", []) if s],
+    }
+
+
+def _catalogue(view: dict[str, Any]) -> list[Optional[dict[str, Any]]]:
+    """What a photo and a document say alike."""
+    return [
+        _section("Description", paragraphs=paragraphs(view.get("description"))),
+        _section("Transcription", paragraphs=paragraphs(view.get("transcription"))),
+        _section("People", items=_names(view.get("tags"))),
+        _section("Apparatus", items=_names(view.get("apparatus"))),
+    ]
+
+
+def _media_record(view: dict[str, Any]) -> dict[str, Any]:
+    title = _text(view.get("title")) or "Untitled"
+    display = file_path(view.get("image_url"))
+    return _record(
+        title,
+        meta=_joined(_MEDIA_KIND.get(str(view.get("kind"))), _taken(view)),
+        image={"src": display, "alt": title} if display else None,
+        facts=_facts(
+            ("Place", _text(view.get("place"))),
+            ("Made by", _text(view.get("creator"))),
+            ("Source", _text(view.get("source_name"))),
+            ("Rights", _text(view.get("rights_note"))),
+        ),
+        sections=_catalogue(view),
+    )
+
+
+def _document_record(view: dict[str, Any]) -> dict[str, Any]:
+    readable = file_path(view.get("file_url"))
+    return _record(
+        view.get("title"),
+        meta=_joined(_text(view.get("document_type_name")), _taken(view)),
+        file={"label": "Open the document", "href": readable} if readable else None,
+        facts=_facts(
+            ("Author", _text(view.get("author"))),
+            ("Recipient", _text(view.get("recipient"))),
+            ("Place", _text(view.get("place"))),
+            ("Made by", _text(view.get("creator"))),
+            ("Source", _text(view.get("source_name"))),
+            ("Rights", _text(view.get("rights_note"))),
+        ),
+        sections=_catalogue(view),
+    )
+
+
+def _event_record(view: dict[str, Any]) -> dict[str, Any]:
+    people = [
+        _joined(_text(p.get("display_name")), _text(p.get("role")))
+        for p in view.get("people") or []
+        if isinstance(p, dict)
+    ]
+    return _record(
+        view.get("title"),
+        meta=_joined(_text(view.get("event_type_name")), _span(view, "start", "end")),
+        facts=_facts(
+            ("Place", _text(view.get("place"))),
+            ("Station", _text(view.get("station_name"))),
+            ("Source", _text(view.get("source_name"))),
+        ),
+        sections=[
+            _section("Description", paragraphs=paragraphs(view.get("description"))),
+            _section("People", items=[p for p in people if p]),
+            _section("Apparatus", items=_names(view.get("apparatus"))),
+            _section("Photos", links=[_media_brief(p) for p in view["photos"]]),
+            _section(
+                "Documents", links=[_document_brief(d) for d in view["documents"]]
+            ),
+        ],
+    )
+
+
+def _designation(held: dict[str, Any]) -> Optional[str]:
+    return _joined(
+        _text(held.get("designation")),
+        _text(held.get("station_name")),
+        _span(held, "start", "end"),
+    )
+
+
+def _apparatus_record(view: dict[str, Any]) -> dict[str, Any]:
+    def measure(key: str, unit: str) -> Optional[str]:
+        return f"{view[key]} {unit}" if view.get(key) else None
+
+    held = [_designation(d) for d in view.get("designations") or []]
+    return _record(
+        view.get("name"),
+        "Unnamed",
+        meta=_joined(_text(view.get("apparatus_type_name")), view.get("year")),
+        facts=_facts(
+            ("Make", _text(view.get("make"))),
+            ("Model", _text(view.get("model"))),
+            ("Body builder", _text(view.get("body_builder"))),
+            ("Pump", measure("pump_gpm", "gallons a minute")),
+            ("Tank", measure("tank_gallons", "gallons")),
+            ("Ladder", measure("ladder_feet", "feet")),
+            ("Entered service", _span(view, "in_service", "in_service")),
+            ("Left service", _span(view, "out_of_service", "out_of_service")),
+            ("What became of it", _DISPOSITION_TEXT.get(str(view.get("disposition")))),
+            ("Where it is now", _text(view.get("current_location"))),
+            ("Source", _text(view.get("source_name"))),
+        ),
+        sections=[
+            _section("Description", paragraphs=paragraphs(view.get("description"))),
+            _section("Designations", items=[d for d in held if d]),
+        ],
+    )
+
+
+def _photo_in_article(photo: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    display = file_path((photo or {}).get("image_url"))
+    if photo is None or display is None:
+        return None
+    return {"src": display, "alt": _text(photo.get("title")) or "Photograph"}
+
+
+def _article_record(view: dict[str, Any]) -> dict[str, Any]:
+    blocks: list[dict[str, Any]] = []
+    for block in view["blocks"]:
+        if block["kind"] == "text":
+            # Cleaned by the service against the archive's allowlist.
+            blocks.append({"kind": "text", "html": block["html"]})
+            continue
+        image = _photo_in_article(block["photo"])
+        if image is not None:
+            blocks.append(
+                {"kind": "photo", "image": image, "caption": _text(block["caption"])}
+            )
+    published = view.get("published_at")
+    pdf = file_path(view.get("pdf_url"))
+    return _record(
+        view.get("title"),
+        subtitle=_text(view.get("subtitle")),
+        meta=_joined(
+            _text(view.get("byline")),
+            written_date(published.date(), DatePrecision.DAY) if published else None,
+        ),
+        summary=_text(view.get("summary")),
+        image=_photo_in_article(view.get("cover")),
+        file={"label": "Open as a PDF", "href": pdf} if pdf else None,
+        blocks=blocks,
+        sections=[
+            _section("People", items=_names(view.get("people"))),
+            _section("Apparatus", items=_names(view.get("apparatus"))),
+            _section("Events", links=[_event_brief(e) for e in view["events"]]),
+            _section(
+                "Documents", links=[_document_brief(d) for d in view["documents"]]
+            ),
+            _section("Sources", items=_names(view.get("citations"))),
+        ],
+    )
+
+
+async def section_record(
+    service: HistoryPublicService, records: PublicRecords, kind: str, record_id: str
+) -> Optional[dict[str, Any]]:
+    """One public record's page, or ``None`` when the website may not show
+    it. A part that is switched off loaded no records, so it has none."""
+    if kind == TYPE_PHOTOS:
+        media = records.media.get(record_id)
+        return _media_record(service.media_view(media)) if media else None
+    if kind == TYPE_DOCUMENTS:
+        document = records.documents.get(record_id)
+        return _document_record(service.document_view(document)) if document else None
+    if kind == TYPE_EVENTS:
+        event = records.events.get(record_id)
+        return _event_record(service.event_view(event, records)) if event else None
+    if kind == TYPE_APPARATUS:
+        truck = records.apparatus.get(record_id)
+        return _apparatus_record(service.apparatus_view(truck)) if truck else None
+    article = records.articles.get(record_id)
+    if article is None:
+        return None
+    return _article_record(await service.article_view(article, records))
+
+
+def section_paths(records: PublicRecords) -> list[str]:
+    """The address of each public record that has a page, for the sitemap.
+    A part that is switched off loaded no records and adds none."""
+    by_kind: dict[str, dict[str, Any]] = {
+        TYPE_ARTICLES: records.articles,
+        TYPE_EVENTS: records.events,
+        TYPE_PHOTOS: records.media,
+        TYPE_DOCUMENTS: records.documents,
+        TYPE_APPARATUS: records.apparatus,
+    }
+    return [
+        f"/history/{_SLUG[kind]}/{record_id}"
+        for kind, found in by_kind.items()
+        for record_id in sorted(found)
+    ][:SITEMAP_PEOPLE]

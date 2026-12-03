@@ -390,6 +390,42 @@ a:focus-visible {
   overflow-x: auto;
 }
 
+/* History: a list of records that have pictures sits in columns. */
+.thumbs {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.thumb {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.figure {
+  max-width: 48rem;
+  margin: 0 0 1.5rem;
+}
+
+.figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+}
+
+.figure figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted-text);
+  font-size: 0.9375rem;
+}
+
 /* History: dated entries, oldest first. */
 .timeline {
   display: grid;

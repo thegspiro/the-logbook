@@ -8,7 +8,7 @@
  * on file.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PenLine, ShieldAlert } from 'lucide-react';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime } from '../../../utils/dateFormatting';
@@ -36,12 +36,33 @@ export const SignaturesPanel: React.FC<SignaturesPanelProps> = ({
   const tz = useTimezone();
   const [state, setState] = useState<SignatureStatus | null>(null);
   const [signing, setSigning] = useState<{ key: string; title: string } | null>(null);
+  // A failed load keeps what was shown: clearing it hid the whole panel, so a
+  // signer whose reload after signing failed could not see the signature.
+  const [loadFailed, setLoadFailed] = useState(false);
 
+  // A failed reload keeps the slots shown, but only for the same minutes:
+  // another set of minutes' slots must not stand in for these.
+  const loadedFor = useRef<string | null>(null);
+  // Only the newest request may land: one for the previous minutes that
+  // answers late must not overwrite these.
+  const requestSeq = useRef(0);
   const load = useCallback(async () => {
-    try {
-      setState(await minutesService.getSignatureStatus(minutesId));
-    } catch {
+    const request = ++requestSeq.current;
+    if (loadedFor.current !== minutesId) {
+      loadedFor.current = minutesId;
       setState(null);
+    }
+    // The last load's failure is not this one's: left up, it said "could not
+    // be loaded" while the retry was still in flight.
+    setLoadFailed(false);
+    try {
+      const next = await minutesService.getSignatureStatus(minutesId);
+      if (request !== requestSeq.current) return;
+      setState(next);
+      setLoadFailed(false);
+    } catch {
+      if (request !== requestSeq.current) return;
+      setLoadFailed(true);
     }
   }, [minutesId]);
 
@@ -49,7 +70,15 @@ export const SignaturesPanel: React.FC<SignaturesPanelProps> = ({
     if (status === 'approved') void load();
   }, [load, status, version]);
 
-  if (status !== 'approved' || !state || state.slots.length === 0) return null;
+  if (status !== 'approved') return null;
+  if (!state) {
+    return loadFailed ? (
+      <p className="alert-danger text-sm" role="alert">
+        The signatures could not be loaded.
+      </p>
+    ) : null;
+  }
+  if (state.slots.length === 0) return null;
 
   const signed = state.slots.filter((s) => s.signature).length;
   const broken = state.slots.some((s) => s.signature && !s.signature.intact);
@@ -64,6 +93,13 @@ export const SignaturesPanel: React.FC<SignaturesPanelProps> = ({
         defaultOpen={defaultOpen}
         attention={broken}
       >
+        {loadFailed && (
+          // A status, not an alert: the slots are still on screen, and a
+          // background refresh should not interrupt a screen reader.
+          <p className="mb-2 text-xs text-red-700 dark:text-red-300" role="status">
+            The signatures could not be refreshed, so this may be out of date.
+          </p>
+        )}
         <p className="text-theme-text-muted mb-3 text-xs">
           {signed} of {state.slots.length} signed
           {state.version ? ` · adopted version ${state.version}` : ''}

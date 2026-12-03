@@ -196,6 +196,22 @@ describe('OutlineEditorModal', () => {
     expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Our order (copy)', is_default: false }));
   });
 
+  // App review B6 pass 7, MM7-6: a copy spread the header and footer of the
+  // outline being edited, which is none, so it lost the source's settings.
+  it("keeps the source outline's header and footer settings on a copy", async () => {
+    const user = userEvent.setup();
+    open({ copyFrom: outline });
+
+    await user.click(screen.getByRole('button', { name: 'Save outline' }));
+
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        header_config: { subtitle: 'Official Minutes', show_date: true },
+        footer_config: { confidentiality_notice: 'Members only', show_page_numbers: true },
+      })
+    );
+  });
+
   it('refuses a missing name, an untitled section, and an empty outline, each on its field', async () => {
     const user = userEvent.setup();
     open();

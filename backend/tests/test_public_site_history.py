@@ -14,7 +14,8 @@ Pinned:
 * the portal API being off changes nothing here.
 """
 
-from datetime import date
+import re
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -22,13 +23,24 @@ from starlette.requests import Request
 
 from app.api.public import site
 from app.api.v1.endpoints import public_site as endpoints
-from app.models.history import DatePrecision, FieldVisibility
+from app.models.history import DatePrecision, FieldVisibility, PublicationLevel
 from app.models.public_site import PublicSiteSettings
 from app.services import branding_service
+from app.services import history_public_links as links
+from app.services import public_site_history as history_pages
+from app.services.history_apparatus_service import HistoryApparatusService
+from app.services.history_article_service import HistoryArticleService
+from app.services.history_document_service import HistoryDocumentService
 from app.services.history_event_service import HistoryEventService
+from app.services.history_media_service import HistoryMediaService
 from app.services.history_service import HistoryService
 from app.services.public_site_history import written_date
-from tests.test_history_events import _event, _person
+from tests.test_history_articles import _article, _landscape
+from tests.test_history_articles import _photo as _block_photo
+from tests.test_history_articles import _text as _block_text
+from tests.test_history_documents import _upload as _upload_document
+from tests.test_history_events import _apparatus, _event, _person
+from tests.test_history_media import _upload as _upload_photo
 from tests.test_history_public import _enable_modules, _go_public
 from tests.test_history_public import _site as _department
 from tests.test_history_public import _switch, _withdraw
@@ -36,6 +48,11 @@ from tests.test_history_public import _switch, _withdraw
 ALL_OFF = {
     "people": False,
     "honor_roll": False,
+    "photos": False,
+    "documents": False,
+    "events": False,
+    "apparatus": False,
+    "articles": False,
     "timeline": False,
     "today": False,
 }
@@ -62,6 +79,14 @@ def _no_cached_logo():
     branding_service.reset_branding_cache()
     yield
     branding_service.reset_branding_cache()
+
+
+@pytest.fixture
+def uploads(tmp_path, monkeypatch):
+    from app.services import file_storage_service
+
+    monkeypatch.setattr(file_storage_service, "UPLOADS_ROOT", str(tmp_path))
+    return tmp_path
 
 
 @pytest.fixture
@@ -324,3 +349,249 @@ class TestTimelineAndToday:
         landing = _text(await site.history(_request(), db_session))
         assert "Today in history" not in landing
         assert "Mill fire" not in landing
+
+
+async def _photo_made_public(db, dept, name="parade.jpg", **kwargs):
+    photo = await _upload_photo(db, dept.dept, name=name, **kwargs)
+    return await _go_public(db, HistoryMediaService, photo)
+
+
+def _token(url: str) -> str:
+    assert url.startswith(history_pages.FILES_PATH)
+    return url[len(history_pages.FILES_PATH) :]
+
+
+@pytest.mark.usefixtures("uploads")
+@pytest.mark.integration
+class TestRecordsWithPagesOfTheirOwn:
+    async def test_each_part_answers_only_while_history_has_it_on(
+        self, db_session, dept
+    ):
+        await _switch(db_session, dept, **{**ALL_OFF, "events": True})
+        await _website(db_session, dept, public_url="https://www.example.org")
+        fire = await _event(db_session, dept.dept, title="Mill fire")
+        await _go_public(db_session, HistoryEventService, fire)
+        photo = await _photo_made_public(db_session, dept)
+
+        listed = await site.history_section(_request(), "events", 1, db_session)
+        assert listed.status_code == 200
+        assert f'href="/public-site/history/events/{fire.id}"' in _text(listed)
+        for slug in ("photos", "documents", "apparatus", "articles", "no-such-part"):
+            off = await site.history_section(_request(), slug, 1, db_session)
+            assert off.status_code == 404
+        shown = await site.history_record(_request(), "photos", photo.id, db_session)
+        assert shown.status_code == 404
+        landing = _text(await site.history(_request(), db_session))
+        assert "/history/events" in landing
+        assert "/history/photos" not in landing
+        sitemap = _text(await site.sitemap(db_session))
+        assert f"https://www.example.org/history/events/{fire.id}" in sitemap
+        assert "/history/photos" not in sitemap
+
+    async def test_an_event_shows_its_cleared_copy_and_links_what_is_public(
+        self, db_session, dept
+    ):
+        await _switch(db_session, dept)
+        await _website(db_session, dept)
+        photo = await _photo_made_public(db_session, dept, name="crew.jpg")
+        hidden = await _upload_photo(db_session, dept.dept, name="hidden.jpg")
+        fire = await _event(
+            db_session,
+            dept.dept,
+            title="Mill <b>fire</b>",
+            place="Mill St",
+            research_notes="A private lead",
+            links={"media_ids": [photo.id, hidden.id]},
+        )
+        await _go_public(db_session, HistoryEventService, fire)
+        await _event(db_session, dept.dept, title="Never public")
+
+        body = _text(
+            await site.history_record(_request(), "events", fire.id, db_session)
+        )
+        assert "Mill &lt;b&gt;fire&lt;/b&gt;" in body
+        assert "<b>fire</b>" not in body
+        assert "March 4, 1911" in body
+        assert "Mill St" in body
+        assert "A private lead" not in body
+        assert f'href="/public-site/history/photos/{photo.id}"' in body
+        assert hidden.id not in body
+        listed = _text(await site.history_section(_request(), "events", 1, db_session))
+        assert "Never public" not in listed
+        timeline = _text(await site.history_timeline(_request(), None, db_session))
+        assert f'href="/public-site/history/events/{fire.id}"' in timeline
+
+        await _switch(db_session, dept, photos=False)
+        body = _text(
+            await site.history_record(_request(), "events", fire.id, db_session)
+        )
+        assert photo.id not in body
+
+    async def test_a_withdrawn_record_has_no_page(self, db_session, dept):
+        await _switch(db_session, dept)
+        await _website(db_session, dept)
+        fire = await _event(db_session, dept.dept, title="Mill fire")
+        fire = await _go_public(db_session, HistoryEventService, fire)
+        await _withdraw(db_session, fire)
+
+        gone = await site.history_record(_request(), "events", fire.id, db_session)
+        assert gone.status_code == 404
+        assert (
+            await site.history_section(_request(), "events", 2, db_session)
+        ).status_code == 404
+
+    async def test_a_photo_page_and_its_file(self, db_session, dept):
+        await _switch(db_session, dept)
+        row = await _website(db_session, dept)
+        photo = await _photo_made_public(db_session, dept)
+
+        body = _text(
+            await site.history_record(_request(), "photos", photo.id, db_session)
+        )
+        src = re.search(r'<img src="/public-site(/history/files/[^"]+)"', body)
+        assert src is not None
+        assert "/api/public" not in body
+        served = await site.history_file(_token(src.group(1)), db_session)
+        assert served.status_code == 200
+        assert served.media_type.startswith("image/")
+
+        # The website's own switch closes the file as well as the page.
+        row.show_history = False
+        await db_session.flush()
+        closed = await site.history_file(_token(src.group(1)), db_session)
+        assert closed.status_code == 404
+        row.show_history = True
+        await db_session.flush()
+
+        # History's switch, and withdrawing the photo, each close it at once.
+        await _switch(db_session, dept, photos=False)
+        off = await site.history_file(_token(src.group(1)), db_session)
+        assert off.status_code == 404
+        await _switch(db_session, dept, photos=True)
+        await _withdraw(db_session, photo)
+        withdrawn = await site.history_file(_token(src.group(1)), db_session)
+        assert withdrawn.status_code == 404
+
+    async def test_a_file_link_must_be_historys_own(self, db_session, dept):
+        await _switch(db_session, dept)
+        await _website(db_session, dept)
+        photo = await _photo_made_public(db_session, dept)
+        org = dept.dept.org_id
+        token = links.sign(org, links.KIND_PHOTO, photo.id, "thumbnail")
+        payload, signature = token.split(".")
+        stale = links.sign(
+            org,
+            links.KIND_PHOTO,
+            photo.id,
+            "thumbnail",
+            now=datetime.now(timezone.utc) - timedelta(days=2),
+        )
+        elsewhere = links.sign("another-org", links.KIND_PHOTO, photo.id, "thumbnail")
+
+        assert (await site.history_file(token, db_session)).status_code == 200
+        for bad in (f"{payload}.{signature[:-2]}AA", stale, elsewhere, "nonsense"):
+            assert (await site.history_file(bad, db_session)).status_code == 404
+
+    async def test_a_document_page_links_its_readable_copy(self, db_session, dept):
+        await _switch(db_session, dept)
+        await _website(db_session, dept)
+        paper = await _upload_document(db_session, dept.dept)
+        paper = await _go_public(db_session, HistoryDocumentService, paper)
+
+        body = _text(
+            await site.history_record(
+                _request(), "documents", paper.document_id, db_session
+            )
+        )
+        href = re.search(
+            r'class="button" href="/public-site(/history/files/[^"]+)"', body
+        )
+        assert href is not None
+        served = await site.history_file(_token(href.group(1)), db_session)
+        assert served.status_code == 200
+        assert served.media_type == "application/pdf"
+
+    async def test_an_article_shows_only_public_photos_and_clean_text(
+        self, db_session, dept
+    ):
+        await _switch(db_session, dept, **{**ALL_OFF, "articles": True})
+        await _website(db_session, dept)
+        shown = await _photo_made_public(
+            db_session, dept, name="shown.jpg", content=_landscape("red")
+        )
+        hidden = await _upload_photo(
+            db_session, dept.dept, content=_landscape("green"), name="hidden.jpg"
+        )
+        hidden.publication_level = PublicationLevel.MEMBERS
+        await db_session.flush()
+        article = await _article(
+            db_session,
+            dept.dept,
+            blocks=[
+                _block_text("<p>It began at <strong>night</strong>.</p>"),
+                _block_photo(shown, "Public"),
+                _block_photo(hidden, "Members only"),
+            ],
+        )
+        await _go_public(db_session, HistoryArticleService, article)
+
+        body = _text(
+            await site.history_record(_request(), "articles", article.id, db_session)
+        )
+        assert "It began at <strong>night</strong>." in body
+        assert "Public" in body
+        assert "Members only" not in body
+        images = re.findall(r'<img src="/public-site(/history/files/[^"]+)"', body)
+        assert len(images) == 1
+        # The article's own photo opens with the photo section off.
+        served = await site.history_file(_token(images[0]), db_session)
+        assert served.status_code == 200
+        pdf = re.search(
+            r'class="button" href="/public-site(/history/files/[^"]+)"', body
+        )
+        assert pdf is not None
+        printed = await site.history_file(_token(pdf.group(1)), db_session)
+        assert printed.media_type == "application/pdf"
+
+        await _switch(db_session, dept, articles=False)
+        assert (
+            await site.history_file(_token(images[0]), db_session)
+        ).status_code == 404
+
+    async def test_an_apparatus_page(self, db_session, dept):
+        await _switch(db_session, dept)
+        await _website(db_session, dept)
+        truck = await _apparatus(
+            db_session,
+            dept.dept,
+            make="Ahrens-Fox",
+            pump_gpm=750,
+            in_service_date=date(1924, 5, 1),
+            in_service_precision=DatePrecision.MONTH,
+            research_notes="Bought second-hand?",
+        )
+        await _go_public(db_session, HistoryApparatusService, truck)
+
+        body = _text(
+            await site.history_record(_request(), "apparatus", truck.id, db_session)
+        )
+        assert "1924 Ahrens-Fox" in body
+        assert "750 gallons a minute" in body
+        assert "May 1924" in body
+        assert "Bought second-hand?" not in body
+        timeline = _text(await site.history_timeline(_request(), None, db_session))
+        assert f'href="/public-site/history/apparatus/{truck.id}"' in timeline
+
+    async def test_an_odd_address_gets_the_websites_own_not_found(
+        self, db_session, dept
+    ):
+        await _switch(db_session, dept)
+        await _website(db_session, dept)
+
+        for call in (
+            site.history_record(_request(), "events", "no_such/id", db_session),
+            site.history_person(_request(), "no_such id", db_session),
+        ):
+            response = await call
+            assert response.status_code == 404
+            assert "<html" in _text(response)
