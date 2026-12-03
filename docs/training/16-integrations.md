@@ -1083,6 +1083,11 @@ paired and reviewed** brings those back, with **Unpair** or **Mark open
 again**. Each choice is saved as you make it; nothing is written to the
 roster until you write it.
 
+_(2026-12-02)_ An hours cell reading `inf` or `nan` is a row error,
+"<column> '<cell>' is not a number of hours.", listed with the other row
+errors. Before, an `inf` cell failed the whole upload and a `nan` row was
+dropped without a word.
+
 Running the same file twice is safe. Full detail is in the wiki page
 [Historical Data Import](../../wiki/Integration-Historical-Data-Import.md).
 

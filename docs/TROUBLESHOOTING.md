@@ -700,6 +700,38 @@ replaced also shows the name, because the old address stops answering.
 3. A station-only address produces the same symptom away from the station —
    see the entry above.
 
+### A Settings Screen Says It Could Not Be Loaded and Saving Is Off
+
+**Symptom**: Organization Settings (Email, Storage or Sign-in) says "The
+department's settings could not be loaded, so these are not shown and cannot
+be saved: saving now would replace them with the defaults." Or the shift
+settings say "The department's shift settings could not be loaded, so what is
+shown may not be theirs. Saving is off until they load."
+
+**Cause**: The screen could not read the saved settings (a dropped
+connection, or the server restarting). Since 2026-12-02 it refuses to save
+rather than write the built-in defaults over the department's real settings.
+
+**Solutions**:
+
+1. Select **Try again**. Once the settings load, saving works as before.
+2. If it keeps failing, check the backend is running and reachable (see
+   [Quick Diagnostics](#quick-diagnostics)).
+
+### The Physicals Page Has No Forms Section
+
+**Symptom**: Medical Screening's **Info Page** tab says to upload blank forms
+to the **Medical Screening** documents folder, but Documents has no such
+folder, and the members' Physicals page shows no forms.
+
+**Cause**: The folder is created for a new department, but not yet for a
+department set up before 2026-12-02. This is a known gap; see "Found by the
+December 2 – 3 Documentation Pass" in
+[KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+**Solution**: Until it is fixed, put the forms' details in the page's own
+text, or link to them from another folder members can open.
+
 ---
 
 ## User Account Issues

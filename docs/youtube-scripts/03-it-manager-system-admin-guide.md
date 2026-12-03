@@ -476,11 +476,18 @@ Exceptions, Blocked Attempts and Blocked Countries tabs.]**
 > one-administrator department, that means granting the permission to a second
 > member before the first exception can be decided."
 
-**[CALLOUT: "An approved exception does not currently lift a country block"]**
+**[CALLOUT: "An approved exception lets that one address through"]**
 
-> "And be straight with the member: approving an exception is recorded, but
-> right now it **doesn't lift a country block**. That's a known limitation
-> waiting on a decision, not something you've configured wrong."
+> "Once it's approved, the exception lets that exact address past the country
+> block until it expires or someone revokes it. It belongs to the address,
+> not the member, so revoke it when they leave."
+
+**[PRODUCTION NOTE (2026-12-03): this callout used to say an approved
+exception does not lift a country block. It does: the security middleware
+lets an exact, in-date excepted address past the block, with up to a minute
+for a change to take effect. An approved exception whose end date has passed
+now reads **Expired** with its date, and **Revoke** is hidden on it (#4854).
+Re-record this callout only.]**
 
 **[SCREEN: The Blocked Countries tab]**
 

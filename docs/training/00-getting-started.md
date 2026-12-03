@@ -255,7 +255,7 @@ its list of pages.
 | **Notifications**    | Your inbox. The number beside it is how many you haven't read                                                                                              |
 | **Messages**         | Department messages and announcements                                                                                                                      |
 | **Suggestions**      | Send an idea, question or concern to one of your department's suggestion boxes, and follow up on ones you sent                                             |
-| **My Account**       | Your own settings: details, password, security, emergency contacts, appearance and notifications                                                           |
+| **My Account**       | Your own settings: details, password, security, emergency contacts, event needs, appearance and notifications                                              |
 | **My ID Card**       | Your digital member ID card, with its QR code and barcode                                                                                                  |
 
 If your department doesn't use a part of the app, its link is not shown. For
@@ -437,8 +437,9 @@ that event is archived. Notifications about anything else stay.
 ## Account Settings
 
 To change your own settings, select **My Account** in the menu. The page has
-eight tabs: **Account**, **Password**, **Security**, **Privacy**, **Emergency
-Contacts**, **Appearance**, **Notifications** and **App**. Here you can:
+nine tabs: **Account**, **Password**, **Security**, **Privacy**, **Emergency
+Contacts**, **Event Needs**, **Appearance**, **Notifications** and **App**.
+Here you can:
 
 - update your **email** and **phone numbers**;
 - choose which **notifications** you get by email and text message;
@@ -446,7 +447,11 @@ Contacts**, **Appearance**, **Notifications** and **App**. Here you can:
 - turn on **two-step sign-in**, also called multi-factor authentication or
   MFA (on the **Security** tab);
 - make your **privacy choices**: whether your photo may be used, whether you
-  appear on the public member list, and whether you get text messages;
+  may appear on a public roster (nothing uses this one yet; see
+  [Privacy and Data Rights](./17-privacy-data-rights.md)), and whether you get
+  text messages;
+- save your **dietary restrictions and accessibility needs** on the **Event
+  Needs** tab, so every RSVP starts with them filled in _(2026-12-02)_;
 - **download your data**: a copy of everything The Logbook stores about you;
 - see your **positions and permissions**; and
 - choose the two tabs on your **phone's bottom bar** (**Appearance → Phone
@@ -455,7 +460,11 @@ Contacts**, **Appearance**, **Notifications** and **App**. Here you can:
 Some details on the **Account** tab, such as your membership number, rank and
 station, are greyed out. Only an officer can change those.
 
-![My Account on its Account tab — the tab row leads to Password, Security, Privacy, Emergency Contacts, Appearance, Notifications and App](./images/00-09-account-settings.png)
+![My Account on its Account tab — the tab row leads to Password, Security, Privacy, Emergency Contacts, Event Needs, Appearance, Notifications and App](./images/00-09-account-settings.png)
+
+> **Screenshot needed:** replace `00-09-account-settings.png`. It was taken
+> before the **Event Needs** tab was added (2026-12-02), so its tab row is one
+> short.
 
 **Phone numbers.** Use digits, with spaces, dashes, dots or brackets if you
 like, and a `+` at the start for an international number. A number needs 7 to

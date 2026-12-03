@@ -913,10 +913,12 @@ tab, then **Public Website** with **Publish the website** off.]**
 > Portal is a data feed: a website your department already runs somewhere else
 > reads your public events and department information from it, using a key,
 > and nothing is shared until you turn each field on. The Public Website is a
-> website The Logbook serves for you: a home page, About, upcoming public
-> events, news posts you write, a Join page that links to your interest form,
-> and Contact, in one of three looks, all off until you publish it. Whoever
-> runs your server points your public address at it."
+> website The Logbook serves for you: a home page, About, your department's
+> history, upcoming public events, news posts you write, the minutes you
+> already post publicly, a Join page that links to your interest form, a
+> Support page with buttons to your PayPal, Venmo or Zeffy page, and Contact,
+> in one of three looks, all off until you publish it. Whoever runs your
+> server points your public address at it."
 
 **[PRODUCTION NOTE (2026-11-26): the Public Website (#4732) is new. The
 narration above replaces a line that called the Public Portal "your
@@ -935,6 +937,11 @@ applies. If a published demo is available, the two seconds of the public site
 may show its Events or News page instead of Home; the settings screen now also
 shows **Website address** and the Events, News and Join sections. Re-record
 this narration line only, about 5 seconds longer.]**
+
+**[PRODUCTION NOTE (2026-12-03): History, Minutes and Support were added to
+the Public Website (#4868, #4872, #4878), so the narration names them. The
+settings screen now also shows the Minutes, History and Support sections.
+Re-record this narration line only, about 6 seconds longer.]**
 
 **[TRANSITION: Suggestion boxes]**
 

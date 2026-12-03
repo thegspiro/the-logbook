@@ -1409,10 +1409,11 @@ _(2026-11-26)_ **Who can use it:** officers with **settings.manage**, with the
 
 The Public Portal above feeds a website your department hosts somewhere else.
 The **Public Website** is different: The Logbook draws the pages itself and
-serves them for your community. It has six pages: **Home**, **About**,
-**Events**, **News**, **Join us** and **Contact** _(Events, News and Join us
-added 2026-11-30)_. Each page except Home has its own switch. History, minutes
-and donations are planned but are not on it yet.
+serves them for your community. It has nine pages: **Home**, **About**,
+**History**, **Events**, **News**, **Minutes**, **Join us**, **Support us**
+and **Contact** _(Events, News and Join us added 2026-11-30; Minutes, Support
+and History 2026-12-02)_. Each page except Home has its own switch, and the
+menu lists them in that order.
 
 Open **Administration > Organization Settings > Public Website**. Everything
 on the page is off until you turn it on.
@@ -1428,6 +1429,9 @@ on the page is off until you turn it on.
 | **News page**                    | **Show the News page**, and **Write and manage posts**                                                                                                            |
 | **Join page**                    | **Show the Join page**, its **Join text**, and an optional **Membership interest form**                                                                           |
 | **Contact page**                 | **Show the Contact page**, and one switch each for **Phone number**, **Email address** and **Address**                                                            |
+| **Minutes page**                 | **Show the Minutes page**. Shows only minutes the department already posts publicly. See [The Minutes page](#the-minutes-page-2026-12-02)                         |
+| **History pages**                | **Show the History pages**. Shows only what History has made public. See [The History pages](#the-history-pages-2026-12-02)                                       |
+| **Support page**                 | **Show the Support page**, **Support text**, and a **PayPal link**, **Venmo link** and **Zeffy link**. See [The Support page](#the-support-page-2026-12-02)       |
 | **Member sign-in link**          | A footer link to the address members sign in at. Leave it off to keep that address off the public website                                                         |
 
 Press **Save changes** when you are done. Turning **Publish the website** on
@@ -1468,6 +1472,73 @@ seen.
 **Program request form** is optional. Choose one of your published public forms
 (for example a copy of the **Community Event Request** starter template) and
 the page gains a **Request a visit or program** button under the list.
+
+#### The Minutes page _(2026-12-02)_
+
+The Minutes page, headed **Meeting minutes**, lists the minutes your
+department has **posted publicly**, newest first, twenty to a page. Each set
+has its own page with what the public copy holds: attendance, sections,
+motions, action items, closed sessions (their reason and times only),
+election results and the adoption record.
+
+Two switches must both be on. The website's **Show the Minutes page** can
+hide minutes from the website; it cannot show any the department holds back.
+Whether minutes are posted publicly is decided in the Minutes settings, under
+public posting. While that is off, this section says: "Your department does
+not post its minutes publicly, so this page is not on the website whatever
+this switch says." Withdrawing a public copy, or turning public posting off,
+takes it off the website at once. Executive-session minutes follow their own
+rules there as well.
+
+> **Screenshot needed** (`08-142-public-website-minutes-history-support.png`):
+> **Public Website** settings, as an officer with **settings.manage**,
+> scrolled to the **Minutes page**, **History pages** and **Support page**
+> sections, with the Minutes warning showing (public posting off) and a
+> PayPal link filled in.
+
+> **Screenshot needed** (`08-143-public-website-minutes-list.png`): the
+> public **Meeting minutes** page on the website, with three meetings listed
+> and one reading "These minutes are being corrected."
+
+#### The History pages _(2026-12-02)_
+
+**Show the History pages** opens the website's **Our history** pages: a
+"Today in history" landing page and a page for each part of History that is
+public — the timeline, the honor roll, people, articles, events, photos,
+documents and apparatus. What each shows is decided in **History →
+Settings**, under its public website settings, the same switches the portal
+uses. The website's switch can hide History; it cannot show a part History
+has off. While History has no part on, this section says so.
+
+Only each record's cleared public copy is shown. A draft, a withdrawn
+record, a member-only field or an edit still on the clearance list never
+reaches the website. Recordings and films are listed but not played.
+
+> **Screenshot needed** (`08-145-public-website-history.png`): the public
+> **Our history** page with "Today in history" filled and links to the
+> timeline, honor roll and photos.
+
+#### The Support page _(2026-12-02)_
+
+1. Turn on **Show the Support page**.
+2. Type the **Support text**: what gifts pay for, and any other way to give.
+3. Paste the address of your department's own page at any of **PayPal**,
+   **Venmo** and **Zeffy**. Leave a box empty to show no button for it.
+4. Press **Save changes**.
+
+The page shows a **Give with PayPal**, **Give with Venmo** or **Give with
+Zeffy** button for each link. The website takes no payment and holds no
+payment details: each button opens your page at that service.
+
+A link must start with `https://` and be on that service's own domain
+(`paypal.com` or `paypal.me`, `venmo.com`, `zeffy.com`), so a button named
+for PayPal cannot lead anywhere else. A wrong address is refused on its box
+with "Enter the address of your PayPal page, starting with
+https://paypal.com" (Venmo and Zeffy likewise), and nothing is saved.
+
+> **Screenshot needed** (`08-144-public-website-support.png`): the public
+> **Support** page with the department's text and **Give with PayPal** and
+> **Give with Zeffy** buttons.
 
 #### The Join page _(2026-11-30)_
 
@@ -2067,6 +2138,10 @@ server's own configuration.
 Open **Administration > Forms & Comms > Email Templates**. The screen has five
 tabs: **Templates**, **Footers**, **Officers**, **Scheduled** (messages queued
 to send later) and **History** (what has been sent, and to whom).
+If the **Scheduled** list cannot be loaded, it says "The scheduled emails
+could not be loaded, so any still queued are not shown." with **Try again**.
+Do not schedule a message again until it loads: the first may still be
+queued _(2026-12-02)_.
 
 ### The email design
 
@@ -2309,6 +2384,13 @@ read-only.
 4. Mark one as the department default.
 5. Save. The whole library saves together.
 
+_(2026-12-02)_ If the library cannot be loaded, the tab says "The footers
+could not be loaded, so they cannot be edited yet." with **Try again**, and
+shows no editor. Because a save replaces the whole library, editing a half
+loaded one would erase the footers it missed. **Check it yourself (MSG2-25,
+open):** for the same reason, two administrators saving footers at the same
+time overwrite each other. Agree who edits them.
+
 ![The Footers tab: the seeded library, the default marked, and a per-footer usage count](./images/08-64-email-footers-tab.png)
 
 **To give a template a particular footer**, open the template and choose it in
@@ -2378,7 +2460,10 @@ under the variable list, because they work in every template.
 1. **A name typed in on the office** by an administrator (name, title, email,
    phone).
 2. **The member linked to the office.** The details follow that member's
-   profile, so a new phone number flows through without editing a template.
+   profile, so a new phone number flows through without editing a template. A
+   linked member who has left (deactivated or retired) is skipped, and the
+   office falls to step 3 _(2026-12-02; before, they kept signing emails with
+   their own email and phone)_.
 3. **Automatic detection** from members holding the matching position. With
    nobody assigned, Compliance Officer is found from the built-in Compliance
    Officer position.
@@ -2821,7 +2906,7 @@ filed again and was refused. Signing out also clears the page, so the next
 member on a shared station computer does not see the last one's addresses,
 reasons or rejection notes.
 
-> **Screenshot needed** (`08-140-my-ip-exceptions-load-failed.png`): **My IP
+> **Screenshot needed** (`08-146-my-ip-exceptions-load-failed.png`): **My IP
 > Exceptions** as an ordinary member while the list request fails, showing
 > _"Your IP exceptions could not be loaded."_ with the reason line and **Try
 > again** in place of the table.

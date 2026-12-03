@@ -184,7 +184,11 @@ screens show.
    the file was written somewhere else. You can change this later.
 4. Click **Upload and review**.
 
-The file is read and you're taken straight to its review page. The **Imports**
+The file is read and you're taken straight to its review page. A file the
+reader cannot handle (a single cell over 128 KiB, or not plain text) is refused
+with "The file could not be read as CSV: a cell may be too large, or the file
+may not be plain text. Save it again as CSV and upload that." _(2026-12-02;
+before, it said only "An unexpected error occurred")_. The **Imports**
 list on the main page shows every draft and committed import, with the time zone
 each one was read in. **Review** reopens a draft, and the bin icon discards one.
 

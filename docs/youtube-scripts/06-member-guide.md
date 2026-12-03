@@ -1049,11 +1049,16 @@ phone's bottom bar)]**
 > It's called **My Account**."
 
 **[SCREEN: Walk through the section list: Account, Password, Security, Privacy,
-Emergency Contacts, Appearance, Notifications, App]**
+Emergency Contacts, Event Needs, Appearance, Notifications, App]**
 
 > "**Account:** your name, contact details and photo. **Password** and
 > **Security** — that's two-factor authentication — each have their own
-> section, and so do your **Emergency Contacts**."
+> section, and so do your **Emergency Contacts**. **Event Needs** holds any
+> dietary restrictions or accessibility needs you want every RSVP to start
+> with, so you don't type them each time."
+
+**[PRODUCTION NOTE (2026-12-03): **Event Needs** is new (#4869). Re-record
+the section-list shot and this line, about 6 seconds longer.]**
 
 > "**Appearance:** your theme — light, dark, high contrast or match your
 > system — and, on a phone, the two tabs either side of **Add** on the bottom
