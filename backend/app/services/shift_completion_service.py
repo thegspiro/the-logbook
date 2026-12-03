@@ -26,6 +26,7 @@ from app.models.notification import (
     NotificationLog,
 )
 from app.models.training import (
+    WORKING_ASSIGNMENT_STATUSES,
     AssignmentStatus,
     BasicApparatus,
     CompetencyLevel,
@@ -525,11 +526,18 @@ class ShiftCompletionService:
                 )
             ).scalar_one_or_none()
             if not att_check:
+                # Only a seat the member held: a declined, cancelled or
+                # no-show row turned into attendance here, which shift-count
+                # requirements and the hours figures then counted. The crew
+                # list (`get_shift_crew_status`) already offers only these.
                 assignment = (
                     await self.db.execute(
                         select(ShiftAssignment.id).where(
                             ShiftAssignment.shift_id == shift_id,
                             ShiftAssignment.user_id == trainee_id,
+                            ShiftAssignment.assignment_status.in_(
+                                WORKING_ASSIGNMENT_STATUSES
+                            ),
                         )
                     )
                 ).scalar_one_or_none()
