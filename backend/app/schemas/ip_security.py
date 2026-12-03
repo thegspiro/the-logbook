@@ -7,12 +7,13 @@ Request and response schemas for IP security endpoints:
 - Country block rules
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 from pydantic.alias_generators import to_camel
 
+from app.models.ip_security import IPExceptionApprovalStatus
 from app.schemas.base import UTCResponseBase
 
 # Shared config for response schemas
@@ -26,33 +27,39 @@ _response_config = ConfigDict(
 # =============================================================================
 
 
+# The free-text fields below are TEXT columns (65,535 bytes). Bounded in
+# four-byte characters, so anything the column can hold is accepted and a
+# longer value is a 422 here rather than a DataError 1406 at the insert.
+TEXT_COLUMN_MAX_CHARS = 16383
+
+
 class IPExceptionRequestCreate(BaseModel):
     """Schema for creating an IP exception request (user action)."""
 
     ip_address: str = Field(..., min_length=1, max_length=45)
-    reason: str = Field(..., min_length=1)
+    reason: str = Field(..., min_length=1, max_length=TEXT_COLUMN_MAX_CHARS)
     requested_duration_days: int = Field(..., ge=1, le=90)
     use_case: str = Field(..., min_length=1, max_length=100)
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=TEXT_COLUMN_MAX_CHARS)
 
 
 class IPExceptionApprove(BaseModel):
     """Schema for approving an IP exception (IT admin action)."""
 
     approved_duration_days: Optional[int] = Field(None, ge=1, le=90)
-    approval_notes: Optional[str] = None
+    approval_notes: Optional[str] = Field(None, max_length=TEXT_COLUMN_MAX_CHARS)
 
 
 class IPExceptionReject(BaseModel):
     """Schema for rejecting an IP exception (IT admin action)."""
 
-    rejection_reason: str = Field(..., min_length=1)
+    rejection_reason: str = Field(..., min_length=1, max_length=TEXT_COLUMN_MAX_CHARS)
 
 
 class IPExceptionRevoke(BaseModel):
     """Schema for revoking an active IP exception (IT admin action)."""
 
-    revoke_reason: str = Field(..., min_length=1)
+    revoke_reason: str = Field(..., min_length=1, max_length=TEXT_COLUMN_MAX_CHARS)
 
 
 class IPExceptionResponse(UTCResponseBase):
@@ -95,6 +102,28 @@ class IPExceptionResponse(UTCResponseBase):
     # admin list endpoints; absent from a member's own list.
     user_name: Optional[str] = None
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def effective_status(self) -> str:
+        """``approval_status`` as it stands now: a lapsed approval is expired.
+
+        The daily sweep is what stores EXPIRED, so for up to a day after
+        ``valid_until`` an approval still reads APPROVED, and the lists showed
+        it as current with Revoke offered. This is the Python form of the rule
+        ``_live_or_pending`` in ``app/services/ip_security_service.py`` applies
+        in SQL — an approval is live while ``valid_until > now`` — so the two
+        must move together.
+        """
+        status = str(getattr(self.approval_status, "value", self.approval_status))
+        if status != IPExceptionApprovalStatus.APPROVED.value:
+            return status
+        valid_until = self.valid_until
+        if valid_until.tzinfo is None:
+            valid_until = valid_until.replace(tzinfo=timezone.utc)
+        if valid_until > datetime.now(timezone.utc):
+            return status
+        return IPExceptionApprovalStatus.EXPIRED.value
+
 
 # =============================================================================
 # Blocked Access Attempt Schemas
@@ -129,7 +158,7 @@ class CountryBlockRuleCreate(BaseModel):
 
     country_code: str = Field(..., min_length=2, max_length=2)
     country_name: Optional[str] = Field(None, max_length=100)
-    reason: str = Field(..., min_length=1)
+    reason: str = Field(..., min_length=1, max_length=TEXT_COLUMN_MAX_CHARS)
     risk_level: str = Field("high", pattern=r"^(low|medium|high|critical)$")
 
 

@@ -11,10 +11,11 @@ import { useIPSecurityStore } from '../store/ipSecurityStore';
 import { IPExceptionTable } from '../components/IPExceptionTable';
 import { IPExceptionRequestForm } from '../components/IPExceptionRequestForm';
 import { mapServerFieldErrors } from '../../../utils/serverFieldErrors';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import type { IPExceptionRequestCreate } from '../types';
 
 const MyIPExceptionsPage: React.FC = () => {
-  const { myExceptions, isLoading, isSaving, error, fetchMyExceptions, requestException, clearError } =
+  const { myExceptions, isLoading, isSaving, myExceptionsError, fetchMyExceptions, requestException, clearError } =
     useIPSecurityStore();
 
   const [showForm, setShowForm] = useState(false);
@@ -24,23 +25,27 @@ const MyIPExceptionsPage: React.FC = () => {
     void fetchMyExceptions(includeExpired);
   }, [fetchMyExceptions, includeExpired]);
 
-  useEffect(() => {
-    if (error) {
-      toast.error(error);
-      clearError();
-    }
-  }, [error, clearError]);
+  const reload = () => {
+    void fetchMyExceptions(includeExpired);
+  };
 
-  // Resolves false on a refusal so the form keeps what the member typed; the
-  // store has already put the reason in `error`, which the effect above toasts.
-  // A validation refusal is the exception: the store leaves it out of
-  // `error`, and it goes back to the form, which puts it on the field it
-  // names (forms review F-2).
+  // `myExceptionsError` is the list's load failure, shown in the card in
+  // place of the table until a retry succeeds, as on the admin page (SEC2-5).
+  // It used to be toasted and cleared at once, which left "You have no
+  // pending or approved IP exceptions" on screen while the member had some.
+  // A refused request is toasted by its own handler, which clears it.
+  //
+  // Resolves false on a refusal so the form keeps what the member typed. A
+  // validation refusal is the exception: the store leaves it out of `error`,
+  // and it goes back to the form, which puts it on the field it names (forms
+  // review F-2).
   const handleRequestSubmit = async (data: IPExceptionRequestCreate): Promise<boolean> => {
     try {
       await requestException(data);
     } catch (err: unknown) {
       if (mapServerFieldErrors(err, {})) throw err;
+      toast.error(getErrorMessage(err, 'Failed to submit IP exception request'));
+      clearError();
       return false;
     }
     toast.success('IP exception request submitted');
@@ -66,13 +71,7 @@ const MyIPExceptionsPage: React.FC = () => {
             <button onClick={() => setShowForm(!showForm)} className="btn-primary text-sm">
               {showForm ? 'Cancel' : 'New Request'}
             </button>
-            <button
-              onClick={() => {
-                void fetchMyExceptions(includeExpired);
-              }}
-              aria-label="Refresh my requests"
-              className="btn-secondary btn-icon-sm"
-            >
+            <button onClick={reload} aria-label="Refresh my requests" className="btn-secondary btn-icon-sm">
               <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
           </div>
@@ -101,14 +100,26 @@ const MyIPExceptionsPage: React.FC = () => {
 
         {/* Exceptions Table */}
         <div className="card overflow-hidden">
-          <IPExceptionTable
-            exceptions={myExceptions}
-            emptyMessage={
-              includeExpired
-                ? 'You have no IP exceptions. Select New Request to ask for one.'
-                : 'You have no pending or approved IP exceptions. Select New Request to ask for one.'
-            }
-          />
+          {myExceptionsError ? (
+            <div role="alert" className="px-4 py-10 text-center">
+              <p className="text-theme-text-primary font-medium">Your IP exceptions could not be loaded.</p>
+              <p className="text-theme-text-muted mt-1 text-sm">{myExceptionsError}</p>
+              <button type="button" onClick={reload} className="btn-secondary mt-4">
+                Try again
+              </button>
+            </div>
+          ) : isLoading && myExceptions.length === 0 ? (
+            <p className="text-theme-text-muted py-12 text-center">Loading your IP exceptions…</p>
+          ) : (
+            <IPExceptionTable
+              exceptions={myExceptions}
+              emptyMessage={
+                includeExpired
+                  ? 'You have no IP exceptions. Select New Request to ask for one.'
+                  : 'You have no pending or approved IP exceptions. Select New Request to ask for one.'
+              }
+            />
+          )}
         </div>
       </div>
     </div>
