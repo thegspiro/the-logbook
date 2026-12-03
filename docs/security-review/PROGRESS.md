@@ -16,7 +16,11 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR TBD (branch `claude/security-review-inventory`)**: Feature 11
+**PR [#4876](https://github.com/thegspiro/the-logbook/pull/4876) (branch
+`claude/security-review-inventory-p19` — the conventional unsuffixed
+`claude/security-review-inventory` was stale, pointing at two closed-
+unmerged prior PRs, #3737 and #4107, so pushing to it failed
+non-fast-forward; renamed per Pitfall #24's logic)**: Feature 11
 (Inventory), pass 19 — watchdog pickup, same unreachable dedicated session
 noted below. 0 fixed, 0 new findings; real delta since pass 18's baseline
 (`c1f2800d8`) is 2 backend files + 7 frontend files, all of it already-
@@ -27,8 +31,8 @@ single migration head (856 revisions), `check_route_permissions.py --strict`
 348 routes/0 errors, 2168 scoped backend tests passed (1 pre-existing
 env-only skip), module-scoped frontend vitest (2021 passed/133 files) and
 whole-repo typecheck/lint all clean. Full write-up:
-`docs/security-review/INV-11-inventory.md`'s **Pass 19** section. PR not
-yet opened — recorded in a follow-up commit on this same branch once pushed.
+`docs/security-review/INV-11-inventory.md`'s **Pass 19** section. Subscribed
+to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 10, Documents & legal, pass 19, PR #4875, merged), preserved for history</summary>
