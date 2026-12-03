@@ -15103,6 +15103,51 @@ requirement credit it released.
 
 **The decision:** whether flagging an approved report withdraws its credit.
 
+## Training — Decisions From App Review B18 Pass 7 (2026-12-01)
+
+Details in `docs/app-review/training.md` → Pass 7.
+
+### TR2-24 (LOW-MED) — Whether a member on leave or suspended can be enrolled
+
+Enrolling now refuses members who have left (retired, dropped, archived;
+TR2-18). Members on leave or suspended are still offered and enrolled, because
+enrolling someone away for a time may be intended, for example ahead of their
+return.
+
+**The decision:** keep allowing them, or refuse them too (the stricter
+`ACTIVE_ACCOUNT_STATUSES` rule of pitfall #32).
+
+### TR2-25 (MED) — Program notices are in-app only
+
+The enrolled, phase advanced, program completed, deadline passed and
+recertification reset notices in `training_program_service.py` are logged as
+in-app notifications, which reach the bell and push only. A member who reads
+only email never learns that their recertification cycle reset their progress,
+or that their deadline passed and their enrollment expired. Pitfall #18 makes
+email the channel of record.
+
+**The decision:** which of these send email, with what templates.
+
+### TR2-26 (MED-LOW) — A member can undo an officer's sign-off on their own requirement
+
+The member path of a progress update refuses only setting `completed`,
+`verified` or `waived`. Setting an officer-verified or waived requirement back
+to `in_progress` or `not_started` is allowed, clears its completion, and
+reopens a completed enrollment. Only an officer can put it back.
+
+**The decision:** whether a member may change the status of a requirement an
+officer has already satisfied (the proposed rule: they may not).
+
+### TR2-27 (LOW) — A new requirement's year defaults to this year
+
+A new annual requirement starts with this year in its year box, from the
+browser's clock, so it is pinned to this year unless the officer empties the
+box. An empty year means "the current year", which is likely what most
+departments want for a standing requirement. Edits now keep the stored year
+(TR2-22).
+
+**The decision:** whether a new requirement should start with the year empty.
+
 ## Elections — Five Counting and Ballot Decisions From App Review B5 Pass 7 (2026-11-24)
 
 Recorded rather than changed. Details in `docs/app-review/elections.md` →

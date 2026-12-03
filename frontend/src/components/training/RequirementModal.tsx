@@ -271,7 +271,15 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
     // year: "One time" next to "2026" reads as "only required during 2026",
     // when in fact the completion counts permanently (the backend returns an
     // unbounded date window for one_time and ignores `year` entirely).
-    year: seedFrequency === 'one_time' ? undefined : seed?.year || (new Date().getFullYear() as number | undefined),
+    // An edit keeps the stored year, empty included: an empty year means "the
+    // current year", and filling this year in pinned the requirement to it on
+    // the next save. A new requirement still starts on this year.
+    year:
+      seedFrequency === 'one_time'
+        ? undefined
+        : requirement
+          ? (requirement.year ?? undefined)
+          : seed?.year || (new Date().getFullYear() as number | undefined),
     allows_external_credit: seed?.allows_external_credit ?? false,
     // null until the officer touches it: a new requirement then follows its
     // type (SHIFTS on, HOURS off), matching the backend default.
