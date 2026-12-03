@@ -74,9 +74,14 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
   const [workflow, setWorkflow] = useState<TemplateWorkflow | null>(null);
   const [details, setDetails] = useState<DetailsForm | null>(null);
   const [dirty, setDirty] = useState(false);
+  // The Details tab is saved on its own, apart from the draft, so its edits
+  // are compared with what the server last returned rather than counted in
+  // `dirty`; a typed name was otherwise lost on a refresh without a word.
+  const detailsDirty =
+    template !== null && details !== null && JSON.stringify(details) !== JSON.stringify(detailsFrom(template));
   // The page tracks unsaved edits and says so, so a refresh or a closed tab
   // must ask before throwing them away, as the evaluation page already does.
-  useUnsavedChanges({ hasChanges: dirty });
+  useUnsavedChanges({ hasChanges: dirty || detailsDirty });
   const [tab, setTab] = useState<Tab>('sections');
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -261,7 +266,7 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
   if (loadError) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="alert-danger">
+        <div className="alert-danger" role="alert">
           <p className="text-theme-alert-danger-text text-sm">{loadError}</p>
         </div>
         <Link to="/reports/evaluations" className="btn-secondary mt-4 inline-flex">

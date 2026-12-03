@@ -159,7 +159,11 @@ export const BulkDraftDialog: React.FC<BulkDraftDialogProps> = ({ isOpen, onClos
       }
     >
       <div className="space-y-4">
-        {error && <p className="alert-danger text-theme-alert-danger-text text-sm">{error}</p>}
+        {error && (
+          <p className="alert-danger text-theme-alert-danger-text text-sm" role="alert">
+            {error}
+          </p>
+        )}
 
         {result ? (
           <div className="space-y-3 text-sm">

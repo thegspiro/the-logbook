@@ -17,7 +17,7 @@
  * It follows the choices made here, and a PDF of a real member's figures is
  * confirmed first, because that file leaves the Logbook.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FileDown, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../../../contexts/ConfirmContext';
@@ -93,16 +93,28 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({ defi
     };
   }, []);
 
+  // Only the newest preview may land: switching members quickly let the first
+  // member's slower answer arrive last, showing their figures (and naming them
+  // in the PDF warning) under the second member in the picker.
+  const requestSeq = useRef(0);
   const run = useCallback(
     async (forMember: string, forPeriod: string) => {
+      const request = ++requestSeq.current;
       setLoading(true);
       setError(null);
       try {
-        setPreview(await evaluationTemplatesService.preview(definition, forMember, forPeriod));
+        const next = await evaluationTemplatesService.preview(definition, forMember, forPeriod);
+        if (request !== requestSeq.current) return;
+        setPreview(next);
       } catch (err: unknown) {
+        if (request !== requestSeq.current) return;
+        // The last preview is for other figures (sample ones, or another
+        // member's); left up, it made Download PDF skip the member-data
+        // confirmation while asking for the member now chosen.
+        setPreview(null);
         setError(getErrorMessage(err, 'Could not preview the form.'));
       } finally {
-        setLoading(false);
+        if (request === requestSeq.current) setLoading(false);
       }
     },
     [definition]
@@ -117,7 +129,9 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({ defi
 
   const downloadPdf = async () => {
     if (!preview) return;
-    if (!preview.sample) {
+    // Asked whenever a member is chosen, whatever the preview on screen says:
+    // the PDF is built for `memberId`, not for the preview.
+    if (memberId || !preview.sample) {
       const ok = await confirm({
         title: 'Download with a member’s figures?',
         message: `This PDF will show ${preview.member_name ?? 'this member'}’s figures. Once downloaded it is outside the Logbook, and the download is recorded in the audit log. Choose Sample figures for a copy that is safe to pass round.`,
@@ -287,7 +301,7 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({ defi
       </div>
 
       {error && (
-        <div className="alert-danger">
+        <div className="alert-danger" role="alert">
           <p className="text-theme-alert-danger-text text-sm">{error}</p>
         </div>
       )}

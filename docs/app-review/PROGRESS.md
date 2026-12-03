@@ -54,7 +54,7 @@ from its open list.
 | B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
-| B16 | reports & analytics        | RPT2   | ⬜     |
+| B16 | reports & analytics        | RPT2   | ✅     |
 | B17 | events                     | EV2    | ✅     |
 | B18 | training                   | TR2    | ✅     |
 | B19 | scheduling                 | SCH2   | ✅     |
@@ -63,7 +63,7 @@ from its open list.
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ✅     |
-| B25 | onboarding                 | ONB2   | ⬜     |
+| B25 | onboarding                 | ONB2   | ✅     |
 | B26 | public-portal              | PP2    | ✅     |
 | B27 | frontend shared            | FE2    | ⬜     |
 
@@ -3900,6 +3900,22 @@ secrets redacted for non-admins. See
   Nothing new flagged; CI2-5, CI2-6 and the `db_retry` question stay open as recorded.
   Gate clean. See core-infra.md → Pass 7. Next: B25 onboarding.
 
+- **B25 onboarding ✅ (pass 7).** The onboarding code barely moved after pass 6, so
+  the pass worked the four items pass 6 left not done.
+
+  **4 fixes**, each test red first.
+  - ONB7-1: the seeded admin-hours categories were credited to whichever account the
+    database returned first; they now go to the System Owner.
+  - ONB7-2: a dropped rank was logged with the IT contact's email; it now names the
+    row.
+  - ONB7-3: a failed save on the last step toasted nothing, then the previous
+    failure's text.
+  - ONB7-4: a custom position's name is trimmed before it becomes the id, and the
+    name and description stop at the backend's limits.
+
+  Nothing new flagged; ONB2-9 and ONB2-10 stay open. Gate clean. See onboarding.md →
+  Pass 7. Next: B26 public-portal.
+
 - **B26 public-portal ✅ (pass 7).** Read the delta since pass 6, which is mostly the
   public website's Minutes, Support and History pages, plus what pass 6 left unread
   (the portal's event listing, and the API Keys tab against its response). A
@@ -4275,6 +4291,33 @@ secrets redacted for non-admins. See
   - TR2-27: a new requirement's year defaults to this year.
 
   Gate clean. See training.md → Pass 7. Next: B19 scheduling.
+
+- **B16 reports & analytics ✅ (pass 7).** Read what pass 6 left unread:
+  - platform analytics and the call-volume helpers;
+  - the remaining report builders;
+  - the evaluation services, editors and preview;
+  - the analytics dashboard.
+
+  **9 fixes**, each test red first.
+  - RPT2-50 (MED): Training Summary graded members Compliance Status leaves
+    out.
+  - RPT2-51: Training Progress counted deleted members' enrollments.
+  - RPT2-52 (MED): platform analytics counted former members.
+  - RPT2-53: one failed analytics refresh replaced the figures.
+  - RPT2-54: the template preview could show the wrong member's figures.
+  - RPT2-55 (MED): the builder could not save after a rank or position was
+    deleted.
+  - RPT2-56 (MED): a Details change was lost on a refresh unasked.
+  - RPT2-57: a failed ranks load blocked template creation.
+  - RPT2-58: error messages were not announced.
+
+  **4 flagged** to KNOWN_LIMITATIONS:
+  - RPT2-59 (MED): renewed certificates count as expired;
+  - RPT2-60: the overview's average hours mixes populations;
+  - RPT2-61: the builder does not guard in-app navigation;
+  - RPT2-62: a scheduled report's partial send failure is not retried.
+
+  Gate clean. See reports-analytics.md → Pass 7. Next: B17 events.
 
 - **B8 documents ✅ (pass 7).** Read what pass 6 left unread: the folder
   creators, upload scanning, storage and encryption, and the print sheet; and

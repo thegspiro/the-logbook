@@ -94,6 +94,59 @@ describe('AnalyticsDashboardPage', () => {
     });
   });
 
+  // App review B16 pass 7: one failed ten-second refresh replaced figures
+  // already on screen with the error page, and a slow refresh could land
+  // after a newer one.
+  describe('when a refresh fails or answers late', () => {
+    beforeEach(() => {
+      vi.mocked(analyticsService.getOverallMetrics).mockReset();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('keeps the figures and says the refresh failed', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.mocked(analyticsService.getOverallMetrics)
+        .mockResolvedValueOnce({ ...metrics, totalScans: 42 })
+        .mockRejectedValueOnce(new Error('offline'));
+      render(
+        <MemoryRouter>
+          <AnalyticsDashboardPage />
+        </MemoryRouter>
+      );
+      expect(await screen.findByText('42')).toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+
+      expect(await screen.findByText(/could not be refreshed/)).toBeInTheDocument();
+      expect(screen.getByText('42')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    });
+
+    it('does not start a refresh while one is still in flight', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.mocked(analyticsService.getOverallMetrics)
+        .mockResolvedValueOnce({ ...metrics, totalScans: 42 })
+        .mockReturnValue(new Promise(() => {}));
+      render(
+        <MemoryRouter>
+          <AnalyticsDashboardPage />
+        </MemoryRouter>
+      );
+      expect(await screen.findByText('42')).toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+
+      expect(analyticsService.getOverallMetrics).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('scoped to one event', () => {
     const renderForEvent = () =>
       render(

@@ -74,10 +74,15 @@ class TestNoQuorumRule:
         assert svc._quorum_status_text(_results(quorum_met=False)) == "Quorum NOT Met"
 
     def test_certified_pdf_line(self):
-        # The row label and its value extract on adjacent lines.
-        assert "Quorum\nNo quorum requirement" in _pdf_text(_results())
-        assert "Quorum\nMet" in _pdf_text(_results(quorum_met=True))
-        assert "Quorum\nNOT MET" in _pdf_text(_results(quorum_met=False))
+        # The row label and its value are two cells of one table row. pypdf
+        # 7.1 extracted them on adjacent lines and 7.2 on one, so the
+        # whitespace between them is not what is being tested.
+        def row(results: ElectionResults) -> str:
+            return " ".join(_pdf_text(results).split())
+
+        assert "Quorum No quorum requirement" in row(_results())
+        assert "Quorum Met" in row(_results(quorum_met=True))
+        assert "Quorum NOT MET" in row(_results(quorum_met=False))
 
     def test_certified_pdf_prefers_the_rule_detail(self):
         detail = "Quorum requires 5 voters. Actual: 3. Quorum NOT met."

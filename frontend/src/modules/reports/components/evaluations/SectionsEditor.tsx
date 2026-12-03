@@ -133,6 +133,8 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
     setItems([...current.items, newItem('New item', allItemKeys(definition))]);
   };
 
+  const missingRanks = definition.officer_ranks.filter((code) => !ranks.some((rank) => rank.rank_code === code));
+
   const toggleRank = (code: string) => {
     const has = definition.officer_ranks.includes(code);
     onChange({
@@ -364,10 +366,18 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
         </div>
         <fieldset>
           <legend className="form-label">Ranks that receive officer-only sections</legend>
-          {ranks.length === 0 ? (
+          {ranks.length === 0 && missingRanks.length === 0 ? (
             <p className="text-theme-text-muted text-sm">Your department has no ranks set up.</p>
           ) : (
             <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {/* A rank deleted since the form named it: listed so it can be
+                  unticked, since the server refuses to save a form naming it. */}
+              {missingRanks.map((code) => (
+                <label key={code} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" className="form-checkbox" checked onChange={() => toggleRank(code)} />
+                  <span className="text-theme-alert-danger-text">{code} (no longer defined)</span>
+                </label>
+              ))}
               {ranks.map((rank) => (
                 <label key={rank.rank_code} className="flex items-center gap-2 text-sm">
                   <input

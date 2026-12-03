@@ -29,6 +29,15 @@ const NavigationChoice: React.FC = () => {
   // API request hook
   const { execute, error, canRetry, clearError } = useApiRequest();
 
+  // The hook's `error` is the value this render captured, null until the next
+  // one, so a failure is toasted from what `execute` returns for the request.
+  // A cancelled request and an ignored double click are not failures.
+  const toastFailure = (message: string | null) => {
+    if (message && message !== 'Request cancelled' && message !== 'Request already in progress') {
+      toast.error(message);
+    }
+  };
+
   useEffect(() => {
     // Redirect if no department name set
     if (!departmentName) {
@@ -42,7 +51,7 @@ const NavigationChoice: React.FC = () => {
     setIsSaving(true);
 
     // Save department info to API
-    const { data } = await execute(
+    const { data, error: saveError } = await execute(
       async () => {
         const response = await apiClient.saveDepartmentInfo({
           name: departmentName,
@@ -66,10 +75,7 @@ const NavigationChoice: React.FC = () => {
     setIsSaving(false);
 
     if (!data) {
-      if (error) {
-        // Display the actual error message from the backend
-        toast.error(error);
-      }
+      toastFailure(saveError);
       return;
     }
 
@@ -80,7 +86,7 @@ const NavigationChoice: React.FC = () => {
     // Finalization lived on Module Selection while that was last; it follows
     // the final step rather than any particular step's subject matter.
     setIsSaving(true);
-    const { data: completed } = await execute(
+    const { data: completed, error: completeError } = await execute(
       async () => {
         const response = await apiClient.completeOnboarding();
 
@@ -107,8 +113,8 @@ const NavigationChoice: React.FC = () => {
     if (completed) {
       toast.success('Setup complete');
       void navigate(nextStepPath('navigation'));
-    } else if (error) {
-      toast.error(error);
+    } else {
+      toastFailure(completeError);
     }
   };
 

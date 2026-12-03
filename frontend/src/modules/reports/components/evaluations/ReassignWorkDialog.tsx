@@ -163,7 +163,11 @@ export const ReassignWorkDialog: React.FC<ReassignWorkDialogProps> = ({ isOpen, 
       }
     >
       <div className="space-y-4">
-        {error && <p className="alert-danger text-theme-alert-danger-text text-sm">{error}</p>}
+        {error && (
+          <p className="alert-danger text-theme-alert-danger-text text-sm" role="alert">
+            {error}
+          </p>
+        )}
 
         {shown ? (
           <>

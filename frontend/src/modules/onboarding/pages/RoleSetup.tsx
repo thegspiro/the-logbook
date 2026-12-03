@@ -639,12 +639,15 @@ const PositionSetup: React.FC = () => {
   };
 
   const createCustomPosition = () => {
-    if (!customPositionName.trim()) {
+    // Trimmed before it becomes the id, so " Safety Officer " cannot become a
+    // second position beside "Safety Officer" with a slug of "_safety_officer_".
+    const name = customPositionName.trim();
+    if (!name) {
       toast.error('Enter a position name');
       return;
     }
 
-    const posId = customPositionName.toLowerCase().replace(/\s+/g, '_');
+    const posId = name.toLowerCase().replace(/\s+/g, '_');
 
     if (selectedPositions[posId]) {
       toast.error('A position with this name already exists');
@@ -654,8 +657,8 @@ const PositionSetup: React.FC = () => {
     // Use registry to generate permissions for all modules
     const newPosition: RoleConfig = {
       id: posId,
-      name: customPositionName,
-      description: customPositionDescription || 'Custom position',
+      name,
+      description: customPositionDescription.trim() || 'Custom position',
       icon: UserCog,
       priority: 50,
       isCustom: true,
@@ -667,7 +670,7 @@ const PositionSetup: React.FC = () => {
     setCustomPositionDescription('');
     setShowCustomModal(false);
     setEditingPosition(posId);
-    toast.success(`Created custom position: ${customPositionName}`);
+    toast.success(`Created custom position: ${name}`);
   };
 
   const handleContinue = async () => {
@@ -1178,6 +1181,7 @@ const PositionSetup: React.FC = () => {
                   value={customPositionName}
                   onChange={(e) => setCustomPositionName(e.target.value)}
                   placeholder="e.g., Social Media Manager"
+                  maxLength={100}
                   required
                   aria-required="true"
                   className="form-input placeholder-theme-text-muted py-3"
@@ -1197,6 +1201,7 @@ const PositionSetup: React.FC = () => {
                   value={customPositionDescription}
                   onChange={(e) => setCustomPositionDescription(e.target.value)}
                   placeholder="Brief description of this position"
+                  maxLength={500}
                   className="form-input placeholder-theme-text-muted py-3"
                 />
               </div>

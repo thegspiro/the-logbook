@@ -97,3 +97,28 @@ describe('SectionsEditor, graded by section', () => {
     expect(screen.getByRole('option', { name: 'Graded by section' })).toBeInTheDocument();
   });
 });
+
+// App review B16 pass 7: a rank deleted after the form named it had no
+// checkbox, so it could not be removed, and every save was refused with
+// "These ranks are not defined in your department".
+describe('SectionsEditor officer ranks', () => {
+  it('lists a rank that no longer exists, so it can be removed', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    renderWithRouter(
+      <SectionsEditor
+        definition={{ ...definition, officer_ranks: ['captain', 'retired_rank'] }}
+        dataSources={[]}
+        ranks={[{ rank_code: 'captain', display_name: 'Captain', is_active: true }]}
+        onChange={onChange}
+      />
+    );
+
+    const gone = screen.getByRole('checkbox', { name: /retired_rank \(no longer defined\)/ });
+    expect(gone).toBeChecked();
+    await user.click(gone);
+
+    const next = onChange.mock.lastCall?.[0] as TemplateDefinition | undefined;
+    expect(next?.officer_ranks).toEqual(['captain']);
+  });
+});
