@@ -33,6 +33,7 @@ from app.schemas.public_site import (
     PublicSiteThemeOption,
 )
 from app.services.organization_service import OrganizationService
+from app.services.public_site_history import website_history_parts
 from app.services.public_site_news_service import PublicSiteNewsService
 from app.services.public_site_service import (
     FORM_LINKS,
@@ -74,6 +75,9 @@ async def _view(
             FORMS_MODULE in enabled_modules and members_address() is not None
         ),
         minutes_posted_publicly=minutes_posted_publicly(org, enabled_modules),
+        history_parts_public=bool(
+            await website_history_parts(db, organization_id, enabled_modules)
+        ),
         theme=theme_of(row),
         themes=[PublicSiteThemeOption(**theme) for theme in THEMES],
         contact_on_record=PublicSiteContactOnRecord(

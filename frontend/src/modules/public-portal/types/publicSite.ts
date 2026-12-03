@@ -29,6 +29,7 @@ export interface PublicSiteSwitches {
   show_news: boolean;
   show_minutes: boolean;
   show_support: boolean;
+  show_history: boolean;
 }
 
 export interface PublicSiteText {
@@ -65,6 +66,8 @@ export interface PublicSiteSettings extends PublicSiteSwitches, PublicSiteText, 
   form_links_available: boolean;
   /** Whether the department posts its minutes publicly at all (a Minutes setting, not one of these). */
   minutes_posted_publicly: boolean;
+  /** Whether History has any part the website can show switched on for the public (a History setting). */
+  history_parts_public: boolean;
   contact_on_record: PublicSiteContactOnRecord;
   /** False when the installation holds more than one department. */
   servable: boolean;

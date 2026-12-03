@@ -8,8 +8,8 @@ installation of The Logbook. It is separate from two things with similar names:
 - **thelogbook.us** is the project's own documentation site and has nothing to
   do with any department.
 
-It has eight pages: Home, About, Events, News, Minutes, Join us, Support us
-and Contact. See
+It has nine pages: Home, About, History, Events, News, Minutes, Join us,
+Support us and Contact. See
 [What is not built yet](#what-is-not-built-yet).
 
 ## How it is served
@@ -152,9 +152,49 @@ copy that is withdrawn, public posting being switched off, the Minutes module
 being switched off, and the separate rules for executive-session minutes all
 take effect on the website at once.
 
-A rich-text section of minutes is the one place the website shows formatting.
-It is passed through the Minutes module's allowlist sanitizer again when the
-page is drawn; every other part of the minutes is shown as plain text.
+A rich-text section of minutes is one of two places the website shows
+formatting (a person's biography, under History, is the other). It is passed
+through the Minutes module's allowlist sanitizer again when the page is drawn;
+every other part of the minutes is shown as plain text.
+
+### History
+
+The History pages show what the department's **History** module has already
+made public. The website decides nothing about History itself. Three things
+must all be true for a History page to be served:
+
+1. the History module is on;
+2. History has that part switched on in its own public website settings
+   (History → Settings), the same switches that govern the portal API;
+3. the website's **History pages** switch is on.
+
+The website's switch can hide History from the website. It cannot show a part
+History has switched off, and the settings screen says so while History has
+none of these parts on.
+
+| Page                   | History's own switch | Shows                                                                   |
+| ---------------------- | -------------------- | ----------------------------------------------------------------------- |
+| `/history`             | any of the four      | "Today in history" (or this week's anniversaries) and links to the rest |
+| `/history/timeline`    | Timeline             | Dated entries a decade at a time, oldest first (`?decade=1950`)         |
+| `/history/honor-roll`  | Honor roll           | Members who died in the line of duty, in order of their deaths          |
+| `/history/people`      | People               | People whose records are public, by surname, fifty to a page            |
+| `/history/people/<id>` | People               | One person's public record                                              |
+
+Everything is read from each record's **cleared public copy**, through the
+same service the portal API uses, so a draft, a withdrawn record, a
+member-only field or an edit still waiting on the clearance list never reaches
+a page, and a change in History takes effect on the next request. With the
+Honor roll on and People off, the fallen are named and nobody has a page of
+their own. The portal API does not need to be on.
+
+A biography is written in Markdown and is rendered by the archive's own
+renderer, which allows no raw HTML and no images and cleans its output against
+an allowlist.
+
+Photos, documents, events, apparatus and articles that History has made public
+are not on the website yet; see
+[What is not built yet](#what-is-not-built-yet). An event or a vehicle still
+appears as a dated line on the timeline when its part of History is on.
 
 ### Support
 
@@ -236,7 +276,9 @@ off it serves nothing either way.
 
 Decided with the owner on 2026-11-26 and planned as separate changes:
 
-- **History:** published History records and photos.
+- **The rest of History:** the photos, documents, events, apparatus and
+  articles History has made public. The timeline, "Today in history", the
+  honor roll and people are on the website (see [History](#history)).
 
 Also not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a

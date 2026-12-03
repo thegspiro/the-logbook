@@ -73,6 +73,20 @@ describe('ReviewSubmissionsPage', () => {
     expect(screen.getByRole('textbox', { name: 'Reason for the member (required)' })).toBeInTheDocument();
   });
 
+  // App review B18 pass 7: a failed load left the list empty, and the queue
+  // read "All caught up!" while members' entries were waiting.
+  it('says the queue could not be loaded instead of that it is empty', async () => {
+    getPendingSubmissions.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<ReviewSubmissionsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/);
+    expect(screen.queryByText('All caught up!')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /Hazmat Awareness Refresher/ })).toBeInTheDocument();
+  });
+
   describe('crew-recorded training', () => {
     const crewEntry = (id: string, name: string) => ({
       id,
@@ -120,6 +134,38 @@ describe('ReviewSubmissionsPage', () => {
       expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Request Revision' })).not.toBeInTheDocument();
     });
+  });
+
+  // A failed settings load left the Settings view blank, with only a toast to
+  // say why and no way to try again.
+  it('says the settings could not be loaded, and loads them on Try again', async () => {
+    getConfig.mockRejectedValue(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<ReviewSubmissionsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Settings' }));
+    expect(await screen.findByText(/settings could not be loaded/i)).toBeInTheDocument();
+
+    getConfig.mockResolvedValue({ require_approval: true, approval_deadline_days: 14, field_config: {} });
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Approval Settings')).toBeInTheDocument();
+  });
+
+  // Try again left the failure on screen until the answer came back, so the
+  // retry looked like it had done nothing.
+  it('shows the settings loading again while Try again is in flight', async () => {
+    getConfig.mockRejectedValue(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<ReviewSubmissionsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Settings' }));
+    expect(await screen.findByText(/settings could not be loaded/i)).toBeInTheDocument();
+
+    getConfig.mockReturnValue(new Promise(() => undefined));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Loading settings...')).toBeInTheDocument();
+    expect(screen.queryByText(/settings could not be loaded/i)).not.toBeInTheDocument();
   });
 
   describe('certificate file retention', () => {
