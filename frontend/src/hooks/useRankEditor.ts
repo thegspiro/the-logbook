@@ -223,8 +223,14 @@ export function useRankEditor(options: UseRankEditorOptions = {}) {
   // of its tap. Built from the rank as last rendered and sent at once, two
   // quick taps sent [engineer] then [officer], and whichever the server took
   // last dropped the other seat from the rank.
+  // A failed save poisons the rest of its rank's queue: every tap queued
+  // behind it carries the failed seat in its list, so sending one would store
+  // the seat the member was just told had failed. They are dropped, and the
+  // ladder is read again once the queue drains, so the screen ends on what is
+  // stored.
   const seatDrafts = useRef(new Map<string, string[]>());
   const seatQueues = useRef(new Map<string, Promise<void>>());
+  const seatFailed = useRef(new Set<string>());
 
   const handleToggleEligiblePosition = useCallback(
     async (rank: OperationalRankResponse, position: string) => {
@@ -234,13 +240,12 @@ export function useRankEditor(options: UseRankEditorOptions = {}) {
       setRanks((prev) => prev.map((r) => (r.id === rank.id ? { ...r, eligible_positions: updated } : r)));
 
       const send = (seatQueues.current.get(rank.id) ?? Promise.resolve()).then(async () => {
+        if (seatFailed.current.has(rank.id)) return;
         try {
           await ranksService.updateRank(rank.id, { eligible_positions: updated });
         } catch {
           toast.error('Failed to update eligible positions');
-          // The list on screen is no longer what is stored: read it again.
-          seatDrafts.current.delete(rank.id);
-          await fetchRanks();
+          seatFailed.current.add(rank.id);
         }
       });
       seatQueues.current.set(rank.id, send);
@@ -248,6 +253,10 @@ export function useRankEditor(options: UseRankEditorOptions = {}) {
       if (seatQueues.current.get(rank.id) === send) {
         seatQueues.current.delete(rank.id);
         seatDrafts.current.delete(rank.id);
+        if (seatFailed.current.delete(rank.id)) {
+          // The list on screen is no longer what is stored: read it again.
+          await fetchRanks();
+        }
       }
     },
     [fetchRanks]

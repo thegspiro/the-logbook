@@ -39,6 +39,7 @@ import {
   rememberCandidate,
   type SkillsPendingEntry,
 } from '../utils/skillsTestOffline';
+import { registerSessionReset } from '../utils/sessionReset';
 
 interface SkillsTestingState {
   // Template state
@@ -130,6 +131,8 @@ interface SkillsTestingState {
   clearError: () => void;
   clearCurrentTemplate: () => void;
   clearCurrentTest: () => void;
+  /** Back to the initial state, for a session change (see utils/sessionReset). */
+  reset: () => void;
 }
 
 export interface SkillsOfflineState {
@@ -183,8 +186,14 @@ const removeListedTest = (state: SkillsTestingState, id: string): Partial<Skills
 let templatesRequestSeq = 0;
 let testsRequestSeq = 0;
 
-export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
-  // Initial state
+type SkillsTestingData = Omit<
+  SkillsTestingState,
+  {
+    [K in keyof SkillsTestingState]: SkillsTestingState[K] extends (...args: never[]) => unknown ? K : never;
+  }[keyof SkillsTestingState]
+>;
+
+const makeInitialData = (): SkillsTestingData => ({
   templates: [],
   currentTemplate: null,
   templatesLoading: false,
@@ -203,6 +212,10 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
   summaryLoading: false,
   error: null,
   offlineState: null,
+});
+
+export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
+  ...makeInitialData(),
 
   // Template actions
   loadTemplates: async (params) => {
@@ -762,4 +775,13 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
       activeTestRunning: false,
       activeSectionIndex: 0,
     }),
+  reset: () => {
+    // A list load still in flight belongs to the previous member.
+    templatesRequestSeq += 1;
+    testsRequestSeq += 1;
+    set(makeInitialData());
+  },
 }));
+
+// Cleared by the auth store at sign-in and sign-out (see utils/sessionReset).
+registerSessionReset(() => useSkillsTestingStore.getState().reset());

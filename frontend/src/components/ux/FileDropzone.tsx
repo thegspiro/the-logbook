@@ -5,7 +5,7 @@
  * progress indication, and file size display.
  */
 
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Upload, X, File as FileIcon, Image } from 'lucide-react';
 
 interface FileDropzoneProps {
@@ -62,6 +62,21 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Object URLs live until revoked, for the life of the tab. The list on
+  // screen is mirrored here so the unmount cleanup sees the latest files.
+  const filesRef = useRef<FilePreview[]>([]);
+  useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
+  useEffect(
+    () => () => {
+      filesRef.current.forEach((f) => {
+        if (f.preview) URL.revokeObjectURL(f.preview);
+      });
+    },
+    []
+  );
+
   const validateAndAddFiles = useCallback(
     (newFiles: FileList | File[]) => {
       setError(null);
@@ -91,6 +106,12 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
       });
 
       if (validFiles.length > 0) {
+        if (!multiple) {
+          // The new file replaces the old one, whose preview nothing shows now.
+          files.forEach((f) => {
+            if (f.preview) URL.revokeObjectURL(f.preview);
+          });
+        }
         const updated = multiple ? [...files, ...validFiles] : validFiles;
         setFiles(updated);
         onFilesSelected(updated.map((f) => f.file));
@@ -213,11 +234,12 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
                 <p className="text-theme-text-muted text-xs">{formatSize(fp.file.size)}</p>
               </div>
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   removeFile(index);
                 }}
-                className="text-theme-text-muted p-1 transition-colors hover:text-red-500"
+                className="text-theme-text-muted touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center p-1 transition-colors hover:text-red-500"
                 aria-label={`Remove ${fp.file.name}`}
               >
                 <X className="h-4 w-4" />

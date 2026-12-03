@@ -50,6 +50,7 @@ import { lockedUntilFor, markSignInPending, useAuthStore } from './authStore';
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
 import { useAdminHoursStore } from '../modules/admin-hours/store/adminHoursStore';
 import { useNotificationCountStore } from '../hooks/useNotificationCount';
+import { registerSessionReset } from '../utils/sessionReset';
 import { useIPSecurityStore } from '../modules/ip-security/store/ipSecurityStore';
 import type { IPException } from '../modules/ip-security/types';
 
@@ -848,6 +849,51 @@ describe('authStore', () => {
       expect(useSchedulingStore.getState().settingsLoaded).toBe(false);
       expect(useSchedulingStore.getState().callTypeLabels).toEqual({});
       expect(useSchedulingStore.getState().platoonsEnabled).toBe(false);
+    });
+  });
+
+  // App review B27 pass 7 (FE2-18, FE2-19).
+  describe('session teardown when a reset fails, and the badge at sign-in', () => {
+    it('still signs the member out when a registered reset throws', async () => {
+      // A reset that throws used to abort the teardown before the user was
+      // cleared, leaving the member signed in on this device.
+      useAuthStore.setState({ user: fakeUser, isAuthenticated: true });
+      useNotificationCountStore.getState().setUnreadCount(4);
+      const unregister = registerSessionReset(() => {
+        throw new Error('broken reset');
+      });
+
+      let thrown: unknown = null;
+      try {
+        await act(async () => {
+          await getState()
+            .endSessionLocally()
+            .catch((error: unknown) => {
+              thrown = error;
+            });
+        });
+      } finally {
+        unregister();
+      }
+
+      expect(getState().user).toBeNull();
+      expect(getState().isAuthenticated).toBe(false);
+      expect(useNotificationCountStore.getState().unreadCount).toBe(0);
+      // Still loud: the failure reaches the caller once the member is out.
+      expect(thrown).toBeInstanceOf(Error);
+    });
+
+    it("drops the previous member's unread badge when a member signs in", async () => {
+      // An expired session replaced by a new sign-in never runs logout().
+      useNotificationCountStore.getState().setUnreadCount(7);
+
+      mockLogin.mockResolvedValue({ token_type: 'bearer', expires_in: 1800 });
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      await act(async () => {
+        await getState().login({ username: 'testuser', password: 'password123' });
+      });
+
+      expect(useNotificationCountStore.getState().unreadCount).toBe(0);
     });
   });
 

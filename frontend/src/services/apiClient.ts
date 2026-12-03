@@ -32,6 +32,7 @@ import {
   clearRevalidating,
   clearCache,
 } from '../utils/apiCache';
+import { decodeBlobErrorBody } from '../utils/decodeBlobErrorBody';
 
 /**
  * `_skipCache` is read by the request interceptor below to bypass the GET
@@ -329,6 +330,7 @@ api.interceptors.response.use(
       };
     }
   ) => {
+    await decodeBlobErrorBody(error);
     const originalRequest = error.config;
 
     // A sensitive action needs a recent re-verification. Ask once, then repeat

@@ -150,8 +150,9 @@ export const useRSVPForm = ({
    */
   /**
    * Fill the needs boxes from the member's profile (owner decision
-   * 2026-12-02), so they are typed once. Loaded values count as touched: they
-   * are what the member wants each event to know, so the RSVP carries them.
+   * 2026-12-02), so they are typed once. A loaded value counts as touched: it
+   * is what the member wants each event to know, so the RSVP carries it. An
+   * empty one does not.
    * A box the member already typed in while this loaded keeps their text. On
    * a failed load the boxes stay blank and untouched, so submitting leaves
    * whatever is stored alone, as before.
@@ -159,10 +160,20 @@ export const useRSVPForm = ({
   const loadSavedNeeds = useCallback(async () => {
     try {
       const needs = await userService.getMyEventNeeds();
-      setRsvpDietaryRestrictionsRaw((typed) => typed || (needs.dietary_restrictions ?? ''));
-      setRsvpAccessibilityNeedsRaw((typed) => typed || (needs.accessibility_needs ?? ''));
-      setDietaryTouched(true);
-      setAccessibilityTouched(true);
+      // Only a saved value counts as touched. An empty profile (every member
+      // who answered before profiles held these) says nothing about what is
+      // stored on this RSVP, which the API never echoes, so sending a null
+      // for it would erase that RSVP's accommodation behind a success toast.
+      const dietary = needs.dietary_restrictions?.trim();
+      const accessibility = needs.accessibility_needs?.trim();
+      if (dietary) {
+        setRsvpDietaryRestrictionsRaw((typed) => typed || dietary);
+        setDietaryTouched(true);
+      }
+      if (accessibility) {
+        setRsvpAccessibilityNeedsRaw((typed) => typed || accessibility);
+        setAccessibilityTouched(true);
+      }
     } catch {
       // Non-critical: the member can still type them.
     }

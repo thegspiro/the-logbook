@@ -65,7 +65,7 @@ from its open list.
 | B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
-| B27 | frontend shared            | FE2    | ⬜     |
+| B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
 
@@ -3899,6 +3899,20 @@ secrets redacted for non-admins. See
 
   Nothing new flagged; CI2-5, CI2-6 and the `db_retry` question stay open as recorded.
   Gate clean. See core-infra.md → Pass 7. Next: B25 onboarding.
+
+- **B27 frontend shared ✅ (pass 7).** Read the shared layer's delta since pass 6 and
+  the three items pass 6 left undone, with a separate reader tracing the delta against
+  the backend. **8 fixed, 0 flagged:**
+  - FE2-16 (HIGH): reopening an RSVP erased the accommodation stored on it.
+  - FE2-14: the inventory socket never reconnected after a drop.
+  - FE2-15: the global client lost a blob export's error and its step-up prompt.
+  - FE2-17: the skills-testing store outlived the session.
+  - FE2-18: a failing reset stranded a member signed in.
+  - FE2-19: the unread badge survived a replacing sign-in.
+  - FE2-20: a queued seat tap stored a failed seat.
+  - FE2-21: a dropzone's remove button submitted its form, and its previews leaked.
+
+  Gate clean. See frontend-shared.md → Pass 7. **The last Tier B item of pass 7.**
 
 - **B22 compliance & skills ✅ (pass 7).** Read what pass 6 left unread:
   - the remaining skills-test routes (save, release, cancel, return, email,
