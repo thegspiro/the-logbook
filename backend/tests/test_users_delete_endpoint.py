@@ -22,6 +22,7 @@ from app.models.user import UserStatus
 from app.services.instructor_erasure import InstructorErasure
 from app.services.member_documents import MemberDocumentErasure
 from app.services.member_files import FileRemoval, MemberFiles
+from app.services.notification_erasure import NotificationErasure
 from app.services.user_deletion_service import ApplicantRecordRemoval
 from tests.fake_request import fake_request
 
@@ -122,6 +123,13 @@ class TestDeleteUserHard:
             users_endpoint,
             "replace_instructor_name",
             AsyncMock(return_value=InstructorErasure()),
+        )
+        # The notification step has its own database-backed tests in
+        # test_notification_erasure.py.
+        monkeypatch.setattr(
+            users_endpoint,
+            "erase_member_from_notifications",
+            AsyncMock(return_value=NotificationErasure()),
         )
         monkeypatch.setattr(
             users_endpoint,

@@ -548,6 +548,7 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         is_mandatory=event.is_mandatory,
         mandatory_membership_types=event.mandatory_membership_types,
         allow_guests=event.allow_guests,
+        ask_dietary_restrictions=event.ask_dietary_restrictions,
         attendee_visibility=event.attendee_visibility,
         send_reminders=event.send_reminders,
         reminder_target=event.reminder_target,
@@ -2216,6 +2217,7 @@ async def delete_event(
         success = await service.delete_event(
             event_id=event_id,
             organization_id=current_user.organization_id,
+            actor_id=current_user.id,
         )
     except ValueError as e:
         # Mapped on the raw error like every route, so the next refusal added
@@ -2268,6 +2270,7 @@ async def delete_event_series(
             organization_id=current_user.organization_id,
             delete_future_only=delete_future_only,
             from_event_id=from_event_id,
+            actor_id=current_user.id,
         )
 
         if deleted_count == 0:
@@ -2324,6 +2327,7 @@ async def cancel_event(
             organization_id=current_user.organization_id,
             reason=cancel_data.cancellation_reason,
             send_notifications=cancel_data.send_notifications,
+            actor_id=current_user.id,
         )
 
         if not event:
@@ -2525,6 +2529,7 @@ async def cancel_event_series(
             organization_id=current_user.organization_id,
             reason=cancel_data.cancellation_reason,
             cancel_future_only=cancel_future_only,
+            actor_id=current_user.id,
         )
 
         if cancelled_count == 0:

@@ -1,6 +1,147 @@
 # Security Review — Membership Pipeline
 
-**Prefix:** `MP` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-02 (pass 4), 2026-09-02 (pass 4 round 2), 2026-09-02 (pass 4 round 3), 2026-09-02 (pass 4 round 4), 2026-09-08 (pass 5), 2026-09-14 (pass 6), 2026-09-16 (pass 7), 2026-10-05 (pass 8), 2026-10-13 (pass 9), 2026-10-15 (pass 10, PR [#3255](https://github.com/thegspiro/the-logbook/pull/3255) — corrected here from the "PR pending" placeholder pass 10's own write-up left unresolved after merge), 2026-10-18 (pass 11, PR [#3420](https://github.com/thegspiro/the-logbook/pull/3420)), 2026-10-23 (pass 12, PR [#3574](https://github.com/thegspiro/the-logbook/pull/3574)), 2026-10-25 (pass 13, PR [#3702](https://github.com/thegspiro/the-logbook/pull/3702) — not recorded here when pass 13 was written; added in pass 14's own commit), 2026-10-28 (pass 14, PR [#3811](https://github.com/thegspiro/the-logbook/pull/3811) — not recorded here when pass 14 was written; added in pass 15's own commit), 2026-11-01 (pass 15, PR [#3910](https://github.com/thegspiro/the-logbook/pull/3910) — not recorded here when pass 15 was written; added in pass 16's own commit), 2026-11-05 (pass 16, PR [#4087](https://github.com/thegspiro/the-logbook/pull/4087) — not recorded here when pass 16 was written; added in this pass's own commit), 2026-11-19 (pass 17, PR [#4438](https://github.com/thegspiro/the-logbook/pull/4438) — not recorded here when pass 17 was written; added in pass 18's own commit), 2026-11-24 (pass 18, PR [#4664](https://github.com/thegspiro/the-logbook/pull/4664) — not recorded here when pass 18 was written; added in pass 19's own commit), 2026-11-26 (pass 19) · **PR:** [#1815](https://github.com/thegspiro/the-logbook/pull/1815) (pass 1), [#1950](https://github.com/thegspiro/the-logbook/pull/1950) (pass 2), [#2176](https://github.com/thegspiro/the-logbook/pull/2176) (pass 3), [#2177](https://github.com/thegspiro/the-logbook/pull/2177) (pass 4, pass 4 round 2, pass 4 round 3, and pass 4 round 4), [#2405](https://github.com/thegspiro/the-logbook/pull/2405) (pass 5, plus #2406/#2408/#2413 follow-ups), [#2555](https://github.com/thegspiro/the-logbook/pull/2555) (pass 6), [#2605](https://github.com/thegspiro/the-logbook/pull/2605) (pass 7), [#2955](https://github.com/thegspiro/the-logbook/pull/2955) (pass 8), [#3149](https://github.com/thegspiro/the-logbook/pull/3149) (pass 9), [#3255](https://github.com/thegspiro/the-logbook/pull/3255) (pass 10), [#3420](https://github.com/thegspiro/the-logbook/pull/3420) (pass 11), [#3574](https://github.com/thegspiro/the-logbook/pull/3574) (pass 12), [#3702](https://github.com/thegspiro/the-logbook/pull/3702) (pass 13), [#3811](https://github.com/thegspiro/the-logbook/pull/3811) (pass 14), [#3910](https://github.com/thegspiro/the-logbook/pull/3910) (pass 15), [#4087](https://github.com/thegspiro/the-logbook/pull/4087) (pass 16), [#4438](https://github.com/thegspiro/the-logbook/pull/4438) (pass 17), [#4664](https://github.com/thegspiro/the-logbook/pull/4664) (pass 18)
+**Prefix:** `MP` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-02 (pass 4), 2026-09-02 (pass 4 round 2), 2026-09-02 (pass 4 round 3), 2026-09-02 (pass 4 round 4), 2026-09-08 (pass 5), 2026-09-14 (pass 6), 2026-09-16 (pass 7), 2026-10-05 (pass 8), 2026-10-13 (pass 9), 2026-10-15 (pass 10, PR [#3255](https://github.com/thegspiro/the-logbook/pull/3255) — corrected here from the "PR pending" placeholder pass 10's own write-up left unresolved after merge), 2026-10-18 (pass 11, PR [#3420](https://github.com/thegspiro/the-logbook/pull/3420)), 2026-10-23 (pass 12, PR [#3574](https://github.com/thegspiro/the-logbook/pull/3574)), 2026-10-25 (pass 13, PR [#3702](https://github.com/thegspiro/the-logbook/pull/3702) — not recorded here when pass 13 was written; added in pass 14's own commit), 2026-10-28 (pass 14, PR [#3811](https://github.com/thegspiro/the-logbook/pull/3811) — not recorded here when pass 14 was written; added in pass 15's own commit), 2026-11-01 (pass 15, PR [#3910](https://github.com/thegspiro/the-logbook/pull/3910) — not recorded here when pass 15 was written; added in pass 16's own commit), 2026-11-05 (pass 16, PR [#4087](https://github.com/thegspiro/the-logbook/pull/4087) — not recorded here when pass 16 was written; added in this pass's own commit), 2026-11-19 (pass 17, PR [#4438](https://github.com/thegspiro/the-logbook/pull/4438) — not recorded here when pass 17 was written; added in pass 18's own commit), 2026-11-24 (pass 18, PR [#4664](https://github.com/thegspiro/the-logbook/pull/4664) — not recorded here when pass 18 was written; added in pass 19's own commit), 2026-11-26 (pass 19, PR [#4754](https://github.com/thegspiro/the-logbook/pull/4754) — not recorded here when pass 19 was written; added in this pass's own commit), 2026-12-02 (pass 20, watchdog pickup) · **PR:** [#1815](https://github.com/thegspiro/the-logbook/pull/1815) (pass 1), [#1950](https://github.com/thegspiro/the-logbook/pull/1950) (pass 2), [#2176](https://github.com/thegspiro/the-logbook/pull/2176) (pass 3), [#2177](https://github.com/thegspiro/the-logbook/pull/2177) (pass 4, pass 4 round 2, pass 4 round 3, and pass 4 round 4), [#2405](https://github.com/thegspiro/the-logbook/pull/2405) (pass 5, plus #2406/#2408/#2413 follow-ups), [#2555](https://github.com/thegspiro/the-logbook/pull/2555) (pass 6), [#2605](https://github.com/thegspiro/the-logbook/pull/2605) (pass 7), [#2955](https://github.com/thegspiro/the-logbook/pull/2955) (pass 8), [#3149](https://github.com/thegspiro/the-logbook/pull/3149) (pass 9), [#3255](https://github.com/thegspiro/the-logbook/pull/3255) (pass 10), [#3420](https://github.com/thegspiro/the-logbook/pull/3420) (pass 11), [#3574](https://github.com/thegspiro/the-logbook/pull/3574) (pass 12), [#3702](https://github.com/thegspiro/the-logbook/pull/3702) (pass 13), [#3811](https://github.com/thegspiro/the-logbook/pull/3811) (pass 14), [#3910](https://github.com/thegspiro/the-logbook/pull/3910) (pass 15), [#4087](https://github.com/thegspiro/the-logbook/pull/4087) (pass 16), [#4438](https://github.com/thegspiro/the-logbook/pull/4438) (pass 17), [#4664](https://github.com/thegspiro/the-logbook/pull/4664) (pass 18), [#4754](https://github.com/thegspiro/the-logbook/pull/4754) (pass 19), pass 20 (this PR)
+
+---
+
+## Pass 20 (2026-12-02, watchdog pickup) — real delta: an app-review batch (MP2-11…17) and a photo-metadata privacy fix, all verified sound — 0 fixed, 0 new findings
+
+**Step 0/1.** The dedicated `/loop 30m /security-review` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) remains unreachable. A fresh `git
+fetch origin main && git checkout main && git pull --ff-only` fast-forwarded
+this session's branch; `gh api .../pulls?state=open` found zero
+`claude/security-review-*` PRs. Row 07 was `✅` (PR #4871, merged); row 08
+(Membership pipeline) was confirmed the next `⬜` row. A large, unrelated
+window landed on `main` at the same merge (public-site minutes support,
+HEIC decode fixes, grants-fundraising, training docs) — checked and none of
+it touches this feature's own scope beyond the one cross-cutting call site
+noted below.
+
+**Baseline.** `git log --all --oneline --grep "security(membership" -i`
+finds `2119294df` (PR #4754's merge; this file's own pass 19, a different
+counter from the rotation-lap numbering `PROGRESS.md` uses — pass 19 here
+corresponds to the lap this file calls its own) as the newest hit —
+confirmed an ancestor of the current `HEAD`.
+
+**Scope:** unchanged from pass 19 (the same eleven declared backend files
+plus `frontend/src/modules/prospective-members/`).
+
+**Real delta.** `git diff --stat 2119294df..HEAD` across the declared
+files: `membership_pipeline.py` (+1), `membership_pipeline_service.py`
+(+123/−?), and 18 frontend files (components, pages, the store, tests).
+655 commits in the full window; the real changes are app-review's B9 pass
+6/7 batch (MP2-11 through MP2-17) plus one cross-cutting commit
+("Strip photo metadata from every member upload path").
+
+### Read in full against this checklist, not trusted from the app-review commit messages
+
+- **The photo-metadata fix touches this feature at exactly one call
+  site**: `add_prospect_document` now passes `drop_photo_metadata=True` to
+  `FileStorageService.store_upload`. Checklist §5 relevance: a prospect's
+  uploaded JPEG/PNG document could carry EXIF GPS/location metadata; this
+  strips it (type detected from bytes, not the client's claim; the
+  original is malware-scanned _before_ stripping so a signature hidden in
+  metadata is still caught; a JPEG/PNG the stripper cannot walk is refused
+  with a 400 rather than stored with its metadata intact). The stripping
+  machinery itself lives in `file_storage_service.py`, outside this
+  feature's scope (shared infrastructure, reviewed as part of whichever
+  feature owns Documents/uploads) — confirmed only that this feature's own
+  call site passes the flag and that no other `store_upload` call in this
+  feature's files was missed (grepped: one call site, this one).
+- **MP2-12 (frontend, `InterviewPage.tsx`) — a real same-org
+  misattribution bug, now closed.** The store held "whichever applicant
+  was loaded last"; navigating from one applicant's Interview page to
+  another's (or a failed fetch) could leave `currentApplicant` describing
+  someone else's record while the interview form still posted against the
+  URL's `applicantId`. Fixed by deriving `currentApplicant` from the
+  stored value only when `storedApplicant.id === applicantId`, and
+  resetting the derived `canInterview` permission flag whenever the shown
+  applicant changes (so a stale "you may interview" does not carry over to
+  a different applicant either). Same class as Finance's FIN2-18 and
+  Elections' ELEC2-14 (a stale record standing in for the current one) —
+  not a cross-tenant leak (same org, same caller), but a real
+  misattribution risk closed correctly.
+- **MP2-13 (`membership_pipeline_service.py`) — closes a state-machine
+  gap.** `convert_to_member`/the transfer path now calls `_assert_movable`
+  before converting, matching every other forward-moving action in this
+  service. Previously a rejected, withdrawn, on-hold or inactive
+  application could still be converted to a full member — not an
+  authorization bypass (the caller already held the required permission),
+  but a state-integrity gap this checklist's schema/invariant concerns
+  cover. Verified the guard raises before any write, not after.
+- **MP2-11 (frontend store, closes the gap left open across Elections'
+  own pass 19 note)** — `fetchElectionPackage` now token-guards its
+  fetch and clears `currentElectionPackage` before issuing it, the same
+  shape as every other request-ordering fix across this rotation (Finance
+  FIN2-18/21, Elections ELEC2-14). Elections' pass 19 (this rotation, same
+  lap) had already read this file's diff and correctly deferred it here as
+  this feature's own scope; now reviewed and verified sound.
+- **Log-message fixes (Pitfall #33), two call sites**: the duplicate-prospect
+  log and the auto-transfer-refusal log both moved from an f-string
+  embedding the applicant's email/free-text message to positional
+  arguments carrying only ids — closes a PII-in-logs exposure (checklist
+  §5) as a side effect of the formatting fix, not just a style change.
+  Checked: neither log call site retains the email or the free-text
+  refusal message anywhere in the new call.
+- **MP2-15 (auto-purge warning tracking)** — "already marked inactive"
+  now requires the mark to postdate the application's last reactivation,
+  so a reactivated-then-re-idled application is marked again rather than
+  silently skipped forever. A correctness fix for the unattended
+  inactivity sweep, not an authorization issue; re-verified the
+  reactivation timestamp comparison is strict (`marked > reactivated`) and
+  org-scoped (`ProspectiveMember.organization_id == organization_id`
+  unchanged in the same query).
+- **MP2-16 (checklist-item matching) and MP2-17 (status-token refresh on
+  resend)** — both correctness fixes with no authorization or data-exposure
+  surface; read in full, no regression.
+- **The webhook `complete_step` try/except around a stage-gate `ValueError`**
+  (catches a legitimate refusal rather than surfacing it as a 500 the
+  provider would retry forever) — read in full: the gate still raises
+  _before_ any write, so this only changes what the caller does with an
+  already-safe refusal; not a new idempotency mechanism and does not
+  weaken the gate itself.
+- **Frontend UI fixes verified with no security surface**:
+  `ApplicantDetailDialog.tsx`'s membership-type buttons now disable unless
+  `access.can_work` (UI catching up to a server gate that already existed,
+  checklist §2 UI/server parity, not a new restriction); `ConversionModal.tsx`
+  blocks Escape/close while a conversion is in flight (data-loss
+  prevention, not security); `StageConfigModal.tsx` only closes once
+  `onSave` resolves `true` (prevents a refused save from discarding typed
+  content, and keeps the double-submit guard consistent on failure).
+
+**Re-enumeration (AST, not inherited from pass 19's count).**
+`membership_pipeline.py`: **64 routes — unchanged**, every route's function
+containing a `Depends(` reference.
+
+**Standing items re-confirmed unchanged:** MP-10 (listing half, OPEN,
+owner-accepted) and MP-22 (OPEN, owner-accepted tradeoff) — neither
+`list_election_packages` nor `delete_prospect_document`/
+`_delete_inactive_prospects` appear in this pass's scoped diff.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 20)
+
+| Check                                                                       | Result                                                       |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (CI pin)                                      | ✅ 0 violations                                              |
+| `black --check app/ tests/ alembic/`                                        | ✅ 3644 files unchanged                                      |
+| `isort --check-only app/ tests/ alembic/`                                   | ✅ clean                                                     |
+| `validate_migrations.py --strict`                                           | ✅ 853 revisions, single head                                |
+| `check_route_permissions.py --strict`                                       | ✅ 347 routes, 0 errors, 0 warnings                          |
+| `pytest -k "membership or prospect or pipeline or follow_up or assignment"` | ✅ 1819 passed, 1 pre-existing env-only skip, 0 failed, 185s |
+| `npm run typecheck`                                                         | ✅ 0 errors                                                  |
+| `npx eslint src/modules/prospective-members`                                | ✅ 0 errors, 0 warnings                                      |
+| `npx vitest run src/modules/prospective-members`                            | ✅ 421 passed (46 files)                                     |
+| `npm run lint` (whole repo)                                                 | ✅ 0 errors, 0 warnings                                      |
+
+**Sandbox note:** the scoped pytest run initially failed collection on 32
+unrelated test files with `ImportError: pillow-heif is required to accept
+HEIC photos` — `pillow-heif==1.9.0` is pinned in `backend/requirements.txt`
+(an owner decision dated 2026-12-02, replacing the prior `pi-heif` pin
+pass 19 itself had to install) but was not yet installed in this sandbox.
+Installed it at the pinned version to unblock collection; sandbox
+staleness, not an application defect, no application code changed.
 
 ---
 

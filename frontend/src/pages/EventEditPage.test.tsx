@@ -91,6 +91,7 @@ const mockEvent: Event = {
   requires_rsvp: true,
   is_mandatory: false,
   allow_guests: false,
+  ask_dietary_restrictions: false,
   send_reminders: true,
   reminder_target: 'all',
   reminder_schedule: [24],

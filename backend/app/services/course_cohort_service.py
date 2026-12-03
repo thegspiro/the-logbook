@@ -912,6 +912,7 @@ class CourseCohortService:
                 organization_id=organization_id,
                 reason=reason,
                 send_notifications=False,
+                actor_id=actor_id,
             )
 
         await self.db.commit()
@@ -1249,6 +1250,7 @@ class CourseCohortService:
                         reason=reason,
                         send_notifications=False,
                         defer_commit=True,
+                        actor_id=actor_id,
                     )
 
             cohort.status = CohortStatus.CANCELLED

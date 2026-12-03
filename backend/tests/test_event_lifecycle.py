@@ -396,6 +396,9 @@ class TestEventRSVP:
                 title="Accommodation Event",
                 requires_rsvp=True,
                 allow_guests=True,
+                # Since 2026-12-02 only an event that asks keeps a dietary
+                # answer; this test is about an edit preserving one.
+                ask_dietary_restrictions=True,
             ),
             organization_id=uuid.UUID(org_id),
             created_by=uuid.UUID(user_id),
