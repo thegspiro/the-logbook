@@ -29,7 +29,13 @@ _VERSIONS = Path(__file__).resolve().parents[1] / "alembic" / "versions"
 
 #: Every revision that creates or alters the public website's tables, oldest
 #: first.
-CHAIN = ("7c3a91e5b2d4", "b8e4d2a6c1f3", "d2f6a8c4e1b7", "e7b3c9d1a5f2")
+CHAIN = (
+    "7c3a91e5b2d4",
+    "b8e4d2a6c1f3",
+    "d2f6a8c4e1b7",
+    "e7b3c9d1a5f2",
+    "f4a8c2e6b9d1",
+)
 
 #: The module constants that name a table, and the scratch name each gets.
 _TABLE_CONSTANTS = ("ORGANIZATIONS", "USERS", "FORMS", "SETTINGS", "POSTS")

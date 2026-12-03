@@ -82,7 +82,6 @@ Left open:
   `MAX_PNG_CHUNKS`), as does the JPEG-LS refusal above.
 
   **Deliberately not stripped:**
-
   - **History keeps each photo's and scan's original as received**, on
     purpose: downloadable only with `history.manage`, with copies re-encoded
     without EXIF for everyone else (`history_media_files.py`). History stores
@@ -154,7 +153,15 @@ An installation can now publish a website for its department's community
 
 ### Accepted
 
-- **History is not on the website yet.** It is planned as its own change.
+- **History is on the website in part** (owner decision, 2026-12-02: one
+  History switch on the website, showing whatever History's own public
+  switches allow). Today in history, the timeline, the honor roll and people
+  were added on 2026-12-02. **Photos, documents, events, apparatus and
+  articles are not on the website yet**: their files are served by signed
+  links under the portal API's address, which the public website port does
+  not carry, so they need a file route of their own and are planned as the
+  next change. Until then they are public through the portal API only, and
+  the website's switch does not open them.
   Events, Join us and News were added on 2026-11-30, Minutes and Support on
   2026-12-02.
 - **Minutes are shown only where the department posts them publicly** (owner
@@ -541,8 +548,8 @@ wrong (listed in `docs/CHANGE_AUDIT_2026-11.md`) and changed no code.
   although the search also matches the description (GF2-16).
 - **A department message's email step failed five times on the screenshot
   demo stack** (2026-11-29, seeding and capture). The backend logged
-  "Department message email escalation failed: greenlet_spawn has not been
-  called; can't call await_() here", from the catch-all at the end of
+  "Department message email escalation failed: greenlet*spawn has not been
+  called; can't call await*() here", from the catch-all at the end of
   `MessageDeliveryService._send_email`. That is SQLAlchemy's error for a lazy
   load outside the async context. The stack had no mail server, so no email
   was expected to arrive, but the failure came before any send was tried.
@@ -1839,8 +1846,9 @@ Phase 7, publishing outward (2026-11-24 spec), ships with these:
   case.
 - **No public pages inside the app.** The department's own website shows the
   records; only the widget is served by the app. (Since 2026-11-26 an
-  installation can publish a website of its own, but its first version has no
-  History pages; see "Public Website" at the top of this file.)
+  installation can publish a website of its own, which since 2026-12-02 has
+  History pages for the timeline, "Today in history", the honor roll and
+  people; see "Public Website" at the top of this file.)
 
 ## Department Store — Decisions for the Owner (2026-11-13)
 

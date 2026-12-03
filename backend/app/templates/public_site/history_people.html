@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}People{% if page_number > 1 %} (page {{ page_number }}){% endif %} | {{ name }}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <h1>People</h1>
+  {% if people %}
+  <ul class="posts">
+    {% for person in people %}
+    <li class="card post-brief">
+      <h2><a href="{{ base }}{{ person.path }}">{{ person.name }}</a></h2>
+      {% if person.titles or person.service_years or person.line_of_duty %}
+      <p class="post-date">{{ [person.titles | join(", "), person.service_years, "Died in the line of duty" if person.line_of_duty else none] | select | join(" · ") }}</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No one has been added yet. Please check back soon.</p>
+  {% endif %}
+  {% if previous_href or next_href %}
+  <nav class="pager" aria-label="More people">
+    {% if previous_href %}
+    <a class="more" href="{{ previous_href }}" rel="prev">Earlier names</a>
+    {% endif %}
+    {% if next_href %}
+    <a class="more" href="{{ next_href }}" rel="next">More names</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  <p><a class="more" href="{{ href.history }}">Our history</a></p>
+</div>
+{% endblock %}
