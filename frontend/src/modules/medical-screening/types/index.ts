@@ -261,3 +261,86 @@ export const NARRATIVE_PERMISSIONS = ['medical_screening.view_details', 'medical
 export interface ScreeningSaveOptions {
   keepOpen?: boolean | undefined;
 }
+
+// --- Physicals Information Page ---
+
+/** One question and its answer on the information page. */
+export interface ScreeningFaqEntry {
+  question: string;
+  answer: string;
+}
+
+/** A form in the Medical Screening documents folder, for download. */
+export interface ScreeningInfoDocument {
+  id: string;
+  name: string;
+  description: string | null;
+  file_name: string | null;
+  file_size: number | null;
+  file_type: string | null;
+}
+
+/**
+ * The department's physicals information page, as every member reads it.
+ * `is_configured` is false until an officer first saves it. `documents` holds
+ * only the files the caller may open.
+ */
+export interface ScreeningInfoPage {
+  is_configured: boolean;
+  office_name: string | null;
+  address_line1: string | null;
+  address_line2: string | null;
+  city: string | null;
+  state: string | null;
+  zip_code: string | null;
+  phone: string | null;
+  email: string | null;
+  hours: string | null;
+  scheduling_instructions: string | null;
+  preparation_instructions: string | null;
+  general_information: string | null;
+  faq_entries: ScreeningFaqEntry[];
+  updated_at: string | null;
+  documents: ScreeningInfoDocument[];
+  documents_folder_id: string | null;
+}
+
+/**
+ * The page's content, as the officer's form saves it. A replace: every field
+ * is sent, and `null` clears one.
+ */
+export interface ScreeningInfoPageUpdate {
+  office_name: string | null;
+  address_line1: string | null;
+  address_line2: string | null;
+  city: string | null;
+  state: string | null;
+  zip_code: string | null;
+  phone: string | null;
+  email: string | null;
+  hours: string | null;
+  scheduling_instructions: string | null;
+  preparation_instructions: string | null;
+  general_information: string | null;
+  faq_entries: ScreeningFaqEntry[];
+}
+
+/** The text fields of the page, in the order the form lays them out. */
+export const SCREENING_INFO_TEXT_FIELDS = [
+  'office_name',
+  'address_line1',
+  'address_line2',
+  'city',
+  'state',
+  'zip_code',
+  'phone',
+  'email',
+  'hours',
+  'scheduling_instructions',
+  'preparation_instructions',
+  'general_information',
+] as const;
+export type ScreeningInfoTextField = (typeof SCREENING_INFO_TEXT_FIELDS)[number];
+
+/** The member page's path; the confirmation email links here too. */
+export { SCREENING_INFO_PATH } from '../paths';

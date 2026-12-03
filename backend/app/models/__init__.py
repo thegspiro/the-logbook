@@ -422,9 +422,11 @@ from app.models.location import Location
 from app.models.mcp_oauth import McpOAuthAuthorization, McpOAuthClient, McpOAuthGrant
 from app.models.mcp_service_key import McpServiceKey
 from app.models.medical_screening import (
+    ScreeningInfoPage,
     ScreeningRecord,
     ScreeningReminderSend,
     ScreeningRequirement,
+    ScreeningScheduleNotice,
     ScreeningStatus,
     ScreeningType,
 )
@@ -1072,6 +1074,8 @@ __all__ = [
     "ScreeningRequirement",
     "ScreeningRecord",
     "ScreeningReminderSend",
+    "ScreeningInfoPage",
+    "ScreeningScheduleNotice",
     "ScreeningType",
     "ScreeningStatus",
     # Membership pipeline models
