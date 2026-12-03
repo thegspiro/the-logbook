@@ -81,13 +81,15 @@ Entry[n].hash = HMAC-SHA256(signing_key, Entry[n].data + Entry[n-1].hash)
 3. The hash is **keyed** with the audit signing key (`AUDIT_LOG_SIGNING_KEY`, falling back to `SECRET_KEY`), so forging a valid chain requires the key, not just DB write access. Rows written before the HMAC upgrade are verified under the legacy unkeyed SHA-256 scheme, and a no-downgrade guard rejects a later unkeyed row after any keyed row
    - Each row records `signing_key_id`, a short fingerprint of the key that signed it (never the key), and is verified only against that key. Rows signed with `SECRET_KEY` before a dedicated `AUDIT_LOG_SIGNING_KEY` took effect keep verifying, but only up to the first row signed with the dedicated key; a `SECRET_KEY` row after that is reported as tampered. Each verification run logs one `WARNING` when it used `SECRET_KEY`. Ballots (`VOTE_SIGNING_KEY`) follow the same rule. See `docs/KNOWN_LIMITATIONS.md` for what the bound does not cover
 4. One helper (`_build_hash_data()` in `core/audit.py`) builds the hashed fields for creation, verification and rehash alike, so the three cannot drift apart in field order and report a false "compromised" result
-5. Checkpoints (created weekly by `audit_log_archival`, or on demand via `POST /api/v1/security/audit-log/checkpoint`) create verified anchors in the chain
+5. Checkpoints (created weekly by `audit_log_archival`, or on demand via `POST /api/v1/security/audit-log/checkpoint`) create verified anchors in the chain. A checkpoint stores the first and last ids it actually sealed, not the range it was asked for _(2026-12-01, SEC7-2)_: a manual checkpoint to an id past the newest row used to make every later full verify report "Chain tail truncated", file a CRITICAL alert on each status read and stop the weekly archival. Archival treats an id gap between two checkpoints as contiguous unless a row lives in it (a rolled-back insert leaves such a gap), and still purges only after the chain verifies
 6. The chain is verified on demand via API
 
 ### Verifying the Chain
 
 ```bash
-# Full integrity check (permission audit.view); optional start_id / end_id
+# Full integrity check (permission audit.view); optional start_id / end_id,
+# each at least 1 (a 0 bound is refused with 422; before 2026-12-01 it was read
+# as "no bound" and skipped both truncation checks, SEC7-3)
 curl http://YOUR-IP:3001/api/v1/security/audit-log/integrity
 
 # Response:
@@ -159,6 +161,15 @@ and returns the full chain values for offline integrity verification. The raw
 `audit.export` holder can still correlate events by session within an export
 without receiving the live session identifier. `session_id` is not part of the
 hash chain, so redacting it does not affect integrity verification.
+
+Each exported row is built by `AuditLogger.serialize_row`, the same record
+format the retention archive and off-host shipping use, so it carries every
+field the row hash covers — including `organization_id`, `hash_version` and
+`signing_key_id` — and a row's hash can be recomputed offline
+_(2026-12-01, SEC7-4; before, those three were missing and the export could
+not be verified as it promised)_. `username` is added beside it; neither it
+nor the fingerprinted `session_id` is in the hash. The export route's own
+`start_id` / `end_id` still read 0 as "no filter".
 
 ---
 

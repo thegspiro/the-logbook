@@ -263,6 +263,17 @@ and **Authentication** (Sign-in, MFA Policy). MFA Policy also holds the
 **Allow passkeys** switch _(2026-10-26)_; see
 [Using a passkey](./00-getting-started.md#using-a-passkey-for-two-step-sign-in-2026-10-26).
 
+**If the department's settings do not load** _(2026-12-01)_, the **Email**,
+**Storage** and **Authentication → Sign-in** sections show _"The department's
+settings could not be loaded, so these are not shown and cannot be saved:
+saving now would replace them with the defaults."_ with a **Try again**
+button, instead of their forms. While they load, they say _"Loading the
+department's settings..."_. Before, a failed load left the built-in defaults
+on screen (no email, local storage, password sign-in), and one **Save** of
+Sign-in could switch the department off its single sign-on provider and blank
+its client secret. If you see the notice, select **Try again**; do not work
+around it.
+
 ![Settings → Authentication → MFA Policy: the Require two-factor authentication switch, off, and the Allow passkeys switch, on by default, each with its explanation](./images/08-118-mfa-policy-passkeys.png)
 
 ![The Reset MFA dialog for a member who has a passkey: Passkeys, with Lost one phone? Remove just that passkey, My phone listed with its Remove link, then what Reset MFA removes, and Cancel / Reset MFA](./images/08-119-reset-mfa-passkeys.png)
@@ -1602,6 +1613,16 @@ for officers who can manage everyone's hours. It has:
   line naming the categories with nothing logged in the period.
 - **A message that says what to do** when nothing is logged yet.
 
+**On a shared station computer** _(2026-12-01)_, signing out clears the page.
+The next member to sign in no longer sees the last member's totals or entries,
+including any rejection reasons, while their own load.
+
+> **Check it yourself (open).** If your own hours fail to load, the totals
+> read "No hours logged" for the period (for example "No hours logged this
+> month") rather than an error, and an officer's
+> **Pending Review** tab reads "No entries pending review". Reload the page
+> before you trust an empty view.
+
 ![My Admin Hours for this month: the category breakdown with share bars, the requirement-progress section, and the muted line naming the categories with nothing logged](./images/19-41-my-admin-hours.png)
 
 **NFC tags.** A category's QR code page (from the QR link on the
@@ -1695,6 +1716,9 @@ a check on the very people who review admin hours.
 > | Rejecting an entry                                                          | A reason is required                                                                                                                                                                                                                                                                       |
 > | "This time range overlaps with an existing entry. Please adjust the times." | The hours overlap another of your entries. _(2026-11-28)_ A session you are still clocked in to counts from its start, so clock out first, or log time outside it                                                                                                                          |
 > | **Clock Out** fails and the clocked-in card goes away                       | _(2026-11-28)_ The session had already been ended by an officer, the 30-minute check or another device. The card clears itself and your entry is in the list                                                                                                                               |
+> | "That session had already ended, so there was nothing to clock out."        | _(2026-12-01)_ The same case on a category's QR or NFC clock-in page. The page checks what is still running and offers **Clock In** again. Before, every later **Clock Out** was refused until you reloaded                                                                                |
+> | The **Categories** tab says "The categories could not be loaded."           | _(2026-12-01)_ Select **Try again**. The tab no longer offers **Load Default Categories** after a failed load: that button matches by name, so it would re-create every default your department had renamed                                                                                |
+> | **Reject** opens with a reason already typed                                | It no longer does _(2026-12-01)_. Each entry's rejection starts empty, so a reason typed for one member cannot be filed against the next                                                                                                                                                   |
 
 ---
 
@@ -2467,6 +2491,13 @@ The log records significant actions, including:
 4. Use the page controls at the bottom to see older entries, and choose how
    many rows show on a page.
 
+If the log cannot be loaded, the red message now has a **Try again** button
+beside it, and screen readers announce it _(2026-12-01)_.
+
+On **Security Alerts**, the four count tiles show a dash (**—**) until the
+alerts have loaded, and again if a reload fails _(2026-12-01)_. Before, they
+read 0, which looks like nothing is open.
+
 The columns are **When** (in your timezone), **Severity** (Info, Warning or
 Critical), **Event** (the technical name of the event, such as
 "shift_report_reviewed"), **Category**, **User** and **IP**.
@@ -2772,6 +2803,44 @@ day.
 > **Screenshot needed** (`08-139-ip-security-paging.png`): **IP Security** on
 > **All Exceptions** with more than 50 exceptions, the page buttons under the
 > list.
+
+**What the status says** _(2026-12-01)_. An approval shows its end date under
+its duration: **Expires** and a date while it counts, **Expired** and a date
+once that passes. A lapsed approval reads **Expired** straight away, and
+**Revoke** is no longer offered on it. Before, it read **Approved** until the
+next daily check, with **Revoke** still showing. The page works this out
+itself because the daily check that should mark lapsed approvals expired has
+a fault and marks none (SEC7-6, open). The address is still refused once the
+end date passes; only the stored record lags.
+
+**My IP Exceptions** _(2026-12-01)_. If a member's list cannot be loaded, the
+page says _"Your IP exceptions could not be loaded."_ with the reason and a
+**Try again** button. Before, the error flashed up and the page said "You have
+no pending or approved IP exceptions", so a member with an approved exception
+filed again and was refused. Signing out also clears the page, so the next
+member on a shared station computer does not see the last one's addresses,
+reasons or rejection notes.
+
+> **Screenshot needed** (`08-140-my-ip-exceptions-load-failed.png`): **My IP
+> Exceptions** as an ordinary member while the list request fails, showing
+> _"Your IP exceptions could not be loaded."_ with the reason line and **Try
+> again** in place of the table.
+
+> **Screenshot needed** (`08-141-ip-exception-expiry-line.png`): **IP
+> Security → All Exceptions** as an officer with **security.manage**, showing
+> one approved row with **Expires** and a date under its duration, and one
+> lapsed approval reading **Expired** with its date and no **Revoke**.
+
+**A block or unblock applies at once** _(2026-12-01)_. Where your server lets
+officers block countries, a change now applies to addresses that have already
+visited. Before, an address seen earlier kept its old answer until the server
+restarted.
+
+> **Check it yourself (SEC7-7, open).** An approved exception is not tied to
+> the member. It keeps letting that address past the country block after the
+> member leaves, until it expires (at most 90 days) or is revoked. They still
+> have to sign in. When a member with an exception leaves, revoke it on **All
+> Exceptions**.
 
 The blocked-countries list says: "Countries blocked in the server's
 BLOCKED_COUNTRIES setting are not listed." Those are set by whoever runs the
@@ -3172,6 +3241,14 @@ asks you to try again.
 > requirement it is the progress made so far that year, and a member who met it
 > in March is still compliant in July. A month still in progress is graded as of
 > today. ISO readiness stays a figure for the whole year.
+>
+> _(2026-12-01)_ Admin hours in the annual and monthly reports, and in the
+> compliance officer's contributed-hours view, now start and end at your
+> department's midnight, as every other admin-hours figure does. Before, they
+> used UTC days, so a session started late on December 31 could count in the
+> next year's report while the member's own card counted it in the old year.
+> The view's per-category breakdown also counts current members only now,
+> like its total, so the categories add up to the total above them.
 
 > **0% compliant is not necessarily a fault.** With the compliant threshold at
 > 100% — the default — a member missing one requirement counts as

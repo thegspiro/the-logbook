@@ -44,19 +44,23 @@ bare `404 Not found` that names nobody.
 (`/admin/public-website`). It needs the
 `settings.manage` permission and the Public Information module.
 
-| Setting             | What it does                                                                              |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| Publish the website | The master switch. Off, nothing is served.                                                |
-| Look                | One of three themes: Classic, Modern or Heritage.                                         |
-| Emergency notice    | A band at the top of every page, for example "In an emergency, call 911."                 |
-| Tagline             | One line under the department's name. Also the page description.                          |
-| Welcome text        | Paragraphs on the home page.                                                              |
-| About page          | Its own switch, and its text.                                                             |
-| Contact page        | Its own switch, and one switch each for phone, email and address.                         |
-| Member sign-in link | A footer link to the members' address (`FRONTEND_URL`). Off by default.                   |
-| Website address     | Where the public reaches the website. See [The website's address](#the-websites-address). |
-| Events page         | Its own switch, and an optional program request form to link.                             |
-| Join page           | Its own switch, its text, and an optional membership interest form to link.               |
+| Setting             | What it does                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Publish the website | The master switch. Off, nothing is served.                                                                           |
+| Look                | One of three themes: Classic, Modern or Heritage.                                                                    |
+| Emergency notice    | A band at the top of every page, for example "In an emergency, call 911."                                            |
+| Tagline             | One line under the department's name. Also the page description.                                                     |
+| Welcome text        | Paragraphs on the home page.                                                                                         |
+| About page          | Its own switch, and its text.                                                                                        |
+| Contact page        | Its own switch, and one switch each for phone, email and address.                                                    |
+| Member sign-in link | A footer link to the members' address (`FRONTEND_URL`). Off by default.                                              |
+| Website address     | Where the public reaches the website. See [The website's address](#the-websites-address).                            |
+| Events page         | Its own switch, and an optional program request form to link.                                                        |
+| Join page           | Its own switch, its text, and an optional membership interest form to link.                                          |
+| News page           | Its own switch, and **Write and manage posts**. See [News](#news).                                                   |
+| Minutes page        | Its own switch. Shows only minutes the department posts publicly. See [Minutes](#minutes).                           |
+| History pages       | One switch for every History page. Shows only what History made public. See [History](#history).                     |
+| Support page        | Its own switch, **Support text**, and a **PayPal link**, **Venmo link** and **Zeffy link**. See [Support](#support). |
 
 Everything is off until somebody turns it on. Publishing and taking the
 website down each ask for confirmation, and each change is written to the
@@ -71,6 +75,14 @@ the record holds beside each switch.
 department types is treated as markup: the templates escape every value.
 
 The department's logo, when one is uploaded, appears in the header.
+
+The menu lists the pages in this order: Home, About, History, Events, News,
+Minutes, Join us, Support us, Contact. A page that is switched off (or, for
+Minutes and History, has nothing it may show) is left out of the menu and
+the sitemap and answers "Page not found". The home page adds a card for each
+page that is on: **Our history** (**Explore our history**) and **Support
+us** (**Ways to give**) joined the About, events, news, Join and Contact
+cards on 2026-12-02.
 
 ### Events
 
@@ -152,6 +164,22 @@ copy that is withdrawn, public posting being switched off, the Minutes module
 being switched off, and the separate rules for executive-session minutes all
 take effect on the website at once.
 
+The page is headed **Meeting minutes** and lists the meetings newest first,
+twenty to a page, with **Newer meetings** and **Older meetings** links. Each
+line shows the meeting's title, its kind and date, and "These minutes are
+being corrected." while a correction is under way. With nothing posted it
+says "No minutes have been posted yet. Please check back soon." Each set of
+minutes has a page of its own at `/minutes/<id>` showing what the public copy
+holds: the meeting details, attendance and the officers present, sections,
+motions, action items, closed sessions (their stated reason, authority and
+times), election results and the adoption record. While a correction is under way that page says "These
+minutes are being corrected. The corrected version will replace this one."
+
+The settings screen warns, while the department does not post minutes
+publicly: "Your department does not post its minutes publicly, so this page
+is not on the website whatever this switch says. That is decided in the
+Minutes settings, under public posting."
+
 A rich-text section of minutes is one of two places the website shows
 formatting (a person's biography, under History, is the other). It is passed
 through the Minutes module's allowlist sanitizer again when the page is drawn;
@@ -184,6 +212,16 @@ no part on.
 | `/history/photos`      | Photos               | Photos, recordings and films, oldest first, and each one's page         |
 | `/history/documents`   | Documents            | Documents, oldest first, and each one's page with its readable copy     |
 | `/history/apparatus`   | Apparatus            | Apparatus, by the date it entered service, and each one's page          |
+
+The `/history` page is headed **Our history**. It shows "Today in history"
+(or this week's anniversaries) when anything falls on the date, then a link
+to each part that is on. With nothing for the week and no part on it says
+"Nothing in our history falls on this week. Please check back soon."
+
+The settings screen warns, while History has no part switched on: "History
+has no part switched on for the public, so there is no History page on the
+website whatever this switch says. That is decided in History, under its
+public website settings."
 
 The last five each list twenty-four records to a page and give every record
 a page of its own at `/history/<part>/<id>`.
@@ -227,10 +265,25 @@ donation page it has linked: **PayPal**, **Venmo** and **Zeffy**. Each button
 opens the department's page at that service. The website takes no payment and
 holds no payment details.
 
+The page is headed **Support** followed by the department's name. Each
+button reads **Give with PayPal**, **Give with Venmo** or **Give with
+Zeffy**, in that order, with "Each button opens the department's page at that
+service. This website takes no payment itself." beneath. With no text and no
+link it says "Ways to support the department will be posted here soon."
+
 Each link is checked when it is saved: it must be an `https` address on that
 provider's own domain (`paypal.com` or `paypal.me`; `venmo.com`; `zeffy.com`),
-so a button named for a provider cannot lead anywhere else. A link left empty
-shows no button.
+or a name beneath it such as `www.paypal.com`, so a button named for a
+provider cannot lead anywhere else. A link left empty shows no button. A link
+that fails is refused on its field and nothing is saved:
+
+| Problem                                         | Message                                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Wrong domain, not `https`, or not a web address | "Enter the address of your PayPal page, starting with https://paypal.com" (Venmo and Zeffy likewise) |
+| A space or line break in it                     | "The PayPal link cannot contain spaces or line breaks"                                               |
+| A user name, password or port in it             | "The PayPal link cannot include sign-in details or a port number"                                    |
+
+**Support text** is plain text, up to 5,000 characters; each link up to 255.
 
 ### Forms the website links to
 

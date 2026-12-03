@@ -259,8 +259,9 @@ scheduled emails; every immediate send dropped them (defect D1).
 - **Never copied:** the credential templates (`ALWAYS_SENT_TYPES`: welcome,
   password reset, IT password, ballot, applicant status link, follow-up
   form, contact changed), `custom`, the attendance-waiver types (which send
-  their own copies without buttons, category or the decider's note) and the
-  pre-meeting package. The editor says so on a credential template: _"This
+  their own copies without buttons, category or the decider's note), the
+  pre-meeting package, and _(2026-12-02)_ the medical template
+  `screening_scheduled` (`RECIPIENT_ONLY_TYPES`). The editor says so on a credential template: _"This
   email carries a password, a sign-in or reset link, a ballot link or an
   applicant's private link, so it is never copied to anyone."_
 - **CC positions** (`email_templates.default_cc_position_ids`): a checkbox
@@ -269,6 +270,24 @@ scheduled emails; every immediate send dropped them (defect D1).
   each position is in the department, and is audited.
 - Saved CC addresses that never fired before now do; `docs/UPGRADING.md` asks
   operators to review them.
+
+### Medical Screening Scheduled _(2026-12-02)_
+
+**Medical Screening Scheduled** (`screening_scheduled`, under **Training &
+Certifications**) is emailed to a member when an officer saves their
+screening record as Scheduled for today or later, or moves it to a new date.
+It names the screening and the date, adds the office from the physicals
+information page, and links to that page (**Open the Information Page**).
+It never names a result, status or note, and the subject ("Your appointment
+is scheduled for {date}") names neither the member nor the screening. A
+department can reword it, test-send it (the date is placed two weeks out) or
+switch it off; with no stored row it is on.
+
+It is **never copied**. The **Default CC / BCC** section shows no fields,
+only: _"This email names a member's medical screening, so it goes to the
+member alone and is never copied to anyone."_ Saving copies on it through the
+API is refused. It is also sent without a message-history copy. Full rules:
+[Medical Screening](Module-Medical-Screening#5-the-scheduled-screening-email-2026-12-02).
 
 ### Election and minutes notices are templates _(2026-11-14)_
 

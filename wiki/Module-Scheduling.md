@@ -1315,6 +1315,45 @@ shift date is formatted.
 **Call types.** Saving call types updates the call-type pickers without a
 reload.
 
+## What the 2026-12-01 scheduling review changed
+
+_(Merged 2026-12-02, app-review B19 pass 7.)_ Six open decisions from the same
+pass (SCH2-39 to SCH2-44) are in
+[`docs/KNOWN_LIMITATIONS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md)
+under "Scheduling — Decisions From App Review B19 Pass 7".
+
+**Shift reports.** A report on a member with no attendance row records
+attendance from their seat only if they held it (assigned or confirmed). A
+declined, cancelled or no-show seat is refused with "Trainee has no attendance
+or assignment record for this shift"; before, it was turned into attendance
+that shift-count requirements and the hours figures counted. On **New
+report**, only the shift picked last fills the crew list, so the first
+shift's crew can no longer be filed, and skipped, under the second.
+
+**Failed loads say so.** Shift Details shows "The crew could not be loaded, so
+who is on this shift is not shown." with **Try again** instead of **No crew
+assigned yet**, and does not offer close-out until the crew loads. The **Shift
+Reports** tab shows "The shift reports could not be loaded, so none are shown
+here." with **Try again** instead of "All reports have been reviewed", and
+only the newest view's load writes the list.
+
+**Shift settings.** **General** and **Apparatus** load fail-closed: a failed
+load shows "The department's shift settings could not be loaded, so what is
+shown may not be theirs. Saving is off until they load." with **Try again**,
+and **Save Settings** and **Reset to defaults** stay off. **Reset to defaults**
+asks **Reset shift settings?** (**Keep settings** / **Reset settings**).
+
+**Outside shifts.** A member's edit or delete of their own entry locks the
+row, so an approval landing at the same moment is seen: an hours change after
+approval goes back for review rather than overwriting the approved hours.
+
+**Smaller fixes.** An attendance edit's `duration_minutes` must be 0 to 2,880
+(48 hours); a negative value was stored and subtracted from hours totals. A
+shift history import file the CSV reader refuses (a cell over 128 KiB, a NUL
+byte) answers "The file could not be read as CSV…" instead of a 500. Editing
+an overnight shift keeps its end at the typed wall-clock time across a clock
+change. The reviewer comment box is labelled.
+
 ## Related Documentation
 
 - [Shift History Import user guide](Scheduling-History-Import)

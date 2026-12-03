@@ -459,6 +459,45 @@ so archived members still appear in member pickers that read it.
 
 ---
 
+## Photo Location Metadata _(2026-11-26, every upload path 2026-12-02)_
+
+A JPEG or PNG a member uploads is stored without its EXIF, XMP, IPTC, text
+chunks and trailers, so a phone's GPS position, capture time and device are
+not kept (owner decisions of 2026-11-26 for waiver photos and 2026-12-02 for
+the rest). The strip is lossless: `app/utils/photo_metadata.py` rewrites the
+file from its own segments or chunks and copies the compressed image data
+byte for byte, keeping only the colour profile and, when it is not upright,
+the EXIF orientation.
+
+| Path                                                                                                                                                                       | How                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Training self-reports and record attachments, Documents, event, minutes and email-template attachments, prospect documents, apparatus and facility files, finance receipts | `FileStorageService.store_upload(..., drop_photo_metadata=True)`                             |
+| Training waiver documents                                                                                                                                                  | `attendance_waiver_attachments._as_stored`, which also converts HEIC to a metadata-free JPEG |
+| Profile photos, equipment-check photos, storefront images, suggestion screenshots, the logo                                                                                | Already re-encoded without EXIF                                                              |
+
+- The type is the one detected from the bytes, never the browser's claim.
+  The original is malware-scanned before it is stripped, and the stripped
+  file is what is checked, scanned again, hashed and stored.
+- **A JPEG or PNG that cannot be walked is refused** with a 400, "We couldn't
+  read this photo. Save it again and retry.", and nothing is stored. Those
+  paths used to accept a damaged file as filed.
+- **Not stripped:** History keeps each original as received on purpose
+  (downloadable with `history.manage` only; everyone else gets a re-encoded
+  copy). WebP and GIF (which can carry EXIF or XMP), PDFs and Office files are
+  stored as filed; WebP and GIF are open for an owner decision.
+- An equipment-check submission's own `photo_urls` is no longer stored: those
+  photos arrive only through the photo endpoint, which scans and re-encodes
+  them.
+- Files stored before each date are unchanged.
+- `tests/test_upload_photo_metadata.py` drives each path and fails on a new
+  `store_upload` call that does not drop metadata, and on any new
+  `store_bytes` or `write_file` call not named there with its reason.
+
+Details and the open items: `docs/KNOWN_LIMITATIONS.md`, "Photo Location —
+Member JPEGs and PNGs Lose Their Metadata".
+
+---
+
 ## What Departments Still Own
 
 The software implements controls; it cannot adopt policy on your behalf:

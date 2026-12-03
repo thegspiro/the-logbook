@@ -14,6 +14,8 @@ The Medical Screening module provides a centralized system for managing regulato
 - **Compliance Tracking**: Per-user and per-prospect compliance summaries showing current, expiring, and overdue screenings
 - **Expiring Alerts**: Query screenings expiring within a configurable window (1-365 days)
 - **Review Workflow**: Screenings can be reviewed by authorized personnel with timestamp tracking
+- **Physicals Information Page** _(2026-12-02)_: one page per department, read by every member at `/medical-screening/info` — the office, how to schedule, what to bring, an FAQ and the blank forms in the Medical Screening documents folder
+- **Scheduled-Screening Email** _(2026-12-02)_: a member is emailed when an officer schedules their screening for today or later, or moves it
 
 ---
 
@@ -24,7 +26,10 @@ The Medical Screening module provides a centralized system for managing regulato
 ```
 frontend/src/modules/medical-screening/
 ├── index.ts                    # Module barrel export
-├── routes.tsx                  # Route definitions
+├── routes.tsx                  # Route definitions (/medical-screening, /medical-screening/info)
+├── paths.ts                    # SCREENING_INFO_PATH, kept out of types/ for the first-load bundle
+├── utils/
+│   └── infoPagePayload.ts      # Info page form values -> PUT payload (blanks to null)
 ├── types/
 │   └── index.ts                # TypeScript types and enums
 ├── services/
@@ -34,10 +39,12 @@ frontend/src/modules/medical-screening/
 │   └── medicalScreeningStore.test.ts # Store tests
 ├── components/
 │   ├── ComplianceDashboard.tsx      # Compliance overview dashboard
+│   ├── ScreeningInfoPageForm.tsx    # The Info Page tab's editor
 │   ├── ScreeningRecordForm.tsx      # Create/edit screening records
 │   └── ScreeningRequirementForm.tsx # Create/edit requirements
 └── pages/
-    └── MedicalScreeningPage.tsx     # Main module page
+    ├── MedicalScreeningPage.tsx     # Main module page
+    └── PhysicalsInfoPage.tsx        # The Physicals page every member reads
 ```
 
 ### Enums
@@ -194,6 +201,15 @@ frontend/src/modules/medical-screening/
 | `GET`  | `/api/v1/medical-screening/compliance/prospect/{prospect_id}` | `medical_screening.view` | Prospect compliance summary; 404 "Prospect not found" for an id outside the caller's organization                                                 |
 | `GET`  | `/api/v1/medical-screening/expiring`                          | `medical_screening.view` | Expiring screenings (query: `days=30`, range 1-365). Passed, completed and waived records, each with its `status` and `expiration_from_frequency` |
 
+### Physicals Information Page _(2026-12-02)_
+
+| Method | Path                             | Permission                 | Description                                                                                                                                                |
+| ------ | -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/medical-screening/info` | Authenticated              | The page, plus the files in the Medical Screening folder the caller may open (`documents.view` and the folder's rule). Not audited: it describes no person |
+| `PUT`  | `/api/v1/medical-screening/info` | `medical_screening.manage` | Replace the whole page: an omitted or blank field is cleared. Audited (`medical_screening.info_page_updated`). 409 when two first saves race               |
+
+The router's module gate applies to both.
+
 ---
 
 ## Permissions
@@ -215,6 +231,11 @@ Main module page with:
 - **Compliance Dashboard**: Overview of member screening compliance across all requirement types
 - **Requirements tab**: List and configure screening requirements
 - **Records tab**: View and manage individual screening records
+- **Info Page tab** _(2026-12-02)_: `ScreeningInfoPageForm` for `medical_screening.manage`; a pointer to the page itself for anyone else
+
+### PhysicalsInfoPage _(2026-12-02)_
+
+`/medical-screening/info`, gated on the module only (`ProtectedRoute requiredModule`), with a **Physicals** entry in the side and top navigation for every member. Draws only the sections that hold text, links web addresses in the text sections and FAQ answers, and downloads each form through the Documents API.
 
 ### ComplianceDashboard
 
@@ -277,6 +298,52 @@ When a prospective member is converted to a full member:
 | Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline |
 | Compliance          | Medical screening compliance feeds into overall compliance calculations             |
 | Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule (see below)      |
+
+### Physicals information page _(2026-12-02)_
+
+`screening_info_page_service.py`. One `screening_info_pages` row per
+organization (unique `organization_id`): the office (`office_name`,
+`address_line1`/`2`, `city`, `state`, `zip_code`, `phone`, `email`, `hours`),
+`scheduling_instructions`, `preparation_instructions`, `general_information`
+and `faq_entries` (JSON list of `{question, answer}`, at most 50, assigned
+whole, read defensively). The save locks the row.
+
+The listed forms are the `ACTIVE` documents in the system root whose slug is
+`medical-screening` (`MEDICAL_SCREENING_FOLDER_SLUG`, added to
+`SYSTEM_FOLDERS`), by name, at most 100. Only system roots count, so a
+member-made folder of the same name is not listed. The folder is created by
+`DocumentService.initialize_system_folders`; no migration adds it to an
+organization that already has its system roots.
+
+### Scheduled-screening email _(2026-12-02)_
+
+`screening_schedule_notice_service.py`, called by the record create and
+update endpoints after the record commits. `schedule_notice_due` sends when
+the record is for a member, its status is `scheduled`, its
+`scheduled_date` is today or later in the organization's timezone, and the
+save made it so (a new record, a status changed to scheduled, or a new date).
+
+- **Template:** `screening_scheduled` ("Medical Screening Scheduled",
+  `email_templates_medical_screening.py`). Variables: `recipient_name`,
+  `screening_name`, `scheduled_date`, `office_name`, `office_address`,
+  `office_phone`, `office_hours`, `office_details_html` (raw, built from
+  escaped values), `office_details_text`, `info_url`. A department can switch
+  it off.
+- **Never copied:** in `RECIPIENT_ONLY_TYPES`, so the send layer adds no
+  template copies and saving CC, BCC or CC positions on it is refused ("This
+  email names a member's medical screening, so it is sent to the member alone
+  and cannot be copied to anyone"). Sent without `db`, so no message-history
+  copy is kept.
+- **Gates:** a current member with an address, and the member's
+  `EmailKind.TRAINING_REMINDERS` choice. Email only.
+- **Runs twice, sends once:** the claim is a `screening_schedule_notices` row
+  unique on `(screening_record_id, scheduled_date)`; inserted, sent, then
+  committed. A failed send deletes the claim, but nothing re-tries until a
+  later save changes the status or date (the module docstring's "the next save
+  that schedules the record tries again" holds only for such a save).
+
+Migration `dc1577ba3a1d` adds the enum value and both tables; it touches no
+existing row.
 
 ### Expiry reminders _(2026-11-10, W71b-4)_
 
@@ -344,6 +411,6 @@ Module availability is controlled per organization at runtime via the organizati
 
 ---
 
-**Document Version**: 1.0
-**Last Updated**: 2026-10-08
+**Document Version**: 1.1
+**Last Updated**: 2026-12-03
 **Maintainer**: Development Team

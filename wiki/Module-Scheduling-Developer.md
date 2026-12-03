@@ -191,7 +191,7 @@ does nothing until an apparatus names a `required_evoc_level_id`.
 ```
 POST   /shifts/{id}/attendance          # Add attendance (manage or officer)
 GET    /shifts/{id}/attendance          # List attendance (scheduling.view)
-PATCH  /attendance/{id}                 # Edit attendance (scheduling.manage)
+PATCH  /attendance/{id}                 # Edit attendance (scheduling.manage); duration_minutes 0–2880
 DELETE /attendance/{id}                 # Remove attendance (scheduling.manage)
 POST   /shifts/{id}/check-in            # Member check-in
 POST   /shifts/{id}/check-out           # Member check-out
@@ -432,6 +432,15 @@ PATCH  /apparatus/{apparatus_id}        # (scheduling.manage)
 DELETE /apparatus/{apparatus_id}        # Refused once shifts are logged on it (scheduling.manage)
 ```
 
+`PATCH /{entry_id}` and `DELETE /{entry_id}` read the caller's entry with
+`get(..., for_update=True)` (`with_for_update` plus `populate_existing`), as the
+review paths do _(2026-12-01, SCH2-31)_. Unlocked, an approval landing between
+the read and the write left `update_own` deciding from "pending": it neither
+sent the entry back for review nor stopped its new hours replacing the
+approved ones (Pitfall #27). There is still no idempotency key on `POST /`
+(SCH2-41, open), and approve/restore do not compare the reviewer with the
+entry's member (SCH2-40, open).
+
 ### Shift history import — `/api/v1/scheduling/history-import`
 
 All routes require `scheduling.manage`.
@@ -452,6 +461,11 @@ DELETE /{import_id}                     # Discard the draft
 `"accept"` (add to the shift already on the schedule), `"separate"`, or `null`,
 which clears an earlier answer so the shift asks again. The review page sends
 `null` from its **Undo** links on the Shifts and Rows tabs (2026-11-20).
+
+`read_csv` turns the parser's own `csv.Error` (a cell over the 128 KiB field
+limit, a NUL byte) into a `ValueError` with a reason, so `POST /` answers 400
+"The file could not be read as CSV…" rather than a sanitized 500
+_(2026-12-01, SCH2-32)_.
 
 ### Shift completion reports — `/api/v1/training/shift-reports`
 
@@ -476,6 +490,20 @@ POST   /{report_id}/acknowledge         # Trainee acknowledges
 POST   /{report_id}/review              # Approve/flag; redact_fields clears fields before the trainee sees it (training.manage)
 POST   /batch-review                    # Up to 100 reports → {reviewed, failed} (training.manage)
 ```
+
+A report on a member with no `ShiftAttendance` row creates one from their
+assignment only when that assignment is in `WORKING_ASSIGNMENT_STATUSES`
+_(2026-12-01, SCH2-29)_, matching what `GET /shift-crew/{shift_id}` offers; a
+declined, cancelled or no-show seat is refused. It still does so on a finalized
+shift (SCH2-39, open).
+
+**Frontend fail-closed loads** _(2026-12-01)_. `loadShiftSettings({ failClosed:
+true })` rethrows instead of falling back to the localStorage mirror or
+`DEFAULT_SETTINGS`; only `ShiftSettingsPanel` passes it, because its Save writes
+the whole object back. `ShiftDetailPanel` keeps a `loadFailed` flag that hides
+the crew board, the crew list and the close-out entry. `ShiftReportsTab`
+sequences `loadReports` (`reportsSeq`) and guards `loadCrewForShift` on
+`rosterFor.current`, so only the newest request writes state.
 
 Skill linkage for the settings panel: `GET /api/v1/training/module-config/skill-names`.
 
