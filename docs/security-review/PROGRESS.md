@@ -16,16 +16,25 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None, as of writing.** PR [#4876](https://github.com/thegspiro/the-logbook/pull/4876) (Feature 11, Inventory, pass 19) merged —
-confirmed via the `pull_request.closed`/`outcome: merged` webhook event
-this watchdog session received while subscribed to it, after a superseded-
-commit `CI Success` false alarm (the same recurring shape noted in prior
-passes) was explained on the PR and the current head's own checks came
-back green. Row 11 is already ✅ in the table above. Row 12 (Facilities)
-was the next `⬜` row; this watchdog continued the rotation since a fresh
-check found no open `claude/security-review-*` PR. This row will be
-updated with the Facilities PR in a follow-up commit on that PR's own
-branch once it is opened.
+**PR [#4877](https://github.com/thegspiro/the-logbook/pull/4877) (branch
+`claude/security-review-facilities-p19` — the conventional unsuffixed
+`claude/security-review-facilities` was stale, carrying an old `pass 12`
+commit and backing six closed, unmerged prior PRs; renamed per Pitfall
+#24's logic)**: Feature 12 (Facilities), pass 19 — watchdog pickup, same
+unreachable dedicated session noted below. 0 fixed, 0 new findings; real
+delta since pass 18's baseline (`134f6f5de8`) is five already-fixed
+app-review correctness items (FAC2-19 through FAC2-23) plus Documents &
+legal pass 19's own DOC2-21 fix in the shared `documents_service.py`, all
+re-verified in full against this checklist rather than re-implemented.
+Route count re-confirmed unchanged by AST (102), every route carrying both
+an auth dependency and a permission check. Completion gate green:
+flake8/black/isort clean, single migration head (856 revisions),
+`check_route_permissions.py --strict` 348 routes/0 errors, 341 scoped
+backend tests passed (1 pre-existing env-only skip) plus 182 cross-cutting
+guard tests, module-scoped frontend vitest (229 passed/27 files) and
+whole-repo typecheck/lint all clean. Full write-up:
+`docs/security-review/FAC-12-facilities.md`'s **Pass 19** section.
+Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 11, Inventory, pass 19, PR #4876, merged), preserved for history</summary>
