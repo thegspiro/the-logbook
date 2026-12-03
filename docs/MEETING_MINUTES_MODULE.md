@@ -605,6 +605,15 @@ and keeps it; the corrected minutes are approved as the next version.
 one with its snapshot. Minutes approved before this change have no revision;
 `verify` says so, and reopening and re-approving establishes one.
 
+_(2026-11-30, MM7-7)_ A restricted caller (`minutes.view` without
+`minutes.manage`) never sees a revision sealed while the minutes were
+executive, whatever the minutes' type is now: the list leaves it out and the
+single read answers 404 (`MinutesRecordService._sealed_as_executive`, which
+reads the snapshot's `meeting_type` and fails closed on a snapshot it cannot
+read). Before, executive minutes reopened, retyped and approved again exposed
+version 1's closed-session record to every member. Whether the type may change
+at all once a version exists is open (MM7-8, `KNOWN_LIMITATIONS.md`).
+
 ### Action items between meetings
 
 `GET /{id}/open-action-items` offers the open items of earlier **approved**

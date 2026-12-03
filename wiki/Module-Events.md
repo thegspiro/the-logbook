@@ -359,8 +359,22 @@ all read `getEventUrgency`, so they agree.
   `allowed_rsvp_statuses`). The RSVP dialog opens with the member's existing
   response, notes and guest count; its choices are 44px touch targets on a
   phone.
-- **Fields:** guest count (only when `allow_guests` is on), notes, dietary
-  restrictions and accessibility needs.
+- **Fields:** guest count (only when `allow_guests` is on, on Going), notes,
+  dietary restrictions (only when the event's **Ask about dietary
+  restrictions (food will be served)** switch, `ask_dietary_restrictions`, is
+  on) and accessibility needs. On Not Going the needs boxes are hidden and not
+  sent _(2026-12-02, #4869)_.
+- **Saved event needs** _(2026-12-02, #4869)_. A member's dietary
+  restrictions and accessibility needs live on their profile
+  (**My Account → Event Needs**, `GET`/`PUT /users/me/event-needs`, never
+  cached). The RSVP form starts from them, and whatever a member's own RSVP
+  sends becomes the saved value in the same transaction (a blank clears it).
+  If they cannot be loaded the boxes start blank and untouched, so the RSVP
+  leaves stored values alone. A dietary answer sent to an event that does not
+  ask is dropped, not refused. Anonymisation clears the saved copies. No
+  screen shows the RSVP answers to managers yet (they are on
+  `GET /events/{id}/rsvps` only; the Attendance tab, CSV and roster omit
+  them).
 - **Declining a session that counts** _(2026-11-29, #4771; 2026-11-30,
   #4788, #4801)_. On a training session or business meeting whose waiver
   eligibility answer is `allowed`, a change to Not going requires the note

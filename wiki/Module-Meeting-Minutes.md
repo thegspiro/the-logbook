@@ -103,6 +103,10 @@ Every adoption seals an **approved version** — a snapshot with a SHA-256 hash.
 The approved-versions panel checks the live record against it and says "Needs
 attention" if they differ. Signatures belong to the version they were given on:
 reopening keeps them on file and the corrected version starts unsigned.
+A version approved while the minutes were **executive** stays with members who
+manage minutes even if the minutes are later retyped and approved as another
+meeting type _(2026-11-30, MM7-7)_; whether the type may change at all after
+an approval is an open owner decision (MM7-8).
 
 ## Roll call and quorum
 
