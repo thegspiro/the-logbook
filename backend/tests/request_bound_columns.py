@@ -401,7 +401,6 @@ COLUMN_BACKED = [
     "app.schemas.reports:SavedReportCreate.schedule_day=SavedReport.schedule_day",
     "app.schemas.reports:SavedReportUpdate.schedule_day=SavedReport.schedule_day",
     # app.schemas.scheduling
-    "app.schemas.scheduling:ShiftAttendanceUpdate.duration_minutes=ShiftAttendance.duration_minutes",
     "app.schemas.scheduling:ShiftCreate.min_staffing=Shift.min_staffing",
     "app.schemas.scheduling:ShiftPatternCreate.days_off=ShiftPattern.days_off",
     "app.schemas.scheduling:ShiftPatternCreate.days_on=ShiftPattern.days_on",
@@ -598,6 +597,10 @@ POLICY_BOUNDED = [
     "app.schemas.grant:GrantOpportunityUpdate.typical_award_min=GrantOpportunity.typical_award_min",
     "app.schemas.grant:PledgeUpdate.fulfilled_amount=Pledge.fulfilled_amount",
     "app.schemas.grant:PledgeUpdate.pledged_amount=Pledge.pledged_amount",
+    # SCH2-30: an attendance edit is 0 to 48 hours, close-out's ceiling for
+    # manual hours; the 32-bit column would hold a negative duration that every
+    # hours total then subtracted.
+    "app.schemas.scheduling:ShiftAttendanceUpdate.duration_minutes=ShiftAttendance.duration_minutes",
 ]
 
 
