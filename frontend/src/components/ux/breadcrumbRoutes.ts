@@ -115,6 +115,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/ip-security': { permissions: ['security.manage', 'settings.manage'] },
   '/learning': {},
   '/locations': {},
+  '/medical-screening': { permissions: ['medical_screening.view'] },
   '/medical-supplies': { permissions: MEDICAL_VIEW_PERMISSIONS },
   '/members': {},
   '/messages': {},
