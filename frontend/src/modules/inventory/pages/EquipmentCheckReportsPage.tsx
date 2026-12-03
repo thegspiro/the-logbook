@@ -292,24 +292,37 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
   const [data, setData] = useState<ComplianceReport | null>(null);
   const [signatureLines, setSignatureLines] = useState(false);
   const [loading, setLoading] = useState(true);
+  // A failed load showed the toolbar alone, or kept the previous range's
+  // figures under the new dates; it now says so and offers a retry.
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // Only the range on screen may change the report: an older range's
+    // request answering late used to replace it, or clear it with its error.
+    let current = true;
     const load = async () => {
       setLoading(true);
+      setError(null);
       try {
         const result = await equipmentCheckService.getEquipmentComplianceReport({
           date_from: startDate,
           date_to: endDate,
         });
-        setData(result);
-      } catch {
-        // silently handle
+        if (current) setData(result);
+      } catch (err: unknown) {
+        if (!current) return;
+        setData(null);
+        setError(getErrorMessage(err, 'Failed to load the compliance report'));
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     };
     void load();
-  }, [startDate, endDate]);
+    return () => {
+      current = false;
+    };
+  }, [startDate, endDate, attempt]);
 
   const handleExportCsv = () => {
     const url = equipmentCheckService.getReportExportUrl({
@@ -355,7 +368,20 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
     );
   }
 
-  if (!data) return toolbar;
+  if (!data) {
+    if (!error) return toolbar;
+    return (
+      <>
+        {toolbar}
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </div>
+      </>
+    );
+  }
 
   const passTone =
     data.passRate >= 90
@@ -497,9 +523,18 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
+  // A failed load read "No failed items found for this period", or kept the
+  // previous range's list under the new dates.
+  const [error, setError] = useState<string | null>(null);
 
+  // Each search, date or page change starts a request; only the newest may
+  // change the list, or one answering late replaces it or clears it with an
+  // error. "Try again" counts as a new request.
+  const requestRef = useRef(0);
   const loadData = useCallback(async () => {
+    const requestId = ++requestRef.current;
     setLoading(true);
+    setError(null);
     try {
       const result = await equipmentCheckService.getFailureLog({
         date_from: startDate,
@@ -508,11 +543,13 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
       });
-      setData(result);
-    } catch {
-      // silently handle
+      if (requestId === requestRef.current) setData(result);
+    } catch (err: unknown) {
+      if (requestId !== requestRef.current) return;
+      setData(null);
+      setError(getErrorMessage(err, 'Failed to load the failure log'));
     } finally {
-      setLoading(false);
+      if (requestId === requestRef.current) setLoading(false);
     }
   }, [startDate, endDate, searchTerm, page]);
 
@@ -595,6 +632,13 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
       {loading && !data ? (
         <div className="text-theme-text-muted flex items-center justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading failures...
+        </div>
+      ) : error ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadData()}>
+            Try again
+          </button>
         </div>
       ) : !data || data.items.length === 0 ? (
         <div className="text-theme-text-muted py-12 text-center">

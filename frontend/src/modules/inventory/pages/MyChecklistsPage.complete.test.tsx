@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { ActiveChecklistRecord } from '../services/equipmentCheckApi';
@@ -81,6 +81,16 @@ describe('MyChecklistsPage — finishing a check', () => {
     expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 
+  // App review B7 pass 7, EC2-30: a failed load left the list empty, and the
+  // page said "Nothing to check right now", so a crew skipped the shift check.
+  it('says the checklists could not be loaded instead of that nothing is due', async () => {
+    mockGetMyChecklists.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<MyChecklistsPage />);
+
+    expect(await screen.findByText(/Your checklists could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing to check right now/)).not.toBeInTheDocument();
+  });
+
   it('returns to the refreshed list after the form completes', async () => {
     const user = userEvent.setup();
     renderWithRouter(<MyChecklistsPage />);
@@ -91,5 +101,24 @@ describe('MyChecklistsPage — finishing a check', () => {
 
     expect(await screen.findByText('Submitted for this shift')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Finish stub check' })).not.toBeInTheDocument();
+  });
+
+  // A refresh that fails after a good load keeps the list it had. That list
+  // may be out of date, so the page says the refresh failed rather than
+  // presenting it as current.
+  it('warns that the list may be out of date when a refresh fails', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MyChecklistsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Open checklist' }));
+    mockGetMyChecklists.mockRejectedValue(new Error('Server error'));
+    await user.click(await screen.findByRole('button', { name: 'Finish stub check' }));
+
+    expect(await screen.findByText(/could not be refreshed/)).toBeInTheDocument();
+    expect(screen.getByText('Engine Morning Check')).toBeInTheDocument();
+
+    mockGetMyChecklists.mockResolvedValue([makeChecklist()]);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByText(/could not be refreshed/)).not.toBeInTheDocument());
   });
 });

@@ -15252,6 +15252,75 @@ only.
 (`ACTIVE_ACCOUNT_STATUSES`), revoke a member's exceptions when they leave, check
 the member in the allow decision, or some combination.
 
+## Equipment Check — Decisions From App Review B7 Pass 7 (2026-11-30)
+
+Details in `docs/app-review/equipment-check.md` → Pass 7.
+
+### EC2-36 — The fleet board admits a permission its endpoints refuse
+
+`/inventory/checklists`, `/inventory/checklists/apparatus/:id` and the
+"Fleet readiness" card admit `['inventory.check_view', 'scheduling.manage']`.
+`GET /equipment-checks/fleet` requires `inventory.check_view` only. The seeded
+President holds `scheduling.manage` but not `check_view`, so they see the
+card, open the board and get a 403. The screens now say so rather than show an
+empty fleet (EC2-31, EC2-34), but the role still cannot see the board.
+
+**The decision:** drop `scheduling.manage` from the routes and the card, or
+have the endpoints accept it.
+
+### EC2-37 — Cloning a checklist copies one truck's identity onto another
+
+The clone carries `serial_number`, `lot_number`, `has_expiration` and
+`expiration_date` from the source item. With no lots aboard, Engine 2's
+positions show Engine 1's expiry in the supply overview and the weekly email,
+its checks record Engine 1's SCBA serial, and an item auto-fails on Engine 1's
+date.
+
+**The decision:** whether a clone clears the per-unit fields and keeps only the
+configuration, and whether cloning a compartment inside one checklist does the
+same.
+
+### EC2-38 — A used-up or corrected lot leaves a phantom expiry date
+
+Drawing a lot to zero, or correcting a mistyped lot date, does not update the
+item's own `expiration_date`, which `_soonest_expiration` falls back to.
+
+- The Expiring list then shows a position with quantity 0 expiring.
+- The weekly email counts a corrected lot as one to restock when nothing needs
+  restocking.
+
+**The decision:** keep the item's date in step with its lots, or stop using it
+as a fallback once any lot has existed.
+
+### EC2-39 — Re-linking or unlinking a catalog item hides lots from recall
+
+Recall is keyed on the item's catalog link and the lot. Re-linking a position
+to another catalog item drops a recall on the old item's lot from the Expiring
+list's recalled view. Unlinking drops the position from the medical expiring
+and recall views altogether, while the supply overview lists it as needing
+ordering.
+
+**The decision:** refuse to re-link or unlink while lots are aboard, or key
+recall on the lot's own catalog item.
+
+### EC2-40 — Pending and no-show assignees are reminded
+
+The reminder excludes only declined and cancelled assignments, so pending and
+no-show members are reminded and listed on the crew roster sent to others.
+Submitting a check refuses anyone not assigned or confirmed.
+
+**The decision:** whether pending members should be reminded.
+
+### EC2-41 — An edit hides the truck's stock from the supply officer
+
+Any edit or reorder takes a checklist inactive until it is republished
+(EC2-22). The supply overview, the Expiring list and the weekly email all
+filter on active checklists, so every expiring item and restock report on that
+truck disappears until someone republishes.
+
+**The decision:** whether the supply views should read the last published
+version, or count a draft's stock.
+
 ## Reports & Analytics — Decisions From App Review B16 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/reports-analytics.md` → Pass 7.
