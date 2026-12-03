@@ -42,6 +42,12 @@ scoped backend tests passed (1 pre-existing env-only skip), whole-repo
 typecheck/lint clean, 42 targeted frontend tests passed. Full write-up:
 `docs/security-review/TRX-18-training-extended.md`'s **Pass 18** section.
 
+**PR [#4890](https://github.com/thegspiro/the-logbook/pull/4890)** (branch
+`claude/security-review-training-extended-p18` — the conventional unsuffixed
+`claude/security-review-training-extended` has merged-PR history going back
+to pass 12, so a fresh `-p18` name was used per Pitfall #24's logic).
+Subscribed to PR activity; awaiting CI and merge.
+
 Next feature once this PR merges: **19 (Skills testing)** — `⬜` in the
 table above, confirmed against `docs/security-review/CHECKLIST.md`.
 
