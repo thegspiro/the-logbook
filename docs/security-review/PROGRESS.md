@@ -40,11 +40,11 @@ pre-existing env-only skip), whole-repo typecheck/lint clean. Full
 write-up: `docs/security-review/TR-17-training-core.md`'s **Pass 18**
 section.
 
-**PR pending.** This pass's commit is about to be pushed on branch
-`claude/security-review-training-core-p18` (the conventional unsuffixed
+**PR [#4886](https://github.com/thegspiro/the-logbook/pull/4886)** (branch
+`claude/security-review-training-core-p18` — the conventional unsuffixed
 `claude/security-review-training-core` has merged-PR history going back to
-pass 11, so a fresh `-p18` name is used per Pitfall #24's logic). The PR
-number is recorded in this row's next commit, per Step 8's own instruction.
+pass 11, so a fresh `-p18` name was used per Pitfall #24's logic).
+Subscribed to PR activity; awaiting CI and merge.
 
 Next feature once this PR merges: **18 (Training extended)** — `⬜` in the
 table above, confirmed against `docs/security-review/CHECKLIST.md`.
