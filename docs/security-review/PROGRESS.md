@@ -16,6 +16,55 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None yet.** PR [#4897](https://github.com/thegspiro/the-logbook/pull/4897)
+(Feature 20, Compliance, pass 18) merged — confirmed via `gh api
+.../pulls/4897` reporting a `merged_at` timestamp. Row 20 is already `✅`
+in the table above.
+
+A fresh `gh api .../pulls?state=open` check found one open PR, a Dependabot
+npm bump, no `claude/security-review-` head branch among them, so this
+watchdog continued the rotation: Feature 21 (Admin hours), pass 18 —
+watchdog pickup, 0 fixed, 0 new findings; real delta since pass 17's
+baseline (PR #4787's merge) is six commits, all already-merged, already-tested
+**App Review B15 pass 7** work (a different rotation), re-verified against
+this feature's own seven dimensions rather than re-derived from that
+rotation's writeup: two audit-logging gaps closed (retiring a category,
+changing an event-hour mapping's percentage/active flag — ids and field
+names only, Pitfall #33), a department-calendar (not UTC, exclusive-end)
+fix to the compliance officer's contributed-hours bounds plus a missing
+`user_id.in_(member_ids)` filter on its category breakdown (tightens, does
+not loosen, the admin-hours → compliance boundary this rotation's dimension
+(c) tracks; the same commit is also in Feature 20's own declared scope and
+was reviewed from that side in its pass 18 — cross-referenced, not
+re-derived), two historical-import row-error fixes (`inf`/`nan` hours cells
+no longer crash or silently drop the whole upload), and five frontend
+account-boundary/UX fixes (most notably AH2-18: the admin-hours store is
+now cleared at sign-in/sign-out through a new shared `sessionReset`
+registry, closing a real shared-terminal data leak across members, while
+also keeping the store out of the first-load bundle). AH2-2/AH2-3/AH2-4
+(owner-decision-pending, app-review) reconfirmed still open and untouched by
+this delta. Route count unchanged (30, 17+13), re-confirmed by AST.
+Completion gate green: flake8/black/isort clean (CI-pinned 7.4.1/26.10.1/
+9.0.2 via `python3.13 -m flake8`/`-m black`/`-m isort` — `python3`/`pip` on
+this sandbox's `PATH` resolve to mismatched 3.11/3.13 installs, same as
+every recent pass's note), single migration head (857 revisions, no
+migration needed), schema docs up to date, `check_route_permissions.py
+--strict` 348 routes/0 errors, `check_endpoint_permissions.py --strict`
+2397 handlers/0 errors, 327 scoped backend tests passed (1 pre-existing
+`py_vapid` skip), frontend typecheck 0 errors, 143 vitest passed (18
+files, up from pass 17's 136). Full write-up:
+`docs/security-review/AH-21-admin-hours.md`'s **Pass 18** section.
+
+**PR [#4899](https://github.com/thegspiro/the-logbook/pull/4899)** (branch
+`claude/security-review-admin-hours-p18`). Subscribed to PR activity;
+awaiting CI and merge.
+
+Next feature once this PR merges: **22 (Grants & fundraising)** — `⬜` in
+the table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 20, Compliance, pass 18, PR #4897, merged), preserved for history</summary>
+
 **None yet.** PR [#4895](https://github.com/thegspiro/the-logbook/pull/4895)
 (Feature 19, Skills testing, pass 18) merged — confirmed via a fresh
 `gh api .../pulls` (state=all) lookup showing it closed/merged. Row 19 is
@@ -59,6 +108,8 @@ CI and merge.
 
 Next feature once this PR merges: **21 (Admin hours)** — `⬜` in the table
 above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass 18, PR #4895, merged), preserved for history</summary>
@@ -31253,7 +31304,7 @@ commit" rule.
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (21, corrected pass 16; added pass 15) — 130 total, re-enumerated by AST pass 18                                                                                                                                                                                       | ✅     |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,234 L, re-enumerated pass 17), `services/skills_testing_service.py` (1,607 L)                                                                                                                                                                                                                                                                                                                                                                                                                  | ✅     |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 18 (unchanged from pass 17); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                 | ✅     |
-| 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 17), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                    | ⬜     |
+| 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                    | ✅     |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 17); frontend `modules/grants-fundraising`                                                                                                                                                                        | ⬜     |
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,676 L, 29 routes, re-enumerated pass 23), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                  | ⬜     |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 17; `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                                    | ⬜     |
