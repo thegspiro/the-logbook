@@ -600,3 +600,74 @@ describe('apiClient — step-up re-verification', () => {
     expect(requester).toHaveBeenCalledTimes(1);
   });
 });
+
+/**
+ * A blob request's JSON error body is decoded before anything reads it (app
+ * review B27, FE2-15). axios applies `responseType: 'blob'` to error responses
+ * too, so a failed export's `{ detail, code }` arrived as a Blob. The module
+ * clients already decode it; the global one did not, so its exports reported
+ * a generic failure, and the step-up and deliberate-503 checks, which read
+ * `data.code`, could not see the code at all.
+ */
+describe('apiClient — JSON error bodies on blob requests', () => {
+  const jsonBlob = (body: unknown): Blob => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+  function blobErrorAdapter(status: number, body: () => Blob, seen: InternalAxiosRequestConfig[]): AxiosAdapter {
+    return (config) => {
+      seen.push(config);
+      return Promise.reject(
+        Object.assign(new Error(`Request failed with status code ${status}`), {
+          isAxiosError: true,
+          config,
+          response: { status, data: body(), statusText: '', headers: {}, config },
+        })
+      );
+    };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    clearCache();
+  });
+
+  afterEach(() => {
+    registerStepUpRequester(null);
+  });
+
+  it("hands the caller the server's detail and code", async () => {
+    const seen: InternalAxiosRequestConfig[] = [];
+    withAdapter(blobErrorAdapter(400, () => jsonBlob({ detail: 'No records in range', code: 'LB-4821' }), seen));
+
+    await expect(api.get('/reports/export', { responseType: 'blob' })).rejects.toMatchObject({
+      response: { status: 400, data: { detail: 'No records in range', code: 'LB-4821' } },
+    });
+  });
+
+  it('asks for re-verification on a blob export that needs it', async () => {
+    const seen: InternalAxiosRequestConfig[] = [];
+    withAdapter(
+      blobErrorAdapter(
+        403,
+        () => jsonBlob({ detail: 'Please confirm your identity to continue.', code: 'LB-AUTH-013' }),
+        seen
+      )
+    );
+    const requester = vi.fn(() => Promise.resolve(false));
+    registerStepUpRequester(requester);
+
+    await expect(api.get('/error-logs/export', { responseType: 'blob' })).rejects.toMatchObject({
+      response: { status: 403 },
+    });
+    expect(requester).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a body that is not JSON as it was', async () => {
+    const seen: InternalAxiosRequestConfig[] = [];
+    const page = new Blob(['<html>Bad gateway</html>'], { type: 'text/html' });
+    withAdapter(blobErrorAdapter(502, () => page, seen));
+
+    await expect(api.get('/reports/export', { responseType: 'blob' })).rejects.toMatchObject({
+      response: { status: 502, data: page },
+    });
+  });
+});

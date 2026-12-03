@@ -2,9 +2,120 @@
 
 **Prefix:** `FE` · **Iteration:** B27 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-31 (pass 5), 2026-11-30 (pass 6) · **(final Tier B item)**
+2026-10-31 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7) · **(final Tier B item)**
 
 ---
+
+## Pass 7 (2026-12-03) — an RSVP that erased its accommodation, sessions that outlived sign-out, and what pass 6 left undone (8 fixed, 0 flagged)
+
+Lens for this pass:
+
+- The shared layer's delta since pass 6: the RSVP needs prefill, the rank editor's seat
+  queue, the session-reset registry, the skills-testing store, and the Physicals
+  navigation.
+- The three items pass 6 listed as not done.
+
+A separate reader traced the delta against the backend endpoints it calls. Each fix has
+a test that went red on the unfixed code first.
+
+### Fixed
+
+- **FE2-16 — HIGH — reopening an RSVP erased the accommodation stored on it.**
+  - The 2026-12-02 prefill marked both needs boxes as touched, even when the profile
+    held nothing.
+  - The API never echoes an RSVP's needs. Every member who answered before
+    2026-12-02 has an empty profile.
+  - So reopening "Update RSVP" to change a guest count sent
+    `accessibility_needs: null`, and the backend wrote it, behind a success toast.
+  - Only a saved value now counts as touched, so an empty profile leaves what is
+    stored alone (`useRSVPForm.needs.test.ts`).
+- **FE2-14 — MED — the inventory screens stopped updating live after a dropped
+  connection.**
+  - `useInventoryWebSocket` reset its retry count on open, then read "1006 with no
+    retries" as a refused upgrade. An open connection that drops also closes with
+    1006: a server restart, a laptop waking, wi-fi changing. So the screens were never
+    reconnected.
+  - Every socket's close also cleared the one shared reference. An old socket's late
+    close therefore orphaned the new one, which stayed open after unmount.
+  - Each connection's state now belongs to its own effect run. A dropped open
+    connection reconnects, and a first refusal still does not. The existing
+    `eslint-disable` for the circular callbacks is gone (`useInventoryWebSocket.test.ts`,
+    new).
+- **FE2-15 — MED — the global client lost a blob export's error, and its step-up
+  prompt.**
+  - axios applies `responseType: 'blob'` to error bodies. The module clients decoded
+    the JSON back; the global client did not.
+  - So its 22 blob calls reported a generic failure without the server's detail or
+    support code.
+  - Its step-up and deliberate-503 checks read `data.code` and could not see it, so
+    a blob export behind step-up never prompted for re-verification.
+  - Both clients now call one helper, `utils/decodeBlobErrorBody.ts`, first in their
+    error interceptors (`apiClient.test.ts`).
+- **FE2-17 — MED — the skills-testing store outlived the session.**
+  - The store holds candidate names, scores and the open test result, and nothing
+    reset it.
+  - On a shared station, the next examiner saw the previous one's list and open
+    result until their own loads landed, and for good if a load was slow.
+  - It now has `reset()` and registers with the session-reset registry. A list load
+    still in flight cannot write the previous member's rows back
+    (`skillsTestingStore.sessionReset.test.ts`, new).
+- **FE2-18 — LOW — a failing session reset stranded the member signed in.**
+  `runSessionResets()` rethrows the first failure. Inside `endSessionLocally`, that
+  throw skipped the badge clear, the local purge and clearing the user. The teardown
+  now completes, and the failure is rethrown once the member is out (`authStore.test.ts`).
+  - `registerSessionReset` now returns a function that unregisters the reset. This
+    is backward compatible; the test uses it to clean up.
+- **FE2-19 — LOW — the unread badge survived a sign-in that replaced an expired
+  session.** Only logout cleared it, so a new member whose first poll failed saw the
+  previous member's count. Sign-in clears it too (`authStore.test.ts`).
+- **FE2-20 — LOW/MED — a seat tap queued behind a failed save stored the failed
+  seat.**
+  - Each queued send carried its list as of its tap. When the first failed, the
+    hook toasted "Failed" and reread the ladder.
+  - The second tap then sent a list that still held the failed seat, and it
+    succeeded. The server held the seat the member was told had failed, and the
+    screen showed neither.
+  - A failure now drops the rest of that rank's queue, and the ladder is read once
+    the queue drains (`useRankEditor.test.ts`).
+- **FE2-21 — MED — removing a file from a dropzone inside a form submitted the
+  form** (from pass 6's not-done list, where only the leak was known).
+  - The remove button had no `type`, so in the suggestion form or a waiver's
+    attachment field it submitted the form.
+  - Preview URLs were revoked only on remove, so a replaced file's preview, and
+    every preview when the page closed, stayed in memory for the life of the tab.
+  - The button is `type="button"` and meets the 44px touch minimum. A replaced
+    preview is revoked, and every preview is revoked on unmount
+    (`FileDropzone.test.tsx`).
+
+### Checked and found correct
+
+- **Event needs endpoint:** `GET/PUT /users/me/event-needs` is self-scoped. Its schema
+  is snake_case, matching `types/user.ts`, and it falls under the `/users` uncacheable
+  prefix.
+- **What the RSVP form sends:** needs are not sent for "not going", and dietary
+  restrictions only where the event asks. This matches `_remember_event_needs`.
+- **Leave and decline rules:** the decline-note default and the leave/waitlist rules
+  match the backend's `on_leave` refusal.
+- **Physicals navigation:** the entry is gated on the module only, as the route is.
+- **New response fields:** `never_copied`, `health` and `excused` exist under the same
+  names on the backend.
+
+### Not done
+
+- `loadTest` and `loadSummary` in the skills-testing store carry no request sequence.
+  The reset empties the store, but a single-record load answering after a session
+  change can still write it back until the next screen's load.
+- Whether a member's saved needs should replace a different note written for one
+  event is the 2026-12-02 owner decision. It is unchanged here.
+
+### Completion gate
+
+- `npm run typecheck` and `npm run typecheck:tests` are clean.
+- `eslint src --max-warnings 0` is clean.
+- The build is clean, and so is `check-initial-bundle.mjs`.
+- The covering Vitest suites pass: hooks, stores, services, `components/ux`, the
+  waiver and communications consumers, inventory pages and `touchTargetIntegrity`.
+- No backend change.
 
 ## Pass 6 (2026-11-30) — the shared layer's delta: a child's case file cacheable, drops that ignored `accept`, and a drawer with no way out (8 fixed, 4 flagged)
 

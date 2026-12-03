@@ -257,6 +257,10 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   // anyway.
   useSchedulingStore.getState().resetSettings();
   runSessionResets();
+  // The unread badge too: logout clears it, and this boundary is the one
+  // logout misses, where the new member's first poll failing would leave the
+  // previous member's count on screen.
+  useNotificationCountStore.getState().clear();
   // After the purge, which keeps each examiner's unsent skills evaluations:
   // the member signing in gets their own back, and none of anyone else's.
   await releaseHeldWorkFor(userId);
@@ -615,7 +619,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Stores holding the member's own records (the admin-hours summary,
     // entries and rejection reasons), which the next member on a shared
     // terminal would otherwise see until their own loads replaced them.
-    runSessionResets();
+    // A reset that throws must not stop the teardown below and strand the
+    // member signed in; its failure is rethrown once they are signed out.
+    let resetFailure: { error: unknown } | null = null;
+    try {
+      runSessionResets();
+    } catch (error: unknown) {
+      resetFailure = { error };
+    }
     // The unread badge is the signing-out member's; the next member's first
     // poll may fail, and the poller keeps the last count when it does.
     useNotificationCountStore.getState().clear();
@@ -636,6 +647,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isAuthenticated: false,
       error: null,
     });
+    if (resetFailure) throw resetFailure.error;
   },
 
   loadUser: async () => {

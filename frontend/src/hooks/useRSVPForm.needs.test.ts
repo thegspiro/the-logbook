@@ -99,4 +99,36 @@ describe('useRSVPForm saved needs', () => {
     expect(payload).not.toHaveProperty('dietary_restrictions');
     expect(payload).not.toHaveProperty('accessibility_needs');
   });
+
+  /**
+   * App review B27, FE2-16. A member with nothing saved on the profile, which
+   * is every member who answered before 2026-12-02, had both boxes marked as
+   * touched by the load anyway. Reopening an existing RSVP to change the guest
+   * count then sent explicit nulls and erased the accommodation stored on it.
+   * An empty saved value is now no reason to send the field.
+   */
+  it('leaves stored values alone when nothing is saved on the profile', async () => {
+    mockGetMyEventNeeds.mockResolvedValue({ dietary_restrictions: null, accessibility_needs: null });
+    const result = await open(true);
+    await waitFor(() => expect(mockGetMyEventNeeds).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const payload = await submit(result);
+
+    expect(payload).not.toHaveProperty('dietary_restrictions');
+    expect(payload).not.toHaveProperty('accessibility_needs');
+  });
+
+  it('sends only the need that is saved', async () => {
+    mockGetMyEventNeeds.mockResolvedValue({ dietary_restrictions: null, accessibility_needs: 'Ramp access' });
+    const result = await open(true);
+    await waitFor(() => expect(result.current.rsvpAccessibilityNeeds).toBe('Ramp access'));
+
+    const payload = await submit(result);
+
+    expect(payload).not.toHaveProperty('dietary_restrictions');
+    expect(payload).toHaveProperty('accessibility_needs', 'Ramp access');
+  });
 });

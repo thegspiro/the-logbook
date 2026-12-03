@@ -296,4 +296,37 @@ describe('useRankEditor seat eligibility', () => {
     expect(updateRank).toHaveBeenCalledTimes(2);
     expect(updateRank.mock.calls[1]?.[1]).toEqual({ eligible_positions: ['engineer', 'officer'] });
   });
+
+  // App review B27 pass 7 (FE2-20): a failed save toasted "Failed" and reread
+  // the ladder, but the tap queued behind it still sent its list, which
+  // already carried the failed seat, so the server ended up holding the seat
+  // the member was told had failed, and the screen showed neither.
+  it('does not send a tap queued behind a failed save, and ends on what is stored', async () => {
+    getRankLadder.mockResolvedValue([rank({ eligible_positions: [] })]);
+    let failFirst: (error: Error) => void = () => undefined;
+    updateRank
+      .mockImplementationOnce(() => new Promise<void>((_resolve, reject) => (failFirst = reject)))
+      .mockResolvedValue({});
+    const { result } = renderHook(() => useRankEditor());
+    await waitFor(() => expect(result.current.ranks).toHaveLength(1));
+    const loaded = rank({ eligible_positions: [] });
+    const loadsBefore = getRankLadder.mock.calls.length;
+
+    let first: Promise<void> = Promise.resolve();
+    let second: Promise<void> = Promise.resolve();
+    act(() => {
+      first = result.current.handleToggleEligiblePosition(loaded, 'engineer');
+      second = result.current.handleToggleEligiblePosition(loaded, 'officer');
+    });
+    await waitFor(() => expect(updateRank).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      failFirst(new Error('boom'));
+      await first;
+      await second;
+    });
+
+    expect(updateRank).toHaveBeenCalledTimes(1);
+    expect(getRankLadder.mock.calls.length).toBeGreaterThan(loadsBefore);
+    expect(result.current.ranks[0]?.eligible_positions).toEqual([]);
+  });
 });

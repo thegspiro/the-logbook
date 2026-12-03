@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type React from 'react';
 import { FileDropzone } from './FileDropzone';
 
 const file = (name: string, type: string) => new File(['x'], name, { type });
@@ -67,5 +68,58 @@ describe('FileDropzone', () => {
 
     expect(onFilesSelected).toHaveBeenCalledTimes(1);
     expect(picked).toBe('');
+  });
+});
+
+/**
+ * App review B27 pass 7 (FE2-21). The remove button had no `type`, so inside a
+ * form (the suggestion form, a waiver's attachment field) removing a file
+ * submitted the form. Preview URLs were revoked only on remove, so replacing
+ * the file in a single-file zone, or leaving the page, kept every earlier
+ * image in memory for the life of the tab.
+ */
+describe('FileDropzone inside a form, and its previews', () => {
+  const onFilesSelected = vi.fn();
+  let revoke: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    onFilesSelected.mockReset();
+    let next = 0;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:preview-${(next += 1)}`);
+    revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  });
+
+  it('removing a file does not submit the form around it', () => {
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <FileDropzone onFilesSelected={onFilesSelected} />
+      </form>
+    );
+    drop([file('photo.png', 'image/png')]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo.png' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onFilesSelected).toHaveBeenLastCalledWith([]);
+  });
+
+  it('frees the preview of a file a single-file zone replaces', () => {
+    render(<FileDropzone onFilesSelected={onFilesSelected} accept="image/*" />);
+    drop([file('first.png', 'image/png')]);
+
+    drop([file('second.png', 'image/png')]);
+
+    expect(revoke).toHaveBeenCalledWith('blob:preview-1');
+    expect(revoke).not.toHaveBeenCalledWith('blob:preview-2');
+  });
+
+  it('frees every preview when it unmounts', () => {
+    const { unmount } = render(<FileDropzone onFilesSelected={onFilesSelected} multiple />);
+    drop([file('a.png', 'image/png'), file('b.png', 'image/png')]);
+
+    unmount();
+
+    expect(revoke).toHaveBeenCalledWith('blob:preview-1');
+    expect(revoke).toHaveBeenCalledWith('blob:preview-2');
   });
 });

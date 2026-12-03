@@ -9,8 +9,12 @@
  */
 const resets = new Set<() => void>();
 
-export function registerSessionReset(reset: () => void): void {
+/** Returns a function that unregisters the reset, for a test to clean up. */
+export function registerSessionReset(reset: () => void): () => void {
   resets.add(reset);
+  return () => {
+    resets.delete(reset);
+  };
 }
 
 export function runSessionResets(): void {

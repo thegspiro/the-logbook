@@ -9,7 +9,7 @@
  * handshake automatically. No tokens are placed in the URL.
  */
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 
 export interface InventoryEvent {
   type: 'inventory_changed';
@@ -25,85 +25,87 @@ interface UseInventoryWebSocketOptions {
 }
 
 export function useInventoryWebSocket({ onEvent, enabled = true }: UseInventoryWebSocketOptions) {
-  const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const retriesRef = useRef(0);
-  const enabledRef = useRef(enabled);
   const onEventRef = useRef(onEvent);
 
-  // Keep refs in sync without re-triggering the effect
-  useEffect(() => {
-    enabledRef.current = enabled;
-  }, [enabled]);
+  // Keep the latest callback without re-opening the connection
   useEffect(() => {
     onEventRef.current = onEvent;
   }, [onEvent]);
 
-  const connect = useCallback(() => {
-    if (!enabledRef.current) return;
-
-    // Build WebSocket URL — httpOnly cookies are sent automatically
-    // during the handshake (no token in the URL).
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${protocol}//${window.location.host}/api/v1/inventory/ws`;
-
-    try {
-      const ws = new WebSocket(url);
-      wsRef.current = ws;
-
-      ws.onopen = () => {
-        retriesRef.current = 0; // Reset backoff on successful connection
-      };
-
-      ws.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data as string) as InventoryEvent;
-          if (data.type === 'inventory_changed') {
-            onEventRef.current(data);
-          }
-        } catch {
-          // Ignore malformed messages
-        }
-      };
-
-      ws.onclose = (event) => {
-        wsRef.current = null;
-        // Don't reconnect if intentionally closed (code 1000) or auth failed.
-        // Code 1006 without a prior successful open means the server rejected
-        // the upgrade (HTTP 403) — treat as auth failure to avoid infinite retries.
-        if (event.code === 1000 || event.code === 4001 || event.code === 4003) return;
-        if (event.code === 1006 && retriesRef.current === 0) return;
-        scheduleReconnect();
-      };
-
-      ws.onerror = () => {
-        // onclose will fire after this — reconnect is handled there
-      };
-    } catch {
-      scheduleReconnect();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const scheduleReconnect = useCallback(() => {
-    if (!enabledRef.current) return;
-    const delay = Math.min(1000 * 2 ** retriesRef.current, 30000);
-    retriesRef.current += 1;
-    reconnectTimer.current = setTimeout(() => connect(), delay);
-  }, [connect]);
-
   useEffect(() => {
-    if (enabled) {
-      connect();
+    if (!enabled) return undefined;
+
+    // Everything below belongs to this run of the effect. A socket from an
+    // earlier run closes asynchronously, after a re-enable has opened the next
+    // one, so its handlers must not touch shared state.
+    let disposed = false;
+    let retries = 0;
+    let socket: WebSocket | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const scheduleReconnect = () => {
+      if (disposed) return;
+      const delay = Math.min(1000 * 2 ** retries, 30000);
+      retries += 1;
+      timer = setTimeout(connect, delay);
+    };
+
+    function connect() {
+      if (disposed) return;
+      // Build WebSocket URL — httpOnly cookies are sent automatically
+      // during the handshake (no token in the URL).
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const url = `${protocol}//${window.location.host}/api/v1/inventory/ws`;
+
+      try {
+        const ws = new WebSocket(url);
+        let opened = false;
+        socket = ws;
+
+        ws.onopen = () => {
+          opened = true;
+          retries = 0; // Reset backoff on successful connection
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data as string) as InventoryEvent;
+            if (data.type === 'inventory_changed') {
+              onEventRef.current(data);
+            }
+          } catch {
+            // Ignore malformed messages
+          }
+        };
+
+        ws.onclose = (event) => {
+          if (socket === ws) socket = null;
+          if (disposed) return;
+          // Don't reconnect if intentionally closed (code 1000) or auth failed.
+          if (event.code === 1000 || event.code === 4001 || event.code === 4003) return;
+          // 1006 on the very first attempt, before any open, is the server
+          // refusing the upgrade (HTTP 403): treat it as an auth failure to
+          // avoid retrying forever. A connection that opened and then dropped
+          // also closes with 1006, and that one must reconnect.
+          if (event.code === 1006 && !opened && retries === 0) return;
+          scheduleReconnect();
+        };
+
+        ws.onerror = () => {
+          // onclose will fire after this — reconnect is handled there
+        };
+      } catch {
+        scheduleReconnect();
+      }
     }
+
+    connect();
 
     return () => {
-      enabledRef.current = false;
-      clearTimeout(reconnectTimer.current);
-      if (wsRef.current) {
-        wsRef.current.close(1000);
-        wsRef.current = null;
-      }
+      disposed = true;
+      clearTimeout(timer);
+      socket?.close(1000);
+      socket = null;
     };
-  }, [enabled, connect]);
+  }, [enabled]);
 }
