@@ -38,7 +38,16 @@ env-only skip) + 210 standing guard-suite tests, whole-repo typecheck/lint
 clean, module-scoped frontend vitest (1319 passed/81 files). Full write-up:
 `docs/security-review/SCH-15-scheduling.md`'s **Pass 18** section.
 
-**PR:** recorded below once opened (Step 8).
+**PR [#4881](https://github.com/thegspiro/the-logbook/pull/4881)** (branch
+`claude/security-review-scheduling-p18` — the conventional unsuffixed
+`claude/security-review-scheduling` had no remaining remote ref, but a
+fresh suffixed name was used anyway per Pitfall #24's logic, since every
+prior pass number back through p16 is recorded against that base name in
+`SCH-15-scheduling.md`'s own history). Subscribed to PR activity; awaiting
+CI and merge.
+
+Next feature once this PR merges: **16 (Events & requests)** — `⬜` in the
+table above, confirmed against `docs/security-review/CHECKLIST.md`.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 13, Apparatus & NFC, pass 26, PR #4879, merged), preserved for history</summary>
