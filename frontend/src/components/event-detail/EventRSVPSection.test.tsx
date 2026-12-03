@@ -260,3 +260,66 @@ describe('EventRSVPSection search and filters', () => {
     expect(screen.queryByRole('button', { name: /^Not checked in/ })).not.toBeInTheDocument();
   });
 });
+
+// Owner decision 2026-12-03: the people running an event see what a member
+// asked it to know, marked on the row and spelled out only in the row menu.
+describe('EventRSVPSection member requests', () => {
+  it('marks the row and shows the request, with the note on handling it, in the row menu', async () => {
+    const user = userEvent.setup();
+    setupRoster([
+      attendee(1, { dietary_restrictions: 'Nut allergy', accessibility_needs: 'Ramp access' }),
+      attendee(2),
+    ]);
+
+    expect(screen.getAllByText('Has a request')).toHaveLength(1);
+    expect(screen.queryByText('Nut allergy')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ramp access')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Member 1' }));
+
+    expect(screen.getByText('Dietary restrictions')).toBeInTheDocument();
+    expect(screen.getByText('Nut allergy')).toBeInTheDocument();
+    expect(screen.getByText('Accessibility needs')).toBeInTheDocument();
+    expect(screen.getByText('Ramp access')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The member shared this to help you plan. Please keep it to the people who need it for this event.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('shows only the request the member made', async () => {
+    const user = userEvent.setup();
+    setupRoster([attendee(1, { accessibility_needs: 'Ramp access', dietary_restrictions: '   ' })]);
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Member 1' }));
+
+    expect(screen.getByText('Ramp access')).toBeInTheDocument();
+    expect(screen.queryByText('Dietary restrictions')).not.toBeInTheDocument();
+  });
+
+  it('says nothing about requests on a row without one', async () => {
+    const user = userEvent.setup();
+    setupRoster([attendee(1)]);
+
+    expect(screen.queryByText('Has a request')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Actions for Member 1' }));
+
+    expect(screen.getByText('member1@example.com')).toBeInTheDocument();
+    expect(screen.queryByText(/shared this to help you plan/)).not.toBeInTheDocument();
+  });
+
+  // A closed event with no email to show had no menu at all, which would
+  // have left the request with nowhere to be read.
+  it('still opens a menu for the request when the row has no other use for one', async () => {
+    const user = userEvent.setup();
+    setupRoster([attendee(1, { user_email: null, accessibility_needs: 'Ramp access' })], {
+      attendanceFinalized: true,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Member 1' }));
+
+    expect(screen.getByText('Ramp access')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
+  });
+});

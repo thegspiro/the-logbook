@@ -399,6 +399,16 @@ stands.
   nobody in the department can read them. **Owner decision needed:** which screens show the answers, and to whom.
   They are encrypted, health-adjacent text, so the decision covers who may
   see them as well as where they appear.
+  **Resolved (2026-12-03), owner decision.** Everyone the roster endpoint
+  already answers sees them: the event's organizer and alternate, an
+  `events.manage` holder, and `training.manage` on a Training event. A row
+  with an answer is marked on the Attendance tab and the text is in that
+  row's menu; **Export CSV** carries both columns and says so before the file
+  is made; **Print Roster** leaves them out, because the printed sheet is
+  passed around. The member is told who sees them on **Event Needs** and on
+  the RSVP form. The wording on both sides informs and asks: it makes no
+  promise to the member and asks no undertaking of the reader, and should
+  stay that way unless the department's counsel says otherwise.
 - **The Medical Screening documents folder is never created for an existing
   department** (#4863). The folder is added only to `SYSTEM_FOLDERS`
   (`models/document.py`). `initialize_system_folders` fills in missing system

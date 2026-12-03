@@ -528,8 +528,41 @@ describe('EventDetailPage', () => {
       expect(downloadCsv).toHaveBeenCalledTimes(1);
       const [csv] = downloadCsv.mock.calls[0] as [string];
       const [header, row] = csv.trim().split(/\r?\n/);
-      expect(header).toBe('Name,Email,RSVP Status,Guest Count,Checked In,Check-In Time,Notes,Source');
+      expect(header).toBe(
+        'Name,Email,RSVP Status,Guest Count,Checked In,Check-In Time,Notes,Dietary Restrictions,Accessibility Needs,Source'
+      );
       expect(row?.endsWith(',Imported')).toBe(true);
+    });
+
+    // Owner decision 2026-12-03: the export carries what members asked the
+    // event to know, and says so before the file is made.
+    it('exports member requests only after saying the file holds them', async () => {
+      downloadCsv.mockReset();
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([
+        { ...mockRSVPs[0], dietary_restrictions: 'Nut allergy', accessibility_needs: 'Ramp access' } as RSVP,
+      ]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+
+      await user.click(await screen.findByRole('button', { name: 'Export CSV' }));
+      const dialog = await screen.findByRole('dialog', { name: /includes members/ });
+      expect(dialog).toHaveTextContent(/dietary restrictions and accessibility needs attendees shared/);
+      expect(downloadCsv).not.toHaveBeenCalled();
+      await user.click(within(dialog).getByRole('button', { name: 'Don\u2019t export' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: /includes members/ })).not.toBeInTheDocument());
+      expect(downloadCsv).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole('button', { name: 'Export CSV' }));
+      await user.click(
+        within(await screen.findByRole('dialog', { name: /includes members/ })).getByRole('button', { name: 'Export' })
+      );
+
+      await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
+      const [csv] = downloadCsv.mock.calls[0] as [string];
+      expect(csv.trim().split(/\r?\n/)[1]).toContain(',Nut allergy,Ramp access,');
     });
 
     it('defaults official event times to the scheduled times', async () => {

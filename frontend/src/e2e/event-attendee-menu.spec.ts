@@ -32,6 +32,8 @@ const rsvp = {
   checked_in: false,
   user_name: 'Jordan Avery',
   user_email: 'jordan.avery@example.org',
+  dietary_restrictions: 'Nut allergy',
+  accessibility_needs: 'Ramp access',
 };
 
 const stats = {
@@ -84,6 +86,7 @@ test.describe('Event attendance — attendee actions menu', () => {
 
       for (const item of [
         page.getByText(rsvp.user_email),
+        page.getByText(rsvp.accessibility_needs),
         page.getByRole('button', { name: 'Edit Times' }),
         page.getByRole('button', { name: 'Remove' }),
       ]) {
@@ -93,7 +96,10 @@ test.describe('Event attendance — attendee actions menu', () => {
           el.scrollIntoView({ block: 'center', behavior: 'instant' });
           const box = el.getBoundingClientRect();
           const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-          return hit !== null && el.contains(hit);
+          // A menu that opens past the edge of a phone is no more reachable
+          // than one that is painted over.
+          const onScreen = box.left >= 0 && box.right <= window.innerWidth;
+          return onScreen && hit !== null && el.contains(hit);
         });
         expect(onTop).toBe(true);
       }

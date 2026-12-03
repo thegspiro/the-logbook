@@ -61,6 +61,8 @@ describe('EventRSVPModal needs', () => {
     const access = screen.getByLabelText(/Accessibility Needs/);
     expect(access).toHaveValue('Ramp access');
     expect(access).toHaveAccessibleDescription(/Saved to your profile, so your next RSVP starts with it/);
+    // Owner decision 2026-12-03: said here, where the sharing happens.
+    expect(access).toHaveAccessibleDescription(/The people running this event will see what you enter here/);
   });
 
   it('asks about dietary restrictions where the event serves food', () => {
