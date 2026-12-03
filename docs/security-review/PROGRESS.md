@@ -16,25 +16,49 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**PR [#4877](https://github.com/thegspiro/the-logbook/pull/4877) (branch
-`claude/security-review-facilities-p19` — the conventional unsuffixed
-`claude/security-review-facilities` was stale, carrying an old `pass 12`
-commit and backing six closed, unmerged prior PRs; renamed per Pitfall
-#24's logic)**: Feature 12 (Facilities), pass 19 — watchdog pickup, same
-unreachable dedicated session noted below. 0 fixed, 0 new findings; real
-delta since pass 18's baseline (`134f6f5de8`) is five already-fixed
-app-review correctness items (FAC2-19 through FAC2-23) plus Documents &
-legal pass 19's own DOC2-21 fix in the shared `documents_service.py`, all
-re-verified in full against this checklist rather than re-implemented.
-Route count re-confirmed unchanged by AST (102), every route carrying both
-an auth dependency and a permission check. Completion gate green:
-flake8/black/isort clean, single migration head (856 revisions),
-`check_route_permissions.py --strict` 348 routes/0 errors, 341 scoped
-backend tests passed (1 pre-existing env-only skip) plus 182 cross-cutting
-guard tests, module-scoped frontend vitest (229 passed/27 files) and
-whole-repo typecheck/lint all clean. Full write-up:
-`docs/security-review/FAC-12-facilities.md`'s **Pass 19** section.
-Subscribed to PR activity; awaiting CI and merge.
+**PR (pending — this iteration) (branch `claude/security-review-apparatus-nfc-p26` —
+the conventional unsuffixed `claude/security-review-apparatus-nfc` is stale,
+backing ten closed prior PRs going back to pass 1; renamed per Pitfall #24's
+logic)**: Feature 13 (Apparatus & NFC), pass 26 — watchdog pickup, new
+rotation lap (the rotation completed a full lap through 00–34 and reset to
+`⬜`; this is the new lap's pass through this feature), same unreachable
+dedicated session noted below. 0 fixed, 0 new findings; the only in-scope
+delta since pass 25's baseline (PR #4775, `e8950ef21eb6`) is app-review's
+own already-fixed, already-tested B2 pass 7 work on the apparatus-nights
+crew board (AP2-16 through AP2-21; AP2-22–25 are owner-decision flags
+already mirrored into `KNOWN_LIMITATIONS.md`), re-verified sound against
+this checklist rather than re-implemented — in particular AP2-16's capacity-
+locking fix (Pitfall #27 shape: event row locked, then seats re-read with
+`with_for_update()`) and AP2-17's archived-apparatus allowance (confirmed
+the loosened filter does not touch the unconditional `organization_id`
+clause in the same `WHERE`). Route counts re-confirmed unchanged by AST
+(94/11/23). Completion gate green: flake8/black/isort clean, single
+migration head (857 revisions), `check_route_permissions.py --strict` 348
+routes/0 errors, 1663 scoped backend tests passed (1 pre-existing env-only
+skip), module-scoped frontend vitest (233 passed/24 files), whole-repo
+typecheck clean, lint run in progress at the time this row was written —
+confirmed clean before the branch was pushed. Full write-up:
+`docs/security-review/AP-13-apparatus-nfc.md`'s **Pass 26** section.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 12, Facilities, pass 19, PR #4877, merged), preserved for history</summary>
+
+**None.** PR [#4877](https://github.com/thegspiro/the-logbook/pull/4877)
+(Feature 12, Facilities, pass 19) merged — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls/4877` reporting `merged: true` (the
+"CI Success" failure during the wait named a since-superseded commit,
+cancelled by the PR's own second push — the same recurring false alarm as
+every merge in this rotation; commented once on the PR, left for the real
+head's own green run). Row 12 is already `✅` in the table above.
+
+A fresh GitHub PR list for head branches starting with
+`claude/security-review-` returned zero open results, so no security-review
+PR is open and this iteration proceeds to the next feature.
+
+Next feature: **13 (Apparatus & NFC)** — `⬜` in the table above, confirmed
+against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 11, Inventory, pass 19, PR #4876, merged), preserved for history</summary>
@@ -31005,7 +31029,7 @@ commit" rule.
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                  | ✅     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                         | ✅     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ✅     |
-| 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2151 L, new pass 24)                                                                                                                                                                                                                                                                                            | ⬜     |
+| 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                  | ✅     |
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,209 L), `shift_completion_service.py` (2,626 L)                                                                                                                                                                                                                                                                                                                                                   | ⬜     |
 | 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 17; `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                             | ⬜     |
 | 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (28 routes, public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 110 total; `event_service.py`, `event_request_service.py`, `outreach_feedback_reminder_service.py` (added pass 17)                                                                                                                                                                                                                                                    | ⬜     |
@@ -59382,3 +59406,59 @@ files).
 
 Row 12 → ✅ (pending this PR's merge). Next is Feature 13 (Apparatus &
 NFC) — re-check `list_pull_requests` fresh rather than trusting this note.
+
+### 2026-12-03 — Feature 13 (Apparatus & NFC, pass 26): new rotation lap, 0 fixed, 0 new findings — app-review's own B2 pass 7 crew-board fixes re-verified sound
+
+Picked up after PR #4877 (Feature 12, Facilities, pass 19) merged. A fresh
+GitHub PR list for head branches starting with `claude/security-review-`
+returned zero open results, so this watchdog continued to Step 1: row 13
+was the next `⬜`.
+
+Baseline: pass 25's merge commit (PR #4775, `e8950ef21eb6`). The compare
+API's own file list truncates before 513 commits' full set, so the delta
+was cross-checked against a local `git log` path filter and the one
+in-scope commit found that way (`ab29dff81`, "fix(app-review): B2 apparatus
+pass 7") carried two frontend files the API page had missed. That single
+commit is the window's entire in-scope delta: `apparatus_event_service.py`
+(+43/-4), two backend test files, `EventApparatusCrewCard.tsx` +
+`AssignSeatDialog.tsx` (plus their own test file), and app-review's own
+`docs/app-review/apparatus.md` / `docs/KNOWN_LIMITATIONS.md` updates.
+`apparatus.py`/`nfc_tags.py`/`apparatus_events.py` (route files): 0 diff.
+Route counts re-confirmed by AST, unchanged: 94/11/23.
+
+Each change was read against this feature's checklist rather than trusted
+from the commit message. **AP2-16** (capacity locking, Pitfall #27): both
+`update_night_plan` and `remove_plan` call `_get_event(..., lock=True)`
+before the new `_lock_night_seats`, which re-reads every seat on the night
+with `.with_for_update()` + `populate_existing=True` — the correct two-step
+shape, verified at both call sites by line number. **AP2-17** (archived
+apparatus already on a night may now be edited): the loosened filter
+(`or_(is_archived.is_(False), id.in_(kept))`) sits inside a `WHERE` clause
+whose `organization_id` filter is untouched and unconditional, so the
+loosening does not reach across tenants — `kept` is always drawn from the
+org's own already-persisted plan, never an independently client-supplied
+id. AP2-18–21 are business-rule/concurrency-UX/accessibility fixes with no
+auth or tenancy surface, read in full. AP2-22–25 are app-review's own
+owner-decision flags, already mirrored into `KNOWN_LIMITATIONS.md` by that
+commit — re-confirmed present, out of this checklist's scope.
+
+`EventApparatusCrewCard.tsx` was not previously named in this file's own
+Backend/Frontend header (only its sibling `apparatus-crew/` directory was);
+declared explicitly this pass.
+
+**0 fixed, 0 new findings.** Full write-up:
+[`AP-13-apparatus-nfc.md`](./AP-13-apparatus-nfc.md)'s **Pass 26** section.
+
+**Completion gate:** `flake8`/`black --check`/`isort --check-only` on
+`app/ tests/ alembic/` — all clean. `validate_migrations.py --strict` —
+single head, 857 revisions. `check_route_permissions.py --strict` — 348
+routes, 0 errors/warnings. Scoped backend pytest
+(`-k "apparatus or nfc or evoc or driver_exception or external_agency"`) —
+1663 passed, 1 pre-existing env-only skip (`py_vapid`), 169.48s. `npm run
+typecheck` — 0 errors. Module-scoped `npx vitest run` (apparatus-events +
+apparatus-crew + `modules/apparatus`) — 233 passed (24 files). `npm run
+lint` (whole repo) — clean (confirmed before push).
+
+Row 13 → ✅ (pending this PR's merge). Next is Feature 14 (Equipment check
+& shifts) — re-check `list_pull_requests` fresh rather than trusting this
+note.
