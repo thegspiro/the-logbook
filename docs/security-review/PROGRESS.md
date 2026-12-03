@@ -40,8 +40,14 @@ flake8/black/isort clean, single migration head (857 revisions),
 backend tests passed (1 pre-existing env-only skip), whole-repo
 typecheck/lint clean. Full write-up:
 `docs/security-review/EC-14-equipment-check-shifts.md`'s **Pass 19**
-section. PR not yet opened — this commit is being pushed first; the next
-commit on this branch records the PR number here.
+section.
+
+**PR [#4880](https://github.com/thegspiro/the-logbook/pull/4880)** (branch
+`claude/security-review-equipment-shifts-p19` — the unsuffixed
+`claude/security-review-equipment-shifts` and a `-wip` variant were both
+stale, pushed branches with no PR history; a fresh suffixed name was used
+per Pitfall #24's logic). Subscribed to PR activity; awaiting CI and
+merge.
 
 Next feature once this PR merges: **15 (Scheduling)** — `⬜` in the table
 above, confirmed against `docs/security-review/CHECKLIST.md`.
