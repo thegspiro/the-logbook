@@ -63,7 +63,7 @@ from its open list.
 | B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ✅     |
-| B25 | onboarding                 | ONB2   | ⬜     |
+| B25 | onboarding                 | ONB2   | ✅     |
 | B26 | public-portal              | PP2    | ⬜     |
 | B27 | frontend shared            | FE2    | ✅     |
 
@@ -3899,6 +3899,22 @@ secrets redacted for non-admins. See
 
   Nothing new flagged; CI2-5, CI2-6 and the `db_retry` question stay open as recorded.
   Gate clean. See core-infra.md → Pass 7. Next: B25 onboarding.
+
+- **B25 onboarding ✅ (pass 7).** The onboarding code barely moved after pass 6, so
+  the pass worked the four items pass 6 left not done.
+
+  **4 fixes**, each test red first.
+  - ONB7-1: the seeded admin-hours categories were credited to whichever account the
+    database returned first; they now go to the System Owner.
+  - ONB7-2: a dropped rank was logged with the IT contact's email; it now names the
+    row.
+  - ONB7-3: a failed save on the last step toasted nothing, then the previous
+    failure's text.
+  - ONB7-4: a custom position's name is trimmed before it becomes the id, and the
+    name and description stop at the backend's limits.
+
+  Nothing new flagged; ONB2-9 and ONB2-10 stay open. Gate clean. See onboarding.md →
+  Pass 7. Next: B26 public-portal.
 
 - **B27 frontend shared ✅ (pass 7).** Read the shared layer's delta since pass 6 and
   the three items pass 6 left undone, with a separate reader tracing the delta against
