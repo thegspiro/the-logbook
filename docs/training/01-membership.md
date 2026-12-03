@@ -1272,7 +1272,9 @@ There is no delete button on the profile or the Admin Edit page.
 
 Their separation letters in **Member Separations** are kept, but lose the
 member's home address and the reason for leaving, and a class they taught
-shows **Former member** as its instructor _(2026-11-23)_. See
+shows **Former member** as its instructor _(2026-11-23)_. Their own
+notifications are deleted, and other members' notifications that named them
+read **Former member** instead _(2026-12-02)_. See
 [Privacy & Data Rights](./17-privacy-data-rights.md#what-is-removed).
 
 The files go just after the delete. If the server restarts or the file store
@@ -1384,7 +1386,9 @@ member's personal **Member Files** folder in Documents is deleted with
 everything in it, and their separation letters lose the home address and the
 reason for leaving (the letters and their item lists stay). The dialog lists
 both under **Removed** since 2026-11-24. Where the member is named as a
-class's instructor, the name becomes **Former member**. An excused meeting
+class's instructor, the name becomes **Former member**, and so does their
+name in other members' notifications; their own notifications are deleted
+_(2026-12-02)_. An excused meeting
 stays excused. If a document in their personal folder is catalogued in History
 or backs a submitted finance record, anonymizing is refused until it is
 removed from that record. See

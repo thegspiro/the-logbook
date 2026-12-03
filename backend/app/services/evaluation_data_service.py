@@ -157,8 +157,9 @@ _WAIVER_ACTION_TEXT = {
 }
 
 #: Where each action falls in a request's life, to order a log whose times
-#: tie (DATETIME keeps whole seconds). The request screens order it the same
-#: way (``attendance_waiver_service._ACTION_ORDER``).
+#: tie: entries written before migration a4b23dbf1108 hold whole seconds. The
+#: request screens order it the same way
+#: (``attendance_waiver_service._ACTION_ORDER``).
 _WAIVER_ACTION_ORDER = {
     AttendanceWaiverAction.SUBMITTED: 0,
     AttendanceWaiverAction.WITHDRAWN: 1,
