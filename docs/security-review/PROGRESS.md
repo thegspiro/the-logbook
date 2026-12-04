@@ -63,7 +63,9 @@ errors/warnings). Full write-up:
 [`ELEC-06-elections-ballots.md`](./ELEC-06-elections-ballots.md) (Pass 20
 section).
 
-**PR (this pass, pass 20)** — PLACEHOLDER_PR_LINE
+**PR (this pass, pass 20)** — [#4926](https://github.com/thegspiro/the-logbook/pull/4926),
+branch `claude/security-review-elections-ballots-p20`. Subscribed to PR
+activity; awaiting CI and merge.
 
 **Next feature:** 07 (Users & organizations) — ⬜, once this PR merges.
 
