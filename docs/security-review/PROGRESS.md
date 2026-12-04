@@ -54,9 +54,9 @@ errors), the scoped backend suite (1582 passed, 1 pre-existing
 environment-only skip), frontend typecheck/lint clean. Full write-up:
 [`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md) (Pass 20 section).
 
-**PR (this pass, pass 20)** — branch `claude/security-review-auth-session-p20`
-(opened after this commit; PR number recorded in a follow-up commit on this
-same branch, per convention).
+**PR (this pass, pass 20)** — [#4916](https://github.com/thegspiro/the-logbook/pull/4916),
+branch `claude/security-review-auth-session-p20`. Subscribed to PR
+activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 00, Cross-cutting baseline, pass 21, PR #4914, merged), preserved for history</summary>
