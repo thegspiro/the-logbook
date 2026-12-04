@@ -81,11 +81,15 @@ describe('SignerSettingsPanel', () => {
     await screen.findByDisplayValue('Presiding Officer');
 
     const who = screen.getAllByLabelText('May be signed by')[1] as HTMLElement;
-    expect(
-      within(who)
-        .getAllByRole('option')
-        .map((o) => o.textContent)
-    ).toEqual(['Anyone who manages minutes', 'President', 'Secretary']);
+    // The slots render from props at mount; the positions arrive from their own
+    // request afterwards, so wait for the options rather than the slots.
+    await waitFor(() =>
+      expect(
+        within(who)
+          .getAllByRole('option')
+          .map((o) => o.textContent)
+      ).toEqual(['Anyone who manages minutes', 'President', 'Secretary'])
+    );
     await user.selectOptions(who, 'president');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
