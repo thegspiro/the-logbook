@@ -16,57 +16,60 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** PR [#4926](https://github.com/thegspiro/the-logbook/pull/4926)
-(Feature 06, Elections & ballots, pass 20) merged (`merged_at`
-`2026-12-04T20:20:21Z`, merge commit `6427c9a4c`) — confirmed via a fresh
+**None.** PR [#4927](https://github.com/thegspiro/the-logbook/pull/4927)
+(Feature 07, Users & organizations, pass 20) merged — confirmed via a fresh
 `gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero
-`claude/security-review-*` results (only #4924, an unrelated link-shortener
-feature) — this pass's own Step 0 check, 2026-12-04, run fresh against a
+`claude/security-review-*` results (only #4928, an unrelated app-review
+pass) — this pass's own Step 0 check, 2026-12-04, run fresh against a
 freshly fetched `main`.
 
-This iteration continued the rotation: **07 (Users & organizations), pass
-20** — 0 fixed, 0 new findings (this review's own); a real delta since pass
-19's baseline. The delta is two already-landed, already-careful feature
-commits (`6371fa68f`, notification erasure wired into `delete_user` and
-`MemberAnonymizationService.anonymize_member`; `3e8e75e46`, two new
-self-scoped `GET`/`PUT /users/me/event-needs` routes plus two new
-`EncryptedText` columns for a member's saved RSVP needs). Both were read in
-full against all seven checklist dimensions: the notification-erasure
-service org-scopes its delete, uses the required `like_pattern(...,
-escape=LIKE_ESCAPE_CHAR)` form before a word-boundary regex replace
-(Pitfall #25), and keeps PII/PHI out of its audit payload; the new event-needs
-routes are self-scoped by construction (no `user_id` parameter exists for
-either), already correctly registered in
-`tests/permissionless_route_baseline.txt` with a reason comment, and the two
-new encrypted columns are already wired into anonymization, MCP redaction and
-the frontend cache-exclusion list. Nothing needed fixing. Fresh AST
-re-enumeration: `users.py` 36 / `organizations.py` 30 / `member_status.py`
-17 / `member_leaves.py` 7 / `leave_requests.py` 20 — 110 routes (was 108 at
-pass 19; the +2 is exactly the two new event-needs routes).
-`check_route_permissions.py --strict` finds 348 total application routes (0
-errors/warnings) — unchanged, since the two new routes are API-only, not
-pages. Standing owner-accepted findings USR-5 and USR-8 re-verified
-unchanged, outside this window's diff. One environment note, not a code
-defect: the first scoped-suite run hit 10 failures in onboarding tests
-(`ValueError: An organization has already been created`), traced to a stray
-committed row left by another concurrent worktree's deliberately
-non-rollback-scoped race test on the same shared MariaDB instance; cleared
-the two polluted tables and reran clean. Completion gate green: flake8/
-black/isort clean on `app/ tests/ alembic/` at CI's pinned versions,
-`validate_migrations.py --strict` (858 revisions, single head),
-`check_route_permissions.py --strict` (348 routes, 0 errors/warnings),
-scoped backend suite (`-k "user or organization or member_status or
-member_leave or leave_request or anonymiz or membership_tier"`: 1231 passed,
-2 pre-existing environment-only skips, 0 failed, 171s), frontend typecheck
-clean (0 errors), frontend lint clean (0 errors/warnings). Full write-up:
-[`USR-07-users-organizations.md`](./USR-07-users-organizations.md) (Pass 20
-section).
+This iteration continued the rotation: **08 (Membership pipeline), pass
+21** (this file's own counter for the feature; the rotation-lap pass number
+for row 08 in this lap) — 0 fixed, 0 new findings. A real delta since the
+feature's own pass 20 baseline (PR #4873, which had merged inside the
+previous rotation lap): a genuinely new feature, "pause and re-open
+recruitment per pipeline" — a department can stop taking applicants into a
+pipeline for a while, choosing what happens to a new application (kept on
+file or refused) and whether applicants already in progress are frozen,
+with an optional auto-reopen date. Read in full against all seven checklist
+dimensions: the three new routes
+(`GET`/`POST .../recruitment-status`, `-pause`, `-reopen`) gate on the same
+permission pair as every other pipeline-definition edit; every service
+method is org-scoped through the existing `get_pipeline(...,
+organization_id)`; pausing and re-opening both lock the pipeline row before
+acting (Pitfall #27's shape, reusing the existing locking primitive); the
+per-applicant release clears its own hold marker before emailing, so a
+crash or a double run (the new hourly `membership_recruitment_reopen` task)
+cannot double-notify (Pitfall #36); the pause fields are excluded from the
+generic pipeline-update schema and protected again in the service's own
+skip set, with a test proving the generic endpoint cannot touch them; the
+public-facing pause notice exposes only mode/message/reopen-date, no
+pipeline id or counts; the honeypot bot-detection path is preserved
+unchanged under a closed pipeline. Fresh AST re-enumeration (no stacked
+decorators found): `membership_pipeline.py` **67 routes, up from 64** — the
+three new ones. `check_route_permissions.py --strict` finds 350 total
+application routes (0 errors/warnings). Standing owner-accepted findings
+MP-10 (listing half) and MP-22 re-verified unchanged, outside this window's
+diff. `docs/DATABASE_SCHEMA.md` was regenerated and produced no diff — the
+feature's own commit had already kept it current. Completion gate green:
+flake8/black/isort clean on `app/ tests/ alembic/` at CI's pinned versions
+(black/isort invoked via `python3 -m` after a stale `black` on `PATH`
+shadowed the pin — same shadowing this rotation has hit before),
+`validate_migrations.py --strict` (860 revisions, single head),
+`check_route_permissions.py --strict` (350 routes, 0 errors/warnings),
+scoped backend suite (`-k "membership_pipeline or applicant or
+pipeline_stage"`: 379 passed, 1 pre-existing environment-only skip
+(`py_vapid`), 0 failed, 151s), frontend typecheck clean (0 errors),
+frontend lint clean (0 errors/warnings, after a fresh `npm ci` from the
+repo root — `node_modules` was not yet present in this worktree). Full
+write-up: [`MP-08-membership-pipeline.md`](./MP-08-membership-pipeline.md)
+(Pass 21 section).
 
-**PR (this pass, pass 20)** — [#4927](https://github.com/thegspiro/the-logbook/pull/4927),
-branch `claude/security-review-users-organizations`. Subscribed to PR
+**PR (this pass, pass 21)** — [#4929](https://github.com/thegspiro/the-logbook/pull/4929),
+branch `claude/security-review-membership-pipeline-p21`. Subscribed to PR
 activity; awaiting CI and merge.
 
-**Next feature:** 08 (Membership pipeline) — ⬜, once this PR merges.
+**Next feature:** 09 (Medical screening, PHI) — ⬜, once this PR merges.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 06, Elections & ballots, pass 20, PR #4926, merged), preserved for history</summary>
@@ -32258,7 +32261,7 @@ repeated here.
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                          | ✅     |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20                                                                                                                                                                                                                                                                                           | ✅     |
-| 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜     |
+| 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                       | ✅     |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜     |
