@@ -16,7 +16,7 @@ import { SubjectCompliancePanel, type ComplianceSubject } from './SubjectComplia
 import { ComplianceRoster } from './ComplianceRoster';
 
 export const ComplianceDashboard: React.FC = () => {
-  const { expiringScreenings, expiringLoading, fetchExpiringScreenings } = useMedicalScreeningStore();
+  const { expiringScreenings, expiringLoading, expiringError, fetchExpiringScreenings } = useMedicalScreeningStore();
   const [subject, setSubject] = useState<ComplianceSubject | null>(null);
 
   useEffect(() => {
@@ -37,6 +37,10 @@ export const ComplianceDashboard: React.FC = () => {
         {expiringLoading ? (
           <p className="text-theme-text-muted py-8 text-center text-sm" role="status">
             Loading screenings that expire soon…
+          </p>
+        ) : expiringError ? (
+          <p className="py-8 text-center text-sm text-red-700 dark:text-red-300" role="alert">
+            {expiringError}
           </p>
         ) : expiringScreenings.length === 0 ? (
           <div className="border-theme-surface-border rounded-lg border border-dashed py-8 text-center">

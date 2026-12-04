@@ -57,8 +57,14 @@ const itemState = (item: ComplianceItem): { label: string; tone: 'met' | 'soon' 
 };
 
 export const SubjectCompliancePanel: React.FC<SubjectCompliancePanelProps> = ({ subject, onClose }) => {
-  const { compliance, complianceLoading, error, fetchUserCompliance, fetchProspectCompliance, clearCompliance } =
-    useMedicalScreeningStore();
+  const {
+    compliance,
+    complianceLoading,
+    complianceError,
+    fetchUserCompliance,
+    fetchProspectCompliance,
+    clearCompliance,
+  } = useMedicalScreeningStore();
 
   useEffect(() => {
     if (!subject) {
@@ -111,9 +117,9 @@ export const SubjectCompliancePanel: React.FC<SubjectCompliancePanelProps> = ({ 
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading compliance…
         </p>
       )}
-      {subject && !complianceLoading && !shown && error && (
+      {subject && !complianceLoading && !shown && complianceError && (
         <p className="text-sm text-red-700 dark:text-red-300" role="alert">
-          {error}
+          {complianceError}
         </p>
       )}
 

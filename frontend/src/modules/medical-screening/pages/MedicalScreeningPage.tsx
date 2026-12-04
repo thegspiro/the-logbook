@@ -74,8 +74,10 @@ export const MedicalScreeningPage: React.FC = () => {
     requirements,
     records,
     expiringScreenings,
-    isLoading,
-    error,
+    requirementsLoading,
+    recordsLoading,
+    requirementsError,
+    recordsError,
     fetchRequirements,
     createRequirement,
     updateRequirement,
@@ -100,6 +102,12 @@ export const MedicalScreeningPage: React.FC = () => {
   // on claiming "the next 30 days". It read 3 against a list of 6, 31 and 56
   // days. Filtering here makes the sentence true whatever window was fetched
   // last.
+  const tabLoading =
+    activeTab === 'requirements' ? requirementsLoading : activeTab === 'records' ? recordsLoading : false;
+  // A failed load is shown in place of the list, never beside an empty one
+  // that would read as "nothing recorded".
+  const tabError = activeTab === 'requirements' ? requirementsError : activeTab === 'records' ? recordsError : null;
+
   const expiringWithin30 = expiringScreenings.filter(
     (screening) => (screening.days_until_expiration ?? Infinity) <= 30
   );
@@ -253,22 +261,22 @@ export const MedicalScreeningPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Error */}
-      {error && (
+      {/* Each tab shows its own list's state. The Compliance tab's roster,
+          panel and expiring list load and report for themselves. */}
+      {tabError && (
         <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-300">
-          {error}
+          {tabError}
         </div>
       )}
 
-      {/* Loading — the Info Page tab loads its own content */}
-      {isLoading && activeTab !== 'info' && (
+      {tabLoading && (
         <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
       )}
 
       {/* Requirements Tab */}
-      {activeTab === 'requirements' && !isLoading && (
+      {activeTab === 'requirements' && !requirementsLoading && !requirementsError && (
         <div className="space-y-3">
           {requirements.length === 0 ? (
             <div className="border-theme-surface-border rounded-lg border border-dashed py-12 text-center">
@@ -333,7 +341,7 @@ export const MedicalScreeningPage: React.FC = () => {
       )}
 
       {/* Records Tab */}
-      {activeTab === 'records' && !isLoading && (
+      {activeTab === 'records' && !recordsLoading && !recordsError && (
         <div className="space-y-3">
           {records.length === 0 ? (
             <div className="border-theme-surface-border rounded-lg border border-dashed py-12 text-center">
@@ -411,7 +419,7 @@ export const MedicalScreeningPage: React.FC = () => {
       )}
 
       {/* Compliance Tab */}
-      {activeTab === 'compliance' && !isLoading && <ComplianceDashboard />}
+      {activeTab === 'compliance' && <ComplianceDashboard />}
 
       {/* Info Page Tab — the form saves through medical_screening.manage, so a
           reader is sent to the page itself rather than shown a form the

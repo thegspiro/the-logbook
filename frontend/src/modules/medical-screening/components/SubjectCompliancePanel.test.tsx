@@ -77,7 +77,7 @@ describe('SubjectCompliancePanel', () => {
         items: [],
       })
     );
-    useMedicalScreeningStore.setState({ compliance: null, complianceLoading: false, error: null });
+    useMedicalScreeningStore.setState({ compliance: null, complianceLoading: false, complianceError: null });
   });
 
   it("shows a member's requirements as the server graded them", async () => {

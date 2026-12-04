@@ -5,7 +5,6 @@
 import { create } from 'zustand';
 import { medicalScreeningService } from '../services/api';
 import {
-  createFetchAction,
   createCreateAction,
   createUpdateAction,
   createDeleteAction,
@@ -27,10 +26,17 @@ interface MedicalScreeningState {
   records: ScreeningRecord[];
   compliance: ComplianceSummary | null;
   expiringScreenings: ExpiringScreening[];
-  isLoading: boolean;
+  // One flag and one error per list. A shared pair let any later fetch clear a
+  // tab's load error (so the tab read as empty), and let the Records tab show
+  // as loaded while only the Requirements request had finished.
+  requirementsLoading: boolean;
+  recordsLoading: boolean;
   expiringLoading: boolean;
   complianceLoading: boolean;
-  error: string | null;
+  requirementsError: string | null;
+  recordsError: string | null;
+  expiringError: string | null;
+  complianceError: string | null;
 
   // Requirements
   fetchRequirements: (params?: { is_active?: boolean; screening_type?: string }) => Promise<void>;
@@ -62,17 +68,46 @@ interface MedicalScreeningState {
 // is the earlier pick, leaving the selected subject's panel blank.
 let latestComplianceRequest = 0;
 
+type StoreSet = (partial: Partial<MedicalScreeningState>) => void;
+
+/**
+ * A list read where only the most recent request may write the result, its
+ * loading flag or its error. The expiring list needs this most: the page asks
+ * for 30 days and the Compliance tab for 60, and a 30-day answer landing last
+ * replaced the 60-day list under the 60-day heading.
+ */
+const latestOnlyFetch = <P extends unknown[], R>(
+  set: StoreSet,
+  read: (...args: P) => Promise<R>,
+  write: (result: R) => Partial<MedicalScreeningState>,
+  loadingKey: 'requirementsLoading' | 'recordsLoading' | 'expiringLoading',
+  errorKey: 'requirementsError' | 'recordsError' | 'expiringError',
+  fallbackMessage: string
+) => {
+  let latest = 0;
+  return async (...args: P): Promise<void> => {
+    const request = ++latest;
+    set({ [loadingKey]: true, [errorKey]: null });
+    try {
+      const result = await read(...args);
+      if (request === latest) set({ ...write(result), [loadingKey]: false });
+    } catch (err: unknown) {
+      if (request === latest) set({ [loadingKey]: false, [errorKey]: handleStoreError(err, fallbackMessage) });
+    }
+  };
+};
+
 const fetchComplianceFor =
-  (set: (partial: Partial<MedicalScreeningState>) => void, read: (id: string) => Promise<ComplianceSummary>) =>
+  (set: StoreSet, read: (id: string) => Promise<ComplianceSummary>) =>
   async (id: string): Promise<void> => {
     const request = ++latestComplianceRequest;
-    set({ complianceLoading: true, error: null });
+    set({ complianceLoading: true, complianceError: null });
     try {
       const compliance = await read(id);
       if (request === latestComplianceRequest) set({ compliance, complianceLoading: false });
     } catch (err: unknown) {
       if (request === latestComplianceRequest) {
-        set({ complianceLoading: false, error: handleStoreError(err, 'Failed to load compliance') });
+        set({ complianceLoading: false, complianceError: handleStoreError(err, 'Failed to load compliance') });
       }
     }
   };
@@ -82,16 +117,22 @@ export const useMedicalScreeningStore = create<MedicalScreeningState>((set) => (
   records: [],
   compliance: null,
   expiringScreenings: [],
-  isLoading: false,
+  requirementsLoading: false,
+  recordsLoading: false,
   expiringLoading: false,
   complianceLoading: false,
-  error: null,
+  requirementsError: null,
+  recordsError: null,
+  expiringError: null,
+  complianceError: null,
 
   // Requirements — fetch / CRUD
-  fetchRequirements: createFetchAction(
+  fetchRequirements: latestOnlyFetch(
     set,
     (params?: { is_active?: boolean; screening_type?: string }) => medicalScreeningService.listRequirements(params),
-    'requirements',
+    (requirements) => ({ requirements }),
+    'requirementsLoading',
+    'requirementsError',
     'Failed to load requirements'
   ),
 
@@ -114,11 +155,13 @@ export const useMedicalScreeningStore = create<MedicalScreeningState>((set) => (
   ),
 
   // Records — fetch / CRUD
-  fetchRecords: createFetchAction(
+  fetchRecords: latestOnlyFetch(
     set,
     (params?: { user_id?: string; prospect_id?: string; screening_type?: string; status?: string }) =>
       medicalScreeningService.listRecords(params),
-    'records',
+    (records) => ({ records }),
+    'recordsLoading',
+    'recordsError',
     'Failed to load records'
   ),
 
@@ -140,9 +183,7 @@ export const useMedicalScreeningStore = create<MedicalScreeningState>((set) => (
     'records'
   ),
 
-  // Compliance. Own loading flag for the same reason as the expiring list
-  // below: the per-member panel lives inside the compliance tab, which the page
-  // unmounts while the shared isLoading is raised.
+  // Compliance
   fetchUserCompliance: fetchComplianceFor(set, (userId) => medicalScreeningService.getUserCompliance(userId)),
 
   fetchProspectCompliance: fetchComplianceFor(set, (prospectId) =>
@@ -155,16 +196,12 @@ export const useMedicalScreeningStore = create<MedicalScreeningState>((set) => (
     set({ compliance: null, complianceLoading: false });
   },
 
-  // Its own loading flag, not the shared isLoading. MedicalScreeningPage only
-  // renders the compliance panel while isLoading is false, so a fetch that
-  // raised the shared flag unmounted the very component that started it — and
-  // remounting re-ran the effect, so the tab span forever and never showed its
-  // content.
-  fetchExpiringScreenings: createFetchAction(
+  fetchExpiringScreenings: latestOnlyFetch(
     set,
     (days?: number) => medicalScreeningService.getExpiringScreenings(days),
-    'expiringScreenings',
-    'Failed to load expiring screenings',
-    'expiringLoading'
+    (expiringScreenings) => ({ expiringScreenings }),
+    'expiringLoading',
+    'expiringError',
+    'Failed to load expiring screenings'
   ),
 }));
