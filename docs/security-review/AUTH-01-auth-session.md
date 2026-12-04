@@ -1,9 +1,214 @@
 # Security Review — Auth & Session Lifecycle
 
-**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19)
+**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19), #4916 (pass 20)
 
 Passes are recorded in this one file rather than a new `AUTH<n>-01-*.md` per
 lap, matching what passes 2 and 3 already did here. Newest pass first.
+
+---
+
+## Pass 20 (2026-12-04) — 0 fixed, 1 new finding (AUTH-24, LOW, flagged); 16 of 18 tracked files byte-identical, both deltas already correct
+
+Step 0: `gh api repos/thegspiro/the-logbook/pulls?state=open` returned exactly
+one open PR, #4915 (`claude/magical-allen-4ktun7`, a documentation change-audit
+PR opened by the repo owner) — its head branch does not start with
+`claude/security-review-`, so it does not block the rotation and was left
+untouched. PR #4914 (Feature 00, Cross-cutting baseline, pass 21) had merged;
+row 00 was already `✅` for its own pass and row 01 (this feature) was
+confirmed the next `⬜` row and flipped to `🔄`.
+
+**Baseline:** `982b35706` (PR #4847's merge, pass 19's own head). **Head:**
+`71ec8a6ac` (PR #4914's merge, `origin/main` at the start of this iteration).
+528 commits between baseline and head (237 non-merge) — another full rotation
+lap elsewhere in the tree. Diffed each of this feature's 18 tracked files
+individually: **16 are byte-identical** to pass 19 —
+`endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`,
+`api/dependencies.py`, `passkey_service.py`, `models/passkey.py`,
+`core/security.py`, `schemas/auth.py`, `consent_service.py`,
+`core/suspicious_ip.py`, `services/authService.ts`, `utils/passkeys.ts`,
+`PasskeySettingsCard.tsx`, `StepUpContext.tsx`, `utils/stepUp.ts`,
+`core/stepup_throttle.py` (tracked via the standing-items check, not the
+original 18, but confirmed empty-diff too). Two carry a small real diff:
+`stores/authStore.ts` (+14/−0) and `services/apiClient.ts` (+1/−0).
+
+### Route inventory — re-enumerated by AST, not assumed unchanged
+
+**38 routes**, unchanged from pass 19 — confirmed by an independent AST walk
+(counting `FunctionDef`/`AsyncFunctionDef` nodes decorated with
+`@router.get/post/put/patch/delete`) run fresh this pass, not by trusting the
+prior count:
+
+```
+GET /branding, GET /captcha-config, GET /oauth-config,
+GET /oauth/google, GET /oauth/google/callback,
+GET /oauth/microsoft, GET /oauth/microsoft/callback,
+GET /oauth/authentik, GET /oauth/authentik/callback,
+POST /register, POST /login, POST /mfa/challenge, POST /mfa/login,
+POST /mfa/setup, POST /mfa/verify-setup, POST /mfa/disable, POST /step-up,
+GET /mfa/status, POST /mfa/recovery-codes, POST /step-up/passkey-options,
+GET /passkeys, POST /passkeys/register-options, POST /passkeys/register,
+DELETE /passkeys/{passkey_id}, POST /passkeys/recovery-codes,
+GET /mfa/policy, PUT /mfa/policy, POST /refresh, POST /logout,
+GET /me, GET /session-settings, POST /session/kiosk, DELETE /session/kiosk,
+POST /change-password, GET /check, POST /forgot-password,
+POST /reset-password, POST /validate-reset-token
+```
+
+### Delta #1 — `apiClient.ts` decodes a Blob error body before the 401/step-up/503 branches run
+
+```diff
++import { decodeBlobErrorBody } from '../utils/decodeBlobErrorBody';
+...
++    await decodeBlobErrorBody(error);
+     const originalRequest = error.config;
+```
+
+Already reviewed and verified behavior-preserving by Feature 34 (Frontend
+shared) pass 19 (`FE19-34-frontend-shared.md`) as a pure extraction of an
+inline block shared with `utils/createApiClient.ts`. Re-verified here from
+this feature's own angle, since the call sits directly ahead of the refresh
+race, step-up and `isAuthEndpoint` logic this feature owns: read the full
+interceptor (`apiClient.ts:295-435`) end to end. `decodeBlobErrorBody` only
+replaces `error.response.data` in place when it is a JSON-typed `Blob` (a
+file-export request that got a JSON error body instead); it is awaited before
+`originalRequest` is read, so nothing downstream reads a stale value, and it
+never touches `error.response.status`, `error.config` or any header the
+401/503/step-up branches key on. No finding.
+
+### Delta #2 — sign-in and sign-out both run the shared session-reset list; sign-out's run is wrapped, sign-in's is not
+
+```diff
++import { runSessionResets } from '../utils/sessionReset';
+ ...
+   useSchedulingStore.getState().resetSettings();
++  runSessionResets();
++  useNotificationCountStore.getState().clear();
+   await releaseHeldWorkFor(userId);
+```
+
+(in `claimDeviceForMember`, called from the sign-in path) and, in `logout`:
+
+```diff
++    let resetFailure: { error: unknown } | null = null;
++    try {
++      runSessionResets();
++    } catch (error: unknown) {
++      resetFailure = { error };
++    }
+     useNotificationCountStore.getState().clear();
+     ...
++    if (resetFailure) throw resetFailure.error;
+```
+
+This is Feature 34 (Frontend shared) pass 19's own FE19-1 fix (request
+sequencing for `skillsTestingStore`'s `loadTest`/`loadSummary` on a shared
+station, landed as part of the shared `runSessionResets` list both the
+sign-in and sign-out paths now call) plus its own FE19-2 flagged gap, read
+directly against this feature's tracked `authStore.ts` rather than taken on
+trust. Confirmed: `claimDeviceForMember`'s call (sign-in) is bare, `logout`'s
+call (sign-out) is wrapped and rethrows after the rest of the teardown
+completes. This is exactly what FE19-2 already flagged (LOW, not fixed — "not
+live today, no registered reset currently throws", and which path's
+convention is correct is an owner/product call). Not re-reported as a second,
+duplicate AUTH finding — it is Feature 34's own open item, cross-referenced
+here because the file is shared between the two features' tracked scope.
+
+### New: AUTH-24 — the OAuth/OIDC code flow carries no `nonce`, only `state` — LOW — FLAGGED
+
+**What:** `oauth_service.py`'s three providers (Google, Microsoft/Azure AD,
+Authentik) build their authorization URLs and verify the returned ID token
+with `state` (CSRF, checked via the cookie `secrets.compare_digest` in
+`auth.py`'s three callback handlers) but no `nonce` claim. The OIDC spec's
+nonce binds a specific ID token to the specific authentication request that
+produced it, independent of `state`.
+
+**Where:** `backend/app/services/oauth_service.py` (`GoogleOAuthService.
+build_authorization_url:111`, `MicrosoftOAuthService.build_authorization_url
+:250`, `AuthentikOAuthService.build_authorization_url:441`) and their three
+`_verify_id_token` methods, none of which check a `nonce` claim.
+
+**Failure scenario:** in the implicit/hybrid flow nonce defends against, an
+attacker who obtains a previously-issued ID token (e.g. from a browser
+history, a logged URL fragment, or a compromised relay) replays it into a new
+session. That specific vector is narrowed here by the flow shape: every
+provider uses the **authorization-code** flow, and the ID token is fetched by
+this backend directly from the provider's token endpoint
+(`exchange_code_for_idinfo`, a server-to-server HTTPS POST authenticated with
+the client secret) — it never transits the user's browser, so there is no
+front-channel copy for an attacker to intercept and replay. The residual
+exposure nonce would additionally close is a cross-IdP "mix-up" style
+confusion between the three configured providers; `iss`/`aud`/tenant (`tid`)
+are already checked per provider (`oauth_service.py:177-181`, `:315-317`,
+`:498-499`), which independently narrows that case.
+
+**Impact:** low, given the above — this is a defense-in-depth gap, not an
+exploitable path under the current server-side code-exchange architecture.
+
+**Fix:** not applied. Adding nonce means generating it alongside `state`,
+carrying it through the same short-lived cookie (or a second cookie), passing
+it in the authorization URL, and checking it against each provider's ID
+token `nonce` claim on all three callback paths — a multi-file, behavior-
+touching change to a maximally sensitive auth surface, which this pass's "fix
+only what is safe and verifiable" rule puts out of scope. Flagged for an
+owner/maintainer decision on whether the defense-in-depth value is worth the
+change, mirrored into `docs/KNOWN_LIMITATIONS.md`.
+
+### Standing items — reconfirmed, none newly open
+
+- **AUTH-23** (step-up has no account-tied lockout) — remains **✅ Resolved**
+  per `docs/KNOWN_LIMITATIONS.md` (owner decision 2026-11-01; built
+  2026-11-03). Re-confirmed: `auth.py` still imports
+  `reserve_stepup_attempt`/`clear_stepup_failures` from
+  `app/core/stepup_throttle.py`, both files byte-identical to pass 19, so
+  nothing could have regressed.
+- **AUTH-15, AUTH-17, AUTH-21, AUTH-22** — all remain closed (fixed at pass 8
+  or pass 10). Re-confirmed directly rather than assumed this pass:
+  `auth_service.refresh_access_token` still raises `RefreshTokenSuperseded`
+  on a concurrent-rotation race rather than treating it as a replay
+  (`auth_service.py:660-665`), and the `/refresh` endpoint still answers that
+  with 409, not 401 (`auth.py:2251-2259`).
+- **CLAUDE.md "Attack Protection" fail-open/fail-closed directions** — traced
+  directly this pass, not merely re-asserted: `require_captcha` fails closed
+  (`core/captcha.py`'s own documented contract) and is applied to
+  `/forgot-password`; `check_password_not_breached` fails open per its own
+  design, applied on registration and both password-change/reset paths in
+  `auth_service.py`. The suspicious-IP throttle's two load-bearing invariants
+  — `clear_auth_failures` called only on full authentication, and a clear
+  never lifting an active block — were re-read directly at their call sites
+  (`auth.py:1053-1062` for password-only login, deliberately **not** called
+  on the MFA-required branch per the comment at `auth.py:1030-1040`;
+  `auth.py:1415-1425` for MFA success) and in `suspicious_ip.py:199-217`
+  (`clear_auth_failures` deletes only the failure-count key, never the block
+  key).
+- **MFA recovery codes** — re-verified directly, not from memory: stored as a
+  SHA-256 hash (`mfa_service.hash_recovery_code`), matched in constant time
+  without early-exit (`find_matching_recovery_code`), and consumed under a
+  row lock with `populate_existing=True` the same way a TOTP time-step is
+  (`auth.py:_verify_and_consume_recovery_code`, mirroring
+  `_verify_and_consume_totp`). No open item here.
+- **Alembic chain** — single head, `f4a8c2e6b9d1` (857 revisions, up from 852
+  at pass 19), confirmed directly via `validate_migrations.py --strict`.
+
+**0 fixed, 1 new finding (AUTH-24, LOW, flagged).**
+
+### Completion gate (pass 20)
+
+| Check                                                                                                                                                      | Result                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's exact pin; confirmed via `--version` run against `/usr/local/bin/python3.13`, CI's pinned backend interpreter)  | ✅ 0 violations                                                            |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                   | ✅ clean, 3678 files unchanged                                             |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                | ✅ clean                                                                   |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                          | ✅ single head `f4a8c2e6b9d1` (857 revisions)                              |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                          | ✅ 348 routes, 0 errors, 0 warnings                                        |
+| Scoped backend tests (`-k "auth or mfa or oauth or webauthn or passkey or session or login or consent or suspicious_ip or stepup or lockout or password"`) | ✅ 1582 passed, 1 pre-existing environment-only skip (`py_vapid`), 218.16s |
+| `cd frontend && npm run typecheck`                                                                                                                         | ✅ 0 errors                                                                |
+| `cd frontend && npm run lint`                                                                                                                              | ✅ 0 errors, 0 warnings                                                    |
+
+No guard test added this pass: AUTH-24 is flagged, not fixed, so there is no
+fixed class to guard against reintroduction; both verified deltas already
+carry their own test coverage from Feature 34's pass 19.
+
+Rotation row 01 moves to `✅` (pending this PR's merge).
 
 ---
 

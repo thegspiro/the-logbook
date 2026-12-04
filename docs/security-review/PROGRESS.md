@@ -16,6 +16,51 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4914](https://github.com/thegspiro/the-logbook/pull/4914)
+(Feature 00, Cross-cutting baseline, pass 21) merged — confirmed via
+`gh api repos/thegspiro/the-logbook/pulls?state=open` returning exactly one
+open PR, [#4915](https://github.com/thegspiro/the-logbook/pull/4915)
+(`claude/magical-allen-4ktun7`, a documentation change-audit PR opened by the
+repo owner, not a `claude/security-review-*` branch) — this pass's own Step 0
+check, 2026-12-04, run fresh against a freshly fetched `main` at `71ec8a6ac`.
+#4915 does not block the rotation and was left untouched.
+
+This iteration continued the rotation: **01 (Auth & session lifecycle), pass
+20** — 0 fixed, 1 new finding (AUTH-24, LOW, flagged). Baseline `982b35706`
+(PR #4847, pass 19's own merge). Of this feature's 18 tracked files, 16 are
+byte-identical to pass 19; the AST route count was re-enumerated fresh (not
+assumed) at 38, unchanged. The two real deltas — `apiClient.ts` decoding a
+Blob error body ahead of the refresh/step-up/503 branches, and `authStore.ts`
+running the shared session-reset list on both sign-in and sign-out — are both
+Feature 34 (Frontend shared) pass 19's own work, re-verified sound from this
+feature's own angle (the refresh-race and step-up logic they sit beside) and
+not re-implemented. All standing items reconfirmed unchanged by direct
+re-reads, not by assumption: AUTH-23 (step-up lockout) remains Resolved,
+AUTH-15/17/21/22 remain closed, the suspicious-IP throttle's two load-bearing
+invariants (clear only on full auth, a clear never lifts a block) and the
+CAPTCHA fail-closed / breached-password fail-open directions were traced at
+their call sites, and MFA recovery codes remain hashed, constant-time-matched
+and consumed under a row lock. **New, LOW, flagged:** AUTH-24 — the
+Google/Microsoft/Authentik OAuth code flow carries `state` (CSRF) but no OIDC
+`nonce`; narrowed to a defense-in-depth gap rather than an exploitable path
+because the ID token is fetched server-to-server and never transits the
+browser, and issuer/audience/tenant are already checked per provider. Not
+fixed (a multi-file, behavior-touching change to a maximally sensitive
+surface); mirrored into `docs/KNOWN_LIMITATIONS.md`. Completion gate green:
+flake8/black/isort clean against the CI-pinned trio (7.4.1/26.10.1/9.0.2,
+run against `/usr/local/bin/python3.13`), single migration head (857
+revisions, unchanged), `check_route_permissions.py --strict` (348 routes, 0
+errors), the scoped backend suite (1582 passed, 1 pre-existing
+environment-only skip), frontend typecheck/lint clean. Full write-up:
+[`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md) (Pass 20 section).
+
+**PR (this pass, pass 20)** — [#4916](https://github.com/thegspiro/the-logbook/pull/4916),
+branch `claude/security-review-auth-session-p20`. Subscribed to PR
+activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 00, Cross-cutting baseline, pass 21, PR #4914, merged), preserved for history</summary>
+
 **None.** PR [#4913](https://github.com/thegspiro/the-logbook/pull/4913)
 (Feature 34, Frontend shared, pass 19) merged — confirmed via
 `gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs
@@ -48,9 +93,10 @@ environment-only skip), frontend typecheck/lint clean. Full write-up:
 [`SEC-00-cross-cutting-baseline.md`](./SEC-00-cross-cutting-baseline.md)
 (Pass 21 section).
 
-**PR (this pass, pass 21)** — [#4914](https://github.com/thegspiro/the-logbook/pull/4914),
-branch `claude/security-review-cross-cutting-p21`. Subscribed to PR
-activity; awaiting CI and merge.
+**PR (that pass, pass 21)** — [#4914](https://github.com/thegspiro/the-logbook/pull/4914),
+branch `claude/security-review-cross-cutting-p21`. Merged.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 34, Frontend shared, pass 19, PR #4913, merged), preserved for history</summary>
@@ -31990,7 +32036,7 @@ repeated here.
 | #   | Feature                   | Prefix | Principal code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Status |
 | --- | ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
 | 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅     |
-| 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
+| 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅     |
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                | ⬜     |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (83 unauth routes, added pass 19: a new public department website, `site.py`, 12 routes), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                         | ⬜     |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ⬜     |
