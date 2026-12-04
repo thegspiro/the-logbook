@@ -16,6 +16,64 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None yet.** PR [#4904](https://github.com/thegspiro/the-logbook/pull/4904)
+(Feature 26, Forms, pass 17) merged as `9adaec9f` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs with a
+`claude/security-review-` head branch (this watchdog pass's own Step 0
+check, run fresh against a freshly fetched `main`). Row 26 is already `✅`
+in the table above.
+
+This watchdog iteration continued the rotation: Feature 27 (Integrations),
+pass 17 — 0 fixed, 0 new findings. Baseline `9a4e9c2f1` (PR #4807, pass
+16's own merge; confirmed an ancestor of this pass's head via
+`git merge-base --is-ancestor`). Real delta, scoped to this feature's own
+eleven route files plus the historical-import service tree and the
+frontend module, is a six-file, two-commit delta from the app-review
+rotation (not this rotation's own prior passes): `f3ac7b72` (B12
+integrations pass 7 — chat-delivery status widened to the full 2xx range
+for Teams/Discord, a Microsoft 365 `client_id` save correctness fix, and
+generic webhook failure logging switched from the full URL to the
+hostname only) and its same-day follow-up `44054fb3` (withdrawing one of
+those fixes — calendar connection-test token persistence, INT2-24 — after
+finding a race with a concurrent disconnect, and flagging a new MED
+finding, INT2-28, that httpx's own request-line logging still carries
+webhook tokens since the hostname-only fix covers only this service's own
+log lines). Both read in full against `CHECKLIST.md`'s seven dimensions:
+the webhook-logging fix closes a real token-in-path leak class (matching
+INT2-23's precedent) and is security-positive; every other change is a
+correctness fix with no new trust boundary. One edge case the new logging
+code introduces — a malformed bracketed-IPv6 URL can make
+`urlsplit(url).hostname` itself raise `ValueError` from inside the handler
+already catching a `ValueError` — was traced through both of its real
+call paths (`notification_dispatch.py`'s `send_generic_webhooks` and the
+test-connection endpoint) and found to leak nothing and crash nothing:
+both callers already wrap the call in a broad exception handler, and the
+stdlib exception's own message carries no part of the URL or any secret.
+Not opened as a finding. INT2-27 and INT2-28, the two open items the
+app-review rotation flagged in this same window, were confirmed correctly
+recorded in `docs/KNOWN_LIMITATIONS.md` rather than re-reviewed from
+scratch. Route surface re-enumerated by AST from scratch across all eleven
+scope files: 74 routes, unchanged from pass 16;
+`check_route_permissions.py --strict` (348 app-wide routes, 0
+errors/warnings) and `check_endpoint_permissions.py --strict` (2,397
+documented handlers, 0 errors/warnings) both agree. Completion gate green:
+flake8/black/isort clean (CI-pinned 7.4.1/26.10.1/9.0.2 — note the repo's
+default `python3` is 3.11 and lacks the backend's installed dependencies;
+`python3.13` and its scripts/pytest are what carries them), single
+migration head (857 revisions, `f4a8c2e6b9d1`), `generate_schema_docs.py
+--check` up to date, scoped backend suite and frontend typecheck/lint/
+vitest all clean. Full write-up:
+[`INT-27-integrations.md`](./INT-27-integrations.md)'s **Pass 17** section.
+
+**PR (this pass, pass 17)** — branch `claude/security-review-integrations-p17`,
+opened once pushed. Subscribed to PR activity; awaiting CI and merge.
+
+Next feature once this PR merges: **28 (Security, audit & IP)** — `⬜` in
+the table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 26, Forms, pass 17, PR #4904, merged), preserved for history</summary>
+
 **None yet.** PR [#4903](https://github.com/thegspiro/the-logbook/pull/4903)
 (Feature 25, Messaging & notifications, pass 17) merged as `26857a369` —
 confirmed via `gh api repos/thegspiro/the-logbook/pulls?state=open`
