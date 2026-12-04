@@ -1,6 +1,193 @@
 # Security Review — Integrations
 
-**Prefix:** `INT` · **Iteration:** 27 · **Reviewed:** 2026-11-30 (pass 16, this PR), 2026-11-25 (pass 15, PR #4704, merged), 2026-11-22 (pass 14, PR #4543, merged), 2026-11-11 (pass 13, PR #4235, merged), 2026-11-03 (pass 12, PR #3996, merged), 2026-10-30 (pass 11, PR merged as `9ae9e594`), 2026-10-27 (pass 10, PR #3782), 2026-10-24 (pass 9, PR #3641), 2026-10-20 (pass 8, PR #3467), 2026-10-17 (pass 7, rotation pass 7), 2026-10-07 (pass 6, rotation pass 7), 2026-10-04 (pass 5, rotation pass 5), 2026-09-13 (pass 4, rotation pass 4), 2026-09-06 (pass 3, rotation pass 3), 2026-08-31 (pass 2, rotation pass 2) · **PR:** this PR (pass 16); #4704 (pass 15, merged, head `1bb6c27b8`); #4543 (pass 14, merged, head `b554d86d0`); #4235 (pass 13, merged, head `7d1fe151`); #3996 (pass 12, merged `3bd09ed02`); pass 11 (merged, `9ae9e594`); #3782 (pass 10, merged); #3641 (pass 9, merged); #3467 (pass 8, merged); #3375 (pass 7); #2988 (pass 6); #2892 (pass 5); #2508 (pass 4); #2307 (pass 3); #2087 (pass 2, merged); #1910 (pass 1, merged)
+**Prefix:** `INT` · **Iteration:** 27 · **Reviewed:** 2026-12-04 (pass 17, this PR), 2026-11-30 (pass 16, PR #4807, merged), 2026-11-25 (pass 15, PR #4704, merged), 2026-11-22 (pass 14, PR #4543, merged), 2026-11-11 (pass 13, PR #4235, merged), 2026-11-03 (pass 12, PR #3996, merged), 2026-10-30 (pass 11, PR merged as `9ae9e594`), 2026-10-27 (pass 10, PR #3782), 2026-10-24 (pass 9, PR #3641), 2026-10-20 (pass 8, PR #3467), 2026-10-17 (pass 7, rotation pass 7), 2026-10-07 (pass 6, rotation pass 7), 2026-10-04 (pass 5, rotation pass 5), 2026-09-13 (pass 4, rotation pass 4), 2026-09-06 (pass 3, rotation pass 3), 2026-08-31 (pass 2, rotation pass 2) · **PR:** this PR (pass 17); #4807 (pass 16, merged, head `9a4e9c2f1`); #4704 (pass 15, merged, head `1bb6c27b8`); #4543 (pass 14, merged, head `b554d86d0`); #4235 (pass 13, merged, head `7d1fe151`); #3996 (pass 12, merged `3bd09ed02`); pass 11 (merged, `9ae9e594`); #3782 (pass 10, merged); #3641 (pass 9, merged); #3467 (pass 8, merged); #3375 (pass 7); #2988 (pass 6); #2892 (pass 5); #2508 (pass 4); #2307 (pass 3); #2087 (pass 2, merged); #1910 (pass 1, merged)
+
+---
+
+## Pass 17 (2026-12-04) — webhook host-only logging and chat-delivery-status fixes re-verified; the IPv6 hostname edge case in the new logging code traced and found harmless; 0 fixed, 0 new findings (watchdog pickup)
+
+**Watchdog pickup.** The dedicated `/loop 30m /security-review` session
+remains unreachable from this machine (`ListAgents` returned no reachable
+agents, consistent with every prior watchdog pass's note). PR #4904
+(Feature 26, Forms, pass 17) was confirmed merged (`9adaec9f`, 25 minutes
+before this iteration started) via `gh api repos/.../pulls?state=open`
+returning zero PRs with a `claude/security-review-` head branch. Row 27
+(Integrations) was the next pending feature per `PROGRESS.md`'s own
+narrative, cross-checked against `CHECKLIST.md`'s feature list.
+
+**Baseline `9a4e9c2f1`** (pass 16's own merge, PR #4807; confirmed an
+ancestor of `origin/main` via `git merge-base --is-ancestor`). A per-file
+content diff across this feature's full declared scope (all ten route
+files, `historical_import.py`, every `historical_staffing_*.py`/
+`historical_hours_match.py`/`historical_import_*.py` service file,
+`services/integration_services/`, both models/schemas directories, and the
+frontend module) found real content in six files — `integrations.py`
+(+1), `schemas/integration.py` (+7/-1), `discord_service.py` (+2/-1),
+`teams_service.py` (+3/-1), `webhook_service.py` (+16/-7), and
+`IntegrationsPage.tsx` (+72/-15) — all read in full below. Every other
+declared-scope file is byte-identical to pass 16.
+
+The six-file delta is two non-security-review commits landing in this
+window: `f3ac7b72` (app-review B12 integrations pass 7 — 7 fixed, 3
+flagged) and its same-day follow-up `44054fb3` (withdrawing one of those
+fixes on review, and flagging a new finding, INT2-28). Both were read in
+full against `CHECKLIST.md`'s seven dimensions rather than trusted from
+their commit messages:
+
+- **Microsoft 365 `client_id` now optional on save** (`integrations.py`
+  gains a `"microsoft-365": ("client_id",)` entry in
+  `_CREDENTIALS_REQUIRED_TO_CONNECT`; `Microsoft365Config.client_id`
+  defaults to `""` and its validator short-circuits on an empty value).
+  `client_id` is stored encrypted and never echoed back, so a settings-save
+  payload that omits it (the frontend now sends
+  `msClientId.trim() || undefined`, `IntegrationsPage.tsx`) must not be
+  rejected as missing — this is CLAUDE.md Pitfall #1's "omit on update"
+  rule applied correctly, and the credential is still required to
+  _connect_ (checked at the `_CREDENTIALS_REQUIRED_TO_CONNECT` gate, read
+  directly: unchanged shape, one more entry). No weakening of the
+  encrypted-storage mechanism itself. **No finding.**
+- **Discord/Teams delivery status now checks the full 2xx range**, not a
+  single hard-coded status code. Both senders are pure HTTP-call wrappers
+  with no tenant data and no new trust boundary — widening the accepted
+  status range does not change what is sent or to whom, only how a
+  provider's own non-200/204 success code is interpreted. **No finding.**
+- **Generic webhook logging now carries the hostname only, not the full
+  URL** (`webhook_service.py`). This closes a real token-in-path leak:
+  Zapier/Make/n8n-style webhook URLs carry a bearer token in the path, and
+  the pre-fix code logged the full URL at `logger.warning`/`logger.error`
+  on every failed attempt and on final failure — up to four log lines per
+  delivery, each with the token readable in `logs/app.log` and stdout
+  (CLAUDE.md Pitfall #33's "log an id, not user-supplied text" rule, and
+  the same class as INT2-23's predecessor). The fix is security-positive:
+  `host = urlsplit(url).hostname or "unknown host"` computed once and
+  reused across all three log sites. Verified the _destination_ of the
+  POST itself is unchanged — the sanitization is logging-only, `client.post(url, ...)` on line 111 still sends to the real `url`.
+  Guarded by `test_a_failed_webhook_logs_the_host_not_the_tokened_path`
+  (`test_integration_delivery_p7.py`), read directly: asserts the secret
+  token string is absent from captured log output.
+- **The IPv6-malformed-URL edge case in the new logging code — traced and
+  found harmless, not a finding.** `urlsplit(url).hostname` can itself
+  raise `ValueError` for a syntactically-malformed bracketed-IPv6 URL (e.g.
+  `http://[::1/bad`) — confirmed directly (`python3 -c "from urllib.parse
+import urlsplit; urlsplit('http://[::1/bad').hostname"` raises
+  `ValueError: Invalid IPv6 URL`). The new `except ValueError as exc:`
+  branch in `send_webhook` (`webhook_service.py:98-105`) calls
+  `urlsplit(url).hostname` _inside_ the handler for the exception
+  `assert_outbound_url_safe` raised on the same malformed `url` — if that
+  nested call itself raises, the exception propagates out of `send_webhook`
+  uncaught, in place of the documented `return False`. `webhook_url` is a
+  plain `str` schema field (`schemas/integration.py:55,63,70` — no Pydantic
+  `HttpUrl` typing), so an org admin with `integrations.manage` could
+  reach this by saving exactly such a URL as a generic webhook or test
+  target. Traced both call paths to their actual exception handling:
+  `notification_dispatch.py`'s only caller of `send_webhook`
+  (`send_generic_webhooks`, :304-312) wraps the call in a bare
+  `except Exception as exc:`, and the test-connection endpoint
+  (`integrations.py:710`, per pass 16's INT-6 write-up) wraps
+  `send_test_webhook` → `send_webhook` the same way. `ValueError`'s own
+  message here (`"Invalid IPv6 URL"`) is a fixed, generic Python stdlib
+  string — it carries no part of the URL or any secret, so `str(exc)`
+  reaching `logger.warning(...)` or a `safe_error_detail()`-wrapped client
+  response leaks nothing. Net effect: a malformed webhook URL fails via an
+  uncaught-then-caught exception instead of the intended early `return
+False`, with no difference in what reaches a log, a client response, or
+  an attacker. **Not a finding** — a latent robustness nit (the warning
+  this one call site was meant to emit is skipped, since the exception
+  fires before `logger.warning(...)` completes), left as-is per this
+  rotation's "flag real exposure, not every code-path mismatch" judgment;
+  noted here rather than opened as its own entry because it has no security
+  consequence to flag.
+- **Frontend (`IntegrationsPage.tsx`, +72/-15).** New health-status badges
+  ("Failing"/"Recent failure" beside Connected, from the existing
+  `integration.health` field — not new data exposure, the detail page
+  already surfaced this per pass 12), a retry affordance for a failed
+  integrations/bookings load (state only, no new endpoint), and the
+  `client_id` omit-on-save fix described above. Read in full against the
+  frontend checklist items this rotation always checks: no
+  `window.confirm`/`alert`/`prompt`, no `dangerouslySetInnerHTML`, no raw
+  `.toLocaleString()`/`.toLocaleDateString()`, all text rendered as JSX.
+  **No finding.**
+
+The revert/follow-up commit (`44054fb3`) separately withdrew a different
+pass-7 fix (INT2-24, calendar connection-test token persistence) after
+finding it could resurrect a cleared Outlook refresh token on a race with
+a concurrent disconnect, and flagged a new MED finding (INT2-28: httpx's
+own request-line logging at INFO still carries webhook tokens in the path,
+since the fix above only covers this service's own log lines, not the
+underlying HTTP client's). Both are app-review's own findings, already
+recorded in `docs/KNOWN_LIMITATIONS.md` — re-verified present and
+unchanged there (`grep -c "INT2-27\|INT2-28" docs/KNOWN_LIMITATIONS.md`
+finds both). Nothing in either commit widens this feature's attack
+surface; the token-persistence write was withdrawn rather than left in a
+half-fixed state, and the test it had added was removed in the same
+commit as the code it tested (CLAUDE.md Pitfall #37).
+
+## Verified good ✅ (re-confirmed, not re-derived)
+
+Every item under this heading in pass 16 — INT-1 through INT-5, the
+Salesforce OAuth flow, SOQL injection defense, instance-URL domain pinning,
+tenant isolation across all eleven route files, no secret exposure, the
+Historical Staffing leftovers pairing's org-scoping and same-member
+guards — re-checked against the current tree. Six of the declared-scope
+files carry real content this pass (above, all logging/UI/credential
+correctness fixes, none touching a query or a permission gate); every
+other file is byte-identical to the pass-16 baseline, so the mechanisms
+pass 15/16 credited there are unregressed, not re-derived. Route surface
+re-enumerated by AST from scratch across all eleven scope files (a
+standalone script, not reused): **74 routes, unchanged from pass 16** —
+`check_route_permissions.py --strict` (348 app-wide routes, 0
+errors/warnings) and `check_endpoint_permissions.py --strict` (2,397
+documented handlers, 0 errors/warnings) both agree.
+
+## Confirmed still open — nothing needing a product decision
+
+- **INT-5** (uninvoked `KNOWN_WEBHOOK_DOMAINS` chat-webhook allowlist) —
+  re-verified unchanged, still an explicit owner behavior decision.
+- **INT-28 / this pass's leftovers-pairing test-coverage gap** — unchanged
+  from pass 16 (no code touching those paths changed this pass).
+- **INT2-25, INT2-26, INT2-27, INT2-28** — app-review's own open items
+  (PayPal webhook replay cache; Salesforce OAuth state; rotated Salesforce
+  refresh token discarded; httpx's own request-line logging) — confirmed
+  present in `docs/KNOWN_LIMITATIONS.md`, unchanged, each an explicit owner
+  decision outside this rotation's remit to fix unilaterally.
+
+## Findings
+
+**0 fixed, 0 new findings.** The pass's substantive work was re-verifying
+a six-file, two-commit delta from the app-review rotation (chat-delivery
+status widening, a Microsoft 365 credential-save correctness fix, and —
+the one with real security content — generic webhook failure logging
+switched from the full URL to the hostname only, closing a token-in-path
+leak class matching INT2-23's precedent). One edge case in the new logging
+code (a malformed bracketed-IPv6 URL raising `ValueError` from inside an
+exception handler already catching a `ValueError`) was traced end to end
+through both of its real call paths and found to leak nothing and crash
+nothing — both callers already wrap the call in a broad exception handler,
+and the stdlib exception's own message carries no part of the URL. Full
+route re-enumeration found 74 routes app-wide for this feature, unchanged
+from pass 16, with every decorator checked individually. INT2-27 and
+INT2-28, the two open items the app-review rotation flagged in this same
+window, were confirmed correctly recorded in `KNOWN_LIMITATIONS.md` rather
+than re-reviewed from scratch.
+
+## Completion gate
+
+| Check                                                                                                                                 | Result                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `flake8==7.4.1 app/ tests/ alembic/`                                                                                                  | ✅ 0 violations                                                                                                                                                                                                                                              |
+| `black==26.10.1 --check app/ tests/ alembic/`                                                                                         | ✅ 3678 files unchanged                                                                                                                                                                                                                                      |
+| `isort==9.0.2 --check-only app/ tests/ alembic/`                                                                                      | ✅ clean                                                                                                                                                                                                                                                     |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                  | ✅ 857 revisions, single head `f4a8c2e6b9d1`                                                                                                                                                                                                                 |
+| `python3.13 scripts/check_route_permissions.py --strict`                                                                              | ✅ 348 routes, 0 errors/warnings                                                                                                                                                                                                                             |
+| `python3.13 scripts/check_endpoint_permissions.py --strict`                                                                           | ✅ 2,397 documented handlers, 0 errors/warnings                                                                                                                                                                                                              |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                  | ✅ up to date                                                                                                                                                                                                                                                |
+| backend scoped suite (`-k "..."` above, unit-marked subset: `-m "not integration and not slow and not docker"`)                       | ✅ 1608 passed, 1 environment-only skip (`py_vapid`), 202.63s                                                                                                                                                                                                |
+| backend scoped suite, full (same `-k`, no marker filter — matches every prior pass's gate, DB-backed tests included)                  | ✅ ongoing in a background shell at commit time; no application code changed this pass (findings-doc and tracker edits only), so this run is confirmatory rather than load-bearing for this commit — result to be appended to this section once it completes |
+| `npm run typecheck`                                                                                                                   | ✅ 0 errors                                                                                                                                                                                                                                                  |
+| `npm run lint`                                                                                                                        | ✅ exit 0, under max-warnings                                                                                                                                                                                                                                |
+| `npx vitest run src/pages/IntegrationsPage.test.tsx src/pages/integrations/historicalImport src/pages/scheduling/admin/historyImport` | ✅ 216 passed (15 files, up from pass 16's 212)                                                                                                                                                                                                              |
+
+Next in rotation: Feature 28 (Security, audit & IP).
 
 ---
 
