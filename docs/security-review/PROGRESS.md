@@ -16,56 +16,45 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** PR [#4908](https://github.com/thegspiro/the-logbook/pull/4908)
-(Feature 30, Onboarding, pass 17) merged — confirmed via
+**None.** PR [#4909](https://github.com/thegspiro/the-logbook/pull/4909)
+(Feature 31, Scheduled tasks, pass 17) merged — confirmed via
 `gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs
 with a `claude/security-review-` head branch, and via
-`gh api repos/thegspiro/the-logbook/pulls/4908` reporting `"merged": true`
+`gh api repos/thegspiro/the-logbook/pulls/4909` reporting `"merged": true`
 (this watchdog pass's own Step 0 check, 2026-12-04, run fresh against a
 freshly fetched `main`).
 
-**Bookkeeping correction, this watchdog pass:** the status table above had
-drifted from `main`. Row 27 (Integrations) read `⬜` despite pass 17
-(PR [#4905](https://github.com/thegspiro/the-logbook/pull/4905)) having
-merged — `git blame` traces the regression to commit `c15f750e5`
-("security(security-audit-ip): 0 fixed, 0 new findings (pass 17)"), which
-touched that unrelated row, apparently while resolving a `PROGRESS.md`
-merge conflict, and reverted it from `✅` back to `⬜`. Rows 28, 29 and 30
-also still carried `✅ (pending PR merge)` for PRs #4906, #4907 and #4908,
-all three of which have since merged. Corrected all four rows to plain
-`✅` in this pass; per the skill's Step 0, this correction is carried
-uncommitted into the next feature's own commit rather than given a
-PR of its own.
+This watchdog iteration continued the rotation: **32 (Locations & kiosk),
+pass 17** — 0 fixed (in this feature's own scope), 0 new findings, 1
+carried-forward item reclassified from OPEN to FIXED on re-verification.
+Baseline `fcb6839c` (PR #4831, pass 16's own merge). `git diff
+fcb6839c..origin/main` restricted to this feature's full declared scope
+(all 11 backend files and all 7 frontend files) found **zero diff** — 563
+commits landed on `main` since this baseline (the rotation's
+farthest-behind feature coming into this lap), none touching this
+feature's files, confirmed both by a pathspec-scoped diff and by grepping
+the full repo-wide diff for every in-scope filename. Route re-enumeration
+by fresh `ast.walk`: 17/17, unchanged. Two carried-forward items
+re-verified at their current location: **LOC10-2** (a test fixture bypasses
+the encrypted-column bind path with a raw `text()` INSERT, LOW, still
+flagged as a test-fixture-convention decision) stays open, unchanged;
+**LOC10-4** (a duplicate-application log line named the raw applicant
+email) is now **FIXED** — traced to commit `156a4430` ("fix(app-review):
+B13 forms pass 7", finding `FORM2-30`, merged 2026-12-01), a different
+review track's pass that closed it after this feature's pass-16 baseline.
+Completion gate green: flake8/black/isort clean against the CI-pinned trio
+(7.4.1/26.10.1/9.0.2), single migration head (857 revisions),
+`check_route_permissions.py --strict` (348 routes, 0 errors), the scoped
+backend suite (781 passed, 1 pre-existing environment-only skip), frontend
+typecheck/lint, and the relevant vitest suite (106 passed, 6 files) all
+clean. Full write-up:
+[`LOC17-32-locations-kiosk.md`](./LOC17-32-locations-kiosk.md).
 
-This watchdog iteration continued the rotation with the now-corrected next
-feature: **31 (Scheduled tasks), pass 17** — 0 fixed, 0 new findings.
-Baseline `75eefe67` (PR #4827, pass 16's own merge). `git diff
-75eefe67..HEAD` restricted to this feature's full declared scope
-(`scheduled.py`, `scheduled_tasks.py`, `background_claim.py`, and the
-scheduler-loop/claim functions in `main.py`) found **zero diff** — the 21
-commits since baseline touch 41 other files, none in this feature's scope.
-Registry re-count by fresh `ast.walk`: 94/94 `SCHEDULE`/`TASK_RUNNERS`,
-unchanged. Three carried-forward items re-verified unchanged at their
-current location: CRON16-1 (the attendance-waiver-decline sweep's missing
-`Organization.active` filter, LOW, still flagged — owned by the Attendance
-Waivers feature area, not fixed drive-by for the same reason as pass 16);
-the app-review track's CRON-4 (raw exception strings to the System-Owner-
-only trigger endpoint, LOW, still open by design) and CRON-42 (three officer
-digest emails re-sent on restart, LOW, still open — needs its own
-per-runner sent-log design). Completion gate green: flake8/black/isort
-clean against the CI-pinned trio (7.4.1/26.10.1/9.0.2, reinstalled fresh
-this pass), single migration head (857 revisions), `check_route_
-permissions.py --strict` (348 routes, 0 errors), the scoped backend suite
-(246 passed, 1 pre-existing environment-only skip) and frontend
-typecheck/lint both clean. Full write-up:
-[`CRON17-31-scheduled-tasks.md`](./CRON17-31-scheduled-tasks.md).
+**PR (this pass, pass 17)** — pending, opening now. Subscribing to PR
+activity once pushed.
 
-**PR (this pass, pass 17)** — [#4909](https://github.com/thegspiro/the-logbook/pull/4909),
-branch `claude/security-review-scheduled-tasks-p17`. Subscribed to PR
-activity; awaiting CI and merge.
-
-Next feature once this PR merges: **32 (Locations & kiosk)** — `⬜` in the
-table above, confirmed against `docs/security-review/CHECKLIST.md`.
+Next feature once this PR merges: **33 (Core infrastructure)** — `⬜` in
+the table above, confirmed against `docs/security-review/CHECKLIST.md`.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 29, Reports & analytics, pass 19, PR #4907, merged), preserved for history</summary>
@@ -31876,7 +31865,7 @@ commit" rule.
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19                                                                                                                                                                   | ✅     |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 17); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ✅     |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 17 — unchanged from pass 16)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
-| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated pass 16                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜     |
+| 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 17 — unchanged from pass 16                                                                                                                                                                                                                                                                                                                                                                                             | ✅     |
 | 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜     |
 | 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
 
