@@ -256,6 +256,17 @@ guard catches the retry) and still no double-apply — the constraint is the rea
 guard. Left as pass 2 left it: the fix belongs with SF-9's transaction work,
 not ahead of it.
 
+**Correction (2026-12-04, security-review pass 20):** this is fixed, not
+open. `record_external_payment`'s `await self.db.commit()` is now wrapped in
+`try/except IntegrityError` (`storefront_service.py:3275-3294`): on a
+constraint violation it rolls back, re-queries by the same
+`(organization_id, provider, external_id)` triple, and returns the winning
+row instead of letting the exception propagate — so the losing delivery of
+two racing deliveries gets back a 200 (`{"status": "received", ...}`), not a 500. Confirmed by reading the handler directly, not inferred from the SF-9
+fix date. `paypal_webhook.py`'s `except ValueError` is therefore unreached
+by this path (an `IntegrityError` never escapes the service call for it to
+catch). See `docs/security-review/SF-04-storefront-payments.md` (Pass 20).
+
 ### Pass 5 additions to "verified good"
 
 Checked this pass and not covered by pass 1 or 2:

@@ -1,6 +1,148 @@
 # Security Review — Storefront & Payments
 
-**Prefix:** `SF` · **Iteration:** 04 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-16 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19, watchdog pickup) · **PR:** #1807 (pass 1), pass 19 (this PR)
+**Prefix:** `SF` · **Iteration:** 04 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-16 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19, watchdog pickup), 2026-12-04 (pass 20) · **PR:** #1807 (pass 1), pass 20 (this PR)
+
+---
+
+## Pass 20 (2026-12-04) — true zero delta, 0 fixed, 0 new findings
+
+Step 0 confirmed fresh: `gh api repos/thegspiro/the-logbook/pulls?state=open`
+returned exactly one open PR, #4920 (`ccr-c19126a4-g7082j`, "Pause and re-open
+membership recruitment per pipeline" — not a `claude/security-review-*`
+branch, does not block the rotation). PR #4921 (Feature 03, Public surface &
+webhooks, pass 20) had already merged (`106d7f2d9`). Row 04 (Storefront &
+payments) was the next `⬜` row in `PROGRESS.md`'s rotation table, confirmed
+by reading the table directly.
+
+**Baseline re-derived, not trusted forward.** Pass 19's own merge commit is
+`d6e435348` (PR #4857's merge — the merge pass 19 cited as current `main` at
+the time). `git merge-base --is-ancestor d6e435348 origin/main` confirms it
+is still an ancestor. **Head:** `106d7f2d9` (PR #4921's merge). 490 commits
+since baseline (214 non-merge).
+
+**Scope re-diffed against every file this feature tracks, path-scoped, not a
+combined log whose output mixes commit messages with filenames:**
+`storefront.py`, `storefront_service.py`, `storefront_payments.py` (the three
+declared scope files), `paypal_webhook.py`, `models/storefront.py`,
+`schemas/storefront.py`, `storefront_notification_service.py`,
+`storefront_preview_service.py`, `email_templates_storefront.py`,
+`utils/size_order.py`, `utils/embroidery.py`, and the entire
+`frontend/src/modules/storefront/` tree — `git diff --stat d6e435348..HEAD`
+across all of them returns **nothing**. A true zero delta, same as pass 19.
+
+**Migrations.** 5 new migration files landed in the window
+(`git diff --name-only d6e435348..HEAD -- backend/alembic/versions/`). A
+content grep for `store_`/`storefront`/`StoreOrder`/`StoreProduct`/
+`embroidery`/`thread_color` matches exactly one of them
+(`20261202_1107_dc1577ba3a1d_physicals_info_page_and_screening_.py`), read
+directly rather than trusted from the grep hit: it is the same
+`REQUIRED_EMAIL_KINDS`-style enum literal list repeated verbatim (the ten
+`storefront_*` template-kind strings), for an unrelated medical-screening seed
+migration — the same false-positive shape pass 3/4/7/14/15 already
+classified. No migration in this window creates, alters, or seeds a
+storefront/payment-event table or column.
+
+**Fresh re-enumeration, not trusted from the file.** An independent AST walk
+of every `@router.{get,post,put,patch,delete}` decorator in `storefront.py`
+finds **49** routes, unchanged from pass 19; `require_permission(...)` /
+`get_current_user` occurs 51 times across the file (at least once per route,
+the 49th — `GET /permissions` — carrying only `get_current_user` as the
+documented self-probe exception) — 0 bare routes.
+`check_route_permissions.py --strict` independently confirms **348** total
+application routes, 0 errors, 0 warnings (up from 347 at pass 19 — the 1 net
+new route is `PUB-03`'s own pass-20 documentation correction to its AST tally,
+not a newly-added route — confirmed by reading that feature's own pass-20
+section, which states its own route count was corrected rather than changed).
+
+**Payment-path invariants re-verified by direct read of the unchanged files,
+not by citation of a prior pass's claim** — each of the task brief's five
+specific checks, plus the standing checklist items:
+
+- **Webhook signature verification happens before the payload is trusted.**
+  Re-read `app/api/public/paypal_webhook.py` in full: the route resolves the
+  `Integration` row (by id + `integration_type == "paypal"` + `enabled`),
+  reads the raw body, and calls `verify_webhook_signature` — returning 401 on
+  failure **before** the duplicate check, before `extract_capture`, before
+  any write. `_rate_limit_webhook` (60/min per IP) gates the route decorator
+  itself, ahead of all of this. This application's storefront payment
+  processor is PayPal (verify-webhook-signature API), not Stripe — a
+  case-insensitive grep for `stripe` across all three scope files
+  (`storefront.py`, `storefront_service.py`, `storefront_payments.py`)
+  returns zero hits, confirmed fresh this pass, not carried forward from
+  pass 18's finding. Stripe is listed in `CLAUDE.md`'s tech stack as an
+  available integration generally, but is not the processor this feature's
+  webhook path uses.
+- **A webhook event is deduplicated by the provider's own event id with a
+  unique constraint, not just a time window.** Re-read
+  `models/storefront.py:958`: `StorePaymentEvent.__table_args__` carries
+  `UniqueConstraint("organization_id", "provider", "external_id",
+name="uq_store_payment_events_provider_external")`. The signed-body replay
+  guard (`is_duplicate_webhook`, a 10-minute window) runs first and
+  acknowledges an identical redelivery with 200 before any write, but the
+  durable guard underneath it is this constraint: `record_external_payment`
+  (`storefront_service.py:3176`) looks the row up by that same triple before
+  inserting, and — re-read this pass — the `await self.db.commit()` is
+  wrapped in `try/except IntegrityError` (`:3275-3294`): on a constraint
+  violation (two deliveries racing past the lookup, or the webhook racing the
+  manual-reconciliation backfill), it rolls back, re-queries by the same
+  triple, and returns the winning row rather than raising. This closes the
+  concurrent-duplicate-delivery 500 that `docs/app-review/storefront.md`'s
+  pass 5 (2026-09-09) recorded as still open as of its own pass 6
+  (2026-11-02) — re-read directly against the code rather than assumed from
+  the SF-9 fix date, since pass 6 did not call this specific 500 out by name
+  in its own re-verification. Mirrored into that file's own re-verification
+  rather than re-opened here, since the mechanism and the finding belong to
+  that track.
+- **Stock/quantity caps are checked under a locked read on the parent row.**
+  `_ordered_quantities(..., for_update=True)` is a locking read
+  (`:1191`/`:1687`), called from `_price_lines`'s capacity check
+  (`:1511-1514`) only after `_lock_products` has already locked every cart
+  product — and both are reached only after `create_order` has locked the
+  organisation's own `store_settings` row first (SF-8's lock order:
+  organisation → window → products → tallies, re-confirmed present and
+  unchanged by the empty diff above). `with_for_update()` appears at the same
+  6 call sites in `storefront_service.py` as every prior pass.
+- **Every by-id storefront query (order, item, cart/window, product) filters
+  `organization_id`.** Re-read `get_order` (`:2235`), `get_product` (`:561`)
+  and `get_window` (`:893`) directly: each `where()` clause filters on the
+  model's own `organization_id == str(organization_id)` in addition to the
+  id, and `get_order` additionally takes an optional `user_id` to narrow a
+  member-facing fetch to their own order. No change from pass 19's XC-3
+  confirmation.
+- **Price/amount is read server-side from the stored item, never trusted
+  from client input.** `StoreOrderItemInput` (`schemas/storefront.py:677`)
+  still carries no price field — only `product_id`/`variant_id`/`quantity`/
+  `personalization_text` — and `StoreOrderCreate`'s own docstring states
+  prices are "deliberately absent" because every line is recomputed from the
+  catalog (`_price_lines`).
+- **Separation of duties.** `assert_different_person` still appears at 5
+  sites (`storefront_service.py:2421,2520,2609,2653,2929`), unchanged.
+- **CSV export (Pitfall #15).** `stream_orders_csv` still imports and uses
+  `SafeCsvChunks`/`collect_csv` from `app.utils.csv_export`, confirmed by
+  reading the import and both call sites directly. No bare
+  `csv.writer`/`csv.DictWriter` in any of the three scope files.
+- **LIKE escaping (Pitfall #25).** 6 call sites in `storefront_service.py`
+  carry `escape=LIKE_ESCAPE_CHAR`, unchanged.
+
+**0 fixed, 0 new findings. 0 findings remain OPEN or FLAGGED going into pass
+21** — SF-1 through SF-11, SF8-04-1/2/3 and SF14-04-1 re-verified by name
+against pass 19's own text (all previously FIXED, all unchanged by an empty
+diff across every file that could affect them).
+
+### Completion gate (pass 20)
+
+| Check                                                                                                                                                                                                         | Result                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin, via `/usr/local/bin/python3.13` — a stray `uv`-managed 26.5.1 `black` shadows the correct one earlier in `PATH`, invoked explicitly by path per Pitfall note) | ✅ 0 violations                                                                                                                                                      |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin, via `/usr/local/bin/python3.13 -m black`)                                                                                                            | ✅ 3678 files unchanged                                                                                                                                              |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                                                                   | ✅ clean                                                                                                                                                             |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                             | ✅ single head (`f4a8c2e6b9d1`), 857 revisions                                                                                                                       |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                         | ✅ 348 routes, 0 errors, 0 warnings                                                                                                                                  |
+| backend tests (scoped: `-k "storefront or stripe"`)                                                                                                                                                           | ✅ 861 passed, 1 skipped (environment-only: `pywebpush`)                                                                                                             |
+| `cd frontend && npm run typecheck`                                                                                                                                                                            | ✅ 0 errors (after `npm ci` from the repo root — the worktree's `node_modules` was missing `react-hot-toast` and ~674 other packages; not a code defect, see report) |
+| `cd frontend && npm run lint`                                                                                                                                                                                 | ✅ 0 errors (`eslint --max-warnings 10`)                                                                                                                             |
+
+Next in the rotation: Feature 05 (Finance & approvals).
 
 ---
 
