@@ -484,11 +484,14 @@ class ScreeningInfoPageUpdate(BaseModel):
     @classmethod
     def _plausible_email(cls, v: Optional[str]) -> Optional[str]:
         # Shown as a mailto: link, so it must not carry anything a link could
-        # be bent with; a full RFC check is the mail server's job.
+        # be bent with: "?" opens the header section (cc=, body=), and space,
+        # angle brackets and quotes end or break the address. "'" and "&" are
+        # legal in a local part (o'brien@...) and inert in a mailto: path. A
+        # full RFC check is the mail server's job.
         if v is None:
             return v
         local, sep, domain = v.partition("@")
-        if not sep or not local or "." not in domain or any(c in v for c in " <>\"'?&"):
+        if not sep or not local or "." not in domain or any(c in v for c in ' <>"?'):
             raise ValueError("Enter a valid email address for the office")
         return v
 

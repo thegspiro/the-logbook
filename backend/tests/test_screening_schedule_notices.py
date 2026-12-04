@@ -227,7 +227,9 @@ class TestTheConfirmation:
 
         assert await notices.notify(record, before) is NoticeOutcome.SENT
         assert mailer.await_count == 2
-        assert await _notices(db_session, record.id) == 2
+        # Only the date last confirmed is kept, so a move back to the first
+        # date is confirmed again.
+        assert await _notices(db_session, record.id) == 1
 
     async def test_moving_back_to_an_earlier_date_confirms_it_again(
         self, db_session, mailer
@@ -247,7 +249,7 @@ class TestTheConfirmation:
         assert mailer.await_count == 3
         assert await _notices(db_session, record.id) == 1
 
-    async def test_cancelling_then_rescheduling_the_same_date_confirms_it_again(
+    async def test_leaving_scheduled_then_returning_on_the_same_date_confirms_it_again(
         self, db_session, mailer
     ):
         record = await _scene(db_session)
@@ -255,7 +257,7 @@ class TestTheConfirmation:
         await notices.notify(record)
 
         before = ScheduleState.of(record)
-        record.status = ScreeningStatus.CANCELLED
+        record.status = ScreeningStatus.WAIVED
         await db_session.commit()
         assert await notices.notify(record, before) is NoticeOutcome.NOT_DUE
         assert await _notices(db_session, record.id) == 0

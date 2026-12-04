@@ -33,6 +33,12 @@ the claim committed. A failed send deletes the claim, so the next save that
 schedules the record tries again: at least once, which is right for a
 confirmation, where a duplicate is a nuisance and a missed one is a missed
 appointment.
+
+A record keeps only the row for the date it was last confirmed for. Claiming
+a new date drops the others, and a save that takes the record out of
+*scheduled* drops them all; otherwise moving an appointment back to a date it
+once had, or rescheduling a cancelled one on its old date, found the old row
+and sent nothing, leaving the member holding the date they were told last.
 """
 
 import enum
@@ -181,6 +187,15 @@ class ScreeningScheduleNotices:
             return False
         return True
 
+    async def _forget(self, record_id: str, keep: Optional[date] = None) -> None:
+        """Drop the record's notice rows, except the one for ``keep``."""
+        statement = delete(ScreeningScheduleNotice).where(
+            ScreeningScheduleNotice.screening_record_id == record_id
+        )
+        if keep is not None:
+            statement = statement.where(ScreeningScheduleNotice.scheduled_date != keep)
+        await self.db.execute(statement)
+
     async def _release(self, record_id: str, on: date) -> None:
         """Remove a claim whose email did not go, so a later save retries.
 
@@ -215,25 +230,34 @@ class ScreeningScheduleNotices:
             logger.error(
                 "Screening schedule notice failed for record {}: {}", record_id, exc
             )
+            # Undo whatever this call left uncommitted. A claim it made was
+            # already released where the send failed; one an earlier save
+            # committed is not this call's to remove.
             try:
-                if record.scheduled_date is not None:
-                    await self._release(record_id, record.scheduled_date)
-            except Exception as release_exc:
-                logger.error(
-                    "Could not release the schedule notice claim for record {} "
-                    "in org {}: {}",
-                    record_id,
-                    organization_id,
-                    release_exc,
-                )
                 await self.db.rollback()
                 await self.db.refresh(record)
+            except Exception as cleanup_exc:
+                logger.error(
+                    "Could not reset the session after the schedule notice for "
+                    "record {} in org {}: {}",
+                    record_id,
+                    organization_id,
+                    cleanup_exc,
+                )
             return NoticeOutcome.FAILED
 
     async def _notify(
         self, record: ScreeningRecord, before: Optional[ScheduleState]
     ) -> NoticeOutcome:
         organization_id = str(record.organization_id)
+        if (
+            before is not None
+            and before.status == ScreeningStatus.SCHEDULED.value
+            and _status(record.status) != ScreeningStatus.SCHEDULED.value
+        ):
+            await self._forget(str(record.id))
+            await self.db.commit()
+            return NoticeOutcome.NOT_DUE
         org: Optional[Organization] = await self.db.get(Organization, organization_id)
         if org is None or not schedule_notice_due(record, before, org_today(org)):
             return NoticeOutcome.NOT_DUE
@@ -272,17 +296,23 @@ class ScreeningScheduleNotices:
             org, TEMPLATE, context
         )
 
+        await self._forget(record_id, keep=scheduled_on)
         if not await self._claim(organization_id, record_id, scheduled_on):
+            await self.db.commit()
             return NoticeOutcome.ALREADY_SENT
         # No db=: the message-history copy would keep the body, and with it
         # the member's screening, in plaintext. Without it no template copies
         # are looked up either, on top of RECIPIENT_ONLY_TYPES refusing them.
-        accepted, _failed = await EmailService(org).send_email(
-            to_emails=[member_email],
-            subject=subject,
-            html_body=html_body,
-            text_body=text_body or None,
-        )
+        try:
+            accepted, _failed = await EmailService(org).send_email(
+                to_emails=[member_email],
+                subject=subject,
+                html_body=html_body,
+                text_body=text_body or None,
+            )
+        except Exception:
+            await self._release(record_id, scheduled_on)
+            raise
         if accepted > 0:
             await self.db.commit()
             logger.info(
