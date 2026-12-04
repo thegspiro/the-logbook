@@ -1,10 +1,165 @@
 # Security Review 00 — Cross-Cutting Baseline
 
-**Prefix:** `SEC` · **Iteration:** 00 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-07 (out-of-band, ahead of pass 4), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-04 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, opens rotation lap "pass 8"), 2026-10-18 (pass 10, watchdog pickup, opens rotation lap "pass 9"), 2026-10-22 (pass 11, watchdog pickup, opens rotation lap "pass 10"), 2026-10-25 (pass 12, opens rotation lap "pass 11"), 2026-10-28 (pass 13, watchdog pickup, opens rotation lap "pass 12"), 2026-10-30 (pass 14, watchdog pickup, opens rotation lap "pass 13"), 2026-11-04 (pass 15, watchdog pickup, opens rotation lap "pass 14"), 2026-11-04 (pass 16, watchdog pickup — a second, concurrent sweep that raced pass 15 and merged just after it; see Pass 16's own note), 2026-11-15 (pass 17, watchdog pickup, opens rotation lap "pass 16"), 2026-11-23 (pass 18, watchdog pickup, opens rotation lap "pass 17"), 2026-11-25 (pass 19, watchdog pickup, opens rotation lap "pass 18"), 2026-12-01 (pass 20, watchdog pickup, opens rotation lap "pass 19") · **PR:** [#1799](https://github.com/thegspiro/the-logbook/pull/1799) (pass 1), [#2128](https://github.com/thegspiro/the-logbook/pull/2128) (pass 3, rounds 1–2, merged), [#2132](https://github.com/thegspiro/the-logbook/pull/2132) (pass 3, round 3 — separate PR per Pitfall #24, #2128 having already merged), [#2381](https://github.com/thegspiro/the-logbook/pull/2381) (out-of-band data-leakage sweep, prior art for pass 4), #2387 (pass 4), [#2534](https://github.com/thegspiro/the-logbook/pull/2534) (pass 5), [#2592](https://github.com/thegspiro/the-logbook/pull/2592) (pass 6), pass 7 PR recorded in `PROGRESS.md`, pass 8 PR recorded in `PROGRESS.md`, pass 9 PR recorded in `PROGRESS.md`, pass 10 PR recorded in `PROGRESS.md`, pass 11 PR recorded in `PROGRESS.md`, pass 12 PR recorded in `PROGRESS.md`, pass 13 PR recorded in `PROGRESS.md`, [#3869](https://github.com/thegspiro/the-logbook/pull/3869) (pass 14), [#4019](https://github.com/thegspiro/the-logbook/pull/4019) (pass 15), [#4020](https://github.com/thegspiro/the-logbook/pull/4020) (pass 16), pass 17 PR recorded in `PROGRESS.md`, pass 18 PR recorded in `PROGRESS.md`, [#4712](https://github.com/thegspiro/the-logbook/pull/4712) (pass 19), [#4842](https://github.com/thegspiro/the-logbook/pull/4842) (pass 20)
+**Prefix:** `SEC` · **Iteration:** 00 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-07 (out-of-band, ahead of pass 4), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-04 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, opens rotation lap "pass 8"), 2026-10-18 (pass 10, watchdog pickup, opens rotation lap "pass 9"), 2026-10-22 (pass 11, watchdog pickup, opens rotation lap "pass 10"), 2026-10-25 (pass 12, opens rotation lap "pass 11"), 2026-10-28 (pass 13, watchdog pickup, opens rotation lap "pass 12"), 2026-10-30 (pass 14, watchdog pickup, opens rotation lap "pass 13"), 2026-11-04 (pass 15, watchdog pickup, opens rotation lap "pass 14"), 2026-11-04 (pass 16, watchdog pickup — a second, concurrent sweep that raced pass 15 and merged just after it; see Pass 16's own note), 2026-11-15 (pass 17, watchdog pickup, opens rotation lap "pass 16"), 2026-11-23 (pass 18, watchdog pickup, opens rotation lap "pass 17"), 2026-11-25 (pass 19, watchdog pickup, opens rotation lap "pass 18"), 2026-12-01 (pass 20, watchdog pickup, opens rotation lap "pass 19"), 2026-12-04 (pass 21, opens rotation lap "pass 20") · **PR:** [#1799](https://github.com/thegspiro/the-logbook/pull/1799) (pass 1), [#2128](https://github.com/thegspiro/the-logbook/pull/2128) (pass 3, rounds 1–2, merged), [#2132](https://github.com/thegspiro/the-logbook/pull/2132) (pass 3, round 3 — separate PR per Pitfall #24, #2128 having already merged), [#2381](https://github.com/thegspiro/the-logbook/pull/2381) (out-of-band data-leakage sweep, prior art for pass 4), #2387 (pass 4), [#2534](https://github.com/thegspiro/the-logbook/pull/2534) (pass 5), [#2592](https://github.com/thegspiro/the-logbook/pull/2592) (pass 6), pass 7 PR recorded in `PROGRESS.md`, pass 8 PR recorded in `PROGRESS.md`, pass 9 PR recorded in `PROGRESS.md`, pass 10 PR recorded in `PROGRESS.md`, pass 11 PR recorded in `PROGRESS.md`, pass 12 PR recorded in `PROGRESS.md`, pass 13 PR recorded in `PROGRESS.md`, [#3869](https://github.com/thegspiro/the-logbook/pull/3869) (pass 14), [#4019](https://github.com/thegspiro/the-logbook/pull/4019) (pass 15), [#4020](https://github.com/thegspiro/the-logbook/pull/4020) (pass 16), pass 17 PR recorded in `PROGRESS.md`, pass 18 PR recorded in `PROGRESS.md`, [#4712](https://github.com/thegspiro/the-logbook/pull/4712) (pass 19), [#4842](https://github.com/thegspiro/the-logbook/pull/4842) (pass 20), [#4914](https://github.com/thegspiro/the-logbook/pull/4914) (pass 21)
 
 Passes are recorded in this one file rather than a new `SEC<n>-00-*.md` per
 lap — the sweeps are cumulative and a reader needs the earlier method beside
 the later result to tell a re-verification from a first run. Newest pass first.
+
+---
+
+## Pass 21 (2026-12-04) — rotation lap "pass 20" closes (every Feature 00–34 own-pass PR since pass 20's baseline); 0 new findings, 0 tooling findings
+
+Step 0 found 0 open PRs with a head branch starting `claude/security-review-`
+(`gh api repos/thegspiro/the-logbook/pulls?state=open` → `[]`, checked fresh
+against a freshly fetched `main`). The most recent PR to merge overall was
+#4913 (Feature 34, Frontend shared, pass 19), which closed out the 00–34 lap
+that PR #4842 (this file's own pass 20) had opened — every row of the
+rotation table was at `✅`, so per Step 1 it was reset to `⬜` and the
+rotation wrapped to Feature 00, continuing in this same iteration.
+
+**Baseline:** `2854d560` (pass 20's own head, PR #4842's merge). **Head:**
+`1a2d1695` (PR #4913's merge, `origin/main` at the start of this iteration).
+565 commits between baseline and head, 265 non-merge, 241 backend files and
+288 frontend files touched — another full rotation lap. Routes checked
+against `APPLICATION_PAGES.md`: **348** (up from 347 at pass 20, 17 redirects
+skipped), 0 errors, 0 warnings. Alembic chain: single head `f4a8c2e6b9d1`,
+**857** revisions (up from 852 at pass 20).
+
+### Re-verified standing sweeps (all 13 classes from passes 1–20)
+
+| #   | Class swept                                           | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Formula injection in exports (Pitfall #15)            | **clean** — `grep -E "csv\.(writer\|DictWriter)\("` over `app/` and `scripts/` outside `csv_export.py`: 0 hits; `tests/test_csv_writer_sweep.py` passes                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2   | `SET NULL` on `NOT NULL` columns (Pitfall #2)         | **clean** — `test_database_schema.py::TestForeignKeyIntegrity::test_set_null_fks_are_nullable` passes; 0 new `ondelete="SET NULL"` FKs this delta's model diff                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 3   | Proxy-IP attribution                                  | **clean** — same 3 `request.client.host` hits as every prior pass (two documenting comments, one deliberate direct-IP fallback); unchanged by this delta                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 4   | Alembic chain integrity                               | **clean** — single head `f4a8c2e6b9d1` (857 revisions, up from 852 at pass 20), confirmed directly via `validate_migrations.py --strict`                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 5   | LIKE-wildcard handling (Pitfall #25)                  | **clean** — `tests/test_like_escaping.py` passes; the one new `.ilike(like_pattern(form), escape=LIKE_ESCAPE_CHAR)` call site added this delta already carries the escape kwarg, read directly rather than trusted from the grep                                                                                                                                                                                                                                                                                                                                                                        |
+| 6   | `BaseHTTPMiddleware` usage (Pitfall #4)               | **clean** — 0 imports, 0 subclasses; every `grep` hit is a documenting comment in `security_middleware.py` / `app/mcp/transport.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 7   | Unbounded in-memory trackers (Pitfall #9)             | **clean, 0 new unbounded trackers** — every new `self.__init__`/module-level dict or set candidate this delta was read directly: `GeoIPService._ip_cache` (unchanged, already capped at `_cache_max_size = 10000` with eviction) and `_ReversalCopies._holders`/`_names` (per-call-instance, bounded by the 2–3 waiver workflows, discarded with the object) are the only matches, neither new as a class                                                                                                                                                                                               |
+| 8   | `window.confirm`/`alert`/`prompt` (Pitfall #16)       | **clean** — `grep -rn "window\.\(confirm\|alert\|prompt\)("` over `frontend/src/`: 0 hits; `dialogDismissIntegrity.test.ts` passes (2 passed); `no-restricted-syntax`'s `noBlockingBrowserDialogs` confirmed still at `error` in `eslint.config.js`                                                                                                                                                                                                                                                                                                                                                     |
+| 9   | JSON shallow-copy-then-nested-mutate (Pitfall #12)    | **clean** — `tests/test_json_column_ast_sweep.py` passes; the one new `dict()` copy this delta (`geoip.py`'s `lookup_ip`) is a plain in-memory cache dict, not a SQLAlchemy `Column(JSON)`, so Pitfall #12 does not apply — and it is itself a correctness fix, isolating the per-call "is_blocked" verdict from the cached, verdict-free country record                                                                                                                                                                                                                                                |
+| 10  | Org-scoping / IDOR ratchet (Pitfall #14)              | **clean** — `tests/test_org_scoping_ratchet.py` passes; the baseline file actually **shrank** this delta (`resolve_check_templates`'s two stale entries were removed, not added — the underlying query was rewritten to resolve the apparatus type through `resolve_apparatus_ref`, org-scoped, rather than the unscoped `Apparatus`/`ApparatusType` lookup the removed entries had excused)                                                                                                                                                                                                            |
+| 11  | Capacity-check locking (Pitfall #27)                  | **clean** — `tests/test_capacity_locking.py` passes; unchanged this delta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 12  | Route auth coverage                                   | **clean** — `check_route_permissions.py --strict`: 348 routes, 0 errors, 0 warnings; `tests/test_endpoint_auth_coverage.py` passes; the two self-scoped routes added this delta (`medical_screening.py::get_info_page`, `users.py::get_my_event_needs`/`set_my_event_needs`) are in `permissionless_route_baseline.txt` with a justification comment each, read directly and confirmed accurate (see below)                                                                                                                                                                                             |
+| 13  | Raw exception text reaching the client (checklist §5) | **clean, every new/changed `except Exception` site this delta traced**: `notifications_service.py`'s new savepoint wrapper returns `safe_error_detail(e)`, never `str(e)`; every other new bare `except Exception` (`screening_schedule_notice_service.py`'s `notify`, the suggestion-box web-push helper, `training_waiver_notices.py`'s two delivery wrappers, `webhook_service.py`'s retry loop) only logs (several switched this delta from the raw exception/URL to `type(exc).__name__` or the host only — a hygiene improvement, not a regression) or returns a bounded outcome, never `detail=` |
+
+Also re-ran: `tests/test_baseline_member_grants.py`,
+`tests/test_account_status_gates.py` (Pitfall #32), `tests/test_log_call_shape.py`
+and `tests/test_logging.py` (Pitfall #33), `tests/test_org_scoping.py`,
+`tests/test_audit_log_org_scoping.py`, `tests/test_audit_org_scoping.py`,
+`tests/test_migration_cleanup.py`, `tests/test_api_cache_pii_exclusions.py` —
+all pass (227 passed, run together as one `pytest` invocation across the
+16-file cross-cutting guard suite; up from 183 at pass 20, which ran a subset
+— this pass ran all 16 files named in the Completion gate table together).
+`tests/test_alembic_migrations.py` + `tests/test_migration_create_all_tables.py`:
+80 passed (unchanged from pass 20). `tests/test_migration_recovery.py`: 13
+passed. `tests/test_import_time_clock_sweep.py`: 4 passed.
+
+**Guard-test files themselves: 0 changes this delta.** `git diff
+2854d560..HEAD` restricted to the 16 guard-test files plus
+`org_scoping_baseline.txt` and `permissionless_route_baseline.txt` found: no
+guard-test `.py` file touched at all (ruling out silent weakening of any
+assertion or `ALLOWED`/`ALLOWLISTED_PUBLIC` list — each was read directly
+against its current content, not just diffed, confirming
+`test_account_status_gates.py`'s `ALLOWED` is still the single
+`admin_hub_service.py::_members_active` entry it has carried since
+introduction); `org_scoping_baseline.txt` **shrank by 2 lines** (a real fix,
+not a drop of a stale exclusion — the excused query no longer exists);
+`permissionless_route_baseline.txt` **grew by 2 entries**, each with a dated
+justification comment, matching the two new self-scoped routes found in
+class 12 above. No guard test was deleted this delta (`git log --diff-filter=D
+--name-only 2854d560..HEAD -- backend/tests/` on `test_*.py`: 0 hits).
+
+Outbound-transport checks: raw SQL by string interpolation is still the same
+2 sites (`scheduling_service.py`'s `int(cushion)`-guarded `INTERVAL` literal;
+`enum_normalization.py`'s fixed internal table/column names) plus the same
+established migration-downgrade pattern (`sa.text(f"DELETE FROM {table}
+WHERE {column} IN :values").bindparams(expanding=True, ...)` against a fixed
+tuple of literal values, never client-supplied) now at 28 migration files,
+one new this delta (`20261202_1107_dc1577ba3a1d_physicals_info_page_and_screening_.py`)
+— same shape as every prior instance, read directly rather than assumed.
+`httpx.AsyncClient(`/`Client(` construction, `SSRFSafeAsyncTransport(` direct
+construction, and `assert_outbound_url_safe(` call sites are all unchanged
+from pass 20.
+
+### New surfaces this delta: none unclaimed
+
+Unlike pass 20 (which found the public department website as a genuinely new
+module with no rotation row), this delta's new backend modules —
+`email_templates_medical_screening.py`, `event_leave.py`,
+`notification_erasure.py`, `public_site_history.py`,
+`screening_info_page_service.py`, `screening_schedule_notice_service.py`,
+`training_waiver_notices.py`, and the new frontend files
+(`OnLeaveBadge.tsx`, `EventNeedsSettings.tsx`, `LoadFailedNotice.tsx`,
+`ScreeningInfoPageForm.tsx`, `PhysicalsInfoPage.tsx`,
+`decodeBlobErrorBody.ts`, `sessionReset.ts`) — were each confirmed already
+claimed and read in depth by their own feature's rotation pass this lap
+(checked by `grep -rl` against every `docs/security-review/*.md` write-up):
+`EV-16-events-requests.md` pass 18 (leave-aware RSVP/reminders, dietary/
+accessibility needs), `MSG-25-messaging-notifications.md` (the new email
+templates, the physicals info page backend+frontend, the savepoint fix in
+`notifications_service.py`), `SKT-19-skills-testing.md`
+(`LoadFailedNotice.tsx`), and `FE19-34-frontend-shared.md` pass 19
+(`decodeBlobErrorBody.ts`, `sessionReset.ts`). Two of the two new routes this
+delta added (`GET /medical-screening/info`, `GET`/`PUT /me/event-needs`) were
+read directly here regardless, since route auth coverage is this feature's
+own sweep class (class 12 above): both are self-scoped (the caller's own
+organization or the caller's own user row, with no id parameter pointing
+elsewhere) and gated by `get_current_user` or `require_permission
+("medical_screening.manage")` as appropriate — no finding.
+
+### Standing open items, re-confirmed unchanged
+
+- **SEC12-1 (LOW/MED, S3/MinIO DNS-rebinding TOCTOU) — still OPEN/FLAGGED,
+  unchanged.** `git diff 2854d560..HEAD -- backend/app/services/s3_storage.py`
+  is empty.
+- **The standing egress-proxy TOCTOU item**
+  (`docs/KNOWN_LIMITATIONS.md`, "Outbound Integration Requests") — remains
+  open, unchanged. `create_integration_client()` and `SSRFSafeAsyncTransport`
+  (`app/services/integration_services/base.py`, `app/utils/ssrf_transport.py`)
+  are byte-identical to pass 20 (empty diff, confirmed directly rather than
+  assumed).
+
+## Findings
+
+**0 findings this pass.** All 13 classes re-verified clean against head, no
+genuinely new/unclaimed module existed this delta to read from scratch, every
+new route is self-scoped and auth-gated, and every pre-existing guard-test
+suite stays green with none of the 16 guard-test files themselves touched.
+
+**0 security-tooling findings this pass.**
+
+## Guard tests added
+
+None — this pass's findings count is 0, so no new invariant needs a guard
+test. The existing 16-file cross-cutting guard suite plus the migration and
+route-permission checks already cover every class re-swept above.
+
+## Completion gate
+
+| Check                                                                                                                                                                                            | Result                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                                                                  | ✅ 0 violations                                 |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                                                         | ✅ clean, 3678 files unchanged                  |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                                                      | ✅ clean                                        |
+| `validate_migrations.py --strict`                                                                                                                                                                | ✅ single head `f4a8c2e6b9d1`, 857 revisions    |
+| `generate_schema_docs.py --check`                                                                                                                                                                | ✅ `DATABASE_SCHEMA.md` up to date              |
+| `check_route_permissions.py --strict`                                                                                                                                                            | ✅ 348 routes, 0 errors, 0 warnings             |
+| Cross-cutting guard suite (16 files: csv/schema/like/json/org-scoping-ratchet/capacity/auth-coverage/baseline-grants/account-status/log-shape/logging/org-scoping×3/migration-cleanup/api-cache) | ✅ 227 passed                                   |
+| `test_alembic_migrations.py` + `test_migration_create_all_tables.py`                                                                                                                             | ✅ 80 passed                                    |
+| `test_migration_recovery.py`                                                                                                                                                                     | ✅ 13 passed                                    |
+| `test_import_time_clock_sweep.py`                                                                                                                                                                | ✅ 4 passed                                     |
+| Targeted new-module tests (`-k "public_site_history or screening_info_page or screening_schedule_notice or notification_erasure or event_leave or event_needs or training_waiver_notice"`)       | ✅ 123 passed, 1 pre-existing skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                                                                                               | ✅ 0 errors                                     |
+| `cd frontend && npm run lint`                                                                                                                                                                    | ✅ 0 errors (`--max-warnings 10`)               |
+| `npx vitest run src/dialogDismissIntegrity.test.ts`                                                                                                                                              | ✅ 2 passed                                     |
+
+Backend linters (`flake8==7.4.1`, `black==26.10.1`, `isort==9.0.2`) were
+already installed and runnable in this sandbox and match CI's pin exactly
+(confirmed via `--version`); every backend check above was run explicitly
+against `/usr/local/bin/python3.13` (CI's pinned backend interpreter,
+confirmed `3.13.18`), not the bare `python3` on `PATH`.
 
 ---
 
