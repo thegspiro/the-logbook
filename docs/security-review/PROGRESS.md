@@ -66,9 +66,9 @@ itself — a true re-verification pass over work other sessions had already
 landed and tested. Full write-up:
 `docs/security-review/MM-24-meetings-minutes.md`'s **Pass 18** section.
 
-**PR [#PENDING_PR_NUMBER](https://github.com/thegspiro/the-logbook/pull/PENDING_PR_NUMBER)**
-(branch `claude/security-review-meetings-minutes-p18`). To be recorded in a
-follow-up commit on this branch once opened.
+**PR [#4902](https://github.com/thegspiro/the-logbook/pull/4902)** (branch
+`claude/security-review-meetings-minutes-p18`). Subscribed to PR activity;
+awaiting CI and merge.
 
 Next feature once this PR merges: **25 (Messaging & notifications)** — `⬜`
 in the table above, confirmed against `docs/security-review/CHECKLIST.md`.
