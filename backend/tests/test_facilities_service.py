@@ -1000,9 +1000,7 @@ class TestPrimaryPhotoLocking:
         self, service, mock_db, org_id
     ):
         mock_db.execute.return_value = self._empty_result()
-        with patch(
-            "app.services.facilities_service.assert_in_org", AsyncMock()
-        ):
+        with patch("app.services.facilities_service.assert_in_org", AsyncMock()):
             await service.create_photo(
                 FacilityPhotoCreate(
                     facility_id=str(uuid4()),
@@ -1041,9 +1039,7 @@ class TestPrimaryPhotoLocking:
             organization_id=org_id,
             is_primary=False,
         )
-        mock_db.execute.return_value = SimpleNamespace(
-            scalar_one_or_none=lambda: photo
-        )
+        mock_db.execute.return_value = SimpleNamespace(scalar_one_or_none=lambda: photo)
         await service.update_photo(
             photo.id, FacilityPhotoUpdate(caption="Bay doors"), org_id
         )
