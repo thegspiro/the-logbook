@@ -5,10 +5,11 @@
 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8),
 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03
 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15),
-2026-11-30 (pass 16) · **PR:** #1907 (pass 1), pass 2 PR recorded in
-`PROGRESS.md`, #2305 (pass 3), pass 4 PR recorded in `PROGRESS.md`, pass 5 PR
-recorded in `PROGRESS.md`, #2984 (pass 6), pass 7–15 PRs recorded in
-`PROGRESS.md` (pass 11: #3850), pass 16 (this PR)
+2026-11-30 (pass 16), 2026-12-04 (pass 17) · **PR:** #1907 (pass 1), pass 2 PR
+recorded in `PROGRESS.md`, #2305 (pass 3), pass 4 PR recorded in
+`PROGRESS.md`, pass 5 PR recorded in `PROGRESS.md`, #2984 (pass 6), pass 7–16
+PRs recorded in `PROGRESS.md` (pass 11: #3850, pass 16: #4805), pass 17 (this
+PR)
 
 ## Pass 1 (2026-08-26)
 
@@ -3866,6 +3867,322 @@ this sandbox (module-level `importorskip` on `py_vapid`, pre-existing and
 documented since pass 3) — verified instead by direct invocation against a
 scripted session mock, reproduced in MSG-16 above; CI runs the real test.
 Every other check ran against the actual change set, not a subset.
+
+Next in rotation: Feature 26 (Forms) — re-check `list_pull_requests` fresh
+rather than trusting this note.
+
+## Pass 17 (2026-12-04) — watchdog pickup, real delta (B10/B11 app-review pass 7, a new screening-schedule sender), 0 fixed, 0 new findings
+
+Step 0: `gh api` listed zero open PRs with a `claude/security-review-` head
+branch; PR #4902 (Feature 24, Meetings & minutes, pass 18) had just merged.
+Row 25 confirmed as the next `⬜` row in `PROGRESS.md`'s rotation table before
+anything else, marked `🔄` at the start of this pass.
+
+**Baseline:** pass 16's own merge, PR #4805, `60990ebd6` (recorded in
+`PROGRESS.md`'s "Open PR" row at the end of that pass). **This pass's head:**
+`96b3c9f30` (main at the start of this pass, the Feature 24 pass-18 merge).
+`git merge-base 60990ebd6 HEAD` returns `60990ebd6` itself, confirming it is
+an ancestor of the current head, not a stale note. `git log --no-merges
+60990ebd6..HEAD` restricted to this feature's declared backend files
+(`messages.py`, `message_history.py`, `notifications.py`,
+`email_templates.py`, plus the shared `messaging_service.py`,
+`message_delivery_service.py`, `notifications_service.py`, `push_service.py`,
+`push_dispatch.py`, `notification_channels.py`, `notification_rules.py`,
+`email_service.py`, `email_template_service.py`, `email_theme.py`) and the
+declared frontend scope (`frontend/src/modules/communications`,
+`frontend/src/modules/notifications`, `NotificationsPage.tsx`,
+`usePushNotifications.ts`, `devicePushSubscription.ts`,
+`communicationsServices.ts`) surfaced five commits touching this feature or
+its immediate senders:
+
+- `77756c314` — app-review B10 messaging pass 7 (6 fixed, 4 flagged)
+- `920870a91` — app-review B11 notifications pass 7 (9 fixed, 2 flagged)
+- `0523a4036` — a same-day chore follow-up to the B10 pass 7 PR (a stale
+  coverage pragma, a test comment)
+- `e91698e42` — a new feature: the physicals information page and the
+  "Medical Screening Scheduled" confirmation email (owner decisions
+  2026-12-02), which registers a new sender into the shared
+  `email_template_service.py` catalogue this feature owns
+- `70c581875` — "Strip photo metadata from every member upload path" (owner
+  decision 2026-12-02), which touches `email_templates.py`'s attachment
+  upload route for one added keyword argument
+
+`notification_channels.py`, `notification_rules.py`, `push_dispatch.py`,
+`push_service.py`, `messaging_service.py`, `message_delivery_service.py`,
+`email_service.py`, and `email_theme.py` are byte-identical to pass 16
+(`git diff --stat` empty for all eight), confirmed directly, not assumed from
+the commit list above.
+
+### Re-enumerated: route count unchanged for the four declared files
+
+Walked all four endpoint files' decorators by a from-scratch AST script
+(counting `@router.get/post/put/patch/delete`, not sampled): **52 routes** —
+`messages.py` 13, `message_history.py` 2, `notifications.py` 20,
+`email_templates.py` 17 — matching pass 14/15/16 exactly. Cross-checked every
+route's auth dependency the same way (a second AST pass reading each
+handler's `Depends(...)` defaults): all 52 carry either `get_current_user`,
+`require_permission(...)`, or (message_history's two routes)
+`require_permission("settings.manage", "organization.update_settings")` — no
+route with no `Depends` found. Permission strings read directly off the
+current four files are unchanged from pass 16's own table
+(`notifications.manage`/`notifications.view` on `messages.py`/
+`notifications.py`, `settings.manage`/`organization.update_settings` on
+`message_history.py`/`email_templates.py`). The self-scoped routes
+(`/inbox`, `/inbox/unread-count`, `/inbox/{message_id}`, every `/my/*` route)
+all read `current_user.id`/`current_user.organization_id` as the query's
+scope, not merely the org — re-read directly in `messages.py` and
+`notifications.py`, not trusted from a prior pass's note.
+`scripts/check_route_permissions.py --strict` (repo-root) reports **348**
+routes app-wide, 0 errors/warnings — up from 346 at pass 15/16 by the two new
+`/info` routes the physicals information page added (owned by Feature 23's
+`medical_screening.py`, outside this feature's own four files, but counted
+here because the script is app-wide).
+
+### Reviewed in full: the real delta
+
+- **B10/B11 app-review pass 7 fixes landing in this feature's shared code**
+  (`notifications_service.py`, plus the adjacent senders
+  `suggestion_service.py`, `officer_service.py`, `event_service.py`,
+  `event_request_service.py`, `struggling_member_service.py` — all spot-
+  checked here since they are notification senders, though several are owned
+  by other rotation rows):
+  - **NOTIF2-17 (`notifications_service.py:165`, `log_notification`) — the
+    bell-row insert now runs inside `self.db.begin_nested()`, with the
+    commit in a separate `try` after it.** Read the current method directly:
+    before this fix a failed insert (e.g. a `recipient_id` naming no member)
+    rolled the whole session back, discarding whatever the caller had
+    pending — an audit row, an event just saved — and expiring every loaded
+    SQLAlchemy object, so the next thing the caller did (e.g. send the
+    matching email) read a stale/expired row and failed too. The new guard
+    test, `tests/test_log_notification_savepoint.py::
+test_the_callers_pending_row_survives_a_failed_bell_insert`, inserts a
+    caller row, then calls `log_notification` with a `recipient_id` that
+    violates the FK, and asserts the caller's row survives uncommitted-but-
+    present in the session; ran it directly (`pytest tests/
+test_log_notification_savepoint.py -q`) — passes. Correct fix, and it is
+    the one choke point this feature's own `log_notification` is, so it
+    covers every one of the ~55 direct callers pass 16 counted, with no
+    per-caller change needed.
+  - **NOTIF2-18/19/21 — event/training/event-request senders now resolve
+    recipients through `EventService.current_member_ids` /
+    `User.is_active` filters rather than a bare RSVP or roster list.** Read
+    `event_service.py`'s new `current_member_ids` helper directly: it
+    org-scopes (`User.organization_id == str(organization_id)`) and
+    de-duplicates while preserving order, and both call sites that adopt it
+    (event cancellation and postponement notices) pass the organization id
+    already in scope at the call site — no cross-tenant widening introduced.
+    This is the Pitfall #32 shape (gate on current-member, not a narrower
+    filter) applied to senders outside this feature's own four files; correct
+    as the app-review pass describes, and consistent with this feature's own
+    `push_service.py` fix from pass 16 doing the identical thing for push.
+  - **NOTIF2-22 (`suggestion_service.py`, `send_suggestion_notice`) — email now
+    sends before push, and a push failure is caught and logged on its own
+    (`logger.warning("Suggestion box push failed: {}", type(exc).__name__)`),
+    instead of push running first and a failing/stalled push service taking
+    the email with it.** This is exactly this feature's own Pitfall #18
+    invariant ("email is the channel of record; whatever the other gates
+    decide, send the email unconditionally") being restored at a call site
+    this feature's own senders do not own but that feeds the same push
+    infrastructure. The exception log passes only the exception's type name,
+    not its text or any suggestion content — correct per Pitfall #33.
+  - **NOTIF2-25 (`authStore.ts`, `logout`) — sign-out now calls
+    `useNotificationCountStore.getState().clear()`.** Read the current
+    `logout` action directly: the clear happens before the token removal,
+    alongside the existing `useSchedulingStore.getState().resetSettings()`
+    call that already guards the identical shared-device scenario for
+    scheduling state. Without it, a shared station tablet showed the signed-
+    out member's stale unread badge to whoever signed in next until their own
+    first poll completed (or forever, if that poll failed) — a minor data-
+    exposure-adjacent UX defect (the badge is a count, not content) on a
+    pattern this feature's dimension-5 checklist item (PII absent from
+    exposed state) is adjacent to. Correct and low-risk.
+  - **Frontend inbox/scheduled-email/footer fixes (NOTIF2-23/24,
+    MSG2-17/19/20) — read-failure states now render as failures instead of
+    silently falling back to an empty/"none yet" UI, and the acknowledgment
+    report's stale-message race (MSG2-19) and delete double-tap guard
+    (MSG2-18) are fixed with request-counter / in-flight guards.** None of
+    these touch authorization or tenant scoping; read each diff directly
+    rather than trusted from the commit message, and each matches its
+    one-line description with no unrelated change riding along.
+  - **MSG2-21 (`officer_service.py`) — the officer-signature lookup now
+    filters `User.is_active`.** Same Pitfall #32 shape: a retired officer's
+    name/email/phone no longer signs templated emails sent after they left.
+    Org-scoped already (`User.organization_id == organization_id`,
+    unchanged); the fix only narrows which rows match, not which org.
+  - **Flagged items (MSG2-23..26, NOTIF2-22, NOTIF2-27) already mirrored into
+    `docs/KNOWN_LIMITATIONS.md` by the two app-review passes themselves.**
+    Re-read each entry directly against current code rather than re-mirrored
+    a second time here, per this doc's own pass-16 convention of not
+    disagreeing with a second source. Confirmed accurate: MSG2-23's claim
+    that `EmailTestSend.to_email: str` (not `EmailStr`) still holds
+    (`backend/app/schemas/email_template.py:456,482`, read directly);
+    MSG2-26's claim that the screen's own permission gate
+    (`settings.manage`) is narrower than its routes' OR-gate
+    (`settings.manage`/`organization.update_settings`) still holds, read
+    directly against the current route list above.
+
+- **A new sender registered into this feature's shared email-template
+  catalogue: the "Medical Screening Scheduled" confirmation
+  (`e91698e42`).** Owned by Feature 23 (Medical supplies/screening)'s
+  `medical_screening.py` endpoint and `screening_schedule_notice_service.py`/
+  `screening_info_page_service.py`/`email_templates_medical_screening.py`,
+  none of which are in this feature's declared file list — but it plugs
+  directly into `email_template_service.py`'s `TEMPLATE_VARIABLES`/
+  `SAMPLE_CONTEXT`/`RAW_HTML_VARIABLES`/`DEFAULT_TEMPLATE_DEFS` registries
+  and adds a new `EmailTemplateType` value, so it was read in full against
+  this feature's own invariants rather than skipped as out of scope:
+  - **Pitfall #18 (email-first, SMS only via the allowlist):** email-only by
+    construction — `ScreeningScheduleNotices._notify` calls
+    `EmailService(org).send_email(...)` directly and nothing in the new
+    files imports `SMSService` or `resolve_sms_recipients`. Confirmed by the
+    repo-wide grep below, not merely by reading the one file.
+  - **Pitfall #19 (a switch needs a reader):** the template has the existing
+    `is_switched_off(organization_id, TEMPLATE)` reader already wired
+    (checked before any recipient lookup or render), and the new
+    `RECIPIENT_ONLY_TYPES` frozenset plus `is_never_copied()` is read by
+    `EmailTemplateService.update_template` to **reject** (`ValueError`, not
+    silently drop) a save that sets `default_cc`/`default_bcc`/
+    `default_cc_position_ids` on this template type — read the validation
+    branch directly
+    (`backend/app/services/email_template_service.py:4691-4698`). The
+    frontend mirrors it (`TemplateEditor.tsx` hides the CC/BCC fields
+    entirely when `template.never_copied`), but the backend check is what
+    actually enforces it — not merely a UI omission.
+  - **Pitfall #36 (idempotent retry):** the confirmation's identity is
+    `(screening_record_id, scheduled_date)`, unique-constrained
+    (`uq_screening_schedule_notice` in the new migration) and claimed via
+    `begin_nested()` before the send, released on a failed send or an
+    unhandled exception so a later save retries — read
+    `screening_schedule_notice_service.py`'s `_claim`/`_release`/`notify`
+    directly; this is "at least once," stated in the module docstring, which
+    is the right direction for a confirmation (pitfall #36's own table: a
+    duplicate send is a nuisance, a missed one is a missed appointment).
+  - **Dimension 4 (injection/untrusted output):** every office-page field
+    reaching the HTML body (`office_name`, address lines, phone, hours) is
+    `html.escape`d in `email_templates_medical_screening.py.office_details`
+    before being placed in the one `RAW_HTML_VARIABLES` entry
+    (`office_details_html`); every other variable in the template
+    (`screening_name`, `recipient_name`, `scheduled_date`) gets the default
+    escaping `EmailTemplateService._replace_variables` applies to anything
+    not explicitly listed as raw — confirmed by reading
+    `_RAW_HTML_VARIABLES`'s definition and the `escape_html` branch at
+    `email_template_service.py:5381` together, not merely trusting the new
+    file's own comment.
+  - **Dimension 3 (tenant isolation):** `ScreeningScheduleNotices._member`
+    filters `User.organization_id == organization_id` alongside
+    `ACTIVE_ACCOUNT_STATUSES`/`deleted_at IS NULL` (Pitfall #32's current-
+    member shape again); `_screening_name`'s requirement lookup filters
+    `ScreeningRequirement.organization_id == str(record.organization_id)`.
+    No client-supplied id reaches either query — `record` is the
+    already-org-scoped object the calling endpoint loaded.
+  - **Dimension 7 (schema/migration integrity):** the new migration
+    (`dc1577ba3a1d`) checks `_tables()` before creating either table (safe on
+    a `create_all`-built database, pitfall #26), its one `ondelete="SET
+NULL"` column (`screening_info_pages.updated_by`) is `nullable=True`
+    (pitfall #2), both new tables are additive and empty on upgrade (pitfall
+    #35 n/a), and `faq_entries` (a JSON column) is only ever assigned whole
+    in `ScreeningInfoPageService.save_page`, never mutated in place (pitfall
+    #12 — the method's own comment names this explicitly). Read the
+    migration and the service together, not assumed from the commit
+    message's own description of itself.
+  - **The physicals information page's document listing
+    (`ScreeningInfoPageService._documents_for`) checks `documents.view` and
+    the folder's own `can_access_folder` rule before listing any file**,
+    so a member who cannot open the Documents module's Medical Screening
+    folder sees no file names from this page either — read directly, the
+    same two-gate pattern `DocumentsService` applies elsewhere.
+  - Net: a well-scoped addition. No finding raised against it.
+
+- **The photo-metadata-stripping change's touch on this feature
+  (`70c581875`) is one keyword argument** (`drop_photo_metadata=True`) on
+  `email_templates.py`'s existing `upload_attachment` route, passed through
+  to `FileStorageService.store_upload`. Read the route and the one call site:
+  no change to the route's existing permission gate
+  (`settings.manage`/`organization.update_settings`, confirmed unchanged
+  above) or to the attachment's org scoping. Out of scope for a deeper read
+  of `FileStorageService` itself (owned by Documents/the owner-decision this
+  commit implements across eight unrelated routes), and nothing in it is
+  specific to this feature beyond the one call site.
+
+### SMS allowlist (Pitfall #18) — re-confirmed, repo-wide
+
+`grep -rln "SMSService(" backend/app/` (repo-root relative) returns exactly
+`notification_channels.py` (the allowlist's own implementation) and
+`message_delivery_service.py` (which only reaches it through
+`resolve_sms_targets`/`SmsAlert.URGENT_DEPARTMENT_MESSAGE`, read directly at
+the call site, unchanged since pass 3) — no new direct caller anywhere in the
+tree, including the new screening-notice sender reviewed above and the
+suggestion-box fix. Both app-review passes' own mechanical checks recorded
+the same independently for their own reviewed senders.
+
+### Config-switch readers (Pitfall #19) — re-confirmed
+
+`notification_rules.py`, `notification_channels.py`, and
+`models/notification.py` are byte-identical to pass 16 (confirmed above, not
+re-derived); `ENFORCED_TRIGGERS` and `NotificationRuleResolver`'s
+absence-means-current-behaviour default are unchanged. The one new switch
+this pass reviews — the screening-schedule template's on/off toggle — reuses
+the existing `is_switched_off` reader rather than inventing a new one, so it
+does not reopen this pitfall; see above.
+
+### Confirmed still open — re-verified against current code and current docs, not re-derived
+
+- **MSG2-12 (HIGH-MED, `docs/KNOWN_LIMITATIONS.md`) — a delivery `retrying`
+  row whose channel no longer applies is never retired.** Re-read
+  `message_delivery_service.py`'s `_send_email`/`_send_sms` and
+  `scheduled_tasks.run_retry_message_deliveries` directly: both are
+  byte-identical to pass 16 (confirmed in the file-diff check above), and
+  `KNOWN_LIMITATIONS.md`'s entry is unchanged and still states it plainly as
+  an open defect needing its own PR with its own tests. Not independently
+  fixed here, per this rotation's preference for flagging over guessing on
+  delivery/retry correctness.
+- **MSG-3** (test-email to an arbitrary address, by design) and **NOTIF2-3**
+  (residual DNS-rebinding note), **MSG-12/MSG-15** (both
+  `✅ Resolved (2026-10-11)`): unchanged, re-confirmed against
+  `KNOWN_LIMITATIONS.md` and the code it describes.
+- **MSG-16 (web push to a departed member, fixed pass 16):** `push_service.py`
+  is byte-identical to pass 16 (confirmed above), so the fix (the
+  `User.is_active` join in `send_to_user`'s subscription query) stands
+  unchanged. Not re-exercised beyond the byte-identity check, since nothing
+  in this pass's delta touches it.
+
+### No new finding this pass
+
+Every change in this pass's delta was either a correct, already-tested fix
+from the app-review rotation (re-verified by reading the current code, not
+trusted from the commit message) or a new sender that was read in full
+against this feature's own seven-dimension checklist and found compliant.
+Nothing in the delta introduces a new SMS path outside the allowlist, a new
+switch with no reader, a new unescaped HTML variable, a new unscoped by-id
+query, or a new non-idempotent retried write.
+
+## Completion gate (pass 17)
+
+| Check                                                                                                                                                                                                                                                | Result                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI's pinned 7.4.1)                                                                                                                                                                                                    | ✅ clean                                                                      |
+| `black --check app/ tests/ alembic/` (CI's pinned 26.10.1, run via `/usr/local/bin/black` after a PATH collision with a stale 26.5.1 under `/root/.local/bin`)                                                                                       | ✅ clean — 3,678 files unchanged                                              |
+| `isort --check-only app/ tests/ alembic/` (9.0.2)                                                                                                                                                                                                    | ✅ clean                                                                      |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                    | ✅ PASSED — 857 revisions, single head `f4a8c2e6b9d1`                         |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                                                                | ✅ 348 routes, 0 errors/warnings (up from 346 at pass 16 — physicals `/info`) |
+| `pytest tests/ -q -k "messag or notification or email_template or email_theme or push_service or push_dispatch or screening_schedule_notice or screening_info_page"` (python3.13, which holds the backend's dependencies in this sandbox)            | ✅ 2,901 passed, 1 pre-existing environment-only skip (`py_vapid`)            |
+| `pytest tests/test_screening_schedule_notices.py tests/test_screening_info_page.py tests/test_log_notification_savepoint.py -q` (explicit check the new guard tests run and pass)                                                                    | ✅ 51 passed                                                                  |
+| `npm run typecheck`                                                                                                                                                                                                                                  | ✅ 0 errors                                                                   |
+| `npm run lint`                                                                                                                                                                                                                                       | ✅ 0 errors/warnings                                                          |
+| `npx vitest run src/modules/communications src/modules/notifications src/pages/NotificationsPage.test.tsx src/hooks/usePushNotifications.test.ts src/utils/devicePushSubscription.test.ts src/pages/Dashboard.test.tsx src/stores/authStore.test.ts` | ✅ 544 passed (47 files)                                                      |
+| `npx vitest run` on the new adjacent frontend files (`PhysicalsInfoPage`, `ScreeningInfoPageForm`, `TemplateEditor`, `TemplateList`)                                                                                                                 | ✅ 58 passed (4 files)                                                        |
+
+No code was changed this pass (zero-delta review outcome — the real delta
+already landed, tested and correct, through the app-review rotation and the
+two owner-decision feature additions), so Step 6's "touched no code" allowance
+would have permitted skipping the targeted pytest/vitest runs; they were run
+anyway since the feature's own files (`notifications_service.py`,
+`email_templates.py`, `email_template_service.py`) did change upstream of
+this pass, and this pass's job is to verify that delta, not merely the
+linters. The `push_service.py` pytest module remains skipped in this sandbox
+for the same pre-existing, documented reason as every prior pass
+(`py_vapid`/`pywebpush` not installed); CI runs it for real. Every other
+check ran against the actual current tree, not a subset.
 
 Next in rotation: Feature 26 (Forms) — re-check `list_pull_requests` fresh
 rather than trusting this note.
