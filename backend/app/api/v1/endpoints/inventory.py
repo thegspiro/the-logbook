@@ -25,7 +25,7 @@ from fastapi import (
     WebSocketDisconnect,
     status,
 )
-from sqlalchemy import func, select
+from sqlalchemy import String, Text, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -1644,6 +1644,12 @@ def _coerce_csv_row(
                 )
                 fatal = True
                 break
+            if quantity > _CSV_MAX_QUANTITY:
+                row_errors.append(
+                    {"row": row_num, "error": f"Quantity is too large: '{value}'"}
+                )
+                fatal = True
+                break
             item_data[field] = quantity
             continue
 
@@ -1665,6 +1671,12 @@ def _coerce_csv_row(
                         "row": row_num,
                         "error": f"Purchase price cannot be negative: '{value}'",
                     }
+                )
+                fatal = True
+                break
+            if price >= _CSV_MAX_PRICE:
+                row_errors.append(
+                    {"row": row_num, "error": f"Purchase price is too large: '{value}'"}
                 )
                 fatal = True
                 break
@@ -1765,7 +1777,44 @@ def _coerce_csv_row(
         else:
             del item_data["also_called"]
 
+    if not fatal:
+        too_long = _past_its_column(item_data)
+        if too_long:
+            row_errors.append({"row": row_num, "error": too_long})
+            fatal = True
+
     return item_data, category_name_raw, row_errors, fatal
+
+
+# The column's own range: INT for quantity, NUMERIC(10, 2) for the price. A
+# value past either reached the database in the real import and came back as
+# its error, while the dry run, which writes nothing, passed the row.
+_CSV_MAX_QUANTITY = 2_147_483_647
+_CSV_MAX_PRICE = 100_000_000
+# MySQL's TEXT holds 65,535 bytes, not characters.
+_TEXT_MAX_BYTES = 65_535
+
+
+def _past_its_column(item_data: Dict[str, Any]) -> Optional[str]:
+    """The refusal for the first text value its column cannot hold, if any.
+
+    Read from the model, so a column whose length changes moves the bound with
+    it. Checked while the row is read, which the dry run and the real import
+    share, so the preview refuses what the import would.
+    """
+    columns = InventoryItem.__table__.c
+    for field, value in item_data.items():
+        if not isinstance(value, str) or field not in columns:
+            continue
+        column_type = columns[field].type
+        label = field.replace("_", " ").capitalize()
+        if isinstance(column_type, Text):
+            if len(value.encode("utf-8")) > _TEXT_MAX_BYTES:
+                return f"{label} is too long to store"
+        elif isinstance(column_type, String) and column_type.length:
+            if len(value) > column_type.length:
+                return f"{label} is longer than {column_type.length} characters"
+    return None
 
 
 # The identifiers the import keeps (barcodes are dropped and re-issued), with
