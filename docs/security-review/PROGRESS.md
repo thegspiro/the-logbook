@@ -54,7 +54,9 @@ cross-cutting guard suite (258 passed), and frontend typecheck/lint all
 clean. Full write-up:
 [`CI18-33-core-infra.md`](./CI18-33-core-infra.md).
 
-**PR (this pass, pass 18)** — recorded below once opened.
+**PR (this pass, pass 18)** — [#4912](https://github.com/thegspiro/the-logbook/pull/4912),
+branch `claude/security-review-core-infra-p18`. Subscribed to PR activity;
+awaiting CI and merge.
 
 Next feature once this PR merges: **34 (Frontend shared)** — `⬜` in
 the table above, confirmed against `docs/security-review/CHECKLIST.md`.
