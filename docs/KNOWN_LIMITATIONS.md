@@ -379,6 +379,25 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the December 3 – 4 Documentation Pass (2026-12-04)
+
+Found while checking the guides against the code for #4828 to #4913. No code
+defect turned up that the review passes had not already recorded; the one
+item below is a process gap.
+
+**Open:**
+
+- **axe-core is held at 4.14.0 by hand, and nothing stops Dependabot
+  offering 4.14.1 again.** axe-core 4.14.1 reports colour contrast as
+  undecidable ("background color could not be determined because it is
+  overlapped by another element") on every route, which fails the three
+  mobile-accessibility sweep shards. The hold has been re-applied by hand
+  twice, in `f568765e` (#4630) and `5bc4acab` (#4891). `.github/dependabot.yml`
+  has no `ignore` entry for it, so every npm minor-patch group will propose
+  4.14.1 and fail the same way. **Owner decision needed:** add an `ignore`
+  for `axe-core` `4.14.1` (or `>4.14.0` until upstream fixes it), or adapt the
+  sweep to 4.14.1's undecidable results.
+
 ## Found by the December 2 – 3 Documentation Pass (2026-12-03)
 
 Found while checking the guides against the code for #4824 to #4878. None

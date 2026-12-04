@@ -1,5 +1,27 @@
 # Script currency
 
+## 2026-12-04 pass
+
+**Edited:** none. Nothing the scripts say is wrong.
+
+**Flagged, not edited:**
+
+- **06 Member guide, Event Needs (about line 1056).** Worth one line: the
+  people running an event now see what a member enters (#4896).
+- **06 Member guide, My Checklists (about line 856).** Could mention the new
+  failed-load notice with **Try again** (#4828).
+- **04 Fire Chief, Attendance (about lines 183 and 309).** Still accurate; a
+  re-shoot of the Attendance tab could show **Has a request** (#4896).
+- **04 Fire Chief, Certification Expiration (about line 1190).** Accurate,
+  but a renewed certificate's old record can still count as expired (RPT2-59).
+- **03 IT manager, Platform Analytics (about lines 1184 – 1192).** Adoption
+  now counts current members only (#4844).
+- **01 Installing, bundled nginx (about lines 481 – 505).** Could add that the
+  bundled nginx offers post-quantum key exchange and its image should not be
+  swapped for one with OpenSSL older than 3.5 (#4888).
+- **02 First-time setup, custom positions (about line 571).** Could mention
+  the 100-character name limit (#4885).
+
 ## 2026-12-03 pass
 
 **Edited:** re-record the changed beats.

@@ -1,5 +1,31 @@
 # Screenshot currency
 
+## Queued by the December 3 – 4 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-3--4-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide. The ids were checked against `images/`,
+every guide and this file before they were used.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | Attendance tab as an officer: a row showing **Has a request**, its **⋮** menu open with both requests and the courtesy note (#4896) | Create `04-145-attendance-member-request` |
+| 04 | The **This file includes members' requests** dialog with **Export** and **Don't export** (#4896) | Create `04-146-export-requests-confirm` |
+| 05 | Fleet Readiness after a failed load, "Fleet readiness could not be loaded, so no apparatus is shown." with **Try again** (#4828) | Create `05-160-fleet-board-load-failed` |
+| 05 | One apparatus, **Findings** tab, after the supply list failed to load (#4828) | Create `05-161-apparatus-findings-supply-failed` |
+| 08 | Public portal **API Keys** with one key: **Last Used** reading **Never** and **Expires** showing a date (#4887) | Create `08-160-portal-api-keys-expires-column` |
+| 04 | `04-144-account-event-needs` (still pending from the last pass): capture it with the new **Shared with the people running an event** note (#4896) | Create, description updated |
+| 04 | `04-09-rsvp-modal`: the needs boxes now carry "The people running this event will see what you enter here, to help them plan." (#4896) | Replace |
+| 00 | `00-18-rsvp-modal`: same sentence (#4896) | Replace |
+| 04 | `04-10-event-attendance`: if any row has a request, it now shows **Has a request** (#4896) | Check |
+| 05 | `05-129-apparatus-detail-phone`: the Findings tab now reads "Loading the supply list…" while loading (#4828) | Check |
+| 03 | `03-97-shift-reminder-expanded`: if taken on a setup-wizard unit, it may name other types' checklists (#4828) | Check |
+| 05 | `05-124-clone-checklist-dialog`: unchanged; relevant only to EC2-37 (#4828) | Check |
+| 08 | `08-79-members-settings-ranks`: eligible-positions saving changed; nothing visible should differ (#4889) | Check |
+| 08 | `08-07-analytics-dashboard`, `04-08-event-analytics`: normal state unchanged; error states changed (#4844) | Check |
+| 02 | `02-147-evaluation-officer-starter`: unchanged unless the ranks failed to load (#4844) | Check |
+| wiki | `wiki/images/evaluations-template-builder.png`: unchanged unless a deleted rank is ticked (#4844) | Check |
+
 ## Queued by the December 2 – 3 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-2--3-2026).

@@ -5,6 +5,47 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 3 – 4, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-3--4-2026).
+
+- **Organizers can now see members' requests.** On an event's Attendance
+  tab, a member who entered a dietary or accessibility need shows **Has a
+  request**; the text is in that row's **⋮** menu. The event's organizer and
+  alternate, anyone with `events.manage`, and training officers on a Training
+  event see it. **Export CSV** asks first when the file would include
+  requests; **Print Roster** leaves them out. Members are told who sees what
+  they enter. See [Events](Module-Events).
+- **Reopening an RSVP no longer wipes a request.** Before this fix, a member
+  with nothing saved under **Event Needs** who reopened **Update RSVP** could
+  erase the request stored on that RSVP. Requests already lost are not
+  restored; ask members to check theirs.
+- **Equipment checks say when something failed to load.** My Checklists,
+  Fleet Readiness, Check Reports, the template list and an apparatus's
+  **Findings** tab now show an error with **Try again** instead of an empty
+  screen. A retried check is not filed twice, and shift reminders for units
+  set up in the setup wizard name only their own checklists. See
+  [Inventory](Module-Inventory).
+- **Report figures count the right members.** **Program Progress by
+  Requirement** grades only current, non-exempt members; **Training
+  Progress** leaves out deleted members; Platform Analytics adoption counts
+  Active and Probationary members. Figures can read lower than before.
+- **Evaluation builder.** A rank that was deleted shows **(no longer
+  defined)** so it can be unticked, an approval step whose position was
+  deleted reads **Choose a position…**, and a refresh asks before discarding
+  unsaved edits. See [Evaluations](Module-Evaluations).
+- **Public portal API keys** show **Last Used** and **Expires**.
+- **Validation patterns on forms.** Avoid patterns with nested repetition
+  such as `(a+)+$`: one public submission against one can stall the server.
+  The owner has still to decide on a fix (FORM2-37, now rated medium).
+- **Post-quantum TLS.** The bundled production nginx now offers hybrid
+  post-quantum key exchange, and the nginx images are pinned to
+  `nginx:1.30-alpine`. See [Security Encryption](Security-Encryption).
+- **Before upgrading:** no migrations. If you run `docker.conf` in an nginx
+  image of your own, it needs OpenSSL 3.5 or later; run `nginx -t` first, as
+  "The nginx images are pinned…" in `docs/UPGRADING.md` describes.
+
 ## Recent changes: December 2 – 3, 2026
 
 The engineering audit is
