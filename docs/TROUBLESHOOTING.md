@@ -4258,6 +4258,12 @@ Members → select → **Print ID Cards** produces a PDF with one page per card 
 
 **Fix**: Ensure there is usage activity (logins, page views, etc.) for data to appear. The analytics service is now null-safe and will show zero counts instead of crashing on empty data.
 
+### Problem: Platform Analytics shows fewer Total Users than the member list _(2026-12-03)_
+
+**Cause**: The four **User Adoption** figures (**Total Users**, **Active Users**, **Adoption Rate**, **New Users**) and the sign-in chart now count current members only: Active and Probationary accounts. Members marked Inactive, Suspended, On Leave, Retired, Dropped or Archived are left out. Before, every account that had not been deleted counted, so members who had left lowered the **Adoption Rate** as if they had not yet started using the platform.
+
+**Fix**: None needed. The membership list can still show members in other statuses; the adoption figures are meant to be about current members.
+
 ---
 
 ## Brute-Force & Rate Limiting Issues

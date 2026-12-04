@@ -198,6 +198,10 @@ removes it.
 > - A built-in position keeps the rank order the system gives it.
 > - A custom position you add is always ranked below the IT Manager (the
 >   System Owner's position).
+> - A custom position's **Position Name** stops at 100 characters and its
+>   **Description** at 500, and spaces at either end are dropped
+>   _(2026-12-03)_, so " Safety Officer " and "Safety Officer" are the same
+>   name and the second is refused as already existing.
 > - A custom position cannot use the name of a built-in one — "Fire Chief" when
 >   Chief exists, or "Member" — because it would take that position over. Tick
 >   the built-in position instead, or choose a different name.
@@ -944,11 +948,17 @@ step is either marked complete or not. The CSV has **On Leave Now** and
 The summary's **Program Progress by Requirement** tab leaves out members a
 requirement does not apply to — including someone who joined before the
 requirement's cut-off date, or who is still inside its catch-up period.
+_(2026-12-03)_ It also grades only current members (Active or Probationary)
+who are not compliance-exempt, the same members **Compliance Status** grades.
+Before, a member who had left, or one marked exempt, still counted if they had
+an enrollment, so their completed requirements raised the percentages.
 
 **Training Progress** is about training programs, not applicants. With no
 enrollments it reads "No training program enrollments found." The
 certification and apparatus reports show **Days Left**, and the apparatus
-report shows **Open Work Orders**.
+report shows **Open Work Orders**. _(2026-12-03)_ A deleted member's
+enrollments are left out of **Training Progress** along with the member. They
+used to be listed under the name "Unknown" and counted in the status totals.
 
 **What four reports count** _(2026-11-28)_. These figures changed; a report
 run again for an earlier period can read differently from a copy you kept.
@@ -980,6 +990,19 @@ On **Certification Expiration**, the colour of **Days Left** now follows the
 status beside it (expired, expiring soon), which uses the department's
 expiring-soon window. It used to turn amber at a fixed 30 days whatever the
 department's setting.
+
+**Two figures to read with care** _(owner decisions pending, 2026-12-03)_:
+
+- **Certification Expiration** lists every completed record, not just each
+  member's latest. A member who renewed CPR has the old record listed as
+  expired beside the new valid one, and is counted in **Expired** although
+  current. **Total Certifications** also counts every completed course that
+  has no expiry date, not only certificates. The Training dashboard and
+  compliance read only the latest record. (RPT2-59 in
+  `docs/KNOWN_LIMITATIONS.md`.)
+- **Department Overview**'s **Avg Hrs/Member** adds the hours of members who
+  have since left and divides by current members only, so it reads high when
+  people have left during the period. (RPT2-60.)
 
 ### Generating a Report
 
@@ -1156,6 +1179,16 @@ rerun the same day. When you email a compliance report by hand and nothing goes
 out, the dialog now says why (nobody reached, or no recipient) instead of a
 generic "Failed to email report".
 
+> **Check it yourself — a partly failed send is not retried** (RPT2-62 in
+> `docs/KNOWN_LIMITATIONS.md`, awaiting the owner's decision). "If an email
+> fails" above means the whole send. When the mail goes out to some recipients
+> but the email service reports others failed, the schedule still moves on to
+> its next date, and those recipients get nothing until the next period. If a
+> recipient says a scheduled report never arrived, this may be why: it will not
+> be sent again.
+> Also, the **Last 30 days** period of a scheduled report covers 31 days
+> (today and the 30 before it).
+
 **What the email contains:** a summary — the report's totals and figures and an
 **Open saved reports** link. It never contains a list of members. The full
 report opens in the app, where the reader's own access applies.
@@ -1322,10 +1355,16 @@ date. If the export fails, a message says so and nothing is saved
 _(2026-11-28)_; before, a stand-in file with no data was saved.
 
 _(2026-11-28)_ If the figures cannot be loaded, or you do not hold
-**analytics.view**, the page says _"Could not load analytics."_ with
+**analytics.view**, the page says why (or _"Could not load analytics."_) with
 **Retry**. It used to show zeros, which read as "no scans". An officer who
 manages events but lacks **analytics.view** still sees the **QR Code
 Analytics** tab in Events administration, and gets this message there.
+
+The figures refresh every ten seconds. _(2026-12-03)_ If a refresh fails
+after the figures have loaded, they stay on screen with a note: _"The figures
+could not be refreshed, so they may be out of date. The next refresh will try
+again."_ The note goes once a refresh succeeds. Before, one failed refresh
+replaced the whole page with the error.
 
 It does not show member, training or event attendance figures. For those, use
 [Reports](#reports) and Department pulse.
@@ -1357,6 +1396,16 @@ tabs:
   you close it. Revoking a key cuts off whatever uses it immediately. While
   the revoke runs the button reads **Revoking...**; if it fails, the dialog
   stays open so you can try again or keep the key.
+  Each key shows **Last Used** and **Expires** beside **Created** (on a phone,
+  **Last used:** and **Expires:** under the key's name) _(2026-12-03)_. Both
+  read **Never** when unset: a key with no expiry never lapses, and a key
+  nothing has called yet has no last use. Check **Expires** before a key the
+  website depends on runs out.
+
+  > **Screenshot needed** (`08-160-portal-api-keys-expires-column.png`): the
+  > **API Keys** tab with one key listed, showing the **Last Used** column
+  > reading **Never** and the **Expires** column with a date.
+
 - **Access Logs** — every request to the portal, refused ones included, newest
   first. Filter by **IP Address**, **Endpoint**, **Status Code** and
   **Suspicious Activity** (**All**, **Flagged Only** or **Not Flagged**). A
