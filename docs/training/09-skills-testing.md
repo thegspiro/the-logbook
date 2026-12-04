@@ -456,6 +456,11 @@ don't have to do anything.
   evaluations on the device for 7 days, and only the same examiner signing back
   in can see and send them. Do not leave a phone with unsent evaluations alone
   until it has signal.
+- **Signing out clears the screens** _(2026-12-03)_. The test list, the open
+  result and your summary figures are emptied when you sign out or someone
+  else signs in. Before, the next examiner on a shared station saw the
+  previous examiner's candidates, scores and open result until their own had
+  loaded, and for good if a load was slow.
 
 ### The timer records what you measured
 

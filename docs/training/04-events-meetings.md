@@ -254,8 +254,12 @@ A cancelled event has no buttons beside its title.
    allowed. New events offer **Going** and **Not Going**; **Maybe** appears
    when the organizer ticks it.
 3. Optionally fill in **Number of Guests** (if the event allows guests),
-   **Notes**, **Dietary Restrictions** and **Accessibility Needs**. Event
-   officers see these; other members never do. _(2026-12-02)_ The form asks
+   **Notes**, **Dietary Restrictions** and **Accessibility Needs**. The
+   people running the event see these: its organizer and alternate, officers
+   who manage events, and training managers on a Training event. Other
+   members never do. _(2026-12-03)_ The form says so under the boxes: "The
+   people running this event will see what you enter here, to help them
+   plan." _(2026-12-02)_ The form asks
    only what applies: **Dietary Restrictions** appears only on an event whose
    organizer ticked **Ask about dietary restrictions (food will be served)**,
    **Number of Guests** only on **Going**, and on **Not Going** the dietary and
@@ -280,20 +284,26 @@ Your dietary restrictions and accessibility needs live on your profile, under
 Every RSVP form starts with them, and whatever you send on an RSVP becomes the
 saved value; clearing a box on an RSVP clears it on your profile too. Only an
 RSVP of **Going** or **Maybe** sends them, and dietary restrictions only where
-the event asks. They are encrypted at rest, never shown to other members, and
-removed if your account is anonymized. If your saved needs cannot be loaded,
-the boxes start empty and an RSVP you send without typing in them leaves
-whatever that event already has alone. On **Event Needs**, a box left empty
-and saved clears that need.
+the event asks. They are encrypted at rest, shown only to the people running
+an event you RSVP **Going** or **Maybe** to (never to other members), and
+removed if your account is anonymized. _(2026-12-03)_ **Event Needs** says this in a note
+headed **Shared with the people running an event**, and adds that both boxes
+are optional: leave one empty, or clear it on an RSVP, if you would rather not
+share it.
 
-> **Check it yourself:** the answers are stored with each RSVP and returned
-> to event managers by the system, but no screen shows them yet: the
-> **Attendance** tab, **Export CSV** and **Print Roster** leave out dietary
-> restrictions and accessibility needs. Until that changes, ask attendees
-> directly if you need a head count for food or access.
+If your saved needs cannot be loaded, or your profile holds nothing for a
+need, that box starts empty and an RSVP you send without typing in it leaves
+whatever that event already has alone. _(2026-12-03)_ Before this, an empty
+profile counted as a typed blank: reopening **Update RSVP** to change a guest
+count erased the accommodation already stored on that RSVP, behind a success
+message. This hit every member who had answered before 2026-12-02, when
+profiles began holding these. If you answered an event before then and later
+changed your RSVP, check with its organizer that your request is still on it.
+On **Event Needs**, a box left empty and saved clears that need.
 
 > **Screenshot needed** (`04-144-account-event-needs.png`): **My Account →
-> Event Needs** with both boxes filled in and **Save**, as any member.
+> Event Needs** with both boxes filled in, the **Shared with the people
+> running an event** note above them, and **Save**, as any member.
 
 ![RSVP modal with its dietary and accessibility fields](./images/04-09-rsvp-modal.png)
 
@@ -322,8 +332,9 @@ are ready for one at a time.
 **Who's going.** A member can see a **Who's going** list on an event — names
 and going status only — when the department allows it. Contact details, notes,
 dietary and accessibility needs, guest counts and check-in times are never
-shown to members; they stay with event managers (dietary and accessibility
-needs have no screen yet; see [Saved event needs](#saved-event-needs-2026-12-02)).
+shown to members; they stay with the people running the event (dietary and
+accessibility needs are on the attendance list; see
+[Members' requests on the attendance list](#members-requests-on-the-attendance-list-2026-12-03)).
 
 | Setting                | Where                                                        | Starts as                    |
 | ---------------------- | ------------------------------------------------------------ | ---------------------------- |
@@ -379,16 +390,24 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
 - The **⋮** button at the end of the line shows the member's email and holds
   **Edit Times** and **Remove**. **Remove** asks "Remove _name_?" with **Yes**
   and **No** on the line before it does anything. Before this change every
-  line showed the email and all its buttons.
+  line showed the email and all its buttons. _(2026-12-03)_ The open menu now
+  sits above the **RSVP Activity** card below the list; it used to open
+  behind that card, which hid and blocked its lower items.
+- **Has a request** beside a name means the member shared dietary
+  restrictions or accessibility needs. See
+  [Members' requests on the attendance list](#members-requests-on-the-attendance-list-2026-12-03).
 - A list of more than eight has a **Search attendees** box, by name or email.
   Once someone is checked in, **All**, **Checked in** and **Not checked in**
   narrow the list, each with its count. The heading keeps the full count, and
   a search or filter with no result reads "No attendees match."
 - The list shows 25 at a time, with **Show more** beneath.
-- **Print Roster** prints the attendee list for use at the door.
+- **Print Roster** prints the attendee list for use at the door. It leaves
+  out members' requests, because the printed sheet is passed around.
 - **Export CSV** downloads it. _(2026-11-19)_ Its last column, **Source**,
   reads **Imported** for a check-in the Historical Data Import wrote and **The
-  Logbook** for the rest.
+  Logbook** for the rest. _(2026-12-03)_ It also has **Dietary Restrictions**
+  and **Accessibility Needs** columns, and asks first when any attendee
+  shared one (see below).
 - **More → Remind Non-respondents** sends a reminder to everyone who has not
   answered, and **More → Remind All Members** to the whole membership. Each
   member gets a notification, and an email unless they turned that kind of
@@ -399,6 +418,38 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
   Reminders are not offered on a cancelled or finalized event.
 
 ![Event attendance list with each member's RSVP and check-in state](./images/04-10-event-attendance.png)
+
+#### Members' requests on the attendance list _(2026-12-03)_
+
+What members enter in **Dietary Restrictions** and **Accessibility Needs**
+reaches whoever runs the event's attendance: its organizer and alternate,
+officers who manage events, and training managers on a Training event. Until
+this change no screen showed it.
+
+- **On the list.** A line whose member shared either shows **Has a request**
+  beside the name. The text itself is only in that line's **⋮** menu, under
+  **Dietary restrictions** and **Accessibility needs**, so it cannot be read
+  over your shoulder on a tablet at the door.
+- **The note under it** reads "The member shared this to help you plan.
+  Please keep it to the people who need it for this event." It is a request,
+  not a rule the app enforces.
+- **Export CSV** asks first when any attendee shared a request: **This file
+  includes members' requests**, with **Export** and **Don't export**. The file
+  leaves The Logbook, so you are told before it is made.
+- **Print Roster** never includes them.
+
+> **Hint:** for a meal head count, export the CSV and count the **Dietary
+> Restrictions** column, or open the **⋮** on each line marked **Has a
+> request**.
+
+> **Screenshot needed** (`04-145-attendance-member-request.png`): the
+> **Attendance** tab as an officer, one line showing **Has a request**, its
+> **⋮** menu open with the email, **Dietary restrictions**, **Accessibility
+> needs** and the "keep it to the people who need it" note.
+
+> **Screenshot needed** (`04-146-export-requests-confirm.png`): the **This
+> file includes members' requests** dialog after **Export CSV**, with
+> **Export** and **Don't export**.
 
 ### After an event has ended
 

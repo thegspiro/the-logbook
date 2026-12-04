@@ -399,7 +399,7 @@ stands.
   nobody in the department can read them. **Owner decision needed:** which screens show the answers, and to whom.
   They are encrypted, health-adjacent text, so the decision covers who may
   see them as well as where they appear.
-  **Resolved (2026-12-03), owner decision.** Everyone the roster endpoint
+  ✅ **Resolved (2026-12-03, #4896), owner decision.** Everyone the roster endpoint
   already answers sees them: the event's organizer and alternate, an
   `events.manage` holder, and `training.manage` on a Training event. A row
   with an answer is marked on the Attendance tab and the text is in that
@@ -15503,7 +15503,7 @@ hours per current member.
 ### RPT2-61 (LOW-MED) — The template builder does not guard in-app navigation
 
 The builder asks before a refresh or a closed tab discards unsaved edits, but
-not before the "Evaluation setup" link or the sidebar does. The app uses
+not before the **Templates & periods** back link or the sidebar does. The app uses
 `<BrowserRouter>`, so React Router's `useBlocker` is not available.
 
 **The decision:** move to a data router so `useBlocker` can be used, or guard

@@ -234,7 +234,9 @@ computer:
   to save battery.
 - Signing out clears the count _(2026-12-01)_. On a shared station phone or
   tablet, the next member to sign in no longer sees the previous member's
-  unread number while their own is loading.
+  unread number while their own is loading. _(2026-12-03)_ Signing in clears
+  it too, so the same holds when the previous member's session timed out
+  instead of being signed out.
 
 ![The phone menu open, with the unread count on the Notifications entry](./images/10-15-mobile-menu-notifications.png)
 

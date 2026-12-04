@@ -666,7 +666,15 @@ A member's own RSVP also copies whichever of `dietary_restrictions` /
 `accessibility_needs` it sent onto `users.event_dietary_restrictions` /
 `users.event_accessibility_needs` (`EncryptedText`) in the same transaction
 (`EventService._remember_event_needs`, 2026-12-02); `GET`/`PUT
-/users/me/event-needs` read and replace them.
+/users/me/event-needs` read and replace them. The RSVP form (`useRSVPForm`)
+prefills from that endpoint and marks a box touched only when the profile
+holds a value, because `UserRSVPSummary` (the member's own RSVP on the event
+detail) deliberately omits the stored needs and a blank sent as `null` would
+erase them (2026-12-03, #4889). The roster returns both fields;
+`EventRSVPSection` marks the row **Has a request** and shows the text only in
+the row menu, the attendance CSV adds both columns behind a `useConfirm`
+prompt, and **Print Roster** omits them (owner decision 2026-12-03, #4896; `SHARED_REQUEST_NOTE` in
+`utils/eventHelpers.ts` is the courtesy line shown with them).
 
 `early_check_in_minutes` records how many minutes before the scheduled
 start a _self_ check-in landed (null when it did not precede the start, and
