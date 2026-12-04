@@ -185,6 +185,14 @@ const removeListedTest = (state: SkillsTestingState, id: string): Partial<Skills
 // one they are looking at, under the new filter's heading.
 let templatesRequestSeq = 0;
 let testsRequestSeq = 0;
+// `loadTest` opens one examinee's scored result by id, and `loadSummary`
+// loads the examiner's own dashboard tile — both single-record loads, not
+// lists, but the same race applies: a session change (sign-out, or the next
+// examiner signing in on a shared station) must not let a load still in
+// flight write the previous examinee's record back after `reset()` has
+// already cleared it.
+let currentTestRequestSeq = 0;
+let summaryRequestSeq = 0;
 
 type SkillsTestingData = Omit<
   SkillsTestingState,
@@ -335,6 +343,7 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
   },
 
   loadTest: async (id) => {
+    const seq = ++currentTestRequestSeq;
     set({ testLoading: true, error: null });
     try {
       let test: SkillTest;
@@ -357,6 +366,7 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
       // Work still waiting to sync is newer than either copy.
       const entry = await getOwnSkillsPending(id);
       test = applyPending(test, entry);
+      if (seq !== currentTestRequestSeq) return;
       // Only a *different* test starts at section 1. Re-loading the one
       // already open — a second in-flight load, a retry after a failed save,
       // a manual refresh — used to reset the index unconditionally, and it
@@ -371,6 +381,7 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
         ...(sameTest ? {} : { activeSectionIndex: 0 }),
       });
     } catch (err: unknown) {
+      if (seq !== currentTestRequestSeq) return;
       set({
         testLoading: false,
         error: getErrorMessage(err, 'Failed to load test'),
@@ -731,11 +742,14 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
 
   // Summary
   loadSummary: async () => {
+    const seq = ++summaryRequestSeq;
     set({ summaryLoading: true, error: null });
     try {
       const summary = await skillsTestingService.getSummary();
+      if (seq !== summaryRequestSeq) return;
       set({ summary, summaryLoading: false });
     } catch (err: unknown) {
+      if (seq !== summaryRequestSeq) return;
       set({
         summaryLoading: false,
         error: getErrorMessage(err, 'Failed to load summary'),
@@ -776,9 +790,12 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
       activeSectionIndex: 0,
     }),
   reset: () => {
-    // A list load still in flight belongs to the previous member.
+    // A load still in flight — list or single-record — belongs to the
+    // previous member.
     templatesRequestSeq += 1;
     testsRequestSeq += 1;
+    currentTestRequestSeq += 1;
+    summaryRequestSeq += 1;
     set(makeInitialData());
   },
 }));

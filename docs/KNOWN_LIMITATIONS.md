@@ -9332,6 +9332,40 @@ patched, per Codex review on PR #2382.
 staleness as the rest of a catalog the caller is already authorized to read;
 `GET /inventory/items` stays cacheable and `color` stays free text.
 
+## FE19-34-2 — A Thrown Session Reset During Sign-In Skips Three Minor Cleanup Steps, Unlike Sign-Out (2026-12-04)
+
+`frontend/src/utils/sessionReset.ts`'s `runSessionResets()` is called from
+both boundaries `authStore.ts` manages: `endSessionLocally` (sign-out) wraps
+the call in its own try/catch so a thrown reset cannot skip the badge clear,
+the token/localStorage purge, or the final `set({ isAuthenticated: false })`
+— that guard was added deliberately (app review `FE2-18`, 2026-12-03) after a
+throw was found to strand the member signed in. `claimDeviceForMember`
+(sign-in — password, MFA, registration, the OAuth callback) calls the same
+function with no such guard, so a future reset that throws would skip the
+notification-badge clear, the signing-in member's own held-offline-work
+restore, and the device-claim marker write that follows it in that function.
+
+This is not a live disclosure: `runSessionResets()` already runs every
+registered reset inside its own per-callback try/catch and rethrows only the
+first failure once all have run, so every store is cleared regardless of
+which boundary is used or whether a reset throws — the shared-terminal
+data-leak class this mechanism exists to close cannot occur through this gap.
+No reset registered today throws (`skillsTestingStore.reset()` and its
+siblings are synchronous `set()` calls over plain data), so the gap is not
+currently reachable.
+
+**What needs a decision:** whether `claimDeviceForMember` should swallow a
+reset failure the way sign-out does (continue signing the member in, accept
+that the three follow-up steps may not have run), surface a distinct
+"signed in, but something did not fully reset" state instead of the ordinary
+login-failed error a bare throw produces today, or retry the reset once
+before giving up. Each is a different UX tradeoff for a case that has never
+happened; none is a mechanical fix the way the sign-out guard was.
+
+**Not fixed; flagged rather than guessed at.** See
+`docs/security-review/FE19-34-frontend-shared.md` (FE19-2) for the full
+analysis.
+
 ## MS-14 — `medical_screening.view` Grants Full Narrative PHI, With No Finer-Grained Read Tier (2026-10-06)
 
 ✅ **Resolved (owner decision 2026-11-01: add a detail permission; built
