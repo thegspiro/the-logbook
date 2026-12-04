@@ -29,9 +29,12 @@ mcp==2.3.0
 # with a signature that version no longer accepts), which failed nearly
 # every backend test that goes through the ASGI app. Held at the last
 # confirmed-good triple; bump together, deliberately, not via drift.
-opentelemetry-api==1.45.0
-opentelemetry-sdk==1.45.2
-opentelemetry-semantic-conventions==0.66b2
+# opentelemetry-sdk pins opentelemetry-api and opentelemetry-semantic-
+# conventions to its own exact version (its own install_requires), so all
+# three must move in lockstep or pip's resolver rejects the set outright.
+opentelemetry-api==1.45.3
+opentelemetry-sdk==1.45.3
+opentelemetry-semantic-conventions==0.66b3
 
 # ============================================
 # Database - MySQL
