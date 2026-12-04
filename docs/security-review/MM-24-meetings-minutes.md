@@ -1,6 +1,6 @@
 # Security Review — Meetings & Minutes
 
-**Prefix:** `MM` · **Iteration:** 24 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-25 (pass 16), 2026-11-30 (pass 17) · **PR:** #1906 (pass 1), [#2079](https://github.com/thegspiro/the-logbook/pull/2079) (pass 2), #2303 (pass 3), [#2502](https://github.com/thegspiro/the-logbook/pull/2502) (pass 4), [#2881](https://github.com/thegspiro/the-logbook/pull/2881) (pass 5), pass 6 PR recorded in `PROGRESS.md`, pass 7 PR recorded in `PROGRESS.md`, [#3456](https://github.com/thegspiro/the-logbook/pull/3456) (pass 8), [#3636](https://github.com/thegspiro/the-logbook/pull/3636) (pass 9), [#3767](https://github.com/thegspiro/the-logbook/pull/3767) (pass 10), #3849 (pass 11), [#3978](https://github.com/thegspiro/the-logbook/pull/3978) (pass 12), [#4232](https://github.com/thegspiro/the-logbook/pull/4232) (pass 13), [#4507](https://github.com/thegspiro/the-logbook/pull/4507) (pass 14), [#4699](https://github.com/thegspiro/the-logbook/pull/4699) (pass 15), [#4700](https://github.com/thegspiro/the-logbook/pull/4700) (pass 16), pass 17 (this PR)
+**Prefix:** `MM` · **Iteration:** 24 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-04 (pass 18) · **PR:** #1906 (pass 1), [#2079](https://github.com/thegspiro/the-logbook/pull/2079) (pass 2), #2303 (pass 3), [#2502](https://github.com/thegspiro/the-logbook/pull/2502) (pass 4), [#2881](https://github.com/thegspiro/the-logbook/pull/2881) (pass 5), pass 6 PR recorded in `PROGRESS.md`, pass 7 PR recorded in `PROGRESS.md`, [#3456](https://github.com/thegspiro/the-logbook/pull/3456) (pass 8), [#3636](https://github.com/thegspiro/the-logbook/pull/3636) (pass 9), [#3767](https://github.com/thegspiro/the-logbook/pull/3767) (pass 10), #3849 (pass 11), [#3978](https://github.com/thegspiro/the-logbook/pull/3978) (pass 12), [#4232](https://github.com/thegspiro/the-logbook/pull/4232) (pass 13), [#4507](https://github.com/thegspiro/the-logbook/pull/4507) (pass 14), [#4699](https://github.com/thegspiro/the-logbook/pull/4699) (pass 15), [#4700](https://github.com/thegspiro/the-logbook/pull/4700) (pass 16), [#4803](https://github.com/thegspiro/the-logbook/pull/4803) (pass 17), pass 18 (this PR)
 
 ## Pass 1 (2026-08-26)
 
@@ -3947,3 +3947,237 @@ No other source file under this feature's scope changed behavior this pass
 beyond what app-review's own `231adaf08a` and `4cdaf400d5` commits already
 landed, this section independently re-verifies, and MM-22's own fix to
 `frontend/src/utils/apiCache.ts` (+ its test).
+
+## Pass 18 (2026-12-04) — watchdog pickup, a large waiver-reschedule feature arc landed between sessions, independently re-verified good against all seven checklist dimensions; 0 fixed, 0 new findings
+
+Picked up at the next `⬜` row on a freshly fetched `main`: `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returned zero PRs with a
+`claude/security-review-` head branch, and PR #4901 (Feature 23, Medical
+supplies, pass 24) had just merged, leaving row 24 next.
+
+**Baseline:** `be7a5043c` (PR #4803, pass 17's own merge). `git diff --stat`
+over this feature's full declared scope (both endpoint files, `minutes.py`,
+`minutes_records.py`, `meeting_waiver_requests.py`, `api/public/minutes.py`,
+`meetings_service.py`, `minute_service.py`, `minutes_record_service.py`,
+`quorum_service.py`, `attendance_dashboard_service.py`,
+`attendance_waiver_service.py`, `app/mcp/tools/meetings.py`, every
+`meetings`/`minute` model and schema file, and `frontend/src/modules/
+minutes`) against `origin/main` — not the whole-repo diff, which carries 650
+unrelated commits from every other rotation slot running in this window —
+shows real changes confined to 12 files: `meeting_waiver_requests.py`
+(+6/−0), `schemas/attendance_waiver.py` (+5/−0),
+`attendance_waiver_service.py` (+703/−117, net), `minutes_record_service.py`
+(+30/−4), and eight frontend files under `modules/minutes/components`
+(`CarryForwardDialog`, `OutlineEditorModal`, `RevisionsPanel`,
+`SignaturesPanel` and their tests). `meetings.py`, `minutes.py`,
+`minutes_records.py`'s non-attachment code, `api/public/minutes.py`,
+`quorum_service.py`, `attendance_dashboard_service.py`,
+`app/mcp/tools/meetings.py`, `models/meeting.py`, `models/minute.py`,
+`schemas/meetings.py` and `schemas/minute.py` are byte-identical to pass 17
+(confirmed by `git diff --stat` returning nothing for each, not assumed from
+a commit-message file list).
+
+### The real delta is a whole feature arc for waiver requests on a rescheduled, postponed, cancelled or deleted session — 27 non-merge commits (2026-11-30 through 2026-12-02), none from this rotation, none yet in `docs/app-review/meetings-minutes.md`
+
+`docs/app-review/meetings-minutes.md`'s own Pass 7 (2026-11-30, "closed
+sessions, versions, signatures and the editors: 7 fixed, 3 flagged") covers
+only the first commit of this window (`2fa0ae3a9`) and the five frontend
+race-condition fixes it landed (MM7-1 through MM7-6, confirmed by reading
+each diff against that write-up — all five frontend hunks above match it
+exactly) plus MM7-7 (the executive-minutes revision-sealing fix, in
+`minutes_record_service.py`'s `_sealed_as_executive`/`list_revisions`/
+`get_revision`). The other 26 commits are later feature work (author
+`Claude Opus 5.5`, each with its own session link and its own red-then-green
+test, per CLAUDE.md Pitfall #37) building out an owner-decided workflow: a
+waiver request whose session is rescheduled, postponed, cancelled or denied
+now behaves correctly end to end, rather than being silently stranded. None
+of the 27 commits is documented in any app-review or security-review
+findings file yet, so this pass reviewed the full accumulated diff
+(`git diff be7a5043c..origin/main`, not commit-by-commit) against every
+`CHECKLIST.md` dimension directly, rather than trusting any commit message's
+own summary.
+
+**What changed, read in full:**
+
+- **Tenant isolation (XC-3):** every new query added by this arc is
+  org-scoped. Enumerated each new `select(...)` the diff introduces
+  (`_training_leave_covers`'s `TrainingWaiver` read, `_linked_requirement_
+ids`, `_still_excusing`'s `Event` read, `_session_still_held`'s `Event`
+  read, `describe()`'s new held-events-for-denied-rows read, and the new
+  `_acting_officer` helper's `User` read) and confirmed each filters
+  `organization_id == org_id` directly, not through an unscoped join.
+  `_acting_officer` (loads the officer who moved/cancelled/deleted a
+  session, to name on the VOIDED/RESCHEDULED log entry and audit event,
+  owner decision 2026-12-02) is the one most worth checking since it takes a
+  bare id from a keyword argument threaded through seven `EventService`
+  methods — confirmed it filters `User.id == actor_id, User.organization_id
+== org_id`, so an id from another department (or a stale/deleted user)
+  resolves to `None` and the entry is written with no officer named rather
+  than another org's user id leaking in. The arc's own test
+  (`test_attendance_waiver_reschedule.py`,
+  `TestTheOfficerIsNamed::test_an_id_from_another_department_is_ignored`)
+  covers exactly this. **Verified good.**
+- **Self-scoping:** `AttendanceWaiverEligibilityResponse`'s new `on_leave`/
+  `leave_notice` fields (training only — whether a leave of absence or an
+  existing training waiver already covers the session asked about) are read
+  through `AttendanceWaiverService.eligibility(org_id, member, event_id)`,
+  called from both workflows' `/eligibility` routes with `current_user` as
+  `member` — traced the one call site in each of `meeting_waiver_requests.py`
+  and `attendance_waiver_requests.py`: neither accepts a member id from the
+  query string, so a caller can only ever ask about their own leave/waiver
+  coverage. **Verified good, no cross-member leak.**
+- **Data exposure / audit (§5), a new access-logging control, not a gap:**
+  `describe(log_read=True)` now writes `attendance_waiver_requests_read`
+  (ids only, `request_ids`/`record_count`, never the reason/note text) when
+  the viewer is shown someone else's reason or notes — i.e., when a
+  decider or Chief lists or opens a request that is not their own. This
+  mirrors how a leave-of-absence read is already audited and is the
+  HIPAA §164.312(b) access-logging control the commit message states, not a
+  disclosure: the text itself was already visible to a decider before this
+  pass (that's `sees_text = own or decider`, unchanged), so the change adds
+  an audit trail of who looked, it does not widen who can look. Confirmed
+  the payload never carries the reason/category/note text (`event_data` is
+  exactly `{"workflow", "request_ids", "record_count"}`), and that
+  `_audit()` resolves `organization_id` from `user_id` via
+  `AuditLogger.create_log_entry`'s own fallback (read directly in
+  `app/core/audit.py:352`), so these rows land in the correct department's
+  trail. Also confirmed `get_db`'s session dependency (`app/core/
+database.py:247`) commits after every successful request regardless of
+  HTTP method, so the audit write on a GET list/detail route persists and is
+  not silently rolled back. **Verified good, closes a real HIPAA
+  access-logging gap that predated this pass (reading a member's reason was
+  never logged at all before `777ba7124`).**
+- **Audit completeness (§5), a sibling fix in the same arc:** `51e21b43d`
+  fixed `attendance_waiver_request_voided`/`_rescheduled` being written with
+  neither a user nor (therefore) a department, which silently hid every
+  voided/reopened waiver from the department's own audit screen (it filters
+  on `organization_id`). The fix passes `organization_id=org_id` explicitly
+  wherever no acting user is available, rather than changing the fallback
+  derivation. Re-read `void_pending_for_events` and
+  `reconfirm_for_rescheduled_events` directly to confirm both paths
+  (automated and officer-initiated) now land in the trail. **Verified
+  good.**
+- **Schema & migration integrity (§7):** one migration landed in this
+  window, `a4b23dbf1108` (widens `attendance_waiver_request_actions.
+created_at` from `DATETIME` to `DATETIME(6)`, to stop same-second log
+  entries tying and sorting by lifecycle rank instead of write order). Read
+  the migration directly: guarded by `_has_table()` (Pitfall #26 — though
+  the table is in fact migration-created, so the guard is defensive, not
+  load-bearing), widening a column's precision cannot fail or truncate any
+  existing row (Pitfall #35 — existing rows simply keep a zero fraction,
+  stated in both the migration's own docstring and the commit message), and
+  `downgrade()` narrows back with MySQL's rounding rather than raising.
+  `validate_migrations.py --strict` (run fresh for this pass, see gate
+  below) confirms a single head with this revision in the chain. **Verified
+  good.**
+- **Abuse resistance / correctness (§6), read but not a security
+  finding:** `_refuse_if_overdue` (new) refuses any decide/respond/confirm
+  action once a request's own computed close time has passed, closing a
+  short window (up to the hourly sweep's own delay) where a request whose
+  page already said "closed" could still be acted on. This is a business-
+  rule tightening — the window it closes let a decision happen slightly
+  later than intended, never let anyone decide on, or see, something they
+  could not already reach — so it does not change the checklist posture,
+  but it is read in full because a timing window in a decision path is
+  exactly the shape of bug this checklist's §6 exists to catch. **Verified
+  good, n/a to the security surface.**
+- **Cross-cutting, one line in scope:** `70c581875` ("Strip photo metadata
+  from every member upload path", owner decision 2026-12-02) adds
+  `drop_photo_metadata=True` to `minutes_record_service.py`'s one
+  `store_upload()` call for minutes attachments. The mechanism itself
+  (`FileStorageService.without_photo_metadata`) lives outside this
+  feature's declared scope and is tested by that commit's own 593-line
+  suite; the one-line call site here is additive and uses the same flag
+  every other upload path in the same commit does. **Verified good, n/a to
+  this feature's own surface beyond the one call site.**
+
+### Route inventory, re-enumerated by AST (not trusted from pass 17's count)
+
+Walked all five endpoint files' decorators with a standalone `ast.walk`
+script, independent of any prior pass: **98 routes total** (17
+`meetings.py` + 32 `minutes.py` + 30 `minutes_records.py` + 17
+`meeting_waiver_requests.py` + 2 `api/public/minutes.py`) — identical to
+pass 14 through 17's count. No route decorator was added or removed by this
+window's 27 commits; the only endpoint-level change is two existing routes
+(`list_meeting_waiver_requests`, `get_meeting_waiver_request`, and their
+training-workflow siblings in the shared `attendance_waiver_requests.py`)
+now passing `log_read=True` to an already-permission-gated call.
+`check_route_permissions.py --strict`: 348 routes repo-wide, 0
+errors/warnings (up from pass 17's 346, reflecting other features' own
+growth in this window, not this feature's). `check_endpoint_permissions.py
+--strict`: 2,397 documented handlers, 0 errors/warnings.
+
+Also re-confirmed, by diff rather than by trust, that `quorum_service.py`,
+`attendance_dashboard_service.py` and the two `api/public/minutes.py`
+routes are byte-identical to pass 17 — their compensating controls (the
+locking reads pass 13/17 already verified; the 60/min per-IP rate limit,
+`_the_organization()` guard and `Cache-Control: no-store` on the two public
+routes) are unchanged from pass 17's own direct read, so this pass does not
+re-derive them.
+
+### Confirmed still open / still flagged, unchanged
+
+- **`minutes.view_executive` tier** — still a product/role decision, not
+  touched this pass. **FLAGGED**, unchanged.
+- **MM2-3** (app-review) — still out of this rotation's scope. Not
+  re-derived.
+- **`reports_service.py`'s department-overview `open_meeting_items` count**
+  — confirmed `reports_service.py` is unchanged since pass 16/17 (not in
+  this window's diff at all). Still **FLAGGED** for Feature 29 (Reports &
+  analytics).
+- **MM7-8/MM7-9/MM7-10** (app-review pass 7's own flagged items — executive
+  retyping after reopen, a waiver the attendance tally no longer counts, a
+  stale decline-reminder deadline) — all three already filed in
+  `docs/KNOWN_LIMITATIONS.md` by the app-review commit itself; re-read
+  directly and confirmed none is an access-control gap (data-integrity/UX
+  decisions for the owner). Not re-filed here.
+
+`docs/KNOWN_LIMITATIONS.md`'s "Meetings & Minutes — Decisions From App
+Review B6 Pass 7 (2026-11-30)" section already covers the owner decisions
+this window's commits implement (denying requires a note, no override on an
+unheld session, a denial a move overtakes is voided, postponement always
+reopens, the on-leave warning for training). Read directly and confirmed
+accurate against current code; no edit needed.
+
+**0 fixed, 0 new findings.** Every behavioral change in this window was
+already landed, tested (each with a red-before-green test per its own
+commit, consistent with CLAUDE.md Pitfall #37) and, where it was a
+correctness fix rather than new capability, documented by app-review's own
+Pass 7 before this pass began. This pass's own contribution is the
+independent re-verification above against all seven `CHECKLIST.md`
+dimensions — in particular confirming the new `_acting_officer` lookup and
+every new query this arc adds are org-scoped, that the new read-audit
+logging never carries PHI text, and that the one migration in this window
+handles existing rows — plus the two re-enumerations (routes, and the
+public/quorum/dashboard surfaces) that did not move.
+
+### Guard tests added
+
+None by this pass. Every class this pass traced already has a guard test
+from its own authoring commit (`test_attendance_waiver_reschedule.py`,
+`test_attendance_waiver_read_audit.py`, `test_training_waiver_audit.py`,
+`test_attendance_waiver_action_order.py`, and the four frontend component
+test files), each confirmed present and passing in the gate below. No gap
+was found that one of those did not already backstop.
+
+### Completion gate (pass 18)
+
+| Check                                                                                                                                                                  | Result                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                                        | clean (0 violations)                               |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                               | clean (3,678 files unchanged)                      |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                            | clean                                              |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                      | PASSED — 857 revisions, single head `f4a8c2e6b9d1` |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                      | 348 routes, 0 errors, 0 warnings                   |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                   | 2,397 documented handlers, 0 errors, 0 warnings    |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                      | `DATABASE_SCHEMA.md` up to date                    |
+| backend tests, scope (`-k "meeting or minutes or minute or quorum or attendance_dashboard or motion or action_item or attendance_waiver or waiver_reschedule"`, no DB) | 1,131 passed, 1 skipped (pre-existing, `py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                                                                     | 0 errors                                           |
+| `cd frontend && npm run lint`                                                                                                                                          | 0 errors, 0 warnings (`--max-warnings 10`)         |
+| `npx vitest run src/modules/minutes src/utils/apiCache.test.ts`                                                                                                        | 626 passed (65 files)                              |
+| `npx vitest run src/modules/testing/testingRegistry.test.ts`                                                                                                           | 12 passed                                          |
+| `npx playwright test src/e2e/mobile-route-integrity.spec.ts --project=chromium`                                                                                        | 1 passed                                           |
+
+No source file under this feature's scope was changed by this pass itself —
+a true re-verification pass over work other sessions had already landed and
+tested.
