@@ -149,3 +149,19 @@ async def test_the_dry_run_report_matches_the_real_import(db_session):
     )
     assert real["warnings"] == preview["warnings"]
     assert await _item_count(db_session, org) == before + real["imported"]
+
+
+async def test_an_over_long_value_is_refused_by_the_dry_run_as_by_the_import(
+    db_session,
+):
+    """App review B3 pass 8, INV2-33: the dry run passed a row the real import
+    then refused at the database."""
+    org, user = await _setup(db_session)
+    sheet = "Name,Manufacturer\nCoat," + "M" * 256 + "\n"
+
+    preview = (await _post(db_session, user, sheet, dry_run=True)).json()
+    real = (await _post(db_session, user, sheet, dry_run=False)).json()
+
+    assert (preview["imported"], preview["failed"]) == (0, 1)
+    assert (real["imported"], real["failed"]) == (0, 1)
+    assert preview["errors"] == real["errors"]
