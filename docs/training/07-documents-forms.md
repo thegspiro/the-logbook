@@ -394,6 +394,16 @@ For each field you can set:
   which is then refused with _"Value for '…' does not match the required
   format"_. Spaces count: `12345 ` with a trailing space does not match
   `\d{5}`;
+
+  > **Caution: avoid a repeat inside a repeat.** A pattern such as `(a+)+$`, or
+  > `a{4,}.*` written to mean "at least four of these", can take the server a
+  > long time to check against a long answer, and anyone with the form's link
+  > can send one. While it is checked, the server slows for everyone using The
+  > Logbook. Nothing yet stops such a pattern being saved or limits how long
+  > the check runs; that is an open owner decision (FORM2-37 in Known
+  > Limitations, raised to medium on 2026-12-04). Keep to the simple syntax
+  > above.
+
 - the options, for dropdowns, multi-selects, checkboxes and radio buttons;
 - **Conditional Visibility** — show the field only when another question has a
   certain answer;

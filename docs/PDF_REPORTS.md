@@ -7,7 +7,7 @@ PHI-bearing documents.
 
 ## What produces a PDF
 
-Everything is rendered on the server with **ReportLab** (`reportlab==5.1.0`),
+Everything is rendered on the server with **ReportLab** (`reportlab==5.1.2`),
 with **pypdf** for appending attachments to minutes. Nothing converts HTML to
 PDF, and the frontend has no PDF library: every PDF and report CSV is
 downloaded from the server.

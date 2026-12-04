@@ -23,14 +23,14 @@ Complete technology reference for The Logbook.
 | ------------------- | ------- | ------------------------------------------------------------------------------------------------ |
 | **React**           | 19.3    | UI framework                                                                                     |
 | **TypeScript**      | 7.0     | Type-safe JavaScript (7.0 compiler via `tsc-native`; 5.9 for type-aware lint)                    |
-| **Vite**            | 8.3     | Build tool and dev server                                                                        |
+| **Vite**            | 8.4     | Build tool and dev server                                                                        |
 | **Tailwind CSS**    | 4.3     | Utility-first CSS framework                                                                      |
-| **React Router**    | 8.4     | Client-side routing (core `react-router` package; `react-router-dom` was retired upstream at v7) |
-| **Vitest**          | 5.0     | Unit/integration testing                                                                         |
+| **React Router**    | 8.5     | Client-side routing (core `react-router` package; `react-router-dom` was retired upstream at v7) |
+| **Vitest**          | 5.1     | Unit/integration testing                                                                         |
 | **React Hot Toast** | —       | Toast notifications                                                                              |
 | **Lucide React**    | 1.x     | Icon library                                                                                     |
 | **DOMPurify**       | —       | XSS sanitization                                                                                 |
-| **React Hook Form** | 7.89    | Form management                                                                                  |
+| **React Hook Form** | 7.92    | Form management                                                                                  |
 
 ### Frontend Capabilities
 
@@ -56,8 +56,8 @@ Complete technology reference for The Logbook.
 | **Pydantic**     | 2.x     | Data validation and serialization |
 | **Argon2-cffi**  | 25.1    | Password hashing                  |
 | **PyJWT**        | —       | JWT token management              |
-| **ReportLab**    | 5.0     | PDF and label generation          |
-| **Pillow**       | 12.3    | Image processing and optimization |
+| **ReportLab**    | 5.1     | PDF and label generation          |
+| **Pillow**       | 13.0    | Image processing and optimization |
 | **python-magic** | 0.4.27  | File type detection               |
 | **cryptography** | 50.0    | Cryptographic operations          |
 | **slowapi**      | —       | Application-level rate limiting   |

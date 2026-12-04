@@ -120,6 +120,12 @@ sudo certbot --nginx -d logbook.example.org
 sudo certbot renew --dry-run
 ```
 
+This config offers browsers only classical key exchange. Post-quantum key
+exchange (`X25519MLKEM768`) needs an nginx linked against OpenSSL 3.5 or later,
+and Ubuntu 24.04 ships 3.0, on which nginx refuses to start with that line. How
+to check the host's OpenSSL and add it:
+[POST_QUANTUM_TLS.md → nginx on the host](https://github.com/thegspiro/the-logbook/blob/main/docs/POST_QUANTUM_TLS.md#nginx-on-the-host) _(2026-12-03)_.
+
 The AWS guide's version of this config also keeps anonymous suggestion-box
 submissions out of the access log:
 [aws.md → Step 4](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws.md#step-4-set-up-nginx-reverse-proxy)
@@ -163,6 +169,15 @@ nginx will not start without `fullchain.pem` and `privkey.pem` in
 are missing. The `production` profile (`--profile production`) also starts
 nginx but leaves port 3000 published as a plain-HTTP second entrance; use it
 only when something outside the stack must still reach port 3000.
+
+This nginx offers browsers hybrid post-quantum key exchange
+(`ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1`) with a classical
+fallback, and its image is pinned to **`nginx:1.30-alpine`**, whose OpenSSL 3.5
+supports it _(2026-12-03)_. Do not swap the image for `nginx:alpine` or one of
+your own built on an older OpenSSL: nginx refuses to start on the unknown
+group. Check before restarting with
+`docker compose --profile production run --rm --no-deps nginx nginx -t`.
+Details: [POST_QUANTUM_TLS.md](https://github.com/thegspiro/the-logbook/blob/main/docs/POST_QUANTUM_TLS.md).
 
 Bootstrap with a temporary self-signed certificate, then issue a Let's
 Encrypt certificate through the webroot nginx serves on port 80:

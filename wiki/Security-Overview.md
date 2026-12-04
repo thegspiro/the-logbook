@@ -675,7 +675,7 @@ The Logbook supports public-facing forms that can be accessed without authentica
 - **Phone fields**: Character whitelist (digits, +, -, parentheses, spaces only)
 - **Number fields**: Range validation against configured min/max values
 - **Select/Radio/Checkbox fields**: Values validated against the form's allowed options (prevents arbitrary value injection)
-- **Regex patterns**: Optional custom validation patterns per field
+- **Regex patterns**: Optional custom validation patterns per field, matched against the whole answer. The match has no time limit and runs on the request's event loop, so an admin-written pattern with nested repetition (`(a+)+$`) lets one public submission stall every request on that worker; the submit rate limit does not help, since the cost is inside one request. Open owner decision, raised to MED on 2026-12-04 (FORM2-37 in `docs/KNOWN_LIMITATIONS.md`)
 
 #### Rate Limiting
 

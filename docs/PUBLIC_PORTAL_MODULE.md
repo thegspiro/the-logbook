@@ -158,7 +158,8 @@ GET /api/public/v1/organization/stats
 
 GET /api/public/v1/events/public
 - Upcoming, non-cancelled public education events
-- limit (1–100, default 10) and offset
+- limit (1–100, default 10) and offset (0–100,000; larger is a 422,
+  2026-12-03)
 - location: the name of the facility picked from the department's locations,
   else the free-text location (2026-11-08; before, a facility event
   published no location)

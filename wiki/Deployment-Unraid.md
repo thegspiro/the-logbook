@@ -207,6 +207,13 @@ Restart SWAG.
 forwarding to `YOUR-UNRAID-IP:7880`, enable WebSockets support, and request a
 Let's Encrypt certificate.
 
+Whichever proxy terminates HTTPS decides whether browsers get post-quantum key
+exchange _(2026-12-03)_. SWAG and Nginx Proxy Manager need OpenSSL 3.5 or later
+inside their container (`nginx -V` there shows it) before the
+`X25519MLKEM768` group can be added; a Cloudflare Tunnel gets it from
+Cloudflare only while the tunnel runs over QUIC. How to check each:
+[POST_QUANTUM_TLS.md](https://github.com/thegspiro/the-logbook/blob/main/docs/POST_QUANTUM_TLS.md).
+
 Then set `ALLOWED_ORIGINS` and `FRONTEND_URL` to the `https://` origin if they
 are not already, set `BIND_ADDRESS` if appropriate, and run `docker compose up
 -d`.
