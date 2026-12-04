@@ -16,58 +16,55 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** PR [#4921](https://github.com/thegspiro/the-logbook/pull/4921)
-(Feature 03, Public surface & webhooks, pass 20) merged — confirmed via
-`gh api repos/thegspiro/the-logbook/pulls?state=open` returning exactly one
-open PR, [#4920](https://github.com/thegspiro/the-logbook/pull/4920)
-(`ccr-c19126a4-g7082j`, "Pause and re-open membership recruitment per
-pipeline", not a `claude/security-review-*` branch) — this pass's own Step 0
-check, 2026-12-04, run fresh. #4920 does not block the rotation and was left
-untouched.
+**None.** PR [#4922](https://github.com/thegspiro/the-logbook/pull/4922)
+(Feature 04, Storefront & payments, pass 20) merged
+(`merged_at` `2026-12-04T18:36:55Z`, merge commit `6ccc8f3a5`) — confirmed via
+a fresh `gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero
+results — this watchdog pass's own Step 0 check, 2026-12-04, run fresh. No
+other Claude session was reachable via `ListAgents` either, consistent with
+every prior pass's note that the dedicated `/loop 30m /security-review`
+session remains unreachable; this iteration is itself that scheduled
+watchdog, picking the rotation up from outside the loop.
 
-This iteration continued the rotation: **04 (Storefront & payments),
-pass 20** — 0 fixed, 0 new findings; a true zero delta across the entire
-tracked scope (backend endpoints/service/models/schemas, the PayPal webhook,
-and the frontend `modules/storefront` tree) since pass 19's baseline
-(`d6e435348`, 490 commits intervening). Fresh AST re-enumeration of
-`storefront.py` holds at 49 routes, all auth-dependency-covered (48
-`require_permission`-gated, 1 self-probe `GET /permissions`); 5 new
-migrations landed in the window and none touches a storefront/payment table
-(1 content-grep match traced to the repo-wide `REQUIRED_EMAIL_KINDS` literal
-list in an unrelated screening seed migration — a known false-positive
-shape). Re-verified by direct read, not citation: PayPal webhook signature
-verification runs before any write; the `(organization_id, provider,
-external_id)` unique constraint backs idempotency, and — newly confirmed
-this pass — `record_external_payment`'s `IntegrityError` handler on that
-constraint closes the concurrent-duplicate-webhook 500 that
-`docs/app-review/storefront.md`'s pass 5/6 had recorded as still open (that
-file's own re-verification note mirrors this); stock/quantity caps lock
-under the organisation → window → products → tallies order; every by-id
-order/product/window fetch filters `organization_id`; order line prices are
-always server-recomputed from the catalog, never client-supplied; the five
-`assert_different_person` separation-of-duties guards, the CSV
-`SafeCsvWriter`/`SafeCsvChunks` usage, and the 6 `LIKE`-escaping call sites
-are all unchanged. Completion gate green: flake8/black/isort clean against
-the CI-pinned trio (7.4.1/26.10.1/9.0.2 — black's correct pin invoked
-explicitly via `/usr/local/bin/python3.13 -m black`, since a stray
-`uv`-managed 26.5.1 shadows it earlier in `PATH`, the same gap pass 20 of
-Features 02/03 hit), single migration head (857 revisions), 348 total
-routes/0 errors via `check_route_permissions.py --strict`, the scoped
-backend suite (861 passed, 1 pre-existing environment-only skip), frontend
-typecheck clean (after `npm ci` from the repo root — the worktree's
-`node_modules` was missing ~675 packages including `react-hot-toast`, a
-stale-install environment issue unrelated to this feature, not a code
-defect), frontend lint clean. Full write-up:
-[`SF-04-storefront-payments.md`](./SF-04-storefront-payments.md) (Pass 20
+This iteration continued the rotation: **05 (Finance & approvals),
+pass 20** — 0 fixed, 0 new findings; a true zero-delta backend (all 14
+declared/absorbed scope files byte-identical since pass 19's baseline,
+`b0404058`/PR #4864, 58 intervening commits) and a one-file frontend delta
+that is itself only a new regression test, not a behavior change —
+`financeStore.test.ts` (+5/−1), added by App-Review B23's pass 7 commit
+(`017461b0`) to cover the already-shipped FIN2-19/FIN6-F3 sign-out reset,
+re-run and confirmed passing (`npx vitest run src/modules/finance`: 74 files,
+909 passed). Fresh AST re-enumeration of `finance.py` holds at 150 routes,
+unchanged; `check_route_permissions.py --strict` finds 348 total application
+routes, 0 errors/0 warnings. 12 new migrations landed in the window; a
+content-grep sweep for finance/quickbooks/budget/dues/advance/expense/
+approval-named tables found only `"training_approval"`/
+`"training_approval_reminder"` string literals in two unrelated migrations
+(the repo-wide email-kind seed list, the same known false-positive shape
+pass 19/pass 20-storefront both hit) — no migration touches a finance table.
+The pass-19 extra-care re-verifications (token-scoped `public/finance_
+approvals.py` existence non-disclosure + rate limiting, the token path's
+compensating separation-of-duties check in `approve_by_token`, the
+QuickBooks OAuth connect/callback replay protections) all sit in files
+confirmed byte-identical this pass, so nothing in them could have drifted.
+Both standing items re-confirmed open/resolved at their recorded locations:
+FIN-30 (LOW, `list_dues_payments` unbounded — owner-accepted 2026-10-05) and
+FIN8-05-1 (budget-request separation-of-duties — resolved 2026-10-26,
+`KNOWN_LIMITATIONS.md`). Completion gate green: flake8/black/isort clean on
+`app/ tests/ alembic/`, `validate_migrations.py --strict` (858 revisions,
+single head `2ab993dafede`), `check_route_permissions.py --strict` (348
+routes, 0 errors/warnings), scoped backend suite (`-k "finance or quickbooks
+or finance_approval"`: 1769 passed, 2 pre-existing environment-only skips —
+`py_vapid`, no-tz-tables — 0 failed, 401s), frontend typecheck clean (0
+errors), frontend lint clean (0 errors/warnings). Full write-up:
+[`FIN-05-finance-approvals.md`](./FIN-05-finance-approvals.md) (Pass 20
 section).
 
-**PR (this pass, pass 20)** — [#4922](https://github.com/thegspiro/the-logbook/pull/4922),
-branch `claude/security-review-storefront-payments-p20`. Subscribed to PR
-activity; awaiting CI and merge.
+**PR (this pass, pass 20)** — pending open; branch
+`claude/security-review-finance-approvals`. Will subscribe to PR activity
+once opened.
 
-Next feature once this PR merges: **05 (Finance & approvals)**.
-
-**Next feature:** 04 (Storefront & payments) — ⬜, once this PR merges.
+**Next feature:** 06 (Elections & ballots) — ⬜, once this PR merges.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 02, Permissions & roles, pass 20, PR #4919, merged), preserved for history</summary>
@@ -32145,7 +32142,7 @@ repeated here.
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (97 unauth routes — corrected pass 20 from a 3-route undercount carried since pass 17; added pass 20: the website's Minutes/Support/History pages, `site.py`, 11 new routes, plus `services/public_site_history.py`), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py` | ✅     |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅     |
-| 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                          | ⬜     |
+| 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                          | ✅     |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                        | ⬜     |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                            | ⬜     |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜     |
