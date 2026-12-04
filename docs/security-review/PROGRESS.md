@@ -75,8 +75,9 @@ clean. Full write-up:
 [`RPT6-29-reports-analytics.md`](./RPT6-29-reports-analytics.md)'s
 **Pass 19** section.
 
-**PR (this pass, pass 19)** — opening now; this row will be updated with
-the number in a follow-up commit on the same branch.
+**PR (this pass, pass 19)** — [#4907](https://github.com/thegspiro/the-logbook/pull/4907),
+branch `claude/security-review-reports-analytics-p19`. Subscribed to PR
+activity; awaiting CI and merge.
 
 Next feature once this PR merges: **30 (Onboarding)** — `⬜` in the table
 above, confirmed against `docs/security-review/CHECKLIST.md`.
