@@ -135,7 +135,7 @@ describe('EditNightDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Save this night' }));
 
     expect(await screen.findByText(/Kim Ortega/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Keep the seat' }));
+    await user.click(screen.getByRole('button', { name: 'Go back' }));
     expect(mockUpdatePlan).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Save this night' }));
