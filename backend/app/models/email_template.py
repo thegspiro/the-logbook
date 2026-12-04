@@ -157,6 +157,11 @@ class EmailTemplateType(str, enum.Enum):
     # To the member when an officer schedules their medical screening; see
     # email_templates_medical_screening.py.
     SCREENING_SCHEDULED = "screening_scheduled"
+    # To an applicant whose application arrived while recruitment was paused,
+    # and to held applicants when it re-opens; see
+    # email_templates_recruitment_pause.py.
+    APPLICATION_RECRUITMENT_PAUSED = "application_recruitment_paused"
+    APPLICATION_RECRUITMENT_REOPENED = "application_recruitment_reopened"
     CUSTOM = "custom"
 
 

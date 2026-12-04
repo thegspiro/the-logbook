@@ -922,6 +922,12 @@ SCHEDULE = {
         "recommended_time": "06:30",
         "cron": "30 6 * * *",
     },
+    "membership_recruitment_reopen": {
+        "description": "Re-open recruitment on membership pipelines whose pause has reached its re-opening date, release the applications the pause was holding and email those applicants; also finishes a release that was interrupted",
+        "frequency": "hourly",
+        "recommended_time": "every hour",
+        "cron": "40 * * * *",
+    },
     "membership_auto_purge": {
         "description": "Email the membership coordinators about inactive prospective-member applications due for deletion within 7 days, then permanently delete those inactive longer than their pipeline's Auto-Purge grace period (only pipelines with Auto-Purge on; applications with no recorded inactive date are never purged)",
         "frequency": "daily",
@@ -1514,6 +1520,21 @@ async def run_membership_inactivity_warnings(db: AsyncSession) -> Dict[str, Any]
         return result.get("warnings_sent", 0) + result.get("marked_inactive", 0)
 
     return await _for_each_org(db, "membership_inactivity_warnings", _process)
+
+
+async def run_membership_recruitment_reopen(db: AsyncSession) -> Dict[str, Any]:
+    """Re-open recruitment pauses that have reached their date.
+
+    The rules live in ``RecruitmentPauseService.process_due``. Safe to run
+    twice: re-opening clears the pause under a row lock, and each held
+    application is released by clearing its own marker (pitfall #36).
+    """
+    from app.services.recruitment_pause_service import RecruitmentPauseService
+
+    async def _process(db_session, org):
+        return await RecruitmentPauseService(db_session).process_due(str(org.id))
+
+    return await _for_each_org(db, "membership_recruitment_reopen", _process)
 
 
 async def run_membership_auto_purge(db: AsyncSession) -> Dict[str, Any]:
@@ -9140,6 +9161,7 @@ TASK_RUNNERS = {
     "notify_expired_passwords": run_notify_expired_passwords,
     "membership_inactivity_warnings": run_membership_inactivity_warnings,
     "membership_auto_purge": run_membership_auto_purge,
+    "membership_recruitment_reopen": run_membership_recruitment_reopen,
     "shift_pattern_generation": run_shift_pattern_generation,
     "swap_offer_expiry": run_swap_offer_expiry,
     "officer_directory_sync": run_officer_directory_sync,
@@ -9259,6 +9281,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "notify_expired_passwords": 86400,
     "membership_inactivity_warnings": 86400,
     "membership_auto_purge": 86400,
+    "membership_recruitment_reopen": 3600,
     "recert_resets": 86400,
     "enrollment_expiry": 86400,
     # Daily; idempotent per (requirement row, due date, ramp step).

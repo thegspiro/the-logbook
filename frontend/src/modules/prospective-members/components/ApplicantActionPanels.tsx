@@ -22,6 +22,7 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { RecruitmentHold } from '../types';
 import type { Applicant } from '../types';
 import { useProspectiveMembersStore } from '../store/prospectiveMembersStore';
 import { applicantService } from '../services/api';
@@ -553,6 +554,15 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
       {/* On Hold Actions */}
       {applicant.status === ApplicantStatus.ON_HOLD && (
         <div className="border-theme-surface-border space-y-3 border-t p-4">
+          {applicant.recruitment_hold && (
+            <p className="alert-info text-sm" role="note">
+              {applicant.recruitment_hold === RecruitmentHold.NEW
+                ? 'Held by the recruitment pause: this application arrived while recruitment was paused and is being kept on file.'
+                : 'Held by the recruitment pause, which put applicants already in the pipeline on hold.'}{' '}
+              Re-opening recruitment releases it and emails the applicant. Resuming it here releases this applicant
+              alone, with no email.
+            </p>
+          )}
           {showNotesInput && (
             <div className="flex items-start gap-2">
               <MessageSquare className="text-theme-text-muted mt-2.5 h-4 w-4" />

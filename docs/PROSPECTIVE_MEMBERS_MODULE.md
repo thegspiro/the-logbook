@@ -303,6 +303,87 @@ DELETE /api/v1/prospective-members/prospects/{id}/events/{eid}  # Unlink an even
 
 ---
 
+## Pausing Recruitment _(2026-12-04)_
+
+A department can stop taking applicants into one pipeline for a while, from
+**Pipeline Settings → Pause Recruitment**. A pause belongs to the pipeline, so a
+department with two pipelines can pause one and leave the other open.
+
+### What the officer chooses
+
+| Choice                          | Options                                                                                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| New applications                | **Keep on file** (`hold`): the form stays open and the application is stored, held. **Close the form** (`closed`): nothing is collected. |
+| Applicants already in progress  | Left alone, or put on hold until recruitment re-opens. Set when the pause begins; it cannot be changed during the pause.                 |
+| Message on the application form | Up to 1,000 characters. Blank uses built-in wording for the mode.                                                                        |
+| Re-opening                      | By hand, or automatically on a date. The date is checked once an hour.                                                                   |
+
+The mode, message and date can be changed while the pause is in force.
+
+### What a pause does
+
+- **A new application, `hold` mode.** The applicant is created `on_hold` with
+  `recruitment_hold = "new"` on the pipeline's first stage. The usual entry work
+  is skipped: no stage email, no election package, no follow-up form link, and
+  an application form stage is not completed, though its answers are stored.
+  The applicant gets the **Application Received While Recruitment Is Paused**
+  email. A second application from the same email returns the held record
+  rather than creating another.
+- **A new application, `closed` mode.** The public form shows the message in
+  place of its questions, and `POST /public/v1/forms/{slug}/submit` answers
+  `409` before anything is stored. A guest check-in that would create an
+  applicant creates none.
+- **An officer adding an applicant by hand** is not affected by either mode.
+- **Applicants in progress, when frozen.** Each active applicant becomes
+  `on_hold` with `recruitment_hold = "in_progress"`. They cannot be moved, and
+  follow-up form reminders skip them.
+- **Re-opening** clears the pause at once and releases the held applicants in
+  the background. Each becomes `active` and gets the **Recruitment Re-opened**
+  email. One that arrived during the pause then has its entry work done: a
+  stored application form completes its stage, which sends the pipeline's next
+  email.
+
+`recruitment_hold` is what tells a pause's hold from a coordinator's. Any
+status a coordinator chooses clears it, so re-opening does not reactivate an
+applicant somebody has since rejected. Resuming a held applicant by hand
+releases that applicant alone: the entry work is done and no re-opened email
+is sent.
+
+### Emails
+
+Both are department templates under **Communications → Email Templates →
+Prospective Members**, and either can be reworded or switched off. No text
+message is sent.
+
+| Template                                         | Type                               | Sent to                                        |
+| ------------------------------------------------ | ---------------------------------- | ---------------------------------------------- |
+| Application Received While Recruitment Is Paused | `application_recruitment_paused`   | an applicant whose application is kept on file |
+| Recruitment Re-opened                            | `application_recruitment_reopened` | every applicant the pause held, at re-opening  |
+
+Variables: `first_name`, `applicant_name`, `organization_name`,
+`received_date`, `reopen_date`, `reopening_note` (a sentence naming the
+re-opening date, empty when none is set).
+
+### Release is at most once
+
+An applicant's release is committed before the email is sent, so a failure
+between the two leaves that applicant active with no email, never emailed
+twice. If the release is interrupted, the hourly task
+`membership_recruitment_reopen` releases whoever is still held on a pipeline
+that is no longer paused. A held application whose email address now belongs to
+an active applicant on the pipeline stays on hold, with
+`recruitment_release_skipped` in its activity log, for a coordinator to settle.
+
+### Limits
+
+- Held applications are not deleted after any period. The inactivity purge
+  does not apply to an applicant on hold.
+- The re-opening date is acted on by the hourly task, so recruitment re-opens
+  up to an hour after it.
+- A template pipeline cannot be paused.
+
+---
+
 ## Inactivity Timeout System
 
 ### How It Works
@@ -893,25 +974,28 @@ reaches the routes their role allows without the permission listed.
 
 ### Pipeline Endpoints
 
-| Method   | Path                                       | Permission                                       | Description                                                        |
-| -------- | ------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------ |
-| `GET`    | `/pipelines`                               | view                                             | List pipelines (`include_templates`, default true)                 |
-| `POST`   | `/pipelines`                               | `members.manage` \| `prospective_members.manage` | Create pipeline                                                    |
-| `GET`    | `/pipelines/{pipeline_id}`                 | view                                             | Get pipeline with steps                                            |
-| `PUT`    | `/pipelines/{pipeline_id}`                 | `members.manage` \| `prospective_members.manage` | Update pipeline (including inactivity config, `conversion_config`) |
-| `DELETE` | `/pipelines/{pipeline_id}`                 | `members.manage` \| `prospective_members.manage` | Delete pipeline                                                    |
-| `POST`   | `/pipelines/{pipeline_id}/duplicate`       | `members.manage` \| `prospective_members.manage` | Copy a pipeline                                                    |
-| `POST`   | `/pipelines/{pipeline_id}/seed-templates`  | `members.manage` \| `prospective_members.manage` | Seed the default steps                                             |
-| `PATCH`  | `/pipelines/{pipeline_id}/report-settings` | `members.manage` \| `prospective_members.manage` | Report stage groups                                                |
-| `GET`    | `/pipelines/{pipeline_id}/steps`           | view                                             | List steps                                                         |
-| `POST`   | `/pipelines/{pipeline_id}/steps`           | `members.manage` \| `prospective_members.manage` | Add step                                                           |
-| `PUT`    | `/pipelines/{pipeline_id}/steps/reorder`   | `members.manage` \| `prospective_members.manage` | Reorder steps                                                      |
-| `PUT`    | `/pipelines/{pipeline_id}/steps/{step_id}` | `members.manage` \| `prospective_members.manage` | Update step                                                        |
-| `DELETE` | `/pipelines/{pipeline_id}/steps/{step_id}` | `members.manage` \| `prospective_members.manage` | Remove step                                                        |
-| `GET`    | `/pipelines/{pipeline_id}/kanban`          | view                                             | Kanban board — see [below](#the-kanban-board-endpoint)             |
-| `GET`    | `/pipelines/{pipeline_id}/stats`           | view                                             | Pipeline statistics — see [below](#statistics-endpoint)            |
-| `POST`   | `/pipelines/{pipeline_id}/purge-inactive`  | `members.manage` \| `prospective_members.manage` | Purge inactive applicants                                          |
-| `GET`    | `/validate-form/{form_id}`                 | `prospective_members.manage`                     | Check a form's fields against the pipeline mapping                 |
+| Method   | Path                                          | Permission                                       | Description                                                        |
+| -------- | --------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------ |
+| `GET`    | `/pipelines`                                  | view                                             | List pipelines (`include_templates`, default true)                 |
+| `POST`   | `/pipelines`                                  | `members.manage` \| `prospective_members.manage` | Create pipeline                                                    |
+| `GET`    | `/pipelines/{pipeline_id}`                    | view                                             | Get pipeline with steps                                            |
+| `PUT`    | `/pipelines/{pipeline_id}`                    | `members.manage` \| `prospective_members.manage` | Update pipeline (including inactivity config, `conversion_config`) |
+| `DELETE` | `/pipelines/{pipeline_id}`                    | `members.manage` \| `prospective_members.manage` | Delete pipeline                                                    |
+| `POST`   | `/pipelines/{pipeline_id}/duplicate`          | `members.manage` \| `prospective_members.manage` | Copy a pipeline                                                    |
+| `POST`   | `/pipelines/{pipeline_id}/seed-templates`     | `members.manage` \| `prospective_members.manage` | Seed the default steps                                             |
+| `PATCH`  | `/pipelines/{pipeline_id}/report-settings`    | `members.manage` \| `prospective_members.manage` | Report stage groups                                                |
+| `GET`    | `/pipelines/{pipeline_id}/steps`              | view                                             | List steps                                                         |
+| `POST`   | `/pipelines/{pipeline_id}/steps`              | `members.manage` \| `prospective_members.manage` | Add step                                                           |
+| `PUT`    | `/pipelines/{pipeline_id}/steps/reorder`      | `members.manage` \| `prospective_members.manage` | Reorder steps                                                      |
+| `PUT`    | `/pipelines/{pipeline_id}/steps/{step_id}`    | `members.manage` \| `prospective_members.manage` | Update step                                                        |
+| `DELETE` | `/pipelines/{pipeline_id}/steps/{step_id}`    | `members.manage` \| `prospective_members.manage` | Remove step                                                        |
+| `GET`    | `/pipelines/{pipeline_id}/kanban`             | view                                             | Kanban board — see [below](#the-kanban-board-endpoint)             |
+| `GET`    | `/pipelines/{pipeline_id}/stats`              | view                                             | Pipeline statistics — see [below](#statistics-endpoint)            |
+| `POST`   | `/pipelines/{pipeline_id}/purge-inactive`     | `members.manage` \| `prospective_members.manage` | Purge inactive applicants                                          |
+| `GET`    | `/pipelines/{pipeline_id}/recruitment-status` | `members.manage` \| `prospective_members.manage` | Pause settings and counts of held and active applicants            |
+| `POST`   | `/pipelines/{pipeline_id}/recruitment-pause`  | `members.manage` \| `prospective_members.manage` | Pause recruitment, or change the settings of a pause in force      |
+| `POST`   | `/pipelines/{pipeline_id}/recruitment-reopen` | `members.manage` \| `prospective_members.manage` | Re-open; held applicants are released and emailed in background    |
+| `GET`    | `/validate-form/{form_id}`                    | `prospective_members.manage`                     | Check a form's fields against the pipeline mapping                 |
 
 ### Prospect Endpoints
 

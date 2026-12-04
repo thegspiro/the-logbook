@@ -271,6 +271,21 @@ class TestReminders:
 
         assert counts["sent"] == expected
 
+    async def test_an_applicant_frozen_by_a_recruitment_pause_is_not_reminded(
+        self, db_session, mail
+    ):
+        """On hold is otherwise reminded; a pause's own hold is not."""
+        seed = await _seed(db_session)
+        await _sent_at(db_session, seed)
+        prospect = await _prospect(db_session, seed)
+        prospect.status = ProspectStatus.ON_HOLD
+        prospect.recruitment_hold = "in_progress"
+        await db_session.commit()
+
+        counts = await _remind(db_session, _at(7))
+
+        assert counts["sent"] == 0
+
     async def test_a_submitted_form_is_not_reminded(self, db_session, mail):
         seed = await _seed(db_session, auto_advance=False)
         await _sent_at(db_session, seed)

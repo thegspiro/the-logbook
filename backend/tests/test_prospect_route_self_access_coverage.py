@@ -46,6 +46,15 @@ EXEMPT: dict[tuple[str, str], str] = {
         "copies the definition, not its applicants"
     ),
     ("POST", "/pipelines/{pipeline_id}/seed-templates"): "adds template steps",
+    ("GET", "/pipelines/{pipeline_id}/recruitment-status"): (
+        "the pause settings and three applicant counts; names no applicant"
+    ),
+    ("POST", "/pipelines/{pipeline_id}/recruitment-pause"): (
+        "a setting on the pipeline; returns the same counts"
+    ),
+    ("POST", "/pipelines/{pipeline_id}/recruitment-reopen"): (
+        "a setting on the pipeline; returns the same counts"
+    ),
     ("GET", "/validate-form/{form_id}"): "checks a form's field mapping",
     ("GET", "/pipelines/{pipeline_id}/steps"): "step definitions",
     ("POST", "/pipelines/{pipeline_id}/steps"): "adds a step definition",

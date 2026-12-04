@@ -50,8 +50,10 @@ from app.models.user import User
 from app.services.event_service import EventService, attendance_is_finalized
 from app.services.membership_pipeline_service import (
     MembershipPipelineService,
+    RecruitmentPausedError,
     meeting_config_matches_event,
 )
+from app.services.recruitment_pause_service import RecruitmentPauseService
 
 
 class GuestCheckInService:
@@ -302,6 +304,15 @@ class GuestCheckInService:
             )
             await self.link_prospect_to_event(prospect.id, event, note=note)
             return prospect, True
+        except RecruitmentPausedError:
+            # Recruitment is closed to new applicants. The guest is still
+            # signed in; they are simply not added to the pipeline.
+            logger.info(
+                "Guest check-in at event {} opened no prospect: recruitment "
+                "is paused",
+                event.id,
+            )
+            return None, False
         except Exception as exc:
             logger.error(
                 "Guest check-in could not open a prospect for event {}: {}",
@@ -721,6 +732,12 @@ class GuestCheckInService:
         email = attendee.email.strip().lower()
         outcome, _prospect = await self.lookup_guest(organization_id, email)
         if outcome == self.LOOKUP_MEMBER:
+            return None, False
+        # Not a failure: with recruitment closed there is no application to
+        # open, and reporting one would have the caller roll its session back.
+        if await RecruitmentPauseService(self.db).closed_to_new_applicants(
+            organization_id
+        ):
             return None, False
 
         # The attendee's phone is free text up to 50 characters; the applicant

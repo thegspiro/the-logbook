@@ -327,8 +327,66 @@ class PipelineResponse(PipelineBase):
     steps: List[PipelineStepResponse] = []
     prospect_count: Optional[int] = None
     report_stage_groups: Optional[List[ReportStageGroup]] = None
+    # Recruitment pause, read-only here: set through the recruitment-pause
+    # and recruitment-reopen endpoints.
+    recruitment_paused: bool = False
+    recruitment_pause_mode: str = "hold"
+    recruitment_pause_freezes_applicants: bool = False
+    recruitment_pause_message: Optional[str] = None
+    recruitment_paused_at: Optional[UTCDateTime] = None
+    recruitment_reopens_at: Optional[UTCDateTime] = None
 
     model_config = _response_config
+
+
+class RecruitmentPauseRequest(BaseModel):
+    """Pause recruitment, or change the settings of a pause in force."""
+
+    mode: Literal["hold", "closed"] = Field(
+        "hold",
+        description=(
+            "hold: keep new applications on file until recruitment re-opens. "
+            "closed: take no applications."
+        ),
+    )
+    freeze_applicants: bool = Field(
+        False,
+        description=(
+            "Also put applicants already in the pipeline on hold until "
+            "recruitment re-opens. Cannot be changed during a pause."
+        ),
+    )
+    message: Optional[str] = Field(
+        None,
+        max_length=1000,
+        description=(
+            "Shown on the public application form while paused; blank uses "
+            "the built-in wording"
+        ),
+    )
+    reopens_at: Optional[datetime] = Field(
+        None,
+        description="When recruitment re-opens by itself; null waits for an officer",
+    )
+
+
+class RecruitmentStatusResponse(UTCResponseBase):
+    """A pipeline's recruitment pause and the applicants it touches."""
+
+    pipeline_id: UUID
+    paused: bool
+    mode: str
+    freeze_applicants: bool
+    message: Optional[str] = None
+    effective_message: str
+    paused_at: Optional[datetime] = None
+    reopens_at: Optional[datetime] = None
+    # Applications that arrived during the pause and wait to enter the pipeline.
+    held_new_count: int = 0
+    # Applicants the pause froze part-way through.
+    held_in_progress_count: int = 0
+    # Active applicants, which a pause that freezes would put on hold.
+    active_count: int = 0
 
 
 class PipelineListResponse(UTCResponseBase):
@@ -340,6 +398,7 @@ class PipelineListResponse(UTCResponseBase):
     is_template: bool
     is_default: bool
     is_active: bool = True
+    recruitment_paused: bool = False
     auto_transfer_on_approval: bool
     step_count: Optional[int] = None
     prospect_count: Optional[int] = None
@@ -522,6 +581,8 @@ class ProspectResponse(ProspectBase):
     reactivated_at: Optional[datetime] = None
     withdrawn_at: Optional[datetime] = None
     withdrawal_reason: Optional[str] = None
+    # "new" or "in_progress" while a recruitment pause holds the application.
+    recruitment_hold: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -561,6 +622,8 @@ class ProspectListResponse(UTCResponseBase):
     deactivated_at: Optional[datetime] = None
     withdrawn_at: Optional[datetime] = None
     withdrawal_reason: Optional[str] = None
+    # "new" or "in_progress" while a recruitment pause holds the application.
+    recruitment_hold: Optional[str] = None
     # A follow-up form changed this applicant's email or phone and no
     # coordinator has marked it reviewed yet.
     contact_change_pending: bool = False

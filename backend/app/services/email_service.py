@@ -2668,6 +2668,89 @@ class EmailService:
 
         return success_count > 0
 
+    async def send_recruitment_paused_email(
+        self,
+        to_email: str,
+        first_name: str,
+        applicant_name: str,
+        organization_name: str,
+        received_date: str,
+        reopen_date: str = "",
+        db: Optional[Any] = None,
+        organization_id: Optional[str] = None,
+    ) -> bool:
+        """Tell an applicant their application is on file while recruitment is paused."""
+        from app.services import email_templates_recruitment_pause as templates
+
+        rendered = await self._render_unless_switched_off(
+            template_type=EmailTemplateType.APPLICATION_RECRUITMENT_PAUSED,
+            context={
+                "first_name": first_name,
+                "applicant_name": applicant_name,
+                "organization_name": organization_name,
+                "received_date": received_date,
+                "reopen_date": reopen_date,
+                "reopening_note": templates.reopening_note(reopen_date),
+            },
+            db=db,
+            organization_id=organization_id,
+            default_subject=templates.PAUSED_SUBJECT,
+            default_html=templates.PAUSED_HTML,
+            default_text=templates.PAUSED_TEXT,
+        )
+        if rendered is None:
+            return False
+        subject, html_body, text_body = rendered
+
+        success_count, _ = await self.send_email(
+            to_emails=[to_email],
+            subject=subject,
+            html_body=html_body,
+            text_body=text_body,
+            db=db,
+            template_type=EmailTemplateType.APPLICATION_RECRUITMENT_PAUSED.value,
+        )
+        return success_count > 0
+
+    async def send_recruitment_reopened_email(
+        self,
+        to_email: str,
+        first_name: str,
+        applicant_name: str,
+        organization_name: str,
+        db: Optional[Any] = None,
+        organization_id: Optional[str] = None,
+    ) -> bool:
+        """Tell a held applicant that recruitment has re-opened."""
+        from app.services import email_templates_recruitment_pause as templates
+
+        rendered = await self._render_unless_switched_off(
+            template_type=EmailTemplateType.APPLICATION_RECRUITMENT_REOPENED,
+            context={
+                "first_name": first_name,
+                "applicant_name": applicant_name,
+                "organization_name": organization_name,
+            },
+            db=db,
+            organization_id=organization_id,
+            default_subject=templates.REOPENED_SUBJECT,
+            default_html=templates.REOPENED_HTML,
+            default_text=templates.REOPENED_TEXT,
+        )
+        if rendered is None:
+            return False
+        subject, html_body, text_body = rendered
+
+        success_count, _ = await self.send_email(
+            to_emails=[to_email],
+            subject=subject,
+            html_body=html_body,
+            text_body=text_body,
+            db=db,
+            template_type=EmailTemplateType.APPLICATION_RECRUITMENT_REOPENED.value,
+        )
+        return success_count > 0
+
     async def send_application_step_completed_email(
         self,
         to_email: str,

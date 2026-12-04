@@ -240,6 +240,17 @@ export interface PublicFormDef {
   require_authentication: boolean;
   fields: PublicFormField[];
   organization_name?: string;
+  /**
+   * Set while the membership pipeline this application form feeds has paused
+   * recruitment. "closed" takes no applications; "hold" keeps them on file.
+   */
+  recruitment_pause?: PublicRecruitmentPause | null | undefined;
+}
+
+export interface PublicRecruitmentPause {
+  mode: 'hold' | 'closed';
+  message: string;
+  reopens_at?: string | null | undefined;
 }
 
 export interface PublicFormSubmissionResponse {

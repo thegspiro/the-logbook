@@ -25,6 +25,7 @@ from app.core.security_middleware import (
     get_client_ip,
     public_rate_limit,
 )
+from app.models.membership_pipeline import RecruitmentPauseMode
 from app.models.user import Organization, User
 from app.schemas.forms import (
     EmbedPolicyResponse,
@@ -32,8 +33,15 @@ from app.schemas.forms import (
     PublicFormResponse,
     PublicFormSubmissionCreate,
     PublicFormSubmissionResponse,
+    PublicRecruitmentPause,
 )
 from app.services.forms_service import FormsService
+from app.services.recruitment_pause_service import (
+    HELD_SUBMISSION_MESSAGE,
+    RecruitmentPauseService,
+    pause_message,
+    public_pause_notice,
+)
 from app.utils.embed_origins import valid_embed_origins
 
 router = APIRouter(prefix="/public/v1/forms", tags=["public-forms"])
@@ -117,6 +125,8 @@ async def get_public_form(
     org = org_result.scalar_one_or_none()
     org_name = org.name if org else None
 
+    paused = await RecruitmentPauseService(db).pause_for_form(form)
+
     # Build public response (limited fields, no internal IDs exposed)
     fields = [
         PublicFormFieldResponse.model_validate(f)
@@ -135,6 +145,11 @@ async def get_public_form(
         require_authentication=form.require_authentication,
         fields=fields,
         organization_name=org_name,
+        recruitment_pause=(
+            PublicRecruitmentPause(**public_pause_notice(paused))
+            if paused is not None
+            else None
+        ),
     )
 
 
@@ -240,6 +255,24 @@ async def submit_public_form(
             detail="Form not found or not available",
         )
 
+    # A pipeline that has stopped taking applications refuses the form before
+    # anything is stored: an application nobody will process must not be
+    # collected. In "hold" mode it is stored and kept on file instead.
+    paused = await RecruitmentPauseService(db).pause_for_form(form)
+    if (
+        paused is not None
+        and paused.recruitment_pause_mode == RecruitmentPauseMode.CLOSED.value
+        and not submission.hp_website
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=pause_message(paused)
+        )
+    success_message = (
+        HELD_SUBMISSION_MESSAGE
+        if paused is not None
+        else "Thank you for your submission!"
+    )
+
     # Get IP and user agent for tracking
     ip_address = get_client_ip(request)
     user_agent = request.headers.get("user-agent", "")[:500]
@@ -287,5 +320,5 @@ async def submit_public_form(
         id=result.id,
         form_name=form_name,
         submitted_at=result.submitted_at,
-        message="Thank you for your submission!",
+        message=success_message,
     )

@@ -1211,6 +1211,9 @@ class FollowUpFormService:
                 ProspectFormRequest.last_sent_at <= bound,
                 ProspectFormRequest.reminder_count < MAX_REMINDERS,
                 ProspectiveMember.status.in_(list(OPEN_STATUSES)),
+                # Frozen by a recruitment pause: no reminders until it
+                # re-opens. An on-hold a coordinator chose is still reminded.
+                ProspectiveMember.recruitment_hold.is_(None),
                 ProspectiveMember.current_step_id == ProspectFormRequest.step_id,
             )
         )

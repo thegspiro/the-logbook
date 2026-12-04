@@ -38,6 +38,7 @@ from app.services import email_templates_medical_screening as _screening_templat
 from app.services import email_templates_minutes as _minutes_templates
 from app.services import email_templates_outreach as _outreach_templates
 from app.services import email_templates_program_progress as _program_templates
+from app.services import email_templates_recruitment_pause as _pause_templates
 from app.services import email_templates_storefront as _storefront_templates
 from app.services import email_templates_training_approval as _approval_templates
 from app.services.branding_service import email_logo_src
@@ -1073,6 +1074,7 @@ TEMPLATE_VARIABLES.update(_outreach_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_approval_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_program_templates.TEMPLATE_VARIABLES)
 TEMPLATE_VARIABLES.update(_screening_templates.TEMPLATE_VARIABLES)
+TEMPLATE_VARIABLES.update(_pause_templates.TEMPLATE_VARIABLES)
 
 SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
     "welcome": _sample(
@@ -1835,6 +1837,9 @@ SAMPLE_CONTEXT.update(
 SAMPLE_CONTEXT.update(
     {key: _sample(value) for key, value in _screening_templates.SAMPLE_CONTEXT.items()}
 )
+SAMPLE_CONTEXT.update(
+    {key: _sample(value) for key, value in _pause_templates.SAMPLE_CONTEXT.items()}
+)
 
 # The sample links' placeholder host. Only the host is replaced: each path is
 # the one the real sender builds (``/events/{id}``, ``/training/approve/…``),
@@ -1933,6 +1938,7 @@ TEST_RECIPIENT_FIELDS.update(_outreach_templates.TEST_RECIPIENT_FIELDS)
 TEST_RECIPIENT_FIELDS.update(_approval_templates.TEST_RECIPIENT_FIELDS)
 TEST_RECIPIENT_FIELDS.update(_program_templates.TEST_RECIPIENT_FIELDS)
 TEST_RECIPIENT_FIELDS.update(_screening_templates.TEST_RECIPIENT_FIELDS)
+TEST_RECIPIENT_FIELDS.update(_pause_templates.TEST_RECIPIENT_FIELDS)
 
 _DATE_TIME = "%B %d, %Y at %I:%M %p"
 _DATE = "%B %d, %Y"
@@ -2081,6 +2087,12 @@ TEST_SAMPLE_DATES.update(
         for key, fields in _screening_templates.SAMPLE_DAYS.items()
     }
 )
+TEST_SAMPLE_DATES.update(
+    {
+        key: {name: (days, None, _strf(_DATE)) for name, days in fields.items()}
+        for key, fields in _pause_templates.SAMPLE_DAYS.items()
+    }
+)
 
 
 # Dates that sit inside a prose value rather than a variable of their own:
@@ -2094,6 +2106,7 @@ TEST_SAMPLE_PROSE_DATES: Dict[str, Dict[str, int]] = {
     # The completion date of the record that was voided.
     "training_record_voided": {"details_html": -30, "details_text": -30},
     **_leave_workflow_templates.SAMPLE_PROSE_DAYS,
+    **_pause_templates.SAMPLE_PROSE_DAYS,
     # The waiver notices' summary quotes the session's date.
     **{
         key: {"summary": days}
@@ -5920,6 +5933,7 @@ class EmailTemplateService:
         # A member's medical screening scheduled; see
         # email_templates_medical_screening.py.
         *_screening_templates.DEFAULT_TEMPLATE_DEFS,
+        *_pause_templates.DEFAULT_TEMPLATE_DEFS,
     ]
 
     # Stamp each definition with the colourway build_shell recorded for its
