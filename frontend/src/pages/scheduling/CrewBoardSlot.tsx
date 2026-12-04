@@ -190,7 +190,7 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
                 <button
                   onClick={() => onAssignToPosition(position)}
                   aria-label={`Assign someone as ${seatLabel}`}
-                  className="inline-flex items-center gap-1 rounded-lg border border-violet-500/30 px-2.5 py-1.5 text-xs font-medium text-violet-600 hover:bg-violet-500/10 sm:px-3 dark:text-violet-400"
+                  className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg border border-violet-500/30 px-2.5 py-1.5 text-xs font-medium text-violet-600 hover:bg-violet-500/10 sm:px-3 dark:text-violet-400"
                 >
                   <UserPlus className="h-3 w-3" aria-hidden="true" />
                   <span className="hidden sm:inline">Assign someone</span>
@@ -202,7 +202,7 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
                   onClick={() => onSignup(position)}
                   disabled={pendingStates.signingUp}
                   aria-label={`Sign myself up as ${seatLabel}`}
-                  className="inline-flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50 sm:px-3"
+                  className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50 sm:px-3"
                 >
                   {pendingStates.signingUp ? (
                     <Loader2 className="h-3 w-3 animate-spin" />

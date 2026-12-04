@@ -279,7 +279,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
               <Link
                 key={night.event_id}
                 to={`/events/${night.event_id}`}
-                className={`badge hover:underline ${readinessTone(night.essential_filled, night.essential_total, night.filled, night.total)}`}
+                className={`badge touch-target-phone hover:underline ${readinessTone(night.essential_filled, night.essential_total, night.filled, night.total)}`}
               >
                 {day} · {night.filled}/{night.total}
               </Link>
@@ -380,7 +380,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
                         {seat.is_me && !closed && !seat.checked_in && (
                           <button
                             type="button"
-                            className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 sm:px-3"
+                            className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 sm:px-3"
                             disabled={busy}
                             aria-label={`Give up my spot as ${label}`}
                             onClick={() => void leave(seat, label, true)}
@@ -393,7 +393,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
                         {board.can_manage && !closed && !seat.user_id && (
                           <button
                             type="button"
-                            className="inline-flex items-center gap-1 rounded-lg border border-violet-500/30 px-2.5 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-500/10 disabled:opacity-50 sm:px-3 dark:text-violet-300"
+                            className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg border border-violet-500/30 px-2.5 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-500/10 disabled:opacity-50 sm:px-3 dark:text-violet-300"
                             disabled={busy}
                             aria-label={`Assign someone as ${label}`}
                             onClick={() => setAssigning({ unit, seat, label })}
@@ -406,7 +406,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
                         {!seat.user_id && canTake && (
                           <button
                             type="button"
-                            className="inline-flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50 sm:px-3"
+                            className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50 sm:px-3"
                             disabled={busy}
                             aria-label={asks ? `Ask for this seat as ${label}` : `Sign myself up as ${label}`}
                             onClick={() =>
@@ -428,7 +428,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
                         {board.can_manage && !closed && seat.user_id && (
                           <button
                             type="button"
-                            className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 sm:px-3"
+                            className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 sm:px-3"
                             disabled={busy || seat.checked_in}
                             onClick={() => setAssigning({ unit, seat, label })}
                           >
@@ -438,7 +438,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
                         {board.can_manage && !closed && seat.user_id && !seat.is_me && !seat.checked_in && (
                           <button
                             type="button"
-                            className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 sm:px-3"
+                            className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 sm:px-3"
                             disabled={busy}
                             onClick={() => void leave(seat, label, false)}
                           >
