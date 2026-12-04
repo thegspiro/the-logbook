@@ -42,6 +42,7 @@ import {
   ClipboardCheck,
   HeartPulse,
   Landmark,
+  Link2,
   Wallet,
   Printer,
   AtSign,
@@ -299,6 +300,13 @@ const ADDITIONAL_MODULES: ConfigurableModule[] = [
     name: 'History',
     description: 'The department archive: past members, the Honor Roll, and a review list before anything goes public',
     icon: <Landmark className="h-5 w-5" />,
+  },
+  {
+    key: 'links',
+    name: 'Short Links',
+    description:
+      'Short addresses on your own site for flyers and posts, with click counts and QR codes. No outside service',
+    icon: <Link2 className="h-5 w-5" />,
   },
   {
     key: 'medical_screening',

@@ -40,8 +40,10 @@ _RENAMED_SINCE: dict[str, str] = {
 #: stored row through ``20260906_2141_ee7390dcdf47``.
 _ADDED_SINCE: dict[str, set[str]] = {
     "treasurer": {"finance.approve", "finance.configure_approvals"},
-    # 394600cbfae2, with its own backfill.
-    "communications_officer": {"suggestions.manage"},
+    # 394600cbfae2 and d4e371e0032e, each with its own backfill.
+    "communications_officer": {"suggestions.manage", "links.view", "links.manage"},
+    # d4e371e0032e, with its own backfill.
+    "public_outreach": {"links.view", "links.manage"},
     # 84819ea78a79, with its own backfill.
     "training_officer": {"training.view_analytics"},
     # c588f525fdbb, with its own backfill: every holder of

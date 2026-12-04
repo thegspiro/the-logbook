@@ -1327,6 +1327,26 @@ lot's number or expiration date require `inventory.check_manage` or
 
 ---
 
+## Short Links _(2026-12-04)_
+
+The department's own link shortener. Off until the **Short Links** module is
+switched on under Settings → Modules.
+
+| URL              | Page        | Permission                     |
+| ---------------- | ----------- | ------------------------------ |
+| `/links`         | Short links | `links.view` or `links.manage` |
+| `/links/:linkId` | Link clicks | `links.view` or `links.manage` |
+
+> Creating, editing and deleting a link need `links.manage`; the screens hide
+> those controls from a member holding only `links.view`, and the API refuses
+> them. The short address itself, `/go/<code>`, is **not** an app page: the
+> frontend's web server passes it to the backend, which redirects the visitor
+> and counts the click without a sign-in. An unknown code, a link switched off,
+> an expired one and a department with the module off all get the same
+> "Link not available" page.
+
+---
+
 ## Compliance Requirements Configuration (2026-03-13)
 
 | URL                           | Page                           | Permission                                   |

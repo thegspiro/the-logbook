@@ -472,6 +472,7 @@ export interface ModuleSettingsData {
   medical_screening: boolean;
   testing: boolean;
   history: boolean;
+  links: boolean;
 }
 
 export interface OrganizationProfile {

@@ -29,6 +29,7 @@ import {
   Home,
   X,
   Flame,
+  Link2,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useEnabledModules } from '../../hooks/useEnabledModules';
@@ -223,6 +224,16 @@ const COMMANDS: CommandItem[] = [
     icon: ClipboardList,
     section: 'Navigation',
     keywords: ['notes', 'motions'],
+  },
+  {
+    id: 'links',
+    requiresModule: 'links',
+    label: 'Short Links',
+    path: '/links',
+    icon: Link2,
+    section: 'Navigation',
+    anyPermission: ['links.view', 'links.manage'],
+    keywords: ['shortener', 'qr', 'url', 'clicks'],
   },
   {
     id: 'notifications',

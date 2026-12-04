@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**439 tables · 6741 columns · 1452 foreign keys**
+**441 tables · 6762 columns · 1456 foreign keys**
 
 ---
 
@@ -800,6 +800,15 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`open_swap_notices`](#open_swap_notices) | `OpenSwapNotice` | 7 | One member told about one open-swap seat; makes the fan-out run once. |
+
+### Short_Link
+
+<sub>`app/models/short_link.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`short_link_clicks`](#short_link_clicks) | `ShortLinkClick` | 9 |  |
+| [`short_links`](#short_links) | `ShortLink` | 12 |  |
 
 ### Skills Testing
 
@@ -11311,6 +11320,57 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_open_swap_notices_seat_recipient` (`offering_shift_id`, `offered_by_id`, `recipient_id`)
 
+## Short_Link
+
+### `short_link_clicks`
+
+**ShortLinkClick** · `app/models/short_link.py`
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `link_id` | VARCHAR(36) | no | FK, IDX |  | → `short_links.id` ON DELETE CASCADE |
+| `clicked_at` | DATETIME | no | IDX | `now()` |  |
+| `referrer_host` | VARCHAR(255) | yes |  |  |  |
+| `device_type` | VARCHAR(16) | no |  | `other` |  |
+| `browser` | VARCHAR(32) | yes |  |  |  |
+| `os` | VARCHAR(32) | yes |  |  |  |
+| `visitor_hash` | VARCHAR(64) | yes |  |  |  |
+
+**Indexes**
+
+- `ix_short_link_clicks_link_time` (`link_id`, `clicked_at`)
+- `ix_short_link_clicks_org` (`organization_id`)
+- `ix_short_link_clicks_time` (`clicked_at`)
+
+### `short_links`
+
+**ShortLink** · `app/models/short_link.py`
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `code` | VARCHAR(64) | no |  |  |  |
+| `destination_url` | TEXT | no |  |  |  |
+| `title` | VARCHAR(200) | yes |  |  |  |
+| `is_active` | BOOL | no |  | `1` |  |
+| `expires_at` | DATETIME | yes |  |  |  |
+| `click_count` | INTEGER | no |  | `0` |  |
+| `last_clicked_at` | DATETIME | yes |  |  |  |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_short_links_org_created` (`organization_id`, `created_at`)
+
+**Constraints**
+
+- UNIQUE `uq_short_links_code` (`code`)
+
 ## Skills Testing
 
 ### `skill_templates`
@@ -14715,7 +14775,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (519 references)
+### → `users` (520 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15161,6 +15221,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `shifts` | `created_by` | SET NULL | yes |
 | `shifts` | `finalized_by` | SET NULL | yes |
 | `shifts` | `shift_officer_id` | SET NULL | yes |
+| `short_links` | `created_by` | SET NULL | yes |
 | `skill_checkoffs` | `evaluator_id` | SET NULL | yes |
 | `skill_checkoffs` | `user_id` | CASCADE | no |
 | `skill_evaluations` | `created_by` | SET NULL | yes |
@@ -15239,7 +15300,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (352 references)
+### → `organizations` (354 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15541,6 +15602,8 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `shift_templates` | `organization_id` | CASCADE | no |
 | `shift_time_off` | `organization_id` | CASCADE | no |
 | `shifts` | `organization_id` | CASCADE | no |
+| `short_link_clicks` | `organization_id` | CASCADE | no |
+| `short_links` | `organization_id` | CASCADE | no |
 | `skill_checkoffs` | `organization_id` | CASCADE | no |
 | `skill_evaluations` | `organization_id` | CASCADE | no |
 | `skill_templates` | `organization_id` | CASCADE | no |
@@ -16991,6 +17054,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `open_swap_notices` | `swap_request_id` | SET NULL | yes |
+
+### → `short_links` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `short_link_clicks` | `link_id` | CASCADE | no |
 
 ### → `skill_tests` (1 references)
 

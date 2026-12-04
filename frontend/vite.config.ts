@@ -233,7 +233,11 @@ export default defineConfig({
         // /.well-known/ is the backend's (security.txt, OAuth discovery);
         // answering it with the app shell hides the real document from anyone
         // opening it in a browser where the app is installed.
-        navigateFallbackDenylist: [/^\/api/, /^\/embed\//, /^\/\.well-known\//],
+        //
+        // /go/ is the link shortener's redirect, also the backend's: the app
+        // shell there would show a member "page not found" instead of sending
+        // them to the link's destination.
+        navigateFallbackDenylist: [/^\/api/, /^\/embed\//, /^\/\.well-known\//, /^\/go\//],
         runtimeCaching: [
           {
             urlPattern: /^.*\/api\/.*/,
@@ -406,6 +410,13 @@ export default defineConfig({
       // fails, and the gate reports "Unable to connect to backend" forever —
       // a fresh install can never get past the waiting screen in dev.
       '/health': {
+        target: process.env.VITE_BACKEND_URL || 'http://localhost:3001',
+        changeOrigin: true,
+      },
+      // The link shortener's redirect (/go/<code>) is answered by the backend.
+      // Anchored and with the trailing slash: a proxy key is a prefix match, and
+      // a bare '/go' also took /governance/* away from the app.
+      '^/go/': {
         target: process.env.VITE_BACKEND_URL || 'http://localhost:3001',
         changeOrigin: true,
       },

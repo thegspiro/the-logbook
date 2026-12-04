@@ -296,6 +296,15 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
           } as NavItem,
         ]
       : []),
+    ...(isModuleOn('links')
+      ? [
+          {
+            label: 'Short Links',
+            path: '/links',
+            anyPermission: ['links.view', 'links.manage'],
+          } as NavItem,
+        ]
+      : []),
 
     // ── Administration (only for admins) ──
     ...(hasAnyAdminPermission

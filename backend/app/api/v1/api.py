@@ -105,6 +105,7 @@ from app.api.v1.endpoints import (
     shift_evaluation_templates,
     shift_evaluations,
     shift_history_import,
+    short_links,
     skill_evaluations,
     skills_testing,
     station_documents,
@@ -402,6 +403,12 @@ api_router.include_router(
     prefix="/medical-screening",
     tags=["medical-screening"],
     dependencies=module_gate("medical_screening", "Medical Screening"),
+)
+api_router.include_router(
+    short_links.router,
+    prefix="/links",
+    tags=["links"],
+    dependencies=module_gate("links", "Link Shortener"),
 )
 api_router.include_router(
     history.router,

@@ -1646,6 +1646,16 @@ export const ALL_ROUTES: RouteCheck[] = [
   { path: '/reports/evaluations/mine', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/medical-screening', maxSmallTargets: 0, maxTinyText: 0, permissions: ['medical_screening.view'] },
   { path: '/medical-screening/info', maxSmallTargets: 0, maxTinyText: 0 },
+  // The link shortener: the list with a live and a switched-off link, and one
+  // link's clicks. Each `expectText` is drawn only by its populated fixture.
+  { path: '/links', maxSmallTargets: 0, maxTinyText: 0, permissions: ['links.manage'], expectText: 'Open house flyer' },
+  {
+    path: '/links/e2e-link-1',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['links.manage'],
+    expectText: 'Clicks per day',
+  },
   { path: '/history', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/history/media', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/history/documents', maxSmallTargets: 0, maxTinyText: 0 },

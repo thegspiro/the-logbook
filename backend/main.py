@@ -43,6 +43,7 @@ from app.api.public.portal import router as public_portal_router
 from app.api.public.salesforce_webhook import router as sf_webhook_router
 from app.api.public.security_txt import router as security_txt_router
 from app.api.public.shift_evaluations import router as public_shift_evaluations_router
+from app.api.public.short_links import router as public_short_links_router
 from app.api.public.site import router as public_site_router
 from app.api.public.zeffy_webhook import router as zeffy_webhook_router
 from app.api.v1.api import api_router
@@ -2612,6 +2613,10 @@ app.include_router(public_site_router)
 # prefix) because the spec fixes the path at /.well-known/security.txt;
 # nginx routes that exact path to the backend.
 app.include_router(security_txt_router)
+
+# The link shortener's redirect (/go/<code>). Mounted at the root so the link
+# is short; the frontend's web server hands /go/ to the backend.
+app.include_router(public_short_links_router)
 
 # Claude MCP OAuth 2.1 authorization server (authorize, token, revoke and the
 # RFC 8414 / RFC 9728 metadata). No prefix: the router names its own paths,
