@@ -2269,3 +2269,380 @@ unchanged, carried into the next pass.
 
 Next in rotation: Feature 30 (Onboarding — `api/v1/onboarding.py`, 26 unauth
 bootstrap routes).
+
+## Pass 19 (2026-12-04) — watchdog pickup, real delta (Pitfall #32 population fix; first review of the Youth Firesetter frontend screen, which landed before pass 18's own commit but after the code pass 18 actually read); corrects a two-pass documentation regression (RPT2-29-2 and RPT5-29-1/RPT5-29-5 were re-flagged as open at pass 18 with no new evidence — both remain fixed); 0 fixed in this feature's own code, 0 new security findings
+
+**Step 0/1.** `gh api repos/thegspiro/the-logbook/pulls?state=open` returned
+zero PRs with a `claude/security-review-` head branch. PR #4906 (Feature 28,
+Security, audit & IP, pass 17) had already merged as `4dcf321e3`; row 29
+(Reports & analytics) was confirmed the next `⬜` row in `PROGRESS.md`'s
+rotation table on a freshly fetched `main`
+(`grep -n "^| 2[0-9]" docs/security-review/PROGRESS.md`).
+
+**Baseline:** pass 18's own security commit, `183ad53cb` (PR #4821's merge).
+Every scope file this pass diffs against that commit specifically, not
+against the working tree's starting point.
+
+### Route inventory — re-enumerated by AST from source, 70 routes, unchanged from pass 18
+
+A standalone script (`ast.walk` over each endpoint file, resolving every
+`require_permission(...)`/`require_all_permissions`/`require_role`/
+`require_stepup`/`get_current_user`/`get_current_active_user` call reachable
+from each handler's `Depends(...)` defaults, including a starred tuple
+constant such as `crr.py`'s `_RECORD = ("crr.record", "events.manage")`)
+counted every `@router.<verb>(...)`-decorated function across all eight
+declared endpoint files: 8 (`reports.py`) + 3 (`analytics.py`) + 1
+(`platform_analytics.py`) + 14 (`dashboard.py`) + 12 (`labels.py`) + 18
+(`crr.py`) + 4 (`outreach_goals.py`) + 10 (`youth_firesetter.py`) = **70**,
+identical to pass 18. Every one of the 70 carries a recognized auth
+dependency — the nine on `dashboard.py` and six on `labels.py` the script
+first reported as "no auth dependency found" were a detector gap (it did not
+recognize `get_current_active_user`, only `get_current_user`), not a real
+gap; each was individually re-confirmed by direct read to carry
+`get_current_active_user`/`get_current_user`. No route added, removed, or
+re-gated.
+
+### Real delta, diffed file by file against that baseline
+
+- **`0a24301b6` ("grade current members in Training Summary, Training
+  Progress and platform analytics", app-review B16 pass 7) —
+  `platform_analytics.py` (+7/-1) and `reports_service.py` (+10/-12), the
+  only two backend files in this feature's declared scope with any diff
+  since `183ad53cb`.** Three sibling-track correctness fixes, each with a
+  test that was red on the unfixed code (Pitfall #37, stated in the commit
+  message):
+  - **RPT2-52 — `platform_analytics.py`'s four user-adoption counts
+    (`total_users`/`active_users`/`new_users_last_30`/the daily-trend query)
+    now add `User.status.in_(ACTIVE_ACCOUNT_STATUSES)`** alongside the
+    existing `organization_id`/`deleted_at` filters (CLAUDE.md Pitfall #32:
+    a retired, dropped or archived account is not a member who has yet to
+    adopt the platform). Read the route in full
+    (`platform_analytics.py:88-250`): the single route is still gated
+    `Depends(require_permission("settings.manage"))`
+    (`platform_analytics.py:91`), `org_id` is still read once from
+    `current_user.organization_id` (`:99`) and never from client input, and
+    every one of the four adoption queries plus all eight module-usage
+    queries (`Event`/`TrainingRecord`/`Shift`/`InventoryItem`/`Meeting`/
+    `Election`/`Document`/`FormSubmission`) still filters on that same
+    `org_id` — re-confirmed directly, not assumed from pass 17/18's prior
+    description. **This is the exact file the orchestrating session's own
+    brief called out for this pass** ("confirm it's gated to a
+    platform-admin-only permission... not a cross-tenant superadmin view");
+    byte-for-byte the same conclusion pass 17 and pass 18 already reached
+    still holds after this fix: despite its name, `platform_analytics.py`
+    is a single-organization report, consistent with CLAUDE.md's
+    one-department-per-installation policy, gated on an org-level
+    permission rather than missing a superadmin check. **No finding.**
+  - **RPT2-50 — `_generate_training_summary`'s `requirement_breakdown`
+    population** (`reports_service.py:472`) **no
+    longer re-queries the database for every enrolled member; it filters
+    the already-loaded, already-scoped `users` list** (org-scoped,
+    `ACTIVE_ACCOUNT_STATUSES`-filtered, `compliance_exempt=False`,
+    `deleted_at IS NULL` — `reports_service.py:342-353`) **down to the ones
+    who are also enrolled**, rather than loading `User` rows by the
+    enrollment's own `user_id` set with only `organization_id`/
+    `deleted_at` filters. Both the old and new queries were already
+    org-scoped (no tenant-isolation regression either way); the bug this
+    closed was a dropped or exempt member's completed enrollment inflating
+    the percentage Compliance Status leaves that member out of — a
+    correctness fix, not an access-control one. **No finding.**
+  - **RPT2-51 — `_generate_training_progress`'s status tally**
+    (`reports_service.py:658-659`) **now skips an enrollment whose
+    `user_id` is not in `member_map`** (the org-scoped, non-deleted member
+    list already loaded nearby), instead of counting a soft-deleted
+    member's enrollment as "Unknown" in every figure. Pure correctness
+    (a soft-deleted member's row was already excluded from the member list
+    rendered; only the aggregate counts were double-counting it against
+    a label nobody could open); the by-id read remains org-scoped
+    (`ProgramEnrollment.organization_id == str(organization_id)` at
+    `:625`). **No finding.**
+
+  All three are covered by new or extended tests red-before/green-after
+  per the commit message (`test_platform_analytics_w78.py`,
+  `test_training_progress_report_members.py`,
+  `test_training_summary_program_progress.py`) — re-run below.
+
+- **The Youth Firesetter frontend screen (`44036721e`, "Add the Youth
+  Firesetter Cases screen", plus its same-day flake fix `d300dda96`) —
+  reviewed here in full for the first time, despite being a technical
+  ancestor of this pass's own baseline commit.** `git merge-base
+--is-ancestor 44036721e 183ad53cb` is true: the screen's own commit
+  (2026-11-30T02:35) landed on `main` before pass 18's security commit
+  (2026-11-30T17:11), hours earlier the same day. But pass 18's own
+  write-up says plainly, twice, that it did not review this screen ("No
+  frontend yet... The screen follows in a separate change" /
+  "nothing to sweep for banned frontend patterns this pass") — pass 18's
+  review work was carried out against an earlier state of `main` than the
+  commit it ultimately recorded, the same class of baseline/commit-timing
+  gap CLAUDE.md's Pitfall #24 section describes for CI triggers, here
+  showing up in a security review's own diff instead. `git diff --stat
+183ad53cb HEAD -- frontend/src/pages/youth-firesetter/` shows only the
+  5-line flake fix as "new since baseline," which would have let this
+  screen go unreviewed by both pass 18 (explicitly) and pass 19 (by a
+  literal baseline diff) had it not been checked directly against
+  `PROGRESS.md`'s now-updated declared scope and the commit log. Reviewed
+  in full:
+  - **Route and registries (Pitfall #30a).** `/events/youth-firesetter` is
+    wrapped in `<ProtectedRoute requiredPermission="youth_firesetter.manage">`
+    (`frontend/src/modules/events/routes.tsx:146-150`) and present in all
+    three registries: `APPLICATION_PAGES.md:343`,
+    `testingRegistry.ts:391-394` (`permission:
+'youth_firesetter.manage'`), `mobile-route-inventory.ts:305`.
+    `check_route_permissions.py --strict` passes at 348 routes (up from
+    347 at pass 18 — the +1 is this one frontend route; the backend's 10
+    routes registered no page-level entries at pass 18 either, since there
+    was no page).
+  - **Permission gating is threaded consistently, client-side, everywhere
+    the screen is reachable from** — the Events nav item
+    (`eventsNavigation.ts:28`), the command palette entry
+    (`CommandPalette.tsx:354`), the Events Administration hub's own tab
+    gate (`eventsAdminTabs.ts:176`, `youth_firesetter:
+'youth_firesetter.manage'`), and the Outreach Impact section's "Cases"
+    link (`YouthFiresetterImpactSection.tsx:27-28`,
+    `checkPermission('youth_firesetter.manage')`) — all client-side
+    defense in depth atop the real, server-side gate on all 10 backend
+    routes (confirmed unchanged, pass 18).
+  - **Pitfall #1, both directions.** `caseForm.ts`'s `buildCreate` sends
+    every optional text field as `value.trim() || undefined` (create); its
+    `buildUpdate` sends the same fields through `blankToNull()` (update) —
+    read both functions in full, no `??`, and every field the form owns is
+    present on the update payload.
+  - **Pitfall #16.** `YouthFiresetterCaseDialog.tsx` deletes through
+    `useConfirm()` (`:14,53`); no `window.confirm`/`alert`/`prompt`
+    anywhere in the tree (grepped directly).
+  - **Pitfall #31.** The dialog is `<Modal ...>` with no
+    `closeOnClickOutside` prop, so the (false) default applies — confirmed
+    by reading the `<Modal` call site directly, not inferred.
+  - **Transport and caching.** `youthFiresetterServices.ts` imports the
+    shared `apiClient` (`withCredentials`, CSRF interceptor already
+    wired), not a bespoke axios instance, and `/youth-firesetter/` is in
+    `apiCache.ts`'s `UNCACHEABLE_PREFIXES` (`:114`, with a comment stating
+    why — a child's first name/age and a guardian's contact are minors'
+    PII).
+  - **No banned pattern anywhere in this screen's five files**
+    (`dangerouslySetInnerHTML`, `document.write`, `eval(`, the banned
+    locale/`date-fns` imports, a bare `toHaveBeenCalledWith()`) — grepped
+    directly, zero hits.
+  - **The disclosure shape matches pass 18's own documented design,
+    re-confirmed from the frontend side rather than only the backend's.**
+    `CommunityEngagementTab`'s Outreach Impact shows youth-firesetter
+    counts to any `events.manage` holder (the existing, weaker backend
+    gate on `GET /dashboard/community-engagement`), but the "Cases" link
+    to the actual records renders only for a `youth_firesetter.manage`
+    holder — the same counts-visible/records-gated split pass 18 verified
+    server-side, now confirmed client-side too.
+  - **The CRR catalogue's own "coming soon" placeholder link is gated the
+    same way.** `CrrCatalogueSection.tsx:59,476` (`events-settings`, part
+    of the same commit) replaced its old "coming soon" text with a link to
+    `/events/youth-firesetter`, shown only when
+    `checkPermission('youth_firesetter.manage')` — read directly,
+    consistent with every other entry point above.
+  - **`d300dda96`'s own fix** (a `useEffect` sync on the retention-months
+    input could overwrite a value the user had just typed, flagged by the
+    fix's own commit message as a flaky-test cause) is a correctness/
+    stability fix, not a security one — reviewed, no finding.
+  - **0 findings.** `frontend/src/pages/youth-firesetter/` and
+    `frontend/src/pages/community-engagement/YouthFiresetterImpactSection.tsx`/
+    `youthFiresetterImpact.ts` are added to this feature's declared
+    frontend scope in `PROGRESS.md` going forward.
+
+- **`frontend/src/pages/AnalyticsDashboardPage.tsx` (+51/-14,
+  `71df8d5b0`).** A UX/correctness refactor: a failed 10-second
+  auto-refresh now keeps the figures already on screen and shows a
+  dismissable "could not be refreshed" notice, rather than replacing a
+  working dashboard with the generic error page; a per-scope
+  (`eventId`) request-sequencing guard (`inFlightFor`/`requestSeq`/
+  `loadedScope` refs) drops an out-of-order response. No new endpoint, no
+  new field read, no change to `analyticsService`'s calls or their
+  permission gate. **No finding.**
+- **`modules/reports/pages/EvaluationsPage.tsx`/`ReportsPage.tsx`
+  (small diffs, same commit).** A `role="alert"` added to two existing
+  error banners and a "Try again" retry affordance for a failed
+  officer-ranks load (bumping a `ranksAttempt` counter already in the
+  effect's dependency array) — accessibility/UX only, no new request
+  shape or gate. **No finding.**
+- **`frontend/src/pages/Dashboard.tsx` (+5, one `<OnLeaveBadge>` render).**
+  Events & requests' (Feature 16, ✅) own surface — an RSVP row now shows
+  "On leave" instead of an RSVP prompt for a member on leave that day
+  (owner decision 2026-12-01); no new backend call, no gating change.
+  Correctly out of scope, read for risk only. **No finding.**
+- **`frontend/src/services/apiClient.ts` (+1 import, +1 call,
+  `98360492a`, "frontend-shared" app-review track B27) and new
+  `utils/decodeBlobErrorBody.ts`.** The global axios client's response
+  interceptor now decodes a same-origin JSON error body that arrived
+  typed as a `Blob` (because the _request_ was made with
+  `responseType: 'blob'`, as every CSV/PDF report export is) before any
+  downstream reader — `toAppError`, the step-up/503 checks — looks at
+  `error.response.data`. Read `decodeBlobErrorBody` in full: it only acts
+  when `data instanceof Blob && data.type.includes('json')`, decodes with
+  `data.text()` then `JSON.parse`, and silently leaves the Blob alone on
+  a parse failure (an HTML proxy error page). No new trust boundary — it
+  restores detail the server already sent to responses that were
+  previously losing it. Cross-feature (not this rotation's own track),
+  read for risk only, directly relevant to this feature's own report/
+  label export error paths. **No finding.**
+
+### Correction — RPT2-29-2 and RPT5-29-1/RPT5-29-5 were re-flagged as "still open" at pass 18 with no new evidence; both remain fixed since 2026-10-11 ✅ CORRECTED (RPT6-29-7, LOW, documentation/process)
+
+**What:** pass 18's "Still flagged" section (above, this file) lists six
+items as standing: `RPT2-29-2`, `LBL-29-2`, `LBL-29-4`, `RPT-5c`/`RPT-6`/
+`RPT-7`, `DASH-2`, `RPT5-29-1`/`RPT5-29-5` — captioned "Same five standing
+items as pass 17." Pass 17's own "Still flagged" and addendum sections name
+only **four**: `LBL-29-2`, `LBL-29-4`, `RPT-5c`/`RPT-6`/`RPT-7`, `DASH-2`
+(confirmed by reading pass 17's text directly, lines 1747-1758 and
+1895-1898 of this file). `RPT2-29-2` and `RPT5-29-1`/`RPT5-29-5` do not
+appear anywhere in pass 17's write-up, because both were already resolved
+and correctly dropped — `RPT2-29-2` at pass 9 (2026-10-17, re-confirmed
+"RESOLVED, not re-opened" at pass 11 and omitted from the standing list at
+every pass from 11 through 17) and `RPT5-29-1`/`RPT5-29-5` at pass 11
+itself (2026-10-24, `RPT6-29-2`'s own correction, also omitted from 11
+through 17). Pass 18 reintroduced both without citing any regression, new
+commit, or re-read of the source that would justify it.
+
+**Re-verified directly against current source, not taken from either
+doc:**
+
+- `backend/app/api/v1/endpoints/reports.py:328` —
+  `enforced=bool(r.is_scheduled)`, not the schema's bare default.
+  `backend/app/services/scheduled_tasks.py`'s `TASK_RUNNERS` dict carries
+  `"saved_report_delivery": run_saved_report_delivery`
+  (`scheduled_tasks.py:9117`, `:7046-7054`), wired to
+  `app/services/saved_report_schedule.py`'s `send_due_saved_reports`. Both
+  files are byte-identical to this pass's own baseline (zero diff since
+  pass 18) — this was never touched by anything in this pass's own real
+  delta; it was simply mis-stated.
+- `backend/app/services/reports_service.py:1771,1834` still carry the
+  titles `"Training & Program Progress Summary"` and `"Program Requirement
+Progress"` (the pass-11 relabeling), and `requirement_breakdown`'s
+  population loop (`:472`, inside this pass's own
+  Pitfall #32 diff above) still calls `requirement_applies_to_user`/
+  `catch_up_deadline` per member/requirement — the pass-11 grandfathering
+  fix, intact and in the exact function this pass's own real delta
+  touched without regressing it.
+- `docs/KNOWN_LIMITATIONS.md` was never wrong: its `RPT2-29-2` entry
+  (line 8581) carries "✅ Resolved 2026-10-11" with the sender's full
+  description, and its `RPT5-29-1` entry (line 8650) carries "✅ Resolved
+  2026-10-11," reaffirmed 2026-11-14 for the leave-of-absence question.
+  Both already match the source exactly as re-read above.
+
+**Where:** this file's own pass-18 section (left unchanged, as the
+historical record of what that pass wrote, per this rotation's own
+precedent for `RPT6-29-2`); `reports.py:328`, `scheduled_tasks.py:9117`,
+`saved_report_schedule.py`, `reports_service.py:472,1771,1834` (the
+code proving both remain fixed); `docs/KNOWN_LIMITATIONS.md:8581,8650`
+(already correct).
+
+**Impact:** no security exposure of any kind, in either direction — this
+is bookkeeping, not a regression. The risk is identical in shape to
+`RPT6-29-2`'s own write-up at pass 11: a reader trusting this file's
+"still flagged" list over the actual source would believe two resolved
+items were open for a second time, for no reason traceable to any commit.
+
+**Why this is the same root cause the skill's Step 3 already names, a
+third time in this file.** `RPT6-29-1` (pass 9) and `RPT6-29-2` (pass 11)
+both describe a pass carrying forward a prior pass's "still flagged" claim
+without re-reading the cited lines. This is the same mechanism working in
+reverse: a pass (18) added two items _back_ to the list that seven
+consecutive prior passes (11 through 17) had each independently,
+correctly, left out — most likely by re-deriving the list from an older
+template or an earlier version of this file's own history rather than
+from pass 17's actual text. The fix for both directions is the same one
+this skill's Step 2/3 already states: re-verify against current source,
+never against what a previous pass's prose claims, including when the
+claim is "still open."
+
+**Fix:** none needed in application code — both were already correct.
+**Disposition: CORRECTED.** This pass's own "Still flagged" list below
+carries only the four items pass 17 actually left open. No
+`docs/KNOWN_LIMITATIONS.md` change needed (already accurate on both).
+
+### Verified good ✅ (no findings; this pass's own checks)
+
+- **`platform_analytics.py` re-confirmed, single-organization, gated
+  `settings.manage`** (see the Pitfall #32 writeup above) — the specific
+  concern the orchestrating session's brief named for this pass, checked
+  directly against the file's current text rather than assumed from pass
+  17/18's prior conclusion.
+- **Every aggregate and count query in this feature's eight endpoint
+  files remains org-scoped on every branch, including every count query
+  that runs beside a paginated list** — re-walked `youth_firesetter.py`'s
+  `list_cases` (count + page query, both filtering `organization_id`,
+  unchanged since pass 18), `crr.py`'s `list_activities`
+  (`CrrActivityService.list_activities`, `total` and the page both
+  org-scoped, unchanged since pass 17), and `reports_service.py`'s own
+  population queries touched by this pass's real delta (above) — none
+  introduces or had an unscoped branch.
+- **CSV export still routes through `SafeCsvWriter`**
+  (`app/services/report_export.py:28,69`) — re-grepped for a bare
+  `csv.writer`/`import csv` across `reports.py`, `labels.py`,
+  `reports_service.py`, `report_export.py`, `crr.py`, `outreach_goals.py`,
+  `youth_firesetter.py`: zero hits.
+- **No new banned frontend pattern** (`window.confirm`/`alert`/`prompt`,
+  `dangerouslySetInnerHTML`, `document.write`, `eval(`, the banned
+  locale-method/`date-fns` imports, a bare `toHaveBeenCalledWith()`)
+  across every file this pass's `git diff --name-only` against the
+  baseline touched, plus the Youth Firesetter screen reviewed above —
+  grepped directly, zero hits.
+- **`check_route_permissions.py --strict`**: 348 routes (up from 347 at
+  pass 18 — the +1 is the Youth Firesetter frontend route reviewed
+  above, which registered no page at pass 18 since there was no page
+  yet), 0 errors, 0 warnings.
+- **Cross-reference, not re-derived:** `SEC-00-cross-cutting-baseline.md`'s
+  own pass 20 (2026-12-01) already read `crr_catalogue_defaults.py`,
+  `crr_impact_service.py`, `outreach_goal_service.py` and `zip_lookup.py`
+  in full as backing files this feature's row had not named by file —
+  all four verified good there (org-scoped, no resident-PII fields
+  touched directly by the impact aggregator, a client-supplied
+  `measure_id` validated in-org). Not re-reviewed here; cited rather than
+  duplicated.
+
+### Still flagged, re-confirmed unchanged (no new information, not re-applied)
+
+The four items pass 17 actually left open (not the six pass 18 mistakenly
+carried — see the correction above):
+
+- **LBL-29-2 (LOW/policy)** — `GET /label-printers` (`labels.py:318-331`)
+  still carries only `get_current_user`, no permission string beyond
+  authentication — a deliberate, documented design choice (LAN host/port/
+  location only, no credentials), still org-scoped. `labels.py` has zero
+  diff since pass 18. Unchanged.
+- **LBL-29-4 (Informational)** — `LabelService.generate()` (the PDF path)
+  still has no per-request count cap analogous to `print_labels`'s
+  `MAX_LABELS_PER_JOB = 500`. `label_service.py` has zero diff since pass 18. Unchanged, flagged asymmetry.
+- **RPT-5c / RPT-6 / RPT-7** — `_generate_inventory_status`'s
+  `float(item.current_value)` (the codebase-wide FIN-7 Decimal refactor),
+  `apparatus_status.last_inspection_date` hardcoded `None` (incomplete
+  feature), and `training_summary.requirement_breakdown`'s completion %
+  able to exceed 100% in the shared-requirement double-enrollment case —
+  re-grepped directly this pass; none of this pass's own `reports_service.py`
+  diff (above) touches any of the three call sites. Unchanged.
+- **DASH-2 (LOW)** — `GET /dashboard/stats` /
+  `dashboardService.getStats()` still has zero frontend callers
+  (`grep -rn "dashboardService\.getStats" frontend/src/` — zero hits,
+  re-checked this pass). Delete-or-implement, unchanged since 2026-08-08.
+
+### Completion gate (Pass 19)
+
+| Check                                                                                                                                                                                                                                                                                                                              | Result                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`)                                                                                                                                                                                                                                                                                    | ✅ 0 violations                                                          |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`)                                                                                                                                                                                                                                                                            | ✅ clean, 3678 files unchanged                                           |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`)                                                                                                                                                                                                                                                                         | ✅ clean                                                                 |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                                               | ✅ 857 revisions, single head `f4a8c2e6b9d1`                             |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                                                                                                                                               | ✅ up to date                                                            |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                                                                                                                  | ✅ 348 routes, 0 errors, 0 warnings                                      |
+| `python3.13 -m pytest tests/ -q -k "reports or label or analytics or dashboard or attendance_dashboard or pipeline or prospect_privacy or membership_pipeline or dues_overdue or saved_report or evaluation or meeting or minutes or outreach or community_engagement or leave or crr or youth_firesetter"`                        | ✅ 5512 passed, 1 pre-existing skip (`py_vapid`), up from pass 18's 5403 |
+| `python3.13 -m pytest tests/test_youth_firesetter.py tests/test_youth_firesetter_grants.py tests/test_crr_activities.py` (direct, new-module focus)                                                                                                                                                                                | ✅ 73 passed                                                             |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                                                                                                                 | ✅ 0 errors                                                              |
+| `cd frontend && npm run lint`                                                                                                                                                                                                                                                                                                      | ✅ 0 errors/warnings                                                     |
+| `npx vitest run src/modules/reports src/pages/AnalyticsDashboardPage.test.tsx src/pages/Dashboard.test.tsx src/components/labels/LabelPrintPage.test.tsx src/components/labels/barcodeGeometry.test.ts src/components/labels/printerDpi.test.ts src/pages/PlatformAnalyticsPage.test.tsx src/pages/crr src/pages/youth-firesetter` | ✅ 561 passed (46 files)                                                 |
+
+**0 fixed in this feature's own code, 0 new findings.** The one real
+backend delta (Pitfall #32's population-correctness fix) and the one real
+frontend delta genuinely new to review (the Youth Firesetter screen) were
+both read in full and are clean. One documentation correction
+(`RPT6-29-7`) restores the standing-item list to the four pass 17 actually
+left open. All four remain open, unchanged, carried into the next pass.
+
+Next in rotation: Feature 30 (Onboarding — `api/v1/onboarding.py`, 26
+unauth bootstrap routes).

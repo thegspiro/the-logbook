@@ -16,6 +16,75 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None yet.** PR [#4906](https://github.com/thegspiro/the-logbook/pull/4906)
+(Feature 28, Security, audit & IP, pass 17) merged as `4dcf321e3` —
+confirmed via `gh api repos/thegspiro/the-logbook/pulls?state=open`
+returning zero PRs with a `claude/security-review-` head branch (this
+watchdog pass's own Step 0 check, run fresh against a freshly fetched
+`main`).
+
+This watchdog iteration continued the rotation: Feature 29 (Reports &
+analytics), pass 19 — 0 fixed (in this feature's own application code), 0
+new security findings, 1 documentation correction. Baseline `183ad53cb`
+(PR #4821, pass 18's own merge). Route surface re-enumerated by AST from
+scratch across all eight scope files: 70 routes, unchanged from pass 18;
+every route carries a recognized auth dependency. Real backend delta since
+that baseline is confined to two files — `platform_analytics.py` (+7/-1)
+and `reports_service.py` (+10/-12), both from the same sibling commit,
+`0a24301b6` ("grade current members in Training Summary, Training Progress
+and platform analytics," app-review B16 pass 7, CLAUDE.md Pitfall #32):
+platform analytics' four user-adoption counts now exclude retired/dropped/
+archived accounts, and two Training-module report generators now derive
+their population from the already-org-scoped, already-current-member list
+they load rather than re-querying by enrollment id. All three sub-fixes
+read in full against the checklist: every touched query stays org-scoped,
+the single `platform_analytics` route stays gated `settings.manage` with
+`org_id` read only from `current_user` — the exact file this task's own
+brief asked to re-confirm as a single-organization report, not a
+cross-tenant superadmin view, which it is — and each fix shipped with a
+test that was red before it (Pitfall #37). The other real piece of work
+this pass covers is the Youth Firesetter frontend screen
+(`44036721e`/`d300dda96`): technically an ancestor of this pass's own
+baseline commit (it landed on `main` hours before pass 18's security
+commit, the same day), but pass 18's own write-up explicitly says it did
+not review this screen ("No frontend yet"), so this pass is its first
+read — permission-gated consistently through nav, command palette, the
+Events Administration hub tab and the Outreach Impact "Cases" link, Pitfall
+#1 compliant on both create and update, deletes through `useConfirm()`,
+transport through the shared `apiClient`, `/youth-firesetter/` already in
+`UNCACHEABLE_PREFIXES`, and registered in all three route registries
+(348 routes now, up from 347). **A second finding, this one process-only:**
+pass 18's "Still flagged" list re-added `RPT2-29-2` and `RPT5-29-1`/
+`RPT5-29-5` as open, six items instead of pass 17's actual four, with no
+commit or re-read cited — both were re-verified directly against current
+source this pass (`reports.py:328`'s `enforced=bool(r.is_scheduled)`,
+`scheduled_tasks.py`'s `saved_report_delivery` entry, and
+`reports_service.py`'s relabeled titles plus its grandfathering-aware
+`requirement_breakdown`) and remain exactly as fixed as they were when
+pass 9 and pass 11 first closed them; `docs/KNOWN_LIMITATIONS.md` was never
+wrong on either. Corrected in this pass's findings file as `RPT6-29-7`
+(LOW, documentation/process) rather than re-applying either as if newly
+open. Completion gate green: flake8/black/isort clean (CI-pinned
+7.4.1/26.10.1/9.0.2 via `python3.13`, which carries the backend's installed
+dependencies — the repo's bare `python3` is 3.11 and lacks them), single
+migration head (857 revisions, `f4a8c2e6b9d1`), `generate_schema_docs.py
+--check` up to date, the scoped backend suite (5512 passed, 1
+pre-existing skip) and the two new-module test files (73 passed) all
+passing, and frontend typecheck/lint/vitest (561 passed, 46 files) all
+clean. Full write-up:
+[`RPT6-29-reports-analytics.md`](./RPT6-29-reports-analytics.md)'s
+**Pass 19** section.
+
+**PR (this pass, pass 19)** — [#4907](https://github.com/thegspiro/the-logbook/pull/4907),
+branch `claude/security-review-reports-analytics-p19`. Subscribed to PR
+activity; awaiting CI and merge.
+
+Next feature once this PR merges: **30 (Onboarding)** — `⬜` in the table
+above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 28, Security, audit & IP, pass 17, PR #4906, merged), preserved for history</summary>
+
 **None yet.** PR [#4905](https://github.com/thegspiro/the-logbook/pull/4905)
 (Feature 27, Integrations, pass 17) merged as `b53b21fd9` — confirmed via
 `gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs
@@ -31748,7 +31817,7 @@ commit" rule.
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 17 (unchanged from pass 16); `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                  | ✅                    |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ⬜                    |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 17 (unchanged from pass 16)                                                                                                                                                                                                                                                                                 | ✅ (pending PR merge) |
-| 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below)                                                                                                                                                                                                                                                                                                                        | ⬜                    |
+| 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19                                                                                                                                                                   | ✅ (pending PR merge) |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 16); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ⬜                    |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                    |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated pass 16                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜                    |
