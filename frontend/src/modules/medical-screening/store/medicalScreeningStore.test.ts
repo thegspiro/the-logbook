@@ -35,8 +35,14 @@ describe('medicalScreeningStore', () => {
       records: [],
       compliance: null,
       expiringScreenings: [],
-      isLoading: false,
-      error: null,
+      requirementsLoading: false,
+      recordsLoading: false,
+      expiringLoading: false,
+      complianceLoading: false,
+      requirementsError: null,
+      recordsError: null,
+      expiringError: null,
+      complianceError: null,
     });
     vi.clearAllMocks();
   });
@@ -54,8 +60,8 @@ describe('medicalScreeningStore', () => {
 
       expect(mockListRequirements).toHaveBeenCalledWith(undefined);
       expect(useMedicalScreeningStore.getState().requirements).toEqual(mockData);
-      expect(useMedicalScreeningStore.getState().isLoading).toBe(false);
-      expect(useMedicalScreeningStore.getState().error).toBeNull();
+      expect(useMedicalScreeningStore.getState().requirementsLoading).toBe(false);
+      expect(useMedicalScreeningStore.getState().requirementsError).toBeNull();
     });
 
     it('sets error on failure', async () => {
@@ -64,8 +70,8 @@ describe('medicalScreeningStore', () => {
       await useMedicalScreeningStore.getState().fetchRequirements();
 
       expect(useMedicalScreeningStore.getState().requirements).toEqual([]);
-      expect(useMedicalScreeningStore.getState().error).toBe('Network error');
-      expect(useMedicalScreeningStore.getState().isLoading).toBe(false);
+      expect(useMedicalScreeningStore.getState().requirementsError).toBe('Network error');
+      expect(useMedicalScreeningStore.getState().requirementsLoading).toBe(false);
     });
 
     it('passes filter params to service', async () => {
@@ -143,7 +149,7 @@ describe('medicalScreeningStore', () => {
       await useMedicalScreeningStore.getState().fetchRecords();
 
       expect(useMedicalScreeningStore.getState().records).toEqual(mockData);
-      expect(useMedicalScreeningStore.getState().isLoading).toBe(false);
+      expect(useMedicalScreeningStore.getState().recordsLoading).toBe(false);
     });
 
     it('sets error on failure', async () => {
@@ -151,7 +157,7 @@ describe('medicalScreeningStore', () => {
 
       await useMedicalScreeningStore.getState().fetchRecords();
 
-      expect(useMedicalScreeningStore.getState().error).toBe('Server error');
+      expect(useMedicalScreeningStore.getState().recordsError).toBe('Server error');
     });
   });
 
@@ -228,12 +234,13 @@ describe('medicalScreeningStore', () => {
       expect(useMedicalScreeningStore.getState().complianceLoading).toBe(false);
     });
 
-    // The page unmounts the compliance tab while the shared isLoading is up,
-    // which would take the per-member panel down with its own request.
-    it('does not raise the shared loading flag', async () => {
+    // The page hides a list tab while that list loads; a compliance read must
+    // not raise either list's flag, or it would blank the tab it was opened from.
+    it('does not raise a list loading flag', async () => {
       let observed: boolean | null = null;
       mockGetUserCompliance.mockImplementation(() => {
-        observed = useMedicalScreeningStore.getState().isLoading;
+        const state = useMedicalScreeningStore.getState();
+        observed = state.requirementsLoading || state.recordsLoading;
         return Promise.resolve(null);
       });
 
@@ -266,7 +273,120 @@ describe('medicalScreeningStore', () => {
 
       await useMedicalScreeningStore.getState().fetchExpiringScreenings();
 
-      expect(useMedicalScreeningStore.getState().error).toBe('fail');
+      expect(useMedicalScreeningStore.getState().expiringError).toBe('fail');
+    });
+  });
+
+  // Pass 8: each list owns its loading flag and its error, and only the most
+  // recent request for a list may write it.
+  describe('per-list state', () => {
+    beforeEach(() => {
+      mockListRequirements.mockReset();
+      mockListRecords.mockReset();
+      mockGetExpiringScreenings.mockReset();
+      mockGetUserCompliance.mockReset();
+      useMedicalScreeningStore.setState({
+        requirementsLoading: false,
+        recordsLoading: false,
+        requirementsError: null,
+        recordsError: null,
+        expiringError: null,
+        complianceError: null,
+      });
+    });
+
+    it('keeps the Requirements load error when the Records fetch succeeds after it', async () => {
+      mockListRequirements.mockRejectedValue(new Error('requirements down'));
+      mockListRecords.mockResolvedValue([]);
+
+      await useMedicalScreeningStore.getState().fetchRequirements();
+      await useMedicalScreeningStore.getState().fetchRecords();
+
+      const state = useMedicalScreeningStore.getState();
+      expect(state.requirementsError).toBe('requirements down');
+      expect(state.recordsError).toBeNull();
+    });
+
+    it('keeps the Records load error when an expiring-list fetch succeeds after it', async () => {
+      mockListRecords.mockRejectedValue(new Error('records down'));
+      mockGetExpiringScreenings.mockResolvedValue([]);
+
+      await useMedicalScreeningStore.getState().fetchRecords();
+      await useMedicalScreeningStore.getState().fetchExpiringScreenings(60);
+
+      expect(useMedicalScreeningStore.getState().recordsError).toBe('records down');
+    });
+
+    it('reports Records as still loading after Requirements has finished', async () => {
+      let resolveRecords: (value: unknown) => void = () => undefined;
+      mockListRecords.mockReturnValue(
+        new Promise((resolve) => {
+          resolveRecords = resolve;
+        })
+      );
+      mockListRequirements.mockResolvedValue([]);
+
+      const records = useMedicalScreeningStore.getState().fetchRecords();
+      await useMedicalScreeningStore.getState().fetchRequirements();
+
+      expect(useMedicalScreeningStore.getState().requirementsLoading).toBe(false);
+      expect(useMedicalScreeningStore.getState().recordsLoading).toBe(true);
+
+      resolveRecords([]);
+      await records;
+      expect(useMedicalScreeningStore.getState().recordsLoading).toBe(false);
+    });
+
+    it('does not let an older expiring-list response replace a newer one', async () => {
+      const thirty = [{ record_id: 'r30', days_until_expiration: 10 }];
+      const sixty = [
+        { record_id: 'r30', days_until_expiration: 10 },
+        { record_id: 'r55', days_until_expiration: 55 },
+      ];
+      let resolveThirty: (value: unknown) => void = () => undefined;
+      mockGetExpiringScreenings.mockImplementation((days?: number) =>
+        days === 30
+          ? new Promise((resolve) => {
+              resolveThirty = resolve;
+            })
+          : Promise.resolve(sixty)
+      );
+
+      const page = useMedicalScreeningStore.getState().fetchExpiringScreenings(30);
+      await useMedicalScreeningStore.getState().fetchExpiringScreenings(60);
+      resolveThirty(thirty);
+      await page;
+
+      expect(useMedicalScreeningStore.getState().expiringScreenings).toEqual(sixty);
+      expect(useMedicalScreeningStore.getState().expiringLoading).toBe(false);
+    });
+
+    it('does not let an older expiring-list failure overwrite a newer success', async () => {
+      let rejectThirty: (reason: unknown) => void = () => undefined;
+      mockGetExpiringScreenings.mockImplementation((days?: number) =>
+        days === 30
+          ? new Promise((_resolve, reject) => {
+              rejectThirty = reject;
+            })
+          : Promise.resolve([])
+      );
+
+      const page = useMedicalScreeningStore.getState().fetchExpiringScreenings(30);
+      await useMedicalScreeningStore.getState().fetchExpiringScreenings(60);
+      rejectThirty(new Error('stale failure'));
+      await page;
+
+      expect(useMedicalScreeningStore.getState().expiringError).toBeNull();
+    });
+
+    it('keeps the compliance error when a list fetch succeeds after it', async () => {
+      mockGetUserCompliance.mockRejectedValue(new Error('compliance down'));
+      mockListRecords.mockResolvedValue([]);
+
+      await useMedicalScreeningStore.getState().fetchUserCompliance('user-1');
+      await useMedicalScreeningStore.getState().fetchRecords();
+
+      expect(useMedicalScreeningStore.getState().complianceError).toBe('compliance down');
     });
   });
 });

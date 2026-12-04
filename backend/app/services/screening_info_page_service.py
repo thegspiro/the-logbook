@@ -23,6 +23,8 @@ from app.models.document import (
 from app.models.medical_screening import ScreeningInfoPage
 from app.models.user import User
 from app.schemas.medical_screening import (
+    FAQ_QUESTION_MAX,
+    INFO_TEXT_MAX,
     ScreeningInfoDocument,
     ScreeningInfoPageResponse,
     ScreeningInfoPageUpdate,
@@ -194,6 +196,11 @@ def _stored_faq(value: Any) -> List[Dict[str, str]]:
             continue
         question = str(entry.get("question") or "").strip()
         answer = str(entry.get("answer") or "").strip()
+        # Over the response's own limits the whole page would fail to
+        # serialize; the entry is left out rather than cut, since a truncated
+        # answer can say the opposite of the full one.
+        if len(question) > FAQ_QUESTION_MAX or len(answer) > INFO_TEXT_MAX:
+            continue
         if question and answer:
             entries.append({"question": question, "answer": answer})
     return entries

@@ -1,0 +1,129 @@
+/**
+ * Pass 8: each tab shows its own list's state.
+ *
+ * One `isLoading` and one `error` served both list tabs. The Requirements
+ * load error sat beside "No screening requirements yet." — which reads as an
+ * empty department, not a failed request — and a later fetch on any list
+ * cleared it. Whichever list finished first lowered the shared flag, so the
+ * Records tab announced "No screening records yet." while its own request was
+ * still in flight.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import type { ScreeningRecord, ScreeningRequirement } from '../types';
+import { useAuthStore } from '../../../stores/authStore';
+import { useMedicalScreeningStore } from '../store/medicalScreeningStore';
+
+const listRequirements = vi.fn();
+const listRecords = vi.fn();
+const getExpiringScreenings = vi.fn();
+const getInfoPage = vi.fn();
+
+vi.mock('../services/api', () => ({
+  medicalScreeningService: {
+    listRequirements: (...a: unknown[]) => listRequirements(...a) as unknown,
+    listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
+    getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
+    getInfoPage: (...a: unknown[]) => getInfoPage(...a) as unknown,
+  },
+}));
+
+import { MedicalScreeningPage } from './MedicalScreeningPage';
+
+const requirement: ScreeningRequirement = {
+  id: 'req-1',
+  organization_id: 'org-1',
+  name: 'Annual physical',
+  screening_type: 'physical_exam',
+  frequency_months: 12,
+  is_active: true,
+  grace_period_days: 30,
+  created_at: '2026-10-01T00:00:00Z',
+  updated_at: '2026-10-01T00:00:00Z',
+};
+
+const record: ScreeningRecord = {
+  id: 'rec-1',
+  organization_id: 'org-1',
+  user_id: 'u-1',
+  user_name: 'Devon Ellis',
+  requirement_id: 'req-1',
+  requirement_name: 'Annual physical',
+  screening_type: 'physical_exam',
+  status: 'passed',
+  completed_date: '2026-10-01',
+  self_recorded: false,
+  created_at: '2026-10-01T00:00:00Z',
+  updated_at: '2026-10-01T00:00:00Z',
+};
+
+const signInWith = (permissions: string[]): void =>
+  useAuthStore.setState({
+    user: {
+      id: 'me',
+      username: 'officer',
+      email: 'officer@example.com',
+      organization_id: 'org-1',
+      timezone: 'America/New_York',
+      roles: [],
+      positions: [],
+      rank: null,
+      membership_type: 'active',
+      permissions,
+      is_active: true,
+      email_verified: true,
+      mfa_enabled: false,
+      password_expired: false,
+      must_change_password: false,
+      bottom_nav_slots: null,
+    },
+  });
+
+const renderTab = (tab: 'requirements' | 'records' | 'info') =>
+  render(
+    <MemoryRouter initialEntries={[`/medical-screening?tab=${tab}`]}>
+      <MedicalScreeningPage />
+    </MemoryRouter>
+  );
+
+describe('MedicalScreeningPage — per-tab load state', () => {
+  beforeEach(() => {
+    listRequirements.mockReset();
+    listRecords.mockReset();
+    getExpiringScreenings.mockReset();
+    getInfoPage.mockReset();
+    getExpiringScreenings.mockResolvedValue([]);
+    useMedicalScreeningStore.setState({ requirements: [], records: [], expiringScreenings: [] });
+    signInWith(['medical_screening.view']);
+  });
+
+  it('shows a failed Requirements load in place of the empty list', async () => {
+    listRequirements.mockRejectedValue(new Error('Requirements could not be loaded'));
+    listRecords.mockResolvedValue([record]);
+    renderTab('requirements');
+
+    expect(await screen.findByText('Requirements could not be loaded')).toBeInTheDocument();
+    expect(screen.queryByText('No screening requirements yet.')).not.toBeInTheDocument();
+  });
+
+  it('does not carry the Requirements error onto the Records tab', async () => {
+    listRequirements.mockRejectedValue(new Error('Requirements could not be loaded'));
+    listRecords.mockResolvedValue([record]);
+    renderTab('records');
+
+    expect(await screen.findByText(/Devon Ellis/)).toBeInTheDocument();
+    expect(screen.queryByText('Requirements could not be loaded')).not.toBeInTheDocument();
+  });
+
+  it('keeps the Records tab loading until its own request finishes', async () => {
+    listRequirements.mockResolvedValue([requirement]);
+    listRecords.mockReturnValue(new Promise(() => undefined));
+    renderTab('records');
+
+    await vi.waitFor(() => expect(listRequirements).toHaveBeenCalled());
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(screen.queryByText('No screening records yet.')).not.toBeInTheDocument();
+  });
+});

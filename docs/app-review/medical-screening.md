@@ -2,9 +2,113 @@
 
 **Prefix:** `MS2` · **Iteration:** B1 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-05 (pass 5), 2026-11-16 (pass 6), 2026-11-30 (pass 7)
+2026-10-05 (pass 5), 2026-11-16 (pass 6), 2026-11-30 (pass 7),
+2026-12-04 (pass 8)
 
 ---
+
+## Pass 8 (2026-12-04) — the physicals page's confirmation email, and each tab's own load state (6 fixed, 0 flagged)
+
+Scope:
+
+- The delta since pass 7: `e91698e42`, the physicals information page and the
+  "screening scheduled" email. It was read by a separate reviewer covering auth,
+  org scoping, the notice's idempotency and timezone, the migration, update
+  payloads, and escaping in the page and the email.
+- The two items pass 7 left not done.
+
+Each fix's test went red on the unfixed code first.
+
+### Fixed
+
+- **MS2-23 — MED — moving an appointment back to a date already confirmed sent
+  nothing.**
+  - The notice key `(screening_record_id, scheduled_date)` kept every date ever
+    confirmed.
+  - So A → B → A found the old A row and returned "already sent". The member's
+    last email said B, and they would miss the real appointment.
+  - Waiving a record and scheduling it again on its old date did the same.
+  - A record now keeps only the row for the date it was last confirmed for.
+    Claiming a new date drops the others, and a save that takes the record out of
+    _scheduled_ drops them all (`test_screening_schedule_notices.py`).
+- **MS2-24 — LOW — an error before the claim deleted an earlier confirmation.**
+  - `notify()` released the claim for the record's date on any exception,
+    including a failed lookup before this call had claimed anything.
+  - That removed a committed row, so the next save sent a duplicate.
+  - A send that raises now releases its own claim. Any other error rolls back only
+    what this call left uncommitted.
+- **MS2-25 — LOW — the office email refused `'` and `&`.**
+  - Both are valid in a local part (`o'brien@clinic.org`) and inert in a `mailto:`
+    path, so a real office address could not be saved.
+  - `?`, which opens the `mailto:` header section, stays refused, as do space,
+    angle brackets and `"`.
+- **MS2-26 — LOW — one oversized stored FAQ entry failed the page for every
+  member.**
+  - The response's entry type caps a question at 500 characters and an answer at 5000. A hand-edited row over either limit raised a 500 on `GET /info`.
+  - The defensive reader now leaves such an entry out. It is not truncated, because
+    a cut answer can say the opposite of the full one.
+- **MS2-21 — LOW/MED — a tab's load error was cleared by any later fetch, and the
+  tabs shared one loading flag** (pass 7's first "not done").
+  - Requirements, Records and the expiring list each have their own loading flag
+    and error, and compliance has its own error.
+  - A failed load now shows in place of its list, not beside "No screening
+    requirements yet.", which read as an empty department.
+  - The Records tab stays loading until its own request finishes
+    (`MedicalScreeningPage.loadState.test.tsx`, `medicalScreeningStore.test.ts`).
+- **MS2-22 — LOW — the page's 30-day expiring response could replace the Compliance
+  tab's 60-day list** (pass 7's second "not done").
+  - Only the most recent request for a list may now write it, its flag or its
+    error.
+  - The Compliance tab also shows its expiring list's own load error. Before, that
+    error went to the shared banner.
+
+### Verified good
+
+The reviewer confirmed each of these against the code:
+
+- **Endpoint gates.**
+  - `GET /info` sits behind the module gate and `get_current_user`.
+  - `PUT /info` requires `medical_screening.manage`.
+  - Both are scoped to the caller's organization and take no client-supplied
+    foreign key.
+- **Listed forms.** These need `documents.view` plus folder access, which is the
+  same rule downloads apply.
+- **Notice timing and recipients.**
+  - The notice goes out only after the record's own commit.
+  - "Upcoming" is judged on the department's date.
+  - Recipients are members only, never prospects.
+  - The recipient must hold a current account status (pitfall #32), and the
+    member's `TRAINING_REMINDERS` mute and the template switch are honoured.
+- **Notice content.**
+  - The subject carries only the date, and the email holds no result or note.
+  - It is never copied and never written to message history.
+- **Email escaping.**
+  - Every HTML variable is escaped.
+  - `office_details_html` is built from `html.escape`d values.
+- **Migration `dc1577ba3a1d`.**
+  - Its enum list matches the previous template-type migration's.
+  - Both tables are guarded on existence (pitfall #26) and start empty
+    (pitfall #35).
+  - The downgrade deletes rows of the new type before narrowing the enum.
+- **The page save.**
+  - It replaces the whole page under a row lock, and a cleared field persists.
+  - The frontend sends `blankToNull` and snake_case to match its schema.
+  - It uses no `dangerouslySetInnerHTML`, and links only `http(s)` URLs.
+
+### Not done
+
+- The page's 30-day banner shows nothing when its own fetch fails. The Compliance
+  tab reports a failed 60-day read, but the banner is only ever a warning on top,
+  and the tabs below still load.
+
+**Completion gate (pass 8):** see the PR.
+
+Existing tests changed, each for a stated reason:
+
+- The store and panel tests read the removed `isLoading` / `error` fields and now
+  assert the same things against the per-list fields that replaced them.
+- `test_rescheduling_confirms_the_new_date` now expects one notice row, not two:
+  keeping every confirmed date was MS2-23.
 
 ## Pass 7 (2026-11-30) — one date past the calendar stopped every read, and the counts and lists beside the roster (6 fixed, 3 flagged)
 
