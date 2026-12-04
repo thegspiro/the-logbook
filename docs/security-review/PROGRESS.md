@@ -60,8 +60,9 @@ permissions.py --strict` (348 routes, 0 errors), the scoped backend suite
 typecheck/lint both clean. Full write-up:
 [`CRON17-31-scheduled-tasks.md`](./CRON17-31-scheduled-tasks.md).
 
-**PR (this pass, pass 17)** — pending, opening now. Subscribing to PR
-activity once pushed.
+**PR (this pass, pass 17)** — [#4909](https://github.com/thegspiro/the-logbook/pull/4909),
+branch `claude/security-review-scheduled-tasks-p17`. Subscribed to PR
+activity; awaiting CI and merge.
 
 Next feature once this PR merges: **32 (Locations & kiosk)** — `⬜` in the
 table above, confirmed against `docs/security-review/CHECKLIST.md`.
