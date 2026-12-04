@@ -6,6 +6,81 @@
 
 ---
 
+## Pass 8 (2026-12-04) — what pass 7 left not done (5 fixed, 1 flagged)
+
+### Scope
+
+The only apparatus change since pass 7 was the detail page's Findings tab
+(the supply list's loading and failure states). App review B7 had already
+reviewed and tested it, and this pass found nothing more in it.
+
+This pass took up the four items pass 7 left not done, and looked for the same
+defects around them. Each fix has a test that was red on the unfixed code.
+
+### Fixed
+
+#### AP2-26 — MED — Swapping a night's units answered 500, and a seat moved off a dropped unit was deleted with it — ✅ FIXED
+
+`update_night_plan` (`apparatus_event_service.py`) had two defects.
+
+**The 500.** Units are unique on `(event_id, apparatus_id)`, and
+`update_night_plan` renamed each unit to its new apparatus in payload order.
+Two engines swapped in one save collided at the first flush, and so did a unit
+replaced by a new one on the same apparatus. Both answered 500.
+
+**The deleted seat.** While writing the swap test, this pass found a worse
+defect beside it. A seat is moved to another unit by setting its `unit_id`, but
+the seat stayed in its old unit's `seats` collection. Dropping that unit in the
+same save cascade-deleted the seat and its occupant. The member left the crew
+without a word, even though the method otherwise refuses to drop a filled seat.
+
+**The fix.** Each unit spec now takes the row that already holds its apparatus.
+A row is renamed only when no spec asks for the apparatus it holds, and it is
+safe to rename because a unit carries nothing but its apparatus and sort order.
+Seats are re-pointed through the relationship, which takes them out of the old
+unit's collection.
+
+Tests: `test_apparatus_event_service.py::TestUnitSwap`.
+
+#### AP2-27 — LOW — Closing an untouched edit-night dialog asked to discard changes — ✅ FIXED
+
+`isDirty` was a bare `true`. It now compares the form with what was loaded, so
+the dialog asks only when something has changed.
+
+#### AP2-28 — LOW/MED — Removing a seat members had asked for gave no warning — ✅ FIXED
+
+Saving the night declines every waiting request on a removed seat, and nothing
+told the coordinator that. The save now names who is waiting, and on which
+seat, and goes ahead only on "Remove and decline".
+
+Tests: `EditNightDialog.test.tsx`.
+
+#### AP2-29 — LOW — The crew boards' seat buttons were too small to tap — ✅ FIXED
+
+Take, Assign, Request, Clear and Leave were hand-rolled `px-2.5 py-1.5 text-xs`
+buttons, about 30px tall. They appear on the crew card, the volunteer seat
+board and the scheduling crew slot. They now carry `touch:min-h-11`, and the
+other-nights badge links carry `touch-target-phone`. Mouse density is
+unchanged.
+
+Tests: `apparatusCrewTouchTargets.test.ts`. This pass made no WebKit run. These
+are flex rows of buttons, not reflowing tables, so pitfall #39's table-fit
+spec does not apply.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **AP2-30 — LOW —** Claiming and releasing a seat write no audit row, though
+  assigning one does. A coordinator clearing someone else's seat through
+  release is therefore unaudited, while the same clear through assignment is
+  recorded. Pass 7 left this as the owner's call, and it is now recorded
+  there.
+
+AP2-22 to AP2-25 from pass 7 are unchanged.
+
+### Completion gate
+
+See the pull request.
+
 ## Pass 7 (2026-11-30) — the apparatus nights and their crew board
 
 **Backend:** `services/apparatus_event_service.py` (crew plans, seats, seat

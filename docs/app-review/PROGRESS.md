@@ -40,7 +40,7 @@ from its open list.
 | #   | Feature                    | Prefix | Status |
 | --- | -------------------------- | ------ | ------ |
 | B1  | medical-screening          | MS2    | ✅     |
-| B2  | apparatus                  | AP2    | ⬜     |
+| B2  | apparatus                  | AP2    | ✅     |
 | B3  | inventory                  | INV2   | ⬜     |
 | B4  | facilities                 | FAC2   | ⬜     |
 | B5  | elections                  | ELEC2  | ⬜     |
@@ -4509,6 +4509,18 @@ secrets redacted for non-admins. See
   seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
+
+- **B2 apparatus ✅ (pass 8).** Apparatus had barely changed since pass 7, so this
+  pass took up the four items pass 7 left not done. **5 fixed, 1 flagged:**
+  - AP2-26 (MED): swapping a night's units answered 500. Beside it, a seat
+    moved off a dropped unit was cascade-deleted along with its occupant.
+  - AP2-27: an untouched edit-night dialog asked to discard changes.
+  - AP2-28: removing a seat members had asked for gave no warning.
+  - AP2-29: the crew boards' seat buttons were too small to tap.
+  - AP2-30 flagged: claiming and releasing a seat are not audited, though
+    assigning one is.
+
+  Gate clean. See apparatus.md → Pass 8. Next: B3 inventory.
 
 - **B1 medical-screening ✅ (pass 8).** This opened pass 8. The pass read the
   delta since pass 7 (`e91698e42`: the physicals information page and the
