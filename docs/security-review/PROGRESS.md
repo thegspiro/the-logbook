@@ -70,11 +70,9 @@ skill's Step 1, every row in the table below has been reset to `⬜` for a
 fresh pass 20, as part of this same doc update (no new feature review was
 started on the reset rows in this run).
 
-**PR (this pass, pass 19)** — opening now; branch
-`claude/security-review-frontend-shared-p19`. The PR number and link will
-be recorded in this row as a follow-up commit on the same branch once the
-PR exists, per the skill's own rule against giving that record a PR of its
-own.
+**PR (this pass, pass 19)** — [#4913](https://github.com/thegspiro/the-logbook/pull/4913),
+branch `claude/security-review-frontend-shared-p19`. Subscribed to PR
+activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 33, Core infrastructure, pass 18, PR #4912, merged), preserved for history</summary>
