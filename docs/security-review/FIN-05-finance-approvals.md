@@ -1,6 +1,101 @@
 # Security Review 05 — Finance & Approvals
 
-**Prefix:** `FIN` · **Iteration:** 05 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, [#3225](https://github.com/thegspiro/the-logbook/pull/3225)), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-18 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19) · **PR:** [#1809](https://github.com/thegspiro/the-logbook/pull/1809) (pass 1)
+**Prefix:** `FIN` · **Iteration:** 05 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, [#3225](https://github.com/thegspiro/the-logbook/pull/3225)), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-18 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19), 2026-12-04 (pass 20) · **PR:** [#1809](https://github.com/thegspiro/the-logbook/pull/1809) (pass 1)
+
+---
+
+## Pass 20 (2026-12-04, watchdog pickup) — true zero-delta backend, a one-file frontend regression-test-only delta — 0 fixed, 0 new findings
+
+**Watchdog pickup.** This iteration is the scheduled `/loop`-equivalent
+watchdog itself: `ListAgents` found no other Claude session reachable on
+this machine, and a fresh `gh api repos/thegspiro/the-logbook/pulls?state=open`
+returned zero results — PR #4922 (Feature 04, Storefront & payments, pass 20) had already merged (`merged_at` `2026-12-04T18:36:55Z`,
+`6ccc8f3a5` on `main`). Rows 00–04 were `✅`; row 05 (Finance & approvals)
+was confirmed the next `⬜` row and flipped to `🔄`.
+
+**Baseline:** pass 19's own merge, `b0404058` (PR #4864,
+"security(finance-approvals): 0 fixed, 0 new findings (pass 19)") —
+confirmed an ancestor of `HEAD` via `git merge-base --is-ancestor`. 58
+commits landed on `main` since that baseline.
+
+**Backend: zero delta, confirmed by an empty `git diff --stat`, not a stat
+count of zero.** All 14 declared/absorbed scope files — `finance.py`,
+`public/finance_approvals.py`, `finance_service.py`,
+`finance_report_service.py`, `quickbooks_online.py`,
+`quickbooks_online_client.py`, `quickbooks_sync_service.py`,
+`models/finance.py`, `schemas/finance.py`, `finance_second_approval.py`,
+`finance_approval_notifications.py`,
+`finance_budget_request_notifications.py`, `finance_approver_matching.py`,
+`finance_budget_request_service.py` — produce an empty diff against
+`b0404058`. A sweep for any unclaimed new finance/quickbooks/budget/dues/
+advance/expense/approval-named file touched anywhere under `backend/app/` or
+`frontend/src/` in the 58 intervening commits found exactly one match:
+`frontend/src/modules/finance/store/financeStore.test.ts`. Route count
+re-enumerated by AST, fresh rather than cited: **150 routes** in
+`finance.py`, unchanged; `check_route_permissions.py --strict` finds 348
+total application routes, 0 errors, 0 warnings — no route added or removed
+anywhere in this feature.
+
+**The one frontend file touched is a regression test, not a behavior
+change.** `financeStore.test.ts` (+5/−1) was added by App-Review B23's pass
+7 commit (`017461b0`, "docs(app-review): B23 security, audit & IP pass 7 —
+10 fixes, 2 flagged") — a different rotation's commit that happened to also
+cover this module. The new `describe('when somebody else signs in', ...)`
+block asserts the FIN2-19/FIN6-F3 sign-out reset this rotation's own pass 19
+re-verified (`useFinanceStore` clears `memberDues`/
+`selectedPurchaseRequest` when `useAuthStore`'s user id changes, and keeps
+them when the same user is merely refreshed) — read in full: it is a new
+test over already-shipped, already-reviewed behavior, with no source file
+in `modules/finance/` changed alongside it. Re-run rather than trusted:
+`npx vitest run src/modules/finance` — 74 files, 909 passed, including this
+one.
+
+**12 new migrations landed in this window; none touches a finance table.**
+A content-grep sweep for finance/quickbooks/budget/dues/advance/expense/
+approval-named identifiers matched two migrations
+(`20261202_1107_dc1577ba3a1d_physicals_info_page_and_screening_.py`,
+`20261204_1410_2ab993dafede_recruitment_pause_for_membership_.py`) on the
+string literals `"training_approval"`/`"training_approval_reminder"` —
+the repo-wide `REQUIRED_EMAIL_KINDS`-style seed list, the same
+known-false-positive shape pass 19 and this same pass's own Feature 04
+(Storefront) hit with `REQUIRED_EMAIL_KINDS`. Confirmed by reading both
+files: neither declares or alters any `finance_*`/`budget_*`/`dues_*`/
+`quickbooks_*` table.
+
+**Extra-care items carried from pass 19 are unaffected, not re-asserted —
+confirmed by file identity, not by reading them again.** Because
+`public/finance_approvals.py`, `finance_service.py` and `quickbooks_sync_
+service.py` are byte-identical to the versions pass 19 read in full (the
+token-scoped existence-non-disclosure + rate-limiting shape, the
+`approve_by_token` compensating separation-of-duties check for an
+email-token approver with no Logbook account id, and the QuickBooks OAuth
+connect/callback single-use state+nonce+pending-attempt replay protection),
+none of them could have drifted this pass and a second full read would only
+re-confirm pass 19's own citations.
+
+**Standing items — re-confirmed, not re-asserted.** FIN-30 (LOW,
+`list_dues_payments` unbounded) remains the owner's 2026-10-05 decision
+(`KNOWN_LIMITATIONS.md`); `finance_service.py` is unchanged in this diff.
+FIN8-05-1 (budget-request decide separation-of-duties) remains resolved
+(`KNOWN_LIMITATIONS.md`, 2026-10-26); unchanged. FIN2-9 (a `finance.view`
+holder sees department-wide dues totals) remains an open owner decision, not
+a security finding under this checklist's seven dimensions; unchanged.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 20)
+
+| Check                                                             | Result                                                                                   |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                     | ✅ 0 violations                                                                          |
+| `black --check app/ tests/ alembic/`                              | ✅ all files unchanged                                                                   |
+| `isort --check-only app/ tests/ alembic/`                         | ✅ clean                                                                                 |
+| `python3 scripts/validate_migrations.py --strict`                 | ✅ 858 revisions, single head `2ab993dafede`                                             |
+| `python3 scripts/check_route_permissions.py --strict`             | ✅ 348 routes, 0 errors, 0 warnings                                                      |
+| `pytest tests/ -q -k "finance or quickbooks or finance_approval"` | ✅ 1769 passed, 2 pre-existing env-only skips (`py_vapid`, no-tz-tables), 0 failed, 401s |
+| `cd frontend && npm run typecheck`                                | ✅ 0 errors                                                                              |
+| `cd frontend && npm run lint`                                     | ✅ 0 errors, 0 warnings                                                                  |
+| `cd frontend && npx vitest run src/modules/finance`               | ✅ 74 files, 909 passed                                                                  |
 
 ---
 
