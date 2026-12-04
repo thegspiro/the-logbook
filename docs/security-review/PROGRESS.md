@@ -16,12 +16,58 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** PR [#4927](https://github.com/thegspiro/the-logbook/pull/4927)
-(Feature 07, Users & organizations, pass 20) merged — confirmed via a fresh
+**None.** PR [#4929](https://github.com/thegspiro/the-logbook/pull/4929)
+(Feature 08, Membership pipeline, pass 21) merged — confirmed via a fresh
 `gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero
-`claude/security-review-*` results (only #4928, an unrelated app-review
+`claude/security-review-*` results (only #4930, an unrelated app-review
 pass) — this pass's own Step 0 check, 2026-12-04, run fresh against a
-freshly fetched `main`.
+freshly fetched `main` at `4773d5daf`.
+
+This iteration continued the rotation: **09 (Medical screening, PHI), pass
+20** — 0 fixed, 0 new findings. A real delta since the feature's own pass 19
+baseline (PR #4874): a genuinely new sub-feature, the physicals information
+page (a per-organization page every member reads — office, how to book, what
+to bring, FAQ, and the files in the Medical Screening documents folder) plus
+a "your screening is scheduled" confirmation email, both landing 2026-12-02.
+This exact delta had already been read and fixed, same day, by
+`docs/app-review/medical-screening.md`'s own Pass 8 before this iteration
+started (6 fixes: MS2-21 through MS2-26, covering a date-shadowing bug in the
+confirmation's idempotency key, a claim-release-on-error bug, an overly
+strict office-email validator, an oversized-FAQ-entry crash, and a
+shared-loading-flag frontend race). This pass worked the delta independently
+against all seven checklist dimensions rather than trusting that pass's own
+list, and reached the same "sound" verdict by a different route: fresh AST
+route enumeration (18 routes, up from 16 — the two new ones,
+`GET`/`PUT /info`, both read directly rather than assumed), the two new
+tables' schema/migration integrity (Pitfall #2/#12/#26/#35 all clean),
+org-scoping on every new service method, email escaping and the
+never-copied/no-message-history-copy PHI-avoidance on the confirmation
+template, and the SMS-allowlist/idempotent-retry invariants (Pitfalls
+#18/#36). Standing item MS-15 (unbounded `get_compliance_roster`, LOW,
+owner-accepted) re-confirmed OPEN, unchanged. Completion gate green:
+flake8/black/isort clean on `app/ tests/ alembic/` at CI's pinned versions
+(invoked via `/usr/local/bin/python3.13 -m` after a stale linter trio on
+`PATH` was found not to match CI's pins), `validate_migrations.py --strict`
+(860 revisions, single head), `check_route_permissions.py --strict` (350
+routes, 0 errors/warnings), `generate_schema_docs.py --check` (current),
+scoped backend suite (`-k "medical_screening or screening_reminder or
+screening_info_page or screening_schedule_notice"`: 251 passed, 1
+pre-existing environment-only skip (`py_vapid`), 0 failed), frontend
+typecheck clean (0 errors), frontend lint clean (0 errors/warnings, after a
+fresh `npm ci` from the repo root — `node_modules` was not yet present in
+this worktree), `vitest run src/modules/medical-screening` (117 passed, 19
+files). Full write-up:
+[`MS-09-medical-screening.md`](./MS-09-medical-screening.md) (Pass 20
+section).
+
+**PR (this pass, pass 20)** — pass 20 (this PR), branch
+`claude/security-review-medical-screening`. Subscribed to PR activity;
+awaiting CI and merge.
+
+**Next feature:** 10 (Documents & legal) — ⬜, once this PR merges.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 08, Membership pipeline, pass 21, PR #4929, merged), preserved for history</summary>
 
 This iteration continued the rotation: **08 (Membership pipeline), pass
 21** (this file's own counter for the feature; the rotation-lap pass number
@@ -65,11 +111,10 @@ repo root — `node_modules` was not yet present in this worktree). Full
 write-up: [`MP-08-membership-pipeline.md`](./MP-08-membership-pipeline.md)
 (Pass 21 section).
 
-**PR (this pass, pass 21)** — [#4929](https://github.com/thegspiro/the-logbook/pull/4929),
-branch `claude/security-review-membership-pipeline-p21`. Subscribed to PR
-activity; awaiting CI and merge.
+**PR** — [#4929](https://github.com/thegspiro/the-logbook/pull/4929),
+branch `claude/security-review-membership-pipeline-p21`. Merged.
 
-**Next feature:** 09 (Medical screening, PHI) — ⬜, once this PR merges.
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 06, Elections & ballots, pass 20, PR #4926, merged), preserved for history</summary>
@@ -32262,7 +32307,7 @@ repeated here.
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20                                                                                                                                                                                                                                                                                           | ✅     |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                       | ✅     |
-| 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜     |
+| 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
