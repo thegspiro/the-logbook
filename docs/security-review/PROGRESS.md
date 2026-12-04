@@ -62,10 +62,9 @@ clean (0 errors), frontend lint clean (0 errors/warnings). Full write-up:
 [`USR-07-users-organizations.md`](./USR-07-users-organizations.md) (Pass 20
 section).
 
-**PR (this pass, pass 20)** — pending, opened immediately after this commit;
-branch `claude/security-review-users-organizations` (or the next available
-`-pN` suffix if that name is already used by a prior PR — checked before
-branching). Will subscribe to PR activity once opened.
+**PR (this pass, pass 20)** — [#4927](https://github.com/thegspiro/the-logbook/pull/4927),
+branch `claude/security-review-users-organizations`. Subscribed to PR
+activity; awaiting CI and merge.
 
 **Next feature:** 08 (Membership pipeline) — ⬜, once this PR merges.
 
