@@ -50,10 +50,19 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
   const [coverage, setCoverage] = useState<LinkCoverage | null>(null);
   /** template item id -> chosen inventory item id. Absent means "leave it". */
   const [choices, setChoices] = useState<Record<string, string>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
+    // The modal stays mounted while closed, so an earlier open's matches and
+    // choices would otherwise show — and be applicable — until this load ends,
+    // and for good if it fails.
+    setMatches([]);
+    setCoverage(null);
+    setChoices({});
+    setLoadError(null);
     setLoading(true);
     void equipmentCheckService
       .getInventoryMatches(templateId)
@@ -69,7 +78,7 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
         setChoices(preselected);
       })
       .catch((err: unknown) => {
-        if (!cancelled) toast.error(getErrorMessage(err, 'Failed to load inventory matches'));
+        if (!cancelled) setLoadError(getErrorMessage(err, 'Failed to load inventory matches'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -77,7 +86,7 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
     return () => {
       cancelled = true;
     };
-  }, [isOpen, templateId]);
+  }, [isOpen, templateId, attempt]);
 
   const selectedCount = Object.keys(choices).length;
   const withSuggestions = useMemo(() => matches.filter((m) => m.suggestions.length > 0), [matches]);
@@ -140,6 +149,14 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
           <div className="text-theme-text-muted flex items-center justify-center gap-2 py-10 text-sm">
             <Loader2 className="h-4 w-4 animate-spin" />
             Matching this checklist against your inventory…
+          </div>
+        ) : loadError ? (
+          <div className="alert-danger flex flex-wrap items-center gap-2" role="alert">
+            <AlertTriangle className="text-theme-alert-danger-icon h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="text-theme-alert-danger-text flex-1 text-sm">{loadError}</p>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </button>
           </div>
         ) : (
           <>
