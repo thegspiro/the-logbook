@@ -7,6 +7,58 @@
 
 ---
 
+## Pass 8 (2026-12-04) — what pass 7 left open (5 fixed, 0 flagged)
+
+### Scope
+
+Inventory's changes since pass 7 are all equipment-check screens. App review
+B7 had already read and tested them. This pass took up pass 7's two open items:
+the lists that showed a failed load as empty, and the CSV dry run's missing
+bounds. Each fix has a test that was red on the unfixed code. A separate agent
+made the four frontend fixes, and this pass checked each of its tests red
+against the unfixed components before committing.
+
+### Fixed
+
+#### INV2-33 — LOW/MED — The CSV dry run passed a row the real import refused — ✅ FIXED
+
+`_coerce_csv_row` copied free text with no length check, and a quantity or
+price with no upper bound. The dry run writes nothing, so it passed the row.
+The real import then hit the database and reported
+"An unexpected error occurred".
+
+The row reader, which both paths share, now refuses:
+
+- text longer than its column, with the limit read from the model;
+- `TEXT` past 65,535 bytes;
+- a quantity past `INT`;
+- a price past `NUMERIC(10, 2)`.
+
+The preview now refuses what the import would, and the import names the field
+and its limit (`test_inventory_csv_row_bounds.py`,
+`test_inventory_import_dry_run.py`).
+
+#### INV2-34 to INV2-37 — LOW — Four lists showed a failed load as empty or all done — ✅ FIXED
+
+| ID      | Where                           | What a failed load used to say                                                                        |
+| ------- | ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| INV2-34 | the NFC enroll page             | "Every matching item already has a working tag."                                                      |
+| INV2-35 | `NfcTagsCard`                   | "No NFC tags are linked to this item."                                                                |
+| INV2-36 | the shelf audit's recent audits | "No shelves audited yet.", and the next NFC tap cleared the error                                     |
+| INV2-37 | `InventoryMatchModal`           | "Everything is already linked." The modal also kept an earlier open's choices, which could be applied |
+
+Each list now keeps its own load error and shows it, with Try again, in place
+of the list. The match modal also clears an earlier open's matches and choices
+when it opens.
+
+### Flagged
+
+None. INV2-26 to INV2-32 from pass 7 are unchanged.
+
+### Completion gate
+
+See the pull request.
+
 ## Pass 7 (2026-11-30) — what pass 6 left unread
 
 **Backend:** `services/inventory_service.py`, `endpoints/inventory.py`,
