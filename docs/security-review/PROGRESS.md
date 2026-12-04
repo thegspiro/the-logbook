@@ -48,9 +48,9 @@ environment-only skip), frontend typecheck/lint clean. Full write-up:
 [`SEC-00-cross-cutting-baseline.md`](./SEC-00-cross-cutting-baseline.md)
 (Pass 21 section).
 
-**PR (this pass, pass 21)** — [#PENDING](#), branch
-`claude/security-review-cross-cutting-p21`. To be recorded in a follow-up
-commit on the same branch once opened, per the skill's Step 8.
+**PR (this pass, pass 21)** — [#4914](https://github.com/thegspiro/the-logbook/pull/4914),
+branch `claude/security-review-cross-cutting-p21`. Subscribed to PR
+activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 34, Frontend shared, pass 19, PR #4913, merged), preserved for history</summary>
