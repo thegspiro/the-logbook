@@ -1,8 +1,244 @@
 # Security Review 05 — Finance & Approvals
 
-**Prefix:** `FIN` · **Iteration:** 05 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, [#3225](https://github.com/thegspiro/the-logbook/pull/3225)), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-18 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19) · **PR:** [#1809](https://github.com/thegspiro/the-logbook/pull/1809) (pass 1)
+**Prefix:** `FIN` · **Iteration:** 05 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, [#3225](https://github.com/thegspiro/the-logbook/pull/3225)), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-10-31 (pass 14), 2026-11-04 (pass 15), 2026-11-18 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19), 2026-12-04 (pass 20) · **PR:** [#1809](https://github.com/thegspiro/the-logbook/pull/1809) (pass 1)
 
 ---
+
+## Pass 20 (2026-12-04) — real delta: an app-review batch (FIN2-25…32, FIN6-numbered in-code) already landed and verified sound against all seven checklist dimensions — 0 fixed, 0 new findings
+
+**Baseline:** pass 19's own merge (`730913d71`) — confirmed still an ancestor of
+`HEAD` (`6ccc8f3a5`, PR #4922's merge) via `git merge-base --is-ancestor`.
+
+**Route inventory re-enumerated by AST, fresh, not diffed from the prior
+claim:** `finance.py` — **150 routes**, unchanged from pass 19.
+`quickbooks_online.py` — **8 routes**, unchanged.
+`public/finance_approvals.py` — **3 routes**, unchanged. All 161 walked by a
+script that extracts every `@router.<method>` decorator and its function's
+`Depends(...)` defaults directly via `ast`, not grepped: 160 of 161 carry
+`require_permission`/`get_current_user`; the one without
+(`GET /oauth/callback`, `quickbooks_online.py:125`) is the Intuit OAuth
+redirect target, intentionally public, with the three-way state/nonce/cookie
+binding `SEC-00`/pass-16 already verified and this pass re-read unchanged
+(file has zero diff against the pass-19 baseline — see below).
+`check_route_permissions.py --strict`: 348 total application routes (347 at
+pass 19; the +1 is `ccr-c19126a4-g7082j`'s "Pause and re-open membership
+recruitment" route, outside this feature, confirmed by its own PR title and
+by this feature's own route count holding at 161), 0 errors, 0 warnings.
+`check_endpoint_permissions.py --strict`: 2400 documented route handlers, 0
+errors, 0 warnings.
+
+**Real delta, not a zero-delta pass.** Scope-file diff
+(`git diff --stat 730913d71..HEAD -- <13 declared/absorbed files>
+frontend/src/modules/finance/`): `finance.py` (+11/−2), `finance_service.py`
+(+92/−17), `finance_report_service.py` (+2/−2), and 29 frontend files
+(+1165/−349 across detail/list pages, the store, the module's own API
+service, and new test files) — 30 files, 1165 insertions, 349 deletions.
+`public/finance_approvals.py`, `quickbooks_online.py`,
+`quickbooks_online_client.py` and `quickbooks_sync_service.py` are all
+byte-for-byte unchanged (`git diff` against each is empty).
+
+**The entire delta is already-merged, already-tested app-review work**
+(`docs/app-review/finance.md`'s Pass 7, 2026-12-01, FIN2-25…32 fixed /
+FIN2-33…37 flagged — commits `9aabc361a`, `b1b3da573`, `206a7590a`,
+`c0403d185`, each with its own red-before-green test), read in full against
+this checklist's seven dimensions rather than taken on that review's own
+word, since app-review and this rotation score different things (correctness
+vs. the security surface):
+
+- **Checklist §6 (abuse resistance / bounded input):** `mark_expense_paid`'s
+  `payment_method` and `issue_check`'s `check_number` query params are now
+  `max_length=50` (the column's width — an over-length value was a 500, not a 422) and `check_number` additionally gets `min_length=1, pattern=r"\S"` (a
+  check is never issued with a number of spaces alone). `backend/app/api/v1/
+endpoints/finance.py:4369,4729`.
+- **Checklist §7 / Pitfall #27 (capacity-check locking), re-verified by direct
+  read, not citation:**
+  - `generate_member_dues` now locks the `DuesSchedule` row
+    (`with_for_update()`) and reads the already-billed member-id set as a
+    locking read before inserting, closing a double-bill race where two
+    concurrent "Generate dues" runs each found nobody billed and both
+    inserted (`finance_service.py:7820-7844`).
+  - `add_expense_line_item` now loads the parent `ExpenseReport` with
+    `for_update=True` before inserting a line, matching `_draft_line`'s
+    existing lock (`finance_service.py:6140-6143`).
+  - `reverse_waiver`'s read gained `.with_for_update()` **and**
+    `.execution_options(populate_existing=True)` — the second half matters:
+    without it a `selectinload`-eager-loaded row already in the identity map
+    is served unrefreshed even after the lock is taken, which is exactly the
+    gap `FIN2-25` (below) also closes for budget-request decisions
+    (`finance_service.py:8224-8227`).
+  - `void_check`'s `is_accounted_for` check (whether a report or return
+    already exists against a cash advance) is now a locking read
+    (`lock=True`), closing a race where a void and a competing report/return
+    could both read before either committed (`finance_service.py:7379`).
+  - **`FIN2-25` (budget requests, `finance_budget_request_service.py`),
+    re-verified directly in code, not from the app-review write-up alone:**
+    `_load(..., lock=True)` now takes `execution_options(populate_existing=
+True)`, with the comment on the method explaining exactly why — `decide_
+request`/`review_request` read the request unlocked, take the fiscal
+    year's lock, then re-read the request locked; without the refresh that
+    second read served the stale unlocked copy, so a withdraw or amount edit
+    committed while the decision waited on the year's lock went unseen and
+    the request was approved from its already-superseded "submitted" state.
+    `finance_budget_request_service.py:373-400`.
+- **Checklist §2 (role fit / separation of duties) — `FIN8-05-1` re-verified
+  FIXED, not merely re-asserted from the doc.** Pass 19 recorded this as
+  "remains resolved… unchanged"; this pass re-read `decide_request`'s body
+  directly (`finance_budget_request_service.py:749-755`) and confirmed the
+  guard pass 19 described is still there, verbatim: a `finance.manage` holder
+  who submitted the request, or who owns the line it charges, is refused with
+  `BudgetRequestForbiddenError` before any write. Mirrored in
+  `KNOWN_LIMITATIONS.md` since 2026-10-26; no correction needed.
+- **Checklist §4/Pitfall #33 (log formatting), re-verified:** the duplicate-
+  dues-payment log line (`finance_service.py:8004-8009`) is the single-
+  positional-argument form carrying the record id, not the member-typed
+  reference string, matching pass 19's description exactly — confirmed by
+  reading the current line, not the prior pass's quote of it.
+- **Checklist §5 (data exposure) — the finance store's sign-out reset, now
+  hardened against the in-flight-response race its own fix could have left
+  open.** `financeStore.ts` subscribes to `useAuthStore` and empties on any
+  user-id change (landed before pass 19's baseline). This pass's delta adds
+  per-list/per-detail ticket counters (`listTickets`, `latestDetailId`) that
+  the sign-out subscriber also bumps/clears — so a request already in flight
+  for the previous signed-in user, were one to resolve after the reset,
+  cannot land over the cleared store. Read `financeStore.ts` in full rather
+  than inferring this from the subscriber alone: `takeListTicket` is called
+  for every tracked key inside the subscriber body, which invalidates any
+  ticket a pre-reset fetch is still holding.
+- **Checklist §1/§2 UI-only correctness fixes with no server-side
+  counterpart to re-check** (confirmed by reading each diff, not assumed from
+  description): double-submit guards on cancel/void/withdraw actions
+  (`run()` wrapper on `CheckRequestDetailPage.tsx`/
+  `PurchaseRequestDetailPage.tsx`/`ExpenseReportDetailPage.tsx`'s handlers),
+  a distinct error-vs-not-found state on detail-page load failure (so a
+  transient 500 no longer reads as "removed"), and the approval-chains/
+  QuickBooks-export-settings "failed load read as empty, inviting a
+  duplicate" fix (`FIN2-31`/`FIN2-32`) — all already-authenticated,
+  already-permission-gated screens; none changes what the backend will
+  accept or return.
+
+**Standing items — re-verified by direct read of the current code, not by
+re-asserting the prior pass's text:**
+
+- **FIN-30 (LOW, OPEN/FLAGGED)** — `list_dues_payments`
+  (`finance_service.py:8144-8162`) is still a plain `select(MemberDues)…
+options(selectinload(MemberDues.payments))` with no `.offset()`/`.limit()`
+  of any kind; unchanged since pass 4. Still the owner's 2026-10-05 decision
+  (one member's own ledger, not an org-wide table); `KNOWN_LIMITATIONS.md`'s
+  wording already matches this exactly, no correction needed.
+- **FIN8-05-1** — see above; re-confirmed FIXED, not merely "remains
+  resolved."
+- **FIN2-33…37 (app-review, LOW, owner decisions)** — already mirrored in
+  `KNOWN_LIMITATIONS.md` by app-review's own pass; re-read each against this
+  checklist's seven dimensions and confirmed none is an auth, tenancy,
+  injection, data-exposure, abuse-resistance or schema-integrity gap — all
+  five are business-rule/correctness questions (a QuickBooks reversal on a
+  deleted advance return, two approval steps sharing an order, a review
+  total's arithmetic, non-atomic step renumbering, an empty re-import
+  download). `FIN2-34` (steps sharing an order) is the one closest to this
+  checklist's surface — it is about a tied step's _link_ arriving un-actable
+  for its first 404, not about acting out of order or bypassing a step — so
+  it stays a correctness/UX finding, not a security one; the actual
+  out-of-order-approval guard (`_ensure_current_step`, see "Verified good"
+  below) is unaffected by it.
+
+**New, verified directly against this pass's specific concerns:**
+
+- **Public approval-by-token surface** (`public/finance_approvals.py`,
+  byte-identical to pass 19) — re-read in full. Token: `secrets.
+token_urlsafe(32)` (256 bits), 20-255 char + `^[A-Za-z0-9_-]+$` bounds
+  enforced both in the Pydantic `Path(...)` declaration and redundantly in
+  `_load_record` (defense if the route is ever called with the validation
+  bypassed); exact-match lookup (`== token`, never a `LIKE`), single-use
+  (`approval_token` set to `None` the instant `approve_by_token`/
+  `deny_by_token` act, under the same `.with_for_update()` that read it), a
+  7-day expiry checked against `datetime.now(timezone.utc)` (not a stored,
+  staleable value), and a per-IP rate limit (`public_rate_limit`, 30/60s)
+  ahead of the DB lookup. `approve_by_token`/`deny_by_token` both call
+  `_ensure_current_step`, so a later step's token cannot jump ahead of an
+  earlier one, and both check `_chain_is_denied` first, so a prior denial
+  cannot be reversed by a later step's pending token. 404-before-400 ordering
+  (`_load_record` resolves the token before the service call) means an
+  unknown token and an already-acted-on token are indistinguishable from a
+  state error only after the token is proven to exist, matching checklist §1.
+  No escalation path found: the detail/action responses expose only title,
+  amount, requester name and a late-line count (`ApprovalDetailResponse`),
+  never the full entity, never another step's token, never which org it
+  belongs to.
+- **QuickBooks token storage/refresh** — `QuickBooksConnection.access_token`/
+  `refresh_token`/`pending_attempt` are all `EncryptedText` (AES-256 at rest,
+  the project's standard mechanism); grepped both `quickbooks_sync_service.py`
+  and `quickbooks_online_client.py` for any `logger`/`log.`/`print(` call
+  naming `access_token`/`refresh_token` — zero hits, so a token never reaches
+  a log line. `QuickBooksConnectionResponse` (schema) does not echo either
+  field. `connected_by` is `ForeignKey(..., ondelete="SET NULL")` with
+  `nullable=True` (Pitfall #2).
+- **QuickBooks sync idempotency (Pitfall #36), read end-to-end rather than
+  trusted from the module's own docstring:** `QuickBooksPosting` carries a DB-
+  level `UniqueConstraint("organization_id", "payment_type", "payment_id")` —
+  the row that makes a payment post once whatever runs twice — plus a second
+  `UniqueConstraint("realm_id", "qb_purchase_id")` so two posting rows can
+  never name the same QuickBooks object. `enqueue()` takes the org-scoped
+  `QUICKBOOKS_EXPORT` lock (`lock_organization_scope`) before its `_no_posting`
+  EXISTS-subquery check-then-insert, serializing two concurrent sweeps at the
+  organization level — the DB unique constraint is the backstop, not the only
+  guard. Every create to Intuit carries a stable `request_id` ("Intuit's
+  `requestid`") that survives transient-failure retries and is replaced only
+  after an outright refusal; `retry_posting` locks the row, requires
+  `status == STATUS_FAILED` before resetting it to `queued` under a **new**
+  `request_id` (correct — the old id named a request Intuit already rejected,
+  so resending it unchanged would just be refused again, not replay a
+  success). `list_postings`/`retry_posting` both filter `organization_id ==`
+  (checklist §3); `list_postings` caps at `limit=200` (checklist §6).
+- **Approval-chain step ordering, read end-to-end for this pass's specific
+  question ("can a step be skipped, approved out of order, or approved by
+  someone without the right permission for that step"):**
+  `_ensure_current_step` — called by `approve_step`, `deny_step`,
+  `approve_by_token` and `deny_by_token` alike — refuses to act unless (a) no
+  step on the entity has already denied it (`_chain_is_denied`, closing a
+  path where approving a later PENDING step after an earlier DENIED one could
+  flip a refused request back to approved) and (b) the record being acted on
+  **is** `get_current_pending_step`'s answer, i.e. the earliest
+  still-pending step in chain order. A later step's approver — in-app or by
+  token — cannot act ahead of an earlier one; denying terminates the whole
+  chain (`_terminate_pending_steps`) rather than merely that step. In-app
+  `approve_step`/`deny_step` additionally gate on `user_matches_step`
+  (`finance_approver_matching.py`) unless the caller holds
+  `finance.configure_approvals`, so a named step cannot be acted on by
+  someone the step does not name.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 20)
+
+| Check                                                                            | Result                                                                                   |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI's pin, 7.4.1, via `/usr/local/bin/python3.13`) | ✅ 0 violations                                                                          |
+| `black --check app/ tests/ alembic/` (26.10.1, via `/usr/local/bin/python3.13`)  | ✅ 3683 files unchanged                                                                  |
+| `isort --check-only app/ tests/ alembic/`                                        | ✅ clean                                                                                 |
+| `python3 scripts/validate_migrations.py --strict`                                | ✅ 858 revisions, single head `2ab993dafede`                                             |
+| `python3 scripts/check_route_permissions.py --strict`                            | ✅ 348 routes, 0 errors, 0 warnings                                                      |
+| `python3 scripts/check_endpoint_permissions.py --strict`                         | ✅ 2400 documented handlers, 0 errors, 0 warnings                                        |
+| `pytest tests/ -q -k "finance or quickbooks or approval"`                        | ✅ 2059 passed, 2 pre-existing env-only skips (`py_vapid`, no tz tables), 0 failed, 774s |
+| `cd frontend && npm run typecheck`                                               | ✅ 0 errors                                                                              |
+| `cd frontend && npm run lint`                                                    | ✅ 0 errors, 0 warnings                                                                  |
+| `cd frontend && npx vitest run src/modules/finance/`                             | ✅ 74 files, 909 passed                                                                  |
+
+**Local-environment note, not a finding:** the worktree's test database
+(`intranet_db`, used as the test DB here since `DB_NAME` is set in the
+environment and overrides `conftest.py`'s `setdefault("DB_NAME",
+"intranet_test")`) was built by an earlier session before migration
+`2ab993dafede` ("Recruitment pause for membership pipelines") landed, so
+`Base.metadata.create_all(checkfirst=True)` — which only adds missing
+_tables_, never missing _columns_, exactly as `tests/conftest.py`'s own
+docstring warns — had an existing `membership_pipelines` table missing the
+new `recruitment_paused` columns. One test
+(`test_approve_step_response.py::TestApproveStepResponseIsMinimal::
+test_partial_approval_reports_not_completed`) failed on `sample_org_data`'s
+fixture setup inserting a row with those columns, not on anything this
+feature's code does. Fixed by running `alembic upgrade head` against the
+worktree's database (the documented remedy, short of the destructive `DROP
+DATABASE` the docstring also offers) rather than worked around; re-ran both
+the single test and the full scoped suite afterward to confirm.
 
 ## Pass 19 (2026-12-02, watchdog pickup) — real delta: an app-review batch (FIN2-2/3/6/7/8/9, FIN2-11…24) already landed and verified sound — 0 fixed, 0 new findings
 
