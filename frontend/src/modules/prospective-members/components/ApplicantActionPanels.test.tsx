@@ -319,7 +319,7 @@ describe('an applicant held by a recruitment pause', () => {
   });
 
   it('says nothing of a pause for an applicant a coordinator put on hold', () => {
-    renderPanels({ status: 'on_hold', recruitment_hold: null });
+    renderPanels({ status: 'on_hold', recruitment_hold: undefined });
 
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
