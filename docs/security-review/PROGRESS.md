@@ -60,9 +60,9 @@ files). Full write-up:
 [`MS-09-medical-screening.md`](./MS-09-medical-screening.md) (Pass 20
 section).
 
-**PR (this pass, pass 20)** — pass 20 (this PR), branch
-`claude/security-review-medical-screening`. Subscribed to PR activity;
-awaiting CI and merge.
+**PR (this pass, pass 20)** — [#4931](https://github.com/thegspiro/the-logbook/pull/4931),
+branch `claude/security-review-medical-screening`. Subscribed to PR
+activity; awaiting CI and merge.
 
 **Next feature:** 10 (Documents & legal) — ⬜, once this PR merges.
 
