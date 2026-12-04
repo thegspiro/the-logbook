@@ -8,7 +8,139 @@
 2026-10-24 (pass 16, PR #3635), 2026-10-27 (pass 17, PR #3766),
 2026-10-30 (pass 18, PR #3848), 2026-11-03 (pass 19, PR #3976),
 2026-11-11 (pass 20, PR #4228), 2026-11-21 (pass 21, PR #4504),
-2026-11-25 (pass 22, PR #4698), 2026-11-30 (pass 23, PR #4799)
+2026-11-25 (pass 22, PR #4698), 2026-11-30 (pass 23, PR #4799),
+2026-12-03 (pass 24, PR #4901)
+
+## Pass 24 (2026-12-03) — 0 fixed, 0 new findings (watchdog pickup)
+
+**Watchdog pickup.** The orchestrating session confirmed Step 0 before
+handing this iteration off: `gh api repos/thegspiro/the-logbook/pulls?state=open`
+returned zero PRs with a `claude/security-review-` head branch — PR #4900
+(Feature 22, Grants & fundraising, pass 18) had just merged as `219b17ba7`.
+Re-confirmed independently in this iteration with the same query (0 results)
+before proceeding. Row 23 (Medical supplies) confirmed as the first `⬜` row
+in `PROGRESS.md`'s rotation table against a freshly fetched `origin/main`.
+
+**Scope check — re-enumerated by AST, not diffed.** Walked every `@router.`
+decorator in `medical_supplies.py` with a standalone AST script (not grep):
+**29 routes**, unchanged from pass 23. Cross-checked every one's
+`Depends(require_permission(...))` directly against the source: all 29 carry
+it, with the same sensitivity split this router has used since pass 1 — a
+`.view_medical`/`.view` OR-gate on every `GET`, a `.manage_medical`/`.manage`
+OR-gate on every `POST`/`PATCH`/`DELETE` and on both CSV export routes
+(exports require `.manage`, not merely `.view`, the one place this router
+intentionally diverges from "reads get `.view`"). Also checked
+`backend/tests/permissionless_route_baseline.txt`: 0 entries for
+`medical_supplies.py` (its two hits are both `medical_screening.py`, a
+different feature).
+
+`git diff --stat 92a7fe7bb..origin/main` (pass 23's own merge commit,
+`92a7fe7bb`, PR #4799) restricted to this feature's own files and the shared
+service methods its router calls (`medical_supplies.py`,
+`app/mcp/tools/medical_supplies.py`, `models/inventory.py`,
+`schemas/inventory.py`, `inventory_service.py`, `equipment_check_service.py`,
+`frontend/src/modules/medical-supplies/`) found changes in three files only:
+
+- **`medical_supplies.py` (+2/−0 lines)** — `retire_medical_item` and
+  `bulk_retire_medical_items` now pass `retired_by=current_user.id` into
+  `InventoryService.retire_item`. This is this feature's own call site into
+  shared service code, so it was read directly rather than waved through:
+  `retire_item` (`inventory_service.py:4039-4108`) forwards it to
+  `log_audit_event(... user_id=str(retired_by) if retired_by else None,
+organization_id=str(organization_id))` on its own internal
+  `inventory_item_retired` audit event — previously logged with no actor and
+  no org id at all. This is additive and strictly improves auditability; it
+  does not change who can call the route (still gated by
+  `require_permission("inventory.manage_medical", "inventory.manage")`,
+  unchanged) or what gets written to the item. The router's own separate
+  `medical_item_retired` audit event (immediately below the `retire_item`
+  call, unchanged by this diff) already carried `user_id`/`username`, so this
+  closes a gap specifically in the _shared_ method's own event, not a gap in
+  this feature's route. Traced to commit `a3f9acdfa` ("fix(app-review): B3
+  inventory pass 7"), finding **INV2-23** in `docs/app-review/inventory.md` —
+  an already-reviewed, already-tested fix from the app-review rotation (a
+  different rotation from this one), re-verified here against this feature's
+  own call sites rather than re-derived. **No finding; verified good.**
+- **`inventory_service.py` (+24/−1 lines)** — besides the `retire_item`
+  audit-event change traced above, the rest of this hunk is entirely inside
+  `write_off_item` (closing open checkouts on write-off, and clearing
+  `item.active` on a `RETIRED`-status write-off approval) — also traced to
+  commit `a3f9acdfa`, findings **INV2-18**/**INV2-19**. `medical_supplies.py`
+  has no write-off route at all (`grep -n "write_off\|writeoff\|WriteOff"
+backend/app/api/v1/endpoints/medical_supplies.py`: 0 hits) — write-off is
+  exposed only on the generic Inventory router (Feature 11, already ✅), so
+  this half of the hunk is not a call site of this feature. **No finding
+  against this feature.**
+- **`equipment_check_service.py` (+6/−1 lines)** — the full hunk sits inside
+  `_apply_replacement_date` (line ~1681), which stops forwarding a check
+  submission's own `photo_urls` and always starts the row with none (photos
+  now arrive only through the dedicated, EXIF/GPS-scrubbing photo endpoint).
+  `medical_supplies.py` calls exactly two methods on this service —
+  `apparatus_expiring_stock` (`medical_supplies.py:4455`→
+  `equipment_check_service.py:4460`) and `get_item_deployments`
+  (`medical_supplies.py:2065`→`equipment_check_service.py:4336`) — confirmed
+  by grep for every call site in `medical_supplies.py` and by line position
+  in `equipment_check_service.py`: both are thousands of lines below
+  `_apply_replacement_date` and neither calls it. Traced to commit
+  `554a4e332` ("Keep check-submission photos out; sweep every store-as-given
+  call"), belonging to Equipment check & shifts (Feature 14, already ✅).
+  **No finding against this feature.**
+
+`models/inventory.py`, `schemas/inventory.py`, `app/mcp/tools/medical_supplies.py`
+and `frontend/src/modules/medical-supplies/` are byte-identical to pass 23
+(confirmed by an empty `git diff --stat` for all four, not assumed).
+
+**Re-verified directly against current code, not re-cited from pass 23's
+prose:**
+
+- **Tenant isolation (§3):** `InventoryService.record_lot_recall`/
+  `lift_lot_recall` (`inventory_service.py:2585-2657`) re-read in full: both
+  filter `organization_id`, and both lock the row before the
+  snapshot-sensitive duplicate/already-lifted check (Pitfall #27's shape),
+  unchanged since pass 22.
+- **CSV safety (§4):** `grep -n "SafeCsvWriter" medical_supplies.py`: 4 hits
+  (the import plus the 3 call sites — item export, lot export, import
+  template), unchanged.
+- **MCP tools:** `app/mcp/tools/medical_supplies.py` re-read in full
+  (byte-identical to pass 23) — all four tools remain read-only, gated on
+  `VIEW_PERMISSIONS`, pinned to `MEDICAL_ITEM_TYPES` and the caller's own
+  `organization_id` via `org_uuid(principal)`, and paginated through
+  `clamp_limit`/`clamp_offset`.
+- **Frontend (HIPAA/PII, §5):** `UNCACHEABLE_PREFIXES`
+  (`frontend/src/utils/apiCache.ts`) still excludes `/medical-screening/` and
+  not `/medical-supplies/` — unchanged, still the correct split (department
+  stock data here, not member PHI).
+
+**0 new findings.** MSUP-1 through MSUP-27 all re-verified intact. MSUP-4 and
+MSUP-11 remain the only open items, both owner-accepted (2026-10-05,
+confirmed still recorded in `docs/KNOWN_LIMITATIONS.md`) and unchanged.
+
+### Completion gate (pass 24)
+
+| Check                                                                                  | Result                                                           |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (flake8 7.4.1, CI's pinned version)                      | ✅ clean                                                         |
+| `black --check app/ tests/ alembic/` (black 26.10.1, CI's pinned version)              | ✅ clean — 3678 files unchanged                                  |
+| `isort --check-only app/ tests/ alembic/` (isort 9.0.2, CI's pinned version)           | ✅ clean                                                         |
+| `python3 scripts/validate_migrations.py --strict`                                      | ✅ 857 revisions, single head `f4a8c2e6b9d1`                     |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                      | ✅ 348 routes, 0 errors, 0 warnings                              |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                   | ✅ 2397 handlers, 0 errors, 0 warnings                           |
+| `python3 scripts/generate_schema_docs.py --check`                                      | ✅ `DATABASE_SCHEMA.md` up to date                               |
+| `python3.13 -m pytest tests/ -q -k "medical_supplies or medical_supply or lot_recall"` | ✅ 216 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                     | ✅ 0 errors                                                      |
+| `cd frontend && npm run lint`                                                          | ✅ 0 errors, 0 warnings                                          |
+| `npx vitest run src/modules/medical-supplies`                                          | ✅ 210 passed (10 files)                                         |
+| `npx vitest run src/modules/testing/testingRegistry.test.ts`                           | ✅ 12 passed                                                     |
+
+No source file was modified by this pass itself — a true re-verification
+pass. The real delta since pass 23 (an app-review audit-trail/write-off fix
+on shared `inventory_service.py` and a check-submission photo-scrubbing fix
+on `equipment_check_service.py`, both already merged to `main` by other,
+non-rotation work) is reviewed clean above: the one hunk that is this
+feature's own call site (`retired_by` threaded into `retire_item`'s audit
+event) strictly improves auditability and changes no authorization or
+tenancy behavior, and the rest belongs to Inventory and Equipment
+check/shifts, both already `✅` in the rotation.
 
 ## Pass 23 (2026-11-30) — 0 fixed, 0 new findings (watchdog pickup)
 
