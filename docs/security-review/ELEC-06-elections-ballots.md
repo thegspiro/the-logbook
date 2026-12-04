@@ -1,6 +1,215 @@
 # Security Review 06 — Elections & Ballots
 
-**Prefix:** `ELEC` · **Iteration:** 06 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-11-01 (pass 14), 2026-11-05 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18) · **PR:** [#1810](https://github.com/thegspiro/the-logbook/pull/1810) (pass 1), [#1948](https://github.com/thegspiro/the-logbook/pull/1948) (pass 2), [#2162](https://github.com/thegspiro/the-logbook/pull/2162) (pass 3, rounds 1-6, merged before round 7's fix was ready — see [#2173](https://github.com/thegspiro/the-logbook/pull/2173)), [#2173](https://github.com/thegspiro/the-logbook/pull/2173) (pass 3, round 7), [#2400](https://github.com/thegspiro/the-logbook/pull/2400) (pass 4), [#2546](https://github.com/thegspiro/the-logbook/pull/2546) (pass 5), [#2600](https://github.com/thegspiro/the-logbook/pull/2600) (pass 6 — corrected here from the "(this PR)" placeholder pass 6's own write-up left unresolved after merge), [#2947](https://github.com/thegspiro/the-logbook/pull/2947) (pass 7), [#3142](https://github.com/thegspiro/the-logbook/pull/3142) (pass 8), [#3248](https://github.com/thegspiro/the-logbook/pull/3248) (pass 9), pass 10 ([#3404](https://github.com/thegspiro/the-logbook/pull/3404)), pass 11 ([#3564](https://github.com/thegspiro/the-logbook/pull/3564)), pass 12 ([#3691](https://github.com/thegspiro/the-logbook/pull/3691)), pass 13 ([#3809](https://github.com/thegspiro/the-logbook/pull/3809)), pass 14 ([#3904](https://github.com/thegspiro/the-logbook/pull/3904)), pass 15 ([#4052](https://github.com/thegspiro/the-logbook/pull/4052)), pass 16 ([#4435](https://github.com/thegspiro/the-logbook/pull/4435)), pass 17 ([#4659](https://github.com/thegspiro/the-logbook/pull/4659)), pass 18 ([#4730](https://github.com/thegspiro/the-logbook/pull/4730)), pass 19 (this PR)
+**Prefix:** `ELEC` · **Iteration:** 06 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12), 2026-10-28 (pass 13), 2026-11-01 (pass 14), 2026-11-05 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17), 2026-11-26 (pass 18), 2026-12-02 (pass 19), 2026-12-04 (pass 20) · **PR:** [#1810](https://github.com/thegspiro/the-logbook/pull/1810) (pass 1), [#1948](https://github.com/thegspiro/the-logbook/pull/1948) (pass 2), [#2162](https://github.com/thegspiro/the-logbook/pull/2162) (pass 3, rounds 1-6, merged before round 7's fix was ready — see [#2173](https://github.com/thegspiro/the-logbook/pull/2173)), [#2173](https://github.com/thegspiro/the-logbook/pull/2173) (pass 3, round 7), [#2400](https://github.com/thegspiro/the-logbook/pull/2400) (pass 4), [#2546](https://github.com/thegspiro/the-logbook/pull/2546) (pass 5), [#2600](https://github.com/thegspiro/the-logbook/pull/2600) (pass 6 — corrected here from the "(this PR)" placeholder pass 6's own write-up left unresolved after merge), [#2947](https://github.com/thegspiro/the-logbook/pull/2947) (pass 7), [#3142](https://github.com/thegspiro/the-logbook/pull/3142) (pass 8), [#3248](https://github.com/thegspiro/the-logbook/pull/3248) (pass 9), pass 10 ([#3404](https://github.com/thegspiro/the-logbook/pull/3404)), pass 11 ([#3564](https://github.com/thegspiro/the-logbook/pull/3564)), pass 12 ([#3691](https://github.com/thegspiro/the-logbook/pull/3691)), pass 13 ([#3809](https://github.com/thegspiro/the-logbook/pull/3809)), pass 14 ([#3904](https://github.com/thegspiro/the-logbook/pull/3904)), pass 15 ([#4052](https://github.com/thegspiro/the-logbook/pull/4052)), pass 16 ([#4435](https://github.com/thegspiro/the-logbook/pull/4435)), pass 17 ([#4659](https://github.com/thegspiro/the-logbook/pull/4659)), pass 18 ([#4730](https://github.com/thegspiro/the-logbook/pull/4730)), pass 19 ([#4870](https://github.com/thegspiro/the-logbook/pull/4870)), pass 20 (this PR)
+
+---
+
+## Pass 20 (2026-12-04) — app-review B5 pass 8's correctness fixes, re-verified for security: 0 fixed, 0 new findings
+
+**Baseline:** `ef8876aa2` (PR #4870, pass 19's own merge — the "true zero
+delta" pass). **Head:** `b45741cca` (`origin/main` at the start of this
+iteration — PR #4923's merge, Feature 05 Finance & approvals pass 20). 426
+commits between baseline and head.
+
+**A real delta this time**, unlike pass 19. `git diff --stat` against the
+declared/absorbed scope file list (`elections.py`, `election_service.py`,
+`schemas/election.py`, `models/election.py`, `voter_rules.py`,
+`election_attendance_service.py`, `election_defaults.py`,
+`minutes_election_filing.py`, `email_templates_elections.py`,
+`utils/election_ballot_pdf.py`, `utils/election_pdf_style.py`,
+`utils/minutes_election_corrections.py`, `mcp/tools/elections.py`, the
+entire `frontend/src/modules/elections/` tree) found changes in exactly
+three backend files (`elections.py` +17/-1, `models/election.py` +10/-1,
+`election_service.py` +67/-7). A second, wider sweep
+(`git diff --name-status` filtered for `elect|ballot|voter|candidate`) also
+caught the ballot-voting frontend components that have lived outside
+`modules/elections/` since pass 9 — `ElectionBallot.tsx`, `ElectionResults.tsx`,
+`election-detail/RecordPaperBallotsModal.tsx`, `pages/BallotVotingPage.tsx`,
+and their test files — plus doc-only touches
+(`docs/app-review/elections.md`, `docs/training/14-elections.md`,
+`wiki/Module-Elections*.md`).
+
+**All of it is one already-landed, already-gated commit:**
+`6fd9d16e8 fix(app-review): B24 core infra pass 7` (merged via `5eecc1ae5`,
+"Merge main after #4810"), which is `docs/app-review/elections.md` Pass 8
+(2026-11-30), ELEC2-23 through ELEC2-29 fixed. That pass's own scope
+statement: "The security review checked who may act, not whether the result
+is right" — pass 8 is a correctness pass over casting, links, proxies and
+lists; nothing in it had the security checklist run against it yet. This
+pass does that, rather than re-deriving app-review's own findings.
+
+### Re-enumeration (AST), not inherited
+
+`elections.py`: **76 routes — unchanged** from pass 19. AST walk over every
+route decorator's function: 0 routes without a `Depends(` reference anywhere
+in the signature. The same 5 public, token-scoped routes (`POST
+/ballot/lookup`, `POST /ballot/vote`, `POST /ballot/vote/bulk`, `POST
+/{election_id}/verify-receipt`, the deprecated `GET` twin) and the same 7
+self-scoped sign-in-only routes (`permissionless_route_baseline.txt`:
+`cast_bulk_votes`, `cast_proxy_vote`, `cast_vote`, `check_eligibility`,
+`get_member_ballot`, `list_my_proxy_authorizations`, `submit_member_ballot`)
+are unchanged — each handler read directly, not trusted from the count
+alone. `check_route_permissions.py --strict`: 348 routes app-wide, 0 errors,
+0 warnings (unchanged from SEC-00 pass 21's own figure).
+
+### The delta against each checklist dimension
+
+**1. Auth coverage** — no route added or removed; 0 new routes without
+`Depends`.
+
+**2. Authorization** — every touched route's permission string is
+unchanged (`elections.manage` on the three voter-override endpoints and the
+attendee import).
+
+**3. Tenant isolation (XC-1/XC-3)** — this is the delta's main shape. Four
+endpoint functions (`import_meeting_attendees`, `add_voter_override`,
+`remove_voter_override`, `bulk_add_voter_overrides`) and six service
+methods (`get_election`'s new `for_update` parameter,
+`check_in_attendee`/`remove_attendee`, `add_proxy_authorization`,
+`revoke_proxy_authorization`) gained
+`.with_for_update().execution_options(populate_existing=True)` on a
+`select(Election)` that already filtered `.where(Election.organization_id
+== ...)`. Read each of the eight sites directly, not just the diff's
+context lines: the lock is added to an already org-scoped query in every
+one, and does not relax or remove that filter anywhere. `add_voter_override`
+separately re-validates `body.user_id` against
+`User.organization_id == current_user.organization_id` before storing it
+(XC-1) — unchanged by this delta, confirmed still present.
+`revoke_proxy_authorization`'s `authorization_id` is resolved only inside
+the already-org-scoped election's own `proxy_authorizations` JSON list,
+never by an independent cross-org lookup, so the new locking `select(Vote)
+.where(Vote.election_id == str(election_id)).with_for_update()` it added
+cannot be an IDOR vector either — `election_id` there is the same
+org-scoped id the outer query already resolved.
+
+**4. Injection** — no new raw SQL; `elections.py` and `election_service.py`
+carry no `.like()`/`.ilike()` at all (grep, 0 hits — this feature has no
+free-text search surface); no new CSV export.
+
+**5. Data exposure** — `Vote.user_agent` gained a `@validates` callback
+truncating to 500 characters before insert, matching the column's existing
+`String(500)`. This is an availability fix (a long browser UA string was
+failing the insert under strict `sql_mode` with "Data too long", refusing
+the member's whole vote), not an exposure change: the field was already
+stored, already audit-only, and is not returned in any voter-facing
+response before or after this change.
+
+**6. Abuse resistance / the close-of-polls race (Pitfall #27 — this
+feature's own named focus, and this task's specific instruction to check
+"can a vote be recorded after the election is closed, or double-counted
+under concurrent submission")** — the substance of the delta:
+
+- _List-rewrite race (ELEC2-27)._ `check_in_attendee`, `remove_attendee`,
+  `add_proxy_authorization`, `revoke_proxy_authorization`, and the three
+  voter-override writers each read-deepcopy-mutate-write a JSON list on the
+  `Election` row with no lock. Two officers acting at once each read the
+  pre-edit list, and the second writer's commit silently overwrote the
+  first's change — a lost check-in (which gates attendance-based voting), a
+  lost proxy revoke, or a bypassed voter-override cap, each behind a 200.
+  Each site now takes the `Election` row lock first. Verified directly: all
+  eight sites do carry the lock, and none has a decoy earlier
+  `select(Election)` in the same function that would let the guard test's
+  `inspect.getsource` regex pass without the real statement being locked.
+- _Stale-vote-count race (ELEC2-28)._ Both token routes
+  (`cast_vote_with_token`, `submit_ballot_with_token`) already locked the
+  `Election`/`VotingToken` rows before this delta
+  (`_lock_token_ballot_for_submission`, present since an earlier pass), but
+  then re-checked "has this voter already voted" with a **plain**
+  `select(Vote)`. Under MySQL's default REPEATABLE READ that read answers
+  from the transaction's snapshot taken before the lock was acquired, so a
+  vote the same member cast through the authenticated app in the
+  milliseconds the token route waited on the lock was invisible to the
+  check — in a multi-seat or approval race this let one voter's total
+  exceed the per-position cap by one. Both reads are now
+  `.with_for_update()` too, and the logic around them
+  (`election_service.py:11151-11199`) is now byte-for-byte parallel to
+  `_validate_vote_limits`'s own long-standing locking read and `is_yes_no`
+  override (`election_service.py:2480-2545`) — compared line by line, and
+  nothing diverges between the two. This closes exactly the race this
+  review was asked to look for; it was found and closed by app-review's own
+  correctness pass, independently of this review, and this pass's job was
+  to confirm the fix does not weaken org-scoping or the token invariants —
+  it does not.
+- _Same-motion double vote (ELEC2-26, adjacent to the locking fixes but not
+  itself a race)._ Found while reading the surrounding code for the lock's
+  correctness: the token routes' per-candidate duplicate/limit check used
+  `election.voting_method` directly, so an Approve/Deny motion sitting
+  inside an approval or multi-seat election could be voted both Approve and
+  Deny through one emailed link — Approve and Deny are different
+  `candidate_id`s, so the per-candidate dedup check never caught it, and the
+  tally counted both, growing the total with each double vote. The in-app
+  route already forced one answer per motion via `_validate_vote_limits`'s
+  `is_yes_no` override; the token routes now carry the identical override.
+  This is a double-voting-adjacent integrity defect — in this review's scope
+  even though app-review found and fixed it first.
+
+**7. Schema/migration integrity** — no migration in this delta. The
+`user_agent` change is an ORM-level `@validates` callback, not a column-type
+change (`Vote.user_agent` was already `String(500)`); `python scripts/
+generate_schema_docs.py --check` confirms `DATABASE_SCHEMA.md` needs no
+update. No new `ondelete="SET NULL"` column. `validate_migrations.py
+--strict`: single head, 858 revisions (up from 852 at pass 19 — the new
+migrations this lap belong to other features, none under
+`elect|ballot|voter|candidate`).
+
+### Deadlock-ordering check (this delta's own risk, not a named checklist item)
+
+Every lock in this delta's eight sites takes the `Election` row first, then
+(where a second lock is needed) a `VotingToken` or `Vote` row scoped to that
+same election — the same order `_lock_token_ballot_for_submission` and
+`_validate_vote_limits` already used before this delta. No site reverses
+that order. Confirmed by reading each of the eight call sites.
+
+### Standing items — re-confirmed unchanged, not re-asserted
+
+ELEC-12, ELEC-14, ELEC-16 (accepted as-is), ELEC-40 (FLAGGED, P1), ELEC-43
+(resolved by owner decision), ELEC-48 (resolved), ELEC-49/50/51
+(closed/fixed) — none live in a file this delta touches. App-review's own
+pass 8 findings (ELEC2-23 through ELEC2-29, all fixed in this same commit)
+and its three freshly flagged items (ELEC2-30 eligibility-at-send-time,
+**ELEC2-31 — a retried paper-ballot request has no idempotency key, this
+review's own Pitfall #36 lens, already correctly flagged by app-review
+rather than needing a duplicate finding here**, ELEC2-32 pre-frozen-roll
+quorum) are confirmed present in `docs/KNOWN_LIMITATIONS.md` (lines
+15359-15391) — owner decisions, not security findings, and correctly
+outside this review's remit to re-flag.
+
+### 0 fixed, 0 new findings (this review's own)
+
+Every change in this delta was already fixed, tested and gated by
+`docs/app-review/elections.md` pass 8 before this review ran. This pass's
+contribution is confirming, from the security checklist's own angle, that
+the fix (a) does not weaken org-scoping on any of the eight newly-locked
+queries, (b) closes the close-of-polls/double-count race this feature's own
+focus area names, by the mechanism Pitfall #27 prescribes, (c) introduces no
+new injection, exposure or schema-integrity issue, and (d) the guard tests
+added (`test_election_codex_fixes.py::TestElectionListWritersLockTheRow`,
+`TestTokenRoutesReadEarlierVotesLocked`) assert the invariant at the source
+level — matching this rotation's own guard-test convention (see
+`tests/test_like_escaping.py` for the shape).
+
+### Completion gate (pass 20)
+
+| Check                                                    | Result                                                                     |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI pin 7.4.1)             | ✅ 0 violations                                                            |
+| `black --check app/ tests/ alembic/` (CI pin 26.10.1)    | ✅ 3683 files unchanged                                                    |
+| `isort --check-only app/ tests/ alembic/` (CI pin 9.0.2) | ✅ clean                                                                   |
+| `validate_migrations.py --strict`                        | ✅ single head, 858 revisions                                              |
+| `generate_schema_docs.py --check`                        | ✅ `DATABASE_SCHEMA.md` up to date                                         |
+| `check_route_permissions.py --strict`                    | ✅ 348 routes, 0 errors, 0 warnings                                        |
+| `pytest -k "election or ballot or vote or candidate"`    | ✅ 1566 passed, 1 pre-existing env-only skip (`pywebpush`), 0 failed, 373s |
+| `npm run typecheck`                                      | ✅ 0 errors                                                                |
+| `npm run lint`                                           | ✅ 0 errors, 0 warnings (`--max-warnings 10`)                              |
+
+Backend linters (`flake8==7.4.1`, `black==26.10.1`, `isort==9.0.2`) were
+installed and run explicitly at CI's pinned versions, via their full paths
+(`/usr/local/bin/flake8`, `/usr/local/bin/black`, `/usr/local/bin/isort`)
+rather than a stray `uv`-managed `black` earlier in `PATH` (`/root/.local/bin/
+black` resolved to `26.5.1`, confirmed via `--version` before switching to
+the full path) — the same shadowing CLAUDE.md's completion-gate guidance
+warns about. Backend tests ran under `/usr/local/bin/python3.13` (CI's
+pinned interpreter, confirmed `3.13.18`).
 
 ---
 
