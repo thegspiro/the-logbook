@@ -50,7 +50,7 @@ Full write-up: [`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md)
 
 **Next feature:** 02 (Permissions & roles) is the next `⬜` row.
 
-**PR (this pass, pass 20)** — **PR_URL_PLACEHOLDER**,
+**PR (this pass, pass 20)** — [#4917](https://github.com/thegspiro/the-logbook/pull/4917),
 branch `claude/security-review-auth-session-lifecycle-p20`. Subscribed to PR
 activity; awaiting CI and merge.
 
