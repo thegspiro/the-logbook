@@ -69,11 +69,11 @@ from the repo root — `node_modules` was not yet present in this worktree),
 write-up: [`DOC-10-documents-legal.md`](./DOC-10-documents-legal.md) (Pass
 20 section).
 
-**PR (this pass, pass 20)** — pending (branch
-`claude/security-review-documents-legal-p2` — the original branch name was
-already used by merged PRs, including pass 19's PR #4875, so this pass
-used the next `-pN` suffix per Pitfall #24). Will update with the PR number
-once opened.
+**PR (this pass, pass 20)** — [#4934](https://github.com/thegspiro/the-logbook/pull/4934),
+branch `claude/security-review-documents-legal-p2` (the original branch
+name was already used by merged PRs, including pass 19's PR #4875, so
+this pass used the next `-pN` suffix per Pitfall #24). Subscribed to PR
+activity; awaiting CI and merge.
 
 **Next feature:** 11 (Inventory) — ⬜, once this PR merges.
 
