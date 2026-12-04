@@ -12,6 +12,7 @@ web server first, and three things there would each quietly swallow it:
 None of these configs runs in CI, so they are read here instead.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -70,7 +71,31 @@ def test_the_installed_app_does_not_answer_short_links_itself():
     assert r"/^\/go\//" in deny_line
 
 
-def test_the_dev_server_proxies_short_links():
+def _dev_proxy_keys() -> list[str]:
     config = VITE_CONFIG.read_text()
-    proxy = config[config.index("proxy: {") :]
-    assert "'/go': {" in proxy
+    proxy = _location(config, "proxy: {")
+    return re.findall(r"^      '([^']+)': \{$", proxy, flags=re.MULTILINE)
+
+
+def _dev_proxy_takes(key: str, path: str) -> bool:
+    # Vite's rule: a key starting with ^ is a regular expression, any other
+    # key matches every path that starts with it.
+    if key.startswith("^"):
+        return re.search(key, path) is not None
+    return path.startswith(key)
+
+
+def test_the_dev_server_proxies_short_links():
+    keys = _dev_proxy_keys()
+    assert any(_dev_proxy_takes(key, "/go/drill-night") for key in keys)
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/governance", "/governance/org-chart", "/goals", "/go"],
+)
+def test_the_dev_server_leaves_the_apps_own_pages_alone(path):
+    # A bare '/go' key is a prefix match, and took every /governance page
+    # away from the app: the dev server answered them with a proxy error.
+    takers = [key for key in _dev_proxy_keys() if _dev_proxy_takes(key, path)]
+    assert takers == []

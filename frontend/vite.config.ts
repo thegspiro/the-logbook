@@ -414,7 +414,9 @@ export default defineConfig({
         changeOrigin: true,
       },
       // The link shortener's redirect (/go/<code>) is answered by the backend.
-      '/go': {
+      // Anchored and with the trailing slash: a proxy key is a prefix match, and
+      // a bare '/go' also took /governance/* away from the app.
+      '^/go/': {
         target: process.env.VITE_BACKEND_URL || 'http://localhost:3001',
         changeOrigin: true,
       },
