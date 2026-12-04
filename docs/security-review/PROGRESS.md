@@ -60,9 +60,9 @@ errors), frontend lint clean (0 errors/warnings). Full write-up:
 [`FIN-05-finance-approvals.md`](./FIN-05-finance-approvals.md) (Pass 20
 section).
 
-**PR (this pass, pass 20)** — pending open; branch
-`claude/security-review-finance-approvals`. Will subscribe to PR activity
-once opened.
+**PR (this pass, pass 20)** — [#4923](https://github.com/thegspiro/the-logbook/pull/4923),
+branch `claude/security-review-finance-approvals`. Subscribed to PR
+activity; awaiting CI and merge.
 
 **Next feature:** 06 (Elections & ballots) — ⬜, once this PR merges.
 
