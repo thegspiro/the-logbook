@@ -41,7 +41,9 @@ from app.schemas.facilities import (
     FacilityEmergencyContactUpdate,
     FacilityMaintenanceUpdate,
     FacilityOccupantUpdate,
+    FacilityPhotoCreate,
     FacilityPhotoResponse,
+    FacilityPhotoUpdate,
     FacilityRoomUpdate,
     FacilitySystemUpdate,
 )
@@ -953,3 +955,96 @@ class TestListPagingTieBreak:
         mock_db.execute.return_value = self._empty_result()
         await service.list_documents(org_id)
         assert self._order_by(mock_db).rstrip().endswith("facility_documents.id DESC")
+
+
+class TestPrimaryPhotoLocking:
+    """App review B4 pass 8, FAC2-29: making a photo primary unset the others
+    with a plain read. Two requests at once each read "no other primary"
+    before either committed, so a facility could end up with two primary
+    photos. Pitfall #27: the facility row is locked to serialize the decision,
+    and the read of the current primary is itself a locking read, because a
+    plain SELECT answers from the snapshot taken before the lock."""
+
+    @staticmethod
+    def _sql(mock_db) -> list[str]:
+        return [
+            str(call.args[0].compile(dialect=mysql.dialect()))
+            for call in mock_db.execute.await_args_list
+        ]
+
+    @staticmethod
+    def _empty_result():
+        return SimpleNamespace(
+            scalars=lambda: SimpleNamespace(all=lambda: []),
+            scalar_one_or_none=lambda: None,
+        )
+
+    @classmethod
+    def _assert_locked(cls, mock_db) -> None:
+        statements = cls._sql(mock_db)
+        facility_locks = [
+            s
+            for s in statements
+            if "FROM facilities" in s and s.rstrip().endswith("FOR UPDATE")
+        ]
+        assert facility_locks, statements
+        primary_reads = [
+            s for s in statements if "facility_photos.is_primary IS true" in s
+        ]
+        assert primary_reads, statements
+        assert all(s.rstrip().endswith("FOR UPDATE") for s in primary_reads)
+        first_lock = statements.index(facility_locks[0])
+        assert first_lock < statements.index(primary_reads[0])
+
+    async def test_create_locks_before_reading_the_primary(
+        self, service, mock_db, org_id
+    ):
+        mock_db.execute.return_value = self._empty_result()
+        with patch(
+            "app.services.facilities_service.assert_in_org", AsyncMock()
+        ):
+            await service.create_photo(
+                FacilityPhotoCreate(
+                    facility_id=str(uuid4()),
+                    file_path="document:" + str(uuid4()),
+                    file_name="front.jpg",
+                    is_primary=True,
+                ),
+                org_id,
+                str(uuid4()),
+            )
+        self._assert_locked(mock_db)
+
+    async def test_update_locks_before_reading_the_primary(
+        self, service, mock_db, org_id
+    ):
+        photo = FacilityPhoto(
+            id=str(uuid4()),
+            facility_id=str(uuid4()),
+            organization_id=org_id,
+            is_primary=False,
+        )
+        found = SimpleNamespace(
+            scalars=lambda: SimpleNamespace(all=lambda: []),
+            scalar_one_or_none=lambda: photo,
+        )
+        mock_db.execute.return_value = found
+        await service.update_photo(
+            photo.id, FacilityPhotoUpdate(is_primary=True), org_id
+        )
+        self._assert_locked(mock_db)
+
+    async def test_a_caption_edit_takes_no_lock(self, service, mock_db, org_id):
+        photo = FacilityPhoto(
+            id=str(uuid4()),
+            facility_id=str(uuid4()),
+            organization_id=org_id,
+            is_primary=False,
+        )
+        mock_db.execute.return_value = SimpleNamespace(
+            scalar_one_or_none=lambda: photo
+        )
+        await service.update_photo(
+            photo.id, FacilityPhotoUpdate(caption="Bay doors"), org_id
+        )
+        assert not any(s.rstrip().endswith("FOR UPDATE") for s in self._sql(mock_db))
