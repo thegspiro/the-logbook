@@ -1888,9 +1888,29 @@ class ApparatusEventService:
         plan.show_on_schedule = data.show_on_schedule
         plan.admin_hours_category_id = data.admin_hours_category_id
 
+        # A unit is one apparatus on one night, unique on the pair, and carries
+        # nothing else a member could lose: every seat is re-pointed below from
+        # the payload. So a spec takes the row already holding its apparatus,
+        # and only a row whose apparatus no spec asks for is renamed. Renaming
+        # onto an apparatus another row still held is what made a swap, or a
+        # unit replaced on the same apparatus, collide on the key.
+        holding = {str(u.apparatus_id): u for u in plan.units}
+        wanted = {str(spec.apparatus_id) for spec in data.units}
+        claimed: set = set()
+
+        def _unit_for(unit_spec) -> Optional[EventApparatusUnit]:
+            row = holding.get(str(unit_spec.apparatus_id))
+            if row is None and unit_spec.id:
+                own = existing_units.get(unit_spec.id)
+                if own is not None and str(own.apparatus_id) not in wanted:
+                    row = own
+            if row is not None and str(row.id) in claimed:
+                return None
+            return row
+
         kept_unit_ids = set()
         for unit_index, unit_spec in enumerate(data.units):
-            unit = existing_units.get(unit_spec.id) if unit_spec.id else None
+            unit = _unit_for(unit_spec)
             if unit is None:
                 unit = EventApparatusUnit(
                     organization_id=str(organization_id),
@@ -1902,6 +1922,7 @@ class ApparatusEventService:
             unit.apparatus_id = unit_spec.apparatus_id
             unit.sort_order = unit_index
             await self.db.flush()
+            claimed.add(str(unit.id))
             kept_unit_ids.add(str(unit.id))
             for seat_index, seat_spec in enumerate(unit_spec.seats):
                 seat_row = existing_seats.get(seat_spec.id) if seat_spec.id else None
@@ -1913,7 +1934,11 @@ class ApparatusEventService:
                         name=seat_spec.name,
                     )
                     self.db.add(seat_row)
-                seat_row.unit_id = unit.id
+                # Through the relationship, not the column: that takes the seat
+                # out of its old unit's collection too, so dropping that unit
+                # below does not cascade-delete a seat — and its occupant —
+                # the payload moved here.
+                seat_row.unit = unit
                 seat_row.name = seat_spec.name
                 seat_row.seat_type = _value(seat_spec.seat_type)
                 seat_row.note = seat_spec.note

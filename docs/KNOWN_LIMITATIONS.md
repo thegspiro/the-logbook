@@ -14589,6 +14589,22 @@ themselves from the record of who rode after the night is over.
 **The decision:** whether leaving should end at the night's start or end, the
 same as claiming.
 
+## Apparatus — Decisions From App Review B2 Pass 8 (2026-12-04)
+
+Details in `docs/app-review/apparatus.md` → Pass 8.
+
+### AP2-30 — Taking or leaving a crew seat leaves no audit trail
+
+A coordinator's assignment writes an `apparatus_event_seat_assigned` audit row,
+and so does clearing a seat through the assignment endpoint. Claiming a seat
+and releasing one write nothing. That includes a coordinator using release to
+clear someone else's seat, so one action is audited or not depending on which
+control was used.
+
+**The decision:** whether self sign-ups and releases are audit-worthy. If only
+a coordinator's changes to someone else's seat are, the release path should
+write the same row the assignment path does.
+
 ## Facilities — Decisions From App Review B4 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/facilities.md` → Pass 7.
