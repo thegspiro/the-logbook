@@ -5,8 +5,8 @@
 pass-4 addendum, PR #2515), 2026-10-04 (pass 5), 2026-10-07 (pass 6),
 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27
 (pass 10), 2026-10-30 (pass 11), 2026-11-04 (pass 12), 2026-11-11 (pass 13),
-2026-11-22 (pass 14), 2026-11-25 (pass 15), 2026-11-30 (pass 16) · **PR:**
-#1911 (pass 1)
+2026-11-22 (pass 14), 2026-11-25 (pass 15), 2026-11-30 (pass 16), 2026-12-04
+(pass 17) · **PR:** #1911 (pass 1)
 
 **Backend:** `app/api/v1/endpoints/security_monitoring.py` (677 L),
 `app/api/v1/endpoints/ip_security.py` (555 L), `app/api/v1/endpoints/audit_logs.py`
@@ -2839,6 +2839,264 @@ still awaiting their respective owner/product decision. No
 | `npm run typecheck`                                                                                                                                                          | 0 errors                                                      |
 | `npm run lint`                                                                                                                                                               | 0 errors/warnings                                             |
 | `npx vitest run src/modules/ip-security src/pages/AuditLogPage.test.tsx src/pages/ErrorMonitoringPage.test.tsx`                                                              | 70 passed (6 files)                                           |
+
+Next in rotation: Feature 29 (Reports & analytics — `reports.py`,
+`analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`).
+
+## Pass 17 (2026-12-04) — watchdog pickup, real delta from app-review B23 pass 7, all already-fixed-elsewhere, 0 new findings
+
+No open security-review PR when this pass started: `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returned zero PRs with a
+`claude/security-review-` head branch, matching PR #4905 (Feature 27,
+Integrations, pass 17) having just merged as `b53b21fd9`. Row 28 was
+confirmed as the next `⬜` row on that fresh `main`.
+
+### Baseline and diff method
+
+Baseline: PR #4819's merge commit `bf6ed7211` (pass 16's own merge, confirmed
+`d675be140`/`4d99d4334` are its ancestors and `bf6ed7211` is an ancestor of
+`HEAD` via `git merge-base --is-ancestor`). Each of the nine declared backend
+files plus the three frontend surfaces was diffed against that SHA with
+`git log --oneline <sha>..HEAD -- <file>` rather than a path-filtered tail of
+`main`'s history, per the lesson pass 7+ record about shallow-clone history
+losing old merge commits.
+
+**One commit touches this feature's scope since pass 16, and it is a real,
+substantial delta — not this rotation's own prior passes, but the app-review
+track's `docs(app-review): B23 security, audit & IP pass 7 — 10 fixes, 2
+flagged` (`017461b00`), merged 2026-12-01, two days after pass 16 closed.**
+Five of the nine backend scope files changed
+(`error_logs.py`, `security_monitoring.py` endpoint, `core/audit.py`,
+`core/geoip.py`, `schemas/ip_security.py` — the last newly in scope as the
+schema backing `ip_security.py`'s responses) plus eight frontend files
+(`IPExceptionTable.tsx`, `MyIPExceptionsPage.tsx`, `ipSecurityStore.ts`,
+`types/index.ts`, `AuditLogPage.tsx`, `SecurityAlertsPage.tsx`,
+`stores/authStore.ts`, plus their test files). Read in full against
+`CHECKLIST.md`'s seven dimensions and this feature's own prior findings,
+rather than re-derived, per the skill's Step 2 instruction — this pass's job
+was to verify each fix is real and complete, not to re-discover the bugs:
+
+- **SEC7-1 (MED)** — `GeoIPService.lookup_ip` previously cached the full
+  lookup result, `is_blocked` included, keyed only on the address with no
+  expiry. `security_middleware.py`'s allow check calls it on every request, so
+  blocking or unblocking a country left every address already seen on its old
+  verdict in both directions (an admin adding a country to the block list did
+  not block IPs the cache had already resolved; removing one did not unblock
+  them) until a process restart. The cache now holds only the resolved
+  country (`_resolve_country`/`_cache_result`); `is_blocked` is computed fresh
+  against `self.blocked_countries` on every call. Read `core/geoip.py:119-168`
+  directly: the split is real, `is_blocked` no longer appears inside the
+  cached dict literal, and `lookup_ip` recomputes it unconditionally after a
+  cache hit.
+- **SEC7-2 (LOW/MED)** — `create_audit_checkpoint` stored the **requested**
+  `first_log_id`/`last_log_id` in the checkpoint row rather than the ids
+  actually found and sealed. A manual checkpoint past the newest row (or a
+  gap with no live row in it) made every later `verify_integrity` report
+  "chain tail truncated," which fires a CRITICAL alert on each status read
+  and halts retention archival (archival only purges a verified range).
+  `core/audit.py:1065-1249` now attests `first_found`/`last_found` (the ids
+  on the rows actually in `logs`), and the checkpoint-gap walk
+  (`cp.first_log_id > expected_next`) now probes for a live row in the gap
+  before treating it as a coverage break — an id a rolled-back insert
+  reserved and never used is no longer mistaken for a hole. Both read
+  directly against current code.
+- **SEC7-3 (LOW)** — `verify_audit_integrity`'s `start_id`/`end_id` and the
+  chain-window logic inside `AuditLogger` tested truthiness (`if start_id:`),
+  so `start_id=0`/`end_id=0` silently fell through to "no bound" in the
+  window query while the genesis/tail anchor checks — which tested `is not
+None` — saw a bound and skipped both truncation checks, the opposite of
+  what the caller asked for. Every site now uses `is not None` consistently
+  (`core/audit.py:588-631`), and the endpoint itself adds `ge=1` to both
+  `Query(...)` params so a sub-1 id is a 422 rather than reaching that logic
+  at all. Confirmed by direct read of both files.
+- **SEC7-4 (LOW, data-exposure-adjacent)** — `export_audit_logs` previously
+  hand-built each exported row as a literal dict, which **omitted**
+  `organization_id`, `hash_version` and `signing_key_id` — fields the stored
+  `current_hash` is computed over. An export that promises offline
+  verifiability could not actually be re-hashed and checked outside the
+  application. Each row is now built by `AuditLogger.serialize_row` (the same
+  method retention archival and off-host shipping already use), with
+  `username` merged in and the session id still fingerprinted rather than
+  exported raw — read `security_monitoring.py:628-648` directly; the new
+  `_export_entry` helper is the only place `log.session_id` is touched, and it
+  still routes through `_fingerprint_session_id`.
+- **SEC7-5 (LOW)** — `ErrorLogCreate.event_id` allowed up to 100 characters
+  into a `String(36)` column (first DB insert on an over-length value, not a
+  422), and the IP-exception/country-rule free-text fields
+  (`reason`, `description`, `approval_notes`, `rejection_reason`,
+  `revoke_reason`) had no `max_length` at all against their `TEXT` columns.
+  `event_id` is now capped at 36; the free-text fields are capped at
+  `TEXT_COLUMN_MAX_CHARS = 16383` (TEXT's 65,535-byte limit measured in
+  4-byte characters, so nothing the column could legitimately hold is
+  rejected). Confirmed against the model columns directly: `ErrorLog.event_id`
+  is `String(36)`, and the IP-security free-text columns are `Text`.
+- **SEC7-F3 backend half** — `IPExceptionResponse` gained a computed
+  `effective_status` field: `approval_status` as it stands right now rather
+  than as the daily sweep last wrote it, applying the same "approved while
+  `valid_until > now`, else expired" rule `_live_or_pending()` already applies
+  in SQL (`ip_security_service.py`). Before this, a lapsed-but-not-yet-swept
+  approval still read `APPROVED` with Revoke offered on both the admin and
+  member screens — contradicting the enforcement decision, which already
+  treats it as expired. `valid_until` is non-optional on the model/schema, so
+  the computed property's naive-datetime guard is defensive rather than
+  load-bearing; verified by reading the field definition.
+- **Frontend fixes (SEC7-F1/F2/F3/F4/F5)**, each read in full: (F1) My IP
+  Exceptions now keeps a failed load visible with a retry instead of toasting
+  and clearing the error, which previously read as "you have no exceptions"
+  to a member who actually had an approved one; its loads are sequenced so a
+  stale response can't overwrite a newer one. (F2) `useIPSecurityStore` is
+  now reset from `authStore` at both sign-out and sign-in
+  (`claimDeviceForMember`/the sign-out action), closing a shared-terminal leak
+  where the next member on a station computer saw the previous member's own
+  IP exceptions, reasons and rejection notes — the same boundary the
+  scheduling store's reset already uses, extended here. (F3 frontend half)
+  `IPExceptionTable` now reads `exc.effectiveStatus || exc.approvalStatus`
+  (`||`, correctly — an absent/blank field falls back to the stored value
+  rather than reading as a falsy status string) for the badge, the Revoke
+  button's gate, and a new expiry/expired caption. (F4) the Security Alerts
+  tiles show a dash rather than `0` until counts have loaded or after a
+  reload fails, so a failed count fetch no longer reads as "zero alerts."
+  (F5) the Audit Log's load error now has `role="alert"` with a Try again
+  button. None of the five touches an auth dependency, a permission string, an
+  org filter, or introduces `window.confirm`/`alert`/`prompt` or
+  `dangerouslySetInnerHTML` — confirmed by reading each diff hunk directly.
+- **Flagged, not re-derived here** — `SEC7-6` (MED: the daily IP-exception
+  expiry sweep's audit write uses `performed_by="system"` against a `NOT
+NULL` FK to `users.id`, so it raises `IntegrityError 1452` and the sweep has
+  never successfully expired a row; access is unaffected since enforcement
+  reads `valid_until` directly and the screens now show `effective_status`)
+  and `SEC7-7` (LOW: approval does not check the member is current, and
+  nothing revokes an exception when a member leaves, so a departed member's
+  address keeps its allowlist pass — past the country block only, sign-in
+  still required — for up to 90 days) are both correctly recorded in
+  `docs/KNOWN_LIMITATIONS.md` under "Security, Audit & IP — Decisions From
+  App Review B23 Pass 7 (2026-12-01)", confirmed by direct read; no action
+  needed from this pass.
+
+**No other commit touches any of the nine backend scope files, `ip_security.py`'s
+schema module, or the three frontend surfaces since pass 16** — confirmed by
+`git log --oneline bf6ed7211..HEAD -- <each file>` returning only the one
+commit above (plus its own two-commit frontend sub-history,
+`90ec0fe3e`/`c8891449a`, already folded into the same PR before merge).
+
+### Route inventory — re-enumerated by AST, 37 routes, unchanged from pass 16
+
+Walked every `@router.<method>(` decorator in the four endpoint files with a
+standalone AST script (not grep, not trusted from the diff): 16
+(`security_monitoring.py`) + 12 (`ip_security.py`) + 3 (`audit_logs.py`) + 6
+(`error_logs.py`) = **37**, identical to pass 15/16. Every one of the 37
+carries a `Depends(...)`-bearing parameter default (also AST-walked, not
+spot-checked) — none bare. Permission strings extracted from each
+`Depends(require_permission(...))`/`Depends(require_all_permissions(...))`
+call match pass 4's/15's/16's documented set exactly:
+`audit.view`/`audit.export`/`audit.manage` and
+`security.manage`/`settings.manage` OR-gates; the two intentionally
+self-scoped routes (`POST /ip-security/exceptions`, `GET
+/ip-security/exceptions/me`) still carry only `get_current_user`, by design,
+unchanged.
+
+### Re-verified — both open items unchanged
+
+- **SEC2-28-6** (LOW, flagged — TOCTOU race in the IP-exception
+  duplicate-request check) — still open. Re-read `request_ip_exception`
+  (`ip_security_service.py:120-131`): the existing-row check is still
+  `select(IPException.id)....where(_live_or_pending()).limit(1)` immediately
+  followed by an `INSERT`, no `.with_for_update()`, no DB-level unique
+  constraint. SEC7-3 and SEC7-F3 changed `is not None`/`effective_status`
+  semantics elsewhere in this file's orbit, not this check or its locking.
+  Not a security bypass; left as an admin-UX nicety per the standing
+  decision.
+- **Dead detector code** (pass 3, flagged) — `analyze_request`,
+  `_check_rate_limit`, `_check_injection_patterns` in
+  `app/services/security_monitoring.py` still have zero production callers
+  outside their own file (re-grepped `backend/app`, excluding
+  `__pycache__`; only self-references and the module's own tests match).
+
+All previously FIXED/RESOLVED items (SEC-1 through SEC-9, SEC2-28-1 through
+SEC2-28-11, pass 11's IP-exception approval locking, pass 16's
+`list_monitored_exports` org-scoped join and the two `SecurityAlert`
+serialization fixes) are unchanged — their mechanisms sit in files either
+untouched since pass 16 or touched only by the SEC7 fixes read above, none of
+which reverts or narrows any of them.
+
+### CLAUDE.md invariants re-verified directly (per this pass's task brief)
+
+- **Attack Protection's four-layer table** — unchanged. `check_rate_limit`
+  (`app/core/rate_limiting.py`, not in this feature's own scope but read to
+  confirm it still exists and is still called from `auth.py`'s login route),
+  account lockout (`auth_service.py`), the suspicious-IP throttle
+  (`app/core/suspicious_ip.py`, in scope via `security_middleware.py`'s
+  IP-enforcement path), breached-password check and CAPTCHA are all present
+  with their documented fail-open/fail-closed postures; none of this pass's
+  file changes touch any of the four.
+- **`suspicious_ip.py`'s two invariants** — both hold, read directly:
+  (1) `clear_auth_failures(ip)` (`suspicious_ip.py:199-215`) deletes only the
+  failure-counter key (`_FAIL_KEY`), never the block key (`_BLOCK_KEY`) — its
+  own docstring states "Deliberately does **not** clear an active block" —
+  and it is called from `auth.py` only after full authentication succeeds:
+  line 1060 on a normal login's success path and line 1423 inside
+  `mfa_login`, after the second factor is verified, never after a bare
+  correct-password check. (2) `auth_service.py:443-448`'s own comment
+  confirms the same invariant on the account-lockout counter it manages
+  separately: "a correct password is not full authentication... `mfa_login`
+  clears the counter once the second factor succeeds."
+
+### Checklist dimensions re-checked directly against current code
+
+1. **Auth coverage** — all 37 routes carry a `Depends(...)`-bearing auth
+   dependency (AST-walked above); none bare.
+2. **Authorization & role fit** — permission strings unchanged; SEC7-5's new
+   `max_length` bounds and SEC7-3's `ge=1` are input-validation tightenings,
+   not authorization changes.
+3. **Tenant isolation** — no scope file in this pass's delta touches an
+   org-filter clause; `get_all_exceptions`/`get_blocked_attempts`/
+   `list_monitored_exports` are outside this commit's diff and remain as
+   pass 16 documented them.
+4. **Injection & untrusted output** — `audit_logs.py`/`ip_security.py`
+   endpoint files are byte-identical to pass 16; `like_pattern()`/
+   `escape=LIKE_ESCAPE_CHAR` and `safe_error_detail()` untouched.
+5. **Data exposure** — SEC7-4 is itself a data-exposure-adjacent fix (closes
+   a durability gap in what the export carries, without adding or removing
+   any field — `username` and the fingerprinted session id are the only two
+   fields merged on top of `serialize_row`'s own output, both already
+   present before this fix). `/security/`, `/audit-logs/`, `/ip-security/`
+   remain in `UNCACHEABLE_PREFIXES` (unchanged file, re-confirmed by direct
+   read).
+6. **Abuse resistance** — SEC7-1's cache-correctness fix is itself an abuse-
+   resistance improvement (a country block now actually blocks already-seen
+   addresses rather than grandfathering them in); SEC-1's tracking-dict caps
+   untouched.
+7. **Schema & migration integrity** — no migration in this pass; SEC7-6 is
+   explicitly flagged as needing one (`performed_by` nullable) and is
+   correctly left undone pending that decision. `validate_migrations.py
+--strict` passes clean at a single head.
+
+### No new findings this pass
+
+**0 fixed (in this rotation's own scope), 0 new findings.** Every real change
+since pass 16 was already fixed and shipped by the app-review track (B23 pass 7) before this pass read the files; this pass's contribution is independently
+verifying each of the ten fixes and two flags against current code, the
+route/permission inventory, and the CLAUDE.md invariants named in this pass's
+task brief, rather than re-deriving any of them. SEC2-28-6 and the
+dead-detector-code note remain open, unchanged, still awaiting their
+respective owner/product decision. No `KNOWN_LIMITATIONS.md` change needed —
+SEC7-6/SEC7-7 are already recorded there by the app-review track.
+
+### Completion gate (Pass 17)
+
+| Check                                                                                                                                                                                                                  | Result                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, via `python3.13 -m flake8`)                                                                                                                                            | clean                                                         |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`, via `python3.13 -m black`)                                                                                                                                     | clean, 3678 files unchanged                                   |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`)                                                                                                                                                             | clean                                                         |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                                                                   | PASSED — 857 revisions, single head `f4a8c2e6b9d1`            |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                                   | up to date                                                    |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                      | 348 routes, 0 errors/warnings                                 |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                                                   | 2,397 documented handlers, 0 errors/warnings                  |
+| Scoped backend pytest (`-k "security_monitoring or ip_security or ip_exception or audit_log or error_log or geoip or audit_ship or security_middleware or export_endpoint or security_audit_pass7"`)                   | 324 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `npm run typecheck`                                                                                                                                                                                                    | 0 errors                                                      |
+| `npm run lint`                                                                                                                                                                                                         | 0 errors/warnings (`eslint-heap.mjs --max-warnings 10`)       |
+| `npx vitest run src/modules/ip-security src/pages/AuditLogPage.test.tsx src/pages/AuditLogPage.w50.test.tsx src/pages/ErrorMonitoringPage.test.tsx src/pages/SecurityAlertsPage.test.tsx src/stores/authStore.test.ts` | 159 passed (10 files)                                         |
 
 Next in rotation: Feature 29 (Reports & analytics — `reports.py`,
 `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`).
