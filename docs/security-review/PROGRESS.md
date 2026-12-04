@@ -75,9 +75,9 @@ files, 909 passed). Full write-up:
 [`FIN-05-finance-approvals.md`](./FIN-05-finance-approvals.md) (Pass 20
 section).
 
-**PR (this pass, pass 20)** — PR number to be recorded once opened, branch
-`claude/security-review-finance-approvals`. Subscribed to PR activity;
-awaiting CI and merge.
+**PR (this pass, pass 20)** — [#4925](https://github.com/thegspiro/the-logbook/pull/4925),
+branch `claude/security-review-finance-approvals`. Subscribed to PR
+activity; awaiting CI and merge.
 
 Next feature once this PR merges: **06 (Elections & ballots)**.
 
