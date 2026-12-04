@@ -16,6 +16,81 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None yet.** PR [#4902](https://github.com/thegspiro/the-logbook/pull/4902)
+(Feature 24, Meetings & minutes, pass 18) merged — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs with a
+`claude/security-review-` head branch (checked by the orchestrating session
+before handing this iteration off; this pass's own Step 0 found the same).
+Row 24 is already `✅` in the table above.
+
+This watchdog iteration continued the rotation: Feature 25 (Messaging &
+notifications), pass 17 — 0 fixed, 0 new findings. Baseline `60990ebd6` (PR
+#4805, pass 16's own merge; `git merge-base 60990ebd6 HEAD` confirms it is an
+ancestor of this pass's head, `96b3c9f30`). Real delta, scoped to this
+feature's own declared files and its immediate shared senders, is five
+non-merge commits: two app-review passes landed in this window —
+`docs/app-review/messaging.md` pass 7 (B10, 2026-11-30, 6 fixed/4 flagged)
+and `docs/app-review/notifications.md` pass 7 (B11, 2026-12-01, 9 fixed/2
+flagged) — plus a same-day chore follow-up to the first, plus two owner-
+decision feature additions (2026-12-02): "Strip photo metadata from every
+member upload path" (one keyword argument on `email_templates.py`'s
+attachment route) and "Add the physicals information page and
+screening-scheduled email" (a new sender registered into this feature's
+shared `email_template_service.py` catalogue, owned by Feature 23's medical-
+screening module). Read all five in full against `CHECKLIST.md`'s seven
+dimensions rather than trusting any commit message: `notifications_service
+.log_notification` now inserts its bell row in a `begin_nested()` savepoint
+so a failed insert no longer rolls back a caller's own pending work (traced
+the failure mode this closes); the event/training/event-request/officer/
+suggestion-box senders this app-review window touched all resolve current
+members only (Pitfall #32) and keep their existing org-scoping unchanged;
+the suggestion-box notice now sends email before push with push failures
+caught and logged by exception type only (Pitfall #18/#33); sign-out now
+clears the notification-count store, closing a shared-device stale-badge
+gap. The new screening-scheduled sender was read in full since it plugs
+into this feature's own template registries: email-only by construction (no
+`SMSService`/`resolve_sms_recipients` import — confirmed by a repo-wide
+grep), gated by the existing `is_switched_off` reader (Pitfall #19), refuses
+a CC/BCC save on its template type with a `ValueError` (not a silent drop),
+idempotent via a unique `(screening_record_id, scheduled_date)` constraint
+plus claim/release (Pitfall #36), every office-page field reaching its HTML
+body is `html.escape`d before being placed in the one `RAW_HTML_VARIABLES`
+entry, its one `ondelete="SET NULL"` migration column is `nullable=True`
+(Pitfall #2), and its JSON column is assigned whole, never mutated in place
+(Pitfall #12). `notification_channels.py`, `notification_rules.py`,
+`push_dispatch.py`, `push_service.py`, `messaging_service.py`,
+`message_delivery_service.py`, `email_service.py`, and `email_theme.py` are
+byte-identical to pass 16 (confirmed by `git diff --stat`, all eight empty).
+Routes re-enumerated by AST from scratch: 52 total across the four declared
+files (13 + 2 + 20 + 17), unchanged from pass 14 through 16; every one
+carries an auth dependency; permission strings and the self-scoped `/my`/
+`/inbox` routes' caller-id filtering re-read directly, unchanged.
+`scripts/check_route_permissions.py --strict` reports 348 routes app-wide
+(up from 346 at pass 16 by the physicals info page's two new routes, owned
+by Feature 23). Completion gate green: flake8/black/isort clean (CI-pinned
+7.4.1/26.10.1/9.0.2 — black run via `/usr/local/bin/black` after a PATH
+collision with a stale 26.5.1 copy), single migration head (857 revisions,
+`f4a8c2e6b9d1`), 2,901 scoped backend tests passed (1 pre-existing
+`py_vapid` skip) plus an explicit 51-test run of the three new/changed guard
+tests, frontend typecheck/lint both clean, 544 vitest passed (47 files)
+across the declared frontend scope plus 58 more (4 files) across the new
+adjacent screening/template-editor frontend files. No source file under
+this feature's scope was touched by this pass itself — a true
+re-verification pass over work the app-review rotation and two feature
+branches had already landed and tested. Full write-up:
+`docs/security-review/MSG-25-messaging-notifications.md`'s **Pass 17**
+section.
+
+**PR [#4903](https://github.com/thegspiro/the-logbook/pull/4903)** (branch
+`claude/security-review-messaging-notifications-p17`). Subscribed to PR
+activity; awaiting CI and merge.
+
+Next feature once this PR merges: **26 (Forms)** — `⬜` in the table above,
+confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes, pass 18, PR #4902, merged), preserved for history</summary>
+
 **None yet.** PR [#4901](https://github.com/thegspiro/the-logbook/pull/4901)
 (Feature 23, Medical supplies, pass 24) merged — confirmed via `gh api
 repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs with a
@@ -67,11 +142,9 @@ landed and tested. Full write-up:
 `docs/security-review/MM-24-meetings-minutes.md`'s **Pass 18** section.
 
 **PR [#4902](https://github.com/thegspiro/the-logbook/pull/4902)** (branch
-`claude/security-review-meetings-minutes-p18`). Subscribed to PR activity;
-awaiting CI and merge.
+`claude/security-review-meetings-minutes-p18`). Merged.
 
-Next feature once this PR merges: **25 (Messaging & notifications)** — `⬜`
-in the table above, confirmed against `docs/security-review/CHECKLIST.md`.
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 23, Medical supplies, pass 24, PR #4901, merged), preserved for history</summary>
@@ -31476,7 +31549,7 @@ commit" rule.
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 18); frontend `modules/grants-fundraising`                                                                                                                                                                        | ✅     |
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                  | ✅     |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 18 (unchanged from pass 17); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                           | ✅     |
-| 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 16; `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                      | ⬜     |
+| 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 17 (unchanged since pass 14); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                            | ✅     |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 16; `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                           | ⬜     |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ⬜     |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py` — 37 routes across the four endpoint files, re-enumerated by AST pass 16                                                                                                                                                                                                                                                                                                                                                             | ⬜     |
