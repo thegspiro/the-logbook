@@ -111,7 +111,9 @@ drafting rather than during it.
   cannot be created until at least one rank is ticked. Members of those ranks
   get the section; everyone else is graded on the other sections alone, whose
   weights (25 / 35 / 20, beside the leadership section's 20) keep nearly the
-  plain annual form's 30 / 45 / 25 when it is left out.
+  plain annual form's 30 / 45 / 25 when it is left out. _(2026-12-03)_ If the
+  ranks cannot be loaded, the dialog says so with **Try again**; before, the
+  only way to retry was to close the dialog and start over.
 
 - **Annual evaluation** or **Check-in.** A check-in has only the
   self-evaluation and the evaluator's part, and no signatures.
@@ -120,7 +122,12 @@ drafting rather than during it.
   two forms fit a member equally well, the drafter is asked to choose.
 
 A form has **sections** of **items**. Sections can be marked officer-only and
-shown only to members of the ranks you list. Each item is answered one way:
+shown only to members of the ranks you list. _(2026-12-03)_ If a rank the form
+names has since been deleted, it stays ticked under **Ranks that receive
+officer-only sections**, in red and marked **(no longer defined)**. Untick it:
+the form cannot be saved while it names a rank that no longer exists, and
+before this change the deleted rank was not shown at all, so there was nothing
+to untick. Each item is answered one way:
 
 - a **labelled scale** (each level with its own words, and optionally the
   behaviour that earns it) or a **numbered scale**;
@@ -263,7 +270,11 @@ Each form has its steps, always in this order:
 3. **Calibration** (optional) — a `view_all` holder other than the evaluator
    reviews it before it goes further.
 4. **Approvals** (optional, any number) — signed by whoever holds the
-   position you name, such as the Deputy Chief or the Board.
+   position you name, such as the Deputy Chief or the Board. _(2026-12-03)_ If
+   that position has since been deleted, the step reads **Choose a
+   position…**; pick another, or the form will not save. It used to show the
+   first position in the list, which looked chosen but was not, and picking
+   that position changed nothing.
 5. **Member acknowledgement** — required on an annual evaluation.
 
 Each step is due a number of days after the review period ends. You also set
@@ -290,12 +301,26 @@ includes unsaved changes. Every page is marked **PREVIEW – NOT A RECORD** and
 nothing is stored. With a member chosen, the screen first asks **Download with
 a member’s figures?**, because the file then holds that member's figures
 outside the Logbook; that download is recorded in the audit log. Choose
-**Sample figures** for a copy that is safe to pass round.
+**Sample figures** for a copy that is safe to pass round. _(2026-12-03)_ The
+question is now asked whenever a member is chosen, even if that member's
+preview failed to load and the screen still shows earlier figures; before,
+the download could go ahead unasked. The preview also always shows the member
+last chosen: switching quickly between two members could leave the first
+member's figures on screen under the second one's name.
 
 **Save draft** keeps your changes without affecting anything in use.
 **Publish** freezes that version: an
 evaluation already under way keeps the version it started on, so editing a
 form never rewrites an evaluation in progress.
+
+**Leaving the builder with unsaved changes.** Refreshing the page or closing
+the tab asks first. _(2026-12-03)_ That now includes an unsaved edit on the
+**Details & matching** tab, which is saved with its own **Save details**
+button; a typed name used to be lost without a word. Following a link inside
+the app, such as the **Templates & periods** link above the form's name or
+the sidebar, does **not** ask, so
+save before you go (RPT2-61 in `docs/KNOWN_LIMITATIONS.md`, awaiting the
+owner's decision).
 
 ### 3. Open a review period
 

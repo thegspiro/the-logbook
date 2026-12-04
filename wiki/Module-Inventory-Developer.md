@@ -873,7 +873,13 @@ Browser  ←  WebSocket  ←  FastAPI endpoint  ←  Redis pub/sub  ←  API mut
   log entry
 - **Frontend**: the `useInventoryWebSocket` hook auto-connects with
   exponential-backoff reconnect, and does not reconnect after a normal close
-  (1000) or an auth failure (4001/4003)
+  (1000), an auth failure (4001/4003), or a 1006 before the first connection
+  ever opened (the server refusing the upgrade). A connection that opened and
+  then dropped also closes with 1006 and does reconnect _(2026-12-03, #4889;
+  before, the reset retry count made every such drop look like a refusal, so
+  the screens stopped updating live after a server restart or a network
+  change)_. Each effect run owns its own socket and timer, so an old socket's
+  late close cannot orphan the new one.
 
 ### Event Format
 

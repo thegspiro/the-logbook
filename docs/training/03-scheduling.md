@@ -1067,6 +1067,13 @@ A shift reminder carries the shift's full briefing: your crew by position, the
 apparatus, and the start-of-shift checklists assigned to it, or a line saying
 _"No equipment checklists are assigned for this shift."_
 
+> **Check it yourself (EC2-40, open).** The reminder goes to everyone on the
+> shift except those who declined or were cancelled, so a member whose
+> assignment is still pending, or who was marked a no-show, is reminded and
+> listed on the crew roster the others receive. Only assigned or confirmed
+> members can submit the shift's checks. Whether pending members should be
+> reminded is an open owner decision.
+
 ![The notification inbox with a shift reminder expanded — the crew by position, the apparatus checklists, and a View Shift button — between collapsed cards showing only a summary line](./images/03-97-shift-reminder-expanded.png)
 
 > **What if a shift link doesn't open the shift?** The schedule says _"That
@@ -2937,6 +2944,11 @@ If nothing is due, the page says: _"Nothing to check right now. When one of
 your shifts has an equipment checklist, it will show up here. If you expected
 one, ask your shift officer."_
 
+_(2026-11-30)_ If your checks could not be loaded, the page says instead:
+_"Your checklists could not be loaded, so a check may be due that is not shown
+here."_ with **Try again**. Do not take that as nothing due. Before, a failed
+load showed "Nothing to check right now", and crews skipped the shift check.
+
 **Which checks you see.** A checklist can be set for the whole crew or for
 certain seats only. If it names seats, such as Driver/Operator, only members
 in those seats see it.
@@ -2946,6 +2958,11 @@ in those seats see it.
 You do not need a shift to run a check. Select **Unscheduled checklist** at the
 top of My Checklists. It offers every published checklist. The check is saved
 with no shift attached, and it still counts in the reports.
+
+_(2026-11-30)_ If **Submit** says _"Could not submit the check. Try again."_,
+submitting again with the same answers no longer files a second check when the
+first one had in fact reached the server. If you leave the form before
+retrying, look in your check log first: reopening starts a new submission.
 
 #### The check form
 
@@ -3441,6 +3458,12 @@ rule that applies wins.
    the truck, the shift gets those.
 3. **A checklist for the truck's type**, such as every engine. These apply only
    when step 2 finds none.
+
+_(2026-11-30)_ The shift reminders now follow these rules for trucks set up in
+the setup wizard too. Before, such a truck's start-of-shift reminder named
+every type-wide checklist with that timing, the Ladder's on an Engine shift
+for example, and the end-of-shift reminder listed them as outstanding though
+the crew was never offered them.
 
 > **Important: a truck's own checklist replaces its type's.** As soon as one
 > truck has a published checklist of its own, every type-wide checklist stops
@@ -4499,8 +4522,11 @@ on a shift that is neither cancelled nor closed out. Seat names are capped at
 3. Select each seat to turn it on or off. Each change saves as you make it.
    Quick taps are saved in order, so tapping two seats one after the other
    keeps both _(2026-12-01; before, the second tap could undo the first)_. If
-   a save fails, "Failed to update eligible positions" appears and the list
-   is read again, so it shows what is really stored.
+   a save fails, "Failed to update eligible positions" appears. Any taps you
+   made on that rank after the failed one are not saved either, and once they
+   have finished the list is read again, so it shows what is really stored
+   _(2026-12-03; before, a tap queued behind a failed one could still save the
+   seat you were told had failed)_.
 4. Select **Done**.
 
 You set one rank at a time. The list of seats shows the built-in seats first,

@@ -370,7 +370,10 @@ all read `getEventUrgency`, so they agree.
   cached). The RSVP form starts from them, and whatever a member's own RSVP
   sends becomes the saved value in the same transaction (a blank clears it).
   If they cannot be loaded the boxes start blank and untouched, so the RSVP
-  leaves stored values alone. A dietary answer sent to an event that does not
+  leaves stored values alone; _(2026-12-03, #4889)_ so does a need the profile
+  holds nothing for. Only a saved value counts as touched: an empty profile
+  used to send `null` and erase the accommodation already on the RSVP, which
+  the API never echoes back to the form. A dietary answer sent to an event that does not
   ask is dropped, not refused. Anonymisation clears the saved copies.
 - **Who sees the answers** _(2026-12-03)_. Whoever may open the roster
   (`GET /events/{id}/rsvps`): the event's organizer and alternate, an
@@ -380,8 +383,8 @@ all read `getEventUrgency`, so they agree.
   who need it. **Export CSV** has **Dietary Restrictions** and
   **Accessibility Needs** columns and, when any row has an answer, asks before
   making the file. **Print Roster** omits them. **Event Needs** and the RSVP
-  form tell the member who will see what they enter and that both are
-  optional.
+  form tell the member who will see what they enter; **Event Needs** also
+  says both boxes are optional.
 - **Declining a session that counts** _(2026-11-29, #4771; 2026-11-30,
   #4788, #4801)_. On a training session or business meeting whose waiver
   eligibility answer is `allowed`, a change to Not going requires the note
@@ -547,8 +550,12 @@ line with a button (`FoldedCard`) until they hold something.
 
 **The roster** _(2026-11-26)_ is one line per attendee: name, answer or
 **Checked In** with the times, and **Check In** for a Going member not yet
-checked in. A **⋮** menu holds the email, **Edit Times** and **Remove**
-(confirmed on the row with Yes / No). More than eight attendees get a
+checked in. A **⋮** menu holds the email, any dietary or accessibility
+request (the row shows **Has a request**), **Edit Times** and **Remove**
+(confirmed on the row with Yes / No). _(2026-12-03, #4896)_ The open menu
+raises its card (`relative z-20`): every `.card` blurs its backdrop and so is
+its own stacking context, and the menu used to open behind the **RSVP
+Activity** card. More than eight attendees get a
 **Search attendees** box; once someone is checked in, **All**, **Checked in**
 and **Not checked in** filter the list. The roster supports:
 

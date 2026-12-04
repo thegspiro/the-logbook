@@ -208,7 +208,8 @@ Retrieve upcoming public events (community events, open houses, etc.).
 **Query Parameters:**
 
 - `limit` (integer, 1-100): Number of events to return (default: 10)
-- `offset` (integer, ≥0): Pagination offset (default: 0)
+- `offset` (integer, 0-100000): Pagination offset (default: 0). A larger
+  value is refused with `422` _(2026-12-03)_
 
 **Example Request:**
 

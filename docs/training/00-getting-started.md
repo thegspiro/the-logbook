@@ -451,7 +451,9 @@ Here you can:
   [Privacy and Data Rights](./17-privacy-data-rights.md)), and whether you get
   text messages;
 - save your **dietary restrictions and accessibility needs** on the **Event
-  Needs** tab, so every RSVP starts with them filled in _(2026-12-02)_;
+  Needs** tab, so every RSVP starts with them filled in _(2026-12-02)_. The
+  people running an event you RSVP **Going** or **Maybe** to see them; other
+  members never do _(2026-12-03)_;
 - **download your data**: a copy of everything The Logbook stores about you;
 - see your **positions and permissions**; and
 - choose the two tabs on your **phone's bottom bar** (**Appearance → Phone

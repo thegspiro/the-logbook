@@ -178,18 +178,18 @@ single-department case. See "Owner Decisions of 2026-11-01" in
 - **Bundler:** Vite 8.4
 - **Framework:** React 19.3 (SPA, not Next.js or React Native)
 - **Language:** TypeScript 5.9 (strict mode — see below)
-- **Routing:** react-router 8.4 (core package; react-router-dom was retired with v7)
-- **State management:** Zustand 5.0
-- **Forms:** react-hook-form 7.89 + Zod 4.6 validation
+- **Routing:** react-router 8.5 (core package; react-router-dom was retired with v7)
+- **State management:** Zustand 5.1
+- **Forms:** react-hook-form 7.92 + Zod 4.6 validation
 - **Styling:** Tailwind CSS 4.3 (dark mode via `class` strategy)
-- **HTTP client:** Axios 1.20
+- **HTTP client:** Axios 1.21
 - **Auth (client):** httpOnly cookies (managed by backend); no client-side JWT handling
 - **Icons:** lucide-react
 - **PWA:** vite-plugin-pwa
 
 ### Backend (`/backend`)
 
-- **Framework:** FastAPI 0.143 (starlette 1.x) + Uvicorn
+- **Framework:** FastAPI 0.165 (starlette 1.x) + Uvicorn
 - **Language:** Python 3.13
 - **ORM:** SQLAlchemy 2.1 (async via aiomysql)
 - **Database:** MySQL 8.0
@@ -355,7 +355,7 @@ Consequences worth knowing:
 
 ### Frontend (Vitest + Testing Library)
 
-- **Runner:** Vitest 5.0 with jsdom environment (jsdom held at 30.0.1 — see "jsdom held at 30.0.1" in `docs/KNOWN_LIMITATIONS.md`)
+- **Runner:** Vitest 5.1 with jsdom environment (jsdom held at 30.0.1 — see "jsdom held at 30.0.1" in `docs/KNOWN_LIMITATIONS.md`)
 - **Libraries:** @testing-library/react, @testing-library/jest-dom, @testing-library/user-event
 - **E2E:** Playwright. CI retries a failed test twice, and a test that passes only on a retry fails the job (Pitfall #38)
 - **Coverage:** @vitest/coverage-v8. Thresholds are a **ratchet floor** set a couple of points under current measured coverage (see `frontend/vitest.config.ts`) — they block regressions rather than demanding an aspirational number. Raise them as coverage grows; don't lower them

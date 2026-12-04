@@ -256,24 +256,24 @@ docker compose config | grep SMTP_HOST
 
 ## Services
 
-| Service    | Container           | Port                                    | Notes                                                     |
-| ---------- | ------------------- | --------------------------------------- | --------------------------------------------------------- |
-| `frontend` | `intranet-frontend` | `FRONTEND_PORT` (3000) → 80             | nginx; serves the app, forwards `/api` and `/health`      |
-| `frontend` | (same container)    | `PUBLIC_SITE_PORT` (3002) → 8080        | The [public website](Public-Website); 404 until published |
-| `backend`  | `intranet-backend`  | `BACKEND_PORT` (3001), development only | FastAPI; not published with the production override       |
-| `mysql`    | `intranet-mysql`    | internal                                | MySQL 8.0                                                 |
-| `redis`    | `intranet-redis`    | internal                                | Redis 7, password required                                |
-| `clamav`   | `intranet-clamav`   | internal (3310)                         | Malware scanner, always started                           |
-| `backup`   | (Compose default)   | —                                       | Production override only; nightly backups                 |
+| Service    | Container           | Port                                    | Notes                                                                      |
+| ---------- | ------------------- | --------------------------------------- | -------------------------------------------------------------------------- |
+| `frontend` | `intranet-frontend` | `FRONTEND_PORT` (3000) → 80             | nginx (`nginx:1.30-alpine`); serves the app, forwards `/api` and `/health` |
+| `frontend` | (same container)    | `PUBLIC_SITE_PORT` (3002) → 8080        | The [public website](Public-Website); 404 until published                  |
+| `backend`  | `intranet-backend`  | `BACKEND_PORT` (3001), development only | FastAPI; not published with the production override                        |
+| `mysql`    | `intranet-mysql`    | internal                                | MySQL 8.0                                                                  |
+| `redis`    | `intranet-redis`    | internal                                | Redis 7, password required                                                 |
+| `clamav`   | `intranet-clamav`   | internal (3310)                         | Malware scanner, always started                                            |
+| `backup`   | (Compose default)   | —                                       | Production override only; nightly backups                                  |
 
 Optional services, started by profile (`docker compose --profile <name> up -d`):
 
-| Service         | Profile       | Notes                                                                                                                                           |
-| --------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `nginx`         | `production`  | TLS on `NGINX_HTTP_PORT`/`NGINX_HTTPS_PORT` (80/443); prefer `docker-compose.proxy.yml` — see [Production](Deployment-Production#bundled-nginx) |
-| `elasticsearch` | `with-search` | No backend setting connects to it; needs `ELASTIC_PASSWORD`                                                                                     |
-| `minio`         | `with-s3`     | S3-compatible storage; set `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD`                                                                          |
-| `mailhog`       | `development` | Mail catcher; UI on `127.0.0.1:8025`, SMTP on `127.0.0.1:1025`                                                                                  |
+| Service         | Profile       | Notes                                                                                                                                                                                               |
+| --------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nginx`         | `production`  | `nginx:1.30-alpine`; TLS on `NGINX_HTTP_PORT`/`NGINX_HTTPS_PORT` (80/443) with post-quantum key exchange; prefer `docker-compose.proxy.yml` — see [Production](Deployment-Production#bundled-nginx) |
+| `elasticsearch` | `with-search` | No backend setting connects to it; needs `ELASTIC_PASSWORD`                                                                                                                                         |
+| `minio`         | `with-s3`     | S3-compatible storage; set `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD`                                                                                                                              |
+| `mailhog`       | `development` | Mail catcher; UI on `127.0.0.1:8025`, SMTP on `127.0.0.1:1025`                                                                                                                                      |
 
 **ClamAV** scans every upload before it is stored. It needs 1.5–3 GB of RAM,
 keeps signatures in the `clamav_data` volume and takes a few minutes to become

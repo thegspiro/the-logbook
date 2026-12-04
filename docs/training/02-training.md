@@ -6550,7 +6550,25 @@ tick at least one. Members holding a ticked rank get the
 leadership section; everyone else is graded on the other three sections alone,
 which keep nearly the plain annual form's weights. If your department has no
 ranks set up yet, the dialog says so; set ranks up first. You can change the
-ranks later in the builder.
+ranks later in the builder. _(2026-12-03)_ If the ranks cannot be loaded, the
+dialog says so with **Try again**.
+
+**Builder fixes** _(2026-12-03)_:
+
+- A rank deleted after the form named it stays ticked under **Ranks that
+  receive officer-only sections**, marked **(no longer defined)**. Untick it,
+  or the form will not save; it used to be hidden, so there was nothing to
+  untick.
+- An approval step whose position has been deleted reads **Choose a
+  position…** instead of silently showing the first position. Pick one before
+  saving.
+- On **Preview**, **Download PDF** with a member chosen always asks first
+  (**Download with a member’s figures?**), even if that member's preview
+  failed to load.
+- Refreshing or closing the tab with an unsaved edit on **Details & matching**
+  now asks first. Following a link inside the app (the **Templates & periods**
+  link or the sidebar) still does not ask about any unsaved change, so save
+  first (RPT2-61 in `docs/KNOWN_LIMITATIONS.md`, awaiting the owner).
 
 ![The New template dialog with Annual Evaluation with Officer Sections chosen as the starter: the Officer ranks tick boxes, none ticked yet, and Create and open builder greyed out until one is](./images/02-147-evaluation-officer-starter.png)
 

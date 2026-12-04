@@ -379,6 +379,25 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the December 3 – 4 Documentation Pass (2026-12-04)
+
+Found while checking the guides against the code for #4828 to #4913. No code
+defect turned up that the review passes had not already recorded; the one
+item below is a process gap.
+
+**Open:**
+
+- **axe-core is held at 4.14.0 by hand, and nothing stops Dependabot
+  offering 4.14.1 again.** axe-core 4.14.1 reports colour contrast as
+  undecidable ("background color could not be determined because it is
+  overlapped by another element") on every route, which fails the three
+  mobile-accessibility sweep shards. The hold has been re-applied by hand
+  twice, in `f568765e` (#4630) and `5bc4acab` (#4891). `.github/dependabot.yml`
+  has no `ignore` entry for it, so every npm minor-patch group will propose
+  4.14.1 and fail the same way. **Owner decision needed:** add an `ignore`
+  for `axe-core` `4.14.1` (or `>4.14.0` until upstream fixes it), or adapt the
+  sweep to 4.14.1's undecidable results.
+
 ## Found by the December 2 – 3 Documentation Pass (2026-12-03)
 
 Found while checking the guides against the code for #4824 to #4878. None
@@ -399,7 +418,7 @@ stands.
   nobody in the department can read them. **Owner decision needed:** which screens show the answers, and to whom.
   They are encrypted, health-adjacent text, so the decision covers who may
   see them as well as where they appear.
-  **Resolved (2026-12-03), owner decision.** Everyone the roster endpoint
+  ✅ **Resolved (2026-12-03, #4896), owner decision.** Everyone the roster endpoint
   already answers sees them: the event's organizer and alternate, an
   `events.manage` holder, and `training.manage` on a Training event. A row
   with an answer is marked on the Attendance tab and the text is in that
@@ -15503,7 +15522,7 @@ hours per current member.
 ### RPT2-61 (LOW-MED) — The template builder does not guard in-app navigation
 
 The builder asks before a refresh or a closed tab discards unsaved edits, but
-not before the "Evaluation setup" link or the sidebar does. The app uses
+not before the **Templates & periods** back link or the sidebar does. The app uses
 `<BrowserRouter>`, so React Router's `useBlocker` is not available.
 
 **The decision:** move to a data router so `useBlocker` can be used, or guard

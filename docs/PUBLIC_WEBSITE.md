@@ -226,6 +226,12 @@ public website settings."
 The last five each list twenty-four records to a page and give every record
 a page of its own at `/history/<part>/<id>`.
 
+An article's date is the department's calendar date, in its own time zone
+_(2026-12-03)_: an article published at 20:30 on 2 December in New York reads
+2 December, not the UTC date. The timeline takes any decade (`?decade=1640`), so
+an archive reaching back before 1700 links pages that open; a decade with no
+entries is the website's Not Found page.
+
 Everything is read from each record's **cleared public copy**, through the
 same service the portal API uses, so a draft, a withdrawn record, a
 member-only field or an edit still waiting on the clearance list never reaches
