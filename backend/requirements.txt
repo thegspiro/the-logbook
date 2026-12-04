@@ -20,6 +20,18 @@ slowapi==0.1.10
 # Pulls in httpx2 (a separate distribution from the pinned httpx, they
 # coexist), sse-starlette, mcp-types, jsonschema and opentelemetry-api.
 mcp==2.3.0
+# opentelemetry-api/-sdk/-semantic-conventions are otherwise transitive
+# (via mcp's unbounded opentelemetry-api>=1.28.0 and fastapi's own
+# opentelemetry-api>=1.44.0), so pip resolves whatever is newest on the
+# day CI installs. Pinned explicitly after 1.46.0/1.46.0/0.67b0 (released
+# 2026-12-04) broke fastapi's own telemetry middleware
+# (fastapi/telemetry/_asgi.py calling opentelemetry's _logs.get_logger()
+# with a signature that version no longer accepts), which failed nearly
+# every backend test that goes through the ASGI app. Held at the last
+# confirmed-good triple; bump together, deliberately, not via drift.
+opentelemetry-api==1.45.0
+opentelemetry-sdk==1.45.2
+opentelemetry-semantic-conventions==0.66b2
 
 # ============================================
 # Database - MySQL
