@@ -14663,11 +14663,38 @@ This was read from the config and has not been confirmed in a browser.
 `script-src`, `frame-src` and `connect-src` for the public form routes, or
 render that CSP from configuration. Either way, confirm in a browser first.
 
-### FORM2-37 (LOW) — No time limit on matching a validation pattern
+### FORM2-37 (MED, raised from LOW by security-review FORM-26 pass 17) — No time limit on matching a validation pattern
 
 An admin writes the pattern, and any public submitter can send up to 5,000
-characters against it. A pattern with nested repetition, such as `(a+)+$`, can
-then hold a worker.
+characters (50,000 for a `TEXTAREA` field with no explicit `max_length`)
+against it. A pattern with nested repetition, such as `(a+)+$`, can then hold
+a worker.
+
+**Security-review addendum (2026-12-04):** `_sanitize_submission_data`
+(`forms_service.py:509-526`) is a synchronous `def`, called directly — not
+via `run_in_executor`/`asyncio.to_thread` — from the `async def`
+`_create_public_submission`/`_create_member_submission` methods that back
+both `POST /public/v1/forms/{slug}/submit` and the authenticated
+`POST /forms/{form_id}/submit`. A catastrophic-backtracking match therefore
+blocks the asyncio event loop of the worker process that drew the request,
+stalling every other request the same worker is serving — not merely "a
+worker" in the sense of one slow response, but every concurrent request on
+that process until the match returns. The public submit path needs no
+`forms.manage` permission on the attacker's part: only a department admin's
+earlier, possibly well-intentioned, pattern (`a{4,}.*`-style constructs are
+common hand-written "at least N of this" patterns that backtrack badly) and
+any one public POST with a crafted answer. The per-IP submit rate limit
+(10/min) does not mitigate this — the cost is CPU time inside a single
+request, not request volume. This is now flagged at MED rather than LOW
+because the reachability is unauthenticated and the blast radius is the
+whole worker process, not the one request; it remains an owner decision
+because every fix (a hard per-match wall-clock cutoff via a thread with
+`asyncio.wait_for`, a maintained third-party timeout-capable regex engine,
+or a static ReDoS-complexity check at pattern-save time) changes behavior
+(what a submitter sees when a match times out) and was judged not safe to
+guess at on the public submission surface — see CLAUDE.md's security-review
+rule on this. Tracked here, not newly fixed in
+`docs/security-review/FORM-26-forms.md` pass 17.
 
 **The decision:** whether to cap pattern complexity, run the match with a time
 limit, or accept the risk because only admins write patterns.

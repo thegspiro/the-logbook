@@ -16,6 +16,64 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None yet.** PR [#4903](https://github.com/thegspiro/the-logbook/pull/4903)
+(Feature 25, Messaging & notifications, pass 17) merged as `26857a369` —
+confirmed via `gh api repos/thegspiro/the-logbook/pulls?state=open`
+returning zero PRs with a `claude/security-review-` head branch (checked by
+the orchestrating session before handing this iteration off; this pass's
+own Step 0 found the same). Row 25 is already `✅` in the table above.
+
+This watchdog iteration continued the rotation: Feature 26 (Forms), pass
+17 — 0 fixed, 0 new findings, 1 existing LOW app-review flag (FORM2-37, no
+time limit on matching a public-reachable `validation_pattern`) re-verified
+live and raised to MED on reachability grounds (an unauthenticated public
+submission can block the whole worker's event loop, not merely one
+request). Baseline `40726985d` (PR #4806, pass 16's own merge;
+`git merge-base --is-ancestor 40726985d HEAD` confirms it is an ancestor of
+this pass's head). Real delta, scoped to this feature's own six declared
+backend files plus its frontend surface, is five non-merge commits: one
+app-review pass (`docs/app-review/forms.md` → Pass 7, B13, 2026-12-01, 9
+fixed/4 flagged) plus three same-day follow-up commits refining parts of it
+and one docs-only commit. Read all five in full against `CHECKLIST.md`'s
+seven dimensions: kept-stored-integration-mappings
+(FORM2-27) and the Follow-up-Form-stage delete guard (FORM2-28) stay inside
+the form's own existing org scoping; the validation-pattern fix
+(FORM2-29, `re.fullmatch` + a schema-level compile check) tightens
+validation without loosening anything, and does **not** close the adjacent
+ReDoS risk (a syntactically valid, catastrophically-backtracking pattern
+still compiles). `endpoints/forms.py`, `api/public/forms.py`,
+`models/forms.py` and `utils/embed_origins.py` are all byte-identical to
+pass 16 (confirmed by `git diff --stat`, empty for all four). Routes
+re-enumerated by AST from scratch (a standalone script, not reused): 25
+total (22 + 3), unchanged from pass 16; `forms.view` ×3, `forms.manage`
+×17, bare `get_current_user` ×2, matching exactly. The embed mechanism
+(`utils/embed_origins.py`'s anchored-origin allowlist and
+`formEmbedSnippet.ts`'s origin/type/slug-checked `postMessage` listener)
+was re-read in full given this iteration's specific focus on it, and is
+unchanged. `docs/KNOWN_LIMITATIONS.md`'s FORM2-37 entry was raised from LOW
+to MED with the event-loop-blocking mechanism recorded; the underlying
+owner decision (cap pattern complexity, add a time limit, or accept the
+risk) is unchanged — no fix was attempted, per this skill's "prefer
+flagging over guessing" rule for the public submission surface. Completion
+gate green: flake8/black/isort clean (CI-pinned 7.4.1/26.10.1/9.0.2), single
+migration head (857 revisions, `f4a8c2e6b9d1`, Public Site's own migration —
+unrelated to Forms), 1,800 scoped backend tests passed (1 pre-existing
+`py_vapid` skip), frontend typecheck/lint both clean (0 warnings). No
+backend or frontend source file was touched by this pass itself — only
+`docs/KNOWN_LIMITATIONS.md`, this findings file
+(`docs/security-review/FORM-26-forms.md`'s **Pass 17** section), and this
+progress file. Full write-up in that pass 17 section.
+
+**PR [#4904](https://github.com/thegspiro/the-logbook/pull/4904)** (branch
+`claude/security-review-forms-p17`). Subscribed to PR activity; awaiting CI
+and merge.
+
+Next feature once this PR merges: **27 (Integrations)** — `⬜` in the table
+above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 25, Messaging & notifications, pass 17, PR #4903, merged), preserved for history</summary>
+
 **None yet.** PR [#4902](https://github.com/thegspiro/the-logbook/pull/4902)
 (Feature 24, Meetings & minutes, pass 18) merged — confirmed via `gh api
 repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs with a
@@ -31550,7 +31608,7 @@ commit" rule.
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                  | ✅     |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 18 (unchanged from pass 17); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                           | ✅     |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 17 (unchanged since pass 14); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                            | ✅     |
-| 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 16; `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                           | ⬜     |
+| 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 17 (unchanged from pass 16); `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                  | ✅     |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ⬜     |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py` — 37 routes across the four endpoint files, re-enumerated by AST pass 16                                                                                                                                                                                                                                                                                                                                                             | ⬜     |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below)                                                                                                                                                                                                                                                                                                                        | ⬜     |
