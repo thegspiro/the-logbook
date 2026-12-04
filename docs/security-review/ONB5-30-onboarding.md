@@ -10,7 +10,8 @@ files between passes 15 and 16, see below), security-review pass 1 — PR #1913
   pass 7 — PR #3381, pass 8 — PR #3517 (both `docs/security-review/ONB4-30-onboarding.md`
   and this file), pass 9 — PR #3658 + recovery PR #3686 (ONB6-30-1/2/3, both this
   file), pass 10 — PR #3785, pass 11 — PR #3856, pass 12 — PR #4003, pass 13 —
-  PR #4240, pass 14 — PR #4558, pass 15 — PR #4707, pass 16 — PR #4825) ·
+  PR #4240, pass 14 — PR #4558, pass 15 — PR #4707, pass 16 — PR #4825,
+  pass 17 — PR #4908) ·
   **Reviewed:** 2026-10-17 (pass 7), 2026-10-21 (pass 8), 2026-10-24 (pass 9,
   watchdog pickup), 2026-10-25 (pass 9 recovery), 2026-10-27 (pass 10, watchdog
   pickup), 2026-10-30 (pass 11, watchdog pickup), 2026-11-04 (pass 12, watchdog

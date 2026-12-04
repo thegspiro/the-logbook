@@ -64,8 +64,9 @@ migration head (857 revisions, `f4a8c2e6b9d1`), the scoped backend suite
 passed, 46 files) all clean. Full write-up:
 [`ONB5-30-onboarding.md`](./ONB5-30-onboarding.md)'s **Pass 17** section.
 
-**PR (this pass, pass 17)** — pending creation; recorded in a follow-up
-commit on this same branch once opened.
+**PR (this pass, pass 17)** — [#4908](https://github.com/thegspiro/the-logbook/pull/4908),
+branch `claude/security-review-onboarding-p17`. Subscribed to PR activity;
+awaiting CI and merge.
 
 Next feature once this PR merges: **31 (Scheduled tasks)** — `⬜` in the
 table above, confirmed against `docs/security-review/CHECKLIST.md`.
