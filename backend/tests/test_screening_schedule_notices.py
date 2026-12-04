@@ -229,6 +229,63 @@ class TestTheConfirmation:
         assert mailer.await_count == 2
         assert await _notices(db_session, record.id) == 2
 
+    async def test_moving_back_to_an_earlier_date_confirms_it_again(
+        self, db_session, mailer
+    ):
+        """A -> B -> A: the member's last email said B, so A must go again."""
+        first = TODAY + timedelta(days=10)
+        record = await _scene(db_session, scheduled_date=first)
+        notices = ScreeningScheduleNotices(db_session)
+        await notices.notify(record)
+
+        for on in (TODAY + timedelta(days=20), first):
+            before = ScheduleState.of(record)
+            record.scheduled_date = on
+            await db_session.commit()
+            assert await notices.notify(record, before) is NoticeOutcome.SENT
+
+        assert mailer.await_count == 3
+        assert await _notices(db_session, record.id) == 1
+
+    async def test_cancelling_then_rescheduling_the_same_date_confirms_it_again(
+        self, db_session, mailer
+    ):
+        record = await _scene(db_session)
+        notices = ScreeningScheduleNotices(db_session)
+        await notices.notify(record)
+
+        before = ScheduleState.of(record)
+        record.status = ScreeningStatus.CANCELLED
+        await db_session.commit()
+        assert await notices.notify(record, before) is NoticeOutcome.NOT_DUE
+        assert await _notices(db_session, record.id) == 0
+
+        before = ScheduleState.of(record)
+        record.status = ScreeningStatus.SCHEDULED
+        await db_session.commit()
+        assert await notices.notify(record, before) is NoticeOutcome.SENT
+        assert mailer.await_count == 2
+
+    async def test_an_error_before_the_claim_keeps_an_earlier_confirmation(
+        self, db_session, mailer, monkeypatch
+    ):
+        """Only a claim this call made may be released on an error."""
+        record = await _scene(db_session)
+        notices = ScreeningScheduleNotices(db_session)
+        assert await notices.notify(record) is NoticeOutcome.SENT
+
+        async def _broken(self, record):
+            raise RuntimeError("lookup failed")
+
+        monkeypatch.setattr(ScreeningScheduleNotices, "_screening_name", _broken)
+        due_again = ScheduleState(
+            status="pending", scheduled_date=record.scheduled_date
+        )
+
+        assert await notices.notify(record, due_again) is NoticeOutcome.FAILED
+        assert await _notices(db_session, record.id) == 1
+        assert record.scheduled_date == TODAY + timedelta(days=10)
+
     async def test_editing_notes_on_a_scheduled_record_sends_nothing(
         self, db_session, mailer
     ):

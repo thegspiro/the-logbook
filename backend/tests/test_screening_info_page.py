@@ -27,7 +27,13 @@ from app.models.document import (
     system_folder_fields,
 )
 from app.models.email_template import EmailTemplate, EmailTemplateType
-from app.schemas.medical_screening import FAQ_MAX_ENTRIES, ScreeningInfoPageUpdate
+from app.schemas.medical_screening import (
+    FAQ_MAX_ENTRIES,
+    FAQ_QUESTION_MAX,
+    INFO_TEXT_MAX,
+    ScreeningInfoPageResponse,
+    ScreeningInfoPageUpdate,
+)
 from app.services.email_template_service import (
     NO_TEMPLATE_COPY_TYPES,
     EmailTemplateService,
@@ -38,6 +44,7 @@ from app.services.email_templates_medical_screening import (
     office_details,
     office_variables,
 )
+from app.services.screening_info_page_service import _stored_faq
 
 
 def _caller(org_id, user_id, *grants):
@@ -89,6 +96,30 @@ class TestThePageSchema:
         assert ScreeningInfoPageUpdate(email="clinic@example.org").email == (
             "clinic@example.org"
         )
+
+    @pytest.mark.parametrize("email", ["o'brien@clinic.org", "a&b@clinic.org"])
+    def test_an_address_with_an_apostrophe_or_ampersand_is_accepted(self, email):
+        # Both are legal in the local part and carry no meaning in a mailto:
+        # path; only "?" starts the header section a link could be bent with.
+        assert ScreeningInfoPageUpdate(email=email).email == email
+
+
+@pytest.mark.unit
+class TestTheStoredFaq:
+    def test_an_oversized_stored_entry_does_not_fail_the_page(self):
+        stored = [
+            {"question": "Q" * (FAQ_QUESTION_MAX + 1), "answer": "A"},
+            {"question": "Do I fast?", "answer": "A" * (INFO_TEXT_MAX + 1)},
+            {"question": "Bring ID?", "answer": "Yes."},
+        ]
+
+        page = ScreeningInfoPageResponse(
+            is_configured=True, faq_entries=_stored_faq(stored)
+        )
+
+        assert [(e.question, e.answer) for e in page.faq_entries] == [
+            ("Bring ID?", "Yes.")
+        ]
 
 
 @pytest.mark.unit
