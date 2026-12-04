@@ -41,7 +41,7 @@ from its open list.
 | --- | -------------------------- | ------ | ------ |
 | B1  | medical-screening          | MS2    | ✅     |
 | B2  | apparatus                  | AP2    | ✅     |
-| B3  | inventory                  | INV2   | ⬜     |
+| B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ⬜     |
 | B5  | elections                  | ELEC2  | ⬜     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
@@ -4509,6 +4509,19 @@ secrets redacted for non-admins. See
   seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
+
+- **B3 inventory ✅ (pass 8).** Inventory's changes since pass 7 were all
+  equipment-check screens that B7 had already reviewed, so this pass took up
+  what pass 7 left open. **5 fixed, 0 flagged:**
+  - INV2-33: the CSV dry run passed over-long or out-of-range values that the
+    real import then refused with a database error.
+  - INV2-34 to INV2-37: four lists showed a failed load as empty or all done:
+    - the NFC enroll page;
+    - the NFC tags card;
+    - the shelf audit's recent audits;
+    - the match modal, which also kept the previous open's choices.
+
+  Gate clean. See inventory.md → Pass 8. Next: B4 facilities.
 
 - **B2 apparatus ✅ (pass 8).** Apparatus had barely changed since pass 7, so this
   pass took up the four items pass 7 left not done. **5 fixed, 1 flagged:**

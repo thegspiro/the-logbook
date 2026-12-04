@@ -50,6 +50,10 @@ export const InventoryNfcEnrollPage: React.FC = () => {
   const [typedSerial, setTypedSerial] = useState('');
   const [linking, setLinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Kept apart from `error`, which a link attempt clears: a list that failed
+  // to load must not read as "every item tagged" once a later action resets it.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [lastQuery, setLastQuery] = useState('');
 
   const current = items[index] ?? null;
   const currentRef = useRef<InventoryNfcUntaggedItem | null>(null);
@@ -60,6 +64,8 @@ export const InventoryNfcEnrollPage: React.FC = () => {
   const load = useCallback(async (query: string) => {
     setLoadingItems(true);
     setError(null);
+    setLoadError(null);
+    setLastQuery(query);
     try {
       const response = await inventoryService.getUntaggedItems({
         search: query.trim() || undefined,
@@ -68,7 +74,10 @@ export const InventoryNfcEnrollPage: React.FC = () => {
       setItems(response.items);
       setIndex(0);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Could not load untagged items.'));
+      // The previous results answer a different search, so they go too.
+      setItems([]);
+      setIndex(0);
+      setLoadError(getErrorMessage(err, 'Could not load untagged items.'));
     } finally {
       setLoadingItems(false);
     }
@@ -232,7 +241,9 @@ export const InventoryNfcEnrollPage: React.FC = () => {
             <p className="text-theme-text-secondary text-sm" role="status">
               {loadingItems
                 ? 'Loading…'
-                : `${taggedCount} tagged this session · ${remaining} of ${items.length} left${items.length >= LIST_LIMIT ? ` (first ${LIST_LIMIT} shown)` : ''}`}
+                : loadError
+                  ? `${taggedCount} tagged this session`
+                  : `${taggedCount} tagged this session · ${remaining} of ${items.length} left${items.length >= LIST_LIMIT ? ` (first ${LIST_LIMIT} shown)` : ''}`}
             </p>
 
             {current ? (
@@ -325,6 +336,19 @@ export const InventoryNfcEnrollPage: React.FC = () => {
                   <SkipForward className="h-4 w-4" aria-hidden="true" /> Skip this item
                 </button>
               </>
+            ) : loadError ? (
+              <div className="alert-danger flex flex-wrap items-center gap-2" role="alert">
+                <AlertTriangle className="text-theme-alert-danger-icon h-4 w-4 shrink-0" aria-hidden="true" />
+                <p className="text-theme-alert-danger-text flex-1 text-sm">{loadError}</p>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => void load(lastQuery)}
+                  disabled={loadingItems}
+                >
+                  Try again
+                </button>
+              </div>
             ) : (
               !loadingItems && (
                 <p className="text-theme-text-primary flex items-center gap-2 text-sm">

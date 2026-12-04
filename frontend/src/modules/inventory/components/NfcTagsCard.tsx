@@ -95,13 +95,17 @@ export const NfcTagsCard: React.FC<NfcTagsCardProps> = ({ targetKind, targetId, 
   const [typedSerial, setTypedSerial] = useState('');
   const [linking, setLinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Kept apart from `error`, which a link attempt clears: a list that failed to
+  // load must keep saying so rather than fall through to "no tags linked".
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoadError(null);
     try {
       const response = await loadTags(targetKind, targetId);
       setTags(response.items);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, `Could not load this ${noun}’s NFC tags.`));
+      setLoadError(getErrorMessage(err, `Could not load this ${noun}’s NFC tags.`));
     } finally {
       setLoading(false);
     }
@@ -237,6 +241,14 @@ export const NfcTagsCard: React.FC<NfcTagsCardProps> = ({ targetKind, targetId, 
 
       {loading ? (
         <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" aria-label="Loading NFC tags" />
+      ) : loadError ? (
+        <div className="alert-danger mb-4 flex flex-wrap items-center gap-2" role="alert">
+          <AlertTriangle className="text-theme-alert-danger-icon h-4 w-4 shrink-0" aria-hidden="true" />
+          <p className="text-theme-alert-danger-text flex-1 text-sm">{loadError}</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+            Try again
+          </button>
+        </div>
       ) : tags.length === 0 ? (
         <p className="text-theme-text-muted mb-4 text-sm">No NFC tags are linked to this {noun}.</p>
       ) : (

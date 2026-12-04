@@ -211,6 +211,22 @@ describe('InventoryNfcEnrollPage', () => {
     await waitFor(() => expect(service.getUntaggedItems).toHaveBeenLastCalledWith({ search: 'rad', limit: 200 }));
   });
 
+  // A failed load read "Every matching item already has a working tag." — an
+  // all-done message about a list that never arrived.
+  it('shows a failed load as a failure, not as every item tagged, and retries', async () => {
+    const user = userEvent.setup();
+    service.getUntaggedItems.mockRejectedValueOnce(new Error('Network Error'));
+    renderWithRouter(<InventoryNfcEnrollPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    expect(screen.queryByText('Every matching item already has a working tag.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/of 0 left/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Helmet')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   // W44-3: two items sharing a name and neither serial nor asset tag read
   // identically while tagging; every item's barcode tells them apart.
   it('shows each item’s barcode, and nothing for an item without one', async () => {

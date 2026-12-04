@@ -40,6 +40,10 @@ describe('InventoryMatchModal', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // mockReset, not only clearAllMocks: the failure tests below queue one-shot
+    // values, which clearAllMocks would leave for the next test (Pitfall #28).
+    mockGetInventoryMatches.mockReset();
+    mockLinkInventoryItems.mockReset();
     mockGetInventoryMatches.mockResolvedValue({
       coverage: { linkable: 10, linked: 3, unlinked: 7 },
       matches: [match()],
@@ -151,6 +155,46 @@ describe('InventoryMatchModal', () => {
     open();
 
     expect(await screen.findByText(/Everything is already linked/)).toBeInTheDocument();
+  });
+
+  // A failed load read "Everything is already linked." — the all-done message
+  // for a checklist whose matches were never fetched.
+  it('shows a failed load as a failure, not as everything linked, and retries', async () => {
+    const user = userEvent.setup();
+    mockGetInventoryMatches.mockRejectedValueOnce(new Error('Network Error'));
+    open();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    expect(screen.queryByText(/Everything is already linked/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Link 0 items/ })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /Link 1 item/ })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  // Closing leaves the modal mounted, so the last open's matches and choices
+  // were still there on the next: a failed reload showed them as current, and
+  // "Link 1 item" stayed live while the new matches were loading.
+  it('does not carry an earlier open’s matches or choices into the next', async () => {
+    const { rerender } = open();
+    expect(await screen.findByRole('button', { name: /Link 1 item/ })).toBeEnabled();
+
+    rerender(<InventoryMatchModal templateId="tmpl-1" isOpen={false} onClose={onClose} onLinked={onLinked} />);
+    let release: () => void = () => undefined;
+    mockGetInventoryMatches.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        release = () => reject(new Error('Network Error'));
+      })
+    );
+    rerender(<InventoryMatchModal templateId="tmpl-1" isOpen onClose={onClose} onLinked={onLinked} />);
+
+    expect(screen.getByRole('button', { name: /Link 0 items/ })).toBeDisabled();
+    release();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    expect(screen.queryByText('4x4 Gauze')).not.toBeInTheDocument();
+    expect(screen.queryByText(/3 of 10 items are linked/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Link 0 items/ })).toBeDisabled();
   });
 
   it('does not fetch matches while it is closed', () => {

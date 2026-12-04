@@ -89,6 +89,9 @@ export const InventoryShelfAuditPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Kept apart from `error`, which every tap clears: a list that failed to load
+  // must keep saying so rather than read as "no shelves audited yet".
+  const [listsError, setListsError] = useState<string | null>(null);
   const [typedSerial, setTypedSerial] = useState('');
   const isOnline = useOnlineStatus();
   const [offlineReadCount, setOfflineReadCount] = useState(0);
@@ -128,6 +131,7 @@ export const InventoryShelfAuditPage: React.FC = () => {
   // Recent audits and the schedule, reloaded together: finishing an audit
   // changes both.
   const loadLists = useCallback(async () => {
+    setListsError(null);
     try {
       const [audits, scheduled] = await Promise.all([
         inventoryService.getNfcAudits({ limit: RECENT_AUDITS_SHOWN }),
@@ -136,7 +140,7 @@ export const InventoryShelfAuditPage: React.FC = () => {
       setRecent(audits.items);
       setSchedule(scheduled.items);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Could not load recent audits.'));
+      setListsError(getErrorMessage(err, 'Could not load recent audits.'));
     }
   }, []);
 
@@ -676,7 +680,15 @@ export const InventoryShelfAuditPage: React.FC = () => {
             <h2 id="recent-audits-heading" className="text-theme-text-primary mb-2 text-sm font-semibold">
               Recent audits
             </h2>
-            {recent.length === 0 ? (
+            {listsError ? (
+              <div className="alert-danger flex flex-wrap items-center gap-2" role="alert">
+                <AlertTriangle className="text-theme-alert-danger-icon h-4 w-4 shrink-0" aria-hidden="true" />
+                <p className="text-theme-alert-danger-text flex-1 text-sm">{listsError}</p>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => void loadLists()}>
+                  Try again
+                </button>
+              </div>
+            ) : recent.length === 0 ? (
               <p className="text-theme-text-muted text-sm">No shelves audited yet.</p>
             ) : (
               <ul className="divide-theme-surface-border divide-y">

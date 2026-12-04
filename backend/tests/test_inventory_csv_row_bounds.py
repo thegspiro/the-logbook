@@ -67,3 +67,60 @@ class TestValidValuesStillImport:
         assert fatal is False
         assert "quantity" not in item_data
         assert errors == [{"row": 7, "error": "Invalid quantity value: 'lots'"}]
+
+
+class TestValuesPastTheColumnAreRefused:
+    """App review B3 pass 8, INV2-33: the dry run copied free text with no
+    length or range check, so it passed a row the real import then refused
+    with the database's own error. The bound is now checked while the row is
+    read, which both paths share."""
+
+    def test_a_name_longer_than_its_column(self):
+        _item, _category, errors, fatal = _coerce_csv_row(
+            {"name": "x" * 256}, row_num=3
+        )
+
+        assert fatal is True
+        assert errors == [{"row": 3, "error": "Name is longer than 255 characters"}]
+
+    def test_a_short_column_uses_its_own_limit(self):
+        _item, _category, errors, fatal = _coerce_csv_row(
+            _row(size="x" * 51), row_num=4
+        )
+
+        assert fatal is True
+        assert errors == [{"row": 4, "error": "Size is longer than 50 characters"}]
+
+    def test_a_value_at_the_limit_is_kept(self):
+        item, _category, errors, fatal = _coerce_csv_row(
+            {"name": "x" * 255, "size": "y" * 50}, row_num=2
+        )
+
+        assert (fatal, errors) == (False, [])
+        assert len(item["name"]) == 255
+
+    def test_notes_past_what_the_column_stores(self):
+        _item, _category, errors, fatal = _coerce_csv_row(
+            _row(notes="x" * 65536), row_num=5
+        )
+
+        assert fatal is True
+        assert errors == [{"row": 5, "error": "Notes is too long to store"}]
+
+    def test_a_quantity_past_the_column_range(self):
+        _item, _category, errors, fatal = _coerce_csv_row(
+            _row(quantity="3000000000"), row_num=6
+        )
+
+        assert fatal is True
+        assert errors == [{"row": 6, "error": "Quantity is too large: '3000000000'"}]
+
+    def test_a_price_past_the_column_range(self):
+        _item, _category, errors, fatal = _coerce_csv_row(
+            _row(purchase_price="$100,000,000.00"), row_num=7
+        )
+
+        assert fatal is True
+        assert errors == [
+            {"row": 7, "error": "Purchase price is too large: '$100,000,000.00'"}
+        ]
