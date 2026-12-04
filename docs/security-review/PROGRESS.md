@@ -16,6 +16,52 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4910](https://github.com/thegspiro/the-logbook/pull/4910)
+(Feature 32, Locations & kiosk, pass 17) merged, and PR
+[#4911](https://github.com/thegspiro/the-logbook/pull/4911) (Feature 27,
+Integrations, pass 17 — a separate rotation slot, merged by the repository
+owner within the same few minutes) also merged — confirmed via
+`gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs
+(this pass's own Step 0 check, 2026-12-04, run fresh against a freshly
+fetched `main` at `18e2f793`).
+
+This iteration continued the rotation: **33 (Core infrastructure), pass
+18** — 0 fixed, 0 new findings; the fourth consecutive zero-diff pass for
+this feature (15, 16, 17, now 18). Baseline `9137f8c0` (PR #4835, pass 17's
+own merge). `git diff 9137f8c0..origin/main` restricted to this feature's
+three declared scope files found **zero diff** — 567 commits landed on
+`main` since this baseline, none touching `security_middleware.py`,
+`database.py` or `config.py` (confirmed both by a pathspec-scoped diff and
+by a commit-log filter over the same three paths). The four adjacent
+context files this feature has tracked historically (`cache.py`,
+`websocket_manager.py`, `security.py`, `captcha.py`) are also
+byte-identical to pass 17. Every mechanism the task briefing asked to be
+re-checked directly — pure-ASGI middleware (5/5 `__call__` sites, no
+`BaseHTTPMiddleware` import anywhere in the backend), CORS wildcard
+rejection, CAPTCHA widget-origin/verify-URL registry consistency, secret
+masking in `Settings.__repr__`, bounded connection pooling, session
+rollback/close on every path, and the documented fail-open/fail-closed
+brute-force table — was independently re-read at its current line numbers
+and found unchanged. All carried-forward items (the owner-accepted Redis
+`CERT_NONE`/cache-namespacing pair, the out-of-scope WebSocket/MFA/S3
+items) re-verified at their current location; none changed disposition.
+Completion gate green: flake8/black/isort clean against the CI-pinned trio
+(7.4.1/26.10.1/9.0.2 — re-pinned explicitly this pass after finding a
+stale `black 26.5.1` on `PATH`), single migration head (857 revisions),
+`check_route_permissions.py --strict` (348 routes, 0 errors), the scoped
+backend suite (690 passed, 1 pre-existing environment-only skip), the
+cross-cutting guard suite (258 passed), and frontend typecheck/lint all
+clean. Full write-up:
+[`CI18-33-core-infra.md`](./CI18-33-core-infra.md).
+
+**PR (this pass, pass 18)** — recorded below once opened.
+
+Next feature once this PR merges: **34 (Frontend shared)** — `⬜` in
+the table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 32, Locations & kiosk, pass 17, PR #4910, merged), preserved for history</summary>
+
 **None.** PR [#4909](https://github.com/thegspiro/the-logbook/pull/4909)
 (Feature 31, Scheduled tasks, pass 17) merged — confirmed via
 `gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs
@@ -56,6 +102,8 @@ activity; awaiting CI and merge.
 
 Next feature once this PR merges: **33 (Core infrastructure)** — `⬜` in
 the table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 29, Reports & analytics, pass 19, PR #4907, merged), preserved for history</summary>
@@ -31867,7 +31915,7 @@ commit" rule.
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 17); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ✅     |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 17 — unchanged from pass 16)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated by AST pass 17 — unchanged from pass 16                                                                                                                                                                                                                                                                                                                                                                                             | ✅     |
-| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜     |
+| 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
 | 34  | Frontend shared           | FE     | `utils/apiCache.ts`, module axios instances, `ProtectedRoute`, global stores                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
 
 **35 iterations per full pass.** After 34 the rotation wraps to 00, which
