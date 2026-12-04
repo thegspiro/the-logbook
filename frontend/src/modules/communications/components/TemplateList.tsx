@@ -51,6 +51,8 @@ import {
   Store,
   Lightbulb,
   PackageCheck,
+  PauseCircle,
+  PlayCircle,
   BadgeCheck,
   Link2,
   ClipboardPen,
@@ -205,6 +207,16 @@ const TEMPLATE_TYPE_DISPLAY: Record<string, { icon: React.ElementType; label: st
     label: 'Interview Requested',
     color: 'text-blue-700 dark:text-blue-400',
   },
+  application_recruitment_paused: {
+    icon: PauseCircle,
+    label: 'Application Kept on File (Recruitment Paused)',
+    color: 'text-amber-700 dark:text-amber-600',
+  },
+  application_recruitment_reopened: {
+    icon: PlayCircle,
+    label: 'Recruitment Re-opened',
+    color: 'text-emerald-700 dark:text-emerald-600',
+  },
   evaluation_step_waiting: {
     icon: ClipboardPen,
     label: 'Evaluation Waiting on You',
@@ -356,6 +368,8 @@ const TEMPLATE_CATEGORIES: { id: string; label: string; types: string[] }[] = [
       'application_assigned',
       'application_needs_attention',
       'application_interview_requested',
+      'application_recruitment_paused',
+      'application_recruitment_reopened',
     ],
   },
   {

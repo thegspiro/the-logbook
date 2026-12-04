@@ -35,6 +35,8 @@ vi.mock('../store/prospectiveMembersStore', () => ({
 
 vi.mock('../components/PipelineBuilder', () => ({ PipelineBuilder: () => null }));
 vi.mock('../components/ReportStageGroupsEditor', () => ({ ReportStageGroupsEditor: () => null }));
+// Covered by its own test; it loads its status through a service this file does not mock.
+vi.mock('../components/RecruitmentPauseSection', () => ({ RecruitmentPauseSection: () => null }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import { PipelineSettingsPage } from './PipelineSettingsPage';

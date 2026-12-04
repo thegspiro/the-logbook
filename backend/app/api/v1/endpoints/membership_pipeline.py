@@ -10,6 +10,7 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -99,6 +100,8 @@ from app.schemas.membership_pipeline import (
     ProspectUpdate,
     PurgeInactiveRequest,
     PurgeInactiveResponse,
+    RecruitmentPauseRequest,
+    RecruitmentStatusResponse,
     ReportStageGroupsUpdate,
     StepApprovalRequest,
     StepApprovalResponse,
@@ -130,6 +133,10 @@ from app.services.prospect_access import (
     visible_prospect_ids,
 )
 from app.services.prospect_assignment_service import ProspectAssignmentService
+from app.services.recruitment_pause_service import (
+    RecruitmentPauseService,
+    release_held_in_background,
+)
 from app.utils import download_names
 from app.utils.org_timezone import resolve_scheduling_timezone
 
@@ -277,6 +284,7 @@ async def list_pipelines(
                 is_template=bool(p.is_template),
                 is_default=bool(p.is_default),
                 is_active=bool(p.is_active),
+                recruitment_paused=bool(p.recruitment_paused),
                 auto_transfer_on_approval=bool(p.auto_transfer_on_approval),
                 step_count=len(p.steps) if p.steps else 0,
                 prospect_count=getattr(p, "prospect_count", 0),
@@ -392,6 +400,147 @@ async def update_pipeline(
             status_code=status.HTTP_404_NOT_FOUND, detail="Pipeline not found"
         )
     return pipeline
+
+
+@router.get(
+    "/pipelines/{pipeline_id}/recruitment-status",
+    response_model=RecruitmentStatusResponse,
+)
+async def get_recruitment_status(
+    pipeline_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("members.manage", "prospective_members.manage")
+    ),
+):
+    """
+    Whether recruitment is paused on a pipeline, and how many applicants the
+    pause is holding.
+
+    **Requires permission: members.manage or prospective_members.manage**
+    """
+    result = await RecruitmentPauseService(db).status(
+        str(pipeline_id), current_user.organization_id
+    )
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Pipeline not found"
+        )
+    return result
+
+
+@router.post(
+    "/pipelines/{pipeline_id}/recruitment-pause",
+    response_model=RecruitmentStatusResponse,
+)
+async def pause_recruitment(
+    pipeline_id: UUID,
+    data: RecruitmentPauseRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("members.manage", "prospective_members.manage")
+    ),
+):
+    """
+    Pause recruitment on a pipeline, or change the settings of a pause in force.
+
+    While paused, a new application is kept on file (mode `hold`) or refused
+    (mode `closed`). With `freeze_applicants`, applicants already in the
+    pipeline are put on hold until recruitment re-opens.
+
+    **Requires permission: members.manage or prospective_members.manage**
+    """
+    try:
+        result = await RecruitmentPauseService(db).pause(
+            str(pipeline_id),
+            current_user.organization_id,
+            mode=data.mode,
+            freeze_applicants=data.freeze_applicants,
+            message=data.message,
+            reopens_at=data.reopens_at,
+            paused_by=str(current_user.id),
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+        )
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Pipeline not found"
+        )
+    await log_audit_event(
+        db=db,
+        event_type="membership_pipeline.recruitment_paused",
+        event_category="membership",
+        severity="info",
+        event_data={
+            "pipeline_id": str(pipeline_id),
+            "mode": result["mode"],
+            "freeze_applicants": result["freeze_applicants"],
+            "reopens_at": (
+                result["reopens_at"].isoformat() if result["reopens_at"] else None
+            ),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    return result
+
+
+@router.post(
+    "/pipelines/{pipeline_id}/recruitment-reopen",
+    response_model=RecruitmentStatusResponse,
+)
+async def reopen_recruitment(
+    pipeline_id: UUID,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("members.manage", "prospective_members.manage")
+    ),
+):
+    """
+    Re-open recruitment on a paused pipeline.
+
+    Every application the pause was holding is released and its applicant
+    emailed. The release runs after the response, so the counts returned are
+    those still held at the moment of re-opening.
+
+    **Requires permission: members.manage or prospective_members.manage**
+    """
+    try:
+        result = await RecruitmentPauseService(db).reopen(
+            str(pipeline_id), current_user.organization_id
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+        )
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Pipeline not found"
+        )
+    await log_audit_event(
+        db=db,
+        event_type="membership_pipeline.recruitment_reopened",
+        event_category="membership",
+        severity="info",
+        event_data={
+            "pipeline_id": str(pipeline_id),
+            "held_new": result["held_new_count"],
+            "held_in_progress": result["held_in_progress_count"],
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    # One email per held applicant: too slow to make the officer wait on.
+    background_tasks.add_task(
+        release_held_in_background,
+        str(pipeline_id),
+        str(current_user.organization_id),
+        str(current_user.id),
+    )
+    return result
 
 
 @router.patch(
@@ -1013,6 +1162,7 @@ def _prospect_list_item(
         deactivated_at=prospect.deactivated_at,
         withdrawn_at=prospect.withdrawn_at,
         withdrawal_reason=prospect.withdrawal_reason,
+        recruitment_hold=prospect.recruitment_hold,
         contact_change_pending=str(prospect.id) in pending_contact_changes,
     )
 
@@ -1302,6 +1452,9 @@ async def create_prospect(
             data=prospect_data,
             created_by=current_user.id,
             reject_duplicate=True,
+            # A pause stops applications arriving, not an officer entering
+            # somebody on purpose.
+            bypass_recruitment_pause=True,
         )
     except DuplicateApplicantError as e:
         # The caller's own application is refused without being described:

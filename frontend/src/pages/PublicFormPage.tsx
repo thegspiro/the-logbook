@@ -4,6 +4,7 @@ import DOMPurify from 'dompurify';
 import { publicFormsService } from '../services/api';
 import type { PublicFormDef, PublicFormField } from '../services/api';
 import { getErrorMessage, toAppError } from '../utils/errorHandling';
+import { formatDate } from '../utils/dateFormatting';
 import { useAuthStore } from '../stores/authStore';
 import { FieldType } from '../constants/enums';
 import TimeQuarterHour from '../components/ux/TimeQuarterHour';
@@ -158,7 +159,11 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
     } catch (err: unknown) {
       const msg = getErrorMessage(err, "Your response wasn't sent. Try again.");
       setError(msg);
-      if (toAppError(err).status === 401) setSignInRefused(true);
+      const refusal = toAppError(err).status;
+      if (refusal === 401) setSignInRefused(true);
+      // Recruitment closed after this page loaded. Loading the form again
+      // replaces the questions with the department's notice.
+      if (refusal === 409) void loadForm();
       // Provider tokens are single-use: a rejected submission must solve a new
       // challenge, or every retry replays a token the server already burned.
       captcha.reset();
@@ -435,6 +440,8 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
   // anonymous visitors whatever require_authentication says. Said up front,
   // before the visitor fills in answers the server would then discard.
   const formNeedsSignIn = form.require_authentication || !form.allow_multiple_submissions;
+  const pause = form.recruitment_pause ?? null;
+  const closedPause = pause?.mode === 'closed' ? pause : null;
   const showSignInNotice = signInRefused || (formNeedsSignIn && sessionChecked && !isAuthenticated);
 
   return (
@@ -460,149 +467,184 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
           </div>
         )}
 
-        {/* Form */}
-        <form
-          onSubmit={(e) => {
-            void handleSubmit(e);
-          }}
-          className="bg-theme-surface rounded-xl p-8 shadow-lg"
-        >
-          {showSignInNotice && (
-            <div className="alert-info mb-6" role="note" aria-labelledby="public-form-signin-title">
-              <p id="public-form-signin-title" className="text-theme-text-primary text-sm font-semibold">
-                Sign in to submit this form
+        {closedPause ? (
+          <div className="bg-theme-surface rounded-xl p-8 shadow-lg" role="status">
+            <h2 className="text-theme-text-primary mb-2 text-lg font-semibold">Applications are closed for now</h2>
+            <p className="text-theme-text-secondary whitespace-pre-line">{clean(closedPause.message)}</p>
+            {closedPause.reopens_at && (
+              <p className="text-theme-text-secondary mt-2">
+                Applications are expected to re-open on {formatDate(closedPause.reopens_at)}.
               </p>
-              <p className="text-theme-text-secondary mt-1 text-sm">
-                {form.organization_name ? clean(form.organization_name) : 'This department'} accepts responses to this
-                form from signed-in members only. Sign in before you start, and you will come back to this page.
-              </p>
-              {embedded ? (
-                // Signing in cannot happen inside another site's frame: the
-                // sign-in page refuses to be framed, and the session cookie is
-                // a third-party cookie here. The standalone form, in a tab of
-                // its own, can do both.
-                <a
-                  href={`/f/${slug ?? ''}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-primary mobile-touch-target mt-3 inline-flex items-center"
-                >
-                  Open the form to sign in
-                </a>
-              ) : (
-                <Link
-                  to="/login"
-                  state={{ from: { pathname: `/f/${slug ?? ''}` } }}
-                  className="btn-primary mobile-touch-target mt-3 inline-flex items-center"
-                >
-                  Sign in
-                </Link>
-              )}
-            </div>
-          )}
-          {error && (
-            <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4" role="alert">
-              <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
-            </div>
-          )}
+            )}
+          </div>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              void handleSubmit(e);
+            }}
+            className="bg-theme-surface rounded-xl p-8 shadow-lg"
+          >
+            {showSignInNotice && (
+              <div className="alert-info mb-6" role="note" aria-labelledby="public-form-signin-title">
+                <p id="public-form-signin-title" className="text-theme-text-primary text-sm font-semibold">
+                  Sign in to submit this form
+                </p>
+                <p className="text-theme-text-secondary mt-1 text-sm">
+                  {form.organization_name ? clean(form.organization_name) : 'This department'} accepts responses to this
+                  form from signed-in members only. Sign in before you start, and you will come back to this page.
+                </p>
+                {embedded ? (
+                  // Signing in cannot happen inside another site's frame: the
+                  // sign-in page refuses to be framed, and the session cookie is
+                  // a third-party cookie here. The standalone form, in a tab of
+                  // its own, can do both.
+                  <a
+                    href={`/f/${slug ?? ''}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary mobile-touch-target mt-3 inline-flex items-center"
+                  >
+                    Open the form to sign in
+                  </a>
+                ) : (
+                  <Link
+                    to="/login"
+                    state={{ from: { pathname: `/f/${slug ?? ''}` } }}
+                    className="btn-primary mobile-touch-target mt-3 inline-flex items-center"
+                  >
+                    Sign in
+                  </Link>
+                )}
+              </div>
+            )}
+            {pause && (
+              <div className="alert-info mb-6" role="note" aria-labelledby="public-form-pause-title">
+                <p id="public-form-pause-title" className="text-theme-text-primary text-sm font-semibold">
+                  Applications are being kept on file
+                </p>
+                <p className="text-theme-text-secondary mt-1 text-sm whitespace-pre-line">{clean(pause.message)}</p>
+                {pause.reopens_at && (
+                  <p className="text-theme-text-secondary mt-1 text-sm">
+                    Recruitment is expected to re-open on {formatDate(pause.reopens_at)}.
+                  </p>
+                )}
+              </div>
+            )}
+            {error && (
+              <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4" role="alert">
+                <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+              </div>
+            )}
 
-          {/* Form Fields */}
-          <div className="space-y-6">
-            {form.fields.map((field) => {
-              if (!isFieldVisible(field)) return null;
+            {/* Form Fields */}
+            <div className="space-y-6">
+              {form.fields.map((field) => {
+                if (!isFieldVisible(field)) return null;
 
-              if (field.field_type === FieldType.SECTION_HEADER) {
+                if (field.field_type === FieldType.SECTION_HEADER) {
+                  return (
+                    <div key={field.id} className="pt-4">
+                      {renderField(field)}
+                    </div>
+                  );
+                }
+
                 return (
-                  <div key={field.id} className="pt-4">
+                  <div
+                    key={field.id}
+                    className={
+                      field.width === 'half'
+                        ? 'inline-block w-full sm:w-1/2 sm:pr-2'
+                        : field.width === 'third'
+                          ? 'inline-block w-full sm:w-1/3 sm:pr-2'
+                          : ''
+                    }
+                  >
+                    <label
+                      // A radio or checkbox group is named by its own legend;
+                      // there is no single control for this label to point at.
+                      {...(field.field_type === FieldType.RADIO || field.field_type === FieldType.CHECKBOX
+                        ? {}
+                        : { htmlFor: fieldInputId(field.id) })}
+                      className="text-theme-text-secondary mb-1 block text-sm font-medium"
+                    >
+                      {clean(field.label)}
+                      {field.required && <span className="ml-1 text-red-700 dark:text-red-500">*</span>}
+                    </label>
+                    {field.help_text && <p className="text-theme-text-muted mb-2 text-xs">{clean(field.help_text)}</p>}
+                    {field.is_sensitive && (
+                      <p className="text-theme-text-muted mb-2 text-xs">
+                        This answer is stored encrypted and is visible only to authorized staff.
+                      </p>
+                    )}
                     {renderField(field)}
                   </div>
                 );
-              }
-
-              return (
-                <div
-                  key={field.id}
-                  className={
-                    field.width === 'half'
-                      ? 'inline-block w-full sm:w-1/2 sm:pr-2'
-                      : field.width === 'third'
-                        ? 'inline-block w-full sm:w-1/3 sm:pr-2'
-                        : ''
-                  }
-                >
-                  <label
-                    // A radio or checkbox group is named by its own legend;
-                    // there is no single control for this label to point at.
-                    {...(field.field_type === FieldType.RADIO || field.field_type === FieldType.CHECKBOX
-                      ? {}
-                      : { htmlFor: fieldInputId(field.id) })}
-                    className="text-theme-text-secondary mb-1 block text-sm font-medium"
-                  >
-                    {clean(field.label)}
-                    {field.required && <span className="ml-1 text-red-700 dark:text-red-500">*</span>}
-                  </label>
-                  {field.help_text && <p className="text-theme-text-muted mb-2 text-xs">{clean(field.help_text)}</p>}
-                  {field.is_sensitive && (
-                    <p className="text-theme-text-muted mb-2 text-xs">
-                      This answer is stored encrypted and is visible only to authorized staff.
-                    </p>
-                  )}
-                  {renderField(field)}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Honeypot field - hidden from real users, catches bots */}
-          <div
-            aria-hidden="true"
-            style={{ position: 'absolute', left: '-9999px', top: '-9999px', opacity: 0, height: 0, overflow: 'hidden' }}
-          >
-            <label htmlFor="website">Website</label>
-            <input type="text" id="website" name="website" tabIndex={-1} autoComplete="off" ref={honeypotRef} />
-          </div>
-
-          {/* Challenge — renders nothing unless the server enforces one */}
-          {captcha.required && (
-            <div className="mt-6">
-              <div ref={captcha.containerRef} />
-              {captcha.error && (
-                <p className="mt-2 text-sm text-red-700 dark:text-red-500" role="alert">
-                  {captcha.error}
-                </p>
-              )}
+              })}
             </div>
-          )}
 
-          {/* Submit */}
-          <div className="border-theme-surface-border mt-8 border-t pt-6">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn-info w-full px-6 py-3 font-semibold disabled:cursor-not-allowed"
+            {/* Honeypot field - hidden from real users, catches bots */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: '-9999px',
+                top: '-9999px',
+                opacity: 0,
+                height: 0,
+                overflow: 'hidden',
+              }}
             >
-              {submitting ? (
-                <span className="flex items-center justify-center gap-2">
-                  <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                      fill="none"
-                    />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  Submitting...
-                </span>
-              ) : (
-                'Submit'
-              )}
-            </button>
-          </div>
-        </form>
+              <label htmlFor="website">Website</label>
+              <input type="text" id="website" name="website" tabIndex={-1} autoComplete="off" ref={honeypotRef} />
+            </div>
+
+            {/* Challenge — renders nothing unless the server enforces one */}
+            {captcha.required && (
+              <div className="mt-6">
+                <div ref={captcha.containerRef} />
+                {captcha.error && (
+                  <p className="mt-2 text-sm text-red-700 dark:text-red-500" role="alert">
+                    {captcha.error}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Submit */}
+            <div className="border-theme-surface-border mt-8 border-t pt-6">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-info w-full px-6 py-3 font-semibold disabled:cursor-not-allowed"
+              >
+                {submitting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                        fill="none"
+                      />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                      />
+                    </svg>
+                    Submitting...
+                  </span>
+                ) : (
+                  'Submit'
+                )}
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* Footer */}
         {!embedded && <p className="text-theme-text-muted mt-6 text-center text-xs">Powered by The Logbook</p>}

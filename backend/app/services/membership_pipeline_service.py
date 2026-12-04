@@ -60,6 +60,8 @@ from app.models.membership_pipeline import (
     ProspectiveMember,
     ProspectStatus,
     ProspectStepProgress,
+    RecruitmentHold,
+    RecruitmentPauseMode,
     StepProgressStatus,
 )
 from app.models.user import (
@@ -233,6 +235,19 @@ class DuplicateApplicantError(Exception):
     def __init__(self, existing: ProspectiveMember) -> None:
         super().__init__("An active applicant already uses this email")
         self.existing = existing
+
+
+class RecruitmentPausedError(ValueError):
+    """The pipeline is paused and is taking no new applications.
+
+    Raised by :meth:`MembershipPipelineService.create_prospect` for a pipeline
+    paused in ``closed`` mode. A ValueError, so a caller that does not handle
+    it by name still answers 400 rather than 500.
+    """
+
+    def __init__(self, pipeline: MembershipPipeline) -> None:
+        super().__init__("Recruitment is paused and is not taking applications")
+        self.pipeline = pipeline
 
 
 def describe_existing_applicant(prospect: ProspectiveMember) -> Dict[str, Any]:
@@ -871,6 +886,15 @@ class MembershipPipelineService:
             "updated_at",
             "steps",
             "prospects",
+            # Pausing freezes applicants and re-opening releases them, so
+            # these move only through RecruitmentPauseService.
+            "recruitment_paused",
+            "recruitment_pause_mode",
+            "recruitment_pause_freezes_applicants",
+            "recruitment_pause_message",
+            "recruitment_paused_at",
+            "recruitment_paused_by",
+            "recruitment_reopens_at",
         }
     )
 
@@ -1911,8 +1935,17 @@ class MembershipPipelineService:
         created_by: Optional[str] = None,
         *,
         reject_duplicate: bool = False,
+        bypass_recruitment_pause: bool = False,
     ) -> ProspectiveMember:
         """Create a new prospective member.
+
+        A paused pipeline (see ``RecruitmentPauseService``) either refuses the
+        application with :class:`RecruitmentPausedError` or keeps it on file:
+        on hold, marked ``recruitment_hold``, with none of the entry emails,
+        until recruitment re-opens. ``bypass_recruitment_pause=True`` is for an
+        officer adding an applicant by hand, which a pause does not stop. It
+        defaults to False so a new caller is held by a pause unless it says
+        otherwise.
 
         If an active prospect with the same email already exists in this
         organization, a duplicate notification email is sent to the
@@ -1984,6 +2017,27 @@ class MembershipPipelineService:
             if default_pipeline:
                 pipeline_id = default_pipeline.id
 
+        paused_pipeline: Optional[MembershipPipeline] = None
+        if pipeline_id and not bypass_recruitment_pause:
+            paused_pipeline = await self.paused_pipeline(pipeline_id, organization_id)
+        if paused_pipeline is not None:
+            if (
+                paused_pipeline.recruitment_pause_mode
+                == RecruitmentPauseMode.CLOSED.value
+            ):
+                raise RecruitmentPausedError(paused_pipeline)
+            # A second application from an address the pause already holds
+            # would collide with the first when both are released.
+            already_held = (
+                await self._find_active_prospect_by_email(
+                    organization_id, email, held_for_pause=True
+                )
+                if email
+                else None
+            )
+            if already_held is not None:
+                return already_held
+
         # Get first step of the pipeline
         first_step_id = None
         if pipeline_id:
@@ -2011,7 +2065,14 @@ class MembershipPipelineService:
             desired_membership_type=data.get("desired_membership_type"),
             target_role_id=data.get("target_role_id"),
             current_step_id=first_step_id,
-            status=ProspectStatus.ACTIVE,
+            status=(
+                ProspectStatus.ON_HOLD
+                if paused_pipeline is not None
+                else ProspectStatus.ACTIVE
+            ),
+            recruitment_hold=(
+                RecruitmentHold.NEW.value if paused_pipeline is not None else None
+            ),
             metadata_=_with_target_role_setter(
                 data.get("metadata_") or {},
                 data.get("target_role_id"),
@@ -2050,21 +2111,41 @@ class MembershipPipelineService:
             )
 
         # Log the creation
+        creation_details: Dict[str, Any] = {
+            "source": (
+                "manual" if not data.get("form_submission_id") else "form_submission"
+            )
+        }
+        if paused_pipeline is not None:
+            creation_details["held_for_recruitment_pause"] = True
         await self._log_activity(
             prospect_id=prospect.id,
             action="prospect_created",
-            details={
-                "source": (
-                    "manual"
-                    if not data.get("form_submission_id")
-                    else "form_submission"
-                )
-            },
+            details=creation_details,
             performed_by=created_by,
         )
 
         await self.db.commit()
         created = await self.get_prospect(prospect.id, organization_id)
+
+        if paused_pipeline is not None:
+            # Held: the stage's own entry work waits for the re-opening
+            # (start_held_application). The applicant hears only that the
+            # application is on file.
+            if created is None:
+                raise RuntimeError(f"Prospect {prospect.id} not found after commit")
+            from app.services.recruitment_pause_service import RecruitmentPauseService
+
+            # Read first: a failed send rolls the session back, which expires
+            # these rows.
+            held_id = str(prospect.id)
+            await RecruitmentPauseService(self.db).send_received_while_paused(
+                created, paused_pipeline
+            )
+            held = await self.get_prospect(held_id, organization_id)
+            if held is None:
+                raise RuntimeError(f"Prospect {held_id} not found after commit")
+            return held
 
         # A pipeline can open on its vote. Done after the commit, on the
         # reloaded record, because the snapshot reads server-defaulted columns
@@ -2240,6 +2321,8 @@ class MembershipPipelineService:
             target_status = self._parse_status(getattr(raw_status, "value", raw_status))
             if target_status.value != previous_status:
                 self._stamp_lifecycle(prospect, previous_status, target_status, None)
+                # As in _apply_status_change.
+                prospect.recruitment_hold = None
 
         changes: Dict[str, Dict[str, Any]] = {}
         for key in written:
@@ -3937,10 +4020,14 @@ class MembershipPipelineService:
             )
             if not locked:
                 raise ValueError("Prospect not found")
+            held = locked.recruitment_hold
             await self._apply_status_change(
                 locked, target, changed_by, reason, bulk=True
             )
             await self.db.commit()
+            await self._start_if_taken_off_pause_hold(
+                str(prospect.id), organization_id, held, target
+            )
 
         return await self._bulk_apply(
             prospect_ids, organization_id, _set_status, exclude_prospect_ids
@@ -4043,6 +4130,10 @@ class MembershipPipelineService:
         if previous == target.value:
             raise ValueError(f"Prospect is already {target.value}")
         prospect.status = target
+        # A status somebody chose supersedes the pause's hold: re-opening
+        # must not reactivate an applicant a coordinator has since rejected,
+        # nor email one they already took off hold.
+        prospect.recruitment_hold = None
         self._stamp_lifecycle(prospect, previous, target, reason)
         details: Dict[str, Any] = {
             "from": previous,
@@ -4088,11 +4179,32 @@ class MembershipPipelineService:
         if not prospect:
             return None
 
+        held = prospect.recruitment_hold
         await self._apply_status_change(
             prospect, target, changed_by, reason, bulk=False
         )
         await self.db.commit()
+        await self._start_if_taken_off_pause_hold(
+            prospect_id, organization_id, held, target
+        )
         return await self.get_prospect(prospect_id, organization_id)
+
+    async def _start_if_taken_off_pause_hold(
+        self,
+        prospect_id: str,
+        organization_id: str,
+        held: Optional[str],
+        target: ProspectStatus,
+    ) -> None:
+        """Start an application a coordinator resumed ahead of the re-opening.
+
+        An application that arrived during a pause never had its entry work
+        done; resumed by hand it would otherwise sit on its first stage with
+        its form answers stored and the stage incomplete. No "re-opened" email
+        goes out: recruitment has not re-opened.
+        """
+        if held == RecruitmentHold.NEW.value and target == ProspectStatus.ACTIVE:
+            await self.start_held_application(prospect_id, organization_id)
 
     async def regress_prospect(
         self,
@@ -6386,9 +6498,18 @@ class MembershipPipelineService:
         return await self._find_active_prospect_by_email(organization_id, email)
 
     async def _find_active_prospect_by_email(
-        self, organization_id: str, email: str, *, current_read: bool = False
+        self,
+        organization_id: str,
+        email: str,
+        *,
+        current_read: bool = False,
+        held_for_pause: bool = False,
     ) -> Optional[ProspectiveMember]:
         """Return an existing active/pending prospect with the given email.
+
+        ``held_for_pause`` looks instead for an application a recruitment
+        pause is holding, which is on hold and so invisible to the active
+        lookup.
 
         Eager-loads the same relationships :meth:`get_prospect` does, because
         ``create_prospect`` returns this instance straight to the client when it
@@ -6404,10 +6525,17 @@ class MembershipPipelineService:
                 and_(
                     ProspectiveMember.organization_id == organization_id,
                     ProspectiveMember.email_hash.in_(email_fingerprints(email)),
-                    ProspectiveMember.status.in_(
-                        [
-                            ProspectStatus.ACTIVE,
-                        ]
+                    (
+                        and_(
+                            ProspectiveMember.status == ProspectStatus.ON_HOLD,
+                            ProspectiveMember.recruitment_hold.is_not(None),
+                        )
+                        if held_for_pause
+                        else ProspectiveMember.status.in_(
+                            [
+                                ProspectStatus.ACTIVE,
+                            ]
+                        )
                     ),
                 )
             )
@@ -6429,6 +6557,156 @@ class MembershipPipelineService:
             query = query.with_for_update()
         result = await self.db.execute(query)
         return result.scalars().first()
+
+    # =========================================================================
+    # Recruitment pause: the per-applicant half. The pipeline-level half
+    # (pausing, re-opening, the emails) is RecruitmentPauseService.
+    # =========================================================================
+
+    async def paused_pipeline(
+        self, pipeline_id: str, organization_id: str
+    ) -> Optional[MembershipPipeline]:
+        """The pipeline, if it is in the caller's organization and paused."""
+        result = await self.db.execute(
+            select(MembershipPipeline).where(
+                MembershipPipeline.id == pipeline_id,
+                MembershipPipeline.organization_id == organization_id,
+                MembershipPipeline.recruitment_paused.is_(True),
+            )
+        )
+        return result.scalars().first()
+
+    async def pipeline_for_new_application(
+        self, organization_id: str
+    ) -> Optional[MembershipPipeline]:
+        """The pipeline an application that names none would join."""
+        return await self._get_default_pipeline(organization_id)
+
+    async def freeze_for_recruitment_pause(
+        self, pipeline_id: str, organization_id: str, paused_by: Optional[str]
+    ) -> int:
+        """Put the pipeline's active applicants on hold for a pause.
+
+        Staged in the caller's transaction, so the pause and its freeze commit
+        together. Returns how many were frozen.
+        """
+        result = await self.db.execute(
+            select(ProspectiveMember)
+            .where(
+                ProspectiveMember.pipeline_id == pipeline_id,
+                ProspectiveMember.organization_id == organization_id,
+                ProspectiveMember.status == ProspectStatus.ACTIVE,
+            )
+            .with_for_update()
+        )
+        prospects = list(result.scalars().all())
+        for prospect in prospects:
+            await self._apply_status_change(
+                prospect,
+                ProspectStatus.ON_HOLD,
+                paused_by,
+                "Recruitment paused",
+                bulk=True,
+            )
+            prospect.recruitment_hold = RecruitmentHold.IN_PROGRESS.value
+        return len(prospects)
+
+    async def release_recruitment_hold(
+        self, prospect_id: str, organization_id: str, released_by: Optional[str]
+    ) -> Optional[Tuple[ProspectiveMember, str]]:
+        """Reactivate one application a pause was holding, and commit.
+
+        Returns the applicant and the kind of hold it had (a RecruitmentHold
+        value), or None when there was nothing to release: the hold was
+        already lifted, or an active application now uses the same email, in
+        which case this one stays on hold for a coordinator to settle and the
+        activity log says why.
+        """
+        prospect = await self.get_prospect(
+            prospect_id, organization_id, lock_for_update=True
+        )
+        if prospect is None or not prospect.recruitment_hold:
+            await self.db.commit()
+            return None
+        hold = prospect.recruitment_hold
+        try:
+            async with self.db.begin_nested():
+                await self._apply_status_change(
+                    prospect,
+                    ProspectStatus.ACTIVE,
+                    released_by,
+                    "Recruitment re-opened",
+                    bulk=True,
+                )
+                await self.db.flush()
+        except IntegrityError:
+            # The active-email unique index: somebody added this person by
+            # hand during the pause.
+            prospect = await self.get_prospect(
+                prospect_id, organization_id, lock_for_update=True
+            )
+            if prospect is not None:
+                prospect.recruitment_hold = None
+                await self._log_activity(
+                    prospect_id=prospect_id,
+                    action="recruitment_release_skipped",
+                    details={"reason": "duplicate_active_application"},
+                    performed_by=released_by,
+                )
+            await self.db.commit()
+            return None
+        await self.db.commit()
+        released = await self.get_prospect(prospect_id, organization_id)
+        return (released, hold) if released is not None else None
+
+    async def start_held_application(
+        self, prospect_id: str, organization_id: str
+    ) -> None:
+        """Do the entry work a held application skipped when it arrived.
+
+        A form application stored its answers on the form stage without
+        completing it (the applicant was on hold), so that stage is completed
+        now, which sends the pipeline's next email. Any other first stage gets
+        what :meth:`create_prospect` does on entry.
+        """
+        prospect = await self.get_prospect(prospect_id, organization_id)
+        if prospect is None or prospect.current_step is None:
+            return
+        step = prospect.current_step
+        if effective_step_type(step) == PipelineStepType.FORM_SUBMISSION:
+            progress = next(
+                (p for p in prospect.step_progress if p.step_id == step.id), None
+            )
+            answers = progress.action_result if progress is not None else None
+            if (
+                isinstance(answers, dict)
+                and answers.get("form_submission_id")
+                and (step.config or {}).get("auto_advance", True)
+            ):
+                try:
+                    await self.complete_step(
+                        prospect_id=prospect_id,
+                        organization_id=organization_id,
+                        step_id=str(step.id),
+                        completed_by=None,
+                        notes="Auto-completed: form submitted",
+                        action_result=answers,
+                        automated=True,
+                    )
+                except ValueError as e:
+                    # A stage gate refused it; the coordinator advances.
+                    logger.info(
+                        "Held application {} released without advancing: {}",
+                        prospect_id,
+                        e,
+                    )
+            return
+        if await self.ensure_election_package_on_entry(prospect, step, None):
+            await self.db.commit()
+            prospect = await self.get_prospect(prospect_id, organization_id)
+        if prospect is not None and prospect.current_step is not None:
+            if await self._send_follow_up_on_entry(prospect, prospect.current_step):
+                await self.db.commit()
 
     async def _notify_duplicate_application(
         self, existing_prospect: ProspectiveMember, organization_id: str

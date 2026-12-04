@@ -449,6 +449,15 @@ class PublicFormFieldResponse(BaseModel):
     model_config = _response_config
 
 
+class PublicRecruitmentPause(UTCResponseBase):
+    """Shown on an application form whose pipeline has paused recruitment."""
+
+    # "hold": applications are taken and kept on file. "closed": none are taken.
+    mode: str
+    message: str
+    reopens_at: Optional[datetime] = None
+
+
 class PublicFormResponse(BaseModel):
     """Public form response (limited info for public display)"""
 
@@ -460,6 +469,8 @@ class PublicFormResponse(BaseModel):
     require_authentication: bool = True
     fields: List[PublicFormFieldResponse] = []
     organization_name: Optional[str] = None
+    # Set only on a membership application form while recruitment is paused.
+    recruitment_pause: Optional[PublicRecruitmentPause] = None
 
     model_config = _response_config
 

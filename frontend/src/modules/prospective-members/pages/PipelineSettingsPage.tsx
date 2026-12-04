@@ -41,6 +41,7 @@ import { pipelineService } from '../services/api';
 import { PipelineBuilder } from '../components/PipelineBuilder';
 import { ReportStageGroupsEditor } from '../components/ReportStageGroupsEditor';
 import { ConversionOutcomesCard } from '../components/ConversionOutcomesCard';
+import { RecruitmentPauseSection } from '../components/RecruitmentPauseSection';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
@@ -975,6 +976,8 @@ export const PipelineSettingsPage: React.FC = () => {
               </div>
 
               <ConversionOutcomesCard pipeline={currentPipeline} onSaved={setCurrentPipeline} />
+
+              {!currentPipeline.is_template && <RecruitmentPauseSection pipelineId={currentPipeline.id} />}
 
               {/* Automatic transfer. Stored on the pipeline and read by the
                   stage-completion path (will_auto_transfer); this card is the

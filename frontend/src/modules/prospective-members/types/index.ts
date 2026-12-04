@@ -611,6 +611,48 @@ export interface Pipeline {
   updated_at: string;
 }
 
+/** What a paused pipeline does with a new application. */
+export const RecruitmentPauseMode = {
+  /** Keep it on file until recruitment re-opens. */
+  HOLD: 'hold',
+  /** Take no applications. */
+  CLOSED: 'closed',
+} as const;
+export type RecruitmentPauseMode = (typeof RecruitmentPauseMode)[keyof typeof RecruitmentPauseMode];
+
+/** Why a recruitment pause is holding an application. */
+export const RecruitmentHold = {
+  /** Arrived during the pause; has not entered the pipeline yet. */
+  NEW: 'new',
+  /** Was already in the pipeline when the pause froze it. */
+  IN_PROGRESS: 'in_progress',
+} as const;
+export type RecruitmentHold = (typeof RecruitmentHold)[keyof typeof RecruitmentHold];
+
+/** A pipeline's recruitment pause and the applicants it touches. */
+export interface RecruitmentStatus {
+  pipeline_id: string;
+  paused: boolean;
+  mode: RecruitmentPauseMode;
+  freeze_applicants: boolean;
+  /** The department's own message for the public form; null uses the built-in one. */
+  message: string | null;
+  /** What the public form shows: the department's message, or the built-in one. */
+  effective_message: string;
+  paused_at: string | null;
+  reopens_at: string | null;
+  held_new_count: number;
+  held_in_progress_count: number;
+  active_count: number;
+}
+
+export interface RecruitmentPauseRequest {
+  mode: RecruitmentPauseMode;
+  freeze_applicants: boolean;
+  message: string | null;
+  reopens_at: string | null;
+}
+
 export interface PipelineCreate {
   name: string;
   description?: string | undefined;
@@ -735,6 +777,8 @@ export interface Applicant {
   reactivated_at?: string | undefined;
   withdrawn_at?: string | undefined;
   withdrawal_reason?: string | undefined;
+  /** Set while a recruitment pause is what holds this application. */
+  recruitment_hold?: RecruitmentHold | undefined;
   created_at: string;
   updated_at: string;
 }
@@ -761,6 +805,8 @@ export interface ApplicantListItem {
   deactivated_at?: string | undefined;
   withdrawn_at?: string | undefined;
   withdrawal_reason?: string | undefined;
+  /** Set while a recruitment pause is what holds this application. */
+  recruitment_hold?: RecruitmentHold | undefined;
   /** A follow-up form changed their email or phone, and nobody has reviewed it. */
   contact_change_pending?: boolean | undefined;
   /** The caller's roles on this applicant; filled only on My Applicants. */
@@ -1266,6 +1312,7 @@ export interface BackendProspectResponse {
   reactivated_at: string | null;
   withdrawn_at: string | null;
   withdrawal_reason: string | null;
+  recruitment_hold?: RecruitmentHold | null | undefined;
   id: string;
   organization_id: string;
   pipeline_id: string | null;
@@ -1307,6 +1354,7 @@ export interface BackendProspectListResponse {
   deactivated_at: string | null;
   withdrawn_at: string | null;
   withdrawal_reason: string | null;
+  recruitment_hold?: RecruitmentHold | null | undefined;
   id: string;
   first_name: string;
   last_name: string;

@@ -1,0 +1,512 @@
+"""
+Recruitment Pause Service
+
+A department can pause recruitment on a membership pipeline for a while. While
+paused, a new application is either kept on file ("hold") or not taken at all
+("closed"), and applicants already in the pipeline are frozen where the
+department chose that. Re-opening, by an officer or on the date the pause was
+given, releases every application the pause was holding and emails those
+applicants.
+
+This is the pipeline-level half. What a pause does to a single application
+lives in ``MembershipPipelineService``: ``create_prospect`` holds or refuses a
+new one, and ``freeze_for_recruitment_pause`` / ``release_recruitment_hold`` /
+``start_held_application`` move the existing ones.
+
+Email is the only channel used (CLAUDE.md pitfall #18), and each of the two
+emails is a department-editable template that can be switched off.
+"""
+
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+from loguru import logger
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.forms import Form, IntegrationType
+from app.models.membership_pipeline import (
+    MembershipPipeline,
+    ProspectiveMember,
+    ProspectStatus,
+    RecruitmentHold,
+    RecruitmentPauseMode,
+)
+from app.models.user import Organization
+from app.services.forms_service import FormsService
+from app.services.membership_pipeline_service import MembershipPipelineService
+from app.utils.org_timezone import scheduling_timezone
+
+MAX_PAUSE_MESSAGE_LENGTH = 1000
+
+# What the public application form says when the department wrote nothing.
+DEFAULT_PAUSE_MESSAGES = {
+    RecruitmentPauseMode.HOLD.value: (
+        "We are not processing new applications right now. You can still "
+        "apply: we will keep your application on file and contact you when "
+        "recruitment re-opens."
+    ),
+    RecruitmentPauseMode.CLOSED.value: (
+        "We are not accepting applications right now. Please check back later."
+    ),
+}
+
+HELD_SUBMISSION_MESSAGE = (
+    "Thank you. Your application has been received and will be kept on file "
+    "until recruitment re-opens."
+)
+
+_DATE_FORMAT = "%B %d, %Y"
+
+
+def pause_message(pipeline: MembershipPipeline) -> str:
+    """The department's message for the public form, or the built-in one."""
+    written = (pipeline.recruitment_pause_message or "").strip()
+    if written:
+        return written
+    return DEFAULT_PAUSE_MESSAGES.get(
+        pipeline.recruitment_pause_mode,
+        DEFAULT_PAUSE_MESSAGES[RecruitmentPauseMode.HOLD.value],
+    )
+
+
+def public_pause_notice(pipeline: MembershipPipeline) -> Dict[str, Any]:
+    """What an anonymous visitor to the application form may be told."""
+    return {
+        "mode": pipeline.recruitment_pause_mode,
+        "message": pause_message(pipeline),
+        "reopens_at": pipeline.recruitment_reopens_at,
+    }
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+class RecruitmentPauseService:
+    """Pause and re-open recruitment on a membership pipeline."""
+
+    def __init__(self, db: AsyncSession):
+        self.db = db
+        self.pipelines = MembershipPipelineService(db)
+
+    # ------------------------------------------------------------------
+    # Reading
+    # ------------------------------------------------------------------
+
+    async def status(
+        self, pipeline_id: str, organization_id: str
+    ) -> Optional[Dict[str, Any]]:
+        """The pipeline's pause settings and how many applicants they touch."""
+        pipeline = await self.pipelines.get_pipeline(pipeline_id, organization_id)
+        if pipeline is None:
+            return None
+        return await self._status_of(pipeline)
+
+    async def _status_of(self, pipeline: MembershipPipeline) -> Dict[str, Any]:
+        held_rows = await self.db.execute(
+            select(ProspectiveMember.recruitment_hold, func.count(ProspectiveMember.id))
+            .where(
+                ProspectiveMember.pipeline_id == pipeline.id,
+                ProspectiveMember.organization_id == pipeline.organization_id,
+                ProspectiveMember.recruitment_hold.is_not(None),
+            )
+            .group_by(ProspectiveMember.recruitment_hold)
+        )
+        held = {kind: count for kind, count in held_rows.all()}
+        active = await self.db.scalar(
+            select(func.count(ProspectiveMember.id)).where(
+                ProspectiveMember.pipeline_id == pipeline.id,
+                ProspectiveMember.organization_id == pipeline.organization_id,
+                ProspectiveMember.status == ProspectStatus.ACTIVE,
+            )
+        )
+        return {
+            "pipeline_id": pipeline.id,
+            "paused": bool(pipeline.recruitment_paused),
+            "mode": pipeline.recruitment_pause_mode,
+            "freeze_applicants": bool(pipeline.recruitment_pause_freezes_applicants),
+            "message": pipeline.recruitment_pause_message,
+            "effective_message": pause_message(pipeline),
+            "paused_at": pipeline.recruitment_paused_at,
+            "reopens_at": pipeline.recruitment_reopens_at,
+            "held_new_count": held.get(RecruitmentHold.NEW.value, 0),
+            "held_in_progress_count": held.get(RecruitmentHold.IN_PROGRESS.value, 0),
+            "active_count": active or 0,
+        }
+
+    async def pause_for_form(self, form: Form) -> Optional[MembershipPipeline]:
+        """The paused pipeline a submission of ``form`` would apply to, if any.
+
+        None for a form that is not an application form, and for one whose
+        pipeline is open. Resolves the pipeline the way a submission does:
+        the pipeline whose stage names the form, else the default.
+        """
+        if not _is_application_form(form):
+            return None
+        organization_id = str(form.organization_id)
+        pipeline_id = await FormsService(self.db)._resolve_pipeline_for_form(
+            str(form.id), organization_id
+        )
+        if pipeline_id is None:
+            default = await self.pipelines.pipeline_for_new_application(organization_id)
+            pipeline_id = default.id if default is not None else None
+        if pipeline_id is None:
+            return None
+        return await self.pipelines.paused_pipeline(pipeline_id, organization_id)
+
+    async def closed_to_new_applicants(self, organization_id: str) -> bool:
+        """Whether an application that names no pipeline would be refused."""
+        default = await self.pipelines.pipeline_for_new_application(organization_id)
+        return bool(
+            default is not None
+            and default.recruitment_paused
+            and default.recruitment_pause_mode == RecruitmentPauseMode.CLOSED.value
+        )
+
+    # ------------------------------------------------------------------
+    # Pausing
+    # ------------------------------------------------------------------
+
+    async def pause(
+        self,
+        pipeline_id: str,
+        organization_id: str,
+        *,
+        mode: str,
+        freeze_applicants: bool,
+        message: Optional[str],
+        reopens_at: Optional[datetime],
+        paused_by: Optional[str],
+    ) -> Optional[Dict[str, Any]]:
+        """Pause recruitment, or change the settings of a pause in force.
+
+        Returns the new status, or None when the pipeline is not in the
+        caller's organization. While paused, the mode, message and re-opening
+        date can be changed; whether applicants are frozen cannot, because
+        un-freezing is what re-opening does.
+        """
+        try:
+            mode = RecruitmentPauseMode(mode).value
+        except ValueError:
+            raise ValueError("Pause mode must be 'hold' or 'closed'")
+        message = (message or "").strip() or None
+        if message and len(message) > MAX_PAUSE_MESSAGE_LENGTH:
+            raise ValueError(
+                f"The message can be at most {MAX_PAUSE_MESSAGE_LENGTH} characters"
+            )
+        now = datetime.now(timezone.utc)
+        if reopens_at is not None:
+            reopens_at = _as_utc(reopens_at)
+            if reopens_at <= now:
+                raise ValueError("The re-opening date must be in the future")
+
+        # Locked so two officers pausing at once freeze the applicants once.
+        pipeline = await self.pipelines.get_pipeline(
+            pipeline_id, organization_id, lock_for_update=True
+        )
+        if pipeline is None:
+            return None
+        if pipeline.is_template:
+            raise ValueError("A template pipeline takes no applications to pause")
+
+        if pipeline.recruitment_paused:
+            if freeze_applicants != bool(pipeline.recruitment_pause_freezes_applicants):
+                raise ValueError(
+                    "Whether applicants in progress are frozen cannot be "
+                    "changed during a pause. Re-open recruitment first."
+                )
+        else:
+            pipeline.recruitment_paused = True
+            pipeline.recruitment_paused_at = now
+            pipeline.recruitment_paused_by = paused_by
+            pipeline.recruitment_pause_freezes_applicants = freeze_applicants
+            if freeze_applicants:
+                frozen = await self.pipelines.freeze_for_recruitment_pause(
+                    pipeline_id, organization_id, paused_by
+                )
+                logger.info(
+                    "Recruitment pause on pipeline {} froze {} applicants",
+                    pipeline_id,
+                    frozen,
+                )
+        pipeline.recruitment_pause_mode = mode
+        pipeline.recruitment_pause_message = message
+        pipeline.recruitment_reopens_at = reopens_at
+        await self.db.commit()
+        return await self.status(pipeline_id, organization_id)
+
+    # ------------------------------------------------------------------
+    # Re-opening
+    # ------------------------------------------------------------------
+
+    async def reopen(
+        self, pipeline_id: str, organization_id: str
+    ) -> Optional[Dict[str, Any]]:
+        """Mark recruitment open again, and commit.
+
+        Only the flag: the held applications are released by
+        :meth:`release_held_applicants`, which the caller runs after this
+        (the endpoint in the background, the scheduled task inline). Returns
+        the status, or None when the pipeline is not in the caller's
+        organization. Raises ValueError when recruitment is not paused.
+        """
+        pipeline = await self.pipelines.get_pipeline(
+            pipeline_id, organization_id, lock_for_update=True
+        )
+        if pipeline is None:
+            return None
+        if not pipeline.recruitment_paused:
+            await self.db.commit()
+            raise ValueError("Recruitment is not paused")
+        pipeline.recruitment_paused = False
+        pipeline.recruitment_paused_at = None
+        pipeline.recruitment_paused_by = None
+        pipeline.recruitment_reopens_at = None
+        await self.db.commit()
+        return await self.status(pipeline_id, organization_id)
+
+    async def release_held_applicants(
+        self,
+        pipeline_id: str,
+        organization_id: str,
+        released_by: Optional[str] = None,
+    ) -> Dict[str, int]:
+        """Release every application a finished pause is still holding.
+
+        Safe to run twice (pitfall #36): an application is released by
+        clearing ``recruitment_hold`` under a row lock, so a second run, or a
+        run racing this one, finds nothing left to release. Each application
+        is released and committed before its email is sent, so a crash
+        between the two leaves an applicant released and un-notified rather
+        than notified twice; the pipeline's own next email still reaches
+        them. A release that fails is left held, and the hourly task tries
+        it again.
+        """
+        summary = {"released": 0, "emailed": 0, "failed": 0}
+        pipeline = await self.pipelines.get_pipeline(pipeline_id, organization_id)
+        if pipeline is None or pipeline.recruitment_paused:
+            return summary
+        organization = await self._organization(organization_id)
+        result = await self.db.execute(
+            select(ProspectiveMember.id)
+            .where(
+                ProspectiveMember.pipeline_id == pipeline_id,
+                ProspectiveMember.organization_id == organization_id,
+                ProspectiveMember.recruitment_hold.is_not(None),
+            )
+            .order_by(ProspectiveMember.created_at)
+        )
+        prospect_ids: List[str] = [str(row) for row in result.scalars().all()]
+        for prospect_id in prospect_ids:
+            try:
+                outcome = await self.pipelines.release_recruitment_hold(
+                    prospect_id, organization_id, released_by
+                )
+                if outcome is None:
+                    continue
+                prospect, hold = outcome
+                summary["released"] += 1
+                if await self._send_reopened(prospect, organization):
+                    summary["emailed"] += 1
+                if hold == RecruitmentHold.NEW.value:
+                    await self.pipelines.start_held_application(
+                        prospect_id, organization_id
+                    )
+            except Exception as e:
+                summary["failed"] += 1
+                await self.db.rollback()
+                # The rollback expired it, and it cannot lazy-load here.
+                organization = await self._organization(organization_id)
+                logger.error(
+                    "Could not release held application {} on pipeline {}: {}",
+                    prospect_id,
+                    pipeline_id,
+                    e,
+                )
+        return summary
+
+    async def process_due(self, organization_id: str) -> int:
+        """The hourly pass: re-open pauses whose date has come, then release.
+
+        Also releases anything a pipeline that is already open still holds,
+        which is how a release interrupted part-way is finished.
+        """
+        now = datetime.now(timezone.utc)
+        due = await self.db.execute(
+            select(MembershipPipeline.id).where(
+                MembershipPipeline.organization_id == organization_id,
+                MembershipPipeline.recruitment_paused.is_(True),
+                MembershipPipeline.recruitment_reopens_at.is_not(None),
+                MembershipPipeline.recruitment_reopens_at <= now,
+            )
+        )
+        handled = 0
+        for pipeline_id in [str(row) for row in due.scalars().all()]:
+            try:
+                await self.reopen(pipeline_id, organization_id)
+                handled += 1
+                logger.info("Recruitment re-opened on schedule: {}", pipeline_id)
+            except ValueError:
+                # An officer re-opened it between the query and the lock.
+                continue
+
+        leftover = await self.db.execute(
+            select(ProspectiveMember.pipeline_id)
+            .join(
+                MembershipPipeline,
+                MembershipPipeline.id == ProspectiveMember.pipeline_id,
+            )
+            .where(
+                ProspectiveMember.organization_id == organization_id,
+                ProspectiveMember.recruitment_hold.is_not(None),
+                MembershipPipeline.recruitment_paused.is_(False),
+            )
+            .distinct()
+        )
+        for pipeline_id in [str(row) for row in leftover.scalars().all()]:
+            summary = await self.release_held_applicants(pipeline_id, organization_id)
+            handled += summary["released"]
+        return handled
+
+    # ------------------------------------------------------------------
+    # Emails
+    # ------------------------------------------------------------------
+
+    async def _organization(self, organization_id: str) -> Optional[Organization]:
+        result = await self.db.execute(
+            select(Organization).where(Organization.id == organization_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def send_received_while_paused(
+        self, prospect: ProspectiveMember, pipeline: MembershipPipeline
+    ) -> None:
+        """Email an applicant that their application is on file for now.
+
+        Best-effort and after the application is committed: a mail failure
+        must not lose an application the department has already stored.
+        """
+        # Read now: the rollback below expires the row, and an expired
+        # attribute cannot load from here.
+        prospect_id = str(prospect.id)
+        try:
+            organization = await self._organization(str(prospect.organization_id))
+            if organization is None or not prospect.email:
+                return
+            from app.services.email_service import EmailService
+
+            zone = scheduling_timezone(organization)
+            received = prospect.created_at or datetime.now(timezone.utc)
+            reopen_date = ""
+            if pipeline.recruitment_reopens_at is not None:
+                reopen_date = (
+                    _as_utc(pipeline.recruitment_reopens_at)
+                    .astimezone(zone)
+                    .strftime(_DATE_FORMAT)
+                )
+            sent = await EmailService(organization).send_recruitment_paused_email(
+                to_email=prospect.email,
+                first_name=prospect.first_name,
+                applicant_name=f"{prospect.first_name} {prospect.last_name}".strip(),
+                organization_name=organization.name or "the department",
+                received_date=_as_utc(received).astimezone(zone).strftime(_DATE_FORMAT),
+                reopen_date=reopen_date,
+                db=self.db,
+                organization_id=str(prospect.organization_id),
+            )
+            await self.pipelines._log_activity(
+                prospect_id=prospect_id,
+                action="recruitment_paused_notice_sent",
+                details={"delivered": bool(sent)},
+            )
+            await self.db.commit()
+        except Exception as e:
+            await self.db.rollback()
+            logger.warning(
+                "Could not send the recruitment-paused notice to prospect {}: {}",
+                prospect_id,
+                e,
+            )
+
+    async def _send_reopened(
+        self, prospect: ProspectiveMember, organization: Optional[Organization]
+    ) -> bool:
+        """Email one released applicant; never raises into the release."""
+        if organization is None or not prospect.email:
+            return False
+        prospect_id = str(prospect.id)
+        try:
+            from app.services.email_service import EmailService
+
+            sent = await EmailService(organization).send_recruitment_reopened_email(
+                to_email=prospect.email,
+                first_name=prospect.first_name,
+                applicant_name=f"{prospect.first_name} {prospect.last_name}".strip(),
+                organization_name=organization.name or "the department",
+                db=self.db,
+                organization_id=str(prospect.organization_id),
+            )
+            await self.pipelines._log_activity(
+                prospect_id=prospect_id,
+                action="recruitment_reopened_notice_sent",
+                details={"delivered": bool(sent)},
+            )
+            await self.db.commit()
+            return bool(sent)
+        except Exception as e:
+            await self.db.rollback()
+            logger.warning(
+                "Could not send the recruitment-reopened notice to prospect {}: {}",
+                prospect_id,
+                e,
+            )
+            return False
+
+
+async def release_held_in_background(
+    pipeline_id: str, organization_id: str, released_by: Optional[str]
+) -> None:
+    """``BackgroundTasks`` entrypoint for the release that follows a re-open.
+
+    Runs after the response, so it opens its own session rather than reuse
+    the request's, and never raises. Anything it does not finish, the hourly
+    ``membership_recruitment_reopen`` task does.
+    """
+    from app.core.database import async_session_factory
+
+    try:
+        async with async_session_factory() as db:
+            summary = await RecruitmentPauseService(db).release_held_applicants(
+                pipeline_id, organization_id, released_by
+            )
+        logger.info(
+            "Recruitment re-opened on pipeline {}: {} released, {} emailed, {} failed",
+            pipeline_id,
+            summary["released"],
+            summary["emailed"],
+            summary["failed"],
+        )
+    except Exception as e:
+        logger.error(
+            "Releasing held applications on pipeline {} failed: {}", pipeline_id, e
+        )
+
+
+def _is_application_form(form: Form) -> bool:
+    """Whether submitting ``form`` opens a membership application.
+
+    Mirrors ``FormsService._process_integrations``: the form-level marker
+    counts unless every integration row of that type was switched off, and an
+    active legacy row counts on its own.
+    """
+    wanted = IntegrationType.MEMBERSHIP_INTEREST.value
+    rows = [
+        row
+        for row in (form.integrations or [])
+        if getattr(row.integration_type, "value", row.integration_type) == wanted
+    ]
+    marker = getattr(form.integration_type, "value", form.integration_type)
+    if marker == wanted:
+        return not rows or any(row.is_active for row in rows)
+    return any(row.is_active for row in rows)

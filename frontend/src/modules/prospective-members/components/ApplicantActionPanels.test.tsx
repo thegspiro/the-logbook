@@ -303,3 +303,24 @@ describe('advancing a checklist stage', () => {
     expect(mocks.storeState.advanceApplicant).toHaveBeenCalledWith('app-1', undefined, undefined);
   });
 });
+
+describe('an applicant held by a recruitment pause', () => {
+  it('says an application that arrived during the pause is being kept on file', () => {
+    renderPanels({ status: 'on_hold', recruitment_hold: 'new' });
+
+    expect(screen.getByRole('note')).toHaveTextContent('arrived while recruitment was paused');
+    expect(screen.getByRole('note')).toHaveTextContent('Re-opening recruitment releases it and emails the applicant.');
+  });
+
+  it('says an applicant already in the pipeline was put on hold by the pause', () => {
+    renderPanels({ status: 'on_hold', recruitment_hold: 'in_progress' });
+
+    expect(screen.getByRole('note')).toHaveTextContent('put applicants already in the pipeline on hold');
+  });
+
+  it('says nothing of a pause for an applicant a coordinator put on hold', () => {
+    renderPanels({ status: 'on_hold', recruitment_hold: undefined });
+
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+});

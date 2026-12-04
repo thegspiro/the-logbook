@@ -74,8 +74,17 @@ from pathlib import Path
 from typing import NamedTuple
 from unittest.mock import patch
 
+import pytest
+
 from app.core import utils
 from app.core.utils import safe_error_detail
+
+# Reading every refusal in ``app/`` takes about 12s on a developer machine and
+# twice that on a CI runner, and is charged to whichever test asks for it
+# first, which the random order decides. The default 30s budget was tipped
+# over on CI with nothing asserted. The budget is raised for the cost of the
+# read, not to tolerate a hang: every assertion is unchanged.
+pytestmark = pytest.mark.timeout(120)
 
 BACKEND = Path(__file__).resolve().parents[1]
 APP = BACKEND / "app"
@@ -1449,8 +1458,7 @@ def _app_sweep():
     ``(path, lineno, text)``, and joins of data into a message as
     ``(join module, join line, joined source, refusal module, refusal line)``,
     each join once however many refusals it reaches. Cached because parsing the whole of
-    ``app/`` takes several seconds and several tests read the result; the
-    per-test timeout is 30.
+    ``app/`` takes several seconds and several tests read the result.
     """
     return _sweep(
         (path, ast.parse(path.read_text(encoding="utf-8")))

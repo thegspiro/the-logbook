@@ -86,6 +86,28 @@ class ProspectStatus(str, enum.Enum):
     TRANSFERRED = "transferred"
 
 
+class RecruitmentPauseMode(str, enum.Enum):
+    """What a paused pipeline does with a new application.
+
+    ``hold`` keeps it on file until recruitment re-opens; ``closed`` takes no
+    applications at all.
+    """
+
+    HOLD = "hold"
+    CLOSED = "closed"
+
+
+class RecruitmentHold(str, enum.Enum):
+    """Why a recruitment pause is holding an application.
+
+    ``new`` arrived during the pause and has not entered the pipeline yet;
+    ``in_progress`` was already moving when the pause froze it.
+    """
+
+    NEW = "new"
+    IN_PROGRESS = "in_progress"
+
+
 class StepProgressStatus(str, enum.Enum):
     """Status of a prospect's progress on a single step"""
 
@@ -165,6 +187,36 @@ class MembershipPipeline(Base):
     )
     report_stage_groups: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
         JSON, default=list
+    )
+
+    # Recruitment pause. Written only by RecruitmentPauseService, which also
+    # freezes and releases applicants; the generic pipeline update cannot set
+    # these. The mode, freeze choice and message outlive a pause so the next
+    # one starts from the department's last settings.
+    recruitment_paused: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    # A RecruitmentPauseMode value.
+    recruitment_pause_mode: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="hold", server_default="hold"
+    )
+    recruitment_pause_freezes_applicants: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    # Shown on the public application form while paused. NULL uses the
+    # built-in wording for the mode.
+    recruitment_pause_message: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True
+    )
+    recruitment_paused_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    recruitment_paused_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # When set, the hourly task re-opens recruitment once this passes.
+    recruitment_reopens_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
     created_by: Mapped[Optional[str]] = mapped_column(
@@ -451,6 +503,12 @@ class ProspectiveMember(Base):
     # already inactive (feecd81eef2d) without rewriting the date
     # a department sees as "Deactivated". NULL is never purged.
     inactive_since: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    # A RecruitmentHold value while a recruitment pause is what holds this
+    # application, else NULL. It tells the pause's own holds from an on-hold a
+    # coordinator chose, so re-opening releases only the former. Only ever set
+    # together with status on_hold, and cleared by every status change.
+    recruitment_hold: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
 
     notes: Mapped[Optional[str]] = mapped_column(Text)
 

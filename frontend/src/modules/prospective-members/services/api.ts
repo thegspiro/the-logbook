@@ -20,6 +20,8 @@ import type {
   PipelineStageUpdate,
   PipelineStats,
   InactivityConfig,
+  RecruitmentPauseRequest,
+  RecruitmentStatus,
   StageType,
   StageConfig,
   Applicant,
@@ -403,6 +405,7 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
     reactivated_at: data.reactivated_at || undefined,
     withdrawn_at: data.withdrawn_at || undefined,
     withdrawal_reason: data.withdrawal_reason || undefined,
+    recruitment_hold: data.recruitment_hold || undefined,
     last_activity_at: data.updated_at,
     created_at: data.created_at,
     updated_at: data.updated_at,
@@ -433,6 +436,7 @@ function mapProspectListToApplicantList(data: BackendProspectListResponse): Appl
     deactivated_at: data.deactivated_at || undefined,
     withdrawn_at: data.withdrawn_at || undefined,
     withdrawal_reason: data.withdrawal_reason || undefined,
+    recruitment_hold: data.recruitment_hold || undefined,
     contact_change_pending: data.contact_change_pending ?? false,
     my_roles: data.my_roles?.length ? data.my_roles : undefined,
     created_at: data.created_at,
@@ -526,6 +530,40 @@ function mapDocumentResponse(doc: BackendDocumentResponse, applicantId: string):
     uploaded_at: doc.created_at,
   };
 }
+
+// =============================================================================
+// Recruitment Pause Service
+// =============================================================================
+
+export const recruitmentService = {
+  async getStatus(pipelineId: string): Promise<RecruitmentStatus> {
+    const response = await api.get<RecruitmentStatus>(
+      `/prospective-members/pipelines/${pipelineId}/recruitment-status`
+    );
+    return response.data;
+  },
+
+  /** Pause recruitment, or change the message, mode or date of a pause in force. */
+  async pause(pipelineId: string, data: RecruitmentPauseRequest): Promise<RecruitmentStatus> {
+    const response = await api.post<RecruitmentStatus>(
+      `/prospective-members/pipelines/${pipelineId}/recruitment-pause`,
+      data
+    );
+    return response.data;
+  },
+
+  /**
+   * Re-open recruitment. The held applications are released after the
+   * response, so the counts returned are those held at the moment of
+   * re-opening.
+   */
+  async reopen(pipelineId: string): Promise<RecruitmentStatus> {
+    const response = await api.post<RecruitmentStatus>(
+      `/prospective-members/pipelines/${pipelineId}/recruitment-reopen`
+    );
+    return response.data;
+  },
+};
 
 // =============================================================================
 // Pipeline Service

@@ -125,6 +125,8 @@ _ADDED_AFTER_THE_FREEZE = {
     EmailTemplateType.OUTREACH_FEEDBACK_REMINDER.value: "7c3e9a51b2d4",
     EmailTemplateType.TRAINING_APPROVAL_REMINDER.value: "5845dae0c277",
     EmailTemplateType.SCREENING_SCHEDULED.value: "dc1577ba3a1d",
+    EmailTemplateType.APPLICATION_RECRUITMENT_PAUSED.value: "2ab993dafede",
+    EmailTemplateType.APPLICATION_RECRUITMENT_REOPENED.value: "2ab993dafede",
 }
 
 
