@@ -85,9 +85,9 @@ environment-only skip) and frontend typecheck/lint/vitest (159 passed,
 [`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md)'s
 **Pass 17** section.
 
-**PR (this pass, pass 17)** — branch
-`claude/security-review-security-audit-ip-p17`, opened once pushed.
-Subscribed to PR activity; awaiting CI and merge.
+**PR (this pass, pass 17)** — [#4906](https://github.com/thegspiro/the-logbook/pull/4906),
+branch `claude/security-review-security-audit-ip-p17`. Subscribed to PR
+activity; awaiting CI and merge.
 
 Next feature once this PR merges: **29 (Reports & analytics)** — `⬜` in
 the table above, confirmed against `docs/security-review/CHECKLIST.md`.
