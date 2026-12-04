@@ -16,6 +16,66 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None yet.** PR [#4901](https://github.com/thegspiro/the-logbook/pull/4901)
+(Feature 23, Medical supplies, pass 24) merged — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs with a
+`claude/security-review-` head branch (checked both by the orchestrating
+session before handing this iteration off, and again independently here).
+Row 23 is already `✅` in the table above.
+
+This watchdog iteration continued the rotation: Feature 24 (Meetings &
+minutes), pass 18 — 0 fixed, 0 new findings. Baseline `be7a5043c` (PR
+#4803, pass 17's own merge). Real delta, scoped to this feature's own
+declared files (not the whole-repo diff, which carries 650 unrelated
+commits from every other rotation slot in this window), is 27 non-merge
+commits (2026-11-30 through 2026-12-02, none from this rotation) landing a
+whole feature arc: waiver requests on a rescheduled, postponed, cancelled
+or deleted session, plus a HIPAA access-logging control for reading
+another member's waiver reason, plus one of app-review Pass 7's own fixes
+(the executive-minutes revision-sealing gap, MM7-7). Touched files:
+`meeting_waiver_requests.py` (+6), `schemas/attendance_waiver.py` (+5),
+`attendance_waiver_service.py` (+703/−117, net), `minutes_record_service.py`
+(+30/−4), and eight frontend files under `modules/minutes/components`. Read
+the full accumulated diff against all seven `CHECKLIST.md` dimensions
+rather than trusting any commit message: every new query the arc adds is
+org-scoped (traced each `select(...)` by hand, including the new
+`_acting_officer` helper, which resolves a client-threaded actor id with
+`User.organization_id == org_id` and silently drops an id from another
+department rather than leaking it); the new `on_leave`/`leave_notice`
+eligibility fields are self-scoped (`eligibility()` is only ever called
+with `current_user`, never a caller-supplied member id); the new
+`attendance_waiver_requests_read` audit event never carries the
+reason/note text, only ids; and the one migration in this window
+(`a4b23dbf1108`, widening a log-entry timestamp column to microsecond
+precision) cannot fail on existing rows. `meetings.py`, `minutes.py`,
+`minutes_records.py`'s non-attachment code, `api/public/minutes.py`,
+`quorum_service.py`, `attendance_dashboard_service.py` and
+`app/mcp/tools/meetings.py` are byte-identical to pass 17. Routes
+re-enumerated by AST from scratch: 98 total (17 + 32 + 30 + 17 + 2),
+unchanged from pass 14 through 17 — no route decorator added or removed by
+this window's commits. Completion gate green: flake8/black/isort clean
+(CI-pinned 7.4.1/26.10.1/9.0.2), single migration head (857 revisions,
+`f4a8c2e6b9d1`), schema docs up to date, `check_route_permissions.py
+--strict` 348 routes/0 errors, `check_endpoint_permissions.py --strict`
+2,397 handlers/0 errors, 1,131 scoped backend tests passed (1 pre-existing
+`py_vapid` skip), frontend typecheck/lint both clean, 626 vitest passed
+(65 files) across the minutes module plus `apiCache.test.ts`,
+`testingRegistry.test.ts` 12 passed, `mobile-route-integrity.spec.ts` 1
+passed. No source file under this feature's scope was touched by this pass
+itself — a true re-verification pass over work other sessions had already
+landed and tested. Full write-up:
+`docs/security-review/MM-24-meetings-minutes.md`'s **Pass 18** section.
+
+**PR [#4902](https://github.com/thegspiro/the-logbook/pull/4902)** (branch
+`claude/security-review-meetings-minutes-p18`). Subscribed to PR activity;
+awaiting CI and merge.
+
+Next feature once this PR merges: **25 (Messaging & notifications)** — `⬜`
+in the table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 23, Medical supplies, pass 24, PR #4901, merged), preserved for history</summary>
+
 **None yet.** PR [#4900](https://github.com/thegspiro/the-logbook/pull/4900)
 (Feature 22, Grants & fundraising, pass 18) merged — confirmed via `gh api
 repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs with a
@@ -65,6 +125,8 @@ awaiting CI and merge.
 
 Next feature once this PR merges: **24 (Meetings & minutes)** — `⬜` in the
 table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 22, Grants & fundraising, pass 18, PR #4900, merged), preserved for history</summary>
@@ -31413,7 +31475,7 @@ commit" rule.
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                    | ✅     |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 18); frontend `modules/grants-fundraising`                                                                                                                                                                        | ✅     |
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                  | ✅     |
-| 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 17; `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                                    | ⬜     |
+| 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 18 (unchanged from pass 17); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                           | ✅     |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 16; `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                      | ⬜     |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 16; `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                           | ⬜     |
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ⬜     |
