@@ -1418,6 +1418,13 @@ class ModuleSettings(BaseModel):
         default=False,
         description="History module (past members, honor roll, department archive)",
     )
+    # Off by default: a new module, so no upgrade can be hiding it from a
+    # department already using it. Turned on under Settings > Modules.
+    links: bool = Field(
+        default=False,
+        description="Link Shortener module (short links on the department's "
+        "own address, with click counts and QR codes)",
+    )
 
     def get_enabled_modules(self) -> list[str]:
         """Get list of all enabled module IDs including essential modules"""
@@ -1465,6 +1472,7 @@ class ModuleSettingsUpdate(BaseModel):
     medical_screening: Optional[bool] = None
     testing: Optional[bool] = None
     history: Optional[bool] = None
+    links: Optional[bool] = None
 
 
 class OrganizationSettings(BaseModel):

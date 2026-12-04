@@ -171,6 +171,14 @@ def test_migration_snapshot_matches_the_registry_it_was_written_against():
     )
     later_grants.update(p for p, _evidence in crr_grants._EVIDENCE_GRANTS)
     later_grants.update(p for p, _slugs in crr_grants._SLUG_GRANTS)
+    # The link shortener's two permissions reached the officers who publish
+    # for the department with that module, in their own revision.
+    later_grants.update(
+        _load_module(
+            versions / "20261204_1827_d4e371e0032e_grant_links_permissions.py",
+            "_links_grants",
+        )._PERMISSIONS
+    )
     for slug, expected in migration._PRIOR_DEFAULTS.items():
         current = set(DEFAULT_POSITIONS[slug]["permissions"]) - later_grants
         assert current == expected | {PERMISSION}, (

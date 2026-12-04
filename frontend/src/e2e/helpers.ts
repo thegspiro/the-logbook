@@ -37,6 +37,7 @@ import type {
   HonorRollEntry,
   ImportSummary,
 } from '../modules/history/types';
+import type { ShortLink, ShortLinkStats } from '../modules/links/types';
 import type {
   BackendPipelineListResponse,
   BackendProspectListResponse,
@@ -729,6 +730,72 @@ const COMMUNITY_ENGAGEMENT = {
     ],
     unplaced_activities: 1,
   },
+};
+
+/** One live link with clicks and one switched off, so both badges are measured. */
+const SHORT_LINKS: ShortLink[] = [
+  {
+    id: 'e2e-link-1',
+    code: 'open-house',
+    short_path: '/go/open-house',
+    destination_url: 'https://www.example.org/events/annual-open-house-and-pancake-breakfast?source=flyer',
+    title: 'Open house flyer',
+    is_active: true,
+    expires_at: '2027-06-01T16:00:00Z',
+    is_live: true,
+    click_count: 148,
+    last_clicked_at: '2026-11-30T18:05:00Z',
+    created_by: 'user-1',
+    created_at: '2026-10-01T12:00:00Z',
+    updated_at: '2026-10-01T12:00:00Z',
+  },
+  {
+    id: 'e2e-link-2',
+    code: 'k7m2xq',
+    short_path: '/go/k7m2xq',
+    destination_url: 'https://www.example.org/recruitment',
+    title: null,
+    is_active: false,
+    expires_at: null,
+    is_live: false,
+    click_count: 0,
+    last_clicked_at: null,
+    created_by: 'user-1',
+    created_at: '2026-09-01T12:00:00Z',
+    updated_at: '2026-09-02T12:00:00Z',
+  },
+];
+
+const SHORT_LINK_STATS: ShortLinkStats = {
+  link: SHORT_LINKS[0] as ShortLink,
+  days: 30,
+  retention_days: 365,
+  total_clicks: 61,
+  unique_visitors: 44,
+  bot_hits: 9,
+  series: Array.from({ length: 30 }, (_, day) => ({
+    date: `2026-11-${String(day + 1).padStart(2, '0')}`,
+    clicks: day % 7 === 5 ? 9 : day % 3,
+  })),
+  referrers: [
+    { label: 'Direct or unknown', clicks: 30 },
+    { label: 'facebook.com', clicks: 22 },
+    { label: 'a-very-long-community-newsletter-host.example.org', clicks: 9 },
+  ],
+  devices: [
+    { label: 'mobile', clicks: 41 },
+    { label: 'desktop', clicks: 17 },
+    { label: 'tablet', clicks: 3 },
+  ],
+  browsers: [
+    { label: 'Safari', clicks: 33 },
+    { label: 'Chrome', clicks: 28 },
+  ],
+  operating_systems: [
+    { label: 'iOS', clicks: 31 },
+    { label: 'Android', clicks: 13 },
+    { label: 'Windows', clicks: 17 },
+  ],
 };
 
 const HISTORY_ALBUMS: AlbumSummary[] = [
@@ -4688,6 +4755,9 @@ const routes = ({
   ['**/api/v1/onboarding/status', () => ({ is_complete: true })],
 
   ['**/api/v1/organization/modules', () => ({})],
+  // Short links: the list, then (registered later, so it wins) one link's clicks.
+  ['**/api/v1/links**', () => (empty ? { items: [], total: 0 } : { items: SHORT_LINKS, total: SHORT_LINKS.length })],
+  ['**/api/v1/links/*/stats**', () => SHORT_LINK_STATS],
   // History home: nothing awaiting clearance, two published records.
   ['**/api/v1/history/clearance/queue', () => []],
   [

@@ -105,6 +105,7 @@ ONBOARDING_SETTINGS_ONLY_MODULES = [
     "history",
     "hr_payroll",
     "incidents",
+    "links",
     "medical_screening",
     "testing",
 ]

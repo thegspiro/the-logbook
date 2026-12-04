@@ -54,6 +54,7 @@ class PermissionCategory(str, Enum):
     ADMIN_HOURS = "admin_hours"
     FINANCE = "finance"
     HISTORY = "history"
+    LINKS = "links"
 
 
 class Permission:
@@ -730,6 +731,20 @@ SUGGESTIONS_MANAGE = Permission(
     PermissionCategory.SUGGESTIONS,
 )
 
+# Link shortener. A short link on the department's own address is trusted by
+# whoever receives it, so pointing one somewhere is its own grant and is not
+# given to every member; reading the click counts is the lesser one.
+LINKS_VIEW = Permission(
+    "links.view",
+    "View the department's short links and their click counts",
+    PermissionCategory.LINKS,
+)
+LINKS_MANAGE = Permission(
+    "links.manage",
+    "Create, change and delete short links",
+    PermissionCategory.LINKS,
+)
+
 # Reports
 REPORTS_VIEW = Permission(
     "reports.view", "View and generate reports", PermissionCategory.REPORTS
@@ -1029,6 +1044,9 @@ ALL_PERMISSIONS: list[Permission] = [
     NOTIFICATIONS_MANAGE,
     # Suggestion boxes
     SUGGESTIONS_MANAGE,
+    # Link shortener
+    LINKS_VIEW,
+    LINKS_MANAGE,
     # Reports
     REPORTS_VIEW,
     REPORTS_MANAGE,
@@ -1700,6 +1718,8 @@ OPERATIONAL_RANKS: dict[str, dict] = {
             INTEGRATIONS_MANAGE.name,
             NOTIFICATIONS_MANAGE.name,
             SUGGESTIONS_MANAGE.name,
+            LINKS_VIEW.name,
+            LINKS_MANAGE.name,
             # Evaluations are personnel records; setting up the forms and
             # periods starts with the Chief, who delegates by position.
             EVALUATIONS_CONFIGURE.name,
@@ -1777,6 +1797,8 @@ OPERATIONAL_RANKS: dict[str, dict] = {
             INTEGRATIONS_MANAGE.name,
             NOTIFICATIONS_MANAGE.name,
             SUGGESTIONS_MANAGE.name,
+            LINKS_VIEW.name,
+            LINKS_MANAGE.name,
             APPARATUS_MANAGE_NFC_TAGS.name,
             LOCATIONS_MANAGE_NFC_TAGS.name,
         ],
@@ -1839,6 +1861,8 @@ OPERATIONAL_RANKS: dict[str, dict] = {
             FACILITIES_VIEW_SENSITIVE.name,
             NOTIFICATIONS_MANAGE.name,
             SUGGESTIONS_MANAGE.name,
+            LINKS_VIEW.name,
+            LINKS_MANAGE.name,
             APPARATUS_MANAGE_NFC_TAGS.name,
             LOCATIONS_MANAGE_NFC_TAGS.name,
         ],
@@ -2230,6 +2254,8 @@ DEFAULT_POSITIONS: dict[str, dict] = {
             NOTIFICATIONS_VIEW.name,
             NOTIFICATIONS_MANAGE.name,
             SUGGESTIONS_MANAGE.name,
+            LINKS_VIEW.name,
+            LINKS_MANAGE.name,
             REPORTS_VIEW.name,
             REPORTS_MANAGE.name,
             ADMIN_ACCESS.name,
@@ -2508,6 +2534,8 @@ DEFAULT_POSITIONS: dict[str, dict] = {
             LOCATIONS_EDIT.name,
             LOCATIONS_MANAGE.name,
             USERS_VIEW_CONSENTS.name,
+            LINKS_VIEW.name,
+            LINKS_MANAGE.name,
         ],
     },
     "communications_officer": {
@@ -2536,6 +2564,8 @@ DEFAULT_POSITIONS: dict[str, dict] = {
             NOTIFICATIONS_VIEW.name,
             NOTIFICATIONS_MANAGE.name,
             SUGGESTIONS_MANAGE.name,
+            LINKS_VIEW.name,
+            LINKS_MANAGE.name,
             USERS_VIEW_CONSENTS.name,
         ],
     },

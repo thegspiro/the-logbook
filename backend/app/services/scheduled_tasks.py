@@ -904,6 +904,12 @@ SCHEDULE = {
         "recommended_time": "01:15",
         "cron": "15 1 * * *",
     },
+    "prune_short_link_clicks": {
+        "description": "Delete link-shortener click rows older than 365 days (each link's lifetime click total is kept)",
+        "frequency": "daily",
+        "recommended_time": "01:25",
+        "cron": "25 1 * * *",
+    },
     "notify_expired_passwords": {
         "description": "Tell members whose password has expired, once, by email and in-app; the API refuses it a grace period later",
         "frequency": "daily",
@@ -9075,6 +9081,19 @@ async def run_election_lifecycle(db: AsyncSession) -> Dict[str, Any]:
     return await _for_each_org(db, "election_lifecycle", _process)
 
 
+async def run_prune_short_link_clicks(db: AsyncSession) -> Dict[str, Any]:
+    """Delete link-shortener click rows past the retention period.
+
+    Platform-wide on purpose, like the portal access-log prune: the rule is an
+    age, the same for every department. The service commits each batch, and a
+    second run finds nothing left to delete.
+    """
+    from app.services.short_link_service import ShortLinkService
+
+    deleted = await ShortLinkService(db).prune_old_clicks(datetime.now(timezone.utc))
+    return {"task": "prune_short_link_clicks", "deleted": deleted}
+
+
 TASK_RUNNERS = {
     "leave_ending_reminders": run_leave_ending_reminders,
     "open_ended_leave_digest": run_open_ended_leave_digest,
@@ -9158,6 +9177,7 @@ TASK_RUNNERS = {
     "expire_ip_exceptions": run_expire_ip_exceptions,
     "reap_expired_sessions": run_reap_expired_sessions,
     "prune_public_portal_access_log": run_prune_public_portal_access_log,
+    "prune_short_link_clicks": run_prune_short_link_clicks,
     "notify_expired_passwords": run_notify_expired_passwords,
     "membership_inactivity_warnings": run_membership_inactivity_warnings,
     "membership_auto_purge": run_membership_auto_purge,
@@ -9278,6 +9298,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "expire_ip_exceptions": 86400,
     "reap_expired_sessions": 86400,
     "prune_public_portal_access_log": 86400,
+    "prune_short_link_clicks": 86400,
     "notify_expired_passwords": 86400,
     "membership_inactivity_warnings": 86400,
     "membership_auto_purge": 86400,

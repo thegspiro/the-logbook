@@ -44,6 +44,7 @@ import {
   Store,
   HandCoins,
   Landmark,
+  Link2,
   Wallet,
 } from 'lucide-react';
 import { Sun, Moon, Monitor, Contrast, WifiOff, RefreshCw, Loader2, CalendarOff } from 'lucide-react';
@@ -385,6 +386,18 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
               { label: 'Past Members', path: '/history/people', icon: Landmark },
               { label: 'Honor Roll', path: '/history/honor-roll', icon: Landmark },
             ],
+          } as NavItem,
+        ]
+      : []),
+    // The public redirect needs no sign-in; this is the screen that manages
+    // the links, which only their managers and readers have a use for.
+    ...(isModuleOn('links')
+      ? [
+          {
+            label: 'Short Links',
+            path: '/links',
+            icon: Link2,
+            anyPermission: ['links.view', 'links.manage'],
           } as NavItem,
         ]
       : []),

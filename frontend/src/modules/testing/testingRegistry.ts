@@ -1270,6 +1270,27 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
     ],
   },
   {
+    id: 'links',
+    label: 'Short Links',
+    description: 'Short addresses on the department’s own site, their QR codes and their click counts.',
+    pages: [
+      {
+        path: '/links',
+        label: 'Short links',
+        anyPermission: ['links.view', 'links.manage'],
+        module: 'links',
+        note: 'Creating, editing and deleting need links.manage. Opening a link’s /go/ address in a private window should redirect and add a click.',
+      },
+      {
+        path: '/links/:linkId',
+        label: 'Link clicks',
+        anyPermission: ['links.view', 'links.manage'],
+        module: 'links',
+        note: 'Reached from a link in the list; needs a link that has been followed at least once to show figures.',
+      },
+    ],
+  },
+  {
     id: 'history',
     label: 'History',
     description: 'The department archive: past members, the Honor Roll, titles and the clearance list.',

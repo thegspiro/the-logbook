@@ -578,6 +578,9 @@ class TestColumnConstraints:
             # training_course_links: the row is the link, server-stamped when
             # it is made; a separate created_at would always equal it.
             "linked_at",
+            # short_link_clicks: the row is the click, stamped when it
+            # happened and never updated.
+            "clicked_at",
         }
         missing_timestamp = []
         for table_name, table in _tables.items():

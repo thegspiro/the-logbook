@@ -486,4 +486,24 @@ export const AVAILABLE_MODULES: Module[] = [
       'Department clearance list before public publishing',
     ],
   },
+  {
+    id: 'links',
+    name: 'Short Links',
+    description: 'Short addresses on your own site for flyers and posts, with click counts and QR codes',
+    longDescription:
+      'Turn a long address into a short one on the department’s own site, for a flyer, a sign or a social post, and see how often it is used. Change where a link goes without reprinting it, switch it off, or let it expire. Clicks are counted without storing any visitor’s address, and nothing is sent to an outside link-shortening service.',
+    category: 'optional',
+    enabled: false,
+    canDisable: true,
+    icon: 'Link2',
+    route: '/links',
+    features: [
+      'Short links on your own address, with a name you choose or a generated one',
+      'Click counts by day, with where the clicks came from and on what device',
+      'A QR code for every link, drawn in the browser',
+      'Change the destination, switch a link off, or set an expiry',
+      'CSV export of clicks',
+      'No visitor address stored; click detail kept for 12 months',
+    ],
+  },
 ];

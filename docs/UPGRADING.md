@@ -135,6 +135,44 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Short Links: a new module, a `/go/` location and a daily clean-up task (2026-12-04)
+
+Nothing here stops a deployment from starting, and nothing changes until a
+department switches the module on. It is listed because one piece lives in the
+web server's configuration.
+
+The department's own link shortener serves its short addresses at
+`/go/<code>`. That address is answered by the **backend**, not by the app, so
+`frontend/nginx.conf` gains a `location ^~ /go/` that passes it through. A
+Docker, Unraid or AWS install using the shipped images picks it up with the
+new web image, and a proxy in front that sends `/` to the web container needs
+no change. **An installation that serves the frontend from its own nginx**
+(the traditional install, or a hand-written site) must copy that location from
+`frontend/nginx.conf`. Without it nothing fails to start: a short link opens
+the app's "page not found" screen instead of redirecting.
+
+A member whose browser still runs the previous version of the app may see that
+same screen for a `/go/` address until the app updates itself, which it does
+on its next visit. Visitors who are not members are unaffected.
+
+- **Off by default.** Switch it on under Settings → Modules → Short Links.
+- **Permissions.** Two are new, `links.view` and `links.manage`. A migration
+  (`d4e371e0032e`) adds both to the seeded Chief, Deputy Chief, Assistant
+  Chief, President, Community Outreach Manager and Communications Officer
+  positions. Positions a department created itself are not touched; grant the
+  permissions to those by hand. Its downgrade removes both from the same
+  seeded positions.
+- **Tables.** A migration (`1aceddf708f9`) adds `short_links` and
+  `short_link_clicks`. It changes no existing table. Its downgrade drops both,
+  and with them every link and its click history.
+- **Scheduled task.** `prune_short_link_clicks` runs daily and deletes click
+  detail older than 365 days. Each link's lifetime click total is kept.
+- **Privacy.** A click stores the referring site's host name, the device,
+  browser and system family, and a one-way daily value used to estimate
+  distinct visitors. No IP address, full referrer or User-Agent is stored.
+- **No new dependency**, and no outside service: QR codes are drawn in the
+  browser by the `qrcode.react` package already in the app.
+
 ### The nginx images are pinned, and the production nginx offers post-quantum key exchange (2026-12-03)
 
 The web container (`frontend/Dockerfile`) and the production-profile nginx
