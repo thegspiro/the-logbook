@@ -61,9 +61,9 @@ environment-only skip), frontend typecheck/lint clean. Full write-up:
 [`PUB-03-public-surface-webhooks.md`](./PUB-03-public-surface-webhooks.md)
 (Pass 20 section).
 
-**PR (this pass, pass 20)** — pending (opened immediately after this commit;
-see the branch `claude/security-review-public-surface-webhooks-p20`).
-Subscribed to PR activity; awaiting CI and merge.
+**PR (this pass, pass 20)** — [#4921](https://github.com/thegspiro/the-logbook/pull/4921),
+branch `claude/security-review-public-surface-webhooks-p20`. Subscribed to
+PR activity; awaiting CI and merge.
 
 **Next feature:** 04 (Storefront & payments) — ⬜, once this PR merges.
 
