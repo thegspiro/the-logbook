@@ -1,6 +1,230 @@
 # Security Review — Medical Screening
 
-**Prefix:** `MS` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9, PR [#3256](https://github.com/thegspiro/the-logbook/pull/3256) — corrected here from "(this PR)", which pass 9's own section never filled in after merge), 2026-10-18 (pass 10, PR [#3427](https://github.com/thegspiro/the-logbook/pull/3427)), 2026-10-23 (pass 11, PR [#3577](https://github.com/thegspiro/the-logbook/pull/3577)), 2026-10-25 (pass 12, PR [#3711](https://github.com/thegspiro/the-logbook/pull/3711)), 2026-10-28 (pass 13, PR [#3813](https://github.com/thegspiro/the-logbook/pull/3813)), 2026-11-01 (pass 14, PR [#3911](https://github.com/thegspiro/the-logbook/pull/3911) — corrected here from "(this PR)"), 2026-11-06 (pass 15, PR [#4098](https://github.com/thegspiro/the-logbook/pull/4098)), 2026-11-19 (pass 16, PR [#4439](https://github.com/thegspiro/the-logbook/pull/4439) — corrected here from "(this PR)", which pass 16's own section never filled in after merge), 2026-11-24 (pass 17, PR [#4666](https://github.com/thegspiro/the-logbook/pull/4666)), 2026-11-29 (pass 18, PR [#4766](https://github.com/thegspiro/the-logbook/pull/4766) — corrected here from "#PR-pending", which pass 18's own section never filled in after merge), 2026-12-02 (pass 19, watchdog pickup) · **PR:** [#1816](https://github.com/thegspiro/the-logbook/pull/1816) (pass 1), [#1952](https://github.com/thegspiro/the-logbook/pull/1952) (pass 2), [#2180](https://github.com/thegspiro/the-logbook/pull/2180) (pass 3), [#2409](https://github.com/thegspiro/the-logbook/pull/2409) (pass 4), [#2557](https://github.com/thegspiro/the-logbook/pull/2557) (pass 5), [#2608](https://github.com/thegspiro/the-logbook/pull/2608) (pass 6) — corrected here from "(this PR)", which pass 6's own section never filled in after merge, [#2957](https://github.com/thegspiro/the-logbook/pull/2957) (pass 7) — likewise never filled in after merge, corrected here, [#2978](https://github.com/thegspiro/the-logbook/pull/2978) (pass 8) — also never filled in after merge; found via its own PR title ("security(medical-screening): 0 fixes, 1 flagged (MS-15)") rather than assumed, [#3256](https://github.com/thegspiro/the-logbook/pull/3256) (pass 9), [#3427](https://github.com/thegspiro/the-logbook/pull/3427) (pass 10), [#3577](https://github.com/thegspiro/the-logbook/pull/3577) (pass 11), [#3711](https://github.com/thegspiro/the-logbook/pull/3711) (pass 12), [#3813](https://github.com/thegspiro/the-logbook/pull/3813) (pass 13), [#3911](https://github.com/thegspiro/the-logbook/pull/3911) (pass 14), [#4098](https://github.com/thegspiro/the-logbook/pull/4098) (pass 15), [#4439](https://github.com/thegspiro/the-logbook/pull/4439) (pass 16), [#4666](https://github.com/thegspiro/the-logbook/pull/4666) (pass 17), [#4766](https://github.com/thegspiro/the-logbook/pull/4766) (pass 18), pass 19 (this PR)
+**Prefix:** `MS` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9, PR [#3256](https://github.com/thegspiro/the-logbook/pull/3256) — corrected here from "(this PR)", which pass 9's own section never filled in after merge), 2026-10-18 (pass 10, PR [#3427](https://github.com/thegspiro/the-logbook/pull/3427)), 2026-10-23 (pass 11, PR [#3577](https://github.com/thegspiro/the-logbook/pull/3577)), 2026-10-25 (pass 12, PR [#3711](https://github.com/thegspiro/the-logbook/pull/3711)), 2026-10-28 (pass 13, PR [#3813](https://github.com/thegspiro/the-logbook/pull/3813)), 2026-11-01 (pass 14, PR [#3911](https://github.com/thegspiro/the-logbook/pull/3911) — corrected here from "(this PR)"), 2026-11-06 (pass 15, PR [#4098](https://github.com/thegspiro/the-logbook/pull/4098)), 2026-11-19 (pass 16, PR [#4439](https://github.com/thegspiro/the-logbook/pull/4439) — corrected here from "(this PR)", which pass 16's own section never filled in after merge), 2026-11-24 (pass 17, PR [#4666](https://github.com/thegspiro/the-logbook/pull/4666)), 2026-11-29 (pass 18, PR [#4766](https://github.com/thegspiro/the-logbook/pull/4766) — corrected here from "#PR-pending", which pass 18's own section never filled in after merge), 2026-12-02 (pass 19, watchdog pickup, PR [#4874](https://github.com/thegspiro/the-logbook/pull/4874) — corrected here from "(this PR)", which pass 19's own section never filled in after merge), 2026-12-04 (pass 20, PR [#4931](https://github.com/thegspiro/the-logbook/pull/4931)) · **PR:** [#1816](https://github.com/thegspiro/the-logbook/pull/1816) (pass 1), [#1952](https://github.com/thegspiro/the-logbook/pull/1952) (pass 2), [#2180](https://github.com/thegspiro/the-logbook/pull/2180) (pass 3), [#2409](https://github.com/thegspiro/the-logbook/pull/2409) (pass 4), [#2557](https://github.com/thegspiro/the-logbook/pull/2557) (pass 5), [#2608](https://github.com/thegspiro/the-logbook/pull/2608) (pass 6) — corrected here from "(this PR)", which pass 6's own section never filled in after merge, [#2957](https://github.com/thegspiro/the-logbook/pull/2957) (pass 7) — likewise never filled in after merge, corrected here, [#2978](https://github.com/thegspiro/the-logbook/pull/2978) (pass 8) — also never filled in after merge; found via its own PR title ("security(medical-screening): 0 fixes, 1 flagged (MS-15)") rather than assumed, [#3256](https://github.com/thegspiro/the-logbook/pull/3256) (pass 9), [#3427](https://github.com/thegspiro/the-logbook/pull/3427) (pass 10), [#3577](https://github.com/thegspiro/the-logbook/pull/3577) (pass 11), [#3711](https://github.com/thegspiro/the-logbook/pull/3711) (pass 12), [#3813](https://github.com/thegspiro/the-logbook/pull/3813) (pass 13), [#3911](https://github.com/thegspiro/the-logbook/pull/3911) (pass 14), [#4098](https://github.com/thegspiro/the-logbook/pull/4098) (pass 15), [#4439](https://github.com/thegspiro/the-logbook/pull/4439) (pass 16), [#4666](https://github.com/thegspiro/the-logbook/pull/4666) (pass 17), [#4766](https://github.com/thegspiro/the-logbook/pull/4766) (pass 18), [#4874](https://github.com/thegspiro/the-logbook/pull/4874) (pass 19), [#4931](https://github.com/thegspiro/the-logbook/pull/4931) (pass 20)
+
+---
+
+## Pass 20 (2026-12-04) — real delta: a genuinely new sub-feature (the physicals information page + "screening scheduled" confirmation email), already fixed by a same-day app-review pass; verified sound against all seven checklist dimensions, 0 fixed, 0 new findings; MS-15 (roster) re-confirmed OPEN, unchanged
+
+**Step 0.** A fresh `gh api repos/thegspiro/the-logbook/pulls?state=open`
+(filtered to `claude/security-review-*`) returned zero results (only #4930,
+an unrelated app-review pass). Row 08 (Membership pipeline) was `✅` (PR
+#4929, merged); row 09 (Medical screening, PHI) was confirmed the next `⬜`
+row, matching this iteration's own assignment.
+
+**Baseline.** `git log --all --oneline --grep "security(medical-screening" -i`
+finds `56c0807de` (PR #4874's merge, pass 19) as the newest hit — confirmed
+an ancestor of `HEAD` (`4773d5daf`, PR #4929's merge) via `git merge-base
+--is-ancestor`.
+
+**Scope:** unchanged from pass 19 — the five declared backend files
+(`endpoints/medical_screening.py`, `services/medical_screening_service.py`,
+`models/medical_screening.py`, `schemas/medical_screening.py`,
+`mcp/tools/medical.py`), `services/screening_reminder_service.py`, and the
+full `frontend/src/modules/medical-screening/` tree — **plus**, read in full
+this pass because they are this feature's own new sub-feature even though no
+rotation row's file list names them yet: `services/screening_info_page_service.py`,
+`services/screening_schedule_notice_service.py`, and
+`services/email_templates_medical_screening.py`.
+
+**Real delta — a genuinely new sub-feature, not a zero-diff pass.**
+`git diff --stat 56c0807de..HEAD` across the declared scope: 22 files, 1837
+insertions. `medical_screening_service.py`, `screening_reminder_service.py`
+and `mcp/tools/medical.py` are byte-identical to pass 19 (confirmed directly,
+`git diff --stat` empty for each). The real change is the physicals
+information page (owner decision 2026-12-02): a per-organization page every
+member reads (office, how to book, what to bring, a FAQ, and the files in the
+Medical Screening documents folder) plus a "your screening is scheduled"
+confirmation email, landing as `e91698e42` and a same-day frontend
+loading/error-state refactor (`c9c9d6638`, correctness-only — fixes a
+pre-existing bug where the Requirements/Records tabs shared one loading flag
+and a failed load was silently cleared by a later fetch; no permission or
+scoping change). A broader sweep for any unclaimed `screening`/`medical`-named
+file in the 157-commit window (`git log --no-merges --name-only
+56c0807de..HEAD -- '**/*screening*' '**/*medical*'`) found exactly these, plus
+`medical_supplies.py` (a different feature, MSUP-23, confirmed by path/import,
+not touched by anything here).
+
+**This delta was already reviewed and fixed by `docs/app-review/medical-screening.md`'s
+own Pass 8 (2026-12-04, same day) before this iteration started** — "a
+separate reviewer covering auth, org scoping, the notice's idempotency and
+timezone, the migration, update payloads, and escaping in the page and the
+email," per that pass's own scope note. Its 6 fixes (MS2-21 through MS2-26)
+were re-read directly against current code rather than trusted from the
+commit message:
+
+- **MS2-23 (MED, fixed by `d3b07bf0d`)** — moving an appointment back to a
+  date already confirmed, or re-scheduling a cancelled record on its old
+  date, found the old `ScreeningScheduleNotice` row and sent nothing; a
+  member's last email said the wrong date. Read `_notify`'s current body
+  directly: `_forget(record_id, keep=scheduled_on)` now drops every notice
+  row for the record except the one for the date being confirmed, before
+  `_claim` runs, so an old date's row can never shadow a new claim.
+- **MS2-24 (LOW, fixed by `d3b07bf0d`)** — `notify()`'s catch-all released the
+  claim for the record's _current_ date on any exception, including one
+  raised before this call had claimed anything, deleting an earlier call's
+  already-committed confirmation and causing a duplicate send on the next
+  save. Read `_notify`/`notify`: a send that raises now calls `_release`
+  itself (inside the `try` around `send_email`, scoped to the date it just
+  claimed) before re-raising; the outer `notify()` handler only rolls back
+  whatever this call left uncommitted and refreshes the ORM object, never
+  deletes a row another call already committed.
+- **MS2-25 (LOW, fixed)** — the office email validator rejected `'` and `&`,
+  which are valid in a mailto: local part and inert in the path, so a real
+  clinic address (`o'brien@clinic.org`) could not be saved. Read
+  `schemas/medical_screening.py`'s `_plausible_email`: it now rejects only
+  space, angle brackets, `"` and `?` (which opens the mailto: header
+  section) — confirmed by the parametrized test asserting both the accepted
+  and refused characters.
+- **MS2-26 (LOW, fixed)** — a hand-edited FAQ row over the response schema's
+  own 500/5000-character caps 500'd `GET /info` for every member. Read
+  `_stored_faq` in `screening_info_page_service.py`: an oversized entry is now
+  left out of the response rather than truncated ("a cut answer can say the
+  opposite of the full one" — the function's own comment), matching Pitfall
+  #19's "read free-form JSON defensively".
+- **MS2-21/22 (LOW/MED, fixed by `c9c9d6638`)** — the frontend loading-state
+  bug described above; no scoping or permission change, read directly in the
+  store diff (see below).
+
+### Read in full against this checklist, not trusted from either prior review
+
+- **Dimension 1 (auth coverage).** Fresh AST walk of `medical_screening.py`
+  (`ast.walk` over every `@router.{get,post,put,patch,delete}` decorator, not
+  sampled, and cross-checked against a second AST pass reading each handler's
+  `Depends(...)` default): **18 routes, up from 16** — the two new ones,
+  `GET`/`PUT /info`. All 18 carry a `Depends`; 16 require
+  `require_permission("medical_screening.view"` or `".manage")`, and the two
+  self-scoped exceptions (`GET /compliance/me`, unchanged since pass 12; `GET
+/info`, new this delta) use bare `get_current_user` and take no id — nothing
+  for a caller to substitute. Both are listed in
+  `tests/permissionless_route_baseline.txt` with a dated justification
+  comment (`get_info_page`'s, added 2026-12-02, read directly: "returns
+  department policy ... no member's data, from the caller's own
+  organization"). `check_route_permissions.py --strict`: **350** routes
+  app-wide, 0 errors/warnings.
+- **Dimension 2 (role fit).** `medical_screening.view`/`.manage`/`.view_details`
+  are registered in `core/permissions.py` with a comment stating why they must
+  be ("otherwise the feature is unreachable except by a global admin") and are
+  absent from every `DEFAULT_POSITIONS` role, including `firefighter` and
+  `member` — confirmed by grepping `DEFAULT_POSITIONS`'s full block (2060+)
+  for `medical_screening`: 0 hits. No baseline-grant exposure (CLAUDE.md
+  Pitfall #23 / checklist item 2.3). `PUT /info` requires `.manage`, matching
+  the sensitivity of a page every member reads (checklist item 2.1).
+- **Dimension 3 (tenant isolation).** `ScreeningInfoPageService.get_page` and
+  `save_page` filter `ScreeningInfoPage.organization_id` (the row is also
+  unique on it, so there is exactly one per org); `save_page` takes
+  `with_for_update()` before upsert (Pitfall #27's shape — two officers saving
+  at once serialize rather than interleave fields), and the endpoint catches
+  the first-save race's `IntegrityError` as 409. `ScreeningScheduleNotices._member`
+  filters `User.organization_id == organization_id` plus
+  `ACTIVE_ACCOUNT_STATUSES`/`deleted_at IS NULL` (Pitfall #32's current-member
+  shape); `_screening_name`'s requirement lookup filters
+  `ScreeningRequirement.organization_id == str(record.organization_id)`. No
+  client-supplied id reaches either new service — `record` is the
+  already-org-scoped object the calling endpoint loaded from `get_record(...,
+current_user.organization_id)`.
+- **Dimension 4 (injection/untrusted output).** Every office field reaching
+  the email's HTML body is `html.escape`d in
+  `email_templates_medical_screening.py::office_details` before being placed
+  in the template's one raw-HTML variable (`office_details_html`, the only
+  entry in `RAW_HTML_VARIABLES`); every other variable
+  (`recipient_name`, `screening_name`) gets the default escaping
+  `EmailTemplateService._replace_variables` applies to anything not listed as
+  raw — read both definitions together, not merely the new file's own
+  comment. The frontend info page renders every field as React text (no
+  `dangerouslySetInnerHTML` anywhere in the new files, confirmed by grep), and
+  `LinkifiedText` (used for the free-text sections and FAQ answers) emits only
+  React text nodes plus `<a>` elements it builds itself — it cannot be used to
+  inject markup. No raw SQL or `.ilike()` in any new file.
+- **Dimension 5 (data exposure).** The physicals info page is explicitly _not_
+  PHI (models/medical_screening.py's own docstring: "nothing here is PHI and
+  the columns are plain") and is excluded from the security-sensitive
+  `_audit_phi_read` calls other reads in this file make — correctly, since it
+  names no person. It is still covered by the frontend's `/medical-screening/`
+  cache-exclusion prefix in `UNCACHEABLE_PREFIXES` (a prefix match, so `/info`
+  inherits it without a new entry). The confirmation email is sent with no
+  `db=` kwarg to `EmailService.send_email` specifically so no plaintext copy
+  of the screening date lands in message history, and the template is in
+  `RECIPIENT_ONLY_TYPES` so it is never CC/BCC'd — read both the call site and
+  `EmailTemplateService.update_template`'s validation branch
+  (`backend/app/services/email_template_service.py:4691-4698`) that _rejects_
+  (`ValueError`, not silently drops) a save attempting to set
+  `default_cc`/`default_bcc` on this template type. The email's subject and
+  body carry only the requirement name and date, never a result or note
+  (`email_templates_medical_screening.py`'s own module docstring states the
+  boundary and the code matches it).
+- **Dimension 6 (abuse resistance).** `_documents_for` caps the listed files
+  at `MAX_LISTED_DOCUMENTS = 100`. The confirmation email is idempotent under
+  retry/concurrent-save (Pitfall #36): the claim is inserted in
+  `db.begin_nested()` before the send and committed only after it, released on
+  a failed send, unique-constrained on `(screening_record_id,
+scheduled_date)` (`uq_screening_schedule_notice`) so two saves racing
+  resolve to one email — read `_claim`/`_notify` together, and
+  `test_screening_schedule_notices.py` exercises the double-claim race
+  directly. Pitfall #18 (email is the channel of record, no SMS
+  side-channel): confirmed by `grep -rn "SMSService\|resolve_sms_recipients"`
+  over the three new files — 0 hits.
+- **Dimension 7 (schema/migration integrity).** Migration `dc1577ba3a1d`
+  checks `_tables()` before creating either new table (Pitfall #26, safe on a
+  `create_all`-built database); its one `ondelete="SET NULL"` column
+  (`screening_info_pages.updated_by`) is `nullable=True` (Pitfall #2); both
+  tables are additive and start empty (Pitfall #35 n/a); `faq_entries` (a JSON
+  column) is only ever assigned whole in `save_page`
+  (`page.faq_entries = [entry.model_dump() for entry in data.faq_entries]`),
+  never mutated in place (Pitfall #12 — the model's own comment names this).
+  The downgrade's literal-list delete uses `bindparams(expanding=True, ...)`
+  against a fixed Python tuple, the same established pattern as every other
+  migration-downgrade (CLAUDE.md's cross-cutting baseline class), not
+  client-supplied values.
+- **The frontend loading-state fix (`c9c9d6638`/`40f52b603`) is correctness-only.**
+  Read the store diff directly: one shared `isLoading`/`error` pair became
+  per-list (`requirementsLoading`/`recordsLoading`/`expiringLoading`, each
+  with its own error) plus a `latestOnlyFetch` helper that lets only the most
+  recently issued request for a list write its result — fixes a stale-response
+  race where the dashboard's 60-day expiring fetch could be overwritten by the
+  main page's 30-day one. No permission gate, org filter, or PHI field
+  touched; `MedicalScreeningPage.loadState.test.tsx` (new, 129 lines) and
+  `medicalScreeningStore.test.ts` exercise the race directly.
+
+**Standing items re-confirmed, read directly against current code:**
+MS-15 (unbounded `get_compliance_roster` — `list_requirements`/`list_records`
+called with no `limit` at `medical_screening_service.py:943/950`) remains
+OPEN, LOW, owner-accepted — unchanged by this delta (neither call site is
+touched by `git diff 56c0807de..HEAD`). MS-14 (narrative tier gating) and
+MS-18 (PHI encryption at rest — `screening_type`/`requirement_id` and the
+clinical-narrative columns still carry `EncryptedType`, confirmed by grep)
+remain RESOLVED, unchanged. App-review's three open, owner-accepted flagged
+items from this same surface (MS2-18 expiring list naming departed people,
+MS2-19 Records tab's unbounded 100-row cap, MS2-20 no upper bound on a
+requirement's frequency/grace-period/dates) are mirrored in
+`docs/KNOWN_LIMITATIONS.md` and re-confirmed present there, not duplicated
+here a second time.
+
+**0 fixed, 0 new findings.** Every defect this delta introduced was already
+found and fixed, same day, by the app-review rotation's own pass before this
+iteration began; this pass's own independent read, worked separately against
+all seven checklist dimensions rather than against the app-review pass's
+own list, reached the same "sound" verdict by a different route and found
+nothing beyond it.
+
+### Completion gate (pass 20)
+
+| Check                                                                                                                                                                                                | Result                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin — run via `/usr/local/bin/python3.13 -m flake8` after a stale `/root/.local/bin/black`/`flake8` on `PATH` was found to not match CI's pins) | ✅ 0 violations                                                          |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`, CI's pin)                                                                                                                                    | ✅ 3694 files unchanged                                                  |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, CI's pin)                                                                                                                                 | ✅ clean                                                                 |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                    | ✅ 860 revisions, single head `d4e371e0032e`                             |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                    | ✅ `DATABASE_SCHEMA.md` up to date                                       |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                | ✅ 350 routes, 0 errors/warnings                                         |
+| `pytest tests/ -q -k "medical_screening or screening_reminder or screening_info_page or screening_schedule_notice"`                                                                                  | ✅ 251 passed, 1 pre-existing env-only skip (`py_vapid`), 0 failed, 154s |
+| `pytest tests/test_screening_info_page.py tests/test_screening_schedule_notices.py -q`                                                                                                               | ✅ 56 passed                                                             |
+| `cd frontend && npm run typecheck`                                                                                                                                                                   | ✅ 0 errors                                                              |
+| `cd frontend && npm run lint`                                                                                                                                                                        | ✅ 0 errors/warnings (`--max-warnings 10`)                               |
+| `npx vitest run src/modules/medical-screening`                                                                                                                                                       | ✅ 117 passed (19 files)                                                 |
+
+**Sandbox note:** `node_modules` was not yet present in this worktree; `npm
+ci` from the repo root installed it before the frontend checks above.
 
 ---
 
