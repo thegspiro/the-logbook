@@ -262,7 +262,7 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
                       onClick={() => void giveUp(index, seat)}
                       disabled={busyIndex !== null}
                       aria-label={`Give up my spot as ${seat.label}`}
-                      className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 sm:px-3"
+                      className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 sm:px-3"
                     >
                       {busyIndex === index ? (
                         <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
@@ -279,7 +279,7 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
                       onClick={() => setAssigningIndex(index)}
                       disabled={busyIndex !== null}
                       aria-label={`Assign someone as ${seat.label}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-violet-500/30 px-2.5 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-500/10 disabled:opacity-50 sm:px-3 dark:text-violet-300"
+                      className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg border border-violet-500/30 px-2.5 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-500/10 disabled:opacity-50 sm:px-3 dark:text-violet-300"
                     >
                       <UserPlus className="h-3 w-3" aria-hidden="true" />
                       <span className="hidden sm:inline">Assign someone</span>
@@ -292,7 +292,7 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
                       onClick={() => void signUp(index, seat)}
                       disabled={busyIndex !== null}
                       aria-label={`Sign myself up as ${seat.label}`}
-                      className="inline-flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50 sm:px-3"
+                      className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50 sm:px-3"
                     >
                       {busyIndex === index ? (
                         <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />

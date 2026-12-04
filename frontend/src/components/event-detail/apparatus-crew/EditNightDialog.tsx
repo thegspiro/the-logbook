@@ -32,6 +32,31 @@ interface SeatRow {
   occupant: string | null;
 }
 
+interface FormState {
+  units: UnitRow[];
+  evocMode: ApparatusEventEvocMode;
+  selfSignup: boolean;
+  approval: boolean;
+  showOnSchedule: boolean;
+  categoryId: string;
+}
+
+// What the save would send, without the row keys that change on every load,
+// so "has anything changed" compares content rather than identity.
+const fingerprint = (form: FormState): string =>
+  JSON.stringify({
+    units: form.units.map((u) => ({
+      id: u.id,
+      apparatus_id: u.apparatus_id,
+      seats: u.seats.map((s) => [s.id ?? null, s.name.trim(), s.seat_type, s.note.trim(), s.is_essential]),
+    })),
+    evocMode: form.evocMode,
+    selfSignup: form.selfSignup,
+    approval: form.selfSignup && form.approval,
+    showOnSchedule: form.showOnSchedule,
+    categoryId: form.categoryId,
+  });
+
 interface UnitRow {
   key: string;
   id: string;
@@ -74,16 +99,26 @@ export const EditNightDialog: React.FC<EditNightDialogProps> = ({ board, onClose
   const [categoryId, setCategoryId] = useState('');
   const [options, setOptions] = useState<EditorOptions | null>(null);
   const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState('');
   const { confirm } = useConfirm();
 
   useEffect(() => {
     if (!board) return;
-    setUnits(rowsFrom(board));
-    setEvocMode(board.evoc_mode);
-    setSelfSignup(board.allow_self_signup);
-    setApproval(board.require_signup_approval);
-    setShowOnSchedule(board.show_on_schedule);
-    setCategoryId(board.admin_hours_category_id ?? '');
+    const initial: FormState = {
+      units: rowsFrom(board),
+      evocMode: board.evoc_mode,
+      selfSignup: board.allow_self_signup,
+      approval: board.require_signup_approval,
+      showOnSchedule: board.show_on_schedule,
+      categoryId: board.admin_hours_category_id ?? '',
+    };
+    setUnits(initial.units);
+    setEvocMode(initial.evocMode);
+    setSelfSignup(initial.selfSignup);
+    setApproval(initial.approval);
+    setShowOnSchedule(initial.showOnSchedule);
+    setCategoryId(initial.categoryId);
+    setLoaded(fingerprint(initial));
     void apparatusEventService
       .getEditorOptions()
       .then(setOptions)
@@ -101,6 +136,7 @@ export const EditNightDialog: React.FC<EditNightDialogProps> = ({ board, onClose
 
   const invalid = units.some((u) => u.seats.length === 0 || u.seats.some((s) => !s.name.trim()));
   const anyoneSeated = units.some((u) => u.seats.some((s) => s.occupant));
+  const isDirty = fingerprint({ units, evocMode, selfSignup, approval, showOnSchedule, categoryId }) !== loaded;
 
   const removeCrew = async () => {
     const ok = await confirm({
@@ -125,6 +161,25 @@ export const EditNightDialog: React.FC<EditNightDialogProps> = ({ board, onClose
   };
 
   const save = async () => {
+    // Saving declines every waiting request on a seat it removes, so the
+    // coordinator is told who is waiting before that happens.
+    const keptSeatIds = new Set(units.flatMap((u) => u.seats.map((s) => s.id)));
+    const waiting = board.units
+      .flatMap((u) => u.seats)
+      .filter((s) => !keptSeatIds.has(s.id))
+      .flatMap((s) => s.requests.map((r) => ({ seat: s.name, member: r.user_name ?? 'A member' })));
+    if (waiting.length > 0) {
+      const ok = await confirm({
+        title: 'Decline the requests for the removed seats?',
+        message: `${waiting.map((w) => `${w.member} (${w.seat})`).join(', ')} ${
+          waiting.length === 1 ? 'is' : 'are'
+        } waiting on a seat this save removes. Their requests will be declined.`,
+        confirmLabel: 'Remove and decline',
+        cancelLabel: 'Go back',
+        variant: 'warning',
+      });
+      if (!ok) return;
+    }
     const payload: NightPlanPayload = {
       evoc_mode: evocMode,
       allow_self_signup: selfSignup,
@@ -166,7 +221,7 @@ export const EditNightDialog: React.FC<EditNightDialogProps> = ({ board, onClose
       onClose={onClose}
       title="Edit this night"
       size="lg"
-      isDirty
+      isDirty={isDirty}
       footer={
         <>
           <button type="button" className="btn-primary" disabled={saving || invalid} onClick={() => void save()}>

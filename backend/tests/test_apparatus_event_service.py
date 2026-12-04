@@ -670,6 +670,97 @@ class TestNightPlan:
             )
 
 
+class TestUnitSwap:
+    """App review B2 pass 8, AP2-26: units are unique on (night, apparatus).
+
+    Renaming one unit onto an apparatus another unit still held collided at
+    the flush, so swapping two engines, or replacing a unit with a new one on
+    the same apparatus, answered 500 instead of saving.
+    """
+
+    async def _two_units(self, w: _World, db: AsyncSession):
+        _t, _s, (event_id,) = await _scheduled(w, db)
+        w.ladder = Apparatus(
+            id=str(uuid.uuid4()),
+            organization_id=w.org.id,
+            unit_number=f"L1-{uuid.uuid4().hex[:6]}",
+            apparatus_type_id=w.engine.apparatus_type_id,
+            status_id=w.status.id,
+        )
+        db.add(w.ladder)
+        await db.flush()
+        units = await TestNightPlan()._units(w, event_id)
+        units.append({"apparatus_id": w.ladder.id, "seats": [{"name": "Tiller"}]})
+        await w.service.update_night_plan(event_id, self._plan(units), w.org.id)
+        return event_id
+
+    @staticmethod
+    def _plan(units) -> NightPlanUpdate:
+        return NightPlanUpdate(
+            evoc_mode="ignore",
+            allow_self_signup=True,
+            show_on_schedule=True,
+            units=units,
+        )
+
+    async def _layout(self, w: _World, event_id: str):
+        _event, plan = await w.service.get_night(event_id, w.org.id)
+        return {
+            str(u.apparatus_id): sorted(
+                (s.name, str(s.user_id) if s.user_id else None) for s in u.seats
+            )
+            for u in plan.units
+        }
+
+    async def test_two_units_swap_apparatus_in_one_save(self, db_session: AsyncSession):
+        w = await _world(db_session)
+        event_id = await self._two_units(w, db_session)
+        santa = await _seat(w, event_id, "Santa")
+        await w.service.claim_seat(event_id, santa.id, w.org.id, w.santa)
+        units = await TestNightPlan()._units(w, event_id)
+        first, second = units
+        first["apparatus_id"], second["apparatus_id"] = (
+            second["apparatus_id"],
+            first["apparatus_id"],
+        )
+
+        await w.service.update_night_plan(event_id, self._plan(units), w.org.id)
+
+        layout = await self._layout(w, event_id)
+        assert ("Santa", str(w.santa.id)) in layout[w.ladder.id]
+        assert layout[w.engine.id] == [("Tiller", None)]
+
+    async def test_a_unit_replaced_by_a_new_one_on_the_same_apparatus(
+        self, db_session: AsyncSession
+    ):
+        w = await _world(db_session)
+        _t, _s, (event_id,) = await _scheduled(w, db_session)
+        units = [{"apparatus_id": w.engine.id, "seats": [{"name": "Driver"}]}]
+
+        await w.service.update_night_plan(event_id, self._plan(units), w.org.id)
+
+        assert await self._layout(w, event_id) == {w.engine.id: [("Driver", None)]}
+
+    async def test_a_seated_member_moved_off_a_dropped_unit_keeps_the_seat(
+        self, db_session: AsyncSession
+    ):
+        w = await _world(db_session)
+        event_id = await self._two_units(w, db_session)
+        santa = await _seat(w, event_id, "Santa")
+        await w.service.claim_seat(event_id, santa.id, w.org.id, w.santa)
+        units = await TestNightPlan()._units(w, event_id)
+        engine_unit, ladder_unit = units
+        ladder_unit["seats"].append(
+            next(s for s in engine_unit["seats"] if s["id"] == santa.id)
+        )
+
+        await w.service.update_night_plan(event_id, self._plan([ladder_unit]), w.org.id)
+
+        assert await self._layout(w, event_id) == {
+            w.ladder.id: [("Santa", str(w.santa.id)), ("Tiller", None)]
+        }
+
+
 # ---------------------------------------------------------------------------
 # Hours
 # ---------------------------------------------------------------------------
