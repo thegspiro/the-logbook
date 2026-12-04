@@ -50,8 +50,9 @@ typecheck/lint, and the relevant vitest suite (106 passed, 6 files) all
 clean. Full write-up:
 [`LOC17-32-locations-kiosk.md`](./LOC17-32-locations-kiosk.md).
 
-**PR (this pass, pass 17)** — pending, opening now. Subscribing to PR
-activity once pushed.
+**PR (this pass, pass 17)** — [#4910](https://github.com/thegspiro/the-logbook/pull/4910),
+branch `claude/security-review-locations-kiosk-p17`. Subscribed to PR
+activity; awaiting CI and merge.
 
 Next feature once this PR merges: **33 (Core infrastructure)** — `⬜` in
 the table above, confirmed against `docs/security-review/CHECKLIST.md`.
