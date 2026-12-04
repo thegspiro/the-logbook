@@ -1,6 +1,6 @@
-# Security Review — Feature 30: Onboarding (passes 7–16)
+# Security Review — Feature 30: Onboarding (passes 7–17)
 
-**Prefix:** `ONB5` · **Rotation pass:** 16 (prior: module-audit iteration 25,
+**Prefix:** `ONB5` · **Rotation pass:** 17 (prior: module-audit iteration 25,
 app-review B25 (now 6 passes — pass 6 landed real fixes in this feature's own
 files between passes 15 and 16, see below), security-review pass 1 — PR #1913
 
@@ -10,12 +10,13 @@ files between passes 15 and 16, see below), security-review pass 1 — PR #1913
   pass 7 — PR #3381, pass 8 — PR #3517 (both `docs/security-review/ONB4-30-onboarding.md`
   and this file), pass 9 — PR #3658 + recovery PR #3686 (ONB6-30-1/2/3, both this
   file), pass 10 — PR #3785, pass 11 — PR #3856, pass 12 — PR #4003, pass 13 —
-  PR #4240, pass 14 — PR #4558, pass 15 — PR #4707) ·
+  PR #4240, pass 14 — PR #4558, pass 15 — PR #4707, pass 16 — PR #4825,
+  pass 17 — PR #4908) ·
   **Reviewed:** 2026-10-17 (pass 7), 2026-10-21 (pass 8), 2026-10-24 (pass 9,
   watchdog pickup), 2026-10-25 (pass 9 recovery), 2026-10-27 (pass 10, watchdog
   pickup), 2026-10-30 (pass 11, watchdog pickup), 2026-11-04 (pass 12, watchdog
   pickup), 2026-11-11 (pass 13), 2026-11-22 (pass 14, watchdog pickup), 2026-11-25
-  (pass 15, watchdog pickup), 2026-11-30 (pass 16)
+  (pass 15, watchdog pickup), 2026-11-30 (pass 16), 2026-12-04 (pass 17)
 
 **Backend (pass 13):** `backend/app/api/v1/onboarding.py` (3,295 L, **26**
 unauthenticated bootstrap routes — unchanged count and auth posture from
@@ -290,6 +291,224 @@ here reopens or changes the status of any resolved item there). Rotation row
 30 → ✅ (pending this PR's merge). Next: Feature 31 (Scheduled tasks) — unless
 a later watchdog pass already advanced further; check fresh via `gh api`
 rather than trusting this note.
+
+---
+
+## Pass 17 (2026-12-04) — watchdog pickup, 0 fixed, 0 new findings; four independently-landed fixes (app-review B25 pass 7) reviewed in full and verified good
+
+**Step 0/1.** `gh api repos/thegspiro/the-logbook/pulls?state=open` returned
+zero PRs with a `claude/security-review-` head branch. PR #4825 (this
+feature's own pass 16) merged clean as `dc184c765`. The rotation has since
+completed a full further lap (Features 00–29 re-reviewed at higher pass
+numbers, "close lap, start new lap at Feature 00" per `d495049b0`) and
+`docs/security-review/PROGRESS.md`'s rotation table shows row 30 (Onboarding)
+as the next `⬜` row in that new lap — confirmed directly against the table
+(`grep -n "^| 30" docs/security-review/PROGRESS.md`), not taken on the
+orchestrating message alone.
+
+**Scope check.** `git diff --stat dc184c765..HEAD`, restricted to this
+feature's full declared file list (backend + frontend), found a real diff in
+exactly five files:
+
+```
+backend/app/services/onboarding.py                                    |  49 ++++--
+frontend/.../pages/NavigationChoice.errorToast.test.tsx (new)          | 116 +++++
+frontend/.../pages/NavigationChoice.tsx                                |  22 ++--
+frontend/.../pages/RoleSetup.customName.test.tsx (new)                 | 133 +++++
+frontend/.../pages/RoleSetup.tsx                                       |  15 ++-
+```
+
+`backend/app/api/v1/onboarding.py` (the 26-route endpoint file),
+`backend/app/models/onboarding.py`, `backend/app/utils/onboarding_security.py`
+and `backend/app/api/v1/email_test_helper.py` are **byte-identical** to pass
+16's state — confirmed directly (`git diff dc184c765..HEAD -- <each file>`
+returns nothing). `git log dc184c765..HEAD -- <the five changed files>`
+attributes every line to one commit, `6a761e56d` ("fix(app-review): B25
+onboarding pass 7 — 4 fixed, 0 flagged"), landed by the **application-review**
+rotation, plus two identical-diff commits (`1ef1c94a2`, `5cf086ab0` — a
+duplicate CI-timeout fix to `RoleSetup.customName.test.tsx` only, test-only,
+no application code). None of these three commits came from this rotation.
+Reviewed end to end below rather than taken on the commit message, per this
+rotation's own standing rule that a file in scope is read regardless of which
+rotation touched it.
+
+- **`services/onboarding.py:1798-1843` (`_seed_default_data`) — the seeded
+  admin-hours categories are now credited to the System Owner the wizard
+  recorded, not to whichever user the database happened to return first
+  (ONB7-1).** Before: `user_result = await self.db.execute(select(User).limit(1))`
+  — no `organization_id` filter, no ordering — so on an install with more
+  than one row in `users` at the moment `/complete` runs (an IT-team contact
+  created moments earlier in the same completion is exactly this feature's
+  own shape), the seed's `created_by` could land on an arbitrary account in
+  an arbitrary organization. This is Pitfall #14's shape (a by-id-adjacent
+  read with no tenant scope) applied to attribution metadata rather than to
+  data the caller can read back through an authenticated endpoint — not an
+  IDOR, since nothing is disclosed across tenants, but a real
+  misattribution bug. Traced the fix's scoping in full: `org` is "the
+  earliest organization" (`select(Organization).order_by(created_at.asc()).limit(1)`,
+  **unchanged by this commit**, and correct under this repo's one-
+  department-per-installation policy, where "the earliest org" and "the
+  org" are the same row in practice); `user` is first looked up
+  `.where(User.organization_id == org.id, User.username == owner_username)`
+  — org-scoped — and only falls back to
+  `.where(User.organization_id == org.id).order_by(created_at.asc()).limit(1)`
+  (still org-scoped) when the owner lookup misses. Confirmed the call site
+  (`complete_onboarding:1716`) passes `owner_username=status.admin_username`,
+  and that `admin_username` is written by `create_system_owner`
+  (`services/onboarding.py:1572`) at the step that mints the real owner
+  account — well before `/complete` can run — so the value is never stale
+  or attacker-influenceable (it is server-derived from the account the
+  wizard itself created, not client input). **Verified good, no finding.**
+- **`services/onboarding.py:1248-1289` (`_deferred_rank`) and its two call
+  sites in `create_it_team_users` — a dropped IT-contact rank's warning log
+  now names the contact's 1-based position in the submitted list instead of
+  their email address (ONB7-2, Pitfall #33's "log an id, not user-supplied
+  text" half).** Before:
+  `logger.warning("... IT contact {email} ...", email=email)` put a
+  (self-reported, unverified) email address into the log for every rank the
+  organization's own ladder no longer recognizes — not attacker-controlled
+  severity (it is the _same_ contact's own email, not injected by a third
+  party), but still free text in a log line where this repo's own Pitfall
+  #33 says an id answers the question. Confirmed both call sites
+  (`:1366-1369` existing-user branch, `:1428-1430` new-user branch) now pass
+  `contact` (the loop's own `enumerate(it_team_members, start=1)` index,
+  added at `:1327`) instead of `email`, and that the log call's formatting
+  is still one pass — no f-string combined with positional/keyword
+  arguments, so a rank value containing `{` cannot raise. **Verified good,
+  no finding.**
+- **`NavigationChoice.tsx` — the last onboarding step's save/complete
+  failure path now toasts what `execute()` returns for _that_ call, not the
+  hook's render-captured `error` state (ONB7-3).** Before: `if (error) {
+toast.error(error) }` read `useApiRequest()`'s `error` state variable,
+  which `setError()` only updates on the _next_ render — so the render that
+  is still inside the failed `onClick` handler sees the state from before
+  this call (`null` on a first-ever failure, the _previous_ failure's
+  message on a second one). Read `useApiRequest.ts` in full
+  (`frontend/src/modules/onboarding/hooks/useApiRequest.ts`) to confirm the
+  fix's premise independently rather than take the commit message's claim on
+  faith: `execute()`'s `catch` block returns `{ data: null, error:
+errorMessage }` directly from the same synchronous call that also invokes
+  `setError(errorMessage)` (`:93-132`), so destructuring `{ data, error:
+saveError }` from `execute()`'s own return value (now done at both call
+  sites, `:52` and `:89`) is the authoritative per-call result rather than a
+  value that only becomes correct one render later. The new `toastFailure`
+  helper (`:32-38`) also filters the two sentinel strings `execute()` can
+  return for a non-failure (`'Request cancelled'` from an aborted request,
+  `'Request already in progress'` from the double-click guard at
+  `useApiRequest.ts:62`) — confirmed those are the exact literal strings the
+  hook returns, so the filter cannot accidentally swallow a real backend
+  error message that happens to contain either phrase as a substring (it is
+  an equality check, not `includes()`). No security property changes here —
+  this is a user-facing error-display correctness fix with no new network
+  call, no new data read or written. **Verified good, no finding.**
+- **`RoleSetup.tsx:641-673` (`createCustomPosition`) — a custom position's
+  name is trimmed before it becomes both the stored `name` and the derived
+  `id`, and the name/description inputs gained `maxLength={100}` /
+  `maxLength={500}` (ONB7-4).** Before: `customPositionName.toLowerCase().replace(/\s+/g, '_')`
+  derived the id from the untrimmed value, so `" Safety Officer "` produced
+  id `_safety_officer_` — a distinct id from the trimmed `"Safety Officer"`
+  a different submission would produce, and the stored `name` kept its
+  leading/trailing spaces. Checked the backend side independently rather
+  than trust the commit message's "100 and 500" figures: `RoleSetupItem`
+  (`backend/app/api/v1/onboarding.py:607-608`) already declares `name: str =
+Field(..., min_length=1, max_length=100)` and `description: str | None =
+Field(None, max_length=500)` — unchanged by this commit — so the new
+  frontend `maxLength` attributes match an existing server-side cap rather
+  than introducing one; a client that bypasses the HTML attribute (any
+  non-browser caller of this unauthenticated API, which is the normal
+  threat model for this whole feature) was already rejected by Pydantic
+  before and after this change. The only behavior change here is
+  client-side UX (trim-before-derive, matching length limits shown instead
+  of discovered at submit) — no new or removed server-side validation, so
+  nothing in this fix weakens the backend's own enforcement. **Verified
+  good, no finding.**
+- **`RoleSetup.customName.test.tsx` — `1ef1c94a2` / `5cf086ab0` (identical
+  diff landed twice via two separately-merged branches), test-only, no
+  application code.** Replaces per-keystroke typing of a long padded name
+  with a single paste event in two test cases that were timing out on a
+  loaded CI runner (Pitfall #38's territory, but for a _new_ test rather
+  than a flaky existing one — the test had not yet been seen to pass on CI
+  at all). Confirmed the assertions are unchanged — only how the value
+  reaches the input changed — so this is not a weakened test under Pitfall
+  #37. No security relevance; noted only because the file sits inside this
+  feature's declared scope.
+
+**Re-enumerated the route surface by AST from source** (not carried
+forward): walked every `@router.{get,post,put,patch,delete}` decorator in
+`onboarding.py` directly — **26 routes**, identical method/path/function set
+to passes 7–16 (expected: the file is byte-identical to pass 16's state).
+`check_route_permissions.py --strict`: 348 routes repo-wide (grew from 347 at
+pass 16 — other features' new routes this lap), 0 errors/warnings.
+
+**Risk areas (a)–(e) from this iteration's brief, re-confirmed rather than
+re-derived** since `onboarding.py` and `onboarding_security.py` are both
+unchanged since pass 16's exhaustive pass over them:
+
+- **(a) Rate limiting ahead of expensive work** — unchanged. `/start` and
+  `/system-owner` still rate-limit before any bcrypt/DB-write work runs
+  (ONB-4, re-confirmed by byte-identical diff); every `/session/*` route is
+  reachable only through a session minted by that same rate-limited `/start`.
+- **(b) Re-triggering onboarding against an already-onboarded install** —
+  unchanged. The completion guard (ONB-3) still blocks `/organization`,
+  `/modules`, `/notifications`, `/complete`, `/session/organization`,
+  `/session/roles`, `/session/positions` once `needs_onboarding()` is false,
+  and `_lock_onboarding_status`'s `SELECT ... FOR UPDATE` (extended to
+  `/complete` and `/session/roles` at pass 16, re-confirmed unchanged here)
+  still closes the concurrent-double-submission race for those same routes.
+- **(c) Token/secret predictability or disclosure** — unchanged. The
+  onboarding session id is still the 256-bit value from prior passes; no
+  session id, password or encryption key appears in a log call anywhere in
+  the diff this pass reviewed (the one log-content change, ONB7-2 above,
+  _removes_ a logged email rather than adding a secret).
+- **(d) Bypassing the owner/invite flow to mint a second System Owner** —
+  unchanged. `_require_owner_authority` (`onboarding.py:785-818`,
+  byte-identical) still 403s `/start` and `/reset` once a System Owner
+  exists and the caller is not that owner, identified by the wildcard
+  position `find_system_owner` looks for
+  (`utils/onboarding_security.py:9-21`, byte-identical) — re-read both
+  functions in full this pass rather than citing pass 16's reading of them.
+- **(e) `utils/onboarding_security.py` wiring** — unchanged, and re-checked
+  directly: the module exports exactly one symbol, `find_system_owner`, with
+  exactly one call site (`onboarding.py:807`, inside
+  `_require_owner_authority`), which itself has exactly two call sites
+  (`:1276` inside `create_system_owner`'s `/start`-side guard path and
+  `:3183` inside `reset_onboarding`). No third destructive or
+  session-minting route exists that should carry this guard and doesn't —
+  confirmed by the same 26-route AST enumeration above; every route other
+  than `/start`, `/system-owner` and `/reset` is a `/session/*` step gated
+  instead by the completion guard in (b), which is the correct, already-
+  documented split (owner-authority bounds _new-session minting and
+  destruction_; the completion guard bounds _use of an existing session
+  after setup finishes_).
+
+**Still OPEN (by design), unchanged from pass 16:** the "`/session/roles`
+rate-cap note", `ITTeamMemberRequest.email` as `str`, and `/test/email`'s
+self-hosted-SMTP uniform-error mitigation (ONB-30-3) — all re-confirmed via
+the byte-identical-file checks above rather than re-argued from scratch.
+
+**0 new findings.**
+
+### Completion gate (pass 17)
+
+| Check                                                                                                                                                                                                                            | Result                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `python3.13 -m flake8 app/ tests/ alembic/`                                                                                                                                                                                      | ✅ 0 violations                                |
+| `python3.13 -m black --check app/ tests/ alembic/`                                                                                                                                                                               | ✅ clean, 3,678 files unchanged                |
+| `python3.13 -m isort --check-only app/ tests/ alembic/`                                                                                                                                                                          | ✅ clean                                       |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                                                                             | ✅ 857 revisions, single head `f4a8c2e6b9d1`   |
+| `python3.13 scripts/check_route_permissions.py --strict`                                                                                                                                                                         | ✅ 348 routes, 0 errors/warnings               |
+| `pytest tests/ -q -k "onboard or org_template or template_service or key_custody or system_notices or gmail_service_account or email_provider or encrypt_email or position_kind or position_seeding or drive_restore or relink"` | ✅ 762 passed, 1 skipped (pywebpush, env-only) |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                               | ✅ 0 errors                                    |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                                                                                              | ✅ 0 errors/warnings                           |
+| `npx vitest run src/modules/onboarding`                                                                                                                                                                                          | ✅ 517 passed (46 files)                       |
+
+No code fix needed this pass — every real change in this pass's window was
+landed, and already verified correct, by app-review B25 pass 7. No
+`KNOWN_LIMITATIONS.md` change needed (the one owner-decision item this
+feature carries there, ONB-7's clamp/allowlist, is unchanged and still
+accurately marked Resolved). Rotation row 30 → ✅ (pending this PR's merge).
+Next: Feature 31 (Scheduled tasks) — check fresh via `gh api` rather than
+trusting this note, since a later watchdog pass may advance further first.
 
 ---
 

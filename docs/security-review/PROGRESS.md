@@ -16,6 +16,64 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None yet.** PR [#4907](https://github.com/thegspiro/the-logbook/pull/4907)
+(Feature 29, Reports & analytics, pass 19) merged as `f64f1e416` —
+confirmed via `gh api repos/thegspiro/the-logbook/pulls?state=open`
+returning zero PRs with a `claude/security-review-` head branch (this
+watchdog pass's own Step 0 check, run fresh against a freshly fetched
+`main`).
+
+This watchdog iteration continued the rotation: Feature 30 (Onboarding),
+pass 17 — 0 fixed (nothing in this rotation's own scope needed a fix), 0
+new security findings. Baseline `dc184c765` (PR #4825, pass 16's own
+merge). `git diff --stat dc184c765..HEAD` restricted to this feature's
+full declared file list found a real diff in exactly five files, all
+attributable to one application-review commit (`6a761e56d`, "B25
+onboarding pass 7 — 4 fixed, 0 flagged") plus a duplicated test-only
+CI-timeout fix (`1ef1c94a2`/`5cf086ab0`) — none from this rotation.
+`backend/app/api/v1/onboarding.py` (the 26-route endpoint file),
+`models/onboarding.py`, `utils/onboarding_security.py` and
+`email_test_helper.py` are byte-identical to pass 16. All four
+application-review fixes were read in full against `CHECKLIST.md`'s seven
+dimensions: crediting the seed-data admin-hours categories to the System
+Owner the wizard recorded rather than an unscoped `select(User).limit(1)`
+(a real cross-tenant-adjacent attribution bug, now org-scoped both for
+the owner lookup and its earliest-account fallback); a dropped IT-contact
+rank's log line now names the contact's position in the submitted list
+instead of their email (Pitfall #33); the final step's failure toast now
+reads what `execute()` returns for that call instead of the hook's
+render-stale `error` state (traced `useApiRequest.ts` in full to confirm
+the fix's premise independently); and a custom position's name is
+trimmed before it becomes its id, with frontend length limits now
+matching the backend's pre-existing 100/500 character caps (confirmed
+those caps were already enforced server-side, so the fix is UX-only, not
+a new or removed validation). Route surface re-enumerated by AST from
+scratch: 26 routes, unchanged from pass 16; the five risk areas this
+iteration's own brief called out (rate limiting ahead of expensive work,
+re-trigger/idempotency against an already-onboarded install, token/secret
+logging, a second System Owner bypassing the invite flow, and
+`utils/onboarding_security.py`'s wiring) were each re-confirmed directly
+against source — all five hold unchanged, since the two files that
+implement them are byte-identical to pass 16. `check_route_permissions.py
+--strict`: 348 routes repo-wide (up from 347 — other features' routes
+this lap), 0 errors/warnings. Completion gate green: flake8/black/isort
+clean via `python3.13` (which carries the backend's installed
+dependencies — the repo's bare `python3` is 3.11 and lacks them), single
+migration head (857 revisions, `f4a8c2e6b9d1`), the scoped backend suite
+(762 passed, 1 pre-existing skip) and frontend typecheck/lint/vitest (517
+passed, 46 files) all clean. Full write-up:
+[`ONB5-30-onboarding.md`](./ONB5-30-onboarding.md)'s **Pass 17** section.
+
+**PR (this pass, pass 17)** — [#4908](https://github.com/thegspiro/the-logbook/pull/4908),
+branch `claude/security-review-onboarding-p17`. Subscribed to PR activity;
+awaiting CI and merge.
+
+Next feature once this PR merges: **31 (Scheduled tasks)** — `⬜` in the
+table above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 29, Reports & analytics, pass 19, PR #4907, merged), preserved for history</summary>
+
 **None yet.** PR [#4906](https://github.com/thegspiro/the-logbook/pull/4906)
 (Feature 28, Security, audit & IP, pass 17) merged as `4dcf321e3` —
 confirmed via `gh api repos/thegspiro/the-logbook/pulls?state=open`
@@ -81,6 +139,8 @@ activity; awaiting CI and merge.
 
 Next feature once this PR merges: **30 (Onboarding)** — `⬜` in the table
 above, confirmed against `docs/security-review/CHECKLIST.md`.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 28, Security, audit & IP, pass 17, PR #4906, merged), preserved for history</summary>
@@ -31818,7 +31878,7 @@ commit" rule.
 | 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14) | ⬜                    |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 17 (unchanged from pass 16)                                                                                                                                                                                                                                                                                 | ✅ (pending PR merge) |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19                                                                                                                                                                   | ✅ (pending PR merge) |
-| 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 16); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ⬜                    |
+| 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 17); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                            | ✅ (pending PR merge) |
 | 31  | Scheduled tasks           | CRON   | `scheduled.py` (82 L, 2 routes), `services/scheduled_tasks.py` (9306 L, 94 registered tasks, re-enumerated by AST pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                    |
 | 32  | Locations & kiosk         | LOC    | `locations.py`, `admin_hub.py` — 17 routes across both endpoint files plus `display.py`, re-enumerated pass 16                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜                    |
 | 33  | Core infrastructure       | CORE   | `core/security_middleware.py`, `core/database.py`, `core/config.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜                    |
