@@ -1,6 +1,232 @@
 # Security Review — Public Surface & Webhooks
 
-**Prefix:** `PUB` · **Iteration:** 03 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19, watchdog pickup) · **PR:** #1806 (pass 1), pass 9 (PR #3215), pass 10 (PR #3399), pass 11 (PR #3558), pass 13 (PR #3804), pass 15 (PR #4022), pass 16 (PR #4349), pass 17 (PR #4644), pass 18 (PR #4715, same stale-placeholder correction applied here), pass 19 (this PR)
+**Prefix:** `PUB` · **Iteration:** 03 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19, watchdog pickup), 2026-12-04 (pass 20) · **PR:** #1806 (pass 1), pass 9 (PR #3215), pass 10 (PR #3399), pass 11 (PR #3558), pass 13 (PR #3804), pass 15 (PR #4022), pass 16 (PR #4349), pass 17 (PR #4644), pass 18 (PR #4715, same stale-placeholder correction applied here), pass 19 (PR #4857, corrected here — the "this PR" placeholder was never filled in after merge, same stale-placeholder class pass 18 itself corrected), pass 20 (this PR)
+
+---
+
+## Pass 20 (2026-12-04) — the website's Minutes, Support and History pages (11 new routes in `site.py`) reviewed fresh; a route-count discrepancy carried since at least pass 17 corrected (97, not 83); 0 fixed, 1 documentation correction, 0 new findings
+
+Step 0: `gh api "repos/thegspiro/the-logbook/pulls?state=open"` returned one
+open PR (#4920, an unrelated membership-recruitment branch, not a
+`claude/security-review-*` head) — no security-review PR open. Rows 00–02 of
+the rotation table read `✅` on `main`; row 03 (this feature) was confirmed
+the next `⬜` row by reading the table directly and flipped to `🔄`.
+
+**Baseline re-derived, not trusted forward:** `git log --all --oneline --grep
+"security(public" -i` finds `5d1c9f26d` ("security(public-surface-webhooks):
+0 fixed, 0 new findings (pass 19)") as the newest hit, merged as `d6e435348`
+via PR [#4857](https://github.com/thegspiro/the-logbook/pull/4857) — the
+header's own pass-19 "this PR" placeholder was never filled in after merge,
+the same stale-placeholder class pass 18 itself corrected; fixed above.
+`git merge-base --is-ancestor d6e435348 HEAD` confirms it is still an
+ancestor of `main`. **Head:** current `main` (487 non-merge-bounded commits
+since).
+
+### Scope re-derived fresh
+
+`git diff --stat d6e435348..HEAD` against every path this feature's row and
+prior passes name (`backend/app/api/public/`, every webhook endpoint file,
+`public_portal_security.py`, `webhook_service.py`, `webhook_replay.py`,
+`shift_evaluation_link_service.py`, `zeffy_sync_service.py`, the
+department-website admin side) finds real diff in exactly six files:
+`backend/app/api/public/site.py` (+713/−10), `backend/app/api/public/portal.py`
+(2 lines — PP7-1, an offset cap, already fixed by the app-review track, see
+below), `backend/app/api/v1/endpoints/public_site.py` (+6), one wholly new
+service file `backend/app/services/public_site_history.py` (673 lines, found
+by checking every import `site.py` added, not by trusting the directory diff
+alone — it lives under `services/`, not `api/public/`, so a diff scoped only
+to the router directory would miss it), `backend/app/models/public_site.py`
+(+29), `backend/app/schemas/public_site.py` (+84), and
+`backend/app/services/public_site_service.py` (+41). Every webhook handler
+(`paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`,
+`zeffy_webhook.py`) and `api/public/shift_evaluations.py` are byte-identical
+to pass 19's already-reviewed state. `history_public_links.py` carries the
+PP7-3 non-ASCII-token fix (already landed by the app-review track, see
+below); `history_public_service.py` and `api/public/history.py` are
+unchanged. `zeffy_sync_service.py` (+76/−20) carries an unrelated
+fundraising-track fix (see below).
+
+### Route count corrected: 97, not 83 — a discrepancy that predates this pass
+
+A fresh AST walk of every `@router.<verb>()` / `@open_router.<verb>()` /
+`@_page(...)` decorator (counting each physical decorator, since FastAPI
+registers one route per decorator even when several are stacked on one
+function — `mcp_oauth.py`'s `authorization_server_metadata` is one function
+serving four separate paths) across all 19 route-bearing files finds **97
+routes**, not the 83 pass 19 reported plus this pass's 11 new ones in
+`site.py` (which would be 94).
+
+Re-running the identical AST walk against the pass-19 baseline commit itself
+(`d6e435348`, before any of this pass's diff) gives **86**, not 83 — the
+discrepancy already existed at that commit, unaffected by anything reviewed
+this pass. `site.py` itself matches pass 19's own figure exactly (12 routes
+at baseline, confirmed by the same walk), so the 3-route gap is somewhere
+among the other 18 files, every one of which has been reported
+"byte-identical" to its predecessor across several consecutive passes. The
+likely origin: `mcp_oauth.py`'s `authorization_server_metadata` carries **four**
+stacked `@router.get(...)` decorators (registering OAuth/OIDC discovery
+metadata at both the bare `.well-known` path and the MCP-mount-prefixed one,
+under both `oauth-authorization-server` and `openid-configuration`) — pass
+8, which added the file, recorded it as "8 route decorators / 7 functions"
+for what AST-walking today finds to be 9 decorators across 5 functions (the
+file is unchanged since, confirmed by `git diff --stat` against baseline
+above showing no touch to it). A manual tally that counted by function for a
+multi-decorator route would undercount by exactly 3 here, and once wrong the
+figure was carried forward and added to rather than re-derived from scratch
+— exactly the trap CLAUDE.md's Pitfall #30/this rotation's own instructions
+warn a diff-bounded review into. This is a bookkeeping correction, not a new
+unauthenticated route: `check_route_permissions.py --strict` (348 routes, 0
+errors — the one used by CI, distinct from this manual tally) and the
+functional test suites for `mcp_oauth.py` are all unaffected and unchanged.
+**97 is the figure this pass certifies; the next pass should re-derive it
+fresh rather than add to 97.**
+
+There is no equivalent automated ratchet for `app/api/public/*` the way
+`tests/test_endpoint_auth_coverage.py` and
+`tests/permissionless_route_baseline.txt` police `app/api/v1/endpoints/*`
+(both explicitly scope themselves to that directory, confirmed by reading
+their source — `ENDPOINTS_DIR` / `ENDPOINTS = BACKEND / "app" / "api" / "v1"
+/ "endpoints"`). For `api/public/*`, every route is unauthenticated by
+construction, so a frozen allowlist of "routes with no auth dependency"
+would be a list of literally everything in the directory and would catch
+nothing a human reviewer could not already see by reading the router. The
+per-pass AST re-derivation this rotation already performs is the
+compensating control; it is not automated and was not made so this pass,
+since no code or behavior defect was found to motivate adding one.
+
+### The website's Minutes, Support and History pages — reviewed fresh
+
+Three new pages, each behind its own settings-row switch
+(`show_minutes`/`show_support`/`show_history`, all added this pass's two new
+migrations, both off by default — `e7b3c9d1a5f2`, `f4a8c2e6b9d1`). All three
+reuse an already-reviewed module's own rule rather than re-deriving it
+(CLAUDE.md Pitfall #29), confirmed by reading each in full:
+
+- **Minutes.** `_minutes_on()` requires both the website's own switch _and_
+  `minutes_posted_publicly()` (`org`'s Minutes-module public-posting
+  setting) — the website's switch can only narrow the standalone public
+  minutes surface (pass 11/12's own feature), never widen it. Listing and
+  single-document retrieval both go through
+  `MinutesPublishingService(db).list_public`/`get_public`, unchanged since
+  pass 11/12's own deep review (confirmed: `git diff --stat` against
+  `minutes_publishing_service.py`/`models/minute.py` since baseline is
+  empty). `minutes_document.html`'s one rich-text exception
+  (`section.html | safe`) is sanitized immediately before, by
+  `_minutes_sections()` calling the minutes module's own
+  `sanitize_html()` — the same allowlist sanitizer the minutes module uses
+  on write, applied again here on the way out, exactly as `site.py`'s module
+  docstring claims (confirmed: `grep -rniE '\|\s*safe'` across every
+  template in `templates/public_site/` finds exactly the three exceptions
+  the docstring names and no others — history's biography and article-text
+  blocks, reviewed below, and this one).
+- **Support.** `donation_links()` returns `(provider name, address)` pairs
+  read straight off the settings row with no further transformation beyond
+  `.strip()`. The address's safety is enforced entirely at **write** time:
+  `PublicSiteSettingsUpdate`'s `_donation_link_is_its_providers` validator
+  (`schemas/public_site.py`'s `normalize_donation_url`) rejects anything
+  that is not `https`, hosted on the specific provider's own registrable
+  domain (`host == domain or host.endswith(f".{domain}")`, so
+  `paypal.com.evil.com` fails — it ends with `.evil.com`, not
+  `.paypal.com`), carrying embedded credentials, or carrying a port. Probed
+  directly (`urlsplit` on `paypal.com\@evil.com`, `paypal.com%2F@evil.com`,
+  `evil.com#@paypal.com`, `evil.com?@paypal.com`, `paypal.com.evil.com`,
+  `evil.com/paypal.com/`): every case either resolves to the wrong host
+  (rejected by the domain check) or sets `username`/`password` (rejected by
+  the credentials check), and a malformed value that makes `urlsplit` itself
+  raise is caught and turned into the same validation error. Rendered with
+  plain `{{ address }}` (auto-escaped) inside `href=""`; since the stored
+  value can only ever be `https://` on an allow-listed host, there is no
+  `javascript:`-scheme or open-redirect surface regardless of escaping.
+- **History.** A new switch, `show_history`, gates the website's `/history`
+  pages; what they show is decided entirely by History's own already-deeply-reviewed
+  `HistoryPublicService` (pass 18, unchanged since — confirmed no diff
+  against `history_public_service.py`/`api/public/history.py`). The new
+  `services/public_site_history.py` is a pure view-formatting layer: every
+  record lookup is a dict `.get()` against `PublicRecords`, which
+  `_history_records()` resolves once per request from
+  `HistoryPublicService(db).records(str(site.org.id))` — `site.org.id` comes
+  from `_site()`'s own single-organization existence check, never from a
+  client-supplied id, so XC-3 holds by construction on this page the same
+  way it already held on the portal API. The module's docstring states the
+  Pitfall #29 discipline explicitly ("This module only chooses which parts
+  the website has pages for and turns the service's answers into words for
+  a template... so the two cannot disagree") and the code matches it: no
+  field is read off a live ORM row, only off the view dicts
+  `HistoryPublicService` already builds from each record's cleared public
+  copy. The two remaining rich-text exceptions —
+  `person.biography_html` in `history_person.html` and `block.html` in
+  `history_record.html` — are both pre-cleaned by History's own service
+  (`person_view`/`article_view`), not by this module, matching pass 18's
+  finding. `history_file` (the signed-link file route) carries
+  `Depends(_rate_limit_site)` like every other route in this file,
+  confirmed by reading its decorator directly (it registers with
+  `router.api_route` rather than `_page()`, so it does not inherit the
+  wrapper's dependency implicitly — it declares its own).
+  `PublicSiteSettings`/`PublicSiteService` gained `show_history` and the two
+  Minutes/Support switches plus three donation-url columns via two
+  migrations, both guarded the way Pitfall #26 requires (`if not
+inspector.has_table(...): return`, each column added only where absent)
+  and both server-defaulted off so existing rows need no backfill (Pitfall
+  #35) — confirmed by reading both migration files directly.
+  PP7-6 (`docs/KNOWN_LIMITATIONS.md`, filed 2026-12-03 by the app-review
+  track) already covers this page's abuse-resistance profile — "every
+  public History page on the website" loading the whole public archive —
+  so it is not re-flagged here; it is still open.
+
+### Already-landed fixes from other review tracks, re-confirmed in scope
+
+Two commits inside this pass's diff window are fixes from the app-review and
+grants/fundraising tracks, not something to re-fix here, re-verified as
+correct and unaffected by this feature's own scope:
+
+- **PP7-1/PP7-3** (`eb81da3a4`, app-review B26 pass 7): `portal.py`'s
+  `/events/public` now caps `offset` at 100,000 like the feature's other
+  public routes (previously a huge value reached MySQL as a 1064/500
+  instead of a 422); `history_public_links.verify()` now refuses a
+  non-ASCII token before the ASCII `.encode()`/`hmac.compare_digest()` that
+  previously raised on one, so `/history/files/%C3%A9.x` answers the
+  website's own 404 rather than a 500. Both re-read directly in the diff
+  above and confirmed correct.
+- **Zeffy donor/donation atomicity** (`da0c1a450`, grants & fundraising pass
+  7): `ZeffySyncService._apply_payment` now creates the donor and the
+  donation inside one `db.begin_nested()` savepoint, so a donation that
+  fails (a campaign retired after the Zeffy link was made) no longer leaves
+  an orphaned donor record that the hourly retry of the still-waiting
+  payment would otherwise recreate on every pass. `row.organization_id` is
+  the stored `ZeffyPayment` row's own column throughout, never
+  client-supplied — unaffected by this change. Re-read directly; correct.
+
+### Re-verified still current (pass 19's findings, and earlier)
+
+PUB-1 through PUB-15 remain fixed, unaffected by this pass's diff. PUB-3
+(INFO, `ApprovalChain`'s tables remain `create_all`-only, by design) is
+unchanged and still accurate. No item was left OPEN or FLAGGED by pass 19,
+so there was nothing standing to re-verify by name beyond the route-count
+correction above.
+
+### Completion gate (pass 20)
+
+| Check                                                                                                                                                                       | Result                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, matches CI's pin; invoked as `/root/.local/bin/flake8` — PATH order is correct here)                                                  | ✅ 0 violations                                                 |
+| `black --check app/ tests/ alembic/` (26.10.1 pinned; `/root/.local/bin/black` on PATH resolved to 26.5.1, so invoked explicitly as `/usr/local/bin/black`, the pinned one) | ✅ 3678 files unchanged                                         |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, matches CI's pin, invoked as `/usr/local/bin/isort`)                                                                      | ✅ clean                                                        |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                           | ✅ single head `f4a8c2e6b9d1`, 857 revisions                    |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                           | ✅ 348 routes, 0 errors, 0 warnings                             |
+| scoped pytest (`-k "public or webhook or site or paypal or salesforce or zeffy" -m "not integration and not slow and not docker"`)                                          | ✅ 737 passed, 1 skipped (`py_vapid`/`pywebpush`, pre-existing) |
+| `cd frontend && npm run typecheck`                                                                                                                                          | ✅ 0 errors                                                     |
+| `cd frontend && npm run lint`                                                                                                                                               | ✅ 0 errors, 0 warnings                                         |
+
+**0 fixed, 0 new security findings, 1 documentation correction** (the route
+count, above). The real delta this pass — the website's Minutes, Support and
+History pages, 11 new routes plus one new pure-formatting service file — was
+read in full and found sound: every switch narrows an already-reviewed
+module's own decision rather than widening it, the one new write path
+(donation links) is validated to a provider allowlist at save time, both new
+migrations are guard-clause-safe and server-defaulted off, and every rich-text
+exception is pre-sanitized by the module that owns the content, matching the
+file's own documented invariant. Rotation row 03 → ✅ (pending this PR's
+merge); next is Feature 04 (Storefront & payments).
 
 ---
 
