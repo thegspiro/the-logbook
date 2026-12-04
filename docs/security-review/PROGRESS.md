@@ -65,9 +65,9 @@ repo root — `node_modules` was not yet present in this worktree). Full
 write-up: [`MP-08-membership-pipeline.md`](./MP-08-membership-pipeline.md)
 (Pass 21 section).
 
-**PR (this pass, pass 21)** — pending (branch pushed; PR number recorded in
-a follow-up commit on the same branch once opened, per the rotation's own
-convention). Branch: `claude/security-review-membership-pipeline-p21`.
+**PR (this pass, pass 21)** — [#4929](https://github.com/thegspiro/the-logbook/pull/4929),
+branch `claude/security-review-membership-pipeline-p21`. Subscribed to PR
+activity; awaiting CI and merge.
 
 **Next feature:** 09 (Medical screening, PHI) — ⬜, once this PR merges.
 
