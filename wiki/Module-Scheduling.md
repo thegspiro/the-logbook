@@ -925,7 +925,12 @@ cron is required.
 include the apparatus, the active-member crew roster (member + position, capped
 at 8 with a "+N more" overflow), the shift's equipment checklists, and a **Mark
 Arrival** link to `/scheduling/checkin?shift=<id>`. Times are shown in the
-department's timezone; a shift that has already started is skipped.
+department's timezone; a shift that has already started is skipped. The
+checklists are resolved by `resolve_check_templates`, which since 2026-11-30
+(EC2-35) reads a BasicApparatus's type too and names no type-level checklist
+when the unit has no type, matching what the crew is offered. Recipients are
+every assignment not declined or cancelled, so pending and no-show members
+are reminded and listed on the roster (EC2-40, open owner decision).
 
 **End-of-shift summary** (`org.settings["shift_reports"]["member_summary"]`:
 `enabled` default `true`, `lookback_hours` default `4`, `require_finalized`

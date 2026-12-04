@@ -448,6 +448,12 @@ officers.
 | Expiring on apparatus                            | `/inventory/admin/checklists/supply`         | `inventory.check_view` or `inventory.manage`                            |
 | Checklist settings                               | `/inventory/admin/checklists/settings`       | `settings.manage` or `organization.update_settings`                     |
 
+The fleet board, one-apparatus page and dashboard "Fleet readiness" card admit
+`scheduling.manage`, but `GET /equipment-checks/fleet` requires
+`inventory.check_view` only, so a `scheduling.manage`-only role (the seeded
+President) opens the board and is told readiness could not be loaded (EC2-36,
+open owner decision in `KNOWN_LIMITATIONS.md`).
+
 The API lives under `/api/v1/equipment-checks` and is gated on the
 **Inventory** module.
 
@@ -480,6 +486,14 @@ one set of checklists and the crew is shown another:
 `scheduled_tasks.resolve_check_templates` (what the reminders name) and
 `EquipmentReadinessService` (what the fleet board scores against).
 
+_(2026-11-30, EC2-35)_ `resolve_check_templates` reads the apparatus type
+through `resolve_apparatus_ref`, as the service does, so a BasicApparatus id
+resolves its type too. It used to look in the full `Apparatus` table only,
+find no type for a BasicApparatus, add no type filter, and name every
+type-level checklist with that timing; the end-of-shift reminder then
+reported checklists the crew was never offered. No type now means no
+type-level checklist, as in the service.
+
 **`shifts.template_id`** records which shift template a shift came from, which
 is what makes template naming resolvable. A shift with no `template_id`
 resolves by apparatus.
@@ -494,7 +508,24 @@ resolves by apparatus.
   values, and the builder names which vehicles a checklist reaches and warns
   when it reaches none.
 - **Editing a live checklist unpublishes it**; the builder shows a banner
-  with **Publish now** and asks before leaving.
+  with **Publish now** and asks before leaving. The supply overview, Expiring
+  on Apparatus and the weekly supply email filter on active checklists, so the
+  truck's stock is unreported until it is republished (EC2-41, open).
+- **Cloning** copies each item's `serial_number`, `lot_number`,
+  `has_expiration` and `expiration_date` from the source truck (EC2-37, open).
+- **Submission key.** `EquipmentCheckForm` keeps one `client_submission_id`
+  across retries of an identical payload until the server has the check or the
+  offline queue holds it, so a retried standalone check matches the replay
+  guard instead of filing twice; a changed payload gets a new key
+  (2026-11-30, EC2-29). The key lives only as long as the form, so reopening a
+  restored draft mints a new one (open, MED, listed in the review's Pass 7).
+- **Failed loads are not empty states** (2026-11-30, EC2-30 to EC2-34). My
+  Checklists, the fleet board (readiness and the member's own checks now load
+  through `Promise.allSettled`, so the latter cannot blank the board), both
+  Check Reports tabs, the template list and the apparatus **Findings** tab
+  each show an error, mostly with **Try again**, instead of their empty
+  message. The reports and Findings tab ignore a late answer from an older
+  request.
 - **Failure notes.** A **Fail** or **Out of service** the member chose
   requires a note before submit (one a count, reading or expiry already
   explains is exempt). Overall Notes is not pinned with Submit.
@@ -512,7 +543,11 @@ resolves by apparatus.
   `incomplete` rows, so a draft is still reminded.
 - **Expiry at submit** is read from the earliest lot aboard
   (`_soonest_expiration`), not the item's own date column, for items that track
-  expiry.
+  expiry. When no lot is aboard it falls back to the item's own
+  `expiration_date`, which is not kept in step with its lots: a lot used up or
+  corrected leaves a phantom date (EC2-38, open). Recall is keyed on the item's
+  catalog link and lot number, so re-linking or unlinking a position with lots
+  aboard hides them from the recall views (EC2-39, open).
 - **Incomplete is its own status** on the compliance tab ("Incomplete") and the
   check-detail PDF ("INCOMPLETE"); neither maps it to Fail.
 - **Navigation.** The checklists admin page links to **Fleet readiness** and

@@ -3130,6 +3130,16 @@ the three can no longer offer different sections.
 
 The checklist console links to **Fleet readiness** and **Check log** too.
 
+> **Check it yourself (EC2-36, open).** **Fleet Readiness**, **One apparatus**
+> and the **Fleet readiness** card on the dashboard open for anyone who manages
+> schedules, but the readiness data behind them needs **View equipment check
+> templates and results**. A position with only the scheduling permission (the
+> standard President, for example) sees the card, opens the board and gets
+> "Fleet readiness could not be loaded, so no apparatus is shown." Give that
+> position **View equipment check templates and results** if it should see the
+> board. Whether the scheduling permission should be dropped from these screens
+> or accepted by the data is an open owner decision.
+
 Checklists need the Inventory module. If an administrator switches Inventory
 off, the checklist entries disappear rather than showing errors.
 
@@ -3215,6 +3225,12 @@ Build checklists in the **Template builder**, from the checklist console.
   back." with **Publish now**. Leaving while it is unpublished asks first:
   **Leave this checklist unpublished?**, with **Stay here** and **Leave
   unpublished**.
+
+  > **Check it yourself (EC2-41, open).** While a checklist is unpublished,
+  > that truck's stock also drops out of **Expiring on Apparatus**, the supply
+  > overview and the weekly supply email, so an expiring or short item on it is
+  > not reported. Publish again as soon as the edit is done.
+
 - **It says which vehicles a checklist reaches**: "Used on …". When it reaches
   none, it warns: "Not tied to a vehicle — crews will only see it on shifts
   whose shift template names it." with **Choose a vehicle**. Publishing such a
@@ -3250,6 +3266,14 @@ Build checklists in the **Template builder**, from the checklist console.
   builder) asks **which apparatus to copy onto**. Only full Apparatus-module
   units are offered. The copy is named "_apparatus_ - _template_" and starts
   switched off, which the window says.
+
+  > **Check it yourself (EC2-37, open).** A clone also copies each item's
+  > serial number, lot number and expiry date from the source truck. Until
+  > lots are recorded on the new truck, its positions show the old truck's
+  > expiry dates in the supply views and the weekly email, its checks record
+  > the old truck's serial numbers, and an item can fail on the old truck's
+  > date. Before publishing a clone, clear or correct those fields on every
+  > item that has them.
 
 ![Linked Inventory Item in the checklist builder, searched for tourniquet: Tourniquet, CAT with its Medical badge, then Create in Medical Supplies and Create as equipment or gear](./images/05-123-builder-medical-picker.png)
 
@@ -3338,6 +3362,18 @@ item picker and **Catalog Links** allow for this:
   message appears. With nothing due it reads "Nothing to check right now. When
   one of your shifts has an equipment checklist, it will show up here. If you
   expected one, ask your shift officer."
+- **A list that did not load says so** _(2026-11-30)_. If **My Checklists**
+  cannot load your checks it reads "Your checklists could not be loaded, so a
+  check may be due that is not shown here." with **Try again**, instead of
+  "Nothing to check right now", which crews read as no check due. If a refresh
+  fails after the list loaded, the list stays with "Your checklists could not
+  be refreshed, so this list may be out of date."
+- **Retrying an unscheduled check does not file it twice** _(2026-11-30)_. If
+  **Submit** on a check started from **Unscheduled checklist** times out after
+  the server saved it, the form says "Could not submit the check. Try again."
+  Submitting again now sends it as the same check, so only one is filed. Change an answer before retrying and it goes as a new
+  submission, so your edit is kept. Leaving the form and reopening it starts a
+  new submission, so after a timeout check the log before submitting again.
 - **A member's own check log links back to My checklists.**
 
 > **Swapping stock during a check.** A crew member without permission to manage
@@ -3348,6 +3384,26 @@ item picker and **Catalog Links** allow for this:
 ### Fleet views and reports
 
 - **Fleet Readiness and My Checklists agree** on whether a check is done.
+- **A screen that could not load says so** _(2026-11-30)_. Before, each of
+  these looked empty, as if there were nothing to show:
+
+  | Screen                                     | Now reads                                                                                                                                                                                                                       |
+  | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | **Fleet Readiness**                        | "Fleet readiness could not be loaded, so no apparatus is shown." with **Try again** (it read "No apparatus found"). If a refresh fails, the board stays with "Fleet readiness could not be refreshed, so this board is as of …" |
+  | **Fleet Readiness**, your own checks       | "Your checks could not be loaded, so any that are due are not shown here." with **Open My Checklists**. The rest of the board still shows                                                                                       |
+  | One apparatus, **Findings** tab            | "The supply list could not be loaded, so expiring or short items are not shown." (it read "Nothing aboard this apparatus is expiring within 30 days or reported short")                                                         |
+  | **Check Reports**, **Failures** tab        | The reason with **Try again** (it read "No failed items found for this period", or kept the previous dates' list)                                                                                                               |
+  | **Check Reports**, **Compliance** tab      | The reason with **Try again** (it showed the date bar alone)                                                                                                                                                                    |
+  | Checklist console, list of check templates | "The check templates could not be loaded." with **Try again** (it read "No check templates configured" with **Create First Template**, which led admins to re-create checklists)                                                |
+
+  > **Screenshot needed** (`05-160-fleet-board-load-failed.png`): Fleet
+  > Readiness after a failed load, showing the red "Fleet readiness could not
+  > be loaded, so no apparatus is shown." notice with **Try again**.
+
+  > **Screenshot needed** (`05-161-apparatus-findings-supply-failed.png`): one
+  > apparatus opened from Fleet Readiness, **Findings** tab, with the red "The
+  > supply list could not be loaded…" notice.
+
 - A rig a published checklist applies to shows **No checks yet** until one is
   filed.
 - **A check that took an item out of service counts** as both expected and
@@ -3391,6 +3447,13 @@ item picker and **Catalog Links** allow for this:
   offline.
 - **Per-truck reports work for units set up in onboarding** as well as units in
   the Apparatus module. The report reads the unit from the check's shift.
+- **Shift reminders name only checklists the crew is offered**
+  _(2026-11-30)_. For a unit set up in onboarding, the start-of-shift reminder
+  used to name every type-wide checklist with that timing, such as the
+  Ladder's on an Engine shift, and the end-of-shift reminder then reported
+  those as outstanding. It now names only the unit's own type, the same set
+  **My Checklists** offers. See
+  [Scheduling → Which checklists a shift gets](./03-scheduling.md#which-checklists-a-shift-gets).
 - **A check filed ahead of its shift shows at once.** A crew that checks the rig
   the evening before a morning shift sees it on the fleet board and in the
   check log straight away. A failed item puts the rig in **Needs attention**
@@ -3448,6 +3511,13 @@ total. Gear is unchanged: it is still judged on the shelf alone.
 - On the **Expiring** tab, a row for stock on a truck names the apparatus and
   compartment and links to that apparatus's inventory, where the swap and
   restock are done.
+
+> **Check it yourself (EC2-38, open).** Using a lot up, or correcting a
+> mistyped lot date, does not change the item's own expiry date on the
+> checklist, and the supply views fall back to it. A position with nothing
+> left can then still show as expiring, and the weekly email can count a
+> corrected lot as one to restock. Correct the item's own expiry date on the
+> checklist as well.
 
 ![The Expiring tab of Medical Supplies with Look ahead set to 90 days: the recalled Nasal Cannula lot listed first and marked Recalled, then shelf lots and the stock on trucks, each truck row naming its apparatus and compartment with a Swap or restock link](./images/05-154-medical-expiring-lookahead.png)
 
@@ -3580,6 +3650,12 @@ recall are both written to the audit log. The same lot cannot be recalled twice
 at once.
 
 A lot with no lot number cannot be recalled.
+
+> **Check it yourself (EC2-39, open).** A recall follows the checklist item's
+> catalog link. Re-linking a truck position to a different catalog item while
+> lots are aboard drops a recall on the old item's lot from the recalled list,
+> and unlinking it drops the position from the medical expiring and recall
+> views altogether. Pull recalled units before changing a position's link.
 
 ![The Recalled lots panel on the Medical Supplies Expiring tab: Nasal Cannula lot NC-2519, the date it was recalled, how many are still to pull and Lift recall](./images/05-144-recalled-lots-panel.png)
 
@@ -3898,6 +3974,8 @@ do not know them.
 | The location filter shows nothing                                     | Check that storage areas are set up in rooms. Items with no place are under **no location at all**                                                                                                                 |
 | A size variant's stock does not match the total                       | Each size keeps its own count. The total is the sum of all sizes. Check the **Stock Matrix** on **Variant Groups**                                                                                                 |
 | Labels print sideways on a thermal printer                            | Turn on **Auto-rotate for roll-fed**, and use the **PDF**                                                                                                                                                          |
+| Fleet Readiness says readiness could not be loaded                    | Select **Try again**. If it never loads for one position, that position may hold only the scheduling permission; it also needs **View equipment check templates and results** (EC2-36)                             |
+| My Checklists says your checklists could not be loaded                | A check may be due. Select **Try again**, or ask your shift officer; do not skip the shift check                                                                                                                   |
 
 ---
 
