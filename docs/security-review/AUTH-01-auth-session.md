@@ -1,9 +1,216 @@
 # Security Review — Auth & Session Lifecycle
 
-**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19)
+**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19, corrected here the same way), pass 20 (this PR — number filled in on next pass, per the same recurring gap)
 
 Passes are recorded in this one file rather than a new `AUTH<n>-01-*.md` per
 lap, matching what passes 2 and 3 already did here. Newest pass first.
+
+---
+
+## Pass 20 (2026-12-04) — 0 fixed, 0 new findings; two more already-correct deltas verified, 16 of 18 tracked files byte-identical
+
+Step 0 (re-verified fresh, not trusted from a prior note): `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returned `[]`. PR #4914
+(Feature 00, Cross-cutting baseline, pass 21) had merged, closing the 00–34
+lap that PR #4842 (that file's pass 20) opened and resetting every row to
+`⬜` except row 00. Row 01 (this feature) was confirmed the next `⬜` row and
+flipped to `🔄`.
+
+Branch name note (Pitfall #24): `claude/security-review-auth-session-lifecycle`
+— the name this rotation's instructions suggested — was already used and
+merged by pass 12 (PR #3684), so this pass pushes under a distinct name
+(`claude/security-review-auth-session-lifecycle-p20`) instead of reusing it.
+A second branch, also for this feature (`...-lifecycle` again, pass 16's PR
+#4334), was opened and closed as a duplicate without merging — confirmed via
+`gh api repos/thegspiro/the-logbook/pulls/4334` (`merged: false`) before
+ruling it out as a reuse concern.
+
+**Baseline:** `982b35706` (PR #4847's merge, pass 19 — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls/4847 --jq merge_commit_sha`). **Head:**
+`77575662f` (current branch tip, rebased onto `origin/main` at the start of
+this pass). 528 commits between baseline and head (242 non-merge), 641 files
+changed repo-wide (+43944/-2767) — another full rotation lap elsewhere in the
+tree. Diffed each of this feature's 18 tracked files individually via `git
+diff --stat` (not assumed, not a line count proxy): **16 are byte-identical**
+to pass 19 — `auth.py`, `auth_service.py`, `mfa_service.py`,
+`oauth_service.py`, `dependencies.py`, `passkey_service.py`,
+`models/passkey.py`, `core/security.py`, `schemas/auth.py`,
+`consent_service.py`, `suspicious_ip.py`, `authService.ts`,
+`utils/passkeys.ts`, `PasskeySettingsCard.tsx`, `StepUpContext.tsx`,
+`utils/stepUp.ts`. Two carry a small real diff: `authStore.ts` (+18/-0) and
+`apiClient.ts` (+2/-0).
+
+A further sweep for any brand-new auth/mfa/oauth/passkey/webauthn/stepup/
+lockout/session-named file (`git diff --diff-filter=A --name-only` against
+that keyword set, baseline..head) found only three files, all one already-
+reviewed mechanism: `frontend/src/utils/sessionReset.ts`,
+`frontend/src/utils/sessionReset.test.ts`, and
+`frontend/src/stores/skillsTestingStore.sessionReset.test.ts`. No new
+auth/mfa/oauth/passkey file outside that set.
+
+### Route inventory — re-enumerated by AST, not assumed unchanged
+
+**Still 38 routes** — `grep -c '^@router\.' auth.py` and an independent AST
+walk (`FunctionDef`/`AsyncFunctionDef` nodes decorated with
+`@router.get/post/put/patch/delete`) both give 38, identical to pass 19 and
+consistent with `auth.py` being byte-identical. `check_route_permissions.py
+--strict` (repo-root, all features) reports **348** total routes, 0 errors, 0
+warnings, matching the count `SEC-00-cross-cutting-baseline.md`'s pass 21
+recorded for the whole app this same lap.
+
+### Delta #1 — `authStore.ts` gains the session-reset call at both sign-in and sign-out, plus the logout notification-badge clear
+
+```diff
++import { runSessionResets } from '../utils/sessionReset';
+ import { useNotificationCountStore } from '../hooks/useNotificationCount';
+...
+   useSchedulingStore.getState().resetSettings();
++  runSessionResets();
++  // The unread badge too: logout clears it, and this boundary is the one
++  // logout misses, where the new member's first poll failing would leave the
++  // previous member's count on screen.
++  useNotificationCountStore.getState().clear();
+   await releaseHeldWorkFor(userId);
+...
++    let resetFailure: { error: unknown } | null = null;
++    try {
++      runSessionResets();
++    } catch (error: unknown) {
++      resetFailure = { error };
++    }
+     useNotificationCountStore.getState().clear();
+...
++    if (resetFailure) throw resetFailure.error;
+```
+
+This is the Frontend-shared feature's own 2026-12-03 fix (app-review `B27`
+pass 7, folded into security-review pass 19's `FE19-34-frontend-shared.md`)
+landing in a file this feature also tracks, because `authStore.ts` is shared
+between the two scopes. Read in full rather than taken on trust: both call
+sites — `claimDeviceForMember` (sign-in) and `endSessionLocally` (sign-out)
+— now call `runSessionResets()` (defined in the new `utils/sessionReset.ts`,
+confirmed synchronous, iterates a `Set` of registered callbacks, runs every
+one even if an earlier one throws, then rethrows the first failure) so that
+stores holding a member's own records (the skills-testing examiner store, at
+present) are cleared on both ends of a shared-terminal session change, not
+only reset on sign-in the way `useSchedulingStore` already was. The
+sign-out side additionally wraps the call in try/catch specifically so a
+thrown reset cannot strand a signing-out member in an authenticated-looking
+state — confirmed by reading `endSessionLocally` end to end: `set({ user:
+null, isAuthenticated: false, ... })` runs **before** `resetFailure` is
+rethrown, so the local session is torn down regardless of whether a reset
+failed. No finding: correct, already covered by its own guard tests
+(`skillsTestingStore.sessionReset.test.ts`, which failed against the
+pre-fix code first per Pitfall #37) and by `authStore.test.ts:419-425`'s
+pre-existing logout-clears-notifications assertion, still green.
+
+**Cross-track note, re-confirmed rather than re-opened:** the Frontend-shared
+pass that made this change also flagged — in its own scope, not this one's —
+that `claimDeviceForMember`'s call to `runSessionResets()` carries no
+try/catch, unlike `endSessionLocally`'s, so a future throwing reset would
+fail sign-in outright even though every store was in fact cleared
+(`FE19-2`, LOW, FLAGGED, owner decision pending; recorded in
+`docs/security-review/FE19-34-frontend-shared.md` and
+`docs/KNOWN_LIMITATIONS.md`). Re-read `claimDeviceForMember`
+(`authStore.ts:234-268`) directly this pass to confirm that description still
+matches the current code — it does, no try/catch around the sign-in-side
+call — and that no registered reset can throw today (the only
+`registerSessionReset` caller, `skillsTestingStore.ts`, registers a plain
+synchronous `set()` over in-memory data). Not duplicated as a new `AUTH-`
+finding: it is a sign-in/session-lifecycle-adjacent robustness question, but
+it is already owned, analyzed and dispositioned by the track that introduced
+it, and re-filing it under a second id would only fork the owner decision it
+is waiting on.
+
+### Delta #2 — `apiClient.ts` decodes a JSON error body that arrived as a Blob, before the step-up/refresh checks read it
+
+```diff
++import { decodeBlobErrorBody } from '../utils/decodeBlobErrorBody';
+...
++    await decodeBlobErrorBody(error);
+     const originalRequest = error.config;
+     // A sensitive action needs a recent re-verification. Ask once, then repeat
+```
+
+Also Frontend-shared's own change (a pure refactor pulling previously-inline
+logic out of both `apiClient.ts` and `createApiClient.ts` into one shared
+helper — confirmed behavior-preserving by that pass and re-read here).
+Relevant to this feature because the response interceptor's step-up
+(`AUTH_STEP_UP_REQUIRED`) and refresh-retry logic both read `error.response.
+data.code`, and a request made with `responseType: 'blob'` (an export) still
+gets a JSON error body decoded as an undecoded `Blob` by axios — without this
+decode running first, a 403 `AUTH_STEP_UP_REQUIRED` on a blob-typed request
+would never be recognized as a step-up prompt. Read `decodeBlobErrorBody`
+at its definition: it is a no-op unless `error.response.data instanceof
+Blob` **and** the blob's MIME type contains `json`, and a JSON-parse failure
+inside it is caught and left as the original Blob rather than thrown — so it
+cannot turn a real network/decode failure into a crash, and cannot be used to
+smuggle non-JSON content past the interceptor. No finding.
+
+### Standing items — reconfirmed, none newly open
+
+- **AUTH-23** (step-up has no account-tied lockout) — remains **✅ Resolved**
+  per `docs/KNOWN_LIMITATIONS.md` (owner decision 2026-11-01; built
+  2026-11-03). `auth.py` is byte-identical to pass 19, so nothing could have
+  regressed this pass; re-confirmed the import and the
+  `STEPUP_MAX_FAILED_ATTEMPTS` read are both still present.
+- **AUTH-15, AUTH-17, AUTH-21, AUTH-22** — all remain closed (fixed at pass 8
+  or pass 10). `scheduled_tasks.py`'s `run_reap_expired_sessions` (AUTH-17)
+  spot-re-confirmed still registered in both dispatch maps.
+- **AUTH-4** (informational, unbounded roster query, accepted scale
+  assumption app-wide) — unchanged.
+- **CLAUDE.md "Attack Protection" fail-open/fail-closed directions**
+  (breached-password fails open, CAPTCHA fails closed) — governed by
+  `core/security.py`/`core/suspicious_ip.py`, both byte-identical to pass 19.
+- **`REGISTRATION_REQUIRES_APPROVAL`** (app-review `auth-session.md`'s
+  "Future development" item 5; core-infra's CI3-33-3) — re-confirmed fully
+  retired, not merely unenforced: it is a `RETIRED_SETTINGS` key in
+  `config.py`, popped from the raw env dict with a logged warning, not a
+  `Settings` field. `REGISTRATION_ENABLED` (still `False` by default) is the
+  only live control, and `auth.py`'s `register()` route reads it directly
+  (`auth.py:745`). This item belongs to core-infra's own tracked file
+  (`config.py`), not this feature's 18, so it is noted here only as a
+  re-confirmation that the app-review item it traces to is closed, not
+  re-opened as an AUTH finding.
+- **Alembic chain** — single head `f4a8c2e6b9d1` (857 revisions, up from 852
+  at pass 19), confirmed directly via `validate_migrations.py --strict`.
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 20)
+
+| Check                                                                                                                         | Result                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's exact pin — a stray 7.5.0 shadowing it locally was removed first, same as pass 19) | ✅ 0 violations                                                                |
+| `black --check app/ tests/ alembic/` (26.10.1)                                                                                | ✅ clean, 3678 files unchanged                                                 |
+| `isort --check-only app/ tests/ alembic/` (9.0.2)                                                                             | ✅ clean                                                                       |
+| `python3 scripts/validate_migrations.py --strict`                                                                             | ✅ single head `f4a8c2e6b9d1` (857 revisions)                                  |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                             | ✅ 348 routes, 0 errors, 0 warnings                                            |
+| Scoped backend tests (`-k "auth or mfa or oauth or session"`)                                                                 | ✅ 1166 passed, 1 pre-existing environment-only skip (`pywebpush`), 0 failures |
+| `cd frontend && npm run typecheck` (whole frontend)                                                                           | ✅ 0 errors                                                                    |
+| `cd frontend && npm run lint` (whole frontend, `--max-warnings 10`)                                                           | ✅ 0 errors, 0 warnings                                                        |
+
+**Environment note, not a repo issue:** this worktree had no `node_modules`
+installed at all when this pass started (neither the root nor
+`frontend/`), which made the first `typecheck` attempt fail on ~50 files with
+`Cannot find module 'react-hot-toast'` and similar — a missing-install
+symptom, not a real type error (the module is declared in
+`frontend/package.json` and is a long-standing dependency per CLAUDE.md).
+Fixed by `npm install` → `npm ci` from the repo root per CLAUDE.md's single-
+lockfile convention (no `package-lock.json` change resulted; `git diff
+--stat -- package-lock.json` is empty). Re-ran `typecheck` and `lint` clean
+afterward, as recorded above. `flake8` also resolved to a stray local 7.5.0
+(a leftover `dist-packages` install) despite the pin in `requirements.txt`;
+uninstalled it and force-reinstalled `flake8==7.4.1`, matching pass 19's own
+note that this is a recurring environment quirk, not a repo problem.
+
+No guard test added this pass: both deltas already carry their own test
+coverage from the track that introduced them
+(`skillsTestingStore.sessionReset.test.ts`'s two tests, which failed against
+the pre-fix code first; `authStore.test.ts`'s pre-existing logout-notification
+assertion), and nothing new was found to guard against.
+
+Rotation row 01 moves to `✅` (pending this PR's merge).
 
 ---
 

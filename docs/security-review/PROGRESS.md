@@ -16,6 +16,47 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4914](https://github.com/thegspiro/the-logbook/pull/4914)
+(Feature 00, Cross-cutting baseline, pass 21) merged — confirmed via
+`gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs
+(this pass's own Step 0 check, 2026-12-04, run fresh against a freshly
+fetched `main` at `17b837ad`, after rebasing this branch onto it).
+
+This iteration continued the rotation: **01 (Auth & session lifecycle),
+pass 20** — 0 fixed, 0 flagged, 0 new findings. Baseline `982b35706` (PR
+#4847's merge, pass 19). 528 commits (242 non-merge) landed on `main` since
+that baseline; diffed each of the feature's 18 tracked files individually
+and found 16 byte-identical to pass 19. The two with real deltas
+(`authStore.ts`, `apiClient.ts`) are both the Frontend-shared feature's own
+2026-12-03 session-reset/blob-error-decode work landing in a file this
+feature also tracks — read in full rather than taken on trust, confirmed
+behavior-preserving and already covered by that track's own guard tests, and
+a cross-track LOW item it already flagged (`FE19-2`, sign-in-side reset has
+no try/catch, unlike sign-out) was re-confirmed still accurately described
+rather than re-filed as a duplicate finding. Route count unchanged at 38
+(AST-verified, not assumed), matching `check_route_permissions.py`'s 348
+app-wide total this same lap. All standing items (AUTH-23 resolved;
+AUTH-15/17/21/22 closed; `REGISTRATION_REQUIRES_APPROVAL` retired) remain
+closed with nothing to reopen. Completion gate green: flake8/black/isort
+clean against the CI-pinned trio (7.4.1/26.10.1/9.0.2 — a stray local
+flake8 7.5.0 was removed first), single migration head `f4a8c2e6b9d1` (857
+revisions), `check_route_permissions.py --strict` (348 routes, 0 errors),
+1166 scoped backend tests passed (1 pre-existing environment-only
+`pywebpush` skip), frontend typecheck/lint clean (after `npm ci` from the
+repo root resolved a worktree with no `node_modules` installed at all —
+an environment gap, not a regression; see the pass 20 section for detail).
+Full write-up: [`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md)
+(Pass 20 section).
+
+**Next feature:** 02 (Permissions & roles) is the next `⬜` row.
+
+**PR (this pass, pass 20)** — **PR_URL_PLACEHOLDER**,
+branch `claude/security-review-auth-session-lifecycle-p20`. Subscribed to PR
+activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 00, Cross-cutting baseline, pass 21, PR #4914, merged), preserved for history</summary>
+
 **None.** PR [#4913](https://github.com/thegspiro/the-logbook/pull/4913)
 (Feature 34, Frontend shared, pass 19) merged — confirmed via
 `gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs
@@ -48,9 +89,10 @@ environment-only skip), frontend typecheck/lint clean. Full write-up:
 [`SEC-00-cross-cutting-baseline.md`](./SEC-00-cross-cutting-baseline.md)
 (Pass 21 section).
 
-**PR (this pass, pass 21)** — [#4914](https://github.com/thegspiro/the-logbook/pull/4914),
-branch `claude/security-review-cross-cutting-p21`. Subscribed to PR
-activity; awaiting CI and merge.
+**PR** — [#4914](https://github.com/thegspiro/the-logbook/pull/4914),
+branch `claude/security-review-cross-cutting-p21`. Merged.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 34, Frontend shared, pass 19, PR #4913, merged), preserved for history</summary>
@@ -31990,7 +32032,7 @@ repeated here.
 | #   | Feature                   | Prefix | Principal code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Status |
 | --- | ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
 | 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅     |
-| 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
+| 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅     |
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                | ⬜     |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (83 unauth routes, added pass 19: a new public department website, `site.py`, 12 routes), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                         | ⬜     |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ⬜     |
@@ -32194,6 +32236,53 @@ whole.
 ---
 
 ## Log
+
+### 2026-12-04 — Feature 00 (Cross-cutting baseline, pass 21) merged (PR #4914); Feature 01 (Auth & session lifecycle, pass 20): 0 fixed, 0 flagged, 0 new findings
+
+Step 0: `gh api repos/thegspiro/the-logbook/pulls?state=open` returned zero
+PRs, confirming PR #4914 (Feature 00, pass 21) had merged and the rotation
+table had been reset for a new lap with row 00 already `✅`. Row 01 (Auth &
+session lifecycle) was confirmed the next `⬜` row and flipped to `🔄`.
+
+Branch-name reuse check (Pitfall #24): the suggested name
+`claude/security-review-auth-session-lifecycle` had already been merged once
+(pass 12, PR #3684) and separately opened-and-closed-as-duplicate once (pass
+16, PR #4334, confirmed `merged: false` via `gh api`), so this pass pushed
+under `claude/security-review-auth-session-lifecycle-p20` instead.
+
+Loaded `CHECKLIST.md`, `AUTH-01-auth-session.md`'s pass 19 section in full,
+`docs/app-review/auth-session.md` (app-review track, last at pass 6,
+2026-11-02 — all its findings closed, nothing open), and
+`docs/security-review/SEC-00-cross-cutting-baseline.md`'s pass 21 section
+for cross-track awareness (no auth-specific new surface reported there).
+
+**Baseline `982b35706`** (PR #4847's merge, pass 19). Diffed each of this
+feature's 18 tracked files individually against 528 commits (242 non-merge)
+landed since: 16 byte-identical; 2 (`authStore.ts`, `apiClient.ts`) carry
+the Frontend-shared feature's own 2026-12-03 session-reset / blob-error-
+decode work, read in full and confirmed correct and already covered by that
+track's own tests — no duplicate finding filed for the cross-track LOW item
+(`FE19-2`) it had already flagged in its own scope. Route count
+re-enumerated by AST at 38, unchanged, matching `check_route_permissions.py`'s
+348 app-wide total. All standing items (AUTH-23, AUTH-15/17/21/22,
+`REGISTRATION_REQUIRES_APPROVAL`) remain closed.
+
+Environment note: this worktree had no `node_modules` installed at all
+(root or `frontend/`) at the start of this pass; `npm ci` from the repo root
+fixed it with no lockfile change, after which typecheck/lint both ran
+clean. A stray local `flake8==7.5.0` (shadowing the CI-pinned 7.4.1) was
+also removed and reinstalled at the correct pin before running the gate —
+the same recurring environment quirk pass 19 documented.
+
+Completion gate: flake8/black/isort clean (7.4.1/26.10.1/9.0.2),
+`validate_migrations.py --strict` (single head, 857 revisions),
+`check_route_permissions.py --strict` (348 routes, 0 errors/warnings),
+scoped backend tests (`-k "auth or mfa or oauth or session"`, 1166 passed, 1
+pre-existing environment-only `pywebpush` skip), frontend typecheck/lint
+clean. Full write-up: [`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md)
+(Pass 20 section). **PR:** this pass's own (recorded above in "Open PR").
+Row 01 moves to `✅` (pending merge). Next feature: 02 (Permissions &
+roles).
 
 ### 2026-12-04 — Feature 33 (Core infrastructure, pass 18) merged (PR #4912); Feature 34 (Frontend shared, pass 19): 1 fixed (MED), 1 flagged (LOW) — closes a full rotation lap, every row reset to ⬜
 
