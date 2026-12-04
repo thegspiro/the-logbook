@@ -16,6 +16,54 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4916](https://github.com/thegspiro/the-logbook/pull/4916)
+(Feature 01, Auth & session lifecycle, pass 20) merged — confirmed via
+`gh api repos/thegspiro/the-logbook/pulls?state=open` returning exactly one
+open PR, [#4918](https://github.com/thegspiro/the-logbook/pull/4918)
+(`claude/signer-settings-test-race`, a flaky-test fix branch, not a
+`claude/security-review-*` branch) — this pass's own Step 0 check,
+2026-12-04, run fresh. #4918 does not block the rotation and was left
+untouched.
+
+This iteration continued the rotation: **02 (Permissions & roles), pass
+20** — 0 fixed, 0 new findings; all 13 standing findings (PERM-1 through
+PERM-13) re-verified fixed/closed. Baseline `d81c43bd6` (PR #4853, pass 19's
+own merge). 506 commits landed on `main` since that baseline; of this
+feature's tracked files/pairs, all but two are byte-identical to pass 19 —
+`officer_service.py` (+6, a Pitfall #32 fix: `_load_members` now filters
+`User.is_active` so a deactivated or retired officeholder stops signing
+department notices with their own name/email/phone) and the narrow
+rank/role-assignment slice of `users.py` (+58: an audit-durability commit
+fix in `create_member`, a notification-erasure call in
+`delete_user`/`anonymize_member`, and two new self-scoped `/me/event-needs`
+routes — none of which touches the rank/role grant-ceiling or step-up logic
+this feature tracks, confirmed by reading each change in context). The
+28-route AST inventory across `roles.py`/`operational_ranks.py`/
+`officers.py`/`org_chart.py` is unchanged from pass 19 — the app-wide route
+count moved from 347 to 348 only because of the two new self-scoped
+`/me/event-needs` routes in `users.py`, outside this feature's four
+endpoint files. The permission-resolution mechanism itself
+(`dependencies.py`'s `PermissionChecker`/`AllPermissionChecker`,
+`core/permissions.py`'s `permission_matches`) was re-read directly per this
+pass's own instructions and is byte-identical to pass 19's reviewed state.
+No new seeded grant (5 new migrations since pass 19, none touching
+permission/positions/rank code). Completion gate green: flake8/black/isort
+clean against the CI-pinned trio (7.4.1/26.10.1/9.0.2 — black's correct pin
+had to be invoked explicitly by path since a stray `uv`-managed 26.5.1
+shadowed it earlier in `PATH`), single migration head (857 revisions,
+unchanged), `check_route_permissions.py --strict` (348 routes, 0 errors),
+the scoped backend suite (1798 passed, 1 pre-existing environment-only
+skip), frontend typecheck/lint clean. Full write-up:
+[`PERM-02-permissions-roles.md`](./PERM-02-permissions-roles.md) (Pass 20
+section).
+
+**PR (this pass, pass 20)** — [#4919](https://github.com/thegspiro/the-logbook/pull/4919),
+branch `claude/security-review-permissions-roles-p20`. Subscribed to PR
+activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 01, Auth & session lifecycle, pass 20, PR #4916, merged), preserved for history</summary>
+
 **None.** PR [#4914](https://github.com/thegspiro/the-logbook/pull/4914)
 (Feature 00, Cross-cutting baseline, pass 21) merged — confirmed via
 `gh api repos/thegspiro/the-logbook/pulls?state=open` returning exactly one
@@ -54,9 +102,10 @@ errors), the scoped backend suite (1582 passed, 1 pre-existing
 environment-only skip), frontend typecheck/lint clean. Full write-up:
 [`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md) (Pass 20 section).
 
-**PR (this pass, pass 20)** — [#4916](https://github.com/thegspiro/the-logbook/pull/4916),
-branch `claude/security-review-auth-session-p20`. Subscribed to PR
-activity; awaiting CI and merge.
+**PR (that pass, pass 20)** — [#4916](https://github.com/thegspiro/the-logbook/pull/4916),
+branch `claude/security-review-auth-session-p20`. Merged.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 00, Cross-cutting baseline, pass 21, PR #4914, merged), preserved for history</summary>
@@ -32037,7 +32086,7 @@ repeated here.
 | --- | ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
 | 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅     |
 | 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅     |
-| 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                | ⬜     |
+| 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                | ✅     |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (83 unauth routes, added pass 19: a new public department website, `site.py`, 12 routes), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                         | ⬜     |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ⬜     |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                      | ⬜     |

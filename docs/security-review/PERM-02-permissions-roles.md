@@ -1,9 +1,175 @@
 # Security Review — Permissions & Roles
 
-**Prefix:** `PERM` · **Iteration:** 02 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19) · **PR:** #1805 (pass 1), #2136 (pass 3), #2391 (pass 4), #2538 (pass 5), #2596 (pass 6), #2933 (pass 7), #3097 (pass 8), #3212 (pass 9), #3398 (pass 10), #3557 (pass 11, the header's own "this PR" placeholder was never filled in after merge; corrected here), #3685 (pass 12), #3803 (pass 13, same stale-placeholder correction applied here), #3871 (pass 14), #4022 (pass 15), #4348 (pass 16, same stale-placeholder correction applied here), #4633 (pass 17, same stale-placeholder correction applied here), #4714 (pass 18, same stale-placeholder correction applied here), #4853 (pass 19)
+**Prefix:** `PERM` · **Iteration:** 02 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20) · **PR:** #1805 (pass 1), #2136 (pass 3), #2391 (pass 4), #2538 (pass 5), #2596 (pass 6), #2933 (pass 7), #3097 (pass 8), #3212 (pass 9), #3398 (pass 10), #3557 (pass 11, the header's own "this PR" placeholder was never filled in after merge; corrected here), #3685 (pass 12), #3803 (pass 13, same stale-placeholder correction applied here), #3871 (pass 14), #4022 (pass 15), #4348 (pass 16, same stale-placeholder correction applied here), #4633 (pass 17, same stale-placeholder correction applied here), #4714 (pass 18, same stale-placeholder correction applied here), #4853 (pass 19), #TBD (pass 20)
 
 Passes are recorded in this one file rather than a new `PERM<n>-02-*.md` per
 lap, matching what passes 2 and 3 already did here. Newest pass first.
+
+---
+
+## Pass 20 (2026-12-04) — 0 fixed, 0 new findings; PERM-1 through PERM-13 all re-verified fixed/closed
+
+**Baseline:** `d81c43bd6` (PR #4853's merge, pass 19's own head). **Head:**
+current `main` (857-revision migration chain, head `f4a8c2e6b9d1`). 506
+commits between them (226 non-merge).
+
+### Route inventory — re-enumerated by AST, not diffed
+
+Ran a small AST walk (collecting every `@router.get/post/put/patch/delete`
+decorator) over the same four endpoint files, rather than trusting last
+pass's count: **28 routes, unchanged from pass 19** — `roles.py` (13),
+`operational_ranks.py` (7), `officers.py` (3), `org_chart.py` (5), with the
+same method/path/handler triples pass 19 recorded. `check_route_permissions.py
+--strict`'s total moved from 347 to 348 routes app-wide, but the delta is
+entirely outside this feature (two new self-scoped routes in `users.py`,
+below) — none of it is a new route in the four files this feature owns.
+
+### What changed since pass 19
+
+`git diff --stat` against every file/pair this feature tracks
+(`dependencies.py`, `core/permissions.py`, `roles.py` + `role_service.py`,
+`operational_ranks.py` + `operational_rank_service.py`, `officers.py` +
+`officer_service.py`, `org_chart.py` + `org_chart_service.py`,
+`admin_continuity_service.py`, the rank/role-assignment surface in
+`users.py`, and the five tracked frontend files) is non-empty in exactly two:
+`officer_service.py` (+6) and `users.py` (+58). Every other tracked
+file/pair — including `dependencies.py` and `core/permissions.py`, the two
+files this pass's instructions singled out for a fresh look at the
+permission-resolution mechanism itself — is byte-identical to pass 19.
+
+- **`officer_service.py:216-231` (`_load_members`) — now filters
+  `User.is_active`, correctly applying Pitfall #32.** Before this change, a
+  deactivated or retired member who still held an explicit office assignment
+  (`OrganizationOfficer.user_id`) kept being resolved as that office's
+  holder, so every templated notice the office signs (`{{president_name}}`,
+  `{{chief_title}}`) kept the departed member's name, email and phone. The
+  fix adds `User.is_active` to the existing org-scoped `user_ids.in_(...)`
+  query, so a departed member's row is no longer returned and
+  `resolve_office` (`:124-139`) falls through to position auto-detection —
+  the same path already used when the row is hard-deleted. `User.is_active`
+  is the hybrid property at `models/user.py:731-745`
+  (`self.status in ACTIVE_ACCOUNT_STATUSES and not self.deleted_at`, with an
+  identical SQL `.expression` form for use in a `where()`), so this is the
+  correct Pitfall #32 idiom, not a literal `== ACTIVE` — it also catches a
+  soft-deleted row the status-only check would miss. The same filter is
+  already used two methods up, in `_load_holders`
+  (`officer_service.py:191-212`), so the two queries that feed
+  `resolve_office` now agree. **Verified good**, not merely present: read the
+  full method and `resolve_office`'s fallback branch, confirmed the only
+  caller (`OfficerService.resolve`, `:233-245`) passes both results through
+  unchanged.
+
+- **`users.py` — three unrelated changes in the function this feature
+  tracks a narrow slice of (the rank/role-assignment surface in
+  `create_member`/`update_user_profile`); none touches that slice:**
+  - **`create_member` (`:688-730`) — an extra `db.commit()` was inserted
+    after the response model is built, so the audit row recorded at `:702`
+    now survives independently of the directory-provisioning call that
+    follows and can roll back on failure.** Read the full function in order:
+    the rank/role ceiling checks (`_enforce_rank_grant_ceiling`,
+    `_enforce_role_grant_ceiling`) and the `ensure_stepup` call for PERM-10
+    (`:503-560`) are all unchanged, all still run before `db.add(new_user)`
+    (`:610`), and this new commit sits well after all of them — it is a
+    transaction-boundary fix for audit durability, not a change to who may
+    grant what. Confirmed by the diff itself: the only lines added are the
+    commit call and its comment.
+  - **`delete_user` (`:2758-2765`, `:2822-2825`) and `anonymize_member`
+    (`:3994-3996`) — a new `erase_member_from_notifications` call, and two
+    new summary fields reporting its effect.** Read
+    `app/services/notification_erasure.py` in full:
+    `erase_member_from_notifications(db, user, organization_id)` deletes the
+    departing member's own `NotificationLog` rows filtered on
+    `organization_id == org_id` **and** `recipient_id == member` (both
+    conditions, not an OR), and separately rewrites their name to "Former
+    member" inside other members' notification text, scoped the same way
+    (`NotificationLog.organization_id == org_id`) and matched with
+    `ilike(like_pattern(form), escape=LIKE_ESCAPE_CHAR)` — Pitfall #25's
+    exact idiom, confirmed present on every `ilike` call in the file (none
+    omit the `escape` kwarg). Whole-name-only matching via a
+    `(?<!\w)...(?!\w)` regex boundary, so "Doe" cannot false-positive inside
+    "Doerr" — read `member_name_forms`/`_replacer` directly. This is a
+    HIPAA/PII-erasure concern belonging to the Users & organizations feature
+    (USR-07), not a permission or role-escalation one; it is org-scoped and
+    uses the required LIKE-escaping idiom, so nothing in it is a PERM
+    finding.
+  - **Two new self-scoped routes, `GET`/`PUT /users/me/event-needs`
+    (`:4157-4197`)** — gated only by `get_current_user`, with no `user_id`
+    parameter at all, so there is no id to mis-scope; the handler reads and
+    writes only `current_user.event_dietary_restrictions`/
+    `event_accessibility_needs`. This moved `check_route_permissions.py`'s
+    app-wide total from 347 to 348 (confirmed: the only addition in a diff
+    of all route-decorated files is these two). Self-scoped-by-construction
+    like the neighbouring `/me/bottom-navigation` pair; not a permission or
+    tenancy concern and not part of the rank/role-assignment slice of
+    `users.py` this feature tracks, so not re-reported as a PERM finding —
+    noted here only because it is the explanation for the route-count delta
+    above.
+
+### Frontend
+
+All five tracked files (`RoleManagementPage.tsx`, `OfficersPanel.tsx`,
+`OrgChartNodeModal.tsx`, `OrgChartPage.tsx`, `OrgChartDiagram.tsx`) are
+byte-identical to pass 19 (`git diff --stat` empty against all five).
+
+### Seeded-grant sweep (Pitfall #23)
+
+Five new migrations landed since pass 19 (`e7b3c9d1a5f2`, `577ba3a1d`,
+`f4a8c2e6b9d1`, a `_microseconds` fix, and an RSVP/dietary-switch migration).
+Grepped all five for `permission`, `_grant`, `positions`, and
+`operational_rank`: no hits in any of them, and `core/permissions.py` itself
+is byte-identical to pass 19 — so there is no new seeded grant to review this
+pass.
+
+### Mechanism re-check (dependencies.py / core/permissions.py)
+
+Read `_collect_user_permissions`, `PermissionChecker`/`AllPermissionChecker`
+(`require_permission` OR-gates on any match, `require_all_permissions`
+AND-gates on zero missing — both delegate to the same `_has_permission` →
+`permission_matches` choke point), and `permission_matches` itself
+(`core/permissions.py:1252-1278`: global `"*"`, then exact match, then
+`f"{module}.*"` module wildcard, legacy-alias expansion applied to the
+granted set before every check). All three match pass 19's (and every prior
+pass's) description exactly, and the files are byte-identical, so this is a
+re-confirmation rather than a new derivation. **Verified good** — mechanism:
+the diff emptiness above plus a direct read of the three functions.
+
+### Re-verified, not re-derived
+
+- **PERM-1 through PERM-12** — unaffected; every tracked backend file except
+  `officer_service.py` and the unrelated slice of `users.py` above is
+  byte-identical to pass 19.
+- **PERM-13** — already marked RESOLVED as of pass 19 (app-review ORU2-26,
+  verified there by reading `_advance_members`'s fix directly). Re-confirmed
+  this pass that `membership_tier_service.py` is not in the diff since pass
+  19, so the fix stands unmodified.
+- **Baseline grants** — `member`/`firefighter` unchanged (file
+  byte-identical).
+- **OR-gate alternatives** — no new multi-permission `require_permission`/
+  `require_all_permissions` call site anywhere in `backend/app/api` since
+  pass 19 (full diff of that directory tree has no new `Depends(require_` line
+  at all outside the two new self-scoped `/me/event-needs` routes, which take
+  `get_current_user`, not a permission dependency).
+
+### Completion gate
+
+| Check                                                                                                                                      | Result                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                            | ✅ 0 violations                                            |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin — installed explicitly; a stray `uv`-managed 26.5.1 shadowed it earlier in `PATH`) | ✅ clean, 3678 files unchanged                             |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                | ✅ clean                                                   |
+| `python3 scripts/validate_migrations.py --strict`                                                                                          | ✅ single head `f4a8c2e6b9d1`, 857 revisions               |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                          | ✅ 348 routes, 0 errors, 0 warnings                        |
+| Scoped backend tests (`-k "permission or role or officer or org_chart or operational_rank"`)                                               | ✅ 1798 passed, 1 pre-existing skip (`py_vapid`), 0 failed |
+| `cd frontend && npm run typecheck`                                                                                                         | ✅ 0 errors                                                |
+| `cd frontend && npm run lint`                                                                                                              | ✅ 0 errors, 0 warnings                                    |
+
+No fixes needed this pass (nothing in the diff touched this feature's own
+surface in a way that needed one). 0 new findings. All 13 numbered findings
+(PERM-1 through PERM-13) remain fixed/closed.
+
+Row 02 → ✅ (pending this PR's merge); next is Feature 03 (Public surface &
+webhooks) — re-check `list_pull_requests` fresh rather than trusting this
+note.
 
 ---
 
