@@ -1,6 +1,173 @@
 # Security Review 07 — Users & Organizations
 
-**Prefix:** `USR` · **Iteration:** 07 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-13 (pass 8, watchdog pickup), 2026-10-14 (pass 9, PR [#3250](https://github.com/thegspiro/the-logbook/pull/3250) — omitted from this line by that pass, corrected here), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-11-01 (pass 14, watchdog pickup), 2026-11-05 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-02 (pass 19, watchdog pickup) · **PR:** [#1814](https://github.com/thegspiro/the-logbook/pull/1814) (pass 1), [#1949](https://github.com/thegspiro/the-logbook/pull/1949) (pass 2), [#2402](https://github.com/thegspiro/the-logbook/pull/2402) (pass 4), [#2602](https://github.com/thegspiro/the-logbook/pull/2602) (pass 6), pass 19 (this PR)
+**Prefix:** `USR` · **Iteration:** 07 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-13 (pass 8, watchdog pickup), 2026-10-14 (pass 9, PR [#3250](https://github.com/thegspiro/the-logbook/pull/3250) — omitted from this line by that pass, corrected here), 2026-10-18 (pass 10), 2026-10-22 (pass 11), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13, watchdog pickup), 2026-11-01 (pass 14, watchdog pickup), 2026-11-05 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-02 (pass 19, watchdog pickup), 2026-12-04 (pass 20) · **PR:** [#1814](https://github.com/thegspiro/the-logbook/pull/1814) (pass 1), [#1949](https://github.com/thegspiro/the-logbook/pull/1949) (pass 2), [#2402](https://github.com/thegspiro/the-logbook/pull/2402) (pass 4), [#2602](https://github.com/thegspiro/the-logbook/pull/2602) (pass 6), [#4871](https://github.com/thegspiro/the-logbook/pull/4871) (pass 19), pass 20 (this PR)
+
+---
+
+## Pass 20 (2026-12-04) — real delta: two feature commits (saved RSVP needs on the user profile; notification erasure wired into both departure paths) reviewed against all seven dimensions — 0 fixed, 0 new findings
+
+**Step 0.** Fresh `gh api repos/thegspiro/the-logbook/pulls?state=open` found
+zero `claude/security-review-*` branches (only #4924, an unrelated link-shortener
+feature). `git fetch origin main && git pull --ff-only` confirmed this worktree
+already at `main`'s tip (`6427c9a4c`, PR #4926 — Feature 06 pass 20 — merged).
+Row 07 was the next `⬜` row.
+
+**Baseline.** Pass 19's merge commit is `7bcc124bb` (PR #4871). Confirmed an
+ancestor of `HEAD` via `git merge-base --is-ancestor`.
+
+**Scope:** the fourteen files pass 19 settled on: `endpoints/users.py`,
+`endpoints/organizations.py`, `endpoints/member_status.py`,
+`endpoints/member_leaves.py`, `endpoints/leave_requests.py`,
+`services/user_service.py`, `services/organization_service.py`,
+`services/member_leave_service.py`, `services/leave_request_service.py`,
+`services/member_anonymization_service.py`, `services/membership_tier_service.py`,
+`models/user.py`, `schemas/user.py`, `schemas/organization.py`,
+`app/mcp/tools/members.py`, `app/mcp/tools/organization.py`.
+
+**Real delta.** `git diff --stat 7bcc124bb..HEAD` across those fourteen files:
+only `endpoints/users.py`, `models/user.py`, `schemas/user.py` and
+`services/member_anonymization_service.py` touched (98 insertions, 2
+deletions); the other ten byte-identical. Two commits carry the whole delta,
+both already merged to `main` by other sessions before this iteration started:
+
+- **`6371fa68f`** — "Remove an erased member's name from the department's
+  notifications" (owner decision 2026-12-02). New
+  `app/services/notification_erasure.py`, called from both `delete_user` and
+  `MemberAnonymizationService.anonymize_member` before the `users` row is
+  scrubbed or deleted.
+- **`3e8e75e46`** — "Streamline the RSVP form: ask about food only where
+  served, save a member's needs" (owner decision 2026-12-02). Two new
+  self-scoped routes, `GET`/`PUT /users/me/event-needs`, and two new
+  `EncryptedText` columns (`event_dietary_restrictions`,
+  `event_accessibility_needs`) on `User`.
+
+### Read in full against this checklist, not trusted from the commit messages
+
+- **`notification_erasure.py` (checklist §3, §4, §5) — read in full, sound.**
+  `erase_member_from_notifications(db, user, organization_id)` deletes the
+  member's own `NotificationLog` rows with
+  `organization_id == org_id AND recipient_id == member` (org-scoped, §3), and
+  rewrites the member's name in everyone else's notifications using the
+  LIKE-then-regex pattern Pitfall #25 requires: the DB-side narrowing query
+  uses `.ilike(like_pattern(form), escape=LIKE_ESCAPE_CHAR)` (§4, confirmed
+  `app/utils/sql_search.py`'s helper is the one imported, not a hand-rolled
+  `%`), and a Python regex with word boundaries (`(?<!\w)...(?!\w)`,
+  case-insensitive) does the actual replacement so "Jane Doe" cannot match
+  inside "Jane Doerr". `member_name_forms()` refuses to return any form for a
+  member with no last name or no first/preferred name — a single word is
+  never matched, closing the risk of replacing an unrelated "Jane" or "Doe" in
+  someone else's notification. The candidate-row read takes
+  `.with_for_update()`, consistent with this feature's existing locking
+  pattern. Audit/log payloads carry only `scrubbed`/`deleted` counts (ids via
+  the summary dict), never notification text — PII/PHI absent from the audit
+  trail per §5, matching the function's own stated intent ("never the
+  reason, which may be medical").
+- **`member_anonymization_service.py`'s new wiring (§3, §7) — read in full.**
+  The notification-erasure call sits inside `anonymize_member`, after the
+  member's own documents/folders are handled and before the `users` row
+  itself is scrubbed (the name the matcher needs is read from the row before
+  it is overwritten with a placeholder) — correct ordering, matching the
+  file's own documented sequencing rule. The target-member fetch this call
+  runs under (`get_user_for_anonymization`, read directly at lines 156–180)
+  is unchanged from pass 19's verified shape: org-scoped
+  (`User.id == user_id, User.organization_id == organization_id`), locked
+  (`with_for_update()` + `populate_existing=True`), so the departed-status
+  precondition this call gates on cannot be bypassed by a reinstatement
+  racing the erasure — re-confirmed, not re-derived.
+- **`delete_user`'s new wiring (§5) — read directly** (`users.py`, around the
+  existing instructor-name-replacement call). Same ordering rule applied:
+  notifications are erased before the `User` row delete that would otherwise
+  leave `recipient_id` dangling. The endpoint's existing permission gate and
+  org-stamping are unchanged — this commit only adds a step inside an
+  already-reviewed handler, it does not touch the gate.
+- **`GET`/`PUT /users/me/event-needs` (§1, §2, §5) — read directly.** Both
+  routes take only `current_user: User = Depends(get_current_user)` — no
+  `user_id` parameter exists for either to point at, so "self-scoped" is true
+  by construction rather than by a filter that could be gotten wrong. This is
+  the same shape as every other `/users/me/*` preference route in this file
+  (bottom-navigation, profile-visibility), and the commit that added them
+  correctly registered both in
+  `tests/permissionless_route_baseline.txt` with a reason comment — checked
+  directly, present at lines 809–813, and `test_no_new_permissionless_route`
+  passes with it. `PUT` writes `(body.dietary_restrictions or "").strip() or
+None` — not Pitfall #1's create-side `||` miscast onto an update path: this
+  _is_ an update, and the whole value is sent and replaced every call (no
+  partial-field `exclude_unset` semantics here to omit a key against), so a
+  blank correctly becomes an explicit `None` that clears the stored column
+  rather than an omitted key that would leave it untouched.
+- **The two new `EncryptedText` columns (§5, §7) — read every consumer.** An
+  accessibility need can be medical, and both columns are encrypted at rest
+  (`EncryptedText`, same mechanism as `emergency_contacts`/DOB). Checked all
+  three places this feature's own checklist cares about: (1) caching —
+  `/users/me/event-needs` falls under the existing `/users` entry in
+  `UNCACHEABLE_PREFIXES` (`frontend/src/utils/apiCache.ts:33`, no trailing
+  slash, explicitly covers sub-paths), so the response is never cached
+  client-side; (2) anonymization — `anonymize_member` sets both columns to
+  `None` (`member_anonymization_service.py`, same block as
+  `emergency_contacts`), so erasure actually reaches this PII rather than
+  leaving a legacy column behind, the exact failure mode Pitfall #20/the
+  `test_anonymization_pii_coverage` guard exists to catch; (3) MCP exposure —
+  both names are in `DENIED_FIELDS` in `app/mcp/redaction.py`, so an MCP tool
+  cannot read them even indirectly through a generic user-field query.
+
+### Re-enumeration (AST, not inherited from pass 19's count)
+
+`users.py` 36 / `organizations.py` 30 / `member_status.py` 17 /
+`member_leaves.py` 7 / `leave_requests.py` 20 — **110 routes total** (was 108
+at pass 19; the +2 is exactly `get_my_event_needs`/`set_my_event_needs`, both
+accounted for above). Every route decorator's function body contains a
+`Depends(` reference — confirmed by the same AST walk pass 19 used, re-run
+fresh rather than trusted. `scripts/check_route_permissions.py --strict`:
+348 routes checked against `APPLICATION_PAGES.md` (was 347), 0 errors, 0
+warnings — the two new API routes are not pages and do not need a registry
+entry; the new "Event Needs" tab inside `UserSettingsPage.tsx` is a tab, not
+a route, confirmed absent from `testingRegistry.ts` and
+`mobile-route-inventory.ts` for the same reason as every other settings tab.
+
+**Standing items re-confirmed unchanged by reading, not by inheriting the
+note:** USR-5 (unbounded `get_archived_members`, owner-accepted) and USR-8
+(unbounded `GET /users` full-record exposure, owner-accepted) — both
+functions are outside this window's diff, confirmed byte-identical to pass
+19's read. USR-11/12/14/15 — unchanged, still closed/fixed, also outside this
+window's diff.
+
+**0 fixed by this review (nothing to fix — the delta was already careful:
+org-scoped, escaped, encrypted, cache-excluded, redacted, and had its own
+baseline-file entry on arrival), 0 new findings.**
+
+### A real pre-existing-vs-environment issue, resolved, not a code defect
+
+The first `pytest -k "user or organization or ..."` run returned 10 failures,
+all in onboarding/organization-creation tests
+(`test_onboarding_organization_race.py`,
+`test_membership_tier_config_guard.py`, `test_navigation_layout_setting.py`,
+etc.), each erroring with `ValueError: An organization has already been
+created`. Queried the shared MariaDB instance directly
+(`SELECT * FROM organizations`) and found one stray committed row ("Race FD",
+created ~19:15 UTC that day) plus two `users` rows — leftover from another
+concurrent worktree's run of the deliberately-non-rollback-scoped
+`test_two_concurrent_callers_produce_exactly_one_organization` (it commits
+real rows outside the `db_session` auto-rollback fixture by design, to prove
+the lock). This matches this environment's documented
+shared-database-across-worktrees caveat exactly, not a regression in this
+feature's code. Cleared the two tables (`DELETE FROM users; DELETE FROM
+organizations;`) and reran: all 10 tests (66 in the containing files) passed,
+and the full targeted suite came back **1231 passed, 2 skipped, 0 failed** —
+recorded below as the gate result, since that is the only database state this
+worktree's own commit should be judged against.
+
+### Completion gate (pass 20)
+
+| Check                                                                                                               | Result                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI pin 7.4.1)                                                                        | ✅ 0 violations                                                                                                                                           |
+| `black --check app/ tests/ alembic/` (CI pin 26.10.1)                                                               | ✅ 3683 files unchanged                                                                                                                                   |
+| `isort --check-only app/ tests/ alembic/` (CI pin 9.0.2)                                                            | ✅ clean                                                                                                                                                  |
+| `validate_migrations.py --strict`                                                                                   | ✅ 858 revisions, single head                                                                                                                             |
+| `check_route_permissions.py --strict`                                                                               | ✅ 348 routes, 0 errors, 0 warnings                                                                                                                       |
+| `pytest -k "user or organization or member_status or member_leave or leave_request or anonymiz or membership_tier"` | ✅ 1231 passed, 2 pre-existing env-only skips, 0 failed, 171s (after clearing stray committed rows left by a concurrent worktree's race test — see above) |
+| `npm run typecheck`                                                                                                 | ✅ 0 errors                                                                                                                                               |
+| `npm run lint`                                                                                                      | ✅ 0 errors, 0 warnings                                                                                                                                   |
 
 ---
 

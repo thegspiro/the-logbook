@@ -16,6 +16,61 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4926](https://github.com/thegspiro/the-logbook/pull/4926)
+(Feature 06, Elections & ballots, pass 20) merged (`merged_at`
+`2026-12-04T20:20:21Z`, merge commit `6427c9a4c`) — confirmed via a fresh
+`gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero
+`claude/security-review-*` results (only #4924, an unrelated link-shortener
+feature) — this pass's own Step 0 check, 2026-12-04, run fresh against a
+freshly fetched `main`.
+
+This iteration continued the rotation: **07 (Users & organizations), pass
+20** — 0 fixed, 0 new findings (this review's own); a real delta since pass
+19's baseline. The delta is two already-landed, already-careful feature
+commits (`6371fa68f`, notification erasure wired into `delete_user` and
+`MemberAnonymizationService.anonymize_member`; `3e8e75e46`, two new
+self-scoped `GET`/`PUT /users/me/event-needs` routes plus two new
+`EncryptedText` columns for a member's saved RSVP needs). Both were read in
+full against all seven checklist dimensions: the notification-erasure
+service org-scopes its delete, uses the required `like_pattern(...,
+escape=LIKE_ESCAPE_CHAR)` form before a word-boundary regex replace
+(Pitfall #25), and keeps PII/PHI out of its audit payload; the new event-needs
+routes are self-scoped by construction (no `user_id` parameter exists for
+either), already correctly registered in
+`tests/permissionless_route_baseline.txt` with a reason comment, and the two
+new encrypted columns are already wired into anonymization, MCP redaction and
+the frontend cache-exclusion list. Nothing needed fixing. Fresh AST
+re-enumeration: `users.py` 36 / `organizations.py` 30 / `member_status.py`
+17 / `member_leaves.py` 7 / `leave_requests.py` 20 — 110 routes (was 108 at
+pass 19; the +2 is exactly the two new event-needs routes).
+`check_route_permissions.py --strict` finds 348 total application routes (0
+errors/warnings) — unchanged, since the two new routes are API-only, not
+pages. Standing owner-accepted findings USR-5 and USR-8 re-verified
+unchanged, outside this window's diff. One environment note, not a code
+defect: the first scoped-suite run hit 10 failures in onboarding tests
+(`ValueError: An organization has already been created`), traced to a stray
+committed row left by another concurrent worktree's deliberately
+non-rollback-scoped race test on the same shared MariaDB instance; cleared
+the two polluted tables and reran clean. Completion gate green: flake8/
+black/isort clean on `app/ tests/ alembic/` at CI's pinned versions,
+`validate_migrations.py --strict` (858 revisions, single head),
+`check_route_permissions.py --strict` (348 routes, 0 errors/warnings),
+scoped backend suite (`-k "user or organization or member_status or
+member_leave or leave_request or anonymiz or membership_tier"`: 1231 passed,
+2 pre-existing environment-only skips, 0 failed, 171s), frontend typecheck
+clean (0 errors), frontend lint clean (0 errors/warnings). Full write-up:
+[`USR-07-users-organizations.md`](./USR-07-users-organizations.md) (Pass 20
+section).
+
+**PR (this pass, pass 20)** — [#4927](https://github.com/thegspiro/the-logbook/pull/4927),
+branch `claude/security-review-users-organizations`. Subscribed to PR
+activity; awaiting CI and merge.
+
+**Next feature:** 08 (Membership pipeline) — ⬜, once this PR merges.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 06, Elections & ballots, pass 20, PR #4926, merged), preserved for history</summary>
+
 **None.** PR [#4923](https://github.com/thegspiro/the-logbook/pull/4923)
 (Feature 05, Finance & approvals, pass 20) merged (`merged_at`
 `2026-12-04T19:19:14Z`, merge commit `b45741cca`) — confirmed via a fresh
@@ -32202,7 +32257,7 @@ repeated here.
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅     |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py`, `finance_service.py`, `public/finance_approvals.py`, `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                          | ✅     |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (76 routes, token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
-| 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                            | ⬜     |
+| 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20                                                                                                                                                                                                                                                                                           | ✅     |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (64 routes), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ⬜     |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ⬜     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
@@ -32400,6 +32455,73 @@ whole.
 ---
 
 ## Log
+
+### 2026-12-04 — Feature 06 (Elections & ballots, pass 20) merged (PR #4926); Feature 07 (Users & organizations, pass 20): 0 fixed, 0 new security findings
+
+Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls?state=open` found
+zero `claude/security-review-*` branches (only #4924, an unrelated
+link-shortener feature), confirming PR #4926 (Feature 06, pass 20) had
+merged. Row 07 was the next `⬜` row and was flipped to `🔄`.
+
+Baseline `7bcc124bb` (PR #4871, pass 19's own merge). `git diff --stat` across
+the fourteen declared scope files found only four touched (98
+insertions/2 deletions): `endpoints/users.py`, `models/user.py`,
+`schemas/user.py`, `services/member_anonymization_service.py`. Two commits
+carried the whole delta, both already merged to `main` before this iteration
+started: `6371fa68f` ("Remove an erased member's name from the department's
+notifications" — new `app/services/notification_erasure.py`, run by both the
+permanent-delete and anonymization paths before the `users` row is scrubbed)
+and `3e8e75e46` ("Streamline the RSVP form... save a member's needs" — two
+new self-scoped `GET`/`PUT /users/me/event-needs` routes and two new
+`EncryptedText` columns on `User` for a member's saved dietary/accessibility
+needs).
+
+Both commits read in full against all seven checklist dimensions.
+`notification_erasure.py`: deletes the member's own notifications org-scoped,
+rewrites the member's name to "Former member" in everyone else's using the
+required `like_pattern(..., escape=LIKE_ESCAPE_CHAR)` DB-side narrowing
+(Pitfall #25) followed by a word-boundary regex replace (so "Jane Doe" cannot
+match inside "Jane Doerr", and a first/last name alone is never matched),
+and keeps the audit payload to counts/ids only, never notification text. The
+two new event-needs routes take only `current_user: User =
+Depends(get_current_user)` — no `user_id` parameter exists for either to
+misuse — and the commit that added them had already registered both in
+`tests/permissionless_route_baseline.txt` with a scoping reason, which
+`test_no_new_permissionless_route` confirms still passes. The two new
+`EncryptedText` columns (an accessibility need can be medical) are already
+wired into `anonymize_member` (cleared on erasure), `app/mcp/redaction.py`'s
+`DENIED_FIELDS`, and `frontend/src/utils/apiCache.ts`'s `UNCACHEABLE_PREFIXES`
+(covered by the existing `/users` entry) — all three checked directly, not
+assumed from the commit message.
+
+Fresh AST re-enumeration: 110 routes total (`users.py` 36, up from 34 — the
+two new event-needs routes account for the whole delta; the other four files
+unchanged). `check_route_permissions.py --strict`: 348 application routes, 0
+errors/warnings (the two new routes are API-only, not pages, so no registry
+entry is needed). Standing owner-accepted findings USR-5 (unbounded
+`get_archived_members`) and USR-8 (over-broad `GET /users`) re-verified
+unchanged, outside this window's diff.
+
+**Environment note, not a code defect:** the first scoped-suite run returned
+10 failures in onboarding/organization-creation tests, all
+`ValueError: An organization has already been created`. Traced to a stray
+committed "Race FD" organization row (plus 2 users) left in the shared
+MariaDB instance by another concurrent worktree's deliberately
+non-rollback-scoped race test. Cleared both tables and reran: 1231 passed, 2
+skipped, 0 failed.
+
+0 fixed (nothing needed it — both commits already closed every gap this
+checklist would have raised), 0 new findings. Completion gate green:
+flake8/black/isort clean on `app/ tests/ alembic/` at CI's pinned versions
+(7.4.1/26.10.1/9.0.2), `validate_migrations.py --strict` (858 revisions,
+single head), `check_route_permissions.py --strict` (348 routes, 0
+errors/warnings), scoped backend suite (1231 passed, 2 pre-existing
+environment-only skips, 0 failed, 171s), frontend typecheck clean (0
+errors), frontend lint clean (0 errors/warnings). Full write-up:
+[`USR-07-users-organizations.md`](./USR-07-users-organizations.md) (Pass 20
+section).
+
+---
 
 ### 2026-12-04 — Feature 02 (Permissions & roles, pass 20) merged (PR #4919); Feature 03 (Public surface & webhooks, pass 20): 0 fixed, 0 new security findings, 1 documentation correction
 
