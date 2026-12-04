@@ -110,6 +110,21 @@ describe('NfcTagsCard', () => {
     expect(screen.getByText(/by Pat Quartermaster/)).toBeInTheDocument();
   });
 
+  // A failed load read "No NFC tags are linked to this item." — telling the
+  // quartermaster the item is untagged when its tags were never fetched.
+  it('shows a failed load as a failure, not as no tags, and retries', async () => {
+    const user = userEvent.setup();
+    getItemNfcTags.mockRejectedValueOnce(new Error('Network Error'));
+    renderCard();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    expect(screen.queryByText(/No NFC tags are linked/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Left cuff')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('links a typed serial, normalized, with the optional label', async () => {
     const user = userEvent.setup();
     renderCard();

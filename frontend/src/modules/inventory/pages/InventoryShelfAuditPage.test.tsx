@@ -247,6 +247,27 @@ describe('InventoryShelfAuditPage', () => {
     expect(await screen.findByRole('heading', { name: 'Shelf A' })).toBeInTheDocument();
   });
 
+  // A failed load read "No shelves audited yet.", and the error it did raise
+  // sat in the shared slot the next tap cleared.
+  it('keeps a failed recent-audits load in view through a tap, and retries', async () => {
+    const user = userEvent.setup();
+    service.getNfcAudits.mockRejectedValueOnce(new Error('Network Error'));
+    renderWithRouter(<InventoryShelfAuditPage />);
+    const section = await screen.findByRole('region', { name: 'Recent audits' });
+
+    expect(await within(section).findByRole('alert')).toHaveTextContent('Network Error');
+    expect(within(section).queryByText('No shelves audited yet.')).not.toBeInTheDocument();
+
+    await tap('SHELFA');
+    await waitFor(() => expect(screen.queryByText(/No shelf chosen/)).not.toBeInTheDocument());
+    expect(within(section).getByRole('alert')).toHaveTextContent('Network Error');
+
+    service.getNfcAudits.mockResolvedValue({ items: [detail()], total: 1 });
+    await user.click(within(section).getByRole('button', { name: 'Try again' }));
+    expect(await within(section).findByRole('button', { name: 'View' })).toBeInTheDocument();
+    expect(within(section).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('lists the audit schedule, due first, and starts an audit from it', async () => {
     const user = userEvent.setup();
     service.getAuditSchedule.mockResolvedValue({
