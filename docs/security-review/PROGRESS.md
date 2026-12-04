@@ -16,6 +16,45 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4913](https://github.com/thegspiro/the-logbook/pull/4913)
+(Feature 34, Frontend shared, pass 19) merged — confirmed via
+`gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs
+(this pass's own Step 0 check, 2026-12-04, run fresh against a freshly
+fetched `main` at `1a2d1695`).
+
+This iteration continued the rotation: **00 (Cross-cutting baseline), pass
+21** — 0 fixed, 0 flagged, 0 new findings. Baseline `2854d560` (PR #4842,
+pass 20's own merge). All 13 established sweep classes re-swept against the
+565 commits (265 non-merge) landed on `main` since this baseline and found
+clean; the 16-file cross-cutting guard suite ran unmodified (227 passed,
+up from 183 at pass 20 which ran a subset of the same files) and none of
+the guard-test `.py` files themselves were touched this delta, ruling out
+silent weakening of an assertion or an `ALLOWED`/`ALLOWLISTED_PUBLIC` list.
+Two self-scoped routes added this window (`medical_screening.py::get_info_page`,
+`users.py::get_my_event_needs`/`set_my_event_needs`) were confirmed properly
+scoped, each already carrying a dated justification comment in
+`permissionless_route_baseline.txt`. No genuinely new, unclaimed backend or
+frontend module existed this delta — every new file traced to a feature
+pass already completed this same lap (`EV-16`, `MSG-25`, `SKT-19`, `FE19-34`).
+Both standing OPEN items (SEC12-1, S3/MinIO DNS-rebinding TOCTOU; the
+egress-proxy TOCTOU in `docs/KNOWN_LIMITATIONS.md`) re-confirmed unchanged by
+a byte-identical diff. Completion gate green: flake8/black/isort clean
+against the CI-pinned trio (7.4.1/26.10.1/9.0.2), single migration head
+(857 revisions, up from 852), `generate_schema_docs.py --check` clean,
+`check_route_permissions.py --strict` (348 routes, 0 errors), the full
+cross-cutting guard suite (227 passed) plus migration/clock-sweep tests (97
+passed) and targeted new-module tests (123 passed, 1 pre-existing
+environment-only skip), frontend typecheck/lint clean. Full write-up:
+[`SEC-00-cross-cutting-baseline.md`](./SEC-00-cross-cutting-baseline.md)
+(Pass 21 section).
+
+**PR (this pass, pass 21)** — [#PENDING](#), branch
+`claude/security-review-cross-cutting-p21`. To be recorded in a follow-up
+commit on the same branch once opened, per the skill's Step 8.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 34, Frontend shared, pass 19, PR #4913, merged), preserved for history</summary>
+
 **None.** PR [#4912](https://github.com/thegspiro/the-logbook/pull/4912)
 (Feature 33, Core infrastructure, pass 18) merged — confirmed via
 `gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero PRs
@@ -70,9 +109,10 @@ skill's Step 1, every row in the table below has been reset to `⬜` for a
 fresh pass 20, as part of this same doc update (no new feature review was
 started on the reset rows in this run).
 
-**PR (this pass, pass 19)** — [#4913](https://github.com/thegspiro/the-logbook/pull/4913),
-branch `claude/security-review-frontend-shared-p19`. Subscribed to PR
-activity; awaiting CI and merge.
+**PR (that pass, pass 19)** — [#4913](https://github.com/thegspiro/the-logbook/pull/4913),
+branch `claude/security-review-frontend-shared-p19`. Merged.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 33, Core infrastructure, pass 18, PR #4912, merged), preserved for history</summary>
@@ -31949,7 +31989,7 @@ repeated here.
 
 | #   | Feature                   | Prefix | Principal code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Status |
 | --- | ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜     |
+| 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅     |
 | 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                | ⬜     |
 | 03  | Public surface & webhooks | PUB    | `api/public/*` (83 unauth routes, added pass 19: a new public department website, `site.py`, 12 routes), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                         | ⬜     |
