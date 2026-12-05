@@ -56,6 +56,10 @@ const PendingReviewTab: React.FC = () => {
   // impossible to correct (members' own edit form already sends it only when
   // changed).
   const [editOriginalCategory, setEditOriginalCategory] = useState<string | null>(null);
+  // The times as the form first showed them. The form holds minutes, the
+  // entry seconds: re-sending an untouched time rewrote a clocked entry's
+  // start or end to the minute and could move its duration by one.
+  const [editOriginalTimes, setEditOriginalTimes] = useState<{ start: string; end: string }>({ start: '', end: '' });
 
   const loadPage = useCallback(() => {
     void fetchAllEntries({ status: 'pending', skip: pendingPage * DEFAULT_PAGE_SIZE, limit: DEFAULT_PAGE_SIZE });
@@ -136,12 +140,15 @@ const PendingReviewTab: React.FC = () => {
     setRejectingEntryId(null);
     // Convert ISO dates to datetime-local format in org timezone
     const toLocalInput = (iso: string) => formatForDateTimeInput(iso, tz);
+    const start = toLocalInput(entry.clockInAt);
+    const end = entry.clockOutAt ? toLocalInput(entry.clockOutAt) : '';
     setEditData({
-      clock_in_at: toLocalInput(entry.clockInAt),
-      clock_out_at: entry.clockOutAt ? toLocalInput(entry.clockOutAt) : undefined,
+      clock_in_at: start,
+      clock_out_at: end || undefined,
       description: entry.description ?? '',
       category_id: entry.categoryId,
     });
+    setEditOriginalTimes({ start, end });
     setEditOriginalCategory(entry.categoryId);
     setEditEndPin(null);
   };
@@ -174,12 +181,18 @@ const PendingReviewTab: React.FC = () => {
       // `resolveEndUtc` prefers `editEndPin`'s exact instant over re-parsing
       // the string, so a duration selected across a DST fall-back fold
       // submits at its real length instead of being silently shortened.
-      const { category_id: categoryId, ...unchangedCategoryOmitted } = editData;
+      // Category and times are sent only when changed; an omitted key is
+      // "leave it alone" on the server.
+      const { category_id: categoryId, clock_in_at: start, clock_out_at: end, ...rest } = editData;
+      const startChanged = Boolean(start) && start !== editOriginalTimes.start;
+      const endChanged = Boolean(end) && (editEndPin !== null || end !== editOriginalTimes.end);
       await editEntry(editingEntryId, {
-        ...unchangedCategoryOmitted,
+        ...rest,
         ...(categoryId && categoryId !== editOriginalCategory ? { category_id: categoryId } : {}),
-        clock_in_at: editData.clock_in_at ? localToUTC(editData.clock_in_at, tz) : undefined,
-        clock_out_at: editData.clock_out_at ? resolveEndUtc(editData.clock_out_at, editEndPin, tz) : undefined,
+        ...(startChanged && editData.clock_in_at ? { clock_in_at: localToUTC(editData.clock_in_at, tz) } : {}),
+        ...(endChanged && editData.clock_out_at
+          ? { clock_out_at: resolveEndUtc(editData.clock_out_at, editEndPin, tz) }
+          : {}),
       });
       toast.success('Entry updated');
       setEditingEntryId(null);
