@@ -2,9 +2,188 @@
 
 **Prefix:** `TR2` · **Iteration:** B18 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-23 (pass 5), 2026-11-26 (pass 6)
+2026-10-23 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 ---
+
+## Pass 8 (2026-12-05) — double-sent notices, the review queue, and failed loads read as empty: 18 fixed, 3 flagged
+
+### Scope
+
+New since pass 7:
+
+- `1f2a4773a`: a requirement excused for the whole period reads "Excused" and
+  counts as met;
+- `5ee7caf9e`: members on leave, and the compliance export;
+- `dfd7d4946`: its training parts;
+- `70c581875`: photo metadata stripped from uploads.
+
+The pass then worked through the open lists of passes 6 and 7. Both reads
+were delegated, and every finding was re-checked against the code before it
+was recorded. Each fix has a test that was red on the unfixed code. TR2-36
+and TR2-37 are unused.
+
+### Fixed — backend
+
+#### TR2-28 — MED — Pressing "process alerts" during the daily run sent every notice twice — ✅ FIXED
+
+`process_alerts` stamps each tier after sending it and commits at the end. A
+second run that read the records before the first one committed found every
+tier unstamped and sent each notice again (pitfall #36). A run now takes the
+department's `cert_alert_run` lock before loading the organization, and its
+record reads are locking reads. The second run waits, then sees the first
+run's stamps.
+
+**Test:** `test_cert_alert_concurrent_runs.py`.
+
+#### TR2-29 — MED — A progress page opened during the weekly sweep expired or reset an enrollment twice — ✅ FIXED
+
+The page decided on an enrollment it had loaded earlier. Its snapshot did not
+show that the sweep had already acted, so it acted again and sent the notices
+again. Each expiry and reset now re-reads the enrollment under its lock and
+checks the condition again before acting. The sweep counts only the expiries
+it actually made.
+
+**Test:** `test_program_sweep_page_race.py`.
+
+#### TR2-30 — MED — An edit to a pending self-report skipped the department's limits — ✅ FIXED
+
+A member could file 3 hours of an allowed type, then edit it to 40 hours of a
+type the department does not accept, and the edit could be approved. An edit
+that touches the hours or the type is now held to the same limits as a new
+self-report.
+
+#### TR2-31 — MED — The per-member report graded differently from the profile card — ✅ FIXED
+
+`/training/reports/user/{id}` listed two kinds of requirement as pending: one
+still in its catch-up period, and a session requirement with no session held
+yet. It also graded former and compliance-exempt members. The report now
+follows the card's rules (pitfall #29). The tier exemption is unchanged
+pending TR2-6.
+
+#### TR2-32 — LOW — A requirement period could name a day its month does not have — ✅ FIXED
+
+The create and update schemas now refuse days such as June 31 and February 30. February 29 is still allowed. The base schema does not check, so a
+requirement already stored with such a day still lists.
+
+#### Lint suppressions removed
+
+Seventeen `# noqa: E711/E712` filters in the training files were rewritten
+with `.is_()`. The results are unchanged.
+
+### Fixed — frontend
+
+#### TR2-38 — MED — The review queue's record editor showed the submission, not the record — ✅ FIXED
+
+A record corrected on the member's history page reopened with its old values.
+Saving any other field then sent the stale values over the correction. The
+editor now loads the record and fills from it.
+
+#### TR2-39 — MED — An emptied hours box saved 0 hours — ✅ FIXED
+
+An empty box is now refused, with a message on the field (pitfall #1).
+
+#### TR2-40 — MED — The pipeline picker had no stale-response guard — ✅ FIXED
+
+Switching program could show the first program's requirements under the
+second. Approving then sent one program's requirement against the other. The
+picker now uses only the newest load.
+
+#### TR2-41 — LOW-MED — Twelve labels on the review page were not tied to their fields — ✅ FIXED
+
+#### TR2-42 — MED — Override hours of 0 failed the approval — ✅ FIXED
+
+The server refuses 0 override hours, so an approval carrying them failed.
+Zero is now refused in the form. Overrides are sent with approvals only, so a
+value left in the box no longer fails a rejection.
+
+#### TR2-43 — MED — `useLoadData` showed a failed load as "nothing configured" — ✅ FIXED
+
+**Where:** five Training Enhancements sections and the competency heat-map.
+
+**Before:** the hook swallowed load errors. These screens showed an empty
+state, and the effectiveness tallies showed zeros.
+
+**Now:** the hook returns the error and uses only the newest response. All
+six callers show a failure notice with Try again.
+
+#### TR2-44 and TR2-45 — MED — Training Programs and External Training showed a failed load as empty — ✅ FIXED
+
+Both offered "create your first" on a load that had failed. They now show the
+failure with Try again.
+
+#### TR2-46 — MED — The External Training mappings dialog kept the previous provider's rows — ✅ FIXED
+
+Opened on a second provider, the dialog still showed the first provider's
+rows, and kept them if the load failed. Saving could then send a mapping from
+one provider against the other.
+
+Each load now starts empty, only the newest answer is used, and a failure is
+shown.
+
+#### TR2-47 — MED — The member history page had no guard between members — ✅ FIXED
+
+An earlier member's records could land under the next member's name. The page
+now uses only the newest load, and the `eslint-disable` on that effect is
+gone.
+
+#### TR2-48 and TR2-49 — LOW to LOW-MED — The Files dialog — ✅ FIXED
+
+The dialog no longer offers an upload on a voided record, which the server
+refuses. A failed file load now shows the failure, not "No attachments yet."
+
+#### TR2-50 — LOW-MED — A failed enrollment load read "not enrolled in any program" — ✅ FIXED
+
+### Flagged (`KNOWN_LIMITATIONS.md`)
+
+- **TR2-33 (LOW-MED) —** Shift Compliance and the training grader start a
+  rolling window on different days. An existing scheduling test pins the Shift
+  Compliance start, so this goes to the scheduling review (B19).
+- **TR2-34 (MED) —** Reversing an approval commits partway through. A
+  double-click can void the record twice and send "approval reversed" twice.
+  The fix is a restructure of the reversal.
+- **TR2-35 (LOW) —** The per-member report ignores an error reading the
+  department's tier settings, which drops every tier exemption without a log.
+- TR2-24 to TR2-27 are unchanged.
+
+### Open (recorded here only)
+
+- **TR2-51 (LOW) —** The Files dialog's upload is a `<label>` around a hidden
+  input, so a keyboard user cannot reach it.
+
+### Verified good ✅
+
+- **Excused for the whole period:**
+  - The flag is set on all five grader branches, and the met counts are
+    unchanged.
+  - It reaches the matrix, the card, the legend and the CSV/PDF export.
+- **`dfd7d4946`:** the bulk-create announcement counts completed records and
+  is sent after commit. Course totals count completed hours.
+- **Photo metadata:** both training upload paths strip it.
+- **Already fixed:**
+  - The waiver PATCH already checks end after start; that item was fixed on
+    main.
+  - Monthly Status was fixed by B22 pass 7.
+- **Rules:**
+  - The pitfall sweep tests pass.
+  - The updated record editor sends cleared fields as `null`.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8`, `black` and `isort` are clean on the changed files.
+  - `mypy_ratchet.py` reports 0 errors.
+  - `check_endpoint_permissions.py --strict` reports 0 errors.
+  - The training, program, cert-alert, requirement, compliance-export and
+    related files: 1,979 passed. Three tests fail only when parallel workers
+    share the local database; each passes when run on its own.
+  - The sweep tests and new tests: 131 passed.
+- **Frontend:**
+  - `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0` are
+    clean.
+  - 103 files, 1,189 tests passed.
+  - The build is clean. The initial bundle is 406.9 KB.
 
 ## Pass 7 (2026-12-01) — programs and enrollment, cert alerts, the review queue and the requirement editor: 6 fixed, 4 flagged
 

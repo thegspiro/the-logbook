@@ -195,6 +195,7 @@ class TestCertificationAlerts:
             side_effect=[
                 _one(org),
                 _scalars([]),
+                MagicMock(),  # the department's cert-alert run lock
                 _one(org),
                 _scalars([record]),
                 _one(member),

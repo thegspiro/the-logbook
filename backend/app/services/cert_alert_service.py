@@ -47,6 +47,7 @@ from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_template_service import EmailTemplateService
 from app.services.email_theme import ACCENT_RED
 from app.services.notifications_service import NotificationsService
+from app.utils.org_locks import CERT_ALERT_RUN, lock_organization_scope
 from app.utils.org_timezone import org_today, resolve_org_today
 
 # The three switches a department sets on ``cert_alert_config``. The other keys
@@ -183,6 +184,8 @@ class CertAlertService:
             .where(TrainingRecord.expiration_date.isnot(None))
             .where(TrainingRecord.expiration_date <= cutoff)
             .where(TrainingRecord.expiration_date >= today)
+            # A locking read, for process_alerts: see the run lock there.
+            .with_for_update()
         )
         return list(result.scalars().all())
 
@@ -201,6 +204,8 @@ class CertAlertService:
             .where(TrainingRecord.expiration_date.isnot(None))
             .where(TrainingRecord.expiration_date < today)
             .where(TrainingRecord.escalation_sent_at.is_(None))
+            # A locking read, for process_alerts: see the run lock there.
+            .with_for_update()
         )
         return list(result.scalars().all())
 
@@ -308,6 +313,15 @@ class CertAlertService:
             organization_id, NotificationTrigger.TRAINING_EXPIRY
         ):
             return silent
+
+        # One run per department at a time. The daily task and the officer's
+        # process-alerts route both reach here, and each stamps a tier only
+        # after sending it, committing at the end: a second run that read the
+        # records before the first committed sent every notice again (TR2-28,
+        # Pitfall #36). The second run now waits here, and its record reads
+        # are locking reads, which see the first run's stamps; a plain read
+        # would answer from the snapshot this transaction already took.
+        await lock_organization_scope(self.db, organization_id, CERT_ALERT_RUN)
 
         org_result = await self.db.execute(
             select(Organization).where(Organization.id == str(organization_id))

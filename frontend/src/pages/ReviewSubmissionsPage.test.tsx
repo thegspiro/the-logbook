@@ -8,6 +8,7 @@ const getConfig = vi.fn();
 const updateConfig = vi.fn();
 const approveCrewBatch = vi.fn();
 const updateRecord = vi.fn();
+const getRecords = vi.fn();
 
 vi.mock('../services/api', () => ({
   trainingSubmissionService: {
@@ -20,6 +21,7 @@ vi.mock('../services/api', () => ({
   },
   trainingService: {
     updateRecord: (...args: unknown[]) => updateRecord(...args) as unknown,
+    getRecords: (...args: unknown[]) => getRecords(...args) as unknown,
   },
   trainingProgramService: {
     getUserEnrollments: () => Promise.resolve([]),
@@ -207,6 +209,26 @@ describe('ReviewSubmissionsPage', () => {
     beforeEach(() => {
       updateRecord.mockReset();
       updateRecord.mockResolvedValue({});
+      // The record as stored, unchanged since approval.
+      getRecords.mockReset();
+      getRecords.mockResolvedValue([
+        {
+          id: 'rec-1',
+          organization_id: 'org-1',
+          user_id: 'user-1',
+          course_name: 'EMT Recertification',
+          training_type: 'certification',
+          completion_date: '2026-09-27',
+          expiration_date: '2028-09-27',
+          certification_number: 'EMT-12345',
+          issuing_agency: 'NREMT',
+          instructor: 'Capt. Reyes',
+          hours_completed: 24,
+          status: 'completed',
+          created_at: '2026-09-29T03:50:00Z',
+          updated_at: '2026-09-29T03:50:00Z',
+        },
+      ]);
       getPendingSubmissions.mockReset();
       getPendingSubmissions.mockResolvedValue([
         {
@@ -237,7 +259,7 @@ describe('ReviewSubmissionsPage', () => {
       await user.click(await screen.findByRole('button', { name: /EMT Recertification/ }));
       await user.click(screen.getByRole('button', { name: 'Edit Training Record' }));
       for (const value of ['EMT-12345', 'NREMT', '2028-09-27', 'Capt. Reyes']) {
-        await user.clear(screen.getByDisplayValue(value));
+        await user.clear(await screen.findByDisplayValue(value));
       }
       await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 

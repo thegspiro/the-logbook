@@ -26,6 +26,7 @@ import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
 import { NEW_PROGRAM_HREF } from '../components/training/trainingAdminAreas';
 import { RegistryImportPanel } from '../components/training/RegistryImportPanel';
 import { RequirementModal } from '../components/training/RequirementModal';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { ProgramImportSummaryView } from '../components/training/ProgramImportSummaryView';
@@ -64,6 +65,9 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const [sampleTemplates, setSampleTemplates] = useState<SampleTemplateSummary[]>([]);
   const [instantiatingKey, setInstantiatingKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // A failed load must not fall through to the empty state, which offers a
+  // manager Create Your First Pipeline for a department that has pipelines.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   // Deleting a pipeline someone graduated from deactivates it, which drops it
   // from the list; this is the way back to it. Manager-only, like reactivating.
@@ -137,6 +141,7 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     const isStale = () => requestIdRef.current !== requestId;
 
     setLoading(true);
+    setLoadFailed(false);
     try {
       if (visibleTab === 'programs' || visibleTab === 'templates') {
         const data = await trainingProgramService.getPrograms({
@@ -180,8 +185,8 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         setRegistries(regs);
         setCategories(cats);
       }
-    } catch (_error) {
-      // Error silently handled - empty state shown
+    } catch {
+      if (!isStale()) setLoadFailed(true);
     } finally {
       // A superseded request must not clear the spinner the newer one owns.
       if (!isStale()) setLoading(false);
@@ -467,6 +472,8 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
             ></div>
             <p className="text-theme-text-muted mt-4">Loading {visibleTab}...</p>
           </div>
+        ) : loadFailed ? (
+          <LoadFailedNotice message={`The ${visibleTab} could not be loaded.`} onRetry={() => void loadData()} />
         ) : (
           <>
             {visibleTab === 'programs' || visibleTab === 'templates' ? (

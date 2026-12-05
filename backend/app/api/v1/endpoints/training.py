@@ -206,7 +206,7 @@ async def get_training_dashboard_summary(
                 .where(
                     User.organization_id == org_id,
                     User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-                    User.compliance_exempt == False,  # noqa: E712
+                    User.compliance_exempt.is_(False),
                     User.deleted_at.is_(None),
                 )
             )
@@ -219,7 +219,7 @@ async def get_training_dashboard_summary(
             await db.execute(
                 select(TrainingRequirement).where(
                     TrainingRequirement.organization_id == org_id,
-                    TrainingRequirement.active == True,  # noqa: E712
+                    TrainingRequirement.active.is_(True),
                 )
             )
         )
@@ -926,7 +926,7 @@ async def list_courses(
     )
 
     if active_only:
-        query = query.where(TrainingCourse.active == True)  # noqa: E712
+        query = query.where(TrainingCourse.active.is_(True))
 
     if with_classes:
         # Correlated on the course itself, which is already org-scoped above,
@@ -1838,7 +1838,7 @@ async def list_categories(
     )
 
     if active_only:
-        query = query.where(TrainingCategory.active == True)  # noqa: E712
+        query = query.where(TrainingCategory.active.is_(True))
 
     query = query.order_by(TrainingCategory.sort_order, TrainingCategory.name)
 
@@ -2024,7 +2024,7 @@ async def list_requirements(
     )
 
     if active_only:
-        query = query.where(TrainingRequirement.active == True)  # noqa: E712
+        query = query.where(TrainingRequirement.active.is_(True))
 
     if year:
         query = query.where(TrainingRequirement.year == year)
@@ -2844,7 +2844,7 @@ async def get_compliance_summary(
     requirements_result = await db.execute(
         select(TrainingRequirement)
         .where(TrainingRequirement.organization_id == org_id)
-        .where(TrainingRequirement.active == True)  # noqa: E712
+        .where(TrainingRequirement.active.is_(True))
     )
     all_requirements = list(requirements_result.scalars().all())
 
@@ -3273,7 +3273,7 @@ async def parse_historical_import(
     courses_result = await db.execute(
         select(TrainingCourse)
         .where(TrainingCourse.organization_id == current_user.organization_id)
-        .where(TrainingCourse.active == True)  # noqa: E712
+        .where(TrainingCourse.active.is_(True))
     )
     courses = courses_result.scalars().all()
     course_name_map = {c.name.strip().lower(): c for c in courses}
@@ -4002,7 +4002,7 @@ async def get_compliance_matrix(
         .where(
             User.organization_id == org_id,
             User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-            User.compliance_exempt == False,  # noqa: E712
+            User.compliance_exempt.is_(False),
             User.deleted_at.is_(None),
         )
         .order_by(User.last_name, User.first_name)
@@ -4014,7 +4014,7 @@ async def get_compliance_matrix(
         select(TrainingRequirement)
         .where(
             TrainingRequirement.organization_id == org_id,
-            TrainingRequirement.active == True,  # noqa: E712
+            TrainingRequirement.active.is_(True),
         )
         .order_by(TrainingRequirement.name)
     )
@@ -4199,7 +4199,7 @@ async def get_member_period_status(
     reqs_result = await db.execute(
         select(TrainingRequirement).where(
             TrainingRequirement.organization_id == org_id,
-            TrainingRequirement.active == True,  # noqa: E712
+            TrainingRequirement.active.is_(True),
         )
     )
     requirements = reqs_result.scalars().all()
