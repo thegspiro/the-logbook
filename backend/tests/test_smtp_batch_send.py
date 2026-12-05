@@ -201,3 +201,54 @@ class TestReplyHelpers:
     )
     def test_quota_detection(self, code, text, expected):
         assert _is_sending_quota_reply(code, text) is expected
+
+
+class TestSingleMessageRejectionLogging:
+    async def test_a_refused_recipient_is_not_logged_by_address(self):
+        """App review B10 pass 8, MSG2-35: the one-message path redacted the
+        address in its own text and then logged the exception, whose text for
+        ``SMTPRecipientsRefused`` is the refused address itself. It now logs
+        the server's replies, as the batch path does."""
+        from types import SimpleNamespace
+
+        from loguru import logger
+
+        service = EmailService(
+            SimpleNamespace(
+                name="Test FD",
+                email=None,
+                settings={
+                    "email_service": {
+                        "enabled": True,
+                        "platform": "selfhosted",
+                        "smtp_host": "mail.dept.example",
+                        "from_email": "noreply@dept.example",
+                        "smtp_user": "noreply@dept.example",
+                        "smtp_password": "secret",
+                    }
+                },
+            )
+        )
+
+        def refuse(_self, _recipients, _mime):
+            raise smtplib.SMTPRecipientsRefused(
+                {"bob@x.org": (550, b"5.1.1 No such user")}
+            )
+
+        messages: List[str] = []
+        sink_id = logger.add(messages.append, level="ERROR")
+        try:
+            with (
+                patch("app.services.email_service.settings.EMAIL_ENABLED", True),
+                patch.object(EmailService, "_smtp_send", refuse),
+            ):
+                sent, failed = await service.send_email(
+                    ["bob@x.org"], "Drill", "<p>x</p>"
+                )
+        finally:
+            logger.remove(sink_id)
+
+        assert (sent, failed) == (0, 1)
+        assert messages, "the rejection was not logged at all"
+        assert not any("bob@x.org" in m for m in messages)
+        assert any("5.1.1 No such user" in m for m in messages)

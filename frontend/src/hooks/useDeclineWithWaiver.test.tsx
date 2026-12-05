@@ -1,7 +1,8 @@
 /**
  * A quick decline from a list goes through the RSVP form on a session the
  * member may ask to be excused from (owner decision, 2026-11-30), and saves
- * in one tap anywhere else.
+ * in one tap anywhere else. Since 2026-12-05 that form carries the request
+ * itself: one Submit saves the decline and sends the request.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
@@ -12,16 +13,21 @@ import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
 
 const mockEligibility = vi.fn();
 const mockMeetingEligibility = vi.fn();
+const mockSubmit = vi.fn();
+const mockMeetingSubmit = vi.fn();
+const mockDeclinedWithoutAsking = vi.fn();
 vi.mock('../services/attendanceWaiverService', () => ({
   attendanceWaiverService: {
     getEligibility: (...a: unknown[]) => mockEligibility(...a) as unknown,
     get: vi.fn(),
-    submit: vi.fn(),
+    submit: (...a: unknown[]) => mockSubmit(...a) as unknown,
+    declinedWithoutAsking: (...a: unknown[]) => mockDeclinedWithoutAsking(...a) as unknown,
   },
   meetingWaiverService: {
     getEligibility: (...a: unknown[]) => mockMeetingEligibility(...a) as unknown,
     get: vi.fn(),
-    submit: vi.fn(),
+    submit: (...a: unknown[]) => mockMeetingSubmit(...a) as unknown,
+    declinedWithoutAsking: (...a: unknown[]) => mockDeclinedWithoutAsking(...a) as unknown,
   },
 }));
 
@@ -89,7 +95,7 @@ let startDecline: (target: DeclineTarget) => Promise<boolean> = () => Promise.re
 const onSaved = vi.fn();
 
 const Harness: React.FC = () => {
-  const { start, element } = useDeclineWithWaiver('UTC', onSaved);
+  const { start, element } = useDeclineWithWaiver(onSaved);
   startDecline = start;
   return <>{element}</>;
 };
@@ -102,6 +108,10 @@ describe('useDeclineWithWaiver', () => {
     mockMeetingEligibility.mockReset();
     mockGetEvent.mockReset();
     mockCreateOrUpdateRSVP.mockReset();
+    for (const m of [mockSubmit, mockMeetingSubmit, mockDeclinedWithoutAsking]) {
+      m.mockReset();
+      m.mockResolvedValue({ id: 'req-1' });
+    }
     onSaved.mockReset();
     mockEligibility.mockResolvedValue(eligibility());
     mockGetEvent.mockResolvedValue(fullEvent);
@@ -134,7 +144,7 @@ describe('useDeclineWithWaiver', () => {
     await expect(startDecline(training)).resolves.toBe(false);
   });
 
-  it('opens the RSVP form on Not going, then the request with the note filled in', async () => {
+  it('opens the RSVP form on Not going with the request in it, and one Submit sends both', async () => {
     const user = userEvent.setup();
     renderWithRouter(<Harness />);
     let taken = false;
@@ -144,24 +154,28 @@ describe('useDeclineWithWaiver', () => {
     expect(taken).toBe(true);
     const form = await screen.findByRole('dialog', { name: 'RSVP for Ladder Drill' });
     expect(within(form).getByRole('radio', { name: /Not Going/i })).toBeChecked();
+    expect(within(form).getByRole('checkbox', { name: /Ask to be excused/ })).toBeChecked();
 
     await user.click(within(form).getByRole('button', { name: 'Submit RSVP' }));
-    expect(within(form).getByText('Say briefly why you cannot attend.')).toBeInTheDocument();
+    expect(within(form).getAllByText('Say briefly why you cannot attend.').length).toBeGreaterThan(0);
     expect(mockCreateOrUpdateRSVP).not.toHaveBeenCalled();
 
-    await user.type(within(form).getByRole('textbox', { name: /Why can't you attend\?/ }), 'Working that night');
+    await user.type(within(form).getByRole('textbox', { name: /Explanation/ }), 'Working that night');
     await user.click(within(form).getByRole('button', { name: 'Submit RSVP' }));
 
-    const request = await screen.findByRole('dialog', { name: 'Ask to be excused' });
-    expect(within(request).getByRole('textbox', { name: /Explanation/ })).toHaveValue('Working that night');
+    await vi.waitFor(() =>
+      expect(mockSubmit).toHaveBeenCalledWith({ event_id: 'evt-1', reason: 'Working that night' })
+    );
+    // The reason is the deciders' only: the organizers' RSVP note stays empty.
     expect(mockCreateOrUpdateRSVP).toHaveBeenCalledWith(
       'evt-1',
-      expect.objectContaining({ status: 'not_going', notes: 'Working that night' })
+      expect.objectContaining({ status: 'not_going', notes: null })
     );
+    expect(screen.queryByRole('dialog', { name: 'Ask to be excused' })).not.toBeInTheDocument();
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
-  it('on leave: the note starts filled in, is not required, and no request follows', async () => {
+  it('on leave: the note starts filled in, asking starts unticked, and no request is sent', async () => {
     mockEligibility.mockResolvedValue(eligibility({ on_leave: true, leave_notice: 'On leave.' }));
     const user = userEvent.setup();
     renderWithRouter(<Harness />);
@@ -170,6 +184,7 @@ describe('useDeclineWithWaiver', () => {
     });
     const form = await screen.findByRole('dialog', { name: 'RSVP for Ladder Drill' });
     expect(within(form).getByRole('textbox', { name: /Notes/ })).toHaveValue('On an approved leave of absence');
+    expect(within(form).getByRole('checkbox', { name: /Ask to be excused/ })).not.toBeChecked();
 
     await user.click(within(form).getByRole('button', { name: 'Submit RSVP' }));
 
@@ -180,10 +195,12 @@ describe('useDeclineWithWaiver', () => {
       )
     );
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(mockSubmit).not.toHaveBeenCalled();
+    expect(mockDeclinedWithoutAsking).toHaveBeenCalledWith('evt-1');
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
-  it('asks the meeting policy about a business meeting and opens its request', async () => {
+  it('asks the meeting policy about a business meeting and sends its request', async () => {
     const user = userEvent.setup();
     mockMeetingEligibility.mockResolvedValue(eligibility({ event_id: 'mtg-1' }));
     mockGetEvent.mockResolvedValue({
@@ -202,11 +219,14 @@ describe('useDeclineWithWaiver', () => {
     expect(mockEligibility).not.toHaveBeenCalled();
 
     const form = await screen.findByRole('dialog', { name: 'RSVP for December Business Meeting' });
-    await user.type(within(form).getByRole('textbox', { name: /Why can't you attend\?/ }), 'Out of town');
+    expect(within(form).getByRole('checkbox', { name: 'Ask to be excused from this meeting' })).toBeChecked();
+    await user.type(within(form).getByRole('textbox', { name: /Explanation/ }), 'Out of town');
     await user.click(within(form).getByRole('button', { name: 'Submit RSVP' }));
 
-    const request = await screen.findByRole('dialog', { name: 'Ask to be excused' });
-    expect(within(request).getByText(/this meeting still counts against you/i)).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(mockMeetingSubmit).toHaveBeenCalledWith({ event_id: 'mtg-1', reason: 'Out of town' })
+    );
+    expect(mockSubmit).not.toHaveBeenCalled();
   });
 
   it('closes everything when the member cancels the form', async () => {

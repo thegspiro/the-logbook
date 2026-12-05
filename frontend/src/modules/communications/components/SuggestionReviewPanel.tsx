@@ -4,10 +4,11 @@
  * screen does not filter anything itself.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ChevronRight, Forward, Inbox, Lightbulb, Loader2, MessageSquare, Paperclip, X } from 'lucide-react';
 import { EmptyState } from '../../../components/ux';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 import {
   SUGGESTION_DISPOSITION_COLORS,
   SUGGESTION_DISPOSITION_LABELS,
@@ -384,21 +385,34 @@ const SuggestionReviewPanel: React.FC<SuggestionReviewPanelProps> = ({ boxes, se
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [detail, setDetail] = useState<ReviewSuggestionDetail | null>(null);
   const detailRef = useScrollDetailIntoView<HTMLDivElement>(detail?.id);
+  // A save, forward or publish can answer after the reviewer has opened
+  // another submission; its result belongs to the one it was made on, and
+  // showing it under the new selection would send the next save there.
+  const selectedIdRef = useRef(selectedId);
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
+  // Bumped by every first-page load, so neither an older filter's answer nor
+  // a "load more" begun under it can land on the current list.
+  const listRequestRef = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++listRequestRef.current;
     setIsLoading(true);
-    setError(null);
+    setLoadFailed(false);
     try {
       const page = await suggestionsService.listForReview({ boxId, disposition: filter, skip: 0, limit: PAGE_SIZE });
+      if (requestId !== listRequestRef.current) return;
       setItems(page.items);
       setTotal(page.total);
     } catch {
-      setError('Unable to load submissions. Try again.');
+      if (requestId !== listRequestRef.current) return;
+      setLoadFailed(true);
     } finally {
-      setIsLoading(false);
+      if (requestId === listRequestRef.current) setIsLoading(false);
     }
   }, [boxId, filter]);
 
@@ -426,6 +440,7 @@ const SuggestionReviewPanel: React.FC<SuggestionReviewPanelProps> = ({ boxes, se
   }, [selectedId]);
 
   const loadMore = async () => {
+    const requestId = listRequestRef.current;
     setIsLoadingMore(true);
     try {
       const page = await suggestionsService.listForReview({
@@ -434,10 +449,11 @@ const SuggestionReviewPanel: React.FC<SuggestionReviewPanelProps> = ({ boxes, se
         skip: items.length,
         limit: PAGE_SIZE,
       });
+      if (requestId !== listRequestRef.current) return;
       setItems((current) => [...current, ...page.items]);
       setTotal(page.total);
     } catch {
-      toast.error('Unable to load more submissions.');
+      if (requestId === listRequestRef.current) toast.error('Unable to load more submissions.');
     } finally {
       setIsLoadingMore(false);
     }
@@ -445,7 +461,7 @@ const SuggestionReviewPanel: React.FC<SuggestionReviewPanelProps> = ({ boxes, se
 
   const handleChange = (updated: ReviewSuggestionDetail) => {
     const dispositionChanged = detail?.id === updated.id && detail.disposition !== updated.disposition;
-    setDetail(updated);
+    if (updated.id === selectedIdRef.current) setDetail(updated);
     // Under the Open filter a closed submission no longer belongs in the list.
     // The detail stays on screen so the reviewer still sees what they saved.
     const leavesList = dispositionChanged && filter === 'open' && !OPEN_DISPOSITIONS.has(updated.disposition);
@@ -501,16 +517,17 @@ const SuggestionReviewPanel: React.FC<SuggestionReviewPanelProps> = ({ boxes, se
         </div>
       </div>
 
-      {error && (
-        <p role="alert" className="alert-danger text-sm">
-          {error}
-        </p>
-      )}
-
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div>
           {isLoading ? (
             <p className="text-theme-text-muted text-sm">Loading…</p>
+          ) : loadFailed ? (
+            <LoadFailedNotice
+              message="Unable to load submissions."
+              onRetry={() => {
+                void load();
+              }}
+            />
           ) : items.length === 0 ? (
             <EmptyState icon={Inbox} title="No submissions" description="No submissions match these filters." />
           ) : (
@@ -560,7 +577,7 @@ const SuggestionReviewPanel: React.FC<SuggestionReviewPanelProps> = ({ boxes, se
               ))}
             </ul>
           )}
-          {!isLoading && items.length < total && (
+          {!isLoading && !loadFailed && items.length < total && (
             <button
               type="button"
               className="btn-secondary mt-3 inline-flex items-center gap-2 px-4 py-2 disabled:opacity-60"

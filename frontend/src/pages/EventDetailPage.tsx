@@ -40,7 +40,7 @@ import { useRSVPForm } from '../hooks/useRSVPForm';
 import { useEventNotifications } from '../hooks/useEventNotifications';
 import { useOverrideAttendance } from '../hooks/useOverrideAttendance';
 import { EventType as EventTypeEnum, RSVPStatus as RSVPStatusEnum } from '../constants/enums';
-import { declineNeedsNote, declineNoteDefault, hasAttendanceWaivers } from '../utils/attendanceWaivers';
+import { declineNoteDefault, hasAttendanceWaivers } from '../utils/attendanceWaivers';
 import {
   BookOpen,
   Calendar,
@@ -100,7 +100,7 @@ import EventAttendancePetitionPrompt from '../components/event-detail/EventAtten
 import EventAttendancePetitionsCard from '../components/event-detail/EventAttendancePetitionsCard';
 import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
 import AttendanceWaiverCard from '../components/event-detail/AttendanceWaiverCard';
-import { MEETING_WAIVER_WORKFLOW } from '../utils/attendanceWaiverWorkflows';
+import { MEETING_WAIVER_WORKFLOW, TRAINING_WAIVER_WORKFLOW } from '../utils/attendanceWaiverWorkflows';
 import EventTransferModal from '../components/event-detail/EventTransferModal';
 import { buildCsv, downloadCsv } from '../utils/csv';
 import { formatHoursExact } from '../utils/hoursFormatting';
@@ -317,18 +317,13 @@ export const EventDetailPage: React.FC = () => {
   const canApproveTraining = checkPermission('training.manage');
   const { confirm } = useConfirm();
 
-  // A member who declines a training session or business meeting that counts
-  // against them is taken straight to the request to be excused (owner
-  // decisions, 2026-11-29 and 2026-11-30).
-  // Held here rather than in the card: the event reloads after the RSVP saves,
-  // which unmounts the card behind the loading state.
-  const [declinePrompt, setDeclinePrompt] = useState<{ note: string } | null>(null);
-  const clearDeclinePrompt = useCallback(() => setDeclinePrompt(null), []);
-  // What the waiver card last heard from the server. A decline from a
-  // session the member may ask to be excused from needs a note, which becomes
-  // the request's explanation (owner decision, 2026-11-29); declineNeedsNote
-  // has the rule.
+  // What the waiver card last heard from the server. Declining a session the
+  // member may ask to be excused from asks in the RSVP form itself (owner
+  // decision 2026-12-05), and saying Going takes a pending request back.
   const [waiverEligibility, setWaiverEligibility] = useState<AttendanceWaiverEligibility | null>(null);
+  // Bumped after an RSVP, which can send or withdraw a request: the card
+  // reads the server's answer again.
+  const [waiverReloadKey, setWaiverReloadKey] = useState(0);
 
   // Extracted hooks for RSVP form, notifications, and override attendance
   // Refreshes the shared roster alongside the event after the member responds.
@@ -337,14 +332,18 @@ export const EventDetailPage: React.FC = () => {
   const rsvpForm = useRSVPForm({
     eventId,
     event,
-    requireNoteOnDecline: hasAttendanceWaivers(event?.event_type) && declineNeedsNote(event?.id, waiverEligibility),
+    excuse: hasAttendanceWaivers(event?.event_type)
+      ? {
+          eligibility: waiverEligibility,
+          workflow:
+            event?.event_type === EventTypeEnum.BUSINESS_MEETING ? MEETING_WAIVER_WORKFLOW : TRAINING_WAIVER_WORKFLOW,
+        }
+      : undefined,
     declineNoteDefault: hasAttendanceWaivers(event?.event_type)
       ? declineNoteDefault(event?.id, waiverEligibility)
       : undefined,
-    onDeclined: (note) => {
-      if (hasAttendanceWaivers(event?.event_type)) setDeclinePrompt({ note });
-    },
     onSuccess: async () => {
+      setWaiverReloadKey((n) => n + 1);
       await fetchEvent();
       if (canManageAttendance) {
         await fetchRSVPs();
@@ -1257,7 +1256,7 @@ export const EventDetailPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <EventsPageHeader
           icon={Calendar}
           title={event.title}
@@ -1946,8 +1945,7 @@ export const EventDetailPage: React.FC = () => {
                       eventId={event.id}
                       eventTitle={event.title}
                       timezone={tz}
-                      declinePrompt={declinePrompt}
-                      onDeclinePromptHandled={clearDeclinePrompt}
+                      reloadKey={waiverReloadKey}
                       onEligibility={setWaiverEligibility}
                     />
                   )}
@@ -1957,8 +1955,7 @@ export const EventDetailPage: React.FC = () => {
                       eventTitle={event.title}
                       timezone={tz}
                       workflow={MEETING_WAIVER_WORKFLOW}
-                      declinePrompt={declinePrompt}
-                      onDeclinePromptHandled={clearDeclinePrompt}
+                      reloadKey={waiverReloadKey}
                       onEligibility={setWaiverEligibility}
                     />
                   )}
@@ -2292,8 +2289,7 @@ export const EventDetailPage: React.FC = () => {
             onGuestCountChange={rsvpForm.setGuestCount}
             rsvpNotes={rsvpForm.rsvpNotes}
             onRsvpNotesChange={rsvpForm.setRsvpNotes}
-            notesRequired={rsvpForm.notesRequired}
-            notesError={rsvpForm.notesError}
+            excuse={rsvpForm.excuse}
             rsvpDietaryRestrictions={rsvpForm.rsvpDietaryRestrictions}
             onRsvpDietaryRestrictionsChange={rsvpForm.setRsvpDietaryRestrictions}
             rsvpAccessibilityNeeds={rsvpForm.rsvpAccessibilityNeeds}

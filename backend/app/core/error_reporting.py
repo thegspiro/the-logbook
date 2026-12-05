@@ -66,6 +66,9 @@ TOKEN_PATH_PATTERNS = (
     # /training/shift-evaluations/{id} routes keep their ids.
     re.compile(r"(/shift-evaluation/)[^/?#]+", re.IGNORECASE),
     re.compile(r"(/public/v1/shift-evaluations/)[^/?#]+", re.IGNORECASE),
+    # An applicant's physicals page link token, spelled /physicals/{token} on
+    # both the page and the public API (/public/v1/physicals/{token}/...).
+    re.compile(r"(/physicals/)[^/?#]+", re.IGNORECASE),
 )
 
 # ``error_logs.error_type`` is String(50); a longer value fails the insert and
