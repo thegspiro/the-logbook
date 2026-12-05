@@ -5,7 +5,7 @@ Handles admin hours categories, QR clock-in/clock-out, manual entry,
 and approval workflows.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -61,15 +61,23 @@ def _parse_optional_date(value: str | None, field_name: str) -> Optional[datetim
     A bare `datetime.fromisoformat(value)` raises ValueError, which reaches
     the client as an unhandled 500 rather than a 400 for a malformed date
     string — a caller-input error should never surface as a server error.
+
+    An offset is converted to UTC here because the MySQL driver binds a
+    datetime by its wall-clock fields and drops the offset: a bound of
+    midnight at -05:00 was compared as midnight UTC, five hours early. A
+    naive value is taken as UTC, as the columns store it.
     """
     if not value:
         return None
     try:
-        return datetime.fromisoformat(value)
+        parsed = datetime.fromisoformat(value)
     except ValueError:
         raise HTTPException(
             status_code=400, detail=f"Invalid {field_name}: must be an ISO-8601 date"
         )
+    if parsed.tzinfo is not None:
+        return parsed.astimezone(timezone.utc)
+    return parsed
 
 
 # =============================================================================

@@ -6,10 +6,15 @@
  * 2. Clock out (second scan, when already clocked in)
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router';
 import { adminHoursCategoryService, adminHoursClockService } from '../services/api';
-import type { AdminHoursQRData, AdminHoursActiveSession, AdminHoursClockOutResponse } from '../types';
+import type {
+  AdminHoursQRData,
+  AdminHoursActiveSession,
+  AdminHoursClockInResponse,
+  AdminHoursClockOutResponse,
+} from '../types';
 import { toAppError } from '../../../utils/errorHandling';
 import { formatTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -24,7 +29,9 @@ const AdminHoursClockInPage: React.FC = () => {
   const [processing, setProcessing] = useState(false);
 
   // States for the different views
-  const [clockedIn, setClockedIn] = useState(false);
+  // The server's record of the clock-in: its start time is the one credited,
+  // and a phone's own clock can be minutes off it.
+  const [clockedIn, setClockedIn] = useState<AdminHoursClockInResponse | null>(null);
   const [clockedOut, setClockedOut] = useState(false);
   const [showClockOutPrompt, setShowClockOutPrompt] = useState(false);
   const [activeSession, setActiveSession] = useState<AdminHoursActiveSession | null>(null);
@@ -36,13 +43,7 @@ const AdminHoursClockInPage: React.FC = () => {
   const [otherSession, setOtherSession] = useState<AdminHoursActiveSession | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!categoryId) return;
-    void loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoryId]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     if (!categoryId) return;
     try {
       setError(null);
@@ -65,7 +66,11 @@ const AdminHoursClockInPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [categoryId]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   const handleClockIn = async () => {
     if (!categoryId) return;
@@ -74,16 +79,21 @@ const AdminHoursClockInPage: React.FC = () => {
       // An earlier outcome is not this action's.
       setError(null);
       setNotice(null);
-      await adminHoursClockService.clockIn(categoryId);
-      setClockedIn(true);
+      setClockedIn(await adminHoursClockService.clockIn(categoryId));
     } catch (err: unknown) {
       const appError = toAppError(err);
       // If already clocked in to this category, show clock-out
       if (appError.status === 409) {
-        const session = await adminHoursClockService.getActiveSession();
-        if (session) {
+        // The lookup can fail, or find nothing if the session ended in
+        // between; either way the refusal is said rather than swallowed.
+        const session = await adminHoursClockService.getActiveSession().catch(() => null);
+        if (session && session.categoryId === categoryId) {
           setActiveSession(session);
           setShowClockOutPrompt(true);
+        } else if (session) {
+          setOtherSession(session);
+        } else {
+          setError(appError.message || 'Failed to clock in');
         }
       } else {
         // A session in another category may have started since the page
@@ -238,7 +248,10 @@ const AdminHoursClockInPage: React.FC = () => {
             </div>
 
             {error && (
-              <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
+              <div
+                className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10"
+                role="alert"
+              >
                 <p className="text-red-800 dark:text-red-400">{error}</p>
               </div>
             )}
@@ -345,7 +358,7 @@ const AdminHoursClockInPage: React.FC = () => {
                 <h3 className="text-xl font-semibold text-blue-900 dark:text-blue-300">{qrData?.categoryName}</h3>
               </div>
               <p className="text-blue-800 dark:text-blue-300">
-                <span className="font-medium">Started At:</span> {formatTime(new Date(), tz)}
+                <span className="font-medium">Started At:</span> {formatTime(clockedIn.clockInAt, tz)}
               </p>
               <p className="mt-2 text-sm text-blue-700 dark:text-blue-400">
                 Scan the same QR code when you&apos;re done to clock out
@@ -431,7 +444,10 @@ const AdminHoursClockInPage: React.FC = () => {
         )}
 
         {error && (
-          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
+          <div
+            className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10"
+            role="alert"
+          >
             <p className="text-red-800 dark:text-red-400">{error}</p>
           </div>
         )}
