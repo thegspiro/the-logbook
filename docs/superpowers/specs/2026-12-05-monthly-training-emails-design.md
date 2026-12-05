@@ -15,7 +15,7 @@ timezone:
    compliance whose items lapse before the next report, and who came back into
    compliance since last month.
 3. **Chief's escalation** — to the holders of the chief position(s): members
-   out of compliance on a requirement for longer than *that requirement's*
+   out of compliance on a requirement for longer than _that requirement's_
    escalation limit, plus a warning section of members already out who will
    pass the limit before the next email.
 
@@ -78,7 +78,7 @@ committed.
   missed period is visible on exactly one month-end email. See Open question 1.
 - **`include_current_month` moves the grading date.** With it off (org-wide or
   per requirement), `requirement_as_of` grades through the end of the month
-  *before* the date passed in. Calling the grader with the month's last day
+  _before_ the date passed in. Calling the grader with the month's last day
   would grade those requirements a month early.
 - **`rolling_requirement_last_met` is only written when member notices are on.**
   `send_member_compliance_notices` returns before recording when both
@@ -115,17 +115,17 @@ Owner picked A on 2026-12-05.
    0–365 in the schema.
 2. `training_unmet_since` — fallback start dates.
    `id, organization_id (FK CASCADE), user_id (FK CASCADE), requirement_id
-   (FK CASCADE), unmet_since DATE NOT NULL, created_at`. Unique
+(FK CASCADE), unmet_since DATE NOT NULL, created_at`. Unique
    `(user_id, requirement_id)`. A row is written the first month-end a
    requirement is unmet with no derivable date, and deleted when that
    requirement is next seen met, so a later lapse starts a new clock.
 3. `monthly_training_email_sends` — the send record and idempotency key, modelled
    on `leave_notice_sends`.
    `id, organization_id (FK CASCADE), kind VARCHAR(40), period CHAR(7)
-   ('YYYY-MM'), recipient_key VARCHAR(36) NOT NULL (the recipient's user id,
-   deliberately not a foreign key: a SET NULL key would let deleted members'
-   rows collide-free under a MySQL unique index, which admits many NULLs),
-   status ('claimed'|'sent'), sent_at, summary JSON, created_at`. Unique
+('YYYY-MM'), recipient_key VARCHAR(36) NOT NULL (the recipient's user id,
+deliberately not a foreign key: a SET NULL key would let deleted members'
+rows collide-free under a MySQL unique index, which admits many NULLs),
+status ('claimed'|'sent'), sent_at, summary JSON, created_at`. Unique
    `(organization_id, kind, period, recipient_key)`. The officer report's
    department-level record uses `recipient_key = 'org'`. `summary` holds counts
    (and, for the officer report, the ids out of compliance) so next month's
@@ -142,9 +142,9 @@ NULL = all off), one canonical shape settled at write (Pitfall #20):
 
 ```json
 {
-  "member_summary":   {"enabled": true,  "expiring_within_days": 90},
-  "officer_report":   {"enabled": true,  "positions": ["training_officer"]},
-  "chief_escalation": {"enabled": true,  "positions": ["chief"]}
+  "member_summary": { "enabled": true, "expiring_within_days": 90 },
+  "officer_report": { "enabled": true, "positions": ["training_officer"] },
+  "chief_escalation": { "enabled": true, "positions": ["chief"] }
 }
 ```
 
@@ -155,11 +155,11 @@ no existing behaviour is withheld.)
 `EmailKind`s are added to `email_policy.EMAIL_POLICIES`, all optional by
 default, so the department's existing `required_kinds` list governs them:
 
-| Kind | Audience | default_on |
-| --- | --- | --- |
-| `MONTHLY_TRAINING_SUMMARY` | members | true |
-| `TRAINING_OFFICER_MONTHLY_REPORT` | officers | true |
-| `CHIEF_TRAINING_ESCALATION` | officers | true |
+| Kind                              | Audience | default_on |
+| --------------------------------- | -------- | ---------- |
+| `MONTHLY_TRAINING_SUMMARY`        | members  | true       |
+| `TRAINING_OFFICER_MONTHLY_REPORT` | officers | true       |
+| `CHIEF_TRAINING_ESCALATION`       | officers | true       |
 
 The checkbox on the new settings section reads and writes that same
 `required_kinds` list, so the Member Emails & Texts page and this section always
@@ -205,13 +205,13 @@ officer amber, chief red), with a plain-text alternative, and link into the app.
 For a requirement the grader reports unmet (`status` not completed and not in
 `UNGRADED_STATUSES`) as of month end:
 
-| Case | Start date |
-| --- | --- |
-| Certification lapsed (`expired`) | `expiry_date` |
-| Rolling requirement short | day after `rolling_requirement_last_met.last_met_on` |
-| Catch-up deadline passed | `existing_member_deadline` (member joined before `new_member_cutoff_date`) |
-| Periodic window ended unmet (as-of date is the window's end) | `window_end` — see Open question 1 |
-| Anything else unmet | `training_unmet_since.unmet_since` (written on first sight) |
+| Case                                                         | Start date                                                                 |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Certification lapsed (`expired`)                             | `expiry_date`                                                              |
+| Rolling requirement short                                    | day after `rolling_requirement_last_met.last_met_on`                       |
+| Catch-up deadline passed                                     | `existing_member_deadline` (member joined before `new_member_cutoff_date`) |
+| Periodic window ended unmet (as-of date is the window's end) | `window_end` — see Open question 1                                         |
+| Anything else unmet                                          | `training_unmet_since.unmet_since` (written on first sight)                |
 
 A periodic requirement whose window has not ended at the as-of date is "in
 progress" with its deadline ahead: it counts as unmet in the member's standing
@@ -220,7 +220,7 @@ progress" with its deadline ahead: it counts as unmet in the member's standing
 **Rolling last-met dates for every department.** `send_member_compliance_notices`
 is changed to record `rolling_requirement_last_met` before its early return, so
 the date is kept daily whether or not the department sends member notices. The
-date is the last day a run *saw* the requirement met; "out since" is the day
+date is the last day a run _saw_ the requirement met; "out since" is the day
 after. Departments get accurate dates from deployment on; a rolling shortfall
 that began before then falls back to `training_unmet_since`.
 
