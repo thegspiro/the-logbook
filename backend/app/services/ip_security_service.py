@@ -33,6 +33,31 @@ from app.services.separation_of_duties import assert_different_person
 MAX_EXCEPTION_DURATION_DAYS = 90
 
 
+def address_spellings(ip_address: str) -> Set[str]:
+    """Every stored spelling that names exactly the host ``ip_address`` names.
+
+    A dual-stack listener reports an IPv4 peer as ``::ffff:a.b.c.d``, and an
+    exception requested from either spelling is stored as typed, so an
+    approval for one never matched a peer seen as the other. The set holds the
+    address as given, its canonical form, and for an IPv4 address or an
+    IPv4-mapped IPv6 address the other of that pair -- the same host under
+    RFC 4291 section 2.5.5.2, never a different one. Other IPv6 prefixes that
+    embed IPv4 bits (``::a.b.c.d``, NAT64's ``64:ff9b::/96``) are other hosts
+    and are not added. Unparseable input matches only itself.
+    """
+    spellings = {ip_address}
+    try:
+        parsed = ipaddress.ip_address(ip_address.strip())
+    except ValueError:
+        return spellings
+    spellings.add(str(parsed))
+    if isinstance(parsed, ipaddress.IPv4Address):
+        spellings.add(str(ipaddress.IPv6Address(f"::ffff:{parsed}")))
+    elif parsed.ipv4_mapped is not None:
+        spellings.add(str(parsed.ipv4_mapped))
+    return spellings
+
+
 def _live_or_pending() -> Any:
     """A request still waiting, or an approval whose window has not ended.
 
@@ -572,7 +597,7 @@ class IPSecurityService:
         now = datetime.now(timezone.utc)
         result = await db.execute(
             select(IPException.id)
-            .where(IPException.ip_address == ip_address)
+            .where(IPException.ip_address.in_(address_spellings(ip_address)))
             .where(IPException.exception_type == IPExceptionType.ALLOWLIST)
             .where(IPException.approval_status == IPExceptionApprovalStatus.APPROVED)
             .where(IPException.valid_from <= now)
