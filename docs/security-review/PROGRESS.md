@@ -16,6 +16,64 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR #4979 (Feature 18, Training extended, pass 19) merged —
+confirmed via a fresh `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+returning zero `claude/security-review-*` results (this pass's own Step 0
+check, 2026-12-05, run against a freshly fetched `main` at `f942ded94`, the
+merge commit of PR #4979 itself). PR #4979 touched only
+`docs/security-review/PROGRESS.md` and `TRX-18-training-extended.md`
+(confirmed via `gh api repos/thegspiro/the-logbook/pulls/4979/files`) — a
+docs-only merge is not a recordable event per the skill's own rule, so there
+is nothing to log beyond clearing this row. Row 19 (Skills testing) was
+confirmed the next `⬜` row by reading `PROGRESS.md` directly.
+
+This iteration worked **19 (Skills testing), pass 19** — 0 fixed, 0 new
+findings. Prior art (`CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+`SKT-19-skills-testing.md`'s own pass 1-18 history, and app-review's
+`docs/app-review/compliance-skills.md`) loaded directly. Backend is
+byte-identical to pass 18 (PR #4895, merge commit `e8afdf70a9`) across all
+four declared files — `git diff e8afdf70a9..HEAD --stat` on the endpoint,
+service, schema and model files returns nothing. The one real delta is
+frontend-only and closes a gap rather than opening one:
+`frontend/src/stores/skillsTestingStore.ts` gained a `reset()` registered
+with the new shared `utils/sessionReset.ts` (run by `authStore` at both
+sign-in and sign-out), clearing every field of the store — including
+`currentTest`, which holds a full scorecard with the candidate's name and
+the examiner's notes — so a shared examiner device no longer keeps the
+previous member's result in memory across a sign-out. Read the diff and
+`sessionReset.ts`'s two call sites in `authStore.ts` directly rather than
+trusted from the commit message. Every standing fix (SKT-1 through SKT-4,
+SKT2-1, SKT3-1/SKT3-2, SKT4-1 through SKT4-7, SKT17-1) re-verified intact at
+its current line. Fresh AST route enumeration: 29/29 routes, unchanged from
+every prior pass, each carrying `Depends(get_current_user)` or
+`Depends(require_permission(...))`; `check_route_permissions.py --strict`
+(repo root): 351 routes, 0 errors, 0 warnings (up from 348). Org-scoping
+re-swept across all 85 `select(` call sites in the endpoint file (up from
+pass 6's 82). CS7-11 (app-review, LOW — `POST /tests` accepts a candidate of
+any account status) re-confirmed still open as an owner decision, read
+directly rather than cited. Completion gate green: flake8 (7.4.1, installed
+to match CI's pin after the sandbox's `uv`-shadowed 7.5.0 was found) / black
+(26.10.1) / isort (9.0.2) clean on `app/ tests/ alembic/`,
+`validate_migrations.py --strict` (863 revisions, single head
+`7a728051b4e5`), scoped backend suite (`-k "skill or skt"`: 671 passed, 1
+pre-existing environment-only skip (`py_vapid`)), frontend typecheck clean
+(0 errors), frontend lint clean (0 errors, `--max-warnings 10`), scoped
+frontend vitest (30 files importing `skillsTesting*`: 473 passed). Full
+write-up: [`SKT-19-skills-testing.md`](./SKT-19-skills-testing.md) (Pass 19
+section).
+
+**Next feature:** 20 (Compliance) — ⬜, once this PR merges.
+
+**PR (this pass, pass 19)** —
+[#PRPLACEHOLDER](https://github.com/thegspiro/the-logbook/pull/PRPLACEHOLDER),
+branch `BRANCHPLACEHOLDER` (no prior pass used this exact branch name —
+`-p17`/`-p18` each used their own distinct names per Pitfall #24).
+Subscribed to PR activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 18, Training extended,
+pass 19, PR #4979, merged), preserved for history</summary>
+
 **None.** PR #4971 (Feature 17, Training core, pass 19) merged — confirmed
 via a fresh `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
 returning zero `claude/security-review-*` results (this pass's own Step 0
@@ -32691,6 +32749,8 @@ findings are all resolved with no open items. Rotation row 33 -> done.
 
 </details>
 
+</details>
+
 ---
 
 ## Relationship to the existing review passes
@@ -32835,7 +32895,7 @@ repeated here.
 | 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (31 routes, +3 pass 18 — feedback follow-up; public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 113 total, re-enumerated by AST pass 19 (unchanged from pass 18); `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training)                                                                                                                                                        | ✅     |
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/requirement_seat.py` (added pass 17, credited-seat rule)                                                                                                                                                                                                                    | ✅     |
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (22, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19) — 131 total, re-enumerated by AST pass 19                                                                                                                                                                                                                            | ✅     |
-| 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,234 L, re-enumerated pass 17), `services/skills_testing_service.py` (1,607 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
+| 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,361 L, re-enumerated by AST pass 19, unchanged from pass 17/18), `services/skills_testing_service.py` (1,618 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 18 (unchanged from pass 17); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                                     | ⬜     |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                        | ⬜     |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 18); frontend `modules/grants-fundraising`                                                                                                                                                                                                                                                            | ⬜     |
@@ -61716,3 +61776,79 @@ skip (`py_vapid`). `npm run typecheck` — 0 errors. `npm run lint`
 Row 17 → ✅ (pending this PR's merge). Next is Feature 18 (Training
 extended) — re-check `gh api .../pulls` fresh rather than trusting this
 note.
+
+### 2026-12-05 — Feature 18 (Training extended, pass 19) merged (docs-only, nothing to record); Feature 19 (Skills testing, pass 19): watchdog pickup, frontend-only delta, 0 new findings
+
+**Watchdog pickup.** No PR with a `claude/security-review-` head was open
+(`gh api -X GET "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+→ 0 results, confirmed before starting). PR #4979 (Feature 18, Training
+extended, pass 19) had merged (merge commit `f942ded94`) — confirmed via
+`gh api repos/thegspiro/the-logbook/pulls/4979` (`"merged": true`). Its own
+diff (`gh api repos/thegspiro/the-logbook/pulls/4979/files`) touched only
+`docs/security-review/PROGRESS.md` and `TRX-18-training-extended.md` — a
+docs-only PR is not a recordable event per the skill's own rule, so this
+entry records nothing about it beyond clearing the **Open PR** row and
+marking row 18 ✅ (it already read ✅ from PR #4979's own commit; left as
+is). Row 19 (Skills testing) confirmed the next `⬜` row.
+
+This iteration worked **19 (Skills testing), pass 19**. Prior art loaded
+first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+`SKT-19-skills-testing.md`'s own 18-pass history, and
+`docs/app-review/compliance-skills.md` (for CS7-11, the one standing
+app-review flag touching this feature's `POST /tests`).
+
+**Scope check — zero backend delta since pass 18, confirmed byte-for-byte.**
+`git diff e8afdf70a9..HEAD --stat` (pass 18's merge commit, PR #4895) across
+`endpoints/skills_testing.py`, `services/skills_testing_service.py`,
+`schemas/skills_testing.py`, `models/skills_testing.py` returned nothing. No
+migration touches a skills-testing table.
+
+**One real frontend delta, read in full and found to close a gap, not open
+one.** `frontend/src/stores/skillsTestingStore.ts` gained a `reset()`
+registered with the new shared `utils/sessionReset.ts` (run by `authStore`
+at both sign-in and sign-out, confirmed by reading both call sites
+directly). It clears every field the store's state interface declares —
+including `currentTest`, which holds a full scorecard (candidate name,
+examiner notes, marks) — and bumps all four request-sequence counters first
+so a load already in flight for the outgoing member cannot land afterward
+and repopulate the store under the next signed-in member. Before this
+change, nothing cleared a shared examiner device's last-viewed result on
+sign-out — a real data-exposure gap this closes rather than a regression.
+
+**Every standing fix re-verified directly against current code, not cited**:
+SKT-1 (`apply_updates`), SKT-2/SKT-3/create's/validate's SoD (all four
+`assert_different_person` call sites), SKT-4 (`lock_attempt_capacity`'s two
+locks), SKT2-1 (zero `is_practice ==`), SKT3-1 (examiner-viewer rejection),
+SKT3-2 (bounded `limit`/`offset`), SKT4-1/SKT4-2 (`max_length` caps),
+SKT4-3 through SKT4-7 (disclosure/email/void/direct-write guards), SKT17-1
+(`list_tests`' voided-before-validation disguise), Pitfall #32
+(`ACTIVE_ACCOUNT_STATUSES` on `search_candidates`), Pitfall #15
+(`SafeCsvWriter`), Pitfall #25 (`like_pattern`/`escape=`), Pitfall #2 (every
+`SET NULL` FK in the model file is `nullable=True`). **CS7-11** (app-review,
+LOW — `create_test`'s candidate lookup still has no account-status filter,
+unlike `search_candidates`) re-confirmed still open as an owner decision by
+reading the lookup directly.
+
+Fresh AST route enumeration (script written this pass): **29/29 routes**,
+unchanged paths/methods/gates from every prior pass.
+`check_route_permissions.py --strict` (repo root): **351 routes, 0 errors,
+0 warnings** (up from pass 18's 348 by other features' growth). Org-scoping
+re-swept across all 85 `select(` call sites in the endpoint file (up from
+pass 6's 82).
+
+**No new finding.** Full write-up:
+[`SKT-19-skills-testing.md`](./SKT-19-skills-testing.md)'s **Pass 19**
+section.
+
+**Completion gate:** `flake8` (7.4.1, installed explicitly after the
+sandbox's `uv`-shadowed 7.5.0 was found on `PATH`) / `black --check`
+(26.10.1) / `isort --check-only` (9.0.2) on `app/ tests/ alembic/` — all
+clean. `validate_migrations.py --strict` — single head `7a728051b4e5`, 863
+revisions. `check_route_permissions.py --strict` (repo root) — 351 routes,
+0 errors/warnings. Scoped backend pytest (`-k "skill or skt"`) — 671
+passed, 1 pre-existing env-only skip (`py_vapid`). `npm run typecheck` — 0
+errors. `npm run lint` (`--max-warnings 10`) — 0 errors. Scoped frontend
+`npx vitest run` (30 files importing `skillsTesting*`) — 473 passed.
+
+Row 19 → ✅ (pending this PR's merge). Next is Feature 20 (Compliance) —
+re-check `gh api .../pulls` fresh rather than trusting this note.
