@@ -4,17 +4,22 @@
   and ``delete`` looked the submission up by id and organization only, so
   ``/forms/A/submissions/<one of B's>`` acted on B's submission and audited
   it under form A.
+- Two fields added at once took the same position: ``add_field`` placed a
+  new field after the highest position in ``form.fields``, read without a
+  lock, so both requests read the same highest one (pitfall #27).
 """
 
 import uuid
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.dialects import mysql
 
 from app.models.forms import FieldType, FormSubmission
+from app.services.forms_service import FormsService
 from tests.test_forms_submission_pipeline_integration import _form, _org_and_members
 
 
@@ -122,3 +127,80 @@ class TestASubmissionBelongsToTheFormInItsUrl:
 
         assert str(response.id) == submission.id
         assert str(response.form_id) == form_b.id
+
+
+def _sql(statement) -> str:
+    return str(statement.compile(dialect=mysql.dialect()))
+
+
+@pytest.mark.unit
+class TestAnAddedFieldTakesTheNextFreePosition:
+    async def test_the_position_comes_from_a_locked_read_not_the_loaded_form(self):
+        # The form was loaded with two fields; another request has since added
+        # one at position 5 and committed. Only a locking read sees it.
+        form = SimpleNamespace(
+            id="form-1",
+            fields=[
+                SimpleNamespace(id="f0", sort_order=0, field_type="text"),
+                SimpleNamespace(id="f1", sort_order=1, field_type="text"),
+            ],
+            integrations=[],
+        )
+        db = MagicMock()
+        executed: list[str] = []
+        scalars: list[str] = []
+
+        async def execute(statement, *args, **kwargs):
+            executed.append(_sql(statement))
+            return MagicMock()
+
+        async def scalar(statement, *args, **kwargs):
+            scalars.append(_sql(statement))
+            return 5
+
+        db.execute = execute
+        db.scalar = scalar
+        db.flush = AsyncMock()
+        db.commit = AsyncMock()
+        db.refresh = AsyncMock()
+        added: list = []
+        db.add = added.append
+        service = FormsService(db)
+        service.get_form_by_id = AsyncMock(return_value=form)
+        service._refresh_integration_mappings = AsyncMock()
+
+        field, error = await service.add_field(
+            "form-1", "org-1", {"label": "Station", "field_type": "text"}
+        )
+
+        assert error is None
+        assert field.sort_order == 6
+        assert any(
+            "FROM forms" in sql and sql.rstrip().endswith("FOR UPDATE")
+            for sql in executed
+        )
+        assert any(
+            "max(form_fields.sort_order)" in sql and sql.rstrip().endswith("FOR UPDATE")
+            for sql in scalars
+        )
+
+    async def test_a_position_the_admin_chose_is_kept(self):
+        form = SimpleNamespace(id="form-1", fields=[], integrations=[])
+        db = MagicMock()
+        db.execute = AsyncMock()
+        db.scalar = AsyncMock(return_value=9)
+        db.flush = AsyncMock()
+        db.commit = AsyncMock()
+        db.refresh = AsyncMock()
+        service = FormsService(db)
+        service.get_form_by_id = AsyncMock(return_value=form)
+        service._refresh_integration_mappings = AsyncMock()
+
+        field, error = await service.add_field(
+            "form-1",
+            "org-1",
+            {"label": "Station", "field_type": "text", "sort_order": 2},
+        )
+
+        assert error is None
+        assert field.sort_order == 2
