@@ -45,10 +45,15 @@ interface TemplatePreviewPanelProps {
   workflow: TemplateWorkflow;
   /** Printed as the PDF's title. */
   templateName: string;
+  /** The form being edited: a chosen member's earlier goals on it are looked up by this. */
+  templateId: string;
 }
 
-// A goal-review item rates the goals of the member's previous review, which a
-// preview has none of; one example goal shows the builder what is asked.
+// A goal-review item rates the goals of the member's previous review. Sample
+// figures have no member to have any, so one example goal shows the builder
+// what is asked. A chosen member's preview shows their own instead: the goals
+// their last review on this form set, or nothing to rate when it is their
+// first, as a real evaluation would.
 const PREVIEW_GOALS: GoalsUnderReview = {
   evaluation_id: 'preview',
   period_name: 'the previous period',
@@ -63,7 +68,12 @@ const PREVIEW_GOALS: GoalsUnderReview = {
   ],
 };
 
-export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({ definition, workflow, templateName }) => {
+export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({
+  definition,
+  workflow,
+  templateName,
+  templateId,
+}) => {
   const { confirm } = useConfirm();
   const [downloading, setDownloading] = useState(false);
   const [options, setOptions] = useState<PreviewOptions | null>(null);
@@ -103,7 +113,7 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({ defi
       setLoading(true);
       setError(null);
       try {
-        const next = await evaluationTemplatesService.preview(definition, forMember, forPeriod);
+        const next = await evaluationTemplatesService.preview(definition, forMember, forPeriod, templateId);
         if (request !== requestSeq.current) return;
         setPreview(next);
       } catch (err: unknown) {
@@ -117,7 +127,7 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({ defi
         if (request === requestSeq.current) setLoading(false);
       }
     },
-    [definition]
+    [definition, templateId]
   );
 
   // Re-measured whenever who or when changes. Edits made on the other tabs
@@ -150,6 +160,7 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({ defi
         part,
         memberId,
         periodId,
+        templateId,
       });
       saveBlob(pdf, `${templateName} - preview.pdf`);
     } catch (err: unknown) {
@@ -325,7 +336,7 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({ defi
           overallLevels={preview.overall_levels}
           grades={live.grades}
           gradesError={live.error}
-          goalsUnderReview={PREVIEW_GOALS}
+          goalsUnderReview={preview.sample ? PREVIEW_GOALS : (preview.goals_under_review ?? null)}
         />
       )}
     </div>

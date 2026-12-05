@@ -14,6 +14,9 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import func, select, text
 
+from app.api.v1.endpoints.attendance_waiver_requests import (
+    declined_training_session_without_asking,
+)
 from app.core.utils import generate_uuid
 from app.models.attendance_waiver import (
     AttendanceWaiverDeclineReminder,
@@ -21,14 +24,17 @@ from app.models.attendance_waiver import (
 )
 from app.models.event import EventRSVP, RSVPStatus
 from app.models.notification import NotificationLog
+from app.schemas.attendance_waiver import AttendanceWaiverDeclinedWithoutAsking
 from app.services import attendance_waiver_service as engine
 from app.services import scheduled_tasks
 from app.services.attendance_waiver_decline_reminders import (
     REMINDER_CATEGORY,
     AttendanceWaiverDeclineReminders,
+    record_declined_without_asking,
 )
 from app.services.attendance_waiver_service import AttendanceWaiverService
 from tests.waiver_request_support import (
+    load,
     make_meeting_event,
     make_member,
     make_org,
@@ -49,6 +55,7 @@ DRILL = utc(2026, 11, 20, 23)
 WINDOW_OPENS = DRILL - timedelta(hours=24)
 INSIDE = utc(2026, 11, 20, 12)
 MEETINGS = AttendanceWaiverWorkflow.BUSINESS_MEETING
+TRAINING = AttendanceWaiverWorkflow.TRAINING_SESSION
 
 
 class Clock:
@@ -170,7 +177,7 @@ class TestTheReminder:
         assert (row.event_id, row.user_id, row.workflow) == (
             dept.drill,
             dept.member,
-            AttendanceWaiverWorkflow.TRAINING_SESSION,
+            TRAINING,
         )
         assert row.sent_at is not None
 
@@ -371,7 +378,7 @@ class TestOnce:
             AttendanceWaiverDeclineReminder(
                 id=generate_uuid(),
                 organization_id=dept.org,
-                workflow=AttendanceWaiverWorkflow.TRAINING_SESSION,
+                workflow=TRAINING,
                 event_id=dept.drill,
                 user_id=dept.member,
             )
@@ -450,3 +457,53 @@ class TestTheSchedule:
             is scheduled_tasks.run_attendance_waiver_decline_reminders
         )
         assert scheduled_tasks.TASK_INTERVALS_SECONDS[name] == 900
+
+
+class TestDeclinedWithoutAsking:
+    """Owner decision 2026-12-05: a member who declines and unticks "Ask to
+    be excused" has answered the reminder's question, so none is sent."""
+
+    async def test_no_reminder_after_choosing_not_to_ask(
+        self, db_session, dept, clock, outbox
+    ):
+        await _rsvp(db_session, dept.org, dept.drill, dept.member)
+        member = await load(db_session, dept.member)
+
+        recorded = await record_declined_without_asking(
+            db_session, dept.org, member, dept.drill, TRAINING
+        )
+        again = await record_declined_without_asking(
+            db_session, dept.org, member, dept.drill, TRAINING
+        )
+        await _sweep(db_session, [dept.org], INSIDE)
+
+        assert (recorded, again) == (True, False)
+        assert await _bell(db_session, dept.member) == []
+        assert outbox == []
+
+    async def test_nothing_is_recorded_for_a_member_who_is_coming(
+        self, db_session, dept, clock, outbox
+    ):
+        await _rsvp(db_session, dept.org, dept.drill, dept.member, RSVPStatus.GOING)
+        member = await load(db_session, dept.member)
+
+        recorded = await record_declined_without_asking(
+            db_session, dept.org, member, dept.drill, TRAINING
+        )
+
+        assert recorded is False
+        assert await _claims(db_session, dept.member) == 0
+
+    async def test_the_route_records_it_for_the_caller(
+        self, db_session, dept, clock, outbox
+    ):
+        await _rsvp(db_session, dept.org, dept.drill, dept.member)
+
+        await declined_training_session_without_asking(
+            AttendanceWaiverDeclinedWithoutAsking(event_id=dept.drill),
+            db=db_session,
+            current_user=await load(db_session, dept.member),
+        )
+        await _sweep(db_session, [dept.org], INSIDE)
+
+        assert await _bell(db_session, dept.member) == []

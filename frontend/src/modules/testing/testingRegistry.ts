@@ -147,6 +147,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/ballot', label: 'Ballot voting', note: 'Token-based; reached from a ballot email', isPublic: true },
       { path: '/application-status/:token', label: 'Application status', isPublic: true },
       {
+        path: '/physicals/:token',
+        label: 'Physicals page (applicant)',
+        note: "Token-based; reached from an applicant's screening-scheduled email",
+        isPublic: true,
+      },
+      {
         path: '/application-form/:token',
         label: 'Applicant follow-up form',
         note: 'Token-based; reached from a Follow-up Form stage email',

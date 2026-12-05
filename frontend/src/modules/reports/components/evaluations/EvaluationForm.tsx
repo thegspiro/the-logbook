@@ -217,7 +217,7 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
     if (goals.length === 0) {
       return (
         <p className="text-theme-text-secondary mt-2 text-sm">
-          The member&apos;s previous review on this form set no goals, so there is nothing to rate here.
+          There are no goals from an earlier review on this form, so there is nothing to rate here.
         </p>
       );
     }
