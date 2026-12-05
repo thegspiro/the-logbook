@@ -463,7 +463,7 @@ printed on the PDF, which carries both parts in full.
   it was. The response is outside the record hash, so both PDFs carry the hash
   the signatures attested to. `GET /{id}/document` serves the latest PDF;
   `?version=signed` serves the signed one.
-- **Amendment** (`POST /{id}/amend`, `manage`): reopens a finalized
+- **Amendment** (`POST /{id}/amend`, `manage` + step-up since 2026-12-05): reopens a finalized
   evaluation as revision N+1 from the evaluator onward. The self-evaluation
   carries over; the evaluator's part returns as a draft holding their previous
   answers; calibration, approvals and the acknowledgement run again; due dates
@@ -654,7 +654,7 @@ All under `/api/v1/evaluations`.
 | `POST /{id}/calibration/complete`                                                                                             | the person named on the step, else `view_all`; never the evaluator                            |
 | `GET /{id}/steps/{key}/assignee-candidates`                                                                                   | `manage`                                                                                      |
 | `PUT /{id}/steps/{key}/assignee`                                                                                              | `manage`, with step-up                                                                        |
-| `POST /{id}/amend`                                                                                                            | `manage`                                                                                      |
+| `POST /{id}/amend`                                                                                                            | `manage`, with step-up                                                                        |
 | `POST /{id}/delete`                                                                                                           | `delete`, with step-up                                                                        |
 | `PUT /{id}/response`, `POST /{id}/response/submit`                                                                            | the member                                                                                    |
 

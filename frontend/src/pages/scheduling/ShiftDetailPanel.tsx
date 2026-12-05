@@ -23,6 +23,9 @@ import {
   memberSignupClosedReason,
   outreachTitle,
   rosterLocked,
+  shiftNoun,
+  shiftNounTitle,
+  shiftOfficerLabel,
   signupClosedReason,
   shiftEndInstant,
 } from '../../modules/scheduling/utils/shiftBoard';
@@ -182,6 +185,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   }, [loadSettings]);
 
   const [shift, setShift] = useState(initialShift);
+  // An outreach sheet is an event to the people on it, with a lead rather
+  // than a shift officer; a duty shift's wording is unchanged.
+  const noun = shiftNoun(shift);
+  const Noun = shiftNounTitle(shift);
+  const officerLabel = shiftOfficerLabel(shift);
   // The named on-duty officer of this shift may manage its crew, attendance,
   // calls, and closeout even without a department-wide scheduling grant
   // (mirrors the backend's per-shift authority). Editing/deleting the shift
@@ -592,7 +600,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
         user_id: userId,
         position: 'firefighter',
       });
-      toast.success('Member assigned to shift');
+      toast.success(`Member assigned to ${noun}`);
       surfaceAssignmentWarnings(res);
       await refreshAssignments();
       onRefresh?.();
@@ -608,14 +616,14 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     setPendingFlag('signingUp', true);
     try {
       const res = await schedulingService.signupForShift(shift.id, { position: pos });
-      toast.success('Signed up for shift');
+      toast.success(`Signed up for ${noun}`);
       surfaceAssignmentWarnings(res);
       await refreshAssignments();
       onRefresh?.();
     } catch (err) {
       handleAssignmentError(
         err,
-        'Failed to sign up for shift',
+        `Failed to sign up for ${noun}`,
         String(user?.id ?? ''),
         (user && displayNameOf(user)) || 'You'
       );
@@ -665,22 +673,21 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     if (pending.withdrawing) return;
     if (
       !(await confirm({
-        title: 'Withdraw from shift',
-        message:
-          'Withdraw from this shift? Your seat opens for someone else to claim, and getting it back means signing up again while signup is open.',
+        title: `Withdraw from ${noun}`,
+        message: `Withdraw from this ${noun}? Your seat opens for someone else to claim, and getting it back means signing up again while signup is open.`,
         confirmLabel: 'Withdraw',
-        cancelLabel: 'Stay on shift',
+        cancelLabel: `Stay on ${noun}`,
       }))
     )
       return;
     setPendingFlag('withdrawing', true);
     try {
       await schedulingService.withdrawSignup(shift.id);
-      toast.success('Withdrawn from shift');
+      toast.success(`Withdrawn from ${noun}`);
       await refreshAssignments();
       onRefresh?.();
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to withdraw from shift'));
+      toast.error(getErrorMessage(err, `Failed to withdraw from ${noun}`));
     } finally {
       setPendingFlag('withdrawing', false);
     }
@@ -933,11 +940,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       setShift(updated);
       setShowCancelConfirm(false);
       setCancelReason('');
-      toast.success('Shift cancelled');
+      toast.success(`${Noun} cancelled`);
       await refreshAssignments();
       onRefresh?.();
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to cancel shift'));
+      toast.error(getErrorMessage(err, `Failed to cancel ${noun}`));
     } finally {
       setPendingFlag('deleting', false);
     }
@@ -973,10 +980,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       const updated = await schedulingService.updateShift(shift.id, payload);
       setShift(updated);
       setIsEditing(false);
-      toast.success('Shift updated');
+      toast.success(`${Noun} updated`);
       onRefresh?.();
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to update shift'));
+      toast.error(getErrorMessage(err, `Failed to update ${noun}`));
     } finally {
       setPendingFlag('saving', false);
     }
@@ -987,11 +994,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     setPendingFlag('deleting', true);
     try {
       await schedulingService.deleteShift(shift.id);
-      toast.success('Shift deleted');
+      toast.success(`${Noun} deleted`);
       onClose();
       onRefresh?.();
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to delete shift'));
+      toast.error(getErrorMessage(err, `Failed to delete ${noun}`));
     } finally {
       setPendingFlag('deleting', false);
     }
@@ -1027,11 +1034,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       setPassDownNotes('');
       setOverrideChecks(false);
       setOverrideReason('');
-      toast.success('Shift finalized');
+      toast.success(`${Noun} finalized`);
       setShowFinalizeChecklist(false);
       onRefresh?.();
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to finalize shift'));
+      toast.error(getErrorMessage(err, `Failed to finalize ${noun}`));
     } finally {
       setPendingFlag('finalizing', false);
     }
@@ -1044,10 +1051,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       setShift(updated);
       setShowReopenConfirm(false);
       setReopenReason('');
-      toast.success('Shift reopened');
+      toast.success(`${Noun} reopened`);
       onRefresh?.();
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to reopen shift'));
+      toast.error(getErrorMessage(err, `Failed to reopen ${noun}`));
     } finally {
       setPendingFlag('finalizing', false);
     }
@@ -1552,7 +1559,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       className="text-theme-text-muted mobile-touch-target gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-amber-500/10 hover:text-amber-500"
                     >
                       <XCircle className="h-4 w-4" aria-hidden="true" />
-                      Cancel shift
+                      Cancel {noun}
                     </button>
                   )}
                   {/* Hidden while the checklist is open: this button and the one at
@@ -1567,10 +1574,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       <button
                         onClick={() => setShowFinalizeChecklist(true)}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-green-700 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-green-800"
-                        aria-label="Close out shift"
+                        aria-label={`Close out ${noun}`}
                       >
                         <CheckCircle2 className="h-4 w-4" />
-                        Close out shift
+                        Close out {noun}
                       </button>
                     )}
                 </div>
@@ -1659,7 +1666,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               {showDeleteConfirm && (
                 <div className="space-y-3 rounded-lg border border-red-500/20 bg-red-500/10 p-4">
                   <p className="text-sm text-red-700 dark:text-red-300">
-                    Delete this shift? Its assignments, attendance records, logged calls and swap requests are removed
+                    Delete this {noun}? Its assignments, attendance records, logged calls and swap requests are removed
                     with it, and this cannot be undone.
                   </p>
                   <div className="flex items-center justify-end gap-2">
@@ -1677,7 +1684,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       className="btn-primary flex items-center gap-1 px-3 py-1.5 text-sm"
                     >
                       {pending.deleting && <Loader2 className="h-3 w-3 animate-spin" />}
-                      Delete Shift
+                      Delete {Noun}
                     </button>
                   </div>
                 </div>
@@ -1687,7 +1694,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               {showCancelConfirm && (
                 <div className="space-y-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-4">
                   <p className="text-sm text-amber-700 dark:text-amber-300">
-                    Cancel this shift? The record is kept, all assignments are marked cancelled, and the assigned crew
+                    Cancel this {noun}? The record is kept, all assignments are marked cancelled, and the assigned crew
                     is notified.
                   </p>
                   <div>
@@ -1711,7 +1718,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       }}
                       className="text-theme-text-secondary hover:text-theme-text-primary px-3 py-1.5 text-sm"
                     >
-                      Keep Shift
+                      Keep {Noun}
                     </button>
                     <button
                       onClick={() => {
@@ -1721,7 +1728,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       className="inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-800 disabled:opacity-50"
                     >
                       {pending.deleting && <Loader2 className="h-3 w-3 animate-spin" />}
-                      Cancel Shift
+                      Cancel {Noun}
                     </button>
                   </div>
                 </div>
@@ -1732,7 +1739,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                 <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3">
                   <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-600" />
                   <div className="text-sm">
-                    <span className="font-medium text-amber-700 dark:text-amber-300">This shift is cancelled.</span>
+                    <span className="font-medium text-amber-700 dark:text-amber-300">This {noun} is cancelled.</span>
                     {shift.cancellation_reason && (
                       <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">{shift.cancellation_reason}</p>
                     )}
@@ -1775,7 +1782,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               {showFinalizeChecklist && callTrackingMode !== 'count_only' && (
                 <div className="space-y-3 rounded-lg border border-green-500/20 bg-green-500/5 p-4">
                   <h4 className="text-theme-text-primary flex items-center gap-2 text-sm font-semibold">
-                    <CheckCircle2 className="h-4 w-4 text-green-700 dark:text-green-600" /> Before you close this shift
+                    <CheckCircle2 className="h-4 w-4 text-green-700 dark:text-green-600" /> Before you close this {noun}
                   </h4>
 
                   {/* Green and amber were equally passable, so an officer had no way
@@ -2079,7 +2086,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       ) : (
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       )}
-                      Close out shift
+                      Close out {noun}
                     </button>
                   </div>
                 </div>
@@ -2091,7 +2098,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-green-700 dark:text-green-600" />
                     <span className="text-sm font-medium text-green-700 dark:text-green-400">
-                      Shift finalized
+                      {Noun} finalized
                       {shift.finalized_at
                         ? ` on ${formatDateCustom(new Date(shift.finalized_at), { month: 'short', day: 'numeric', year: 'numeric' }, tz)}`
                         : ''}
@@ -2131,7 +2138,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           disabled={pending.finalizing}
                           className="rounded-lg bg-amber-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-800 disabled:opacity-50"
                         >
-                          Reopen shift
+                          Reopen {noun}
                         </button>
                       </div>
                     </div>
@@ -2146,7 +2153,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     <Pencil className="h-3.5 w-3.5" /> Edit Shift
                   </h4>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Shift Date</label>
+                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">{Noun} Date</label>
                     <input
                       type="date"
                       value={editForm.shift_date}
@@ -2247,18 +2254,18 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       value={editForm.notes}
                       onChange={(e) => setEditForm((p) => ({ ...p, notes: e.target.value }))}
                       rows={2}
-                      placeholder="Shift notes"
+                      placeholder={`${Noun} notes`}
                       className={inputCls + ' resize-none'}
                     />
                   </div>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Shift Officer</label>
+                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">{officerLabel}</label>
                     <select
                       value={editForm.shift_officer_id}
                       onChange={(e) => setEditForm((p) => ({ ...p, shift_officer_id: e.target.value }))}
                       className={inputCls}
                     >
-                      <option value="">No shift officer</option>
+                      <option value="">No {officerLabel.toLowerCase()}</option>
                       {memberOptions.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.label}
@@ -2372,7 +2379,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   <div className="bg-theme-surface-hover/50 flex items-center gap-3 rounded-lg p-3">
                     <MapPin className="h-5 w-5 text-green-500" />
                     <div>
-                      <p className="text-theme-text-muted text-xs">Shift Officer</p>
+                      <p className="text-theme-text-muted text-xs">{officerLabel}</p>
                       <p className="text-theme-text-primary text-sm font-medium">{shift.shift_officer_name}</p>
                     </div>
                   </div>
@@ -2392,7 +2399,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   shift with every seat free. */}
               {hasApparatusPositions && !loading && loadFailed && (
                 <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
-                  <p>The crew could not be loaded, so who is on this shift is not shown.</p>
+                  <p>The crew could not be loaded, so who is on this {noun} is not shown.</p>
                   <button type="button" className="btn-secondary btn-sm" onClick={() => setLoadAttempt((n) => n + 1)}>
                     Try again
                   </button>
@@ -2516,7 +2523,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     </div>
                   ) : loadFailed ? (
                     <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
-                      <p>The crew could not be loaded, so who is on this shift is not shown.</p>
+                      <p>The crew could not be loaded, so who is on this {noun} is not shown.</p>
                       <button
                         type="button"
                         className="btn-secondary btn-sm"
@@ -2532,7 +2539,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       <p className="text-theme-text-muted mt-1 text-xs">
                         {canAssign
                           ? 'Use "Assign someone" above to add another member, or sign yourself up below.'
-                          : 'Sign yourself up below to join this shift.'}
+                          : `Sign yourself up below to join this ${noun}.`}
                       </p>
                     </div>
                   ) : (
@@ -2571,7 +2578,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       ref={assignFormRef}
                       className="border-theme-surface-border bg-theme-surface-hover/30 space-y-3 rounded-lg border p-4"
                     >
-                      <h4 className="text-theme-text-primary text-sm font-medium">Assign someone to this shift</h4>
+                      <h4 className="text-theme-text-primary text-sm font-medium">Assign someone to this {noun}</h4>
                       {/* Step 1: Position selection — or, on an outreach sheet, the role */}
                       {isOutreachSheet ? (
                         <div>
@@ -2856,7 +2863,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           )}
                         </p>
                         <p className="text-theme-text-secondary mt-0.5 text-xs">
-                          Members can claim a seat on this shift until then, and so can you.
+                          Members can claim a seat on this {noun} until then, and so can you.
                         </p>
                         <button
                           type="button"
@@ -2871,7 +2878,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       </>
                     ) : (
                       <>
-                        <p className="text-theme-text-primary text-sm font-bold">Signup is closed for this shift</p>
+                        <p className="text-theme-text-primary text-sm font-bold">Signup is closed for this {noun}</p>
                         <p className="text-theme-text-secondary mt-0.5 text-xs">
                           {viewerSignupClosed ?? memberSignupClosed} Reopen it if you are short-handed and someone can
                           still get here.
@@ -2989,7 +2996,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Check className="h-4 w-4 text-green-700 dark:text-green-400" />
-                      <p className="text-sm text-green-700 dark:text-green-400">You are assigned to this shift</p>
+                      <p className="text-sm text-green-700 dark:text-green-400">You are assigned to this {noun}</p>
                     </div>
                     {/* `isPast` alone is day-granular, so on a shift that ended at
                     seven this stayed offered until midnight — beside the very
@@ -3001,8 +3008,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                         }}
                         disabled={pending.withdrawing}
                         className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
-                        title="Withdraw from this shift"
-                        aria-label="Withdraw from this shift"
+                        title={`Withdraw from this ${noun}`}
+                        aria-label={`Withdraw from this ${noun}`}
                       >
                         {pending.withdrawing ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />

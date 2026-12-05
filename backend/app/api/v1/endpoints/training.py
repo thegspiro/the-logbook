@@ -1408,6 +1408,7 @@ async def create_records_bulk(
     """
     org_id = str(current_user.organization_id)
     created = 0
+    completed = 0
     skipped = 0
     failed = 0
     duplicate_warnings: list[DuplicateWarning] = []
@@ -1547,6 +1548,9 @@ async def create_records_bulk(
             created_ids.append(str(new_record.id))
             created_records.append(new_record)
             created += 1
+            # The row's status was normalized by validate_enum_value above.
+            if record_data["status"] == TrainingStatus.COMPLETED.value:
+                completed += 1
         except Exception as e:
             errors.append(f"Row {idx + 1}: {safe_error_detail(e)}")
             failed += 1
@@ -1571,12 +1575,16 @@ async def create_records_bulk(
             username=current_user.username,
         )
 
-        # Bulk create → one summary notification, not one per record.
+    # Bulk create → one summary notification, not one per record. It counts
+    # the completed records only, as a single record is announced only when
+    # completed (INT2-12): a batch of scheduled, cancelled or failed records
+    # is not news for a third-party channel.
+    if completed > 0:
         background_tasks.add_task(
             notify_summary,
             org_id,
             "🎓 Training recorded",
-            f"{created} training record(s) were added.",
+            f"{completed} completed training record(s) were added.",
         )
 
     return BulkTrainingRecordResult(

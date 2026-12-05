@@ -46,7 +46,7 @@ from its open list.
 | B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ✅     |
 | B7  | equipment-check            | EC2    | ✅     |
-| B8  | documents                  | DOC2   | ⬜     |
+| B8  | documents                  | DOC2   | ✅     |
 | B9  | membership pipeline        | MP2    | ✅     |
 | B10 | messaging & communications | MSG2   | ⬜     |
 | B11 | notifications              | NOTIF2 | ⬜     |
@@ -4509,6 +4509,21 @@ secrets redacted for non-admins. See
   seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
+
+- **B8 documents ✅ (pass 8).** Took up pass 7's open list and checked the
+  physicals page's new folder. **8 fixed, 1 flagged:**
+  - DOC2-26: two concurrent uploads with no folder could answer 500.
+  - DOC2-27: folder-creation logs carried names and titles.
+  - DOC2-29: downloads ignored the server's filename.
+  - DOC2-30: a failed permissions load read "No permissions match".
+  - DOC2-31: the upload dialog could be discarded mid-upload.
+  - DOC2-32: `file_name` was typed as always present.
+  - DOC2-33: truncated names had no title.
+  - DOC2-34: the check sheet ticked headers and printed no expiry date.
+  - Flagged: DOC2-28 (MED), existing installations never get the Medical
+    Screening folder.
+
+  Gate clean. See documents.md → Pass 8. Next: B9 membership pipeline.
 
 - **B9 membership pipeline ✅ (pass 8).** Read the new recruitment pause
   (`16bf7887f`) and re-checked pass 7's open list. **12 fixed, 3 flagged:**
