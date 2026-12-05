@@ -1003,8 +1003,9 @@ A connected chat integration posts when someone:
   _course_", so a record added on its own as scheduled, cancelled or failed is
   not posted _(2026-11-26; before, every new record was posted as a
   completion)_. Adding several at once posts one summary to the chat channel,
-  "_N_ training record(s) were added.", which counts every record added,
-  whatever its status
+  "_N_ completed training record(s) were added.", which counts the completed
+  ones, and nothing when none is completed _(2026-12-05; before, it counted
+  every record added, whatever its status)_
 
 The training post names a member and a course in a service outside The
 Logbook. Whether training should be posted at all is open for the owner

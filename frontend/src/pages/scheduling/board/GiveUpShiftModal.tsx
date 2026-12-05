@@ -18,6 +18,7 @@ import {
   memberInitials,
   outreachTitle,
   shiftCrewName,
+  shiftNoun,
   shiftStatusInfo,
 } from '../../../modules/scheduling/utils/shiftBoard';
 import { useSignupWindow } from '../../../modules/scheduling/hooks/useSignupWindow';
@@ -183,7 +184,7 @@ export const GiveUpShiftModal: React.FC<GiveUpShiftModalProps> = ({
             className="focus:ring-theme-focus-ring inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white shadow-sm transition-all hover:bg-red-800 focus:ring-2 focus:outline-hidden disabled:pointer-events-none disabled:opacity-50"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Release shift
+            Release {shiftNoun(shift)}
           </button>
         ) : (
           <button
@@ -206,7 +207,7 @@ export const GiveUpShiftModal: React.FC<GiveUpShiftModalProps> = ({
     <Modal
       isOpen
       onClose={onClose}
-      title={step === 2 ? 'All set' : 'Give up this shift'}
+      title={step === 2 ? 'All set' : `Give up this ${shiftNoun(shift)}`}
       size="md"
       footer={footer}
       titleId="give-up-shift-title"
@@ -351,11 +352,11 @@ export const GiveUpShiftModal: React.FC<GiveUpShiftModalProps> = ({
           <h4 className="text-theme-text-primary text-[17px] font-bold">
             {choice === 'trade'
               ? `Offer sent to ${target?.user_name ?? 'them'}`
-              : `You're off the ${formatCalendarDate(shift.shift_date, { month: 'short', day: 'numeric' })} shift`}
+              : `You're off the ${formatCalendarDate(shift.shift_date, { month: 'short', day: 'numeric' })} ${shiftNoun(shift)}`}
           </h4>
           <p className="text-theme-text-secondary mx-auto mt-1.5 max-w-[380px] text-sm">
             {choice === 'trade'
-              ? `You are still on the roster until ${target?.user_name ?? 'they'} accept. If nobody accepts, the shift stays yours and the duty officer is notified.`
+              ? `You are still on the roster until ${target?.user_name ?? 'they'} accept. If nobody accepts, the ${shiftNoun(shift)} stays yours and the duty officer is notified.`
               : 'The seat is back on the calendar and the duty officer has been notified. Anyone qualified can now claim it.'}
           </p>
         </div>

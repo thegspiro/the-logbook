@@ -134,6 +134,33 @@ class TestTrainingSummary:
         (entry,) = report["entries"]
         assert entry["total_hours"] == 4.0
 
+    async def test_a_courses_hours_are_its_completed_hours_too(self, db_session):
+        """The course table sits beside the member table on one report.
+
+        RPT2-38 limited a member's hours to completed records and left the
+        course's Total Hours adding every record, so the two columns of the
+        same report disagreed: 4 hours for the member, 14 for the course.
+        """
+        org = await _org(db_session)
+        member = await _member(db_session, org, "Pat")
+        db_session.add_all(
+            [
+                _record(org, member, TrainingStatus.COMPLETED, 4.0),
+                _record(org, member, TrainingStatus.FAILED, 8.0),
+                _record(org, member, TrainingStatus.SCHEDULED, 2.0),
+            ]
+        )
+        await db_session.flush()
+
+        report = await ReportsService(db_session).generate_report(
+            org, "training_summary", date(2026, 1, 1), date(2026, 12, 31)
+        )
+
+        (course,) = report["course_breakdown"]
+        assert course["total"] == 3
+        assert course["completed"] == 1
+        assert course["total_hours"] == 4.0
+
 
 class TestInventoryStatus:
     async def test_quantities_are_on_hand_and_retired_items_are_left_out(

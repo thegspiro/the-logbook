@@ -596,8 +596,11 @@ What the documentation pass found while checking the guides against the code
 for the 35 merges after `2bb885a9`. The pass fixed the documentation it found
 wrong (listed in `docs/CHANGE_AUDIT_2026-11.md`) and changed no code.
 
-**Defects in the code, not yet fixed.**
+**Defects in the code.** Six of the seven are fixed as of 2026-12-05; the
+entries are kept as recorded, each with what fixed it. One is open.
 
+- **Fixed 2026-12-05.** `canSendReminders` reads `is_draft`, so a draft
+  offers neither reminder. As recorded:
 - **A draft event offers reminders that are refused.** #4758 left **Remind
   Non-respondents** and **Remind All Members** in **More** on a draft because
   the API accepted them there. #4747, merged the same day, made the API
@@ -605,12 +608,17 @@ wrong (listed in `docs/CHANGE_AUDIT_2026-11.md`) and changed no code.
   unpublished event". `canSendReminders` in `EventDetailPage.tsx` does not
   read `is_draft`, so the two items are offered and fail. Guide 04 says a
   draft is refused.
+- **Fixed 2026-12-05.** The open-seats email and the seat-request emails
+  link `?tab=staffing` (`app/utils/event_links.py`). As recorded:
 - **The open-seats email opens the wrong tab.** Since #4759 the Apparatus &
   Crew and Volunteer staffing cards are on the event page's **Staffing &
   outreach** tab, and the page opens on **Overview**. The seat-call email
   (`apparatus_seat_call_service.py`) links `/events/{id}` with no `?tab=`, so
   a member following it lands on Overview and has to find the tab. No backend
   link carries `?tab=staffing`.
+- **Open.** Withholding the question from the link is deliberate (it would
+  list members to whoever has the link), so this needs a decision on who
+  may answer such a form and where, not a patch. As recorded:
 - **A form's Member Lookup question never reaches the form's link**, signed in
   or not (`api/public/forms.py` drops `member_lookup` fields). A form that
   requires one, such as the Equipment Assignment starter template's
@@ -618,6 +626,8 @@ wrong (listed in `docs/CHANGE_AUDIT_2026-11.md`) and changed no code.
   Submit** tab by someone who manages forms. FORM2-13 fixed the link refusing
   such a form; the question itself is still unreachable there.
 
+- **Fixed 2026-12-05.** `generateICSContent` reads `location_name`, so
+  every caller gets it. As recorded:
 - **Add to Calendar still leaves the location out in two places** (found by
   the 2026-11-30 re-check). EV2-28 fixed the button beside an event's title
   (`EventDetailPage.tsx` passes `location_name`). **More → Add to Calendar**,
@@ -625,17 +635,29 @@ wrong (listed in `docs/CHANGE_AUDIT_2026-11.md`) and changed no code.
   on the Events list (`EventListCard.tsx`) still call `downloadICSFile(event)`
   with `event.location`, which is empty for a location chosen from the
   department's list.
+- **Fixed 2026-12-05.** The course table counts completed hours only. As
+  recorded:
 - **The Training & Program Progress Summary's per-course Total Hours counts
   every record** (found by the 2026-11-30 re-check). RPT2-38 limited the
   per-member hours to completed records; the course table's `total_hours`
   in `reports_service.py` still adds `hours_completed` whatever the status,
   so the two columns of one report can disagree.
+- **Fixed 2026-12-05.** The summary counts completed records and is not
+  posted when there are none. As recorded:
 - **A bulk add of training records is announced to chat whatever their
   status** (found by the 2026-11-30 re-check). INT2-12 gated the single-record
   announcement on a completed record; the bulk path in `training.py` still
   posts "_N_ training record(s) were added." for any records created.
+- **Fixed 2026-12-05.** The placeholder names the description too. As
+  recorded:
 - **The Opportunities search box still says "Search by name or agency..."**
   although the search also matches the description (GF2-16).
+- **Fixed 2026-12-05, and traced.** A member's claim that finds its key
+  taken rolls the session back, which expires the organization row and the
+  claim rows already taken; the email step then read them from sync code.
+  The members after that one were not emailed and their rows stayed
+  pending. The step now reloads what it reads after the claims
+  (`MessageDeliveryService._reload`). As recorded:
 - **A department message's email step failed five times on the screenshot
   demo stack** (2026-11-29, seeding and capture). The backend logged
   "Department message email escalation failed: greenlet*spawn has not been
@@ -2603,7 +2625,10 @@ A station tour or a school visit is staffed from the schedule, on a community
 outreach signup sheet. The owner ruled that this is not a duty shift:
 
 - **Wording.** Scheduling names a sheet by its event with a "Community
-  outreach" tag, and each seat by its role.
+  outreach" tag, and each seat by its role. Its seat list is headed
+  "Volunteers". Since 2026-12-05 its buttons and messages say "event" where a
+  duty shift's say "shift" ("Cancel event", "Give up this event"), and the
+  person running it is the "Event lead", not the "Shift Officer".
 - **Shift hours.** Time on a sheet is left out of every shift-hours total and
   out of the shifts worked toward a shift requirement
   (`app/utils/duty_shifts.py`). This applies to past sheets as well, so a
@@ -2640,6 +2665,12 @@ Left as they are, and worth knowing:
   sheet would still count as shift hours. None is expected on a sheet.
 - **A shift completion report's crew list still shows "Volunteer"** for a
   sheet seat. That endpoint does not carry the role.
+- **Emails and notifications about a sheet still say "shift".** The
+  2026-12-05 wording change covers the screens and the server-written
+  messages shown on them (the check-in and signup-closed lines). Reminders,
+  check-out nudges and cancellation emails were left for a later pass.
+- **A day's count still reads "2 shifts"** in the calendar's day header when
+  one of the two is an outreach sheet, and the tab is still "Open Shifts".
 
 ## Outreach — Vocabulary and Community Risk Reduction Direction (Owner Decisions, 2026-11-21)
 

@@ -2714,6 +2714,32 @@ describe('EventDetailPage', () => {
       expect(screen.getByRole('button', { name: 'Duplicate Event' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /View QR Code/ })).not.toBeInTheDocument();
     });
+
+    // The API refuses reminders for a draft ("Cannot send reminders for an
+    // unpublished event"): members cannot see the event yet. Offering the two
+    // items only produced that refusal.
+    it('offers no reminders until it is published', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...mockEvent, is_draft: true });
+
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'More' }));
+      expect(screen.getByRole('button', { name: 'Duplicate Event' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remind Non-respondents' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remind All Members' })).not.toBeInTheDocument();
+    });
+
+    it('offers both reminders once it is published', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...mockEvent, is_draft: false });
+
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'More' }));
+      expect(screen.getByRole('button', { name: 'Remind Non-respondents' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Remind All Members' })).toBeInTheDocument();
+    });
   });
 
   describe('Sections', () => {

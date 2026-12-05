@@ -15,6 +15,8 @@ import type { SwapRequest } from '../../../types/scheduling';
 import {
   isShiftClaimable,
   shiftHeading,
+  shiftNoun,
+  shiftNounTitle,
   shiftPeriodLetter,
   toDateKey,
 } from '../../../modules/scheduling/utils/shiftBoard';
@@ -101,7 +103,9 @@ export const DayDetailPanel: React.FC<DayDetailPanelProps> = ({
     <div className="flex min-h-0 flex-col gap-5 lg:overflow-y-auto">
       {nextShift && (
         <section className="card shrink-0 border-l-4 border-l-blue-600 p-4 dark:border-l-blue-400">
-          <p className="text-theme-text-muted text-[10px] font-bold tracking-[0.12em] uppercase">Your next shift</p>
+          <p className="text-theme-text-muted text-[10px] font-bold tracking-[0.12em] uppercase">
+            Your next {shiftNoun(nextShift)}
+          </p>
           <p className="text-theme-text-primary mt-1 text-base font-bold">
             {formatCalendarDate(nextShift.shift_date, { weekday: 'short', month: 'short', day: 'numeric' })}
             {' · '}
@@ -128,7 +132,7 @@ export const DayDetailPanel: React.FC<DayDetailPanelProps> = ({
                 onClick={() => onRelease(nextShift)}
                 className="btn-secondary min-h-[36px] justify-center rounded-lg px-2 text-sm"
               >
-                Give up shift
+                Give up {shiftNoun(nextShift)}
               </button>
               <button
                 type="button"
@@ -208,7 +212,7 @@ export const DayDetailPanel: React.FC<DayDetailPanelProps> = ({
                       className="text-theme-text-secondary mobile-touch-target inline-flex items-center gap-1.5 text-xs hover:text-red-600 hover:underline dark:hover:text-red-400"
                     >
                       <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                      Shift details
+                      {shiftNounTitle(shift)} details
                     </button>
                   )}
                 </div>

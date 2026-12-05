@@ -18,6 +18,7 @@ import {
   OUTREACH_TAG,
   outreachTitle,
   shiftCrewName,
+  shiftNounTitle,
   toDateKey,
 } from '../../../modules/scheduling/utils/shiftBoard';
 import { positionLabel } from '../../../modules/scheduling/utils/positionLabels';
@@ -111,7 +112,7 @@ export const PhoneDaySheet: React.FC<PhoneDaySheetProps> = ({
 
         <section className="card mt-5 p-3 text-left">
           <p className="text-theme-text-muted mb-2 text-[10px] font-bold tracking-[0.12em] uppercase">
-            Riding with you
+            {confirmedShift.is_outreach ? 'Volunteering with you' : 'Riding with you'}
           </p>
           <ul className="flex flex-col gap-1.5">
             {crew
@@ -237,7 +238,7 @@ export const PhoneDaySheet: React.FC<PhoneDaySheetProps> = ({
                   className="text-theme-text-secondary mobile-touch-target mt-2 inline-flex items-center gap-1.5 text-xs hover:text-red-600 hover:underline dark:hover:text-red-400"
                 >
                   <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                  Shift details
+                  {shiftNounTitle(shift)} details
                 </button>
               )}
             </section>
