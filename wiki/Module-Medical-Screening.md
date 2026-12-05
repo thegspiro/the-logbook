@@ -62,7 +62,10 @@ Once it is on, the page is at **Administration → Members → Medical Screening
   how many requirements are met, how many are not, how many expire soon and
   how many days until the next one lapses. It never names the screening, its
   type, date or result, because the dashboard is often left open on a station
-  tablet.
+  tablet. _(2026-12-05)_ While a screening is overdue or expiring soon, a
+  **Physicals: where to go and what to bring** link sits under the card, and a
+  member with no certifications on record who taps the card goes to the
+  Physicals page.
 - **Every member reads the Physicals page** _(2026-12-02)_ with no
   permission, while the module is on. It holds department information (the
   office, how to book, what to bring, an FAQ and blank forms), never anyone's
@@ -211,9 +214,11 @@ may not have it (reported to the maintainers, 2026-12-03).
 
 Saving a member's record as **Scheduled** with a **Scheduled Date** of today
 or later (in the department's timezone) emails the member. So does moving a
-scheduled record to a new date, or setting an existing record's status to
-Scheduled. Notes-only edits, prospects, past dates, and records scheduled
-before this existed (until their date changes) send nothing.
+scheduled record to a new date (including back to a date already confirmed
+once, since 2026-12-05), or setting an existing record's status to
+Scheduled. Notes-only edits, past dates, and records scheduled before this
+existed (until their date changes) send nothing. Since 2026-12-05 a
+prospect's record emails the applicant too; see below.
 
 - Template **Medical Screening Scheduled** (`screening_scheduled`), under
   **Training & Certifications** in Email Templates; on by default, and a
@@ -224,11 +229,35 @@ before this existed (until their date changes) send nothing.
   status or note.
 - Never copied: the editor offers no CC, BCC or CC positions on it, and the
   server refuses them. Sent without a message-history copy.
-- Current members with an address only; muted by the member's **Training and
-  certification reminders** choice. Email only.
+- Current members with an address, muted by the member's **Training and
+  certification reminders** choice; and applicants still in the pipeline
+  (active, on hold or approved), at the address on their application. Email
+  only.
 - Runs twice, sends once: `(screening_record_id, scheduled_date)` is unique on
-  `screening_schedule_notices`. A failed send deletes its claim, but the
-  record is not re-checked until a later save changes its status or date.
+  `screening_schedule_notices`. A record keeps only the row for the date last
+  confirmed, so moving a date back, or rescheduling a waived record on its old
+  date, sends again. A failed send deletes its claim, but the record is not
+  re-checked until a later save changes its status or date.
+
+### 6. The applicant's private link _(2026-12-05)_
+
+An applicant cannot sign in, so their email's button opens
+`/physicals/<token>`: the same page, headed **Physicals**, with no **Edit
+this page**, and its forms downloadable by the same token.
+
+- The token is signed for one department and one applicant and lasts 90
+  days. It is not the application-status link, which can withdraw the
+  application.
+- It stops working when the applicant leaves the pipeline or the module is
+  switched off. Every refusal shows **Link No Longer Active**; a network
+  failure shows **Page Unavailable** with **Try again**.
+- Forms are listed only while the **Medical Screening** folder is open to
+  every member (**Organization**, no extra permission, no positions, no
+  owner). A restricted folder shows the applicant no forms.
+- API: `GET /api/public/v1/physicals/{token}` and
+  `.../{token}/documents/{document_id}`, rate-limited to 60 a minute per
+  address, `no-store`, one 404 for every failure. The token is redacted from
+  error reports.
 
 ---
 

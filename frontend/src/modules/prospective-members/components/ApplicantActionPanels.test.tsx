@@ -106,6 +106,7 @@ beforeEach(() => {
     reactivateApplicant: vi.fn(),
     fetchApplicants: vi.fn(),
     fetchApplicant: vi.fn(),
+    refreshApplicant: vi.fn(),
     assignApplicantStage: mocks.assignApplicantStage,
     isAdvancing: false,
     isRegressing: false,

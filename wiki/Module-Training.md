@@ -86,10 +86,15 @@ program enrollments, external training integrations, and compliance reporting.
   Waivers**; deciders use **Training Admin > Records > Waiver Requests** or
   `/attendance-waivers/{id}`, which never decides on load. Optional supporting
   documents, emails at each step, a seven-day expiry. Answering Not going to
-  a session the member could ask about requires a reason (unless **Written
-  explanation** is **Not asked**) and opens the request with it, from the
-  event page, the dashboard's **Can't** or the events list _(2026-11-29,
-  2026-11-30)_; a decliner who has not asked is reminded once, 24 hours
+  a session the member could ask about adds an **Ask to be excused** section
+  to the RSVP form, ticked by default, so one **Submit RSVP** saves the
+  answer and sends the request; the reason goes only into the request, never
+  the RSVP note. The same form opens from the event page, the dashboard's
+  **Can't** or the events list _(2026-12-05, #4958, replacing the required
+  note and follow-up dialog of 2026-11-29)_. Unticking it records the decline
+  as answered, so no reminder follows; answering Going or joining the
+  waitlist withdraws a pending request (an approved one is left for the
+  deciders). A decliner who has not asked is reminded once, 24 hours
   before the deadline, in the app and by email (Training and certification
   reminders). With the policy off, the event page says the department does
   not take requests instead of showing nothing; a request's history names the
