@@ -19,6 +19,7 @@ from app.models.document import (
     Document,
     DocumentFolder,
     DocumentStatus,
+    FolderVisibility,
 )
 from app.models.medical_screening import ScreeningInfoPage
 from app.models.user import User
@@ -140,6 +141,11 @@ class ScreeningInfoPageService:
             folder, organization_id, user
         ):
             return None, []
+        return str(folder.id), await self._listed(organization_id, folder)
+
+    async def _listed(
+        self, organization_id: str, folder: DocumentFolder
+    ) -> List[ScreeningInfoDocument]:
         result = await self.db.execute(
             select(Document)
             .where(
@@ -150,7 +156,7 @@ class ScreeningInfoPageService:
             .order_by(Document.name)
             .limit(MAX_LISTED_DOCUMENTS)
         )
-        documents = [
+        return [
             ScreeningInfoDocument(
                 id=str(doc.id),
                 name=doc.name,
@@ -161,24 +167,92 @@ class ScreeningInfoPageService:
             )
             for doc in result.scalars().all()
         ]
-        return str(folder.id), documents
+
+    async def _content(self, organization_id: str) -> Dict[str, Any]:
+        page = await self.get_page(organization_id)
+        if page is None:
+            return {"is_configured": False}
+        content: Dict[str, Any] = {
+            field: getattr(page, field) for field in CONTENT_FIELDS
+        }
+        content["faq_entries"] = _stored_faq(page.faq_entries)
+        content["updated_at"] = page.updated_at
+        content["is_configured"] = True
+        return content
 
     async def build_response(
         self, organization_id: str, user: User
     ) -> ScreeningInfoPageResponse:
-        page = await self.get_page(organization_id)
         folder_id, documents = await self._documents_for(organization_id, user)
-        content: Dict[str, Any] = {}
-        if page is not None:
-            content = {field: getattr(page, field) for field in CONTENT_FIELDS}
-            content["faq_entries"] = _stored_faq(page.faq_entries)
-            content["updated_at"] = page.updated_at
         return ScreeningInfoPageResponse(
-            is_configured=page is not None,
             documents=documents,
             documents_folder_id=folder_id,
-            **content,
+            **await self._content(organization_id),
         )
+
+    # -- An applicant's view, through a private link -------------------------
+
+    async def _folder_open_to_every_member(
+        self, organization_id: str
+    ) -> Optional[DocumentFolder]:
+        """The forms folder, only while every member may open it.
+
+        An applicant is not a member and holds no permission, so the folder's
+        own access rule cannot be asked about them. What decides instead is
+        whether the department has kept the folder as it ships — a library
+        folder open to every documents.view holder. One restricted to
+        leadership, to an owner, to some positions or behind module rights
+        has been narrowed on purpose, and its files are not shown outside the
+        department: fail closed.
+        """
+        folder = await self._folder(organization_id)
+        if folder is None:
+            return None
+        if (
+            folder.visibility != FolderVisibility.ORGANIZATION
+            or folder.required_permissions
+            or folder.allowed_roles
+            or folder.owner_user_id
+        ):
+            return None
+        return folder
+
+    async def build_applicant_response(
+        self, organization_id: str
+    ) -> ScreeningInfoPageResponse:
+        """The page an applicant's private link opens, forms included."""
+        folder = await self._folder_open_to_every_member(organization_id)
+        documents = await self._listed(organization_id, folder) if folder else []
+        return ScreeningInfoPageResponse(
+            documents=documents,
+            documents_folder_id=None,
+            **await self._content(organization_id),
+        )
+
+    async def applicant_document(
+        self, organization_id: str, document_id: str
+    ) -> Optional[Document]:
+        """A listed form an applicant may download, or None.
+
+        The document must be active, hold a file, and sit in the forms folder
+        while that folder is open to every member — the same set the page
+        lists, so a link can never reach a file the page would not show.
+        """
+        folder = await self._folder_open_to_every_member(organization_id)
+        if folder is None:
+            return None
+        result = await self.db.execute(
+            select(Document).where(
+                Document.id == str(document_id),
+                Document.organization_id == str(organization_id),
+                Document.folder_id == str(folder.id),
+                Document.status == DocumentStatus.ACTIVE,
+            )
+        )
+        document = result.scalar_one_or_none()
+        if document is None or not document.file_path:
+            return None
+        return document
 
 
 def _stored_faq(value: Any) -> List[Dict[str, str]]:

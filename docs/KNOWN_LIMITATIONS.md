@@ -438,6 +438,22 @@ stands.
   the RSVP form. The wording on both sides informs and asks: it makes no
   promise to the member and asks no undertaking of the reader, and should
   stay that way unless the department's counsel says otherwise.
+
+  **Correction (2026-12-05, security review EV-16 pass 19):** "They are
+  encrypted" above is true only of the profile mirror
+  (`users.event_dietary_restrictions`/`.event_accessibility_needs`, added by
+  the same change, `EncryptedText`). The columns this resolution actually
+  broadened visibility of — `event_rsvps.dietary_restrictions` and
+  `.accessibility_needs`, which `GET /events/{id}/rsvps` reads and
+  `EventRSVPSection.tsx`/Export CSV display — are plain `VARCHAR(500)`
+  (`models/event.py`), not encrypted at rest, by the explicit design note in
+  migration `35e2ddbe31ae` ("which is why they are TEXT rather than the
+  RSVP's VARCHAR(500)"). The owner's broadened-visibility decision stands —
+  it is about who may read the data over the API, not about storage — but it
+  was reasoned about on an inaccurate premise for the specific columns it
+  touches. See `docs/security-review/EV-16-events-requests.md` (EV-32) for
+  the open owner decision on whether to encrypt them too.
+
 - **The Medical Screening documents folder is never created for an existing
   department** (#4863). The folder is added only to `SYSTEM_FOLDERS`
   (`models/document.py`). `initialize_system_folders` fills in missing system
@@ -14723,6 +14739,24 @@ shades are low-contrast on light surfaces.
 
 **The decision:** map a known set of colours in the frontend, or drop folder
 colours.
+
+## Documents — Decisions From App Review B8 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/documents.md` → Pass 8.
+
+### DOC2-28 (MED) — Existing installations never get the Medical Screening folder
+
+`e91698e42` added a `medical-screening` system folder, which the physicals
+information page lists its forms from. Only `initialize_system_folders`
+creates it, and that runs only when an organization has no General Documents
+or meeting-minutes folder. The commit added no migration. So every
+installation that existed before it has no such folder: the physicals page
+lists no forms (`screening_info_page_service.py` returns none), and there is
+no system folder to upload them to. New organizations do get it.
+
+**The decision:** add a data migration that creates the folder for every
+organization, as `20260215_0200_add_apparatus_system_folder.py` did for
+Apparatus, or have the information page create it on first use.
 
 ## Notifications — Decisions From App Review B11 Pass 7 (2026-12-01)
 

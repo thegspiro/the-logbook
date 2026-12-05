@@ -216,7 +216,7 @@ const CheckoutPage: React.FC = () => {
 
   return (
     <div className="motion-safe:animate-page-enter min-h-screen">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <div data-page-main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-5 flex flex-wrap items-center gap-3">
           <Link
             to="/store"

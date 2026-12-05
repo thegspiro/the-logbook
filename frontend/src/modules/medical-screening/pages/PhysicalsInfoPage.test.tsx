@@ -108,7 +108,7 @@ describe('PhysicalsInfoPage', () => {
     getInfoPage.mockReset();
     downloadDocument.mockReset();
     getInfoPage.mockResolvedValue(FILLED_PAGE);
-    downloadDocument.mockResolvedValue(new Blob(['pdf']));
+    downloadDocument.mockResolvedValue({ blob: new Blob(['pdf']), filename: 'Medical-History-Questionnaire.pdf' });
     signInWith([]);
   });
 
@@ -167,7 +167,7 @@ describe('PhysicalsInfoPage', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Download Medical History Questionnaire' }));
 
-      expect(downloadDocument).toHaveBeenCalledWith('doc-1');
+      expect(downloadDocument).toHaveBeenCalledWith('doc-1', 'history.pdf');
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:form');
     } finally {
       Object.assign(URL, original);

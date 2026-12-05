@@ -41,6 +41,7 @@ from app.api.public.minutes import router as public_minutes_router
 from app.api.public.paypal_webhook import router as paypal_webhook_router
 from app.api.public.portal import router as public_portal_router
 from app.api.public.salesforce_webhook import router as sf_webhook_router
+from app.api.public.screening_info import router as public_screening_info_router
 from app.api.public.security_txt import router as security_txt_router
 from app.api.public.shift_evaluations import router as public_shift_evaluations_router
 from app.api.public.short_links import router as public_short_links_router
@@ -2617,6 +2618,14 @@ app.include_router(security_txt_router)
 # The link shortener's redirect (/go/<code>). Mounted at the root so the link
 # is short; the frontend's web server hands /go/ to the backend.
 app.include_router(public_short_links_router)
+
+# The physicals information page by an applicant's private link
+# (/api/public/v1/physicals): the path's signed token is the credential.
+app.include_router(
+    public_screening_info_router,
+    prefix="/api",
+    responses=public_responses.TOKEN_ADDRESSED,
+)
 
 # Claude MCP OAuth 2.1 authorization server (authorize, token, revoke and the
 # RFC 8414 / RFC 9728 metadata). No prefix: the router names its own paths,

@@ -212,6 +212,17 @@ class TestSanitizePath:
             "/api/v1/training/shift-evaluations/eval-1"
         )
 
+    def test_redacts_the_applicant_physicals_link_token(self):
+        """An applicant's physicals link token (2026-12-05) opens the page and
+        its forms with no account: the page is /physicals/{token}, the public
+        API /public/v1/physicals/{token}/...."""
+        assert sanitize_path("/physicals/payload.signature") == (
+            "/physicals/[REDACTED]"
+        )
+        assert sanitize_path(
+            "/api/public/v1/physicals/payload.signature/documents/doc-1"
+        ) == ("/api/public/v1/physicals/[REDACTED]/documents/doc-1")
+
 
 class TestBuildErrorType:
     def test_prefixes_and_uppercases(self):
