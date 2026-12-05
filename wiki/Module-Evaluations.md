@@ -308,6 +308,14 @@ the download could go ahead unasked. The preview also always shows the member
 last chosen: switching quickly between two members could leave the first
 member's figures on screen under the second one's name.
 
+_(2026-12-05)_ A **goal review** item in the preview follows the member too.
+With a member chosen it shows the goals that member's last finalized review on
+this form set, as a new evaluation would copy them, or "There are no goals
+from an earlier review on this form" when there is none, as on a member's
+first review. The PDF prints the same. Sample figures keep one example goal.
+A form that has not been saved has no earlier reviews, so it shows no goals
+for any member.
+
 **Save draft** keeps your changes without affecting anything in use.
 **Publish** freezes that version: an
 evaluation already under way keeps the version it started on, so editing a

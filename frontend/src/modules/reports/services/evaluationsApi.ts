@@ -114,10 +114,20 @@ export const evaluationTemplatesService = {
     return response.data;
   },
 
-  /** The form as it stands in the builder, unsaved edits included. No member previews with sample figures. */
-  async preview(definition: TemplateDefinition, memberId?: string, periodId?: string): Promise<TemplatePreview> {
+  /**
+   * The form as it stands in the builder, unsaved edits included. No member
+   * previews with sample figures. `templateId` is the form being edited: with
+   * a member, it finds the goals their last review on it set.
+   */
+  async preview(
+    definition: TemplateDefinition,
+    memberId?: string,
+    periodId?: string,
+    templateId?: string
+  ): Promise<TemplatePreview> {
     const response = await api.post<TemplatePreview>('/evaluations/templates/preview', {
       definition,
+      template_id: templateId || undefined,
       member_id: memberId || undefined,
       period_id: periodId || undefined,
     });
@@ -135,6 +145,7 @@ export const evaluationTemplatesService = {
     part: PreviewPart;
     memberId?: string;
     periodId?: string;
+    templateId?: string;
   }): Promise<Blob> {
     const response = await api.post<Blob>(
       '/evaluations/templates/preview-pdf',
@@ -143,6 +154,7 @@ export const evaluationTemplatesService = {
         workflow: request.workflow,
         name: request.name,
         part: request.part,
+        template_id: request.templateId || undefined,
         member_id: request.memberId || undefined,
         period_id: request.periodId || undefined,
       },

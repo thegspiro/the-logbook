@@ -99,7 +99,14 @@ const workflow: TemplateWorkflow = {
   response_window_days: 30,
 };
 
-const panel = <TemplatePreviewPanel definition={definition} workflow={workflow} templateName="Operational Annual" />;
+const panel = (
+  <TemplatePreviewPanel
+    definition={definition}
+    workflow={workflow}
+    templateName="Operational Annual"
+    templateId="tpl-1"
+  />
+);
 
 const OPTIONS: PreviewOptions = {
   can_use_member_data: false,
@@ -156,7 +163,7 @@ describe('TemplatePreviewPanel', () => {
 
     expect(await screen.findByText('36 h')).toBeInTheDocument();
     expect(screen.getByText('Suggested: Level 4')).toBeInTheDocument();
-    expect(preview).toHaveBeenCalledWith(definition, '', 'p1');
+    expect(preview).toHaveBeenCalledWith(definition, '', 'p1', 'tpl-1');
     expect(screen.getByLabelText('Figures from')).toBeDisabled();
     expect(screen.getByText(/needs the View all evaluations permission/)).toBeInTheDocument();
   });
@@ -183,12 +190,91 @@ describe('TemplatePreviewPanel', () => {
     );
     await user.selectOptions(screen.getByLabelText('Figures from'), 'm1');
 
-    await waitFor(() => expect(preview).toHaveBeenLastCalledWith(definition, 'm1', 'p1'));
+    await waitFor(() => expect(preview).toHaveBeenLastCalledWith(definition, 'm1', 'p1', 'tpl-1'));
     expect(await screen.findByText('11.5 h')).toBeInTheDocument();
     expect(screen.getByText(/Pat Member's figures/)).toBeInTheDocument();
     // Not an officer, so the officer-only section is left out and said so.
     expect(screen.queryByText('Leadership')).not.toBeInTheDocument();
     expect(screen.getByText(/One officer-only section is hidden/)).toBeInTheDocument();
+  });
+
+  // A goal-review item showed one made-up goal whoever was chosen, so a
+  // first-year member's preview asked for a rating their evaluation never will.
+  it("rates the chosen member's own earlier goals, or none on their first review", async () => {
+    const withGoalReview: TemplateDefinition = {
+      ...definition,
+      sections: [
+        {
+          key: 'development',
+          title: 'Development',
+          description: null,
+          officer_only: false,
+          items: [
+            {
+              key: 'last_goals',
+              label: "Last year's goals",
+              help_text: null,
+              tool: 'goal_review',
+              levels: [],
+              allow_na: false,
+              weight: 0,
+              require_example_for: [],
+              checklist_options: [],
+              comment: 'none',
+              include_in_self_evaluation: false,
+              data_block: null,
+            },
+          ],
+        },
+      ],
+    };
+    previewOptions.mockResolvedValue({
+      ...OPTIONS,
+      can_use_member_data: true,
+      members: [
+        { id: 'm1', name: 'Pat Member' },
+        { id: 'm2', name: 'Sam Senior' },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(
+      <TemplatePreviewPanel
+        definition={withGoalReview}
+        workflow={workflow}
+        templateName="Operational Annual"
+        templateId="tpl-1"
+      />
+    );
+
+    // Sample figures have no member, so an example shows what is asked.
+    expect(await screen.findByText(/Example: the goals the member's previous review set/)).toBeInTheDocument();
+
+    preview.mockResolvedValue(
+      result({ sample: false, member_name: 'Pat Member', note: null, goals_under_review: null })
+    );
+    await user.selectOptions(screen.getByLabelText('Figures from'), 'm1');
+    expect(await screen.findByText(/no goals from an earlier review on this form/)).toBeInTheDocument();
+    expect(screen.queryByText(/Example: the goals/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Met' })).not.toBeInTheDocument();
+
+    preview.mockResolvedValue(
+      result({
+        sample: false,
+        member_name: 'Sam Senior',
+        note: null,
+        goals_under_review: {
+          evaluation_id: 'e-2025',
+          period_name: '2025 Annual',
+          period_start: '2025-01-01',
+          period_end: '2025-12-31',
+          goals: [{ key: 'goals:g1', label: 'Goals for the coming year', text: 'Lead two drills.' }],
+        },
+      })
+    );
+    await user.selectOptions(screen.getByLabelText('Figures from'), 'm2');
+    expect(await screen.findByText('Lead two drills.')).toBeInTheDocument();
+    expect(screen.getByText(/Goals set in the review for 2025 Annual/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Met' })).toBeInTheDocument();
   });
 
   // App review B16 pass 7: switching members quickly let the first member's
@@ -267,6 +353,7 @@ describe('TemplatePreviewPanel', () => {
         part: 'self_evaluation',
         memberId: '',
         periodId: 'p1',
+        templateId: 'tpl-1',
       });
       // Sample figures identify nobody, so nothing is asked first.
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

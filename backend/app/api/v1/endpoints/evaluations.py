@@ -211,6 +211,7 @@ async def preview_template(
             data.definition,
             data.member_id,
             data.period_id,
+            data.template_id,
         )
     if data.member_id is not None:
         await _audit(
@@ -254,6 +255,7 @@ async def preview_template_pdf(
             data.period_id,
             data.part,
             data.name,
+            data.template_id,
         )
     if data.member_id is not None:
         await _audit(
