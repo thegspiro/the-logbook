@@ -15088,6 +15088,24 @@ fields was not traced, so leaving them out is a decision.
 **The decision:** send `custom_fields` only when the form changes them, or
 keep them as part of the save.
 
+## Compliance & Skills — Decisions From App Review B22 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/compliance-skills.md` → Pass 8.
+
+### CS8-5 (LOW/MED) — "Quarterly" auto reports cover a month, not the quarter
+
+With the automatic report frequency set to quarterly,
+`run_compliance_auto_reports` generates the same monthly report the monthly
+setting does, only on the report day in January, April, July and October, so
+each one covers the last month of the quarter just ended. The settings screen
+says a report is generated "on day N of each quarter", which a department reads
+as a report on the quarter.
+
+**The decision:** whether quarterly should produce a report covering the whole
+quarter (a new report period, so a change to report generation and storage),
+or keep the monthly report and say on the settings screen that it covers the
+last month of the quarter.
+
 ## Compliance & Skills — Decisions From App Review B22 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/compliance-skills.md` → Pass 7.
