@@ -17,6 +17,8 @@ const toastError = vi.fn();
 const sendVolunteerCall = vi.fn();
 const getAudienceOptions = vi.fn();
 const previewAudience = vi.fn();
+// The department's outreach roles; none unless a block sets them.
+let outreachRoles: { value: string; label: string }[] = [];
 
 vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), {
@@ -37,7 +39,7 @@ vi.mock('../services/api', () => ({
     updateTaskCompletion: (...args: unknown[]) => updateTaskCompletion(...args) as unknown,
     getOutreachTypeLabels: () => getOutreachTypeLabels(),
     listEmailTemplates: () => Promise.resolve([]),
-    getOutreachRoles: () => Promise.resolve([]),
+    getOutreachRoles: () => Promise.resolve(outreachRoles),
     getStaffing: () => Promise.resolve(null),
     sendVolunteerCall: (...args: unknown[]) => sendVolunteerCall(...args) as unknown,
   },
@@ -1164,5 +1166,49 @@ describe('EventRequestsTab postpone date and comment box', () => {
       'req-1',
       expect.objectContaining({ new_event_date: expect.stringMatching(/^2026-12-31T14:00/) as unknown })
     );
+  });
+});
+
+// App review B17 pass 8 (EV2-57): each role row was keyed by its role, so
+// choosing another role rebuilt the row and the keyboard focus was lost.
+describe('EventRequestsTab editing a signup role', () => {
+  beforeEach(() => {
+    listRequests.mockReset();
+    getRequest.mockReset();
+    listRequests.mockResolvedValue([]);
+    outreachRoles = [
+      { value: 'greeter', label: 'Greeter' },
+      { value: 'educator', label: 'Educator' },
+    ];
+    getRequest.mockResolvedValue({
+      id: 'sched-1',
+      contact_name: 'Kevin Wu',
+      contact_email: 'kwu@example.org',
+      organization_name: 'Scout Troop 12',
+      outreach_type: 'station_tour',
+      status: 'scheduled',
+      description: 'A station tour.',
+      date_flexibility: 'flexible',
+      event_date: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+      created_at: '2026-11-01T00:00:00Z',
+      activity_log: [],
+    });
+  });
+
+  afterEach(() => {
+    outreachRoles = [];
+  });
+
+  it('keeps the same select, and its focus, when the role changes', async () => {
+    const user = userEvent.setup();
+    renderBoard('/events/admin/requests/sched-1');
+    const select = await screen.findByRole('combobox', { name: 'Role needed' });
+    await waitFor(() => expect(select).toHaveValue('greeter'));
+
+    await user.selectOptions(select, 'educator');
+
+    expect(select).toBeInTheDocument();
+    expect(select).toHaveValue('educator');
+    expect(select).toHaveFocus();
   });
 });
