@@ -43,7 +43,7 @@ from its open list.
 | B2  | apparatus                  | AP2    | ✅     |
 | B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ✅     |
-| B5  | elections                  | ELEC2  | ⬜     |
+| B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
 | B7  | equipment-check            | EC2    | ⬜     |
 | B8  | documents                  | DOC2   | ⬜     |
@@ -4509,6 +4509,22 @@ secrets redacted for non-admins. See
   seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
+
+- **B5 elections ✅ (pass 8).** Only a B24 column-length change had touched
+  elections since its last pass, so this pass took up the open list.
+  **7 fixed, 2 flagged:**
+  - ELEC2-33 (MED): the emailed-link vote checked ranks against the election's
+    method, not the item's own.
+  - ELEC2-34: the results email called a motion "Elected".
+  - ELEC2-35 (MED): the proxy form's labels named no field.
+  - ELEC2-36: a refused in-app vote left the stale ballot on screen.
+  - ELEC2-37: results did not refresh after a member voted.
+  - ELEC2-38: an untitled ballot item showed as its raw id.
+  - ELEC2-39: the tie banner contradicted a failed quorum.
+  - Flagged: ELEC2-40, a tied motion is carried under the default tie policy;
+    ELEC2-41, the wording of a motion under a failed quorum.
+
+  Gate clean. See elections.md → Pass 9. Next: B6 meetings & minutes.
 
 - **B4 facilities ✅ (pass 8).** Only one fix had touched facilities since pass 7
   (a test-backed dialog fix), so this pass took up pass 7's open list.

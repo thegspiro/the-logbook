@@ -15406,6 +15406,32 @@ agree.
 **The decision:** whether to correct the count for such elections, which would
 change the quorum outcome they display.
 
+## Elections — Decisions From App Review B5 Pass 9 (2026-12-05)
+
+Details in `docs/app-review/elections.md` → Pass 9 (rotation pass 8).
+
+### ELEC2-40 — A tied motion is carried under the default tie policy
+
+A single-seat Approve/Deny item tallied by most votes applies the election's
+tie policy like any race. Under the default co-winners policy
+(`election_service.py`, the single-seat tie branch), a 5–5 motion marks both
+Approve and Deny as winners. The results email then says "Motion passed", and
+the membership-package sync marks the applicant elected. Under ordinary
+meeting rules a tied motion fails.
+
+**The decision:** whether a tie on an Approve/Deny item always fails, whatever
+the election's tie policy. That changes the outcome of every tied motion, so
+it is not made here.
+
+### ELEC2-41 — What a motion reads when quorum was not met
+
+When quorum is not met, the tally clears every winner, so the results email's
+verdict line for a motion reads "Motion failed" beside "Quorum NOT Met". This
+agrees with the membership-package status.
+
+**The decision:** keep "Motion failed", or say "No valid vote" for an item
+decided by no quorum.
+
 ## Security, Audit & IP — Decisions From App Review B23 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/security-audit-ip.md` → Pass 7.
