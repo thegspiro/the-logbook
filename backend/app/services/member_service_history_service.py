@@ -618,7 +618,12 @@ class MemberServiceHistoryService:
         Does not commit.
         """
         today = today or await resolve_org_today(self.db, member.organization_id)
-        existing = await self.list_periods(member.organization_id, member.id)
+        # A locking read: the caller holds the member's row, and the stints
+        # must be the ones a status change committed, not this request's
+        # snapshot. Otherwise one it added is neither kept nor deleted.
+        existing = await self.list_periods(
+            member.organization_id, member.id, for_update=True
+        )
         by_id = {str(p.id): p for p in existing}
 
         kept: List[MemberServicePeriod] = []

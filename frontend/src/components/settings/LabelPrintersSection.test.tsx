@@ -418,4 +418,54 @@ describe('LabelPrintersSection', () => {
     expect(stock).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /Letter Paper/ })).not.toBeInTheDocument();
   });
+
+  describe('app review B21 pass 8: a list that failed to load', () => {
+    beforeEach(() => {
+      mockList.mockReset();
+      mockList.mockResolvedValue([zebra]);
+    });
+
+    it('says the printers could not be loaded, rather than that there are none', async () => {
+      mockList.mockRejectedValueOnce(new Error('boom'));
+      render(<LabelPrintersSection />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/could not load the label printers/i);
+      expect(screen.queryByText(/No label printers yet/)).not.toBeInTheDocument();
+    });
+
+    it('loads the list again from Try again', async () => {
+      const user = userEvent.setup();
+      mockList.mockRejectedValueOnce(new Error('boom'));
+      render(<LabelPrintersSection />);
+
+      await user.click(await screen.findByRole('button', { name: /Try again/ }));
+
+      expect(await screen.findByText('Quartermaster Zebra')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('does not pre-tick Default on a new printer when the list is unknown', async () => {
+      // Ticking it would move the default off a printer the department already
+      // has, which only looked absent because the list failed to load.
+      const user = userEvent.setup();
+      mockList.mockRejectedValueOnce(new Error('boom'));
+      render(<LabelPrintersSection />);
+      await waitFor(() => expect(screen.queryByText(/Loading printers/)).not.toBeInTheDocument());
+
+      await user.click(screen.getByRole('button', { name: /Add a printer/ }));
+
+      expect(screen.getByRole('checkbox', { name: /Use as the default printer/ })).not.toBeChecked();
+    });
+
+    it('still pre-ticks Default for the first printer of a list that loaded empty', async () => {
+      const user = userEvent.setup();
+      mockList.mockResolvedValue([]);
+      render(<LabelPrintersSection />);
+      await screen.findByText(/No label printers yet/);
+
+      await user.click(screen.getByRole('button', { name: /Add a printer/ }));
+
+      expect(screen.getByRole('checkbox', { name: /Use as the default printer/ })).toBeChecked();
+    });
+  });
 });
