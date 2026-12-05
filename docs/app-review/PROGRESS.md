@@ -50,7 +50,7 @@ from its open list.
 | B9  | membership pipeline        | MP2    | ⬜     |
 | B10 | messaging & communications | MSG2   | ⬜     |
 | B11 | notifications              | NOTIF2 | ⬜     |
-| B12 | integrations               | INT2   | ⬜     |
+| B12 | integrations               | INT2   | ✅     |
 | B13 | forms                      | FORM2  | ⬜     |
 | B14 | grants & fundraising       | GF2    | ⬜     |
 | B15 | admin-hours                | AH2    | ⬜     |
@@ -4510,6 +4510,13 @@ secrets redacted for non-admins. See
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
 
+- **B12 integrations ✅ (pass 8).** Fixed INT2-29 (a calendar sync pass
+  re-reads the row under a lock and writes back only what it owns, so a
+  disconnect is no longer undone), INT2-14 (stranded pushes keep the card
+  failing), INT2-30 (webhook delivery id), INT2-31 in part (Salesforce
+  authorize refusals return to the screen) and INT2-32 to INT2-40 on the
+  connections screens. Flagged INT2-13, INT2-41 and INT2-42. Gate clean. Next:
+  B13 forms.
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
   **6 fixed, 0 flagged:**
