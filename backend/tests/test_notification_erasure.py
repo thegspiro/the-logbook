@@ -185,3 +185,37 @@ class TestPermanentDelete:
             1,
             2,
         )
+
+
+class TestASubjectAtTheColumnLimit:
+    """Senders cut a subject at exactly the column's 500 characters, and
+    "Former member" is longer than most names. Written back unshortened, the
+    subject overflowed the column, strict mode refused the UPDATE, and the
+    anonymisation or permanent delete failed with it (NOTIF2-33)."""
+
+    async def test_the_scrubbed_subject_still_fits_the_column(self, db_session):
+        w = await _world(db_session)
+        limit = NotificationLog.__table__.c.subject.type.length
+        subject = "x" * (limit - len(" Jane Doe")) + " Jane Doe"
+        full = NotificationLog(
+            id=str(uuid.uuid4()),
+            organization_id=w.org.id,
+            recipient_id=w.officer.id,
+            channel=NotificationChannel.IN_APP,
+            category="test",
+            subject=subject,
+            message="Filed for Jane Doe.",
+            delivered=True,
+        )
+        db_session.add(full)
+        await db_session.flush()
+
+        await MemberAnonymizationService(db_session).anonymize_member(w.jane)
+        await db_session.flush()
+
+        row = await _fresh(db_session, full.id)
+        assert len(row.subject) == limit
+        assert row.subject == (
+            "x" * (limit - len(" Jane Doe")) + " Former member"
+        )[:limit]
+        assert row.message == "Filed for Former member."
