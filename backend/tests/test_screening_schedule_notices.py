@@ -79,8 +79,14 @@ class TestWhenTheConfirmationIsDue:
     def test_a_record_without_a_date_is_not(self):
         assert schedule_notice_due(_record(scheduled_date=None), None, TODAY) is False
 
-    def test_a_prospect_record_is_not(self):
+    def test_a_prospect_record_is_due(self):
+        # Owner decision 2026-12-05: applicants are emailed too, with a private
+        # link to the page. Until then this asserted the opposite.
         record = _record(user_id=None, prospect_id=_uid())
+        assert schedule_notice_due(record, None, TODAY) is True
+
+    def test_a_record_for_nobody_is_not(self):
+        record = _record(user_id=None, prospect_id=None)
         assert schedule_notice_due(record, None, TODAY) is False
 
     def test_an_edit_that_leaves_status_and_date_alone_is_not(self):

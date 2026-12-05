@@ -7,8 +7,10 @@ confirmation for the new date.
 
 When it goes out — ``schedule_notice_due``:
 
-* the record is for a member (``user_id``); prospects are out of scope until
-  they have a way to read the information page;
+* the record is for a member (``user_id``), or for an applicant still in the
+  pipeline (``prospect_id``, owner decision 2026-12-05). An applicant cannot
+  sign in, so their email links to the page through a private link
+  (``screening_info_links``) rather than the members' page;
 * its status is *scheduled* and it carries a scheduled date of today or later
   in the department's own zone — recording an appointment after the fact
   confirms nothing;
@@ -18,8 +20,10 @@ When it goes out — ``schedule_notice_due``:
 
 Who gets it: a current member with an address who has not muted
 ``EmailKind.TRAINING_REMINDERS`` — the choice the screening expiry reminders
-honour, so one preference governs the module's member email. The department
-can switch the template off. Email only (pitfall #18).
+honour, so one preference governs the module's member email — or an applicant
+still in the pipeline. Applicants have no email preferences; the department's
+template switch is what governs theirs, as for its other applicant email. The
+department can switch the template off. Email only (pitfall #18).
 
 What it may say: the requirement's name and the date. No result, status or
 note; the subject names neither. It is never copied (``RECIPIENT_ONLY_TYPES``)
@@ -67,8 +71,10 @@ from app.models.medical_screening import (
     ScreeningStatus,
     ScreeningType,
 )
+from app.models.membership_pipeline import ProspectiveMember
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.services import email_templates_medical_screening as templates
+from app.services import screening_info_links as info_links
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -142,7 +148,7 @@ def schedule_notice_due(
 
     ``before`` is None for a new record.
     """
-    if not record.user_id or record.scheduled_date is None:
+    if not (record.user_id or record.prospect_id) or record.scheduled_date is None:
         return False
     if _status(record.status) != ScreeningStatus.SCHEDULED.value:
         return False
@@ -278,6 +284,59 @@ class ScreeningScheduleNotices:
                 )
             return NoticeOutcome.FAILED
 
+    async def _recipient(
+        self, org: Organization, record: ScreeningRecord
+    ) -> "NoticeOutcome | Tuple[str, str, str]":
+        """``(email, name, page link)`` for the record's subject, or why not.
+
+        A record carried across to membership keeps its prospect id beside the
+        new user id; the member is who is emailed then.
+        """
+        organization_id = str(org.id)
+        if record.user_id:
+            member = await self._member(organization_id, str(record.user_id))
+            if member is None:
+                return NoticeOutcome.NO_MEMBER
+            if not member.email or not member_receives_email(
+                getattr(member, "notification_preferences", None),
+                EmailKind.TRAINING_REMINDERS,
+                department_required_kinds(org),
+            ):
+                return NoticeOutcome.OPTED_OUT
+            return (
+                member.email,
+                member.preferred_name or member.first_name or "",
+                f"{settings.FRONTEND_URL}{INFO_PAGE_PATH}",
+            )
+        applicant = await self._applicant(organization_id, str(record.prospect_id))
+        if applicant is None:
+            return NoticeOutcome.NO_MEMBER
+        if not applicant.email:
+            return NoticeOutcome.OPTED_OUT
+        return (
+            applicant.email,
+            applicant.first_name or "",
+            info_links.page_url(organization_id, str(applicant.id)),
+        )
+
+    async def _applicant(
+        self, organization_id: str, prospect_id: str
+    ) -> Optional[ProspectiveMember]:
+        """The applicant, while still in the pipeline, in this department."""
+        result = await self.db.execute(
+            select(ProspectiveMember).where(
+                ProspectiveMember.id == prospect_id,
+                ProspectiveMember.organization_id == organization_id,
+            )
+        )
+        applicant = result.scalar_one_or_none()
+        if applicant is None:
+            return None
+        status_value = str(getattr(applicant.status, "value", applicant.status))
+        if status_value not in info_links.OPEN_PROSPECT_STATUSES:
+            return None
+        return applicant
+
     async def _notify(
         self, record: ScreeningRecord, before: Optional[ScheduleState]
     ) -> NoticeOutcome:
@@ -294,21 +353,16 @@ class ScreeningScheduleNotices:
         if org is None or not schedule_notice_due(record, before, org_today(org)):
             return NoticeOutcome.NOT_DUE
         scheduled_on = record.scheduled_date
-        if scheduled_on is None or record.user_id is None:
+        if scheduled_on is None:
             return NoticeOutcome.NOT_DUE
 
         template_service = EmailTemplateService(self.db)
         if await template_service.is_switched_off(organization_id, TEMPLATE):
             return NoticeOutcome.SWITCHED_OFF
-        member = await self._member(organization_id, str(record.user_id))
-        if member is None:
-            return NoticeOutcome.NO_MEMBER
-        if not member.email or not member_receives_email(
-            getattr(member, "notification_preferences", None),
-            EmailKind.TRAINING_REMINDERS,
-            department_required_kinds(org),
-        ):
-            return NoticeOutcome.OPTED_OUT
+        recipient = await self._recipient(org, record)
+        if isinstance(recipient, NoticeOutcome):
+            return recipient
+        member_email, recipient_name, info_url = recipient
 
         record_id = str(record.id)
         scheduled_at = record.scheduled_time
@@ -316,16 +370,15 @@ class ScreeningScheduleNotices:
         screening_name = await self._screening_name(record)
         office = await ScreeningInfoPageService(self.db).office_fields(organization_id)
         details_html, details_text = templates.office_details(office)
-        member_email = member.email
         context = {
-            "recipient_name": member.preferred_name or member.first_name or "",
+            "recipient_name": recipient_name,
             "screening_name": screening_name,
             "scheduled_date": templates.appointment_when(scheduled_on, scheduled_at),
             "scheduled_time": templates.time_label(scheduled_at),
             **templates.office_variables(office),
             "office_details_html": details_html,
             "office_details_text": details_text,
-            "info_url": f"{settings.FRONTEND_URL}{INFO_PAGE_PATH}",
+            "info_url": info_url,
         }
         subject, html_body, text_body = await template_service.render_stored_or_default(
             org, TEMPLATE, context
