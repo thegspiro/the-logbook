@@ -12,7 +12,7 @@
  * whose dues a held membership payment pays (ADV2-11).
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { ExternalLink, HandCoins, Link2, RefreshCw, Unlink } from 'lucide-react';
@@ -82,17 +82,31 @@ const ZeffyPage: React.FC = () => {
   const [editing, setEditing] = useState<ZeffyCampaign | null>(null);
   const [confirming, setConfirming] = useState<ZeffyPayment | null>(null);
 
+  // The payments keep their own failure, apart from the connection's: the
+  // connection loading after a failed payments load used to clear the shared
+  // message and leave "No Zeffy payments". Only the newest request may set the
+  // rows, so an earlier filter's or page's slower answer cannot replace a
+  // later one, and a failure clears them rather than leaving the last
+  // filter's rows under the new one.
+  const [paymentsFailed, setPaymentsFailed] = useState(false);
+  const paymentsRequest = useRef(0);
   const loadPayments = useCallback(async () => {
+    const request = ++paymentsRequest.current;
     try {
       const result = await zeffyService.listPayments({
         state: stateFilter || undefined,
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
       });
+      if (request !== paymentsRequest.current) return;
       setPayments(result.items);
       setTotalPayments(result.total);
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Could not load Zeffy payments.'));
+      setPaymentsFailed(false);
+    } catch {
+      if (request !== paymentsRequest.current) return;
+      setPayments([]);
+      setTotalPayments(0);
+      setPaymentsFailed(true);
     }
   }, [stateFilter, page]);
 
@@ -426,7 +440,14 @@ const ZeffyPage: React.FC = () => {
           ))}
         </div>
 
-        {payments.length === 0 ? (
+        {paymentsFailed ? (
+          <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+            <p>The Zeffy payments could not be loaded.</p>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => void loadPayments()}>
+              Try again
+            </button>
+          </div>
+        ) : payments.length === 0 ? (
           <EmptyState
             icon={HandCoins}
             title="No Zeffy payments"

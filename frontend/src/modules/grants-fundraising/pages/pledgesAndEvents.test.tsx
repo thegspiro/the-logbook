@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -328,5 +328,86 @@ describe('FundraisingEventsPage', () => {
     await screen.findByRole('heading', { name: 'Pancake Breakfast' });
     expect(screen.queryByRole('button', { name: /add event/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /edit pancake/i })).not.toBeInTheDocument();
+  });
+});
+
+// App review B14 pass 8: a reload that failed kept the previous filter's
+// rows on screen under the new filter, and a slower earlier answer could
+// land after a later one and replace it.
+describe('loading the lists (pass 8)', () => {
+  const held = <T,>() => {
+    let release: (value: T) => void = () => undefined;
+    const promise = new Promise<T>((resolve) => (release = resolve));
+    return { promise, release: (value: T) => release(value) };
+  };
+
+  it('says the pledges could not be loaded rather than showing the last filter', async () => {
+    const user = userEvent.setup();
+    renderPage(<PledgesPage />);
+    await screen.findByText('Ann Lee');
+
+    listPledges.mockRejectedValueOnce(new Error('offline'));
+    await user.click(screen.getByRole('button', { name: 'Overdue' }));
+
+    expect(await screen.findByText('The pledges could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('Ann Lee')).not.toBeInTheDocument();
+    expect(screen.queryByText('No pledges found')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Ann Lee')).toBeInTheDocument();
+  });
+
+  it('shows the pledges for the newest filter when an older answer lands last', async () => {
+    const user = userEvent.setup();
+    renderPage(<PledgesPage />);
+    await screen.findByText('Ann Lee');
+
+    const pending = held<Pledge[]>();
+    listPledges.mockReturnValueOnce(pending.promise).mockResolvedValueOnce([]);
+    await user.click(screen.getByRole('button', { name: 'Pending' }));
+    await user.click(screen.getByRole('button', { name: 'Overdue' }));
+    expect(await screen.findByText('No pledges found')).toBeInTheDocument();
+
+    await act(async () => {
+      pending.release([pledge()]);
+      await pending.promise;
+    });
+    expect(screen.getByRole('button', { name: 'Overdue' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('Ann Lee')).not.toBeInTheDocument();
+  });
+
+  it('says the events could not be loaded rather than showing the last filter', async () => {
+    const user = userEvent.setup();
+    renderPage(<FundraisingEventsPage />);
+    await screen.findByText('Pancake Breakfast');
+
+    listEvents.mockRejectedValueOnce(new Error('offline'));
+    await user.click(screen.getByRole('button', { name: 'Planning' }));
+
+    expect(await screen.findByText('The fundraising events could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('Pancake Breakfast')).not.toBeInTheDocument();
+    expect(screen.queryByText('No fundraising events found')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Pancake Breakfast')).toBeInTheDocument();
+  });
+
+  it('shows the events for the newest filter when an older answer lands last', async () => {
+    const user = userEvent.setup();
+    renderPage(<FundraisingEventsPage />);
+    await screen.findByText('Pancake Breakfast');
+
+    const planning = held<FundraisingEvent[]>();
+    listEvents.mockReturnValueOnce(planning.promise).mockResolvedValueOnce([]);
+    await user.click(screen.getByRole('button', { name: 'Planning' }));
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(await screen.findByText('No fundraising events found')).toBeInTheDocument();
+
+    await act(async () => {
+      planning.release([fundraiser()]);
+      await planning.promise;
+    });
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('Pancake Breakfast')).not.toBeInTheDocument();
   });
 });
