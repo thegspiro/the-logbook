@@ -136,6 +136,13 @@ interface ReportsState {
 
 const initialDates = getPresetDates('this-year');
 
+/**
+ * Only the newest report request may land. Generate is held only on the card
+ * that is generating, so a second report can be asked for while the first is
+ * on its way, and an earlier answer arriving last must not replace it.
+ */
+let reportSeq = 0;
+
 /** Only the newest comparison may land; clearing one discards its answer. */
 let comparisonSeq = 0;
 
@@ -176,9 +183,11 @@ export const useReportsStore = create<ReportsState>((set, get) => ({
   },
 
   generateReport: async (request: ReportRequest) => {
+    const seq = ++reportSeq;
     set({ generatingReportType: request.report_type, error: null });
     try {
       const data = await reportsApiService.generateReport(request);
+      if (seq !== reportSeq) return data;
       set({
         activeReportData: data,
         activeReportType: request.report_type,
@@ -194,7 +203,7 @@ export const useReportsStore = create<ReportsState>((set, get) => ({
       return data;
     } catch (err: unknown) {
       const message = getErrorMessage(err, 'Failed to generate report');
-      set({ generatingReportType: null, error: message });
+      if (seq === reportSeq) set({ generatingReportType: null, error: message });
       throw new Error(message, { cause: err });
     }
   },
@@ -276,9 +285,11 @@ export const useReportsStore = create<ReportsState>((set, get) => ({
   },
 
   runSavedReport: async (report: SavedReportConfig) => {
+    const seq = ++reportSeq;
     set({ generatingReportType: report.report_type, error: null });
     try {
       const data = await savedReportsService.runNow(report.id);
+      if (seq !== reportSeq) return data;
       set({
         activeReportData: data,
         activeReportType: report.report_type,
@@ -290,7 +301,7 @@ export const useReportsStore = create<ReportsState>((set, get) => ({
       return data;
     } catch (err: unknown) {
       const message = getErrorMessage(err, 'Failed to run saved report');
-      set({ generatingReportType: null, error: message });
+      if (seq === reportSeq) set({ generatingReportType: null, error: message });
       throw new Error(message, { cause: err });
     }
   },
