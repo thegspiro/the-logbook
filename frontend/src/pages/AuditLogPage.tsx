@@ -7,7 +7,7 @@
  * regimes ask about. Org-scoped on the backend.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ShieldCheck, Search, AlertTriangle, AlertCircle, Info, RefreshCw } from 'lucide-react';
 import {
   auditLogService,
@@ -68,11 +68,18 @@ const AuditLogPage: React.FC = () => {
     [search, severity, category, page, pageSize]
   );
 
+  // Numbers each load; only the latest may write. A filter or page change
+  // starts a load while the last is in flight, and a slower earlier answer
+  // would otherwise put the unfiltered log under the filter just chosen.
+  const loadRequest = useRef(0);
+
   const load = useCallback(async () => {
+    const request = ++loadRequest.current;
     setLoading(true);
     setError(null);
     try {
       const [list, statsData] = await Promise.all([auditLogService.list(filters), auditLogService.getStats()]);
+      if (request !== loadRequest.current) return;
       // `api.get<T>` asserts the wire format rather than verifying it, so a
       // response that is merely well-formed JSON — a captive portal on station
       // Wi-Fi, a proxy error page, an endpoint mid-rename — arrives typed as
@@ -105,10 +112,10 @@ const AuditLogPage: React.FC = () => {
       setTotal(list.total);
       setStats(statsData);
     } catch (err) {
+      if (request !== loadRequest.current) return;
       setError(getErrorMessage(err, 'Failed to load audit log'));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, [filters]);
 
   useEffect(() => {
