@@ -90,9 +90,7 @@ const deferred = <T,>() => {
 describe('ReviewSubmissionsPage — record editor', () => {
   beforeEach(() => {
     getPendingSubmissions.mockReset();
-    getPendingSubmissions.mockResolvedValue([
-      submission({ status: 'approved', training_record_id: 'rec-1' }),
-    ]);
+    getPendingSubmissions.mockResolvedValue([submission({ status: 'approved', training_record_id: 'rec-1' })]);
     getRecords.mockReset();
     getRecords.mockResolvedValue([correctedRecord]);
     updateRecord.mockReset();
