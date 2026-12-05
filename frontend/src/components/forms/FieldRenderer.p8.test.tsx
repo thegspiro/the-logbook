@@ -27,15 +27,11 @@ describe('FieldRenderer pass 8', () => {
 
   it('says why a file over 10 MB was not attached', async () => {
     const user = userEvent.setup();
-    const { container } = render(
-      <FieldRenderer field={field(FieldType.FILE, 'Certificate')} value="" onChange={onChange} />
-    );
+    render(<FieldRenderer field={field(FieldType.FILE, 'Certificate')} value="" onChange={onChange} />);
     const big = new File(['x'], 'scan.pdf', { type: 'application/pdf' });
     Object.defineProperty(big, 'size', { value: 12 * 1024 * 1024 });
 
-    const input = container.querySelector('input[type="file"]');
-    if (!(input instanceof HTMLInputElement)) throw new Error('no file input');
-    await user.upload(input, big);
+    await user.upload(screen.getByLabelText(/Click to upload/), big);
 
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('scan.pdf is 12.0 MB. Files can be up to 10.0 MB.');

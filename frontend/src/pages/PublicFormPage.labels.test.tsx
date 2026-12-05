@@ -60,8 +60,8 @@ describe('PublicFormPage labels', () => {
     mockGetForm.mockResolvedValue(form);
   });
 
-  it('points every label with a target at a control that exists', async () => {
-    const { container } = render(
+  it('points every label at a control that exists', async () => {
+    render(
       <MemoryRouter initialEntries={['/f/abc123']}>
         <Routes>
           <Route path="/f/:slug" element={<PublicFormPage />} />
@@ -70,10 +70,11 @@ describe('PublicFormPage labels', () => {
     );
     await screen.findByRole('textbox', { name: 'Name' });
 
-    const dangling = Array.from(container.querySelectorAll('label[for]'))
-      .map((label) => label.getAttribute('for') ?? '')
-      .filter((id) => !document.getElementById(id));
-
-    expect(dangling).toEqual([]);
+    // A label whose `for` names no element: getByLabelText throws on it.
+    expect(screen.getByLabelText('Best time to call')).toHaveAccessibleName('Best time to call hour');
+    // The multi-select is a group named by its legend; its visible label has
+    // no single control to name.
+    expect(screen.getByRole('group', { name: 'Areas of interest' })).toBeInTheDocument();
+    expect(screen.getByText('Areas of interest', { selector: 'label' })).not.toHaveAttribute('for');
   });
 });
