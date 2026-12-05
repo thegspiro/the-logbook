@@ -295,7 +295,7 @@ async def get_my_waivers(
         .where(
             TrainingWaiver.organization_id == str(current_user.organization_id),
             TrainingWaiver.user_id == str(current_user.id),
-            TrainingWaiver.active == True,  # noqa: E712
+            TrainingWaiver.active.is_(True),
         )
         .order_by(TrainingWaiver.start_date.desc())
     )

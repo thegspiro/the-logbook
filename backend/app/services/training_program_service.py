@@ -6439,9 +6439,7 @@ class TrainingProgramService:
         program_reqs_result = await self.db.execute(
             select(ProgramRequirement)
             .where(ProgramRequirement.program_id == str(source_program_id))
-            .where(
-                ProgramRequirement.phase_id == None
-            )  # noqa: E711 — SQLAlchemy IS NULL
+            .where(ProgramRequirement.phase_id.is_(None))
         )
         program_reqs = program_reqs_result.scalars().all()
 
@@ -6466,7 +6464,7 @@ class TrainingProgramService:
         program_milestones_result = await self.db.execute(
             select(ProgramMilestone)
             .where(ProgramMilestone.program_id == str(source_program_id))
-            .where(ProgramMilestone.phase_id == None)  # noqa: E711 — SQLAlchemy IS NULL
+            .where(ProgramMilestone.phase_id.is_(None))
         )
         program_milestones = program_milestones_result.scalars().all()
 
