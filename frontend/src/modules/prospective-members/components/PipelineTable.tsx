@@ -24,7 +24,7 @@ import {
 import toast from 'react-hot-toast';
 import type { ApplicantListItem } from '../types';
 import { APPLICANT_STATUS_COLORS, APPLICANT_STATUS_LABELS } from '../constants';
-import { getInitials } from '../utils';
+import { getInitials, isConvertStage } from '../utils';
 import { useProspectiveMembersStore } from '../store/prospectiveMembersStore';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate } from '../../../utils/dateFormatting';
@@ -68,6 +68,7 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
     withdrawApplicant,
     isRejecting,
     isWithdrawing,
+    currentPipeline,
   } = useProspectiveMembersStore();
   const [actionMenuId, setActionMenuId] = useState<string | null>(null);
   const [rejectConfirmId, setRejectConfirmId] = useState<string | null>(null);
@@ -367,6 +368,8 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                       <td data-label="Actions" className="relative p-3" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() => setActionMenuId(actionMenuId === applicant.id ? null : applicant.id)}
+                          aria-label={`Actions for ${applicant.first_name} ${applicant.last_name}`}
+                          aria-expanded={actionMenuId === applicant.id}
                           className="text-theme-text-muted hover:text-theme-text-primary inline-flex min-h-[44px] min-w-[44px] items-center justify-center transition-colors"
                         >
                           <MoreHorizontal className="h-4 w-4" />
@@ -388,19 +391,39 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                             </button>
                             {applicant.status === ApplicantStatusEnum.ACTIVE && (
                               <>
-                                <button
-                                  onClick={() => {
-                                    void runRowAction(
-                                      () => advanceApplicant(applicant.id),
-                                      'Applicant advanced',
-                                      'Failed to advance applicant'
-                                    );
-                                    setActionMenuId(null);
-                                  }}
-                                  className="hover:bg-theme-surface-secondary w-full px-4 py-2 text-left text-sm text-emerald-700 dark:text-emerald-400"
-                                >
-                                  Advance Stage
-                                </button>
+                                {/* An applicant on the convert stage is converted
+                                    from their record, where the dialog asks for
+                                    the class, status and how the password is
+                                    sent; advancing them here either converted
+                                    them on the pipeline's defaults or moved them
+                                    past the only stage that offers Convert, the
+                                    problem the board's drag already refuses. */}
+                                {currentPipeline?.id === applicant.pipeline_id &&
+                                isConvertStage(currentPipeline.stages, applicant.current_stage_id) ? (
+                                  <button
+                                    onClick={() => {
+                                      onApplicantClick(applicant);
+                                      setActionMenuId(null);
+                                    }}
+                                    className="hover:bg-theme-surface-secondary w-full px-4 py-2 text-left text-sm text-emerald-700 dark:text-emerald-400"
+                                  >
+                                    Convert to Member
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => {
+                                      void runRowAction(
+                                        () => advanceApplicant(applicant.id),
+                                        'Applicant advanced',
+                                        'Failed to advance applicant'
+                                      );
+                                      setActionMenuId(null);
+                                    }}
+                                    className="hover:bg-theme-surface-secondary w-full px-4 py-2 text-left text-sm text-emerald-700 dark:text-emerald-400"
+                                  >
+                                    Advance Stage
+                                  </button>
+                                )}
                                 {/* The table is the view that pages through
                                     every applicant, so backwards movement has
                                     to be reachable from here too — not only
