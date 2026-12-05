@@ -146,6 +146,7 @@ const LabelPrintersSection: React.FC = () => {
   const { confirm } = useConfirm();
   const [printers, setPrinters] = useState<LabelPrinterConfig[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testingId, setTestingId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -159,9 +160,13 @@ const LabelPrintersSection: React.FC = () => {
   const load = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadFailed(false);
       setPrinters(await labelPrinterService.list(true));
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load label printers'));
+    } catch {
+      // Not an empty list: "No label printers yet" over a failed load invited
+      // registering a duplicate, and Add then pre-ticked it as the default.
+      setPrinters([]);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -179,7 +184,10 @@ const LabelPrintersSection: React.FC = () => {
   };
 
   const startCreate = () => {
-    setForm({ ...EMPTY_FORM, isDefault: printers.length === 0 });
+    // The first printer becomes the default, but only when the list is known
+    // to be empty — ticking it over a failed load moved the default off the
+    // department's existing printer.
+    setForm({ ...EMPTY_FORM, isDefault: !loadFailed && printers.length === 0 });
     setEditingId(null);
     setProbeResult(null);
     setShowForm(true);
@@ -397,6 +405,21 @@ const LabelPrintersSection: React.FC = () => {
         <div className="flex items-center gap-2 py-6" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
           <span className="text-theme-text-secondary text-sm">Loading printers…</span>
+        </div>
+      ) : loadFailed ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p className="text-theme-text-primary text-sm">
+            Could not load the label printers, so the ones already registered are not shown.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              void load();
+            }}
+            className="btn-secondary btn-sm"
+          >
+            Try again
+          </button>
         </div>
       ) : (
         <div className="space-y-3">

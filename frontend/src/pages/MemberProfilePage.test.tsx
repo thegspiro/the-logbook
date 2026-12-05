@@ -1459,3 +1459,83 @@ describe('MemberProfilePage shift & call history', () => {
     expect(await screen.findByTestId('shift-history')).toHaveTextContent(VIEWER_ID);
   });
 });
+
+describe('MemberProfilePage app review B21 pass 8: moving from one member to another', () => {
+  const OTHER_ID = 'other-3';
+  const otherUser: UserWithRoles = {
+    ...targetUser,
+    id: OTHER_ID,
+    username: 'rroe',
+    first_name: 'Rita',
+    last_name: 'Roe',
+  };
+  const leave = {
+    organization_id: 'org-1',
+    user_id: TARGET_ID,
+    leave_type: 'medical',
+    granted_by: null,
+    granted_at: null,
+    active: true,
+    exempt_from_training_waiver: false,
+    linked_training_waiver_id: null,
+    created_at: null,
+    updated_at: null,
+    id: 'l-jane',
+    reason: 'Jane’s surgery',
+    start_date: '2000-01-01',
+    end_date: null,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeUserId = TARGET_ID;
+    grantedPermissions = ['members.manage'];
+    getUserWithRoles.mockReset();
+    getUserWithRoles.mockImplementation((id: string) => Promise.resolve(id === OTHER_ID ? otherUser : targetUser));
+    checkContactInfoEnabled.mockReset();
+    checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getEnabledModules.mockResolvedValue({ enabled_modules: [] });
+    getMemberLeaves.mockReset();
+    getMemberLeaves.mockResolvedValue([]);
+  });
+
+  it('keeps the member now shown when the previous member’s profile answers late', async () => {
+    let answerJane: (u: UserWithRoles) => void = () => undefined;
+    getUserWithRoles.mockImplementation((id: string) =>
+      id === OTHER_ID
+        ? Promise.resolve(otherUser)
+        : new Promise<UserWithRoles>((resolve) => {
+            answerJane = resolve;
+          })
+    );
+    const { rerender } = renderWithRouter(<MemberProfilePage />);
+    await waitFor(() => expect(getUserWithRoles).toHaveBeenCalledWith(TARGET_ID));
+
+    routeUserId = OTHER_ID;
+    rerender(<MemberProfilePage />);
+    await screen.findByRole('heading', { name: 'Rita Roe' });
+
+    answerJane(targetUser);
+    // Let the late answer land before checking it was dropped.
+    await waitFor(() => expect(getMemberLeaves).toHaveBeenCalledWith(OTHER_ID));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByRole('heading', { name: 'Rita Roe' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Jane Doe' })).not.toBeInTheDocument();
+  });
+
+  it('does not show the previous member’s leave when the next member’s leaves fail to load', async () => {
+    getMemberLeaves.mockImplementation((id: string) =>
+      id === OTHER_ID ? Promise.reject(new Error('boom')) : Promise.resolve([leave])
+    );
+    const { rerender } = renderWithRouter(<MemberProfilePage />);
+    expect(await screen.findByText('Jane’s surgery')).toBeInTheDocument();
+
+    routeUserId = OTHER_ID;
+    rerender(<MemberProfilePage />);
+    await screen.findByRole('heading', { name: 'Rita Roe' });
+    await waitFor(() => expect(getMemberLeaves).toHaveBeenCalledWith(OTHER_ID));
+
+    expect(screen.queryByText('Jane’s surgery')).not.toBeInTheDocument();
+  });
+});

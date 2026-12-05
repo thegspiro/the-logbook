@@ -226,6 +226,12 @@ export const MemberProfilePage: React.FC = () => {
   const trainingEnabled = !modules.isLoading && modules.isModuleOn('training');
   const schedulingEnabled = !modules.isLoading && modules.isModuleOn('scheduling');
 
+  // Going from one member's profile to another (search, back/forward) keeps
+  // this page mounted, so an answer for the member just left can land after
+  // the next member's: each fetch drops an answer for a member no longer
+  // shown, or it would fill this member's page with that member's record.
+  const shownUserId = useRef(userId);
+
   const fetchInventoryItems = React.useCallback(async (uid: string) => {
     try {
       setInventoryLoading(true);
@@ -239,11 +245,12 @@ export const MemberProfilePage: React.FC = () => {
         condition: item.condition,
         assigned_date: item.assigned_date,
       }));
+      if (uid !== shownUserId.current) return;
       setInventoryItems(items);
     } catch (_err) {
       // Don't set error - show empty state
     } finally {
-      setInventoryLoading(false);
+      if (uid === shownUserId.current) setInventoryLoading(false);
     }
   }, []);
 
@@ -262,11 +269,13 @@ export const MemberProfilePage: React.FC = () => {
       setLoading(true);
       setError(null);
       const userData = await userService.getUserWithRoles(uid);
+      if (uid !== shownUserId.current) return;
       setUser(userData);
     } catch (_err) {
+      if (uid !== shownUserId.current) return;
       setError('Unable to load member information. The member may not exist or you may not have access.');
     } finally {
-      setLoading(false);
+      if (uid === shownUserId.current) setLoading(false);
     }
   }, []);
 
@@ -274,17 +283,19 @@ export const MemberProfilePage: React.FC = () => {
     try {
       setTrainingsLoading(true);
       const records = await trainingService.getRecords({ user_id: uid });
+      if (uid !== shownUserId.current) return;
       setTrainings(records);
     } catch (_err) {
       // Don't set error - show empty state
     } finally {
-      setTrainingsLoading(false);
+      if (uid === shownUserId.current) setTrainingsLoading(false);
     }
   }, []);
 
   const fetchComplianceSummary = React.useCallback(async (uid: string) => {
     try {
       const summary = await trainingService.getComplianceSummary(uid);
+      if (uid !== shownUserId.current) return;
       setComplianceSummary(summary);
     } catch (_err) {
       // Don't set error - compliance summary is optional
@@ -294,6 +305,7 @@ export const MemberProfilePage: React.FC = () => {
   const fetchLeaves = React.useCallback(async (uid: string) => {
     try {
       const data = await memberStatusService.getMemberLeaves(uid);
+      if (uid !== shownUserId.current) return;
       setActiveLeaves(data);
     } catch {
       // Don't set error - show empty state
@@ -307,12 +319,13 @@ export const MemberProfilePage: React.FC = () => {
         adminHoursEntryService.getSummary({ userId: uid }),
         adminHoursComplianceService.getUserCompliance(uid).catch(() => [] as AdminHoursComplianceItem[]),
       ]);
+      if (uid !== shownUserId.current) return;
       setAdminHoursSummary(summary);
       setAdminHoursCompliance(compliance);
     } catch {
       // Don't set error - admin hours section is optional
     } finally {
-      setAdminHoursLoading(false);
+      if (uid === shownUserId.current) setAdminHoursLoading(false);
     }
   }, []);
 
@@ -339,6 +352,18 @@ export const MemberProfilePage: React.FC = () => {
   // members.manage, and refused the rest with a 403 on every colleague's
   // profile a member opened (workflow review W10).
   const canViewTargetLeaves = isSelf || checkPermission('members.manage');
+
+  // Declared before the fetching effects so it runs first: the previous
+  // member's records go before the next member's are asked for, and a load
+  // that then fails shows nothing rather than the member just left.
+  useEffect(() => {
+    shownUserId.current = userId;
+    setTrainings([]);
+    setComplianceSummary(null);
+    setActiveLeaves([]);
+    setAdminHoursSummary(null);
+    setAdminHoursCompliance([]);
+  }, [userId]);
 
   useEffect(() => {
     if (userId) {
