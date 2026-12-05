@@ -14,7 +14,7 @@
  * clean `number`, which is exactly what let the bug through untested.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { FundraisingReport, GrantReport } from '../types';
@@ -78,5 +78,65 @@ describe('GrantsReportsPage — donations-by-method percentages', () => {
       expect(screen.getByText('33.3%')).toBeInTheDocument();
       expect(screen.getByText('66.7%')).toBeInTheDocument();
     });
+  });
+});
+
+// App review B14 pass 8: a reload that failed left the previous range's report
+// on screen, and an earlier range's slower answer could replace a later one.
+describe('GrantsReportsPage — loading (pass 8)', () => {
+  const report = (totalApplications: number): GrantReport => ({ ...EMPTY_GRANT_REPORT, totalApplications });
+  const EMPTY_FUNDRAISING = {
+    totalDonations: '0',
+    donationCount: 0,
+    uniqueDonors: 0,
+    averageGift: '0',
+    donationsByMethod: {},
+    monthlyTotals: [],
+  } as unknown as FundraisingReport;
+
+  const kpi = (label: string) => screen.getByText(label).parentElement;
+
+  beforeEach(() => {
+    mockGetGrantReport.mockReset();
+    mockGetFundraisingReport.mockReset();
+    mockGetGrantReport.mockResolvedValue(report(4));
+    mockGetFundraisingReport.mockResolvedValue(EMPTY_FUNDRAISING);
+  });
+
+  const renderPage = () =>
+    render(
+      <MemoryRouter>
+        <GrantsReportsPage />
+      </MemoryRouter>
+    );
+
+  it('says the report could not be loaded rather than keeping the last range', async () => {
+    renderPage();
+    await waitFor(() => expect(kpi('Total Applications')).toHaveTextContent('4'));
+
+    mockGetGrantReport.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2025-01-01' } });
+
+    expect(await screen.findByText('The grant report could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('Total Applications')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(kpi('Total Applications')).toHaveTextContent('4'));
+  });
+
+  it('shows the newest range when an earlier answer lands last', async () => {
+    let releaseFirst: (value: GrantReport) => void = () => undefined;
+    const first = new Promise<GrantReport>((resolve) => (releaseFirst = resolve));
+    mockGetGrantReport.mockReturnValueOnce(first).mockResolvedValueOnce(report(7));
+    renderPage();
+
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2025-01-01' } });
+    await waitFor(() => expect(kpi('Total Applications')).toHaveTextContent('7'));
+
+    await act(async () => {
+      releaseFirst(report(3));
+      await first;
+    });
+    expect(kpi('Total Applications')).toHaveTextContent('7');
   });
 });
