@@ -44,7 +44,7 @@ from its open list.
 | B3  | inventory                  | INV2   | ✅     |
 | B4  | facilities                 | FAC2   | ✅     |
 | B5  | elections                  | ELEC2  | ⬜     |
-| B6  | meetings & minutes         | MM2    | ⬜     |
+| B6  | meetings & minutes         | MM2    | ✅     |
 | B7  | equipment-check            | EC2    | ⬜     |
 | B8  | documents                  | DOC2   | ⬜     |
 | B9  | membership pipeline        | MP2    | ⬜     |
@@ -4509,6 +4509,19 @@ secrets redacted for non-admins. See
   seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
+
+- **B6 meetings & minutes ✅ (pass 8).** Reviewed three cross-cutting changes
+  since pass 7 (waiver-read auditing, photo metadata, the revision gate) and
+  took up pass 7's open list. **5 fixed, 0 flagged:**
+  - MM8-5 (MED): two officer views showed a meeting waiver reason without
+    auditing the read.
+  - MM8-1: a new outline section changed key when renamed after a partial
+    save.
+  - MM8-2: another waiver request kept the previous one's note and error.
+  - MM8-3: a failed "Show more" hid the whole waiver queue.
+  - MM8-4: the adopt dialog said nothing when its meeting list failed.
+
+  Gate clean. See meetings-minutes.md → Pass 8. Next: B7 equipment-check.
 
 - **B4 facilities ✅ (pass 8).** Only one fix had touched facilities since pass 7
   (a test-backed dialog fix), so this pass took up pass 7's open list.
