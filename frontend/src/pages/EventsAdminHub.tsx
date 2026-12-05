@@ -22,6 +22,8 @@ import { AdminHubAreaNav } from '../components/admin/AdminHubAreaNav';
 import type { AdminHubSummary } from '../types/adminHub';
 import {
   EVENTS_ADMIN_AREA_ID_PREFIX,
+  EVENTS_ADMIN_DESCRIPTION,
+  EVENTS_ADMIN_PATH,
   eventsAdminAreasFor,
   eventsAdminTabId,
   eventsAdminTabPanelId,
@@ -32,8 +34,6 @@ import {
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { EventsSectionStrip } from '../components/events/EventsPageHeader';
 import { useAuthStore } from '../stores/authStore';
-
-const HUB_PATH = '/events/admin';
 
 const EventCreatePage = lazyWithRetry(() => import('./EventCreatePage').then((m) => ({ default: m.EventCreatePage })));
 const AnalyticsDashboardPage = lazyWithRetry(() => import('./AnalyticsDashboardPage'));
@@ -110,7 +110,7 @@ export const EventsAdminHub: React.FC = () => {
   };
 
   const handleSummaryChange = (summary: AdminHubSummary | null) =>
-    setAttentionCounts(attentionCountsForTabs(summary?.attention ?? [], HUB_PATH));
+    setAttentionCounts(attentionCountsForTabs(summary?.attention ?? [], EVENTS_ADMIN_PATH));
 
   const actions: AdminHubAction[] = [
     { key: 'qr', label: 'QR code analytics', icon: QrCode, onClick: () => handleTabChange('analytics') },
@@ -121,8 +121,11 @@ export const EventsAdminHub: React.FC = () => {
     <AdminHubFrame
       moduleKey="events"
       sectionNav={<EventsSectionStrip />}
+      // A literal, not EVENTS_ADMIN_TITLE: breadcrumbRoutes.test.ts reads it out
+      // of this file to hold it to the trail's label, and eventsAdminTabs.test.ts
+      // holds the constant to that same label.
       title="Events Administration"
-      description="Create and manage events, view analytics"
+      description={EVENTS_ADMIN_DESCRIPTION}
       actions={actions}
       primaryAction={{
         key: 'create',

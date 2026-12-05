@@ -57,15 +57,10 @@ interface AttendanceWaiverCardProps {
   /** Training sessions when omitted. */
   workflow?: AttendanceWaiverWorkflow;
   /**
-   * The member has just answered Not going. Once the server's answer is in,
-   * the request dialog opens with their RSVP note as the explanation, but only
-   * when they may ask: a session that does not count against them, a deadline
-   * passed or a request already made open nothing. Read once either way:
-   * `onDeclinePromptHandled` tells the page to drop it, so the card remounting
-   * after the event reloads cannot open the dialog a second time.
+   * Changed by the page after an RSVP, which can send or withdraw a request
+   * (owner decision 2026-12-05): the card reads the server's answer again.
    */
-  declinePrompt?: { note: string } | null | undefined;
-  onDeclinePromptHandled?: (() => void) | undefined;
+  reloadKey?: number | undefined;
   /**
    * The server's answer, each time the card reads it (null when it could not
    * be read), so the page's RSVP form can require a note on a decline from a
@@ -79,18 +74,13 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
   eventTitle,
   timezone,
   workflow = TRAINING_WAIVER_WORKFLOW,
-  declinePrompt,
-  onDeclinePromptHandled,
+  reloadKey,
   onEligibility,
 }) => {
   const { service, sessionWord, attendanceMeasure } = workflow;
   const [eligibility, setEligibility] = useState<AttendanceWaiverEligibility | null>(null);
   const [request, setRequest] = useState<AttendanceWaiverRequest | null>(null);
-  // The event the answer below is for: a prompt is read only against its own
-  // event's answer, never one still on screen from the previous event.
-  const [answeredFor, setAnsweredFor] = useState<string | null>(null);
   const [showDialog, setShowDialog] = useState(false);
-  const [declinedNote, setDeclinedNote] = useState<string | undefined>(undefined);
   const [withdrawing, setWithdrawing] = useState(false);
   const { confirm } = useConfirm();
 
@@ -102,7 +92,6 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
         if (isCancelled()) return;
         setEligibility(answer);
         setRequest(existing);
-        setAnsweredFor(eventId);
         onEligibility?.(answer);
       } catch {
         // Non-critical: with no answer the page offers nothing rather than a
@@ -110,7 +99,6 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
         if (isCancelled()) return;
         setEligibility(null);
         setRequest(null);
-        setAnsweredFor(eventId);
         onEligibility?.(null);
       }
     },
@@ -123,22 +111,10 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [load]);
-
-  useEffect(() => {
-    if (!declinePrompt || answeredFor !== eventId) return;
-    // Not for a member already on leave (owner decision, 2026-11-30): the
-    // card still offers the request, with a warning, but a decline is not
-    // treated as one.
-    if (eligibility?.allowed && !eligibility.on_leave && !request) {
-      setDeclinedNote(declinePrompt.note);
-      setShowDialog(true);
-    }
-    onDeclinePromptHandled?.();
-  }, [declinePrompt, answeredFor, eventId, eligibility, request, onDeclinePromptHandled]);
+    // reloadKey: the page asks for a fresh answer after an RSVP.
+  }, [load, reloadKey]);
 
   const openDialog = () => {
-    setDeclinedNote(undefined);
     setShowDialog(true);
   };
 
@@ -329,7 +305,6 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
           onClose={() => setShowDialog(false)}
           onSubmitted={handleSubmitted}
           workflow={workflow}
-          declinedNote={declinedNote}
         />
       )}
     </>
