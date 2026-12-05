@@ -369,7 +369,7 @@ const NotificationsPage: React.FC = () => {
     }
   }, []);
 
-  const adjustCategoryUnread = (category: string | undefined, delta: number) => {
+  const adjustCategoryUnread = (category: string | null, delta: number) => {
     if (!category) return;
     setCategoryUnreadCounts((prev) => ({ ...prev, [category]: Math.max(0, (prev[category] ?? 0) + delta) }));
   };

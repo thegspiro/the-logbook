@@ -13,7 +13,7 @@ interface CtaAction {
   url: string;
 }
 
-function isChecklistWindowActive(metadata: Record<string, unknown> | undefined): boolean {
+function isChecklistWindowActive(metadata: Record<string, unknown> | null | undefined): boolean {
   const now = Date.now();
   const hours24 = 24 * 60 * 60 * 1000;
   const hours2 = 2 * 60 * 60 * 1000;
