@@ -304,15 +304,27 @@ const ReviewPanel: React.FC<{
     setApplyRequirementId(requirementId);
   }, []);
 
+  // The server refuses override hours of 0 or less (gt=0), which surfaced as a
+  // failed approval with nothing pointing at the box. Overrides belong to an
+  // approval only, so a value left in the box does not ride along on a
+  // rejection or a revision request either.
+  const overrideHoursInvalid = overrideHours !== undefined && !(overrideHours > 0);
+  const approving = action === 'approve';
+
   const handleSubmit = async () => {
+    if (approving && overrideHoursInvalid) return;
     setSubmitting(true);
     try {
       await onReview(submission.id, {
         action,
         ...(notes ? { reviewer_notes: notes } : {}),
-        override_hours: overrideHours,
-        override_credit_hours: overrideHours || overrideCreditHours,
-        override_training_type: overrideType,
+        ...(approving
+          ? {
+              override_hours: overrideHours,
+              override_credit_hours: overrideHours || overrideCreditHours,
+              override_training_type: overrideType,
+            }
+          : {}),
         ...(action === 'approve' && applyProgramId && applyRequirementId
           ? { apply_to_program_id: applyProgramId, apply_to_requirement_id: applyRequirementId }
           : {}),
@@ -404,9 +416,16 @@ const ReviewPanel: React.FC<{
                   onChange={(e) => setOverrideHours(e.target.value ? parseFloat(e.target.value) : undefined)}
                   placeholder={String(submission.hours_completed)}
                   className="form-input-sm"
-                  min={0}
+                  min={0.5}
                   step={0.5}
+                  aria-invalid={overrideHoursInvalid}
+                  aria-describedby={overrideHoursInvalid ? `${fieldId}-hours-error` : undefined}
                 />
+                {overrideHoursInvalid && (
+                  <p id={`${fieldId}-hours-error`} role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+                    Override hours must be more than 0. Clear the box to keep the submitted hours.
+                  </p>
+                )}
               </div>
               <div>
                 <label htmlFor={`${fieldId}-type`} className="text-theme-text-muted text-xs">
@@ -439,7 +458,7 @@ const ReviewPanel: React.FC<{
         onClick={() => {
           void handleSubmit();
         }}
-        disabled={submitting || (action !== 'approve' && !notes.trim())}
+        disabled={submitting || (approving ? overrideHoursInvalid : !notes.trim())}
         className="btn-primary w-full text-sm font-medium disabled:cursor-not-allowed"
       >
         {submitting
