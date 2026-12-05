@@ -32,7 +32,11 @@ from app.api.dependencies import (
 from app.core.captcha import require_captcha
 from app.core.database import get_db
 from app.core.public_portal_security import check_ip_rate_limit
-from app.core.security_middleware import daily_cap_exceeded, get_client_ip
+from app.core.security_middleware import (
+    daily_cap_exceeded,
+    get_client_ip,
+    public_rate_limit,
+)
 from app.core.utils import safe_error_detail
 from app.models.event_request import (
     EventRequest,
@@ -451,7 +455,32 @@ async def submit_public_event_request(
     }
 
 
-@router.get("/status/{token}", response_model=EventRequestPublicStatus)
+async def _rate_limit_status_lookup(request: Request) -> None:
+    """30 lookups a minute per address, before the token is looked up.
+
+    Defence in depth (EV2-43): the token is long and the response is
+    ``no-store``, but the page is unauthenticated and the token is the only
+    credential. Its own counter, rather than ``check_ip_rate_limit``'s one
+    bucket per address, so a requester reloading their page does not spend
+    the allowance cancel and feedback share. No lockout beyond the window.
+    """
+    is_limited, _ = await public_rate_limit(
+        key=f"event_request_status:{get_client_ip(request)}",
+        max_requests=30,
+        window_seconds=60,
+    )
+    if is_limited:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many requests. Please try again later.",
+        )
+
+
+@router.get(
+    "/status/{token}",
+    response_model=EventRequestPublicStatus,
+    dependencies=[Depends(_rate_limit_status_lookup)],
+)
 async def check_request_status(
     token: str,
     db: AsyncSession = Depends(get_db),

@@ -3770,6 +3770,12 @@ class EventService:
                 )
             except Exception:
                 await self.db.rollback()
+                # The rollback expires every loaded row, and this member is
+                # the identity-map instance of the signed-in user the RSVP
+                # endpoint reads for its response: left expired, that read
+                # is lazy IO outside a greenlet and the saved RSVP answers
+                # 500 (EV2-42). The next withdrawal reads it too.
+                await self.db.refresh(member)
                 # Ids only (pitfall #33).
                 logger.exception(
                     "Could not withdraw waiver request {} after member {} "

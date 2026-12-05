@@ -10,10 +10,13 @@ decision is the deciders' call. A Not going RSVP leaves a request untouched.
 
 from datetime import timedelta
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+from uuid import UUID
 
 import pytest
 from sqlalchemy import select
 
+from app.api.v1.endpoints import events as events_api
 from app.models.attendance_waiver import (
     AttendanceWaiverAction,
     AttendanceWaiverRequest,
@@ -151,3 +154,32 @@ async def test_not_going_again_leaves_it_pending(db_session, dept):
     await _rsvp(db_session, dept, dept.drill, "not_going")
 
     assert await _status(db_session, request.id) == AttendanceWaiverStatus.PENDING
+
+
+async def test_a_failed_withdrawal_still_answers_the_saved_rsvp(db_session, dept):
+    """The RSVP commits before the withdrawal runs, so a withdrawal that fails
+    (an officer approving the request in the same moment, say) must not turn
+    the member's saved answer into an error. The failure rolls the session
+    back, which expires the signed-in member the endpoint then reads."""
+    await _rsvp(db_session, dept, dept.drill, "not_going")
+    # Read before the call: the rollback under test expires every loaded row.
+    request_id = (await _ask(db_session, dept, dept.drill)).id
+    member = await load(db_session, dept.member)
+    name = member.display_name
+
+    with patch.object(
+        AttendanceWaiverService,
+        "withdraw",
+        AsyncMock(side_effect=ValueError("This request has already been decided.")),
+    ):
+        answered = await events_api.create_or_update_rsvp(
+            event_id=UUID(str(dept.drill)),
+            rsvp_data=RSVPCreate(status="going"),
+            override=False,
+            db=db_session,
+            current_user=member,
+        )
+
+    assert answered.status == "going"
+    assert answered.user_name == name
+    assert await _status(db_session, request_id) == AttendanceWaiverStatus.PENDING
