@@ -64,7 +64,7 @@ from its open list.
 | B23 | security, audit & IP       | SEC2   | ⬜     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
-| B26 | public-portal              | PP2    | ⬜     |
+| B26 | public-portal              | PP2    | ✅     |
 | B27 | frontend shared            | FE2    | ⬜     |
 
 **36 features total.** After B27 the rotation wraps to A1.
@@ -4598,6 +4598,18 @@ secrets redacted for non-admins. See
   page and embed, including a full CSV export and a builder that no longer
   reads a failed load as an empty form. No new flags. Gate clean. Next: B14
   grants & fundraising.
+- **B26 public-portal ✅ (pass 8).** The delta since pass 7 (fundraising goals,
+  physicals links, Short Links' redirect, the recruitment pause) read and sound.
+  Fixed:
+  - PP8-1: a malformed `?page=`/`?decade=` got the JSON 422 on the website.
+  - PP8-2: iCal lines are folded at 75 octets.
+  - PP8-3: the honeypot's fake reply differed from a person's.
+  - PP8-F1: Copy said "Copied!" when the copy had failed.
+  - PP8-F2: Escape closed the one-time key reveal without asking.
+
+  Flagged: PP8-4, PP8-5, PP8-6, PP8-F3, PP8-F4 (all LOW). Gate clean. Next: B27
+  frontend shared.
+
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
   **6 fixed, 0 flagged:**
