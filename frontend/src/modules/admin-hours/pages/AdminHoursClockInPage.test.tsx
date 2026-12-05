@@ -241,9 +241,11 @@ describe('AdminHoursClockInPage outcomes (pass 8)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Clock In' }));
 
-    const started = await screen.findByText('Started At:');
-    expect(started.parentElement).toHaveTextContent(formatTime('2026-11-06T09:00:00Z', 'UTC'));
-    expect(started.parentElement).not.toHaveTextContent(formatTime('2026-11-06T09:47:00Z', 'UTC'));
+    const started = await screen.findByText(
+      (_, element) => element?.tagName === 'P' && (element.textContent ?? '').startsWith('Started At:')
+    );
+    expect(started).toHaveTextContent(formatTime('2026-11-06T09:00:00Z', 'UTC'));
+    expect(started).not.toHaveTextContent(formatTime('2026-11-06T09:47:00Z', 'UTC'));
   });
 
   it('says so when a duplicate clock-in cannot find the session it collided with', async () => {
