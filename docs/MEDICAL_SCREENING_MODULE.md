@@ -210,6 +210,15 @@ frontend/src/modules/medical-screening/
 
 The router's module gate applies to both.
 
+### Physicals page by an applicant's private link _(2026-12-05)_
+
+| Method | Path                                                       | Permission         | Description                                                                                                    |
+| ------ | ---------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/public/v1/physicals/{token}`                         | None (token-based) | The same page for an applicant. `documents_folder_id` is always null. `Cache-Control: no-store`                |
+| `GET`  | `/api/public/v1/physicals/{token}/documents/{document_id}` | None (token-based) | One form the page lists, from the department's own document storage. Anything the page would not list is a 404 |
+
+Rate-limited per IP (60 a minute). Every failure is the same 404, whichever check failed.
+
 ---
 
 ## Permissions
@@ -333,7 +342,7 @@ emails.
 
 `screening_schedule_notice_service.py`, called by the record create and
 update endpoints after the record commits. `schedule_notice_due` sends when
-the record is for a member, its status is `scheduled`, its
+the record is for a member or an applicant (since 2026-12-05), its status is `scheduled`, its
 `scheduled_date` is today or later in the organization's timezone, and the
 save made it so (a new record, a status changed to scheduled, or a new date).
 
@@ -358,6 +367,32 @@ save made it so (a new record, a status changed to scheduled, or a new date).
 
 Migration `dc1577ba3a1d` adds the enum value and both tables; it touches no
 existing row.
+
+### Applicants' private link _(2026-12-05)_
+
+An applicant cannot sign in, so their copy of the scheduled-screening email
+links to `/physicals/<token>` rather than `/medical-screening/info`. They are
+emailed at the address on their application while they are in the pipeline
+(`active`, `on_hold` or `approved`). The member-only gates (account status and
+the `TRAINING_REMINDERS` preference) do not apply, because an applicant has
+neither.
+
+- **The token** (`screening_info_links.py`): an HMAC-SHA256 over the
+  department, the applicant and an expiry 90 days out. The key is derived from
+  `SECRET_KEY` for this purpose alone, so a History public link cannot open
+  it. Rotating `SECRET_KEY` voids every outstanding link.
+- **Not the status-page token:** an applicant's application-status token can
+  also withdraw the application, and a physicals email is the kind people
+  forward. This link opens one read-only page and its forms.
+- **Checked on every request:** the applicant must still exist in the
+  department the token names and still be in the pipeline, and the department
+  must still run Medical Screening. A withdrawn, rejected, inactive or
+  transferred applicant's link stops working at once.
+- **Forms:** the page lists the folder's forms only while the folder is open
+  to every member: organization visibility, no permission, role or owner
+  restriction. A restricted folder shows no forms rather than leaking them to
+  someone without an account. A download is held to exactly the listed set
+  (`applicant_document`).
 
 ### Expiry reminders _(2026-11-10, W71b-4)_
 

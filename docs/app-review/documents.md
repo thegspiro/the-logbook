@@ -2,7 +2,109 @@
 
 **Prefix:** `DOC2` · **Iteration:** B8 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-14 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7)
+2026-10-14 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7),
+2026-12-05 (pass 8)
+
+---
+
+## Pass 8 (2026-12-05) — pass 7's open list, and the physicals folder: 8 fixed, 1 flagged
+
+**Backend:** `services/documents_service.py`, `services/document_service.py`,
+`services/print_document_service.py`
+**Frontend:** `pages/DocumentsPage.tsx`, `services/documentsService.ts`,
+`components/documents/`, `modules/medical-screening/pages/PhysicalsInfoPage.tsx`
+
+### Scope
+
+Since pass 7, `70c581875` (photo metadata) and `e91698e42` (the physicals
+information page) touched documents. The first is correct here: uploads strip
+metadata, and the stored size and type come from the stripped file. The
+second added a system folder that existing installations never receive
+(DOC2-28). This pass also took up pass 7's open list. Each fix has a test that
+was seen red on the unfixed code; the test commits come before their fixes.
+
+### Fixed
+
+#### DOC2-26 — LOW — Two concurrent uploads with no folder could answer 500 — ✅ FIXED
+
+`initialize_system_folders` locks the organization and reads existing slugs
+with a locking read, so the second request waits and creates nothing. It then
+re-read General, and built its returned folder list, with plain reads, which
+answer from the snapshot taken before the lock (pitfall #27). It found no
+General and raised, a 500; `publish_minutes` could fail the same way.
+`general_root` and `list_folders` take `for_update`, and both re-reads use it.
+Tests: `test_documents_general_folder_race.py`, two real committing sessions.
+
+#### DOC2-27 — LOW — Folder-creation logs carried names and titles — ✅ FIXED
+
+The six "Created … folder" logs carried a member's name, an event title, a
+facility name or a unit number. They now carry the record's id only, formatted
+once (pitfall #33). Tests: `test_documents_folder_creation_logs.py`.
+
+#### DOC2-29 — LOW — Downloads ignored the server's filename — ✅ FIXED
+
+Documents, the published minutes' attachments and the physicals page now save
+under the name in `Content-Disposition`, through `fetchFile` and `saveFile`.
+Tests: `documentsService.test.ts`, `DocumentsPage.test.tsx`,
+`PublishedMinutesAttachments.test.tsx` and `PhysicalsInfoPage.test.tsx`.
+
+#### DOC2-30 — LOW — A failed permissions load read "No permissions match" — ✅ FIXED
+
+It now shows `LoadFailedNotice` with Try again. Test:
+`FolderAccessFields.test.tsx`.
+
+#### DOC2-31 — LOW — The upload dialog could be discarded mid-upload — ✅ FIXED
+
+While a file uploads, Cancel and the close button are disabled and Escape does
+nothing, as the page's own delete dialog behaves. Test: `DocumentsPage.test.tsx`
+→ "cannot be cancelled or closed while the file is uploading".
+
+#### DOC2-32 — LOW — `file_name` was typed as always present — ✅ FIXED
+
+`DocumentRecord.file_name` is `string | null`, as the API sends; the download
+falls back to the document name. Test: "offers the document name as the
+fallback when the record has no file name".
+
+#### DOC2-33 — LOW — Truncated names had no title — ✅ FIXED
+
+The list's name and description carry their full text as `title`.
+
+#### DOC2-34 — LOW — The check sheet ticked headers and printed no expiry date — ✅ FIXED
+
+`item_rows` set a tickbox on every item. Header and text rows now print
+without one, a header emphasised, and an expiry item (or a legacy `date_lot`)
+prints its recorded date, or a line to write one. Tests:
+`test_print_documents.py` → `TestCheckSheetItemTypes`.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **DOC2-28 — MED —** Existing installations never get the Medical Screening
+  system folder `e91698e42` added, so the physicals page lists no forms. The
+  fix is a data migration or creating the folder on first use.
+
+### Open (LOW, not fixed this pass)
+
+- The list table is still on the base `rwd-table`, with no container tier or
+  table-fit spec (#39).
+- `FolderAccessFields` shows "No positions could be loaded." for both a failed
+  load and a department with no positions, with no Try again.
+- Pass 7's DOC2-24 and DOC2-25 stay as flagged.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `pytest -k "document or folder or print"`: 1,242 passed, 1 skipped
+    (`py_vapid`).
+  - Marker routing (#30b): both new files are integration.
+- Frontend:
+  - `npm run typecheck`, `npm run typecheck:tests` and
+    `eslint src --max-warnings 0`: clean.
+  - `vitest` on `services`, `pages`, `components/documents`,
+    `modules/medical-screening` and `fileDownload`: 402 files, 5,272 tests
+    passed. With the fixes removed, 10 new tests failed.
+  - `npm run build` and `check-initial-bundle.mjs`: clean.
 
 ---
 

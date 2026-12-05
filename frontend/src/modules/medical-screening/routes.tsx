@@ -2,6 +2,7 @@
  * Medical Screening Module Routes
  */
 
+import { Suspense } from 'react';
 import { Route } from 'react-router';
 import { ProtectedRoute } from '../../components/ProtectedRoute';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
@@ -11,6 +12,10 @@ const MedicalScreeningPage = lazyWithRetry(() =>
 );
 const PhysicalsInfoPage = lazyWithRetry(() =>
   import('./pages/PhysicalsInfoPage').then((m) => ({ default: m.PhysicalsInfoPage }))
+);
+
+const ApplicantPhysicalsPage = lazyWithRetry(() =>
+  import('./pages/ApplicantPhysicalsPage').then((m) => ({ default: m.ApplicantPhysicalsPage }))
 );
 
 export function getMedicalScreeningRoutes() {
@@ -39,5 +44,22 @@ export function getMedicalScreeningRoutes() {
         }
       />
     </>
+  );
+}
+
+/**
+ * Public routes (no auth). Rendered OUTSIDE the ProtectedRoute/AppLayout
+ * wrapper: an applicant has no account, and the link's token is the credential.
+ */
+export function getMedicalScreeningPublicRoutes() {
+  return (
+    <Route
+      path="/physicals/:token"
+      element={
+        <Suspense fallback={null}>
+          <ApplicantPhysicalsPage />
+        </Suspense>
+      }
+    />
   );
 }

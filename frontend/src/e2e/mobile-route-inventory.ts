@@ -1168,6 +1168,12 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
     detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
   },
   {
+    path: '/physicals/:token',
+    source: 'src/modules/medical-screening/routes.tsx',
+    coverage: 'exempt',
+    detail: 'secondary, parameterized, print, setup, or public route; covered by its representative module route',
+  },
+  {
     path: '/medical-supplies',
     source: 'src/modules/medical-supplies/routes.tsx',
     coverage: 'ratchet',

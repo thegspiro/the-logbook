@@ -769,3 +769,55 @@ class TestServiceBuild:
         svc = PrintDocumentService(db)
         with pytest.raises(ValueError, match="Record not found"):
             await svc.build(ORG, "shift_roster", "shift-1", _viewer())
+
+
+class TestCheckSheetItemTypes:
+    """App review B8 pass 8, DOC2-34: every row printed as a tickbox and an
+    expiry item printed no date. A header or a line of instructions has
+    nothing to tick, and an expiry check is the act of comparing a date."""
+
+    async def _row(self, item):
+        with _check_sheet(_template([_compartment("c1", "Cab", items=[item])])):
+            doc = await build_apparatus_check_sheet(
+                MagicMock(), ORG, "tpl-1", TZ, _check_viewer()
+            )
+        return next(r for r in _rows_of(doc, "Cab") if r.left.startswith(item.name))
+
+    async def test_a_header_row_has_no_tickbox(self):
+        row = await self._row(_item("Driver side", check_type="header"))
+        assert row.checkbox is False
+        assert row.right is None
+
+    async def test_a_text_row_has_no_tickbox(self):
+        row = await self._row(_item("Check every seal", check_type="text"))
+        assert row.checkbox is False
+        assert row.right is None
+
+    async def test_an_expiry_item_prints_its_date(self):
+        row = await self._row(
+            _item(
+                "Epinephrine",
+                check_type="expiry",
+                has_expiration=True,
+                expiration_date=date(2027, 3, 9),
+            )
+        )
+        assert row.checkbox is True
+        assert row.right == "exp 09 Mar 2027"
+
+    async def test_a_legacy_date_lot_item_prints_its_date(self):
+        row = await self._row(
+            _item(
+                "AED pads",
+                check_type="date_lot",
+                has_expiration=True,
+                expiration_date=date(2026, 12, 31),
+            )
+        )
+        assert row.right == "exp 31 Dec 2026"
+
+    async def test_an_expiry_item_with_no_date_leaves_a_line_to_write_it(self):
+        row = await self._row(
+            _item("IV fluids", check_type="expiry", expiration_date=None)
+        )
+        assert row.right == "exp ________"

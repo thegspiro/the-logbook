@@ -201,7 +201,7 @@ export const MemberAuditHistoryPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
             <div className="text-theme-text-primary">Loading audit history...</div>
           </div>
@@ -213,7 +213,7 @@ export const MemberAuditHistoryPage: React.FC = () => {
   if (error && !user) {
     return (
       <div className="min-h-screen">
-        <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="rounded-lg border border-red-500/50 bg-red-500/10 p-4">
             <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
           </div>
@@ -230,7 +230,7 @@ export const MemberAuditHistoryPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+      <div data-page-main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         <Breadcrumbs />
 
         {/* Header */}

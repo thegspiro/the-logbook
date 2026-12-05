@@ -4,7 +4,7 @@
 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-15 (pass 8), 2026-10-19
 (pass 9), 2026-10-23 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12),
 2026-11-02 (pass 13), 2026-11-08 (pass 14), 2026-11-20 (pass 15), 2026-11-25
-(pass 16), 2026-11-29 (pass 17), 2026-12-03 (pass 18) ·
+(pass 16), 2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19) ·
 **PR:**
 [#1848](https://github.com/thegspiro/the-logbook/pull/1848) (pass 1),
 [#2630](https://github.com/thegspiro/the-logbook/pull/2630) (pass 6),
@@ -39,7 +39,8 @@ watchdog pickup, 0 fixed, 1 cross-referenced OPEN item, 0 new findings —
 real delta: the outreach feedback reminder task, "Send reminders" actually
 sending, and a batch of app-review B17 recurrence/waitlist correctness
 fixes, all reviewed clean),
-this PR (pass 18, watchdog pickup, 0 fixed, 0 new findings — real delta:
+[#4883](https://github.com/thegspiro/the-logbook/pull/4883) (pass 18,
+watchdog pickup, 0 fixed, 0 new findings — real delta:
 outreach feedback follow-up tracking and its officers' list endpoint,
 feedback-by-outreach-type reporting, the dietary-restrictions RSVP switch
 and saved member needs, leave-aware RSVP/reminder suppression shared with
@@ -47,14 +48,26 @@ Training (`event_leave.py`, new), a locked attachment upload/delete
 re-read, actor-attributed waiver voiding, CSV-import error-text
 sanitization, and a juvenile-firesetter-cases route mounted under this
 module's own `routes.tsx` but gated by its own permission and owned by a
-different feature — all reviewed clean against the seven dimensions)
+different feature — all reviewed clean against the seven dimensions),
+this PR (pass 19, 0 fixed, 1 new finding flagged — EV-32: the owner
+decision that broadened who sees a member's dietary/accessibility RSVP
+answers (#4896, resolved 2026-12-03) reasoned that the data "is encrypted,
+health-adjacent text," which is true of the `users` profile mirror added in
+the same change but not of the `event_rsvps` columns the broadened
+visibility actually exposed — those remain plain `VARCHAR(500)`; a
+`KNOWN_LIMITATIONS.md` correction added, no code changed)
 
-**Backend:** `api/v1/endpoints/events.py` (71 routes),
-`api/v1/endpoints/event_requests.py` (28 routes — includes the
+**Backend:** `api/v1/endpoints/events.py` (71 routes, re-enumerated by AST
+pass 19 — unchanged),
+`api/v1/endpoints/event_requests.py` (31 routes, re-enumerated by AST pass
+19 — corrected from a stale 28-route count that predated pass 18's own
+feedback-follow-up additions; includes the
 public outreach event-request intake pipeline and the public feedback
 status-link routes),
-`api/v1/endpoints/event_attendance_petitions.py` (7 routes, unchanged),
-`api/public/event_guest.py` (4 routes, unchanged),
+`api/v1/endpoints/event_attendance_petitions.py` (7 routes, re-enumerated by
+AST pass 19 — unchanged),
+`api/public/event_guest.py` (4 routes, re-enumerated by AST pass 19 —
+unchanged),
 `services/event_service.py`,
 `services/event_request_service.py`,
 `services/event_attendance_petition_service.py`,
@@ -108,7 +121,14 @@ endpoints, not new backend surface),
 14 — new UI, but the route it calls,
 `PUT /training-sessions/{id}/attendance-requirements`, is Training's own
 file (`training_sessions.py`), gated `events.manage` and org-scoped; read
-opportunistically, not claimed as this feature's own route count)
+opportunistically, not claimed as this feature's own route count),
+`components/event-detail/EventRSVPSection.tsx`,
+`components/event-detail/EventRSVPModal.tsx`,
+`components/settings/EventNeedsSettings.tsx`,
+`utils/eventHelpers.ts`, `utils/csv.ts` (added to the declared list this
+pass — the three commits since pass 18 touching the Attendance tab, the
+Export CSV flow and `EventDetailPage.tsx`'s calendar/reminder links, all
+read in full below)
 **Migrations:** `b8236e29ec44` (repo-wide email-address encryption at rest,
 touching `event_requests.contact_email` and
 `event_external_attendees.email`/`.email_hash`) reviewed pass 12;
@@ -122,7 +142,291 @@ headcount reminder email template type) reviewed pass 15;
 17; `88464fe57186` (`event_request_feedback` follow-up columns) and
 `35e2ddbe31ae` (`events`/`event_templates.ask_dietary_restrictions`,
 `users.event_dietary_restrictions`/`.event_accessibility_needs`) reviewed
-pass 18 — see below
+pass 18; `35e2ddbe31ae` re-read in full pass 19 for EV-32 (its own docstring
+is the evidence the RSVP-table columns are deliberately left unencrypted)
+— see below
+
+---
+
+## Pass 19 (2026-12-05) — near-zero backend delta, real frontend delta (member event-requests shown to roster, attendee-menu stacking fix, six documentation-pass defects), 0 fixed, 1 new finding flagged (EV-32)
+
+**Watchdog pickup.** Step 0: a fresh
+`gh api "repos/thegspiro/the-logbook/pulls?state=open"` for
+`thegspiro/the-logbook` returned no PR whose head branch starts with
+`claude/security-review-`, confirming PR #4883 (pass 18) had merged and no
+security-review PR is open. Row 16 (Events & requests) was the next `⬜` in
+a freshly re-read rotation table (Feature 15/Scheduling pass 19, PR #4952,
+had just closed the prior lap).
+
+### Scope
+
+Baseline `8054d13c0` (PR #4883's merge, pass 18's own head) to `1d733e4fc`
+(current `origin/main`, PR #4952's merge — Feature 15/Scheduling pass 19).
+240 commits in the range; diffed every declared file individually rather
+than trusting the count, per Pitfall #30a/the MP-32 discipline this
+rotation follows:
+
+- **Backend, real diff:** one line — `event_service.py` (+5/−4), a comment
+  correcting itself to say the RSVP modal now prefills dietary/
+  accessibility from **Event Needs** (true since #4869; the comment had
+  described the pre-#4869 behaviour). No logic change (`git show
+643ec724a -- backend/app/services/event_service.py`: comment-only hunk).
+  No other file among this feature's declared backend files
+  (`events.py`, `event_requests.py`, `event_attendance_petitions.py`,
+  `event_guest.py`, every declared `services/event_*.py`/
+  `outreach_feedback*.py`, `models/event*.py`) appears anywhere in the
+  240-commit range (`git log 8054d13c0..HEAD -- <each file>`, one file at
+  a time — empty for all but `event_service.py`).
+- **Frontend, real diff — three commits:**
+  - `f44e42099` ("Show members' event requests to the people running the
+    event", #4896) — the Attendance tab marks a row with a dietary/
+    accessibility answer and puts the text in that row's menu; **Export
+    CSV** gains the two columns behind a confirmation; **Event Needs**
+    and the RSVP form now tell the member who sees what they enter. Owner
+    decision 2026-12-03, already in `KNOWN_LIMITATIONS.md`. Read in full —
+    this is the commit EV-32 (below) traces to.
+  - `93dd1b66e` ("Keep the attendee actions menu above the RSVP Activity
+    card") — a stacking-context z-index fix so a row's menu is not painted
+    over by the next card. No data or auth surface touched; read in full,
+    CSS/layout only.
+  - `dfd7d4946` ("fix: six defects the November documentation pass
+    recorded") — of its 23 files, two touch this feature's declared scope:
+    `event_links.py` (new, 14 lines — a single helper building
+    `/events/{id}?tab=staffing` for email links; no new route, no
+    user-controlled input beyond an internal `event.id`, read in full)
+    and `EventDetailPage.tsx`/`eventHelpers.ts` (the open-seats/
+    seat-request email links now point at the Staffing tab, and
+    `generateICSContent` reads `location_name` — a client-side calendar
+    string builder, not a backend route). The other 21 files
+    (`training.py`, `message_delivery_service.py`,
+    `reports_service.py`, `apparatus_seat_*`) are Training/Messaging/
+    Reports/Apparatus scope, already reviewed features or out of this
+    one's declared files; not re-reviewed here per the task's own
+    instruction to trace a diff to its actual owning feature rather than
+    assume attribution.
+  - The apparatus crew-board/edit-night commits in the same range
+    (`ee5560498`, `725a5253d`, `6ab008fc4`, `a2082e69b`) do touch files
+    physically under the shared `components/event-detail/` directory —
+    `EventApparatusCrewCard.tsx`, `VolunteerSeatBoard.tsx`, and
+    `apparatus-crew/EditNightDialog.tsx` + its test — but all three are
+    explicitly declared and already reviewed as Feature 13 (Apparatus &
+    NFC)'s own files, not this feature's (`AP-13-apparatus-nfc.md`:
+    "declared explicitly as of pass 26"; `PROGRESS.md` row 13 names
+    `EventApparatusCrewCard.tsx` the same way, precisely to resolve this
+    directory-sharing ambiguity). `AP-13-apparatus-nfc.md` already found
+    these four commits "no auth/tenancy/data-exposure surface" — not
+    re-reviewed here.
+- **Migrations:** none in the range touch an events/outreach/petition
+  table — only 2 commits in the whole 240-commit range touch
+  `backend/alembic/versions` at all, and neither's files mention `event`,
+  `rsvp`, `petition` or `outreach` (grepped the full filename list for both
+  commits).
+
+### Route inventory — re-enumerated by AST, not diffed
+
+Walked every `@router.<method>(...)` decorator in the four declared
+endpoint files directly (not via `grep`, so a stacked second decorator or
+an unusual import alias cannot hide a route), counting each stacked
+decorator on a handler separately:
+
+| File                            | Routes | vs. last AST count (pass 18)                                       |
+| ------------------------------- | -----: | ------------------------------------------------------------------ |
+| `events.py`                     |     71 | unchanged                                                          |
+| `event_requests.py`             |     31 | unchanged (corrects this file's own stale "28" header — see below) |
+| `event_attendance_petitions.py` |      7 | unchanged                                                          |
+| `api/public/event_guest.py`     |      4 | unchanged                                                          |
+| **Total**                       |    113 | unchanged                                                          |
+
+Every route's `Depends(...)` was read off the same AST walk (function
+default values), not assumed: `events.py` and `event_attendance_petitions.py`
+carry only `get_current_user`/`require_permission(...)`; `event_requests.py`
+has the five public routes already documented (`/public`,
+`/status/{token}`, `/status/{token}/feedback` GET+POST,
+`/status/{token}/cancel`) plus `GET /types/labels` and
+`GET /outreach-roles`, both already-reviewed intentionally-permissionless
+routes (label lookups, no PII); `event_guest.py`'s four routes are all
+`get_db`-only by design (the public guest-link surface). No new route, no
+new `Depends` shape, in the 240-commit range.
+
+**Doc correction, not a finding:** this file's own header (the "Backend:"
+line) had said `event_requests.py` was "28 routes" since pass 17's text was
+written; pass 18 added 3 feedback-follow-up routes
+(`list_request_feedback`, `mark_feedback_followed_up`,
+`clear_feedback_follow_up`) without updating that header line, even though
+`PROGRESS.md`'s own table already said 31. Corrected above in this file's
+header to match the AST count and `PROGRESS.md`.
+
+### Re-verified standing items
+
+- **EV-17, EV-20, EV-21, EV-22, EV-23, EV-24, EV-26, EV-30, EV-31 — still
+  fixed, unregressed.** Zero diff on any file each fix lives in.
+- **EV2-10 (self check-in needs no presence / bypasses capacity) — still
+  OPEN, unchanged.** Re-read `self_check_in`
+  (`events.py:3989`) and `EventService.self_check_in` in full this pass
+  (not assumed from the zero-diff): no capacity/`max_attendees` check
+  anywhere in the function, confirmed by `grep -n "max_attendees|capacity|
+waitlist"` over the function body returning nothing. Still pending the
+  owner decision in `KNOWN_LIMITATIONS.md` (EV2-10).
+- **`event_leave.py` (read in full again, not re-diffed — zero commits
+  touch it in this window).** Both of its queries
+  (`MemberLeaveOfAbsence`, `TrainingWaiver`) filter
+  `organization_id == org_id` directly; it is a pure read with no route of
+  its own, called only by `EventService`/`_list_items`, which already
+  resolves the caller's own org. No tenancy gap.
+- **No new `.like()`/`.ilike()`, no new CSV export via bare `csv.writer`**
+  — swept the full diff (frontend CSV export in `exportAttendanceCSV`
+  (`EventDetailPage.tsx`) is unchanged logic, two new columns added to an
+  existing `buildCsv()` call; `buildCsv`/`escapeCsvCell`
+  (`utils/csv.ts`) already neutralize leading `=`/`+`/`-`/`@`/tab/CR —
+  read in full, this is the frontend's equivalent of `SafeCsvWriter` and
+  was already in place before this window).
+- **No new `window.confirm`/`alert`/`prompt`** — the new CSV-export
+  confirmation in `exportAttendanceCSV` uses `useConfirm()`
+  (`await confirm({...})`), not a native dialog. Correct per Pitfall #16.
+
+### Verified good ✅ (pass 19)
+
+- All 113 routes across the four declared endpoint files still carry
+  either `require_permission(...)`, `get_current_user` with an internal
+  narrower check, or are one of the already-documented public routes —
+  re-walked by AST this pass, not diffed alone (see Route inventory
+  above).
+- `f44e42099`'s new data path (dietary/accessibility shown on the
+  Attendance tab and in Export CSV) adds **no new backend read**: the
+  frontend change consumes fields `GET /events/{id}/rsvps`
+  (`_build_rsvp_response`, `events.py:707`) already returned to the same
+  already-authorized audience (`_authorize_attendance_manager`:
+  `events.manage`, `training.manage` on a Training event, or the event's
+  organizer/alternate). Confirmed by reading `_build_rsvp_response` and
+  the route's `_authorize_attendance_manager` call, not assumed from the
+  commit message's claim that "the backend is unchanged".
+- The CSV-export confirmation (`exportAttendanceCSV`) only prompts and
+  only adds the two columns when at least one RSVP actually carries an
+  answer (`rsvps.some(...)`) — no over-serialization, no prompt fatigue
+  on an event with no requests.
+
+### Migrations re-read in full this pass
+
+- **`35e2ddbe31ae`** (previously reviewed pass 18 for its `create_all`-
+  tolerance and backfill; re-read this pass specifically for its own
+  prose) — its docstring states, verbatim: "Encrypted at rest
+  (`EncryptedText`) like other health-adjacent free text, which is why
+  they are TEXT rather than the RSVP's VARCHAR(500)." This is the
+  migration's own author documenting, at the time it was written, that
+  `event_rsvps.dietary_restrictions`/`.accessibility_needs` are
+  deliberately left as plain `VARCHAR(500)` while the new `users` profile
+  mirror columns are `EncryptedText`. See EV-32 below — the finding is not
+  that this was unknown, but that a later owner decision (`KNOWN_LIMITATIONS.md`,
+  #4896) reasoned about the wrong one of the two column pairs when it
+  invoked encryption as part of the justification for broadening who may
+  read them.
+
+### Findings
+
+#### EV-32 — MED (data exposure, HIPAA-adjacent, cross-referenced to an owner decision) — the broadened-visibility decision for RSVP dietary/accessibility answers reasoned about encryption that applies to the wrong column — FLAGGED, not fixed
+
+**What:** `event_rsvps.dietary_restrictions` and
+`event_rsvps.accessibility_needs` (`backend/app/models/event.py:508-513`)
+are plain `Mapped[Optional[str]] = mapped_column(String(500), ...)` —
+unencrypted at rest. These are exactly the columns
+`GET /events/{id}/rsvps` returns (`_build_rsvp_response`,
+`events.py:721-722`, reading `rsvp.dietary_restrictions`/
+`rsvp.accessibility_needs` directly off the ORM row) and that
+`EventRSVPSection.tsx` now displays on the Attendance tab and
+`EventDetailPage.tsx`'s Export CSV now includes as of `f44e42099`
+(2026-12-03, #4896). The _other_ place this data lives —
+`users.event_dietary_restrictions`/`.event_accessibility_needs`
+(`backend/app/models/user.py:436-441`), the profile mirror a member's
+RSVP answer is copied onto so later RSVPs start pre-filled
+(`EventService._remember_event_needs`, `event_service.py:3308-3343`) — is
+correctly `EncryptedText`, with a comment stating why: "an accessibility
+need can be medical, hence encrypted at rest."
+
+`docs/KNOWN_LIMITATIONS.md`'s write-up of the owner decision that
+broadened who can see the RSVP-level answers says: "They are encrypted,
+health-adjacent text, so the decision covers who may see them as well as
+where they appear." That sentence is true of the `users` mirror and false
+of the `event_rsvps` columns the decision, and the UI it shipped, actually
+exposes. The migration that added both pairs in the same change
+(`35e2ddbe31ae`) says so explicitly in its own docstring: the `users`
+columns are `EncryptedText` "which is why they are TEXT rather than the
+RSVP's VARCHAR(500)" — i.e. the contrast was deliberate and documented at
+write time, just not carried into the later owner-decision write-up that
+cited encryption as part of its reasoning.
+
+**Where:** `backend/app/models/event.py:508-513` (`EventRSVP.dietary_restrictions`,
+`.accessibility_needs`); contrast `backend/app/models/user.py:436-441`
+(`User.event_dietary_restrictions`, `.event_accessibility_needs`,
+`EncryptedText`); read path `backend/app/api/v1/endpoints/events.py:707-742`
+(`_build_rsvp_response`); migration
+`backend/alembic/versions/20261202_1713_35e2ddbe31ae_rsvp_dietary_switch_and_saved_event_.py:5-12`
+(the docstring stating the contrast); decision write-up
+`docs/KNOWN_LIMITATIONS.md` (the "Organizers cannot see the dietary and
+accessibility answers" entry, #4869/#4896).
+
+**Failure scenario:** a database dump, a `mysqldump` backup, or any
+direct-DB access (a compromised backup store, a misconfigured read
+replica, a support engineer running an ad-hoc query) exposes every
+member's and guest's dietary-restriction and accessibility-needs text in
+plaintext, including entries that amount to a disclosed medical condition
+or disability (e.g. "diabetic — needs a snack if a meeting runs long",
+"uses a wheelchair, needs ramp access"). The equivalent data saved on a
+member's profile is AES-256-GCM ciphertext under the same threat model;
+the RSVP-table copy — the one actually surfaced to a wider audience by
+this pass's own reviewed commit — is not. This is a defense-in-depth gap
+(the API-level access control the owner decided on is unaffected; this is
+specifically about what a database-level compromise discloses), not an
+unauthorized-API-access path.
+
+**Impact:** every event's RSVP roster, for the lifetime of the row (no
+retention/erasure job for `event_rsvps.dietary_restrictions`/
+`.accessibility_needs` was found in this pass or prior passes). Low
+likelihood (requires DB/backup-level access, which is already a
+higher-trust tier), but the content is unambiguously health-adjacent and
+the department-facing documentation currently asserts a protection that
+is not actually there for this table, which is itself worth correcting
+independent of whether encryption is added.
+
+**Fix:** not applied — this needs a migration (alter
+`event_rsvps.dietary_restrictions`/`.accessibility_needs` from
+`VARCHAR(500)` to `Text`, swap the model's column type to `EncryptedText`,
+and decide whether to backfill-encrypt the existing plaintext rows in the
+same migration or leave them to `EncryptedText`'s documented
+backward-compatible plaintext-read path) and, separately, a product
+decision on urgency given the data has already been living unencrypted in
+this table since before the broadened-visibility decision. The established
+precedent for exactly this kind of retrofit is migration `b8236e29ec44`
+("Encrypt email addresses at rest", 2026-10-26) — same `alter_column` +
+page-at-a-time backfill-encrypt + `_require_key()` guard shape, minus that
+migration's fingerprint/uniqueness machinery, which does not apply here
+(nothing compares these columns in SQL). Flagged rather than implemented
+per this task's instruction that anything needing a migration goes to the
+findings doc, not the diff.
+
+A text-only correction was made this pass, not a code fix: a
+"Correction (2026-12-05, security review EV-16 pass 19)" paragraph was
+added to `docs/KNOWN_LIMITATIONS.md` immediately after the owner-decision
+write-up, naming the actual column types so the record does not keep
+overstating the RSVP table's protection. No behavior changed.
+
+### Completion gate (pass 19)
+
+| Check                                                                                                                            | Result                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI-pinned 7.4.1)                                                                                  | ✅ 0 violations                                           |
+| `black --check app/ tests/ alembic/` (CI-pinned 26.10.1)                                                                         | ✅ 3700 files unchanged                                   |
+| `isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2)                                                                      | ✅ 0 violations                                           |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                             | ✅ PASSED, single head, 860 revisions                     |
+| `python3.13 scripts/check_route_permissions.py --strict`                                                                         | ✅ 350 routes, 0 errors, 0 warnings                       |
+| Scoped backend tests (`-k "event or outreach_feedback or event_leave or attendance_petition"`)                                   | ✅ 2684 passed, 1 pre-existing env-only skip (`py_vapid`) |
+| Scoped frontend vitest (`EventRSVPSection`, `EventNeedsSettings`, `EventDetailPage`, `eventHelpers.ics`, `EventRSVPModal.needs`) | ✅ 181 passed (5 files)                                   |
+| `npm run typecheck`                                                                                                              | ✅ 0 errors                                               |
+| `npm run lint` (max-warnings 10)                                                                                                 | ✅ 0 errors/warnings                                      |
+
+No pre-existing failures were found in any of the above; nothing was
+skipped as "unavailable" — every linter matched its CI-pinned version
+exactly (checked against `.github/workflows/ci.yml`'s Backend Lint job
+before running).
 
 ---
 

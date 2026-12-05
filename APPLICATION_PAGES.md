@@ -1277,10 +1277,13 @@ lot's number or expiration date require `inventory.check_manage` or
 | ------------------------- | -------------------------- | ------------------------ |
 | `/medical-screening`      | Medical Screening          | `medical_screening.view` |
 | `/medical-screening/info` | Physicals information page | Authenticated            |
+| `/physicals/:token`       | Physicals page (applicant) | None (token-based)       |
 
 > Compliance dashboard for tracking member and prospect medical screenings (physicals, drug tests, fitness assessments, psychological evaluations). Includes screening requirements configuration, individual records management, compliance status per member, and expiring screenings alerts. Availability is controlled per organization via the `enabled_modules` setting in Organization/Admin Settings.
 
 > `/medical-screening/info` _(2026-12-02)_ is the physicals information page every member reads: the office where screenings take place, how to schedule, what to bring, the department's FAQ, and the forms in the **Medical Screening** documents folder. Officers edit it from the **Info Page** tab (`/medical-screening?tab=info`, `medical_screening.manage`). It is gated on the module only. The "screening scheduled" email links to it.
+
+> `/physicals/:token` _(2026-12-05)_ is the same page for an applicant, who cannot sign in. The screening-scheduled email sent to a prospective member links here with a signed token that names the department and the applicant and lasts 90 days. The page shows the same content and serves the forms by the same token. It stops working when the applicant leaves the pipeline or the department switches Medical Screening off, and it lists forms only while the documents folder is open to every member.
 
 ---
 
