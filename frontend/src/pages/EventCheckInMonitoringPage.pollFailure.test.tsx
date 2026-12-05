@@ -86,4 +86,37 @@ describe('EventCheckInMonitoringPage when a poll fails', () => {
     expect(await screen.findByText(/Not updating: Network error/)).toBeInTheDocument();
     expect(screen.getByText('Monthly Drill', { selector: 'p' })).toBeInTheDocument();
   });
+
+  it('keeps the warning up while the next poll is in flight, and clears it when one succeeds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let answer: (value: unknown) => void = () => undefined;
+    const slowPoll = new Promise((resolve) => {
+      answer = resolve;
+    });
+    mockGetCheckInMonitoring.mockReset();
+    mockGetCheckInMonitoring
+      .mockResolvedValueOnce(stats())
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockReturnValueOnce(slowPoll);
+    renderWithRouter(<EventCheckInMonitoringPage />);
+    expect(await screen.findByText('Monthly Drill', { selector: 'p' })).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(await screen.findByText(/Not updating: Network error/)).toBeInTheDocument();
+
+    // The third poll starts and has not answered: the figures are still stale.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(mockGetCheckInMonitoring).toHaveBeenCalledTimes(3);
+    expect(screen.getByText(/Not updating: Network error/)).toBeInTheDocument();
+
+    await act(async () => {
+      answer(stats());
+      await slowPoll;
+    });
+    expect(screen.queryByText(/Not updating/)).not.toBeInTheDocument();
+  });
 });

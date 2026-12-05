@@ -28,8 +28,11 @@ const EVENT = {
   description: 'Hose and ladder drill',
   event_type: 'training',
   location: 'Station 1',
-  start_datetime: '2026-12-10T23:00:00Z',
-  end_datetime: '2026-12-11T01:00:00Z',
+  // Relative to the run, so it stays an upcoming event: a fixed date became a
+  // past one five days after this spec was written, and the detail and edit
+  // pages were then measured in their past-event form.
+  start_datetime: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+  end_datetime: new Date(Date.now() + 5 * 86_400_000 + 7_200_000).toISOString(),
   created_by_id: 'e2e-user-id',
   requires_rsvp: true,
   max_attendees: 40,
