@@ -2709,7 +2709,7 @@ against pass 18's count:**
 | `training_sessions.py`            | 13               | 13                 |
 | `knowledge_tests.py`              | 13               | 13                 |
 | `shift_evaluation_templates.py`   | 8                | 8                  |
-| `shift_evaluation.py`/evaluations | 14               | 14                 |
+| `shift_evaluations.py`            | 14               | 14                 |
 | `api/public/shift_evaluations.py` | 2                | 2                  |
 | **Total**                         | 142 + 2 public   | **142 + 2 public** |
 
