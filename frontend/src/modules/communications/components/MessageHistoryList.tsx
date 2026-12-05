@@ -86,14 +86,17 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
   }, [fetchHistory]);
 
   // The page goes back to the first in the same update as the filter, so a
-  // filter change on a later page asks once rather than once per state.
+  // filter change on a later page asks once rather than once per state. An
+  // unchanged box schedules nothing: on mount the timer would otherwise send
+  // a user who has already paged on back to the first page.
   useEffect(() => {
+    if (search === debouncedSearch) return undefined;
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
       setPage(0);
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, debouncedSearch]);
 
   const changeFilter = (setter: (value: string) => void, value: string) => {
     setter(value);
