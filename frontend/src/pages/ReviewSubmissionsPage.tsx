@@ -30,6 +30,7 @@ import { blankToNull } from '../utils/formValues';
 import { SubmissionStatus, TRAINING_TYPE_LABELS } from '../constants/enums';
 import { EmptyState } from '../components/ux';
 import { FileRemovalNotice } from '../components/training/FileRemovalNotice';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import type {
   TrainingSubmission,
   SelfReportConfig,
@@ -94,6 +95,10 @@ const ApplyToPipelinePicker: React.FC<{
   const [enrollments, setEnrollments] = useState<ProgramEnrollment[]>([]);
   const [programNames, setProgramNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  // A failed load read "This member isn't enrolled in any active training
+  // program", and the officer approved without the credit they meant to apply.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadKey, setLoadKey] = useState(0);
   const [enrollmentId, setEnrollmentId] = useState('');
   const [requirements, setRequirements] = useState<RequirementProgressRecord[]>([]);
   const [requirementId, setRequirementId] = useState('');
@@ -108,6 +113,7 @@ const ApplyToPipelinePicker: React.FC<{
     if (!enabled) return;
     let cancelled = false;
     setLoading(true);
+    setLoadFailed(false);
     void (async () => {
       try {
         const [enrs, programs] = await Promise.all([
@@ -118,7 +124,10 @@ const ApplyToPipelinePicker: React.FC<{
         setEnrollments(enrs);
         setProgramNames(Object.fromEntries(programs.map((p) => [p.id, p.name])));
       } catch {
-        if (!cancelled) setEnrollments([]);
+        if (!cancelled) {
+          setEnrollments([]);
+          setLoadFailed(true);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -126,7 +135,7 @@ const ApplyToPipelinePicker: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [enabled, userId]);
+  }, [enabled, userId, loadKey]);
 
   const selectEnrollment = (id: string) => {
     setEnrollmentId(id);
@@ -179,6 +188,11 @@ const ApplyToPipelinePicker: React.FC<{
         <div className="border-theme-surface-border mt-2 space-y-2 rounded-lg border p-3">
           {loading ? (
             <p className="text-theme-text-muted text-xs">Loading the member&apos;s programs…</p>
+          ) : loadFailed ? (
+            <LoadFailedNotice
+              message="The member's programs could not be loaded."
+              onRetry={() => setLoadKey((key) => key + 1)}
+            />
           ) : enrollments.length === 0 ? (
             <p className="text-theme-text-muted text-xs">
               This member isn&apos;t enrolled in any active training program.
