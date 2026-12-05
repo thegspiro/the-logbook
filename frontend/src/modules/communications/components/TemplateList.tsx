@@ -264,6 +264,11 @@ const TEMPLATE_TYPE_DISPLAY: Record<string, { icon: React.ElementType; label: st
     color: 'text-purple-500',
   },
   screening_scheduled: { icon: Stethoscope, label: 'Medical Screening Scheduled', color: 'text-purple-500' },
+  screening_appointment_reminder: {
+    icon: Stethoscope,
+    label: 'Medical Screening Appointment Reminder',
+    color: 'text-purple-500',
+  },
   shift_evaluation_preceptor_link: {
     icon: GraduationCap,
     label: 'Shift Evaluation Preceptor Link',
@@ -403,6 +408,7 @@ const TEMPLATE_CATEGORIES: { id: string; label: string; types: string[] }[] = [
       'training_record_changed',
       'program_requirement_reopened',
       'screening_scheduled',
+      'screening_appointment_reminder',
       'shift_evaluation_preceptor_link',
       'session_waiver_requested',
       'session_waiver_decided',

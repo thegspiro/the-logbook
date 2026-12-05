@@ -162,6 +162,9 @@ class EmailTemplateType(str, enum.Enum):
     # email_templates_recruitment_pause.py.
     APPLICATION_RECRUITMENT_PAUSED = "application_recruitment_paused"
     APPLICATION_RECRUITMENT_REOPENED = "application_recruitment_reopened"
+    # The day before a member's scheduled medical screening; see
+    # email_templates_medical_screening.py.
+    SCREENING_APPOINTMENT_REMINDER = "screening_appointment_reminder"
     CUSTOM = "custom"
 
 

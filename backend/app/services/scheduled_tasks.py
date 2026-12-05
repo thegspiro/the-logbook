@@ -16,6 +16,9 @@ Recommended crontab (add to host or container cron):
 # Daily at 6:15 AM — medical screening expiry reminders
 15 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_expiry_reminders
 
+# Daily at 6:20 AM — remind members of a medical screening scheduled for tomorrow
+20 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
+
 # Weekly on Mondays at 7:00 AM — struggling member detection
 0 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=struggling_member_check
 
@@ -297,6 +300,15 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "06:15",
         "cron": "15 6 * * *",
+    },
+    "medical_screening_appointment_reminders": {
+        "description": (
+            "Email members the day before a medical screening they are "
+            "scheduled for (once per appointment date)"
+        ),
+        "frequency": "daily",
+        "recommended_time": "06:20",
+        "cron": "20 6 * * *",
     },
     "struggling_member_check": {
         "description": "Detect members falling behind on training programs and send notifications",
@@ -1314,6 +1326,29 @@ async def run_medical_screening_expiry_reminders(db: AsyncSession) -> Dict[str, 
         return result.get("reminders_sent", 0)
 
     return await _for_each_org(db, "medical_screening_expiry_reminders", _process)
+
+
+async def run_medical_screening_appointment_reminders(
+    db: AsyncSession,
+) -> Dict[str, Any]:
+    """Email members the day before a scheduled screening (owner, 2026-12-05).
+
+    The module switch and the template's on/off switch are checked in
+    ``ScreeningAppointmentReminderService.process_reminders``; a second run
+    the same day is a no-op through
+    ``screening_appointment_reminder_sends``' unique key.
+    """
+    from app.services.screening_appointment_reminder_service import (
+        ScreeningAppointmentReminderService,
+    )
+
+    async def _process(db_session, org):
+        result = await ScreeningAppointmentReminderService(
+            db_session
+        ).process_reminders(org.id)
+        return result.get("reminders_sent", 0)
+
+    return await _for_each_org(db, "medical_screening_appointment_reminders", _process)
 
 
 async def run_struggling_member_check(db: AsyncSession) -> Dict[str, Any]:
@@ -9142,6 +9177,9 @@ TASK_RUNNERS = {
     "leave_request_upkeep": run_leave_request_upkeep,
     "cert_expiration_alerts": run_cert_expiration_alerts,
     "medical_screening_expiry_reminders": run_medical_screening_expiry_reminders,
+    "medical_screening_appointment_reminders": (
+        run_medical_screening_appointment_reminders
+    ),
     "election_lifecycle": run_election_lifecycle,
     "struggling_member_check": run_struggling_member_check,
     "enrollment_deadline_warnings": run_enrollment_deadline_warnings,
@@ -9295,6 +9333,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "leave_request_upkeep": 86400,
     "cert_expiration_alerts": 86400,
     "medical_screening_expiry_reminders": 86400,
+    "medical_screening_appointment_reminders": 86400,
     "action_item_reminders": 86400,
     # Checked daily; the weekly list keeps its own last-sent day per org.
     "minutes_action_item_reminders": 86400,

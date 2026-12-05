@@ -493,3 +493,46 @@ class TestTheRecordEndpointsSendIt:
             current_user=officer,
         )
         mailer.assert_awaited_once()
+
+    async def test_creating_with_notify_member_off_emails_nobody(
+        self, db_session, mailer
+    ):
+        """An appointment the member booked themselves needs no confirmation."""
+        org_id = await _org(db_session)
+        officer_id = await _member(db_session, org_id)
+        member_id = await _member(db_session, org_id)
+        await db_session.commit()
+
+        record = await ep.create_record(
+            data=ScreeningRecordCreate(
+                user_id=member_id,
+                screening_type="physical_exam",
+                status="scheduled",
+                scheduled_date=TODAY + timedelta(days=7),
+                notify_member=False,
+            ),
+            db=db_session,
+            current_user=_officer(org_id, officer_id),
+        )
+
+        mailer.assert_not_awaited()
+        assert record.scheduled_date == TODAY + timedelta(days=7)
+
+    async def test_moving_the_date_with_notify_member_off_emails_nobody(
+        self, db_session, mailer
+    ):
+        record = await _scene(db_session)
+        officer_id = await _member(db_session, str(record.organization_id))
+        await db_session.commit()
+
+        updated = await ep.update_record(
+            record_id=str(record.id),
+            data=ScreeningRecordUpdate(
+                scheduled_date=TODAY + timedelta(days=30), notify_member=False
+            ),
+            db=db_session,
+            current_user=_officer(str(record.organization_id), officer_id),
+        )
+
+        mailer.assert_not_awaited()
+        assert updated.scheduled_date == TODAY + timedelta(days=30)
