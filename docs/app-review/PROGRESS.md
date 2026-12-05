@@ -61,7 +61,7 @@ from its open list.
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
 | B22 | compliance & skills        | CS2    | ⬜     |
-| B23 | security, audit & IP       | SEC2   | ⬜     |
+| B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
@@ -4598,6 +4598,20 @@ secrets redacted for non-admins. See
   page and embed, including a full CSV export and a builder that no longer
   reads a failed load as an empty form. No new flags. Gate clean. Next: B14
   grants & fundraising.
+- **B23 security, audit & IP ✅ (pass 8).** Two in-scope commits since pass 7,
+  neither changing behaviour. Fixed:
+  - SEC8-1: a whole chain deleted under a checkpoint is reported as truncation.
+  - SEC8-2: the audit log's API date filters are department days, end day
+    included.
+  - SEC8-3: an IP exception matches the same peer seen IPv4-mapped.
+  - SEC8-F1, F4, F5, F8: stale answers on the IP admin lists, Audit Log,
+    Security Alerts and Error Monitor.
+  - SEC8-F2, F7, F9: lists capped at 50, 200 and 100 now say so.
+  - SEC8-F3, F6, F10: Unblock guarded, Try again and `role="alert"`.
+
+  Flagged: SEC8-4 (`DELETE /errors` has no step-up). Gate clean. Next: B24 core
+  infra.
+
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
   **6 fixed, 0 flagged:**
