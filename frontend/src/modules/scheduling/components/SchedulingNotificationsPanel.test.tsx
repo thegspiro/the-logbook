@@ -169,3 +169,64 @@ describe('SchedulingNotificationsPanel — CC addresses', () => {
     expect(mockGetSettings).toHaveBeenCalledTimes(2);
   });
 });
+
+// NOTIF2-28: each save sends the whole section, built from the state the last
+// save wrote. A second change made while the first was in flight was built
+// from that stale state, so it put back what the first had just removed.
+describe('SchedulingNotificationsPanel — a change made while a save is in flight', () => {
+  // The decline section's role row comes first; the equipment alerts' second.
+  const roleButton = (name: string, section: 0 | 1 = 0, pressed?: boolean) => {
+    const found = screen.getAllByRole('button', { name, ...(pressed === undefined ? {} : { pressed }) })[section];
+    if (!found) throw new Error(`No ${name} role button in section ${section}`);
+    return found;
+  };
+
+  beforeEach(() => {
+    mockGetSettings.mockReset();
+    mockGetSettings.mockResolvedValue({});
+    mockUpdateSettings.mockReset();
+    mockUpdateSettings.mockResolvedValue({});
+    mockToastError.mockReset();
+  });
+
+  it('cannot overwrite the first change with stale settings', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    mockUpdateSettings.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    render(<SchedulingNotificationsPanel />);
+
+    await screen.findByText('Enable decline/drop notifications');
+    await user.click(roleButton('Chief'));
+    await user.click(roleButton('Lieutenant'));
+
+    // Every call made, whichever lands last, must keep the chief off.
+    for (const [payload] of mockUpdateSettings.mock.calls as [{ scheduling: { notify_roles: string[] } }][]) {
+      expect(payload.scheduling.notify_roles).not.toContain('chief');
+    }
+    expect(roleButton('Lieutenant')).toBeDisabled();
+
+    release({});
+    await waitFor(() => expect(roleButton('Chief')).toBeEnabled());
+    await user.click(roleButton('Lieutenant'));
+
+    await waitFor(() => expect(mockUpdateSettings).toHaveBeenCalledTimes(2));
+    expect(mockUpdateSettings).toHaveBeenLastCalledWith({
+      scheduling: expect.objectContaining({ notify_roles: ['deputy_chief', 'captain', 'lieutenant'] }) as unknown,
+    });
+  });
+
+  it('names each role button as a toggle, and as a button that submits nothing', async () => {
+    render(<SchedulingNotificationsPanel />);
+    await screen.findByText('Notify on equipment check failure');
+
+    for (const section of [0, 1] as const) {
+      expect(roleButton('Chief', section, true)).toHaveAttribute('type', 'button');
+      expect(roleButton('Lieutenant', section, false)).toHaveAttribute('type', 'button');
+    }
+  });
+});
