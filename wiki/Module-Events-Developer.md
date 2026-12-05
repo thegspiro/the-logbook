@@ -664,7 +664,9 @@ serialized with an explicit UTC offset.
 
 A member's own RSVP also copies whichever of `dietary_restrictions` /
 `accessibility_needs` it sent onto `users.event_dietary_restrictions` /
-`users.event_accessibility_needs` (`EncryptedText`) in the same transaction
+`users.event_accessibility_needs` (`EncryptedText`; the RSVP's own
+`event_rsvps` columns stay plain `VARCHAR(500)`, an open owner decision, EV-32
+in `docs/KNOWN_LIMITATIONS.md`) in the same transaction
 (`EventService._remember_event_needs`, 2026-12-02); `GET`/`PUT
 /users/me/event-needs` read and replace them. The RSVP form (`useRSVPForm`)
 prefills from that endpoint and marks a box touched only when the profile
