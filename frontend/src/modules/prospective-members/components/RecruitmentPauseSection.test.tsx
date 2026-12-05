@@ -267,6 +267,34 @@ describe('RecruitmentPauseSection', () => {
     });
   });
 
+  it('does not show a pause answer for a pipeline the officer has since left', async () => {
+    const user = userEvent.setup();
+    let resolvePause: (value: RecruitmentStatus) => void = () => undefined;
+    mockGetStatus.mockImplementation((id: string) =>
+      Promise.resolve(id === 'pipe-1' ? open : { ...open, pipeline_id: 'pipe-2', active_count: 9 })
+    );
+    mockPause.mockImplementation(
+      () =>
+        new Promise<RecruitmentStatus>((resolve) => {
+          resolvePause = resolve;
+        })
+    );
+    const { rerender } = renderSection();
+
+    await user.click(await screen.findByRole('button', { name: 'Pause Recruitment' }));
+    await user.click(await screen.findByRole('button', { name: 'Pause recruitment' }));
+    await waitFor(() => expect(mockPause).toHaveBeenCalledTimes(1));
+
+    rerender(<RecruitmentPauseSection pipelineId="pipe-2" />);
+    await waitFor(() => expect(mockGetStatus).toHaveBeenCalledWith('pipe-2'));
+    expect(await screen.findByRole('button', { name: 'Pause Recruitment' })).toBeEnabled();
+
+    resolvePause({ ...paused, pipeline_id: 'pipe-1' });
+    await waitFor(() => expect(mockToastSuccess).not.toHaveBeenCalled());
+    expect(screen.queryByText('Recruitment is paused')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pause Recruitment' })).toBeEnabled();
+  });
+
   it('says so when the status cannot be loaded', async () => {
     mockGetStatus.mockRejectedValue(new Error('Network down'));
     renderSection();
