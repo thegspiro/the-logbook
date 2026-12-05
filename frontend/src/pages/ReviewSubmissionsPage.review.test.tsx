@@ -211,4 +211,20 @@ describe('ReviewSubmissionsPage — reviewing a pending submission', () => {
     expect(screen.getByRole('option', { name: 'Interior live burn' })).toBeInTheDocument();
     expect(screen.getByLabelText('Requirement')).toBeInTheDocument();
   });
+
+  it("says the member's programs could not be loaded instead of that there are none", async () => {
+    getUserEnrollments.mockReset();
+    getUserEnrollments.mockRejectedValue(new Error('Server error'));
+    const user = await openSubmission();
+
+    await user.click(screen.getByRole('checkbox', { name: /Apply this training toward a pipeline requirement/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/programs could not be loaded/i);
+    expect(screen.queryByText(/isn.t enrolled in any active training program/)).not.toBeInTheDocument();
+
+    getUserEnrollments.mockReset();
+    getUserEnrollments.mockResolvedValue([]);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/isn.t enrolled in any active training program/)).toBeInTheDocument();
+  });
 });
