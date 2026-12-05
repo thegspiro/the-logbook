@@ -13,6 +13,7 @@ import { ArrowLeft, FileSpreadsheet, Trash2, Upload } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { EmptyState, FileDropzone, SkeletonPage } from '../../../components/ux';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { historicalImportService } from '../../../modules/integrations/services/historicalImportApi';
@@ -30,6 +31,10 @@ const HistoricalImportPage: React.FC = () => {
 
   const [imports, setImports] = useState<HistoricalImportSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed read must not read "No imports yet": that tells an administrator
+  // there is nothing to resume, when the server simply did not answer.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [discarding, setDiscarding] = useState<ReadonlySet<string>>(() => new Set());
   const [file, setFile] = useState<File | null>(null);
   const [sourceSystem, setSourceSystem] = useState('');
   const [fileTimezone, setFileTimezone] = useState('');
@@ -39,11 +44,12 @@ const HistoricalImportPage: React.FC = () => {
     try {
       const found = await historicalImportService.listImports();
       setImports(found);
+      setLoadFailed(false);
       // A re-import must name the same system to be recognised, so offer the
       // name used last.
       setSourceSystem((current) => current || found[0]?.source_system || '');
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not load imports'));
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -68,6 +74,7 @@ const HistoricalImportPage: React.FC = () => {
   };
 
   const handleDiscard = async (item: HistoricalImportSummary) => {
+    if (discarding.has(item.id)) return;
     const ok = await confirm({
       title: 'Discard this import?',
       message: `The upload of ${item.source_filename} and any shift batches still in review are deleted. Batches already committed stay on the schedule, and their rows stay recorded as imported.`,
@@ -76,12 +83,19 @@ const HistoricalImportPage: React.FC = () => {
       variant: 'danger',
     });
     if (!ok) return;
+    setDiscarding((current) => new Set(current).add(item.id));
     try {
       await historicalImportService.discard(item.id);
       setImports((current) => current.filter((i) => i.id !== item.id));
       toast.success('Import discarded');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not discard the import'));
+    } finally {
+      setDiscarding((current) => {
+        const next = new Set(current);
+        next.delete(item.id);
+        return next;
+      });
     }
   };
 
@@ -172,6 +186,14 @@ const HistoricalImportPage: React.FC = () => {
           </h2>
           {loading ? (
             <SkeletonPage rows={3} showStats={false} />
+          ) : loadFailed && imports.length === 0 ? (
+            <LoadFailedNotice
+              message="The imports could not be loaded."
+              onRetry={() => {
+                setLoading(true);
+                void load();
+              }}
+            />
           ) : imports.length === 0 ? (
             <EmptyState
               icon={FileSpreadsheet}
@@ -198,6 +220,7 @@ const HistoricalImportPage: React.FC = () => {
                       type="button"
                       className="btn-icon text-theme-text-secondary"
                       aria-label={`Discard import ${item.source_filename}`}
+                      disabled={discarding.has(item.id)}
                       onClick={() => void handleDiscard(item)}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />

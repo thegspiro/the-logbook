@@ -2,9 +2,140 @@
 
 **Prefix:** `INT2` · **Iteration:** B12 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7)
+2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 ---
+
+## Pass 8 (2026-12-05) — pass 7's open list, sync write-back, and the connections screens: 13 fixed, 3 flagged
+
+### Scope
+
+The integrations backend had no commits since pass 7 beyond pass 7's own, so
+this pass worked pass 7's open list and re-read the connections screens, the
+detail page, the iCal panel and the historical-import page for stale
+responses, double submits and error states that read as empty. Both reads were
+delegated, and every finding was re-checked against the code before it was
+recorded. Each fix has a test that was red on the unfixed code.
+`check_endpoint_permissions.py --strict` reports 0 errors and 0 warnings; every
+route is still gated on `integrations.manage`, and the OAuth callbacks on their
+signed state.
+
+### Fixed — backend
+
+#### INT2-29 — MED — A calendar sync pass undid what was saved while it ran — ✅ FIXED
+
+A pass loaded the integration, spent as long as the provider took, and then
+wrote its stale copy of the config and secrets columns back. A disconnect made
+during the pass got its cleared tokens and `calendar_id` back — for Outlook,
+which cannot revoke a grant, a live refresh token stored after the disconnect.
+A revoked grant seen after a disconnect marked the row failed, and settings
+saved during the pass reverted.
+
+The pass now records only what it owns (refreshed tokens, expiry, the
+rate-limit pause, reconnect-required status). `_write_back` re-reads the row
+under `with_for_update()` and applies those keys on top of it, and writes
+nothing once the grant differs from the one the pass started with. Tests:
+`TestChangesMadeWhileAPassRuns` in `test_calendar_sync_service.py`.
+
+#### INT2-14 — MED — Calendar health read healthy while events were unpublished — ✅ FIXED (pushes)
+
+A pass with spent push rows (failed, no next attempt) is now recorded as a
+failure naming how many events could not be published. Spent deletes are not
+counted; see the flag below. Tests: `TestStrandedEventsKeepTheIntegrationUnhealthy`.
+
+#### INT2-30 — LOW — Generic webhook retries carried no delivery id — ✅ FIXED
+
+Each delivery carries an `X-Webhook-Delivery` UUID, repeated on every retry, so
+a receiver can drop a repeat (pitfall #36). The body and signature are
+unchanged. Tests: `test_integration_delivery_p8.py`.
+
+#### INT2-31 — MED — "Connect with Salesforce" left the admin on a raw JSON page — ✅ PARTLY FIXED
+
+The authorize endpoint's three refusals (no Salesforce row, no Connected App,
+a URL that cannot be built) now redirect to `/integrations?salesforce_error=…`.
+A signed-out or unpermitted browser still gets the dependency's JSON 401/403;
+see the flag below.
+
+### Fixed — frontend
+
+#### INT2-32 — LOW-MED — The Salesforce error toast printed the link's text — ✅ FIXED
+
+The callback passes Salesforce's own `error` parameter through, and the toast
+printed it word for word, so anyone could craft an `/integrations` link with
+any text in it. Known codes now get a sentence each; anything else gets one
+fixed message.
+
+#### INT2-33 — LOW — One Test disabled every Test button and left the card stale — ✅ FIXED
+
+The busy state is per integration, and the list reloads after a test, since the
+backend records the test as a run.
+
+#### INT2-34 — LOW — A late save closed and reset another integration's dialog — ✅ FIXED
+
+The close and reset now happen only if the saved integration's dialog is still
+the one open.
+
+#### INT2-35 — LOW — An older list load could land last — ✅ FIXED
+
+Only the newest of overlapping list loads writes.
+
+#### INT2-36 — LOW — Five run types showed raw ids — ✅ FIXED
+
+`webhook_delivery`, `calendar_sync`, `calendar_connect`, `zeffy_payment_sync`
+and `weather_poll`, checked against every `record_integration_run` call, plus
+the weather poll's `schedule` trigger.
+
+#### INT2-37 — LOW — The detail page showed the previous integration — ✅ FIXED
+
+A late answer for one integration no longer overwrites another's page, and the
+old figures are cleared while the next loads.
+
+#### INT2-38 — LOW — A failed historical-import load read "No imports yet" — ✅ FIXED
+
+It shows `LoadFailedNotice` with Try again.
+
+#### INT2-39 — LOW — Discard could be sent twice — ✅ FIXED
+
+The button is disabled while its discard runs.
+
+#### INT2-40 — LOW — A failed iCal link load showed the warning with no link — ✅ FIXED
+
+It shows `LoadFailedNotice` with Try again.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **INT2-13 (MED) —** the retry policy for a calendar outage.
+- **INT2-41 (LOW) —** whether a spent delete keeps the card failing.
+- **INT2-42 (LOW) —** whether Salesforce authorize moves to a POST start.
+- INT2-25 to INT2-28 are unchanged.
+
+### Open (not flagged)
+
+- **LOW-MED —** chat times print as raw UTC; they are formatted on the
+  backend (`slack_service.py`, `teams_service.py`, `discord_service.py`).
+- **LOW —** the iCal and webhook URLs use the page's origin; no integrations
+  response carries an absolute URL.
+- **LOW —** the calendar connection test drops refreshed tokens.
+  `_write_back` is the safe building block, but the connector interface does
+  not expose the tokens to the test.
+- **LOW —** an Outlook create whose response was lost, followed by a delete,
+  orphans the copy.
+- **LOW —** mapping rows a pass inserts after a disconnect stay behind;
+  harmless, since a reconnect creates a new calendar.
+- **INFO —** `paypal_service.py` logs `{exc}` in f-strings, which can carry
+  httpx transport text. Formatted once, so pitfall #33 is not breached.
+- **Cosmetic —** one save's "Saving…" shows on another integration's dialog.
+
+### Completion gate
+
+- Backend: `flake8` (with flake8-pytest-style), `black --check` and `isort` on
+  changed files clean; `mypy_ratchet.py` 0 errors; 62 integration-related test
+  files, 1167 passed. The unit job collects only the 5 unit tests in
+  `test_integration_delivery_p8.py`.
+- Frontend: `typecheck`, `typecheck:tests`, `eslint src --max-warnings 0`,
+  build and the initial-bundle check clean; 18 integrations test files,
+  213 tests passed.
 
 ## Pass 7 (2026-12-01) — OAuth, payment webhooks, chat delivery, and pass 6's open list: 6 fixed, 4 flagged
 

@@ -12,7 +12,7 @@
  * URLs (a webhook URL is its own secret), tokens or email addresses.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Activity, AlertTriangle, ArrowLeft, CheckCircle2, Clock, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -43,9 +43,16 @@ const HEALTH_BADGE: Record<IntegrationHealth, string> = {
   unknown: 'border-slate-500/60 bg-slate-500/10',
 };
 
+// Every `operation` the backend records with `record_integration_run`; an id
+// missing here prints raw in the history.
 const OPERATION_LABEL: Record<string, string> = {
   connection_test: 'Connection check',
   chat_notification: 'Chat notification',
+  webhook_delivery: 'Webhook delivery',
+  calendar_sync: 'Calendar sync',
+  calendar_connect: 'Calendar connection',
+  zeffy_payment_sync: 'Zeffy payment sync',
+  weather_poll: 'Weather alert check',
   salesforce_sync: 'Salesforce sync',
   salesforce_push_members: 'Push members',
   salesforce_push_training: 'Push training',
@@ -57,6 +64,8 @@ const TRIGGER_LABEL: Record<string, string> = {
   manual: 'Manual',
   retry: 'Retry',
   scheduled: 'Scheduled',
+  // The weather poll records "schedule" rather than "scheduled".
+  schedule: 'Scheduled',
   event: 'Event',
 };
 
@@ -73,8 +82,13 @@ const IntegrationDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
+  // Only the newest load may write: moving to another integration while the
+  // previous one's reads are in flight would otherwise show the first
+  // integration's health and history under the second one's address.
+  const loadSeq = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError(null);
     try {
@@ -82,21 +96,26 @@ const IntegrationDetailPage: React.FC = () => {
         integrationHealthService.getIntegration(integrationId),
         integrationHealthService.getSyncHistory(integrationId),
       ]);
+      if (seq !== loadSeq.current) return;
       if (!detail || typeof detail.id !== 'string' || !Array.isArray(runs?.runs)) {
         throw new Error('The integrations service returned an unexpected response.');
       }
       setIntegration(detail);
       setHistory(runs.runs);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       setError(getErrorMessage(err, 'Failed to load this integration'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [integrationId]);
 
   useEffect(() => {
+    // A different integration starts from Loading rather than the last one's
+    // figures; a Refresh of the same one keeps them on screen.
+    setIntegration((current) => (current?.id === integrationId ? current : null));
     void load();
-  }, [load]);
+  }, [load, integrationId]);
 
   const retry = async () => {
     setRetrying(true);
