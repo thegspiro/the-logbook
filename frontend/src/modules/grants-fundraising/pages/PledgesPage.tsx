@@ -11,14 +11,13 @@
  * remaining balance (pitfall #29).
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HandCoins, Pencil, Plus } from 'lucide-react';
 import { fundraisingService } from '../services/api';
 import { PledgeStatus } from '../types';
 import type { Donor, FundraisingCampaign, Pledge } from '../types';
 import { formatCalendarDate } from '@/utils/dateFormatting';
 import { formatCurrency } from '@/utils/currencyFormatting';
-import { getErrorMessage } from '@/utils/errorHandling';
 import { useAuthStore } from '@/stores/authStore';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { SkeletonPage } from '@/components/ux/Skeleton';
@@ -45,21 +44,30 @@ const PledgesPage: React.FC = () => {
   const [campaigns, setCampaigns] = useState<FundraisingCampaign[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
 
+  // Only the newest request may set the list: a filter pressed while an
+  // earlier one is in flight must not be replaced by the earlier answer. A
+  // failure clears the list and says so, rather than leaving the previous
+  // filter's rows under the newly pressed one.
+  const loadRequest = useRef(0);
   const loadPledges = useCallback(async () => {
+    const request = ++loadRequest.current;
     try {
       const rows = await fundraisingService.listPledges({
         ...(statusFilter ? { status: statusFilter } : {}),
         limit: LIST_LIMIT,
       });
+      if (request !== loadRequest.current) return;
       setPledges(rows);
-      setError(null);
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Could not load pledges.'));
+      setLoadFailed(false);
+    } catch {
+      if (request !== loadRequest.current) return;
+      setPledges([]);
+      setLoadFailed(true);
     } finally {
-      setIsLoading(false);
+      if (request === loadRequest.current) setIsLoading(false);
     }
   }, [statusFilter]);
 
@@ -113,12 +121,6 @@ const PledgesPage: React.FC = () => {
     <div className="space-y-6">
       {header}
 
-      {error && (
-        <p role="alert" className="alert-danger rounded-lg p-4 text-sm">
-          {error}
-        </p>
-      )}
-
       <div className="segmented-group flex flex-wrap gap-1" role="group" aria-label="Filter by status">
         {STATUS_TABS.map((tab) => (
           <button
@@ -137,7 +139,14 @@ const PledgesPage: React.FC = () => {
         ))}
       </div>
 
-      {pledges.length === 0 ? (
+      {loadFailed ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The pledges could not be loaded.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadPledges()}>
+            Try again
+          </button>
+        </div>
+      ) : pledges.length === 0 ? (
         <EmptyState
           icon={HandCoins}
           title="No pledges found"

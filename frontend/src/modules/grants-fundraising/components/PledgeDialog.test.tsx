@@ -21,7 +21,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 import { PledgeDialog } from './PledgeDialog';
 import { PledgeStatus } from '../types';
-import type { Pledge } from '../types';
+import type { Donor, FundraisingCampaign, Pledge } from '../types';
 
 const pledge: Pledge = {
   id: 'pledge-1',
@@ -124,5 +124,55 @@ describe('PledgeDialog server refusals and discarding', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+// App review B14 pass 8: a pledge linked to a donor or campaign the pickers do
+// not list (removed, or the list failed to load) showed "Not in the donor
+// directory" / "No campaign", while saving kept the link, and picking those
+// options changed nothing, so the link could not be taken off.
+describe('PledgeDialog links the pickers do not list', () => {
+  const linked: Pledge = { ...pledge, donorId: 'donor-gone', campaignId: 'camp-gone' };
+
+  beforeEach(() => {
+    updatePledge.mockReset();
+    updatePledge.mockResolvedValue(linked);
+  });
+
+  const renderLinked = () =>
+    render(
+      <PledgeDialog
+        pledge={linked}
+        donors={[{ id: 'donor-1', donorType: 'individual', firstName: 'Ann', lastName: 'Lee' } as unknown as Donor]}
+        campaigns={[{ id: 'camp-1', name: 'New Engine Fund' } as unknown as FundraisingCampaign]}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+      { wrapper: ConfirmProvider }
+    );
+
+  it('shows that the pledge is linked rather than the first option', () => {
+    renderLinked();
+
+    const donor = screen.getByLabelText(/^Donor/);
+    const campaign = screen.getByLabelText(/^Campaign/);
+    expect(donor).toHaveValue('donor-gone');
+    expect(donor).toHaveDisplayValue('Linked donor (not in this list)');
+    expect(campaign).toHaveValue('camp-gone');
+    expect(campaign).toHaveDisplayValue('Linked campaign (not in this list)');
+  });
+
+  it('takes the links off when the empty options are picked', async () => {
+    const user = userEvent.setup();
+    renderLinked();
+
+    await user.selectOptions(screen.getByLabelText(/^Donor/), '');
+    await user.selectOptions(screen.getByLabelText(/^Campaign/), '');
+    await user.click(screen.getByRole('button', { name: 'Save pledge' }));
+
+    await waitFor(() => expect(updatePledge).toHaveBeenCalledTimes(1));
+    const payload = updatePledge.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload.donorId).toBeNull();
+    expect(payload.campaignId).toBeNull();
   });
 });
