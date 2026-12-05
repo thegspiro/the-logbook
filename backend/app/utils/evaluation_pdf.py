@@ -235,20 +235,23 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
         # a heading and its description alone.
         if len(groups) > 1:
             groups[:2] = [groups[0] + groups[1]]
+        # A builder's preview carries unsaved edits, so a section can arrive
+        # with nothing under its heading yet; reportlab refuses a table with
+        # no rows, so such a section prints its heading alone.
         if not preview:
+            paragraphs = [p for group in groups for p in group]
             story.append(
-                section(
-                    heading, [padded([p for group in groups for p in group])], styles
-                )
+                section(heading, [padded(paragraphs)] if paragraphs else [], styles)
             )
             continue
         # A record keeps each section on one page. A preview is read for the
         # form's wording, and each item prints its guidance, scale and comment
         # rule, so a section kept whole would often leave most of a page
         # empty above it.
-        story.append(
-            KeepTogether([heading_band(heading, [], styles), padded(groups[0])])
-        )
+        lead: List[Any] = [heading_band(heading, [], styles)]
+        if groups[0]:
+            lead.append(padded(groups[0]))
+        story.append(KeepTogether(lead))
         story.extend(KeepTogether([padded(group, lead=False)]) for group in groups[1:])
         story.append(Spacer(1, 14))
 
