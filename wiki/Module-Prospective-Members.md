@@ -235,8 +235,16 @@ applicant gets no re-opened email.
 
 The two emails are **Application Received While Recruitment Is Paused** and
 **Recruitment Re-opened**, under Communications → Email Templates →
-Prospective Members. Reword them there, or switch either off. Applications kept
-on file are not deleted after any period.
+Prospective Members. Reword them there, or switch either off.
+
+**Keep applications on file for (days)** is optional, from 30 to 730. Left
+blank, applications are kept until recruitment re-opens. With a limit, an
+application that has been on file that long becomes **Inactive**: it is not
+deleted, it is no longer released when recruitment re-opens, and you can
+reactivate it. The membership coordinators are emailed a week before, with the
+list. Applicants who were already in the pipeline when the pause began are not
+affected. If the pipeline has Auto-Purge on, an application made inactive this
+way is purged after that setting's grace period like any other.
 
 ---
 
@@ -368,7 +376,8 @@ A coordinator can reactivate it like any other withdrawal.
   `membership_auto_purge`, `prospect_attendance_advance`,
   `prospect_follow_up_reminders` (hourly; follow-up form reminders every seven
   days, up to three), `membership_recruitment_reopen` (hourly; re-opens a
-  paused pipeline whose date has passed and finishes an interrupted release).
+  paused pipeline whose date has passed, finishes an interrupted release, and
+  applies a pause's retention limit to applications kept on file).
 - **Notable migrations:** `77d4aa7798dd` (target position, lifecycle stamps),
   `1b52ea3a079e` (`public_show_future_stages`), `941e1251ad74` (Application
   Withdrawn template), `601fdb28ab8c` (`conversion_config`), `99b16109d44c`
