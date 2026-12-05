@@ -2875,6 +2875,32 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
     }
 
 
+async def _shift_apparatus_names(
+    db: AsyncSession, shifts: List[Any], organization_id: str
+) -> Dict[str, str]:
+    """Display names for the shifts' apparatus, keyed by ``shifts.apparatus_id``.
+
+    The column is polymorphic — a full ``Apparatus`` id for a department on the
+    Apparatus module, a ``BasicApparatus`` id for one that is not — so the
+    lookup goes through the resolver that knows both tables and filters both on
+    the organization. Reading ``basic_apparatus`` alone left the full-module
+    department with no apparatus line, and named another department's unit for
+    an id from its table.
+    """
+    from app.utils.apparatus_ref import resolve_apparatus_display_map
+
+    display = await resolve_apparatus_display_map(
+        db, {s.apparatus_id for s in shifts if s.apparatus_id}, organization_id
+    )
+    names: Dict[str, str] = {}
+    for key, unit in display.items():
+        # A full apparatus's friendly name is optional.
+        label = " \u2014 ".join(part for part in (unit.unit_number, unit.name) if part)
+        if label:
+            names[key] = label
+    return names
+
+
 async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
     """
     Send start-of-shift reminder notifications to assigned members.
@@ -2899,12 +2925,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
     from app.core.utils import generate_uuid
     from app.models.email_template import EmailTemplateType
     from app.models.notification import NotificationChannel, NotificationLog
-    from app.models.training import (
-        BasicApparatus,
-        Shift,
-        ShiftAssignment,
-        ShiftPosition,
-    )
+    from app.models.training import Shift, ShiftAssignment, ShiftPosition
     from app.services.email_service import EmailService
     from app.services.email_template_service import EmailTemplateService
 
@@ -2949,21 +2970,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
             )
             shifts = list(shifts_result.scalars().all())
 
-            # Resolve apparatus display names for every shift in one query.
-            app_name_map: dict[str, str] = {}
-            apparatus_ids = {str(s.apparatus_id) for s in shifts if s.apparatus_id}
-            if apparatus_ids:
-                app_rows = await db.execute(
-                    select(
-                        BasicApparatus.id,
-                        BasicApparatus.unit_number,
-                        BasicApparatus.name,
-                    ).where(BasicApparatus.id.in_(apparatus_ids))
-                )
-                for aid, unit_number, name in app_rows.all():
-                    app_name_map[str(aid)] = (
-                        f"{unit_number} — {name}" if unit_number else name
-                    )
+            app_name_map = await _shift_apparatus_names(db, shifts, org_id)
 
             # Shifts frequently share an apparatus; resolve each apparatus's
             # start-of-shift templates once instead of once per shift.
@@ -2974,354 +2981,404 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
             seat_labels = await department_seat_labels(db, org_id)
 
             for shift in shifts:
-                activities = shift.activities or {}
-                if activities.get("start_reminder_sent"):
-                    continue
+                # Captured before the savepoint: rolling it back expires the
+                # row, and the handler below must not lazy-load it.
+                shift_id = str(shift.id)
+                shift_notifications = 0
+                shift_emails = 0
+                try:
+                    # One savepoint and one commit per shift (pitfall #36). The
+                    # order is send-then-stamp — at least once: a reminder is a
+                    # nuisance when duplicated, never harm. But the stamp must
+                    # be durable before the next shift is tried. Committed once
+                    # per organization, a later shift's failure rolled back the
+                    # stamps of shifts whose emails had already gone out, and
+                    # the next run sent them again — every run, for as long as
+                    # that one shift kept failing.
+                    async with db.begin_nested():
+                        activities = shift.activities or {}
+                        if activities.get("start_reminder_sent"):
+                            continue
 
-                # Fetch assignments for this shift
-                assign_result = await db.execute(
-                    select(ShiftAssignment)
-                    .where(ShiftAssignment.shift_id == str(shift.id))
-                    .where(
-                        ShiftAssignment.assignment_status.notin_(
-                            ["declined", "cancelled"]
+                        # Fetch assignments for this shift
+                        assign_result = await db.execute(
+                            select(ShiftAssignment)
+                            .where(ShiftAssignment.shift_id == str(shift.id))
+                            .where(
+                                ShiftAssignment.assignment_status.notin_(
+                                    ["declined", "cancelled"]
+                                )
+                            )
                         )
-                    )
-                )
-                assignments = list(assign_result.scalars().all())
-                if not assignments:
-                    # Don't stamp the dedup flag — no reminder was actually
-                    # sent, only skipped because no one is assigned yet. If
-                    # this stamped "sent" here, a crew assigned later in the
-                    # same reminder window would never receive the reminder
-                    # at all (CRON2-31-4): re-check on the next run instead.
-                    continue
+                        assignments = list(assign_result.scalars().all())
+                        if not assignments:
+                            # Don't stamp the dedup flag — no reminder was actually
+                            # sent, only skipped because no one is assigned yet. If
+                            # this stamped "sent" here, a crew assigned later in the
+                            # same reminder window would never receive the reminder
+                            # at all (CRON2-31-4): re-check on the next run instead.
+                            continue
 
-                # Resolve apparatus name
-                apparatus_name = (
-                    app_name_map.get(str(shift.apparatus_id))
-                    if shift.apparatus_id
-                    else None
-                )
-
-                # Resolve roster (member name + position).
-                # Exclude inactive users — a member who was assigned to
-                # the shift before being deactivated should not receive
-                # reminders or appear in the roster sent to others.
-                member_ids = [str(a.user_id) for a in assignments if a.user_id]
-                roster: list[dict] = []
-                user_map: dict = {}
-                if member_ids:
-                    user_rows = await db.execute(
-                        select(User)
-                        .where(User.id.in_(member_ids))
-                        .where(User.is_active.is_(True))
-                    )
-                    user_map = {str(u.id): u for u in user_rows.scalars().all()}
-                for assignment in assignments:
-                    user = user_map.get(str(assignment.user_id))
-                    if not user:
-                        continue
-                    pos = assignment.position
-                    pos_value = (
-                        pos.value if isinstance(pos, ShiftPosition) else str(pos or "")
-                    )
-                    roster.append(
-                        {
-                            "user_id": str(assignment.user_id),
-                            "name": user.display_name or user.email or "Member",
-                            # The greeting uses the name the member goes by.
-                            "first_name": user.preferred_name or user.first_name,
-                            "email": user.email,
-                            "position": pos_value,
-                            "position_label": position_label(pos_value, seat_labels),
-                        }
-                    )
-
-                if not roster:
-                    # Every assigned user was filtered out by the is_active
-                    # check above — no reminder was actually sent, so don't
-                    # stamp the dedup flag. Otherwise a member added or
-                    # reactivated later in the same window would never
-                    # receive the reminder (same shape as
-                    # run_end_of_shift_checklist_reminders's member_ids
-                    # guard, CRON2-31-3/4 — missed here on the sibling
-                    # function that shares the exact pattern).
-                    continue
-
-                # Fetch equipment check templates for the apparatus
-                checklist_names: list[str] = []
-                if (
-                    shift.apparatus_id or getattr(shift, "template_id", None)
-                ) and start_checklists_enabled:
-                    aid = str(shift.apparatus_id) if shift.apparatus_id else ""
-                    stid = (
-                        str(shift.template_id)
-                        if getattr(shift, "template_id", None)
-                        else ""
-                    )
-                    # Keyed on (apparatus, shift template) — see the
-                    # end-of-shift cache for why apparatus alone is not enough.
-                    key = (aid, stid)
-                    if key not in sos_template_cache:
-                        sos_template_cache[key] = await resolve_check_templates(
-                            db,
-                            str(org.id),
-                            aid or None,
-                            "start_of_shift",
-                            shift_template_id=stid or None,
-                        )
-                    checklist_names = [t.name for t in sos_template_cache[key]]
-
-                shift_date_str = (
-                    shift.shift_date.strftime("%b %d, %Y")
-                    if shift.shift_date
-                    else "Unknown"
-                )
-                start_str = (
-                    shift.start_time.astimezone(org_tz).strftime("%H:%M")
-                    if shift.start_time
-                    else ""
-                )
-                end_str = (
-                    shift.end_time.astimezone(org_tz).strftime("%H:%M")
-                    if shift.end_time
-                    else ""
-                )
-                time_range = (
-                    f"{start_str} \u2013 {end_str}"
-                    if start_str and end_str
-                    else start_str
-                )
-
-                # Build structured in-app message
-                msg_lines: list[str] = [
-                    f"Your shift on {shift_date_str} starts at {start_str}.",
-                ]
-                if apparatus_name:
-                    msg_lines.append(f"Apparatus: {apparatus_name}")
-                if roster:
-                    roster_summary = "; ".join(
-                        f"{r['name']} ({r['position_label']})" for r in roster[:8]
-                    )
-                    if len(roster) > 8:
-                        roster_summary += f"; +{len(roster) - 8} more"
-                    msg_lines.append(f"Crew: {roster_summary}")
-                if checklist_names:
-                    msg_lines.append(
-                        f"Start-of-shift checklists: {', '.join(checklist_names)}"
-                    )
-                else:
-                    msg_lines.append(
-                        "No equipment checklists are assigned for this shift."
-                    )
-                message = "\n".join(msg_lines)
-
-                # "Shift Reminder", not "Shift Report": this is the pre-shift
-                # briefing that goes out inside the lookahead window, and the
-                # department also has a separate shift-reports feature with its
-                # own notifications ("Shift report flagged for revision"). The
-                # old subject sent members to the wrong one.
-                subject = f"Shift Reminder \u2014 {shift_date_str} at {start_str}"
-
-                # In-app notification for each assigned member
-                check_in_url = f"/scheduling/checkin?shift={shift.id}"
-                shift_start_iso = (
-                    shift.start_time.isoformat() if shift.start_time else None
-                )
-                shift_end_iso = shift.end_time.isoformat() if shift.end_time else None
-                shift_metadata: dict = {
-                    "shift_id": str(shift.id),
-                    "apparatus_name": apparatus_name,
-                    "time_range": time_range,
-                    "checklists": checklist_names,
-                    "roster": [
-                        {"name": r["name"], "position": r["position_label"]}
-                        for r in roster
-                    ],
-                }
-                if shift_start_iso:
-                    shift_metadata["shift_start_time"] = shift_start_iso
-                if shift_end_iso:
-                    shift_metadata["shift_end_time"] = shift_end_iso
-
-                for r in roster:
-                    try:
-                        notif = NotificationLog(
-                            id=generate_uuid(),
-                            organization_id=str(org.id),
-                            recipient_id=r["user_id"],
-                            channel=NotificationChannel.IN_APP,
-                            category="shift_reminder",
-                            subject=subject,
-                            message=message,
-                            action_url=check_in_url,
-                            notification_metadata=shift_metadata,
-                            delivered=True,
-                        )
-                        db.add(notif)
-                        org_notifications += 1
-                    except Exception as e:
-                        logger.error(
-                            f"Failed to create shift reminder notification "
-                            f"for user {r['user_id']}, shift {shift.id}: {e}"
+                        # Resolve apparatus name
+                        apparatus_name = (
+                            app_name_map.get(str(shift.apparatus_id))
+                            if shift.apparatus_id
+                            else None
                         )
 
-                # Email \u2014 sent by default. Set send_email=False in
-                # org.settings["shift_reminders"] to suppress.
-                # Also skipped when the department switched the Shift Reminder
-                # template off; the in-app reminder above still goes out.
-                if (
-                    reminder_cfg.get("send_email", True)
-                    and roster
-                    and not await EmailTemplateService(db).is_switched_off(
-                        str(org.id), EmailTemplateType.SHIFT_REMINDER
-                    )
-                ):
-                    try:
-                        from app.services.email_template_service import (
-                            DEFAULT_SHIFT_REMINDER_HTML,
-                            DEFAULT_SHIFT_REMINDER_SUBJECT,
-                            DEFAULT_SHIFT_REMINDER_TEXT,
+                        # Resolve roster (member name + position).
+                        # Exclude inactive users — a member who was assigned to
+                        # the shift before being deactivated should not receive
+                        # reminders or appear in the roster sent to others.
+                        member_ids = [str(a.user_id) for a in assignments if a.user_id]
+                        roster: list[dict] = []
+                        user_map: dict = {}
+                        if member_ids:
+                            user_rows = await db.execute(
+                                select(User)
+                                .where(User.id.in_(member_ids))
+                                .where(User.is_active.is_(True))
+                            )
+                            user_map = {str(u.id): u for u in user_rows.scalars().all()}
+                        for assignment in assignments:
+                            user = user_map.get(str(assignment.user_id))
+                            if not user:
+                                continue
+                            pos = assignment.position
+                            pos_value = (
+                                pos.value
+                                if isinstance(pos, ShiftPosition)
+                                else str(pos or "")
+                            )
+                            roster.append(
+                                {
+                                    "user_id": str(assignment.user_id),
+                                    "name": user.display_name or user.email or "Member",
+                                    # The greeting uses the name the member goes by.
+                                    "first_name": user.preferred_name
+                                    or user.first_name,
+                                    "email": user.email,
+                                    "position": pos_value,
+                                    "position_label": position_label(
+                                        pos_value, seat_labels
+                                    ),
+                                }
+                            )
+
+                        if not roster:
+                            # Every assigned user was filtered out by the is_active
+                            # check above — no reminder was actually sent, so don't
+                            # stamp the dedup flag. Otherwise a member added or
+                            # reactivated later in the same window would never
+                            # receive the reminder (same shape as
+                            # run_end_of_shift_checklist_reminders's member_ids
+                            # guard, CRON2-31-3/4 — missed here on the sibling
+                            # function that shares the exact pattern).
+                            continue
+
+                        # Fetch equipment check templates for the apparatus
+                        checklist_names: list[str] = []
+                        if (
+                            shift.apparatus_id or getattr(shift, "template_id", None)
+                        ) and start_checklists_enabled:
+                            aid = str(shift.apparatus_id) if shift.apparatus_id else ""
+                            stid = (
+                                str(shift.template_id)
+                                if getattr(shift, "template_id", None)
+                                else ""
+                            )
+                            # Keyed on (apparatus, shift template) — see the
+                            # end-of-shift cache for why apparatus alone is not enough.
+                            key = (aid, stid)
+                            if key not in sos_template_cache:
+                                sos_template_cache[key] = await resolve_check_templates(
+                                    db,
+                                    str(org.id),
+                                    aid or None,
+                                    "start_of_shift",
+                                    shift_template_id=stid or None,
+                                )
+                            checklist_names = [t.name for t in sos_template_cache[key]]
+
+                        shift_date_str = (
+                            shift.shift_date.strftime("%b %d, %Y")
+                            if shift.shift_date
+                            else "Unknown"
                         )
-                        from app.services.email_theme import TABLE_STYLE, TD_STYLE
+                        start_str = (
+                            shift.start_time.astimezone(org_tz).strftime("%H:%M")
+                            if shift.start_time
+                            else ""
+                        )
+                        end_str = (
+                            shift.end_time.astimezone(org_tz).strftime("%H:%M")
+                            if shift.end_time
+                            else ""
+                        )
+                        time_range = (
+                            f"{start_str} \u2013 {end_str}"
+                            if start_str and end_str
+                            else start_str
+                        )
 
-                        cc_emails = reminder_cfg.get("cc_emails", [])
-                        email_svc = EmailService(organization=org)
-
-                        checklist_html = ""
-                        checklist_text = ""
+                        # Build structured in-app message
+                        msg_lines: list[str] = [
+                            f"Your shift on {shift_date_str} starts at {start_str}.",
+                        ]
+                        if apparatus_name:
+                            msg_lines.append(f"Apparatus: {apparatus_name}")
+                        if roster:
+                            roster_summary = "; ".join(
+                                f"{r['name']} ({r['position_label']})"
+                                for r in roster[:8]
+                            )
+                            if len(roster) > 8:
+                                roster_summary += f"; +{len(roster) - 8} more"
+                            msg_lines.append(f"Crew: {roster_summary}")
                         if checklist_names:
-                            items = "".join(
-                                f"<li>{_html.escape(n)}</li>" for n in checklist_names
-                            )
-                            # <h2>, not <p><strong>: the shell styles
-                            # .content h2 as the section heading, and an
-                            # injected chunk that opts out of it reads as a
-                            # different email from the paragraph above it.
-                            checklist_html = (
-                                "<h2>Start-of-shift checklists</h2>" f"<ul>{items}</ul>"
-                            )
-                            checklist_text = "Start-of-shift checklists: " + ", ".join(
-                                checklist_names
+                            msg_lines.append(
+                                f"Start-of-shift checklists: {', '.join(checklist_names)}"
                             )
                         else:
-                            checklist_html = (
-                                "<p><em>No equipment checklists "
-                                "are assigned for this shift.</em></p>"
-                            )
-                            checklist_text = (
+                            msg_lines.append(
                                 "No equipment checklists are assigned for this shift."
                             )
+                        message = "\n".join(msg_lines)
 
-                        roster_html = ""
-                        roster_text = ""
-                        if roster:
-                            roster_rows = "".join(
-                                f'<tr><td style="{TD_STYLE}">'
-                                f"{_html.escape(r['name'])}</td>"
-                                f'<td style="{TD_STYLE}">'
-                                f"{_html.escape(r['position_label'])}</td></tr>"
-                                for r in roster
-                            )
-                            roster_html = (
-                                "<p><strong>Crew roster:</strong></p>"
-                                f'<table style="{TABLE_STYLE}" role="presentation">'
-                                f"{roster_rows}</table>"
-                            )
-                            roster_text = "Crew: " + ", ".join(
-                                f"{m['name']} ({m['position_label']})" for m in roster
-                            )
-
-                        apparatus_html = ""
-                        apparatus_text = ""
-                        if apparatus_name:
-                            apparatus_html = (
-                                "<p><strong>Apparatus:</strong> "
-                                f"{_html.escape(apparatus_name)}</p>"
-                            )
-                            apparatus_text = f"Apparatus: {apparatus_name}"
-
-                        arrival_url = (
-                            f"{settings.FRONTEND_URL}/scheduling/"
-                            f"checkin?shift={shift.id}"
+                        # "Shift Reminder", not "Shift Report": this is the pre-shift
+                        # briefing that goes out inside the lookahead window, and the
+                        # department also has a separate shift-reports feature with its
+                        # own notifications ("Shift report flagged for revision"). The
+                        # old subject sent members to the wrong one.
+                        subject = (
+                            f"Shift Reminder \u2014 {shift_date_str} at {start_str}"
                         )
+
+                        # In-app notification for each assigned member
+                        check_in_url = f"/scheduling/checkin?shift={shift.id}"
+                        shift_start_iso = (
+                            shift.start_time.isoformat() if shift.start_time else None
+                        )
+                        shift_end_iso = (
+                            shift.end_time.isoformat() if shift.end_time else None
+                        )
+                        shift_metadata: dict = {
+                            "shift_id": str(shift.id),
+                            "apparatus_name": apparatus_name,
+                            "time_range": time_range,
+                            "checklists": checklist_names,
+                            "roster": [
+                                {"name": r["name"], "position": r["position_label"]}
+                                for r in roster
+                            ],
+                        }
+                        if shift_start_iso:
+                            shift_metadata["shift_start_time"] = shift_start_iso
+                        if shift_end_iso:
+                            shift_metadata["shift_end_time"] = shift_end_iso
 
                         for r in roster:
-                            email = r["email"]
-                            if not email:
-                                continue
-                            # Skipped for the email only: the member still
-                            # appears on everyone else's crew roster.
-                            member = user_map.get(r["user_id"])
-                            if not member_receives_email(
-                                getattr(member, "notification_preferences", None),
-                                EmailKind.SHIFT_NOTICES,
-                                department_required_kinds(org),
-                            ):
-                                continue
                             try:
-                                # Each recipient gets their own render: the
-                                # position line and greeting differ per crew
-                                # member, so this cannot be hoisted.
-                                (
-                                    r_subject,
-                                    r_html,
-                                    r_text,
-                                ) = await email_svc._render_with_fallback(
-                                    template_type=EmailTemplateType.SHIFT_REMINDER,
-                                    context={
-                                        "recipient_name": r["first_name"] or "",
-                                        "position": r["position_label"],
-                                        "shift_date": shift_date_str,
-                                        "shift_start": start_str,
-                                        "time_range": time_range,
-                                        "apparatus_name": apparatus_name or "",
-                                        "apparatus_html": apparatus_html,
-                                        "apparatus_text": apparatus_text,
-                                        "roster_html": roster_html,
-                                        "roster_text": roster_text,
-                                        "checklist_html": checklist_html,
-                                        "checklist_text": checklist_text,
-                                        "arrival_url": arrival_url,
-                                    },
-                                    db=db,
+                                notif = NotificationLog(
+                                    id=generate_uuid(),
                                     organization_id=str(org.id),
-                                    default_subject=DEFAULT_SHIFT_REMINDER_SUBJECT,
-                                    default_html=DEFAULT_SHIFT_REMINDER_HTML,
-                                    default_text=DEFAULT_SHIFT_REMINDER_TEXT,
+                                    recipient_id=r["user_id"],
+                                    channel=NotificationChannel.IN_APP,
+                                    category="shift_reminder",
+                                    subject=subject,
+                                    message=message,
+                                    action_url=check_in_url,
+                                    notification_metadata=shift_metadata,
+                                    delivered=True,
                                 )
-                                sent, _ = await email_svc.send_email(
-                                    to_emails=[email],
-                                    subject=r_subject,
-                                    html_body=r_html,
-                                    text_body=r_text,
-                                    cc_emails=cc_emails or None,
-                                    db=db,
-                                    template_type="shift_reminder",
-                                )
-                                if sent > 0:
-                                    org_emails += 1
-                            except Exception as email_err:
+                                db.add(notif)
+                                shift_notifications += 1
+                            except Exception as e:
                                 logger.error(
-                                    "Shift reminder email failed for {}: {}",
-                                    _redact_email(email),
-                                    email_err,
+                                    f"Failed to create shift reminder notification "
+                                    f"for user {r['user_id']}, shift {shift.id}: {e}"
                                 )
-                    except Exception as e:
-                        logger.error(
-                            "Failed to send shift reminder emails for shift {}: {}",
-                            shift.id,
-                            e,
-                        )
 
-                # Mark as sent
-                shift.activities = {
-                    **activities,
-                    "start_reminder_sent": True,
-                }
+                        # Email \u2014 sent by default. Set send_email=False in
+                        # org.settings["shift_reminders"] to suppress.
+                        # Also skipped when the department switched the Shift Reminder
+                        # template off; the in-app reminder above still goes out.
+                        if (
+                            reminder_cfg.get("send_email", True)
+                            and roster
+                            and not await EmailTemplateService(db).is_switched_off(
+                                str(org.id), EmailTemplateType.SHIFT_REMINDER
+                            )
+                        ):
+                            try:
+                                from app.services.email_template_service import (
+                                    DEFAULT_SHIFT_REMINDER_HTML,
+                                    DEFAULT_SHIFT_REMINDER_SUBJECT,
+                                    DEFAULT_SHIFT_REMINDER_TEXT,
+                                )
+                                from app.services.email_theme import (
+                                    TABLE_STYLE,
+                                    TD_STYLE,
+                                )
 
-            await db.commit()
+                                cc_emails = reminder_cfg.get("cc_emails", [])
+                                email_svc = EmailService(organization=org)
+
+                                checklist_html = ""
+                                checklist_text = ""
+                                if checklist_names:
+                                    items = "".join(
+                                        f"<li>{_html.escape(n)}</li>"
+                                        for n in checklist_names
+                                    )
+                                    # <h2>, not <p><strong>: the shell styles
+                                    # .content h2 as the section heading, and an
+                                    # injected chunk that opts out of it reads as a
+                                    # different email from the paragraph above it.
+                                    checklist_html = (
+                                        "<h2>Start-of-shift checklists</h2>"
+                                        f"<ul>{items}</ul>"
+                                    )
+                                    checklist_text = (
+                                        "Start-of-shift checklists: "
+                                        + ", ".join(checklist_names)
+                                    )
+                                else:
+                                    checklist_html = (
+                                        "<p><em>No equipment checklists "
+                                        "are assigned for this shift.</em></p>"
+                                    )
+                                    checklist_text = "No equipment checklists are assigned for this shift."
+
+                                roster_html = ""
+                                roster_text = ""
+                                if roster:
+                                    roster_rows = "".join(
+                                        f'<tr><td style="{TD_STYLE}">'
+                                        f"{_html.escape(r['name'])}</td>"
+                                        f'<td style="{TD_STYLE}">'
+                                        f"{_html.escape(r['position_label'])}</td></tr>"
+                                        for r in roster
+                                    )
+                                    roster_html = (
+                                        "<p><strong>Crew roster:</strong></p>"
+                                        f'<table style="{TABLE_STYLE}" role="presentation">'
+                                        f"{roster_rows}</table>"
+                                    )
+                                    roster_text = "Crew: " + ", ".join(
+                                        f"{m['name']} ({m['position_label']})"
+                                        for m in roster
+                                    )
+
+                                apparatus_html = ""
+                                apparatus_text = ""
+                                if apparatus_name:
+                                    apparatus_html = (
+                                        "<p><strong>Apparatus:</strong> "
+                                        f"{_html.escape(apparatus_name)}</p>"
+                                    )
+                                    apparatus_text = f"Apparatus: {apparatus_name}"
+
+                                arrival_url = (
+                                    f"{settings.FRONTEND_URL}/scheduling/"
+                                    f"checkin?shift={shift.id}"
+                                )
+
+                                for r in roster:
+                                    email = r["email"]
+                                    if not email:
+                                        continue
+                                    # Skipped for the email only: the member still
+                                    # appears on everyone else's crew roster.
+                                    member = user_map.get(r["user_id"])
+                                    if not member_receives_email(
+                                        getattr(
+                                            member, "notification_preferences", None
+                                        ),
+                                        EmailKind.SHIFT_NOTICES,
+                                        department_required_kinds(org),
+                                    ):
+                                        continue
+                                    try:
+                                        # Each recipient gets their own render: the
+                                        # position line and greeting differ per crew
+                                        # member, so this cannot be hoisted.
+                                        (
+                                            r_subject,
+                                            r_html,
+                                            r_text,
+                                        ) = await email_svc._render_with_fallback(
+                                            template_type=EmailTemplateType.SHIFT_REMINDER,
+                                            context={
+                                                "recipient_name": r["first_name"] or "",
+                                                "position": r["position_label"],
+                                                "shift_date": shift_date_str,
+                                                "shift_start": start_str,
+                                                "time_range": time_range,
+                                                "apparatus_name": apparatus_name or "",
+                                                "apparatus_html": apparatus_html,
+                                                "apparatus_text": apparatus_text,
+                                                "roster_html": roster_html,
+                                                "roster_text": roster_text,
+                                                "checklist_html": checklist_html,
+                                                "checklist_text": checklist_text,
+                                                "arrival_url": arrival_url,
+                                            },
+                                            db=db,
+                                            organization_id=str(org.id),
+                                            default_subject=DEFAULT_SHIFT_REMINDER_SUBJECT,
+                                            default_html=DEFAULT_SHIFT_REMINDER_HTML,
+                                            default_text=DEFAULT_SHIFT_REMINDER_TEXT,
+                                        )
+                                        sent, _ = await email_svc.send_email(
+                                            to_emails=[email],
+                                            subject=r_subject,
+                                            html_body=r_html,
+                                            text_body=r_text,
+                                            cc_emails=cc_emails or None,
+                                            db=db,
+                                            template_type="shift_reminder",
+                                        )
+                                        if sent > 0:
+                                            shift_emails += 1
+                                    except Exception as email_err:
+                                        logger.error(
+                                            "Shift reminder email failed for {}: {}",
+                                            _redact_email(email),
+                                            email_err,
+                                        )
+                            except Exception as e:
+                                logger.error(
+                                    "Failed to send shift reminder emails for shift {}: {}",
+                                    shift.id,
+                                    e,
+                                )
+
+                        # Mark as sent
+                        shift.activities = {
+                            **activities,
+                            "start_reminder_sent": True,
+                        }
+                    await db.commit()
+                except Exception as e:
+                    # This shift alone: its reminder is retried on the next run,
+                    # and the department's other shifts still go out.
+                    logger.error(
+                        "Shift reminder failed for shift {} in org {}: {}",
+                        shift_id,
+                        org_id,
+                        e,
+                    )
+                    await persist_task_error_log(
+                        org_id, "Shift reminders", e, {"shift_id": shift_id}
+                    )
+                    results.append(
+                        {"org_id": org_id, "shift_id": shift_id, "error": str(e)}
+                    )
+                    continue
+
+                org_notifications += shift_notifications
+                org_emails += shift_emails
 
         except Exception as e:
             logger.error(f"Shift reminders failed for org {org_id}: {e}")
@@ -3602,7 +3659,6 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
     from app.core.utils import generate_uuid
     from app.models.notification import NotificationChannel, NotificationLog
     from app.models.training import (
-        BasicApparatus,
         Shift,
         ShiftAttendance,
         ShiftCall,
@@ -3657,21 +3713,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
             shifts_result = await db.execute(shifts_query)
             shifts = list(shifts_result.scalars().all())
 
-            # Resolve apparatus display names for every shift in one query.
-            app_name_map: dict[str, str] = {}
-            apparatus_ids = {str(s.apparatus_id) for s in shifts if s.apparatus_id}
-            if apparatus_ids:
-                app_rows = await db.execute(
-                    select(
-                        BasicApparatus.id,
-                        BasicApparatus.unit_number,
-                        BasicApparatus.name,
-                    ).where(BasicApparatus.id.in_(apparatus_ids))
-                )
-                for aid, unit_number, name in app_rows.all():
-                    app_name_map[str(aid)] = (
-                        f"{unit_number} — {name}" if unit_number else name
-                    )
+            app_name_map = await _shift_apparatus_names(db, shifts, org_id)
 
             for shift in shifts:
                 activities = shift.activities or {}

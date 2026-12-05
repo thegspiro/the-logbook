@@ -8,6 +8,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router';
 import { PrintDocumentButton } from '../../../components/PrintDocumentButton';
 import { StationDocument } from '../../../services/stationDocumentService';
 import {
@@ -143,12 +144,12 @@ export const EquipmentCheckTemplateList: React.FC = () => {
             py-1.5 renders 28px, under the touch minimum on a phone, while a
             pointer does not need the target a fingertip does. Same reasoning as
             form-input's own mobile-only floor. */}
-        <a
-          href="/inventory/admin/checklists/templates/new"
+        <Link
+          to="/inventory/admin/checklists/templates/new"
           className="touch:min-h-[44px] flex items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-900"
         >
           <Plus className="h-3.5 w-3.5" /> Create Template
-        </a>
+        </Link>
       </div>
       <p className="text-theme-text-muted mb-4 text-xs">
         Define what gets checked on each apparatus at shift start or end.
@@ -216,12 +217,12 @@ export const EquipmentCheckTemplateList: React.FC = () => {
           <p className="text-theme-text-muted mb-3 text-xs">
             Create templates to define what crew members verify at shift start and end.
           </p>
-          <a
-            href="/inventory/admin/checklists/templates/new"
+          <Link
+            to="/inventory/admin/checklists/templates/new"
             className="touch:min-h-[44px] inline-flex items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-900"
           >
             <Plus className="h-3.5 w-3.5" /> Create First Template
-          </a>
+          </Link>
         </div>
       ) : filtered.length === 0 ? (
         <p className="text-theme-text-muted py-4 text-center text-sm">No templates matching &ldquo;{search}&rdquo;</p>
@@ -252,15 +253,13 @@ export const EquipmentCheckTemplateList: React.FC = () => {
                   role="switch"
                   aria-checked={template.isActive}
                   aria-label={`${template.name} active`}
-                  className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                  className={`toggle-track-sm mt-0.5 ${
                     template.isActive ? 'bg-theme-accent-red' : 'bg-theme-surface-border'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
-                      template.isActive ? 'translate-x-4' : 'translate-x-0.5'
-                    }`}
+                    className={`toggle-knob-sm ${template.isActive ? 'translate-x-6' : 'translate-x-1'}`}
                   />
                 </button>
 
@@ -312,14 +311,14 @@ export const EquipmentCheckTemplateList: React.FC = () => {
 
                 {/* Actions */}
                 <div className="flex shrink-0 items-center gap-0.5">
-                  <a
-                    href={`/inventory/admin/checklists/templates/${template.id}`}
+                  <Link
+                    to={`/inventory/admin/checklists/templates/${template.id}`}
                     className="text-theme-text-muted touch:min-h-[44px] touch:min-w-[44px] hover:bg-theme-surface-hover hover:text-theme-text-primary flex items-center justify-center rounded-md p-2 transition-colors sm:p-1.5"
                     aria-label={template.isActive ? `Edit ${template.name}` : `Continue editing ${template.name}`}
                   >
                     <Pencil className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     {!template.isActive && <span className="ml-1 hidden text-xs sm:inline">Continue editing</span>}
-                  </a>
+                  </Link>
                   {/* Only appears when a receipt printer is registered. */}
                   <PrintDocumentButton
                     document={StationDocument.APPARATUS_CHECK_SHEET}

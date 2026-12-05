@@ -76,6 +76,10 @@ export const MoveNfcTagDialog: React.FC<MoveNfcTagDialogProps> = ({ tag, onClose
       const found = await inventoryService.getNfcMoveTargets(kind, query);
       if (seq !== requestSeq.current) return;
       setTargets(found);
+      // A choice survives a search that still lists it, but never one that
+      // drops it: Move tag would otherwise send the tag to a place no longer
+      // on the screen.
+      setChosen((prior) => (prior !== null && found.some((t) => t.id === prior) ? prior : null));
     } catch (err: unknown) {
       if (seq !== requestSeq.current) return;
       setError(getErrorMessage(err, 'Could not load places to move the tag to.'));
