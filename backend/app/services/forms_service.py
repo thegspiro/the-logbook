@@ -8,7 +8,7 @@ fields, submissions, public forms, integrations, and reporting.
 import html as html_lib
 import math
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -74,6 +74,44 @@ NUMERIC_CONDITION_OPERATORS = frozenset({"at_least", "at_most"})
 # Number() disagree on "1_000", "0x10" and "1e3", and the browser twin in
 # formVisibility.ts must reach the same answer as this one.
 _PLAIN_NUMBER = re.compile(r"-?[0-9]+(\.[0-9]+)?")
+
+
+# What the browser's own pickers send: a date input gives YYYY-MM-DD, the
+# time picker HH:MM (a stored answer may carry seconds), and the date-and-time
+# picker joins the two with a "T". No zone: the answer is the wall-clock time
+# the submitter chose, and a zone would be a meaning the field does not keep.
+_ANSWER_FORMATS: Dict[str, Tuple[re.Pattern[str], Callable[[str], Any]]] = {
+    FieldType.DATE.value: (
+        re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}"),
+        date.fromisoformat,
+    ),
+    FieldType.TIME.value: (
+        re.compile(r"[0-9]{2}:[0-9]{2}(:[0-9]{2})?"),
+        time.fromisoformat,
+    ),
+    FieldType.DATETIME.value: (
+        re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2})?"),
+        datetime.fromisoformat,
+    ),
+}
+
+
+def is_well_formed_answer(field_type: str, text: str) -> bool:
+    """Whether a date, time or date-and-time answer is a real one in the form
+    the pickers send. The shape is checked first because ``fromisoformat``
+    also takes forms the pickers never send (``20261205``, a zone); the parse
+    then refuses a 30 February or a 25 o'clock. Other types are not judged."""
+    rule = _ANSWER_FORMATS.get(field_type)
+    if rule is None:
+        return True
+    shape, parse = rule
+    if not shape.fullmatch(text):
+        return False
+    try:
+        parse(text)
+    except ValueError:
+        return False
+    return True
 
 
 # Field types the public form view leaves out (a member search needs a
@@ -475,6 +513,14 @@ class FormsService:
                         )
                 except ValueError:
                     return {}, f"Invalid number for '{field.label}'"
+
+            # Stored as sent until now, so "next Tuesday" or 2026-02-30 was
+            # kept and then shown as Invalid Date, or not at all.
+            if str_value.strip() and not is_well_formed_answer(
+                field_type, html_lib.unescape(str_value)
+            ):
+                kind = "date and time" if field_type == "datetime" else field_type
+                return {}, f"Invalid {kind} for '{field.label}'"
 
             if (
                 field_type in (FieldType.SELECT.value, FieldType.RADIO.value)
