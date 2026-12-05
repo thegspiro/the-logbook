@@ -18,7 +18,13 @@ import { getErrorMessage, toAppError } from '../../utils/errorHandling';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import { useEligiblePositions } from '../../hooks/useEligiblePositions';
 import OutreachTag from '../../modules/scheduling/components/OutreachTag';
-import { outreachTitle, shiftEndInstant, signupClosedReason } from '../../modules/scheduling/utils/shiftBoard';
+import {
+  outreachTitle,
+  shiftEndInstant,
+  shiftNoun,
+  shiftNounTitle,
+  signupClosedReason,
+} from '../../modules/scheduling/utils/shiftBoard';
 import { useSignupWindow } from '../../modules/scheduling/hooks/useSignupWindow';
 
 interface OpenShiftsTabProps {
@@ -348,7 +354,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                                   setSignupShiftId(shift.id);
                                 }}
                                 className="flex items-center gap-1.5 rounded-lg bg-violet-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-violet-800 sm:text-sm"
-                                aria-label={`Sign up for shift on ${when}`}
+                                aria-label={`Sign up for ${shiftNoun(shift)} on ${when}`}
                               >
                                 <UserPlus className="h-4 w-4" /> <span className="hidden sm:inline">Sign Up</span>
                                 <span className="sm:hidden">Join</span>
@@ -358,7 +364,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                               <button
                                 onClick={() => onViewShift(shift)}
                                 className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover hidden rounded-lg border px-3 py-2 text-sm transition-colors sm:block"
-                                aria-label={`Details for shift on ${when}`}
+                                aria-label={`Details for ${shiftNoun(shift)} on ${when}`}
                               >
                                 Details
                               </button>
@@ -383,14 +389,16 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
               className="modal-overlay z-50 flex items-center justify-center p-4"
               role="dialog"
               aria-modal="true"
-              aria-label="Sign up for shift"
+              aria-label={`Sign up for ${targetShift ? shiftNoun(targetShift) : 'shift'}`}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') closeSignupModal();
               }}
             >
               <DialogPanel onClose={closeSignupModal} className="modal-panel-scroll w-full max-w-sm">
                 <div className="border-theme-surface-border border-b p-5">
-                  <h2 className="text-theme-text-primary text-lg font-bold">Sign Up for Shift</h2>
+                  <h2 className="text-theme-text-primary text-lg font-bold">
+                    Sign Up for {targetShift ? shiftNounTitle(targetShift) : 'Shift'}
+                  </h2>
                   {targetShift && (
                     <p className="text-theme-text-secondary mt-1 text-sm">
                       {formatCalendarDate(targetShift.shift_date, { weekday: 'short', month: 'short', day: 'numeric' })}{' '}

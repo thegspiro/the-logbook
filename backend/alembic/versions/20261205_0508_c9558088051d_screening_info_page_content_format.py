@@ -16,7 +16,7 @@ holds its HTML, which the previous release shows as plain text, tags and all,
 until an officer re-saves it.
 
 Revision ID: c9558088051d
-Revises: d4e371e0032e
+Revises: b6e2f8a4d1c7
 Create Date: 2026-12-05 05:20:00.000000
 """
 
@@ -27,7 +27,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c9558088051d"
-down_revision: Union[str, None] = "d4e371e0032e"
+down_revision: Union[str, None] = "b6e2f8a4d1c7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

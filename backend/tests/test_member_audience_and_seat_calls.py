@@ -264,7 +264,12 @@ class TestTheOpenSeatEmail:
 
         kwargs = send.await_args.kwargs
         assert kwargs["to_emails"] == [w.santa.email]
-        assert f"https://logbook.example/events/{event_id}" in kwargs["html_body"]
+        # The seats are on the event page's Staffing & outreach tab, and the
+        # page opens on Overview: the link has to name the tab, or a member
+        # following "Take a seat on this night" lands where no seat is.
+        link = f"https://logbook.example/events/{event_id}?tab=staffing"
+        assert f'href="{link}"' in kwargs["html_body"]
+        assert f"Take a seat: {link}" in kwargs["text_body"]
         assert "Bring a warm coat" in kwargs["text_body"]
         assert result["recipients"] == 1
         assert result["nights_listed"] == 1

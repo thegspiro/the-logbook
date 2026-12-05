@@ -41,6 +41,7 @@ from app.models.event import Event
 from app.models.user import User
 from app.services.event_service import attendance_is_finalized
 from app.services.member_audience import AudienceFilter, resolve_audience
+from app.utils.event_links import event_staffing_path
 from app.utils.org_timezone import resolve_scheduling_timezone, to_local
 
 
@@ -229,7 +230,7 @@ class ApparatusSeatCallService:
         text_nights: List[str] = []
         for night in nights:
             when = to_local(night.start, tz).strftime("%A, %B %d at %I:%M %p")
-            link = f"{base}/events/{night.event_id}"
+            link = f"{base}{event_staffing_path(night.event_id)}"
             seats_html = "".join(
                 f"<li><strong>{_html.escape(unit)}</strong>: {_html.escape(text)}</li>"
                 for unit, text in night.units

@@ -595,7 +595,8 @@ menu — stay with `events.manage`. See
   organizer-notification path (`send_event_notification`, type `reminder`)
   and `sent_count` is the number delivered; it used to answer "Reminders sent
   successfully" and send nothing. A draft is refused with 400 "Cannot send
-  reminders for an unpublished event".
+  reminders for an unpublished event", and since 2026-12-05 the page does not
+  offer either reminder on a draft (`canSendReminders`).
 - **Get Directions** — a map link for events with a location.
 
 ---

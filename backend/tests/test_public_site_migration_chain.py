@@ -35,6 +35,7 @@ CHAIN = (
     "d2f6a8c4e1b7",
     "e7b3c9d1a5f2",
     "f4a8c2e6b9d1",
+    "a3d7e1c5f9b2",
 )
 
 #: The module constants that name a table, and the scratch name each gets.

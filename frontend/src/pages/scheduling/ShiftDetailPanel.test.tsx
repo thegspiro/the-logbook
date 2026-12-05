@@ -1601,3 +1601,45 @@ describe('ShiftDetailPanel — the crew board heading on a duty shift', () => {
     expect(await screen.findByRole('heading', { name: 'Crew Board' })).toBeInTheDocument();
   });
 });
+
+describe('ShiftDetailPanel — a community outreach sheet is an event', () => {
+  const tour = {
+    ...shift,
+    shift_date: '2099-04-01',
+    start_time: '2099-04-01T13:00:00Z',
+    end_time: '2099-04-01T14:00:00Z',
+    shift_officer_id: 'officer-9',
+    shift_officer_name: 'Casey Morgan',
+    is_outreach: true,
+    outreach_title: 'Station Tour for Lincoln Elementary',
+    outreach_roles: [{ role: 'tour_guide', label: 'Tour Guide', total: 1, filled: 0, remaining: 1 }],
+    apparatus_positions: [{ position: 'volunteer', required: true }],
+  };
+
+  afterEach(() => {
+    grantedPermissions.current = null;
+  });
+
+  it('offers an officer Cancel event, and names an event lead', async () => {
+    grantedPermissions.current = ['scheduling.manage'];
+    renderWithRouter(<ShiftDetailPanel shift={tour as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByRole('button', { name: 'Cancel event' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel shift' })).not.toBeInTheDocument();
+    expect(screen.getByText('Event lead')).toBeInTheDocument();
+    expect(screen.queryByText('Shift Officer')).not.toBeInTheDocument();
+  });
+
+  it('keeps Cancel shift and Shift Officer on a duty shift', async () => {
+    grantedPermissions.current = ['scheduling.manage'];
+    renderWithRouter(
+      <ShiftDetailPanel
+        shift={{ ...tour, is_outreach: false, outreach_title: null, outreach_roles: [] } as never}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByRole('button', { name: 'Cancel shift' })).toBeInTheDocument();
+    expect(screen.getByText('Shift Officer')).toBeInTheDocument();
+  });
+});
