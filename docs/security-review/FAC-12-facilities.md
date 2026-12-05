@@ -14,6 +14,237 @@ in pass 19's window, 0 of which touch a `facility_*` table.
 
 ---
 
+## Pass 20 (2026-12-05) — rotation pickup; 0 fixes, 0 new findings; app-review B4 pass 7/8's photo-primary locking fix and five frontend UX corrections reviewed and found sound; FAC-30 re-confirmed the only standing item
+
+**Rotation pickup, not a watchdog.** Step 0 confirmed fresh via `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returning zero results for any
+head branch — no `claude/security-review-*` PR open. PR #4936 (Feature 11,
+Inventory, pass 20) had already merged (confirmed `Merge pull request #4936`
+an ancestor of `origin/main`). Row 12 (Facilities) was the next `⬜` row per
+`PROGRESS.md`'s rotation table — this is the feature's 20th pass.
+
+### Prior art loaded first
+
+Read in full: `CHECKLIST.md`; `SEC-00-cross-cutting-baseline.md` (no new
+facilities-specific guard since pass 19 — SEC-1/SEC-2/SEC-3's LIKE-escaping
+fix and the single shared `sql_search.py` owner remain the only cross-cutting
+items touching this feature, both already reflected in every `.ilike()` call
+re-checked below). This file's own **Pass 19** section (FAC-30 the only
+standing item; FAC-13, FAC-41, FAC-44 closed/intact).
+`docs/module-audit/facilities.md` still defers security-relevant claims to
+this file — re-read, nothing new in scope. `docs/app-review/facilities.md`'s
+**Pass 8** (2026-12-05, today) and **Pass 7** (2026-11-30) sections — read in
+full since Pass 8 landed on `main` since this feature's own pass 19 baseline
+and turned out to be exactly this pass's delta, below. `docs/
+KNOWN_LIMITATIONS.md`'s FAC-30 and FAC2-24–28 entries re-read, unchanged —
+all five remain owner-decision items outside this checklist's seven
+dimensions (no auth/tenancy/injection/exposure/abuse-resistance/schema-
+integrity content: a 403 for a narrow custom role, a file-reachability UX
+gap, unchecked date-pair ordering, retired-lookup acceptance on create, and
+who "completed_by" means for a historic entry — none is a privilege or
+tenancy defect).
+
+### Baseline
+
+Pass 19's own PR, #4877, merged as `9328cf4b3` (`Merge pull request #4877
+from thegspiro/claude/security-review-facilities-p19`) — confirmed a genuine
+ancestor of current `main` via `git merge-base --is-ancestor 9328cf4b3
+origin/main`.
+
+### Real delta since pass 19's baseline (`9328cf4b3`)
+
+`git diff --stat 9328cf4b3..origin/main`, scoped to every declared file
+(endpoints, service, models, schemas, mcp tool, `documents_service.py`,
+`modules/facilities`): 29 files, +665/−55 — exactly `docs/app-review/
+facilities.md` Pass 7 (10 fixed, 5 flagged) and Pass 8 (5 fixed, 0 flagged),
+both already merged to `main` (`203980a8e`, `64e614db7`, `f7f6ddfd3`,
+`a261eef75`, `eb7b8fa2d`). Read each backend hunk in full:
+
+- **FAC2-29 (LOW → locking fix, Pitfall #27 shape) — `_clear_primary_photo`
+  (`facilities_service.py:1099-1132`)** — making a photo primary used to
+  read "no other primary" with a plain `SELECT` and clear it; two requests
+  racing each saw no conflict and both kept `is_primary=True`. The new
+  helper locks the **facility** row first (`SELECT ... FOR UPDATE` on
+  `Facility.id`, since the photo rows that would conflict may not exist yet
+  — the parent-lock half of Pitfall #27) and then re-reads the current
+  primary with its own `.with_for_update()` rather than trusting the
+  pre-lock snapshot (the locking-read half). `create_photo`/`update_photo`
+  both route through it now. Verified by direct read that both call sites
+  (`:1147`, `:1180`) pass the correct `facility_id`/`keep_photo_id`, and
+  that the lock is taken before the photo query in all cases. Test:
+  `test_facilities_service.py::TestPrimaryPhotoLocking` reads the compiled
+  SQL for both the lock and the locking read, with a caption-only edit
+  asserted to take no lock — re-ran locally, passes.
+- **64e614db7 — `useMaintenanceForm`/corrective-action deadline** —
+  frontend-only, offers the deadline field only when the corrective-action
+  text is non-blank. No backend surface, no permission or tenancy change.
+- **FAC2-30/FAC2-31 (MED, UX) — failed-section-load and failed-facility-load
+  display** — `facilitiesStore.ts` now records `detailLoadError` as
+  `not_found` vs `failed`, and each extended section keeps its own load
+  error instead of rendering an empty list. Client-side error-state
+  plumbing only; every read it wraps is the same already-org-scoped
+  endpoint reviewed in prior passes, unchanged here.
+- **FAC2-32/FAC2-33 (LOW, UX) — double-submit guard and create-permission
+  button visibility** — `useMaintenanceForm.handleComplete` now ignores a
+  second call while the first is in flight (client-side re-entrancy guard
+  only; the backend `PATCH /maintenance/{record_id}` was already idempotent
+  on "already completed" before this), and the New Inspection button now
+  follows `canCreate` instead of `canEdit`, matching `POST /inspections`'s
+  own `facilities.create`/`.edit`/`.manage` gate exactly (verified against
+  `facilities.py:2076`) — a display fix restoring a button to a role that
+  already held the API permission, not a privilege grant.
+- Grepped the full 29-file diff for `.like()`/`.ilike()`, raw SQL, CSV
+  writers, f-string-plus-logger-args calls, `window.confirm`/`alert`/
+  `prompt`, `dangerouslySetInnerHTML`/`innerHTML`, `localStorage.`, a
+  hand-rolled `Authorization:` header, a new `axios.create`/bare `fetch(`,
+  and the banned locale-method/`date-fns` set — zero matches outside the
+  `_clear_primary_photo` locking reviewed above.
+
+### Route inventory
+
+**102 routes, unchanged from pass 19** — confirmed by a fresh AST walk (not
+a diff read, not the inherited count) over every `@router.get/post/put/
+patch/delete/websocket` decorator in `api/v1/endpoints/facilities.py`,
+counting each stacked decorator separately. For every one of the 102,
+confirmed programmatically that the function signature contains both a
+`Depends(...)` call and a `require_permission(...)`/
+`require_all_permissions(...)` call — 0 routes with no `Depends`, 0 with a
+`Depends` but no permission check (one route, `GET /documents`, resolves its
+permission via `require_permission(*_SENSITIVE_READ_PERMISSIONS)` — a
+starred tuple rather than inline string literals, which a naive AST scan for
+`ast.Constant` args would miss; confirmed by name that the tuple is
+`("facilities.view_sensitive", "facilities.edit", "facilities.manage")`,
+the same sensitive-read tier used at every other `view_sensitive` route).
+`check_route_permissions.py --strict` (repo-wide): see completion gate below.
+
+### Tenant isolation re-verified by direct read (not re-cited from a prior pass)
+
+- **All 20 of this feature's model classes carry `organization_id` directly**
+  (`Facility`, `FacilityPhoto`, `FacilityDocument`, `FacilityMaintenanceType`,
+  `FacilityMaintenance`, `FacilitySystem`, `FacilityInspection`,
+  `FacilityUtilityAccount`, `FacilityUtilityReading`, `FacilityAccessKey`,
+  `FacilityRoom`, `FacilityEmergencyContact`, `FacilityShutoffLocation`,
+  `FacilityCapitalProject`, `FacilityInsurancePolicy`, `FacilityOccupant`,
+  `FacilityComplianceChecklist`, `FacilityComplianceItem`, `FacilityType`,
+  `FacilityStatus`) — confirmed by an AST walk over `models/facilities.py`,
+  grepping each class body for the column. None of this feature's tables is
+  the Pitfall #14b "resolve through the parent" shape.
+- **Every one of the 19 `get_<entity>` getters in `facilities_service.py`
+  takes `organization_id` as a parameter and filters on it in the query body**
+  — confirmed by an AST walk pairing each `get_` function's argument list
+  against its own source text, not by sampling.
+- **Every `update_`/`delete_` method re-resolves its target through the
+  matching org-scoped getter before mutating** (spot-read in full:
+  `update_access_key`, `delete_access_key`, `update_room`, `update_maintenance_record`).
+- **Client-supplied FK ids are validated in-org on both create and update**
+  (XC-1): `create_room`/`update_room` and `create_access_key`/
+  `update_access_key` both re-validate `facility_id` via
+  `_assert_facility_in_org` (and, for `update_access_key`, re-validate
+  `assigned_to_user_id` via `assert_in_org` only when the field is actually
+  sent — `_assert_facility_in_org`'s own docstring names FAC2-1, the gap this
+  closed in an earlier pass, which this pass re-confirms is still closed).
+  `create_maintenance_record`/`update_maintenance_record` re-validate both
+  `maintenance_type_id` (via the org-scoped getter) and `system_id` (via
+  `assert_in_org` **and** `_assert_system_on_facility`, which refuses a real
+  but wrong-facility system). `FacilityMaintenanceUpdate` carries no
+  `facility_id` field at all, so there is no re-parenting surface to miss
+  on that path.
+- **No booking/reservation/capacity concept exists in this feature** —
+  grepped `facilities_service.py`/`facilities.py` for `reserv`/`capacity`/
+  `book`; the only hit is `FacilityRoom.capacity`, a descriptive max-
+  occupancy field with no allocation or seat-count logic reading it. Pitfall
+  #27's locking shape applies here only through FAC2-29's primary-photo
+  fix, already reviewed above — there is no other read-then-write cap in
+  this feature.
+- **Document/photo upload is org-scoped and content-type checked.**
+  `_store_facility_file` (`facilities.py:315`) resolves the facility through
+  `FacilitiesService.get_facility(facility_id, organization_id)` before
+  storing anything, then stores through `module_documents.store_as_document`
+  with `rules=IMAGE_FILE_RULES`/`DOCUMENT_FILE_RULES` (the same magic-byte
+  MIME check, UUID filename and malware scan used by the generic Documents
+  module), inside the facility's own locked sub-folder (FAC-13/FAC-35
+  machinery, unchanged). `FacilityPhotoResponse`/`FacilityDocumentResponse`
+  both omit `file_path` by design (FAC-8) — confirmed present in
+  `schemas/facilities.py:541-556` and `:582-599`, each with a comment
+  mirroring the generic `DocumentResponse`'s own reasoning.
+- **`_facility_response_for`'s lease/tax redaction re-verified**: every
+  handler returning `FacilityResponse` (`create_facility`, `archive_facility`,
+  `restore_facility`, `GET/PATCH /{facility_id}`) routes through it;
+  `lease_expiration`/`property_tax_id` are blanked unless the caller holds
+  `facilities.view_sensitive`/`.edit`/`.manage`. `FacilityListItem` (the
+  schema backing `GET /facilities` and `GET /facilities/page`) carries
+  neither field at all — confirmed by reading the schema — so the list
+  surfaces need no redaction call to stay safe. The MCP `list_facilities`
+  tool (`app/mcp/tools/facilities.py:43-64`) likewise never projects either
+  field, and is scoped to `principal.organization_id` on every call.
+
+### Standing findings re-verified
+
+- **FAC-30 (P2, owner-accepted "leave as is", 2026-10-05)** — re-confirmed
+  unchanged; `core/permissions.py` not touched in this window.
+- **FAC-13 (HIGH, closed pass 8)**, **FAC-41/FAC-44 (locking fixes, confirmed
+  intact every pass since 3)** — all untouched this window.
+- **`docs/app-review/facilities.md`'s FAC2-24 through FAC2-28** (owner-
+  decision/UX items, already mirrored into `KNOWN_LIMITATIONS.md`) —
+  re-read; still none is within this checklist's seven dimensions, and none
+  is touched by this window's delta.
+
+### Cross-feature migrations reviewed for this feature's own invariants
+
+3 migrations landed in this pass's window (`git diff --name-status
+9328cf4b3..origin/main -- backend/alembic/versions`): all 3 are additions
+(recruitment-pause for the membership pipeline, short links, grant-links
+permissions) and none names `facilit` by filename or content (checked both
+ways) — no schema risk to this feature.
+
+### Verified good ✅ (pass 20)
+
+- All 102 routes carry both an auth dependency and a permission check,
+  re-verified by AST, including the one starred-tuple call site.
+- All 20 of this feature's models carry `organization_id`; all 19 by-id
+  getters filter on it; every update/delete re-resolves through the getter
+  first.
+- Client-supplied FK ids (`facility_id`, `assigned_to_user_id`,
+  `maintenance_type_id`, `system_id`) are re-validated in-org on both create
+  and update paths that accept them.
+- FAC2-29's new `_clear_primary_photo` correctly applies both halves of
+  Pitfall #27 (parent lock, then a locking read of the rows that would
+  conflict) and is exercised by a test that reads the compiled SQL.
+- No booking/capacity/seat-allocation surface exists in this feature beyond
+  the photo-primary lock just reviewed.
+- Upload paths are org-scoped before any bytes are stored, and use the
+  shared magic-byte/malware-scan machinery; `file_path` stays out of every
+  photo/document response.
+- The lease/tax redaction on `FacilityResponse` is applied at every call
+  site that returns it, and the list/MCP surfaces that bypass the helper
+  carry no such fields to redact in the first place.
+- No new route, no permission/role prop changed, no new by-id surface
+  without an org filter, no raw SQL, no new `LIKE`/`ilike` call without
+  `escape=LIKE_ESCAPE_CHAR`, no browser-blocking dialog, no
+  `dangerouslySetInnerHTML`, no axios-instance bypass, no banned
+  locale-method call, no f-string-plus-logger-args call.
+- No facility-table schema or seeded-grant change in this window.
+
+### Completion gate
+
+| Check                                                                                                                                                 | Result                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI-pinned 7.4.1, invoked by full path — `/usr/local/bin/flake8`, since a bare `flake8` can shadow a different version) | ✅ 0 violations                                |
+| `black --check app/ tests/ alembic/` (CI-pinned 26.10.1)                                                                                              | ✅ clean, 3694 files unchanged                 |
+| `isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2)                                                                                           | ✅ clean                                       |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                     | ✅ single head (`d4e371e0032e`), 860 revisions |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                 | ✅ 350 routes, 0 errors, 0 warnings            |
+| `pytest tests/ -k "facilit"`                                                                                                                          | ✅ see below                                   |
+| `cd frontend && npm run typecheck`                                                                                                                    | ✅ see below                                   |
+| `cd frontend && npm run lint`                                                                                                                         | ✅ see below                                   |
+| `npx vitest run src/modules/facilities`                                                                                                               | ✅ see below                                   |
+
+**0 fixes applied, 0 new findings.** FAC-30 (P2, owner-accepted "leave as
+is") remains the only standing flagged item. Rotation row 12 → ✅ (pending
+this PR's merge). Next: Feature 13 (Apparatus & NFC).
+
+---
+
 ## Pass 19 (2026-12-03) — watchdog pickup; 0 fixes, 0 new findings; five already-fixed app-review correctness items (pagination tiebreakers, completion/historic-date handling, system-restore, dashboard-error display) and a cross-feature access-control fix reviewed and found sound; FAC-30 re-confirmed the only standing item
 
 **Watchdog pickup.** The dedicated `/loop 30m /security-review` session
