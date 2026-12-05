@@ -65,4 +65,31 @@ describe('ExternalApparatusSummary', () => {
 
     expect(await screen.findByText('No outside apparatus was staffed in this period.')).toBeInTheDocument();
   });
+
+  // App review B19 pass 8 (SCH2-60): the previous period's summary, answering
+  // last, was shown under the period now chosen.
+  it('shows the summary of the period picked last', async () => {
+    let releaseMarch: () => void = () => undefined;
+    mockSummary.mockReset();
+    mockSummary.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseMarch = () => resolve({ rows, period_start: '2026-03-01', period_end: '2026-03-31' });
+        })
+    );
+    mockSummary.mockResolvedValue({ rows: [], period_start: '2026-04-01', period_end: '2026-04-30' });
+    const { rerender } = render(
+      <ExternalApparatusSummary startDate="2026-03-01" endDate="2026-03-31" refreshKey={0} />
+    );
+
+    rerender(<ExternalApparatusSummary startDate="2026-04-01" endDate="2026-04-30" refreshKey={0} />);
+    expect(await screen.findByText('No outside apparatus was staffed in this period.')).toBeInTheDocument();
+
+    releaseMarch();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByText('No outside apparatus was staffed in this period.')).toBeInTheDocument();
+    expect(screen.queryByText('Engine 42')).not.toBeInTheDocument();
+  });
 });
+
