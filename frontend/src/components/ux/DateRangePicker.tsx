@@ -9,7 +9,6 @@ import React, { useId, useMemo, useRef, useState } from 'react';
 import { Calendar, X } from 'lucide-react';
 import { getTodayLocalDate, toLocalDateString } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
-import { useEscapeToClose } from '../../hooks/useEscapeToClose';
 
 interface DateRangePickerProps {
   startDate: string;
@@ -94,10 +93,6 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   const [showPresets, setShowPresets] = useState(false);
   const presetsButtonRef = useRef<HTMLButtonElement>(null);
   const labelId = useId();
-  // The scrim behind the menu answers only a click, so a keyboard user who
-  // opened it had no way to put it away.
-  const presetsMenuRef = useRef<HTMLDivElement>(null);
-  useEscapeToClose(showPresets, () => setShowPresets(false), presetsMenuRef, presetsButtonRef);
 
   const handleClear = () => {
     onChange('', '');
@@ -149,7 +144,18 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
           )}
         </div>
 
-        <div className="relative">
+        {/* Escape closes the menu from its button or any preset: the scrim
+            behind it answers only a click, so a keyboard user who opened it
+            had no way to put it away. Handled here rather than with
+            useEscapeToClose, which would add a module to the first load. */}
+        <div
+          className="relative"
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || !showPresets) return;
+            setShowPresets(false);
+            presetsButtonRef.current?.focus();
+          }}
+        >
           <button
             ref={presetsButtonRef}
             type="button"
@@ -163,11 +169,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
           {showPresets && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setShowPresets(false)} aria-hidden="true" />
-              <div
-                ref={presetsMenuRef}
-                className="popover-panel absolute top-full left-0 z-20 mt-1 min-w-[140px] py-1"
-                role="menu"
-              >
+              <div className="popover-panel absolute top-full left-0 z-20 mt-1 min-w-[140px] py-1" role="menu">
                 {presets.map((preset) => (
                   <button
                     key={preset.label}
