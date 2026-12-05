@@ -782,6 +782,59 @@ async def _rehydrate_department_org_id(
     await db.commit()
 
 
+# Steps that write real rows and replace their own on a re-save, keyed by the
+# ids they recorded in the session. Only this bookkeeping crosses into a fresh
+# session: the configuration other steps saved (some of it encrypted
+# credentials) does not, which is ONB2-11 and an owner decision.
+_ROW_STEP_KEYS = ("stations", "apparatus")
+
+
+async def _carry_row_step_ids(
+    session: OnboardingSessionModel, db: AsyncSession
+) -> None:
+    """Give a freshly minted session the row ids an earlier session recorded.
+
+    ``/session/stations`` and ``/session/apparatus`` delete the rows the
+    session says they created before inserting the new set. A session minted
+    after a lapse started with none, so re-saving either step after the
+    restart stacked a second copy of the department's stations or units, and
+    the first copy was in no session's list to be replaced (ONB2-12).
+
+    The newest earlier session of the same organization that saved the step
+    holds the live ids: each save deletes the rows its predecessor recorded.
+    """
+    data = session.data or {}
+    organization_id = (data.get("department") or {}).get("organization_id")
+    missing = [key for key in _ROW_STEP_KEYS if key not in data]
+    if not organization_id or not missing:
+        return
+
+    earlier = await db.execute(
+        select(OnboardingSessionModel.data)
+        .where(OnboardingSessionModel.id != session.id)
+        .order_by(
+            OnboardingSessionModel.created_at.desc(),
+            OnboardingSessionModel.id.desc(),
+        )
+    )
+    carried: dict[str, Any] = {}
+    for earlier_data in earlier.scalars():
+        earlier_data = earlier_data or {}
+        earlier_org = (earlier_data.get("department") or {}).get("organization_id")
+        if earlier_org != organization_id:
+            continue
+        for key in missing:
+            if key not in carried and isinstance(earlier_data.get(key), dict):
+                carried[key] = copy.deepcopy(earlier_data[key])
+        if len(carried) == len(missing):
+            break
+    if not carried:
+        return
+
+    session.data = {**data, **carried}
+    await db.commit()
+
+
 async def _require_owner_authority(
     db: AsyncSession, current_user: Optional[User], detail: str
 ) -> None:
@@ -891,6 +944,7 @@ async def get_or_create_session(
     await db.refresh(new_session)
 
     await _rehydrate_department_org_id(new_session, db)
+    await _carry_row_step_ids(new_session, db)
 
     return new_session
 
