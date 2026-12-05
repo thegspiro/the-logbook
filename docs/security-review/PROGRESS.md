@@ -32446,7 +32446,7 @@ repeated here.
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅     |
-| 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
+| 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                                                      | ⬜     |
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,209 L), `shift_completion_service.py` (2,626 L)                                                                                                                                                                                                                                                                                                                                                                                                                                       | ⬜     |
 | 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 18 (unchanged from pass 17); `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                                                                                        | ⬜     |
@@ -32639,6 +32639,45 @@ whole.
 ---
 
 ## Log
+
+### 2026-12-05 — Feature 11 (Inventory, pass 20) merged (PR #4936); Feature 12 (Facilities, pass 20): 0 fixed, 0 new findings; FAC2-29's primary-photo locking fix and four frontend UX fixes reviewed and found sound
+
+Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls?state=open` found
+zero results of any kind, confirming PR #4936 (Feature 11, pass 20) had
+merged. Row 12 (Facilities) was the next `⬜` row per the rotation table and
+was flipped to `🔄`.
+
+Baseline `9328cf4b3` (PR #4877, pass 19's own merge). `git diff --stat`
+across every declared file (29 files, +665/−55) traced entirely to
+`docs/app-review/facilities.md`'s already-tested Pass 7 (10 fixed, 5
+flagged) and Pass 8 (5 fixed, 0 flagged), both already merged to `main`.
+The one backend hunk — `_clear_primary_photo` (FAC2-29) — correctly applies
+both halves of Pitfall #27 (a parent-row lock, then a locking re-read of the
+rows that would conflict) and is covered by a test that reads the compiled
+SQL; the rest is frontend error-display and double-submit UX with no new
+backend surface. Fresh AST route enumeration: 102 routes, unchanged. All 20
+models carry `organization_id` directly; all 19 by-id getters filter on it;
+every update/delete re-resolves through its getter first; client-supplied
+FK ids (`facility_id`, `assigned_to_user_id`, `maintenance_type_id`,
+`system_id`) are re-validated in-org on both create and update. No
+booking/capacity concept exists in this feature beyond the photo-primary
+lock. Upload paths are org-scoped before storage and use the shared
+magic-byte/malware-scan machinery; `file_path` stays out of every
+photo/document response. FAC-30 (owner-accepted, "leave as is")
+re-confirmed the only standing item; FAC2-24–28 (owner-decision UX items)
+re-confirmed outside this checklist's seven dimensions. Completion gate
+green: flake8/black/isort clean at CI's pinned versions (verified by
+`--version` against `.github/workflows/ci.yml`), `validate_migrations.py
+--strict` (860 revisions, single head `d4e371e0032e`),
+`check_route_permissions.py --strict` (350 routes, 0 errors/warnings),
+scoped backend suite (`-k "facilit"`: 344 passed, 1 pre-existing
+environment-only skip (`py_vapid`), 0 failed), the six cross-cutting guard
+suites, frontend typecheck clean, frontend lint clean, `vitest run
+src/modules/facilities` clean. Full write-up:
+[`FAC-12-facilities.md`](./FAC-12-facilities.md) (Pass 20 section).
+
+Rotation row 12 → ✅ (pending this PR's merge). Next: Feature 13 (Apparatus
+& NFC).
 
 ### 2026-12-04 — Feature 06 (Elections & ballots, pass 20) merged (PR #4926); Feature 07 (Users & organizations, pass 20): 0 fixed, 0 new security findings
 
