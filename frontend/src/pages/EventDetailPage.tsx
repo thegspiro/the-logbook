@@ -2568,3 +2568,15 @@ export const EventDetailPage: React.FC = () => {
     </div>
   );
 };
+
+/**
+ * The page as the router renders it: a fresh instance for each event. Moving
+ * from one event to another (a series' next occurrence, the back button)
+ * otherwise reuses the page, which kept the previous event's roster, stats
+ * and forms and showed whichever event's response arrived last under the new
+ * address, where every action targets the new event (EV2-53).
+ */
+export const EventDetailRoute: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  return <EventDetailPage key={id} />;
+};
