@@ -16,6 +16,62 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4938](https://github.com/thegspiro/the-logbook/pull/4938)
+(this pass, pass 20) — branch `claude/security-review-facilities-p20` (the
+bare branch name's remote ref is stale — it carries an old pass-12 commit
+and backs several closed-not-merged PRs — so this pass used the next free
+`-pN` per Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
+
+This iteration continued the rotation: **12 (Facilities), pass 20** — 0
+fixed, 0 new findings. Step 0 confirmed fresh via `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returning zero
+`claude/security-review-*` results (only #4937, an unrelated app-review
+elections fix). PR #4936 (Feature 11, Inventory, pass 20) had already
+merged; row 11 was already `✅` in the table above from that merge, and row
+12 (Facilities) was the next `⬜`.
+
+The only real delta since pass 19's baseline (PR #4877, merged as
+`9328cf4b3`) is 29 files (+665/−55) across `facilities_service.py` and
+`modules/facilities/`, all traced to `docs/app-review/facilities.md`'s own
+already-tested Pass 7 (10 fixed, 5 flagged) and Pass 8 (5 fixed, 0
+flagged), both already merged to `main`. FAC2-29's `_clear_primary_photo`
+correctly applies both halves of Pitfall #27's locking shape (a parent-row
+lock on `Facility.id`, then a locking re-read of the photo rows that would
+conflict, rather than trusting the pre-lock snapshot), with a test that
+reads the compiled SQL; the rest is frontend error-display/double-submit
+UX with no backend surface. Fresh AST route enumeration: 102 routes,
+unchanged from pass 19, every one carrying both a `Depends` and a
+permission check — including the one route (`GET /documents`) that gates
+via a starred tuple rather than inline string literals. Fresh, from-the-
+code tenant-isolation re-trace: all 20 of this feature's models carry
+`organization_id` directly (no Pitfall #14b parent-resolution shape in
+this feature); all 19 by-id getters in `facilities_service.py` filter on
+it; every update/delete re-resolves through its getter first;
+client-supplied FK ids (`facility_id`, `assigned_to_user_id`,
+`maintenance_type_id`, `system_id`) are re-validated in-org on both create
+and update. No booking/reservation/capacity concept exists in this feature
+beyond the photo-primary lock just reviewed. Upload paths
+(`_store_facility_file`) remain org-scoped before storage and use the
+shared magic-byte/malware-scan machinery; `file_path` stays out of every
+photo/document response (FAC-8). FAC-30 re-confirmed the only standing
+item (owner-accepted, "leave as is"); FAC2-24–28 re-confirmed outside this
+checklist's seven dimensions. Completion gate green: flake8/black/isort
+clean on `app/ tests/ alembic/` at CI's pinned versions (verified by
+`--version` against `.github/workflows/ci.yml`), `validate_migrations.py
+--strict` (860 revisions, single head `d4e371e0032e`),
+`check_route_permissions.py --strict` (350 routes, 0 errors/warnings),
+scoped backend suite (`-k "facilit"`: 344 passed, 1 pre-existing
+environment-only skip (`py_vapid`), 0 failed), the six cross-cutting guard
+suites (182 passed), frontend typecheck clean (0 errors), frontend lint
+clean (0 errors/warnings), `vitest run src/modules/facilities` (251
+passed, 29 files). Full write-up:
+[`FAC-12-facilities.md`](./FAC-12-facilities.md) (Pass 20 section).
+
+**Next feature:** 13 (Apparatus & NFC) — ⬜, once this PR merges.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 11, Inventory, pass 20, PR #4936, merged), preserved for history</summary>
+
 **None.** PR [#4936](https://github.com/thegspiro/the-logbook/pull/4936)
 (this pass, pass 20) — branch `claude/security-review-inventory-p20` (the
 bare branch name's remote ref is still held by closed-not-merged PR #4107,
@@ -66,7 +122,7 @@ errors/warnings), `vitest run src/modules/inventory` (2045 passed, 135
 files). Full write-up:
 [`INV-11-inventory.md`](./INV-11-inventory.md) (Pass 20 section).
 
-**Next feature:** 12 (Facilities) — ⬜, once this PR merges.
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 10, Documents & legal, pass 20, PR #4934, merged), preserved for history</summary>
