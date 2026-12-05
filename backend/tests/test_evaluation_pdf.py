@@ -137,6 +137,60 @@ def test_a_preview_says_so_on_every_page_and_claims_no_fingerprint():
     assert "on the record fingerprinted below" not in text
 
 
+def _long_section(items: int) -> dict:
+    """One section too tall for what is left of page one, shorter than a page."""
+    return {
+        "title": "Core duties",
+        "description": "What every member is rated on.",
+        "items": [
+            {
+                "label": f"Duty {n}",
+                "evaluator": {
+                    "answer": "—",
+                    "notes": [
+                        ("Guidance", f"What to look for in duty {n}."),
+                        ("Rated", "Below, Meets or Exceeds"),
+                        ("Comment", f"Optional for duty {n}"),
+                    ],
+                },
+                "self": None,
+            }
+            for n in range(1, items + 1)
+        ],
+    }
+
+
+def _page_of(pages: list[str], text: str) -> int:
+    found = [number for number, page in enumerate(pages, 1) if text in page]
+    assert len(found) == 1, (text, found)
+    return found[0]
+
+
+def test_a_preview_section_starts_where_the_last_ended_and_breaks_between_items():
+    record = {**PREVIEW, "sections": [_long_section(5)]}
+    pages = _pages(render_evaluation_preview_pdf(record))
+
+    # Not pushed whole to page two, leaving most of page one empty.
+    assert _page_of(pages, "Core duties") == 1
+    assert _page_of(pages, "What every member is rated on.") == 1
+    assert _page_of(pages, "Duty 1 ") == 1
+    assert _page_of(pages, "Duty 5 ") == 2
+    # A break falls between items, never inside one.
+    for n in range(1, 6):
+        on = _page_of(pages, f"Duty {n} ")
+        assert _page_of(pages, f"What to look for in duty {n}.") == on
+        assert _page_of(pages, f"Optional for duty {n}") == on
+
+
+def test_a_record_keeps_a_section_on_one_page():
+    record = {**RECORD, "sections": [_long_section(5)]}
+    pages = _pages(render_evaluation_pdf(record))
+
+    assert _page_of(pages, "Core duties") == 2
+    assert _page_of(pages, "Duty 1 ") == 2
+    assert _page_of(pages, "Optional for duty 5") == 2
+
+
 def test_a_preview_of_a_form_nobody_signs_has_no_signature_table():
     record = {
         **PREVIEW,
