@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Truck, Plus, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -72,6 +72,9 @@ const ApparatusSetup: React.FC = () => {
 
   const [rows, setRows] = useState<OnboardingApparatusDraft[]>(savedApparatus);
   const [invalidRowIds, setInvalidRowIds] = useState<string[]>([]);
+  // Which action the error banner's Retry repeats. A failed Skip retried as
+  // Continue saved the very apparatus being skipped.
+  const lastAction = useRef<'continue' | 'skip'>('continue');
   const [positionDrafts, setPositionDrafts] = useState<Record<string, string>>({});
   const { execute, error, canRetry, clearError, isLoading } = useApiRequest();
 
@@ -144,6 +147,7 @@ const ApparatusSetup: React.FC = () => {
 
   const handleContinue = async () => {
     clearError();
+    lastAction.current = 'continue';
     const incompleteRows = rows.filter((row) => !row.unitNumber.trim() && rowHasUserData(row));
     if (incompleteRows.length > 0) {
       setInvalidRowIds(incompleteRows.map((row) => row.id));
@@ -162,6 +166,7 @@ const ApparatusSetup: React.FC = () => {
 
   const handleSkip = async () => {
     clearError();
+    lastAction.current = 'skip';
     setApparatus([]);
     if (!(await persist([]))) return;
     void navigate(nextStepPath('apparatus'));
@@ -193,7 +198,7 @@ const ApparatusSetup: React.FC = () => {
               <ErrorAlert
                 message={error}
                 canRetry={canRetry}
-                onRetry={() => void handleContinue()}
+                onRetry={() => void (lastAction.current === 'skip' ? handleSkip() : handleContinue())}
                 onDismiss={clearError}
               />
             </div>

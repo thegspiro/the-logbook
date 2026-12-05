@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { MapPin, Plus, Trash2, Building2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -51,6 +51,9 @@ const StationSetup: React.FC = () => {
 
   const [rows, setRows] = useState<OnboardingStationDraft[]>(savedStations.length > 0 ? savedStations : []);
   const [invalidRowIds, setInvalidRowIds] = useState<string[]>([]);
+  // Which action the error banner's Retry repeats. A failed Skip retried as
+  // Continue saved the very stations being skipped.
+  const lastAction = useRef<'continue' | 'skip'>('continue');
   const { execute, error, canRetry, clearError, isLoading } = useApiRequest();
 
   useEffect(() => {
@@ -102,6 +105,7 @@ const StationSetup: React.FC = () => {
 
   const handleContinue = async () => {
     clearError();
+    lastAction.current = 'continue';
     const incompleteRows = rows.filter((row) => !row.name.trim() && rowHasData(row));
     if (incompleteRows.length > 0) {
       setInvalidRowIds(incompleteRows.map((row) => row.id));
@@ -120,6 +124,7 @@ const StationSetup: React.FC = () => {
 
   const handleSkip = async () => {
     clearError();
+    lastAction.current = 'skip';
     setStations([]);
     // Persist the empty list so a previous pass's stations are cleared if the
     // admin came back and decided against them.
@@ -149,7 +154,7 @@ const StationSetup: React.FC = () => {
               <ErrorAlert
                 message={error}
                 canRetry={canRetry}
-                onRetry={() => void handleContinue()}
+                onRetry={() => void (lastAction.current === 'skip' ? handleSkip() : handleContinue())}
                 onDismiss={clearError}
               />
             </div>
