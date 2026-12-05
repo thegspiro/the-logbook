@@ -1195,6 +1195,35 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### Applicants are emailed about their physical; recruitment can be paused; fundraising goals on the Support page; one form to decline and ask to be excused (2026-12-05)
+
+Nothing blocks a restart. Three migrations, all additive, each skipping a step
+already done: `2ab993dafede` (#4920) adds the pause columns to
+`membership_pipelines`, a nullable `recruitment_hold` to
+`prospective_members`, and two values to the email template type enum;
+`a3d7e1c5f9b2` and `b6e2f8a4d1c7` (#4949) add switches to
+`public_site_settings` and `fundraising_campaigns` that default to off.
+Existing pipelines read as open and existing campaigns as not shown, so
+nothing changes until somebody uses the new settings.
+
+- **Applicants with a scheduled screening are now emailed** (#4963). Saving a
+  screening date for an applicant still in the pipeline sends the **Medical
+  Screening Scheduled** email, with a private link to a public "where to go and
+  what to bring" page at `/physicals/<link>`, valid for 90 days and only while
+  the applicant is in the pipeline. Before, only members got the email.
+  Records scheduled before the upgrade are not emailed. The department's
+  switch on the template turns it off for everyone.
+- **A new hourly task, `membership_recruitment_reopen`** (#4920), re-opens a
+  paused pipeline on its re-opening date and emails the applicants the pause
+  held. It does nothing until a pipeline is paused. A host that runs the tasks
+  from cron rather than the built-in scheduler needs the new line from
+  `app/services/scheduled_tasks.py`.
+- **Declining a session or meeting that counts is one form** (#4958). The
+  2026-11-30 entry below says **Not Going** requires a reason; it no longer
+  does. The RSVP form now carries an **Ask to be excused** section, ticked by
+  default, and one **Submit RSVP** saves the answer and sends the request.
+  **Going** or joining the waitlist withdraws a request still waiting.
+
 ### Seat emails open the right tab; a report column and a chat line count completed training only (2026-12-05)
 
 Nothing blocks a restart and no migration is involved. Fixes to defects the
