@@ -304,6 +304,25 @@ describe('ApprovalChainsSettingsPage', () => {
     expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 
+  // App review B20 pass 8 (FIN2-49): the delete is one request and the
+  // renumbering after it is more. When only the renumbering failed, the step
+  // was gone but the page reported the delete itself as failed. Renumbering
+  // after a delete only closes the gap, and routing reads the order, not the
+  // numbers, so a failure part-way leaves the order intact.
+  it('says the step was deleted when only the renumbering after it failed', async () => {
+    mockUpdateStep.mockRejectedValue(new Error('Request failed with status code 500'));
+    const user = await openChainSteps();
+    await user.click(screen.getByRole('button', { name: 'Delete Treasurer review' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete step' }));
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalled());
+    expect(mockDeleteStep).toHaveBeenCalledWith('c1', 's1');
+    expect(mockToastError).toHaveBeenCalledWith(
+      'The step was deleted, but the steps after it could not be renumbered. They still run in the same order.'
+    );
+  });
+
   describe('deleting a chain', () => {
     beforeEach(() => {
       mockDelete.mockReset();
