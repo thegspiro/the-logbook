@@ -158,9 +158,7 @@ class TestMarkAllLogsRead:
         for name in ("colleague_in_app", "other_org"):
             assert await _state(db_session, w[name]) == (False, None), name
 
-    async def test_the_organization_sweep_stays_in_the_organization(
-        self, db_session
-    ):
+    async def test_the_organization_sweep_stays_in_the_organization(self, db_session):
         w = await _world(db_session)
         service = NotificationsService(db_session)
 

@@ -14,7 +14,6 @@ from app.api.v1.endpoints import users as users_endpoint
 from app.models.forms import Form, FormSubmission
 from app.models.inventory import MemberSizePreferences
 from app.models.medical_screening import ScreeningRecord, ScreeningType
-from app.models.notification import PushSubscription
 from app.models.meeting import Meeting, MeetingAttendee, MeetingType
 from app.models.membership_pipeline import (
     MembershipPipeline,
@@ -28,6 +27,7 @@ from app.models.membership_pipeline import (
     ProspectStepProgress,
     StepProgressStatus,
 )
+from app.models.notification import PushSubscription
 from app.models.training import (
     SubmissionStatus,
     TrainingRecord,
@@ -694,7 +694,6 @@ class TestAnonymizeMember:
         assert (
             await service.get_user_for_anonymization(user_b.id, org_b.id)
         ) is not None
-
 
 
 class TestPushSubscriptions:

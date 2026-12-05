@@ -215,7 +215,7 @@ class TestASubjectAtTheColumnLimit:
 
         row = await _fresh(db_session, full.id)
         assert len(row.subject) == limit
-        assert row.subject == (
-            "x" * (limit - len(" Jane Doe")) + " Former member"
-        )[:limit]
+        assert (
+            row.subject == ("x" * (limit - len(" Jane Doe")) + " Former member")[:limit]
+        )
         assert row.message == "Filed for Former member."
