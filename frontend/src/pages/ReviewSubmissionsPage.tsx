@@ -36,6 +36,7 @@ import type {
   SelfReportConfigUpdate,
   SubmissionReviewRequest,
   TrainingType,
+  TrainingRecord,
   TrainingRecordUpdate,
   FieldConfig,
   ProgramEnrollment,
@@ -477,42 +478,90 @@ const EditRecordPanel: React.FC<{
   onSaved: () => void;
 }> = ({ recordId, submission, onSaved }) => {
   const [editing, setEditing] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [saving, setSaving] = useState(false);
   const fieldId = useId();
+  // The record as stored when the editor opened. It fills the form and is
+  // what a change is measured against: the submission is what the member
+  // filed, and a record corrected since (on the member's history page) showed
+  // its old values here and, on save, compared against the wrong baseline.
+  const [record, setRecord] = useState<TrainingRecord | null>(null);
+  const [hoursError, setHoursError] = useState<string | null>(null);
   const [fields, setFields] = useState({
-    course_name: submission.course_name,
+    course_name: '',
     training_type: submission.training_type,
-    hours_completed: submission.hours_completed,
-    completion_date: submission.completion_date,
-    certification_number: submission.certification_number || '',
-    issuing_agency: submission.issuing_agency || '',
-    expiration_date: submission.expiration_date || '',
-    instructor: submission.instructor || '',
-    location: submission.location || '',
+    // Held as typed, so an emptied box stays empty rather than becoming 0.
+    hours_completed: '',
+    completion_date: '',
+    certification_number: '',
+    issuing_agency: '',
+    expiration_date: '',
+    instructor: '',
+    location: '',
   });
 
+  const openEditor = async () => {
+    setOpening(true);
+    try {
+      // No by-id read exists for a record, so it is found in the member's
+      // history; the endpoint scopes that list to the organization.
+      const records = await trainingService.getRecords({ user_id: submission.submitted_by });
+      const stored = records.find((r) => r.id === recordId);
+      if (!stored) {
+        toast.error('The training record could not be found');
+        return;
+      }
+      setRecord(stored);
+      setFields({
+        course_name: stored.course_name,
+        training_type: stored.training_type,
+        hours_completed: String(stored.hours_completed),
+        completion_date: stored.completion_date || '',
+        certification_number: stored.certification_number || '',
+        issuing_agency: stored.issuing_agency || '',
+        expiration_date: stored.expiration_date || '',
+        instructor: stored.instructor || '',
+        location: stored.location || '',
+      });
+      setHoursError(null);
+      setEditing(true);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'The training record could not be loaded'));
+    } finally {
+      setOpening(false);
+    }
+  };
+
   const handleSave = async () => {
+    if (!record) return;
+    const hoursText = fields.hours_completed.trim();
+    const hours = Number(hoursText);
+    if (hoursText === '' || !Number.isFinite(hours) || hours < 0) {
+      setHoursError('Enter the hours completed (0 or more).');
+      return;
+    }
+    setHoursError(null);
     setSaving(true);
     try {
       const updates: TrainingRecordUpdate = {};
-      if (fields.course_name !== submission.course_name) updates.course_name = fields.course_name;
-      if (fields.training_type !== submission.training_type) updates.training_type = fields.training_type;
-      if (fields.hours_completed !== submission.hours_completed) {
-        updates.hours_completed = fields.hours_completed;
-        updates.credit_hours = fields.hours_completed;
+      if (fields.course_name !== record.course_name) updates.course_name = fields.course_name;
+      if (fields.training_type !== record.training_type) updates.training_type = fields.training_type;
+      if (hours !== record.hours_completed) {
+        updates.hours_completed = hours;
+        updates.credit_hours = hours;
       }
-      if (fields.completion_date !== submission.completion_date) updates.completion_date = fields.completion_date;
+      if (fields.completion_date !== (record.completion_date || '')) updates.completion_date = fields.completion_date;
       // A changed field that is now blank goes out as null: an omitted key
       // leaves the record's stored value alone, so emptying a certification
       // number or expiry kept the old one behind a success toast.
-      if (fields.certification_number !== (submission.certification_number || ''))
+      if (fields.certification_number !== (record.certification_number || ''))
         updates.certification_number = blankToNull(fields.certification_number);
-      if (fields.issuing_agency !== (submission.issuing_agency || ''))
+      if (fields.issuing_agency !== (record.issuing_agency || ''))
         updates.issuing_agency = blankToNull(fields.issuing_agency);
-      if (fields.expiration_date !== (submission.expiration_date || ''))
+      if (fields.expiration_date !== (record.expiration_date || ''))
         updates.expiration_date = blankToNull(fields.expiration_date);
-      if (fields.instructor !== (submission.instructor || '')) updates.instructor = blankToNull(fields.instructor);
-      if (fields.location !== (submission.location || '')) updates.location = blankToNull(fields.location);
+      if (fields.instructor !== (record.instructor || '')) updates.instructor = blankToNull(fields.instructor);
+      if (fields.location !== (record.location || '')) updates.location = blankToNull(fields.location);
 
       if (Object.keys(updates).length === 0) {
         setEditing(false);
@@ -534,11 +583,14 @@ const EditRecordPanel: React.FC<{
     return (
       <div className="border-theme-surface-border mt-4 border-t pt-3">
         <button
-          onClick={() => setEditing(true)}
-          className="bg-theme-surface text-theme-text-secondary hover:bg-theme-surface-hover flex items-center space-x-2 rounded-lg px-3 py-1.5 text-sm transition-colors"
+          onClick={() => {
+            void openEditor();
+          }}
+          disabled={opening}
+          className="bg-theme-surface text-theme-text-secondary hover:bg-theme-surface-hover flex items-center space-x-2 rounded-lg px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Edit2 className="h-4 w-4" />
-          <span>Edit Training Record</span>
+          <span>{opening ? 'Loading the record…' : 'Edit Training Record'}</span>
         </button>
       </div>
     );
@@ -588,11 +640,21 @@ const EditRecordPanel: React.FC<{
             id={`${fieldId}-hours`}
             type="number"
             value={fields.hours_completed}
-            onChange={(e) => setFields({ ...fields, hours_completed: parseFloat(e.target.value) || 0 })}
+            onChange={(e) => {
+              setFields({ ...fields, hours_completed: e.target.value });
+              setHoursError(null);
+            }}
             className="form-input-sm"
             min={0}
             step={0.5}
+            aria-invalid={hoursError !== null}
+            aria-describedby={hoursError ? `${fieldId}-hours-error` : undefined}
           />
+          {hoursError && (
+            <p id={`${fieldId}-hours-error`} role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+              {hoursError}
+            </p>
+          )}
         </div>
         <div>
           <label htmlFor={`${fieldId}-completed`} className="text-theme-text-muted text-xs">
