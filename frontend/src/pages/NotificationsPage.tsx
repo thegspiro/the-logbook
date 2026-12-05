@@ -235,6 +235,9 @@ const NotificationsPage: React.FC = () => {
   // rows are read or pinned, and re-fetched after the bulk writes.
   const [categoryUnreadCounts, setCategoryUnreadCounts] = useState<Record<string, number>>({});
   const markingReadIds = useRef(new Set<string>());
+  // Same guard for pinning: a second click before the first write returns
+  // read the same stale `pinned` and moved the stack's unread badge twice.
+  const pinningIds = useRef(new Set<string>());
   // Only the newest send-log request may commit its result. A channel change
   // or a mark-all can leave an earlier fetch in flight, and letting it land
   // put the previous channel's rows under the new pill, or pre-write read
@@ -281,7 +284,11 @@ const NotificationsPage: React.FC = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [showRead, setShowRead] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [togglingRuleId, setTogglingRuleId] = useState<string | null>(null);
+  // One entry per rule whose toggle is in flight. A single id let a second
+  // rule's toggle re-enable the first rule's switch mid-request, and a click on
+  // it then sent the same stale `!enabled` again.
+  const [togglingRuleIds, setTogglingRuleIds] = useState<ReadonlySet<string>>(() => new Set());
+  const togglingRuleIdsRef = useRef(new Set<string>());
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   // Set while the rule dialog edits an existing rule rather than creating one.
@@ -489,24 +496,22 @@ const NotificationsPage: React.FC = () => {
   }, [canView]);
 
   const toggleRule = async (ruleId: string, currentEnabled: boolean) => {
-    setTogglingRuleId(ruleId);
+    if (togglingRuleIdsRef.current.has(ruleId)) return;
+    togglingRuleIdsRef.current.add(ruleId);
+    setTogglingRuleIds(new Set(togglingRuleIdsRef.current));
     try {
       const updated = await notificationsService.toggleRule(ruleId, !currentEnabled);
       setRules((prev) => prev.map((r) => (r.id === ruleId ? updated : r)));
-      // Update summary counts
-      setSummary((prev) => {
-        if (!prev) return prev;
-        const delta = currentEnabled ? -1 : 1;
-        return {
-          ...prev,
-          active_rules: prev.active_rules + delta,
-        };
-      });
+      // Moved by the change the server reports, not by the one requested, so
+      // a toggle that changed nothing leaves the tile where it was.
+      const delta = updated.enabled === currentEnabled ? 0 : updated.enabled ? 1 : -1;
+      setSummary((prev) => (prev ? { ...prev, active_rules: prev.active_rules + delta } : prev));
     } catch (err: unknown) {
       const message = getErrorMessage(err, 'Failed to turn the rule on or off');
       setError(message);
     } finally {
-      setTogglingRuleId(null);
+      togglingRuleIdsRef.current.delete(ruleId);
+      setTogglingRuleIds(new Set(togglingRuleIdsRef.current));
     }
   };
 
@@ -756,6 +761,8 @@ const NotificationsPage: React.FC = () => {
   };
 
   const handleTogglePin = async (logId: string, pinned: boolean) => {
+    if (pinningIds.current.has(logId)) return;
+    pinningIds.current.add(logId);
     try {
       await notificationsService.toggleMyNotificationPin(logId, pinned);
       // A pinned row leaves its stack, and with it the stack's unread count.
@@ -766,6 +773,8 @@ const NotificationsPage: React.FC = () => {
       setMyNotifications((prev) => prev.map((n) => (n.id === logId ? { ...n, pinned } : n)));
     } catch {
       setError('Failed to pin or unpin the notification');
+    } finally {
+      pinningIds.current.delete(logId);
     }
   };
 
@@ -1212,13 +1221,13 @@ const NotificationsPage: React.FC = () => {
                             onClick={() => {
                               void toggleRule(rule.id, rule.enabled);
                             }}
-                            disabled={togglingRuleId === rule.id}
+                            disabled={togglingRuleIds.has(rule.id)}
                             role="switch"
                             aria-checked={rule.enabled}
                             aria-label={`${rule.name}: notifications ${rule.enabled ? 'on' : 'off'}`}
                             className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center transition-colors disabled:opacity-50"
                           >
-                            {togglingRuleId === rule.id ? (
+                            {togglingRuleIds.has(rule.id) ? (
                               <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
                             ) : rule.enabled ? (
                               <ToggleRight className="h-8 w-8 text-green-700 dark:text-green-400" />
@@ -1390,14 +1399,18 @@ const NotificationsPage: React.FC = () => {
                             className="flex items-center space-x-1 text-green-700 dark:text-green-400"
                             title="Delivered"
                           >
-                            <CheckCircle className="h-4 w-4" />
+                            <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                            <span className="sr-only">Delivered</span>
                           </span>
                         ) : (
                           <span
                             className="flex items-center space-x-1 text-red-700 dark:text-red-400"
                             title={log.error || 'Not delivered'}
                           >
-                            <AlertCircle className="h-4 w-4" />
+                            <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                            <span className="sr-only">
+                              {log.error ? `Not delivered: ${log.error}` : 'Not delivered'}
+                            </span>
                           </span>
                         )}
                       </div>

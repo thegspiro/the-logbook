@@ -224,6 +224,8 @@ const NotificationCard: React.FC<NotificationCardProps> = ({ notification, onMar
               >
                 {notification.subject || 'Notification'}
               </p>
+              {/* The unread state is otherwise colour and weight alone. */}
+              {!notification.read && <span className="sr-only">Unread</span>}
               {!isExpanded && (
                 <p className="text-theme-text-muted mt-0.5 truncate text-xs">{notification.message || ''}</p>
               )}
