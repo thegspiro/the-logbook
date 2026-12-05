@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**442 tables · 6772 columns · 1458 foreign keys**
+**442 tables · 6775 columns · 1458 foreign keys**
 
 ---
 
@@ -361,9 +361,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`donations`](#donations) | `Donation` | 27 | Donation model mapping to the existing donations table. |
+| [`donations`](#donations) | `Donation` | 29 | Donation model mapping to the existing donations table. |
 | [`donors`](#donors) | `Donor` | 27 | Donor model mapping to the existing donors table. |
-| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 27 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
+| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 28 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
 | [`fundraising_events`](#fundraising_events) | `FundraisingEvent` | 22 | Fundraising event model mapping to the existing fundraising_events table. |
 | [`grant_applications`](#grant_applications) | `GrantApplication` | 33 | Individual grant application tracked through the pipeline. |
 | [`grant_budget_items`](#grant_budget_items) | `GrantBudgetItem` | 13 | Budget line item for a grant application. |
@@ -5815,6 +5815,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `is_anonymous` | BOOL | no |  | `0` |  |
 | `donor_name` | VARCHAR(255) | yes |  |  |  |
 | `donor_email` | TEXT | yes |  |  |  |
+| `public_name` | VARCHAR(255) | yes |  |  |  |
+| `public_name_decision` | VARCHAR(10) | yes |  |  |  |
 | `dedication_type` | ENUM(`in_honor`, `in_memory`) | yes |  |  |  |
 | `dedication_name` | VARCHAR(255) | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
@@ -5903,6 +5905,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `public_show_goal` | BOOL | no |  | `0` |  |
 | `public_show_raised` | BOOL | no |  | `0` |  |
 | `public_show_progress` | BOOL | no |  | `0` |  |
+| `public_donor_display` | VARCHAR(10) | no |  | `off` |  |
 | `allow_anonymous` | BOOL | no |  | `1` |  |
 | `minimum_donation` | NUMERIC(10, 2) | yes |  |  |  |
 | `suggested_amounts` | JSON | yes |  |  |  |
