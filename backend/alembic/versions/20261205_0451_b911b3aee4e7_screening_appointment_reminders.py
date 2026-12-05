@@ -21,7 +21,7 @@ re-upgrade forgets which reminders went out, so a run on the same day could
 remind a member a second time.
 
 Revision ID: b911b3aee4e7
-Revises: b6e2f8a4d1c7
+Revises: 7a728051b4e5
 Create Date: 2026-12-05 04:51:00.000000
 """
 
@@ -32,7 +32,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b911b3aee4e7"
-down_revision: Union[str, None] = "b6e2f8a4d1c7"
+down_revision: Union[str, None] = "7a728051b4e5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -352,13 +352,19 @@ class OfficerService:
 
         if user_id:
             member_result = await self.db.execute(
-                select(User.id).where(
+                select(User).where(
                     User.id == user_id,
                     User.organization_id == organization_id,
                 )
             )
-            if member_result.scalar_one_or_none() is None:
+            member = member_result.scalar_one_or_none()
+            if member is None:
                 raise ValueError("Selected member is not part of this organization")
+            # _load_members resolves current members only (pitfall #32), so an
+            # assignment to one who has left would be stored and then ignored
+            # behind a success response.
+            if not member.is_active:
+                raise ValueError("Selected member is not a current member")
 
         result = await self.db.execute(
             select(OrganizationOfficer).where(

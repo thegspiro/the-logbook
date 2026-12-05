@@ -13,9 +13,22 @@ from datetime import timezone as tz
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
 from app.models.event import RSVPStatus
 from app.schemas.event import RSVPCreate
 from app.services.event_service import EventService
+
+
+@pytest.fixture(autouse=True)
+def _no_excuse_requests(monkeypatch):
+    """A going RSVP also withdraws a pending request to be excused (owner
+    decision 2026-12-05); that step has its own database-backed tests in
+    test_rsvp_withdraws_excuse.py, and here it would only add a query to the
+    scripted session these tests count."""
+    monkeypatch.setattr(
+        EventService, "_withdraw_excuse_requests", AsyncMock(return_value=False)
+    )
 
 
 def _one(obj):

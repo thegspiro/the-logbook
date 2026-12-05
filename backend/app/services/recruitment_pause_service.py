@@ -17,7 +17,8 @@ Email is the only channel used (CLAUDE.md pitfall #18), and each of the two
 emails is a department-editable template that can be switched off.
 """
 
-from datetime import datetime, timezone
+import html
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from loguru import logger
@@ -27,17 +28,32 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.forms import Form, IntegrationType
 from app.models.membership_pipeline import (
     MembershipPipeline,
+    ProspectActivityLog,
     ProspectiveMember,
     ProspectStatus,
     RecruitmentHold,
     RecruitmentPauseMode,
 )
 from app.models.user import Organization
+from app.services.email_policy import (
+    EmailKind,
+    department_required_kinds,
+    recipients_for,
+)
 from app.services.forms_service import FormsService
 from app.services.membership_pipeline_service import MembershipPipelineService
-from app.utils.org_timezone import scheduling_timezone
+from app.utils.org_timezone import format_in_org_timezone, scheduling_timezone
 
 MAX_PAUSE_MESSAGE_LENGTH = 1000
+
+# How long a pause may keep an application on file. The floor leaves room for
+# the coordinators' warning; the ceiling is two years.
+MIN_HOLD_RETENTION_DAYS = 30
+MAX_HOLD_RETENTION_DAYS = 730
+# Coordinators are told this many days before an application reaches the limit.
+HOLD_EXPIRY_WARNING_DAYS = 7
+HOLD_EXPIRY_WARNING_ACTION = "recruitment_hold_expiry_warning_sent"
+HOLD_EXPIRED_ACTION = "recruitment_hold_expired"
 
 # What the public application form says when the department wrote nothing.
 DEFAULT_PAUSE_MESSAGES = {
@@ -130,6 +146,7 @@ class RecruitmentPauseService:
             "effective_message": pause_message(pipeline),
             "paused_at": pipeline.recruitment_paused_at,
             "reopens_at": pipeline.recruitment_reopens_at,
+            "retention_days": pipeline.recruitment_hold_retention_days,
             "held_new_count": held.get(RecruitmentHold.NEW.value, 0),
             "held_in_progress_count": held.get(RecruitmentHold.IN_PROGRESS.value, 0),
             "active_count": active or 0,
@@ -178,14 +195,22 @@ class RecruitmentPauseService:
         message: Optional[str],
         reopens_at: Optional[datetime],
         paused_by: Optional[str],
+        retention_days: Optional[int] = None,
     ) -> Optional[Dict[str, Any]]:
         """Pause recruitment, or change the settings of a pause in force.
 
         Returns the new status, or None when the pipeline is not in the
-        caller's organization. While paused, the mode, message and re-opening
-        date can be changed; whether applicants are frozen cannot, because
-        un-freezing is what re-opening does.
+        caller's organization. While paused, the mode, message, re-opening
+        date and retention limit can be changed; whether applicants are
+        frozen cannot, because un-freezing is what re-opening does.
         """
+        if retention_days is not None and not (
+            MIN_HOLD_RETENTION_DAYS <= retention_days <= MAX_HOLD_RETENTION_DAYS
+        ):
+            raise ValueError(
+                "Applications can be kept on file for between "
+                f"{MIN_HOLD_RETENTION_DAYS} and {MAX_HOLD_RETENTION_DAYS} days"
+            )
         try:
             mode = RecruitmentPauseMode(mode).value
         except ValueError:
@@ -233,6 +258,7 @@ class RecruitmentPauseService:
         pipeline.recruitment_pause_mode = mode
         pipeline.recruitment_pause_message = message
         pipeline.recruitment_reopens_at = reopens_at
+        pipeline.recruitment_hold_retention_days = retention_days
         await self.db.commit()
         return await self.status(pipeline_id, organization_id)
 
@@ -368,6 +394,269 @@ class RecruitmentPauseService:
             summary = await self.release_held_applicants(pipeline_id, organization_id)
             handled += summary["released"]
         return handled
+
+    # ------------------------------------------------------------------
+    # Retention of applications kept on file
+    # ------------------------------------------------------------------
+
+    async def _retention_pipelines(self, organization_id: str) -> List[Any]:
+        """Paused pipelines with a retention limit: (id, name, days)."""
+        rows = await self.db.execute(
+            select(
+                MembershipPipeline.id,
+                MembershipPipeline.name,
+                MembershipPipeline.recruitment_hold_retention_days,
+            ).where(
+                MembershipPipeline.organization_id == organization_id,
+                MembershipPipeline.recruitment_paused.is_(True),
+                MembershipPipeline.recruitment_hold_retention_days.is_not(None),
+            )
+        )
+        return list(rows.all())
+
+    async def expire_held_applications(
+        self, organization_id: str, now: Optional[datetime] = None
+    ) -> int:
+        """Make inactive the applications a pause has kept past its limit.
+
+        Only applications that arrived during the pause, measured from the day
+        they arrived. An applicant the pause froze part-way is never expired.
+        Nothing is deleted here: the application becomes ``inactive``, where a
+        coordinator can reactivate it and where the pipeline's own Auto-Purge
+        setting, if on, decides whether it is later removed.
+
+        Safe to run twice (pitfall #36): the status change clears
+        ``recruitment_hold`` under a row lock, and that marker is what selects
+        an application, so a second run finds nothing. Returns how many were
+        made inactive.
+        """
+        now = now or datetime.now(timezone.utc)
+        expired = 0
+        for pipeline_id, _, days in await self._retention_pipelines(organization_id):
+            cutoff = now - timedelta(days=days)
+            due = await self.db.execute(
+                select(ProspectiveMember.id).where(
+                    ProspectiveMember.pipeline_id == str(pipeline_id),
+                    ProspectiveMember.organization_id == organization_id,
+                    ProspectiveMember.recruitment_hold == RecruitmentHold.NEW.value,
+                    ProspectiveMember.status == ProspectStatus.ON_HOLD,
+                    ProspectiveMember.created_at <= cutoff,
+                )
+            )
+            for prospect_id in [str(row) for row in due.scalars().all()]:
+                try:
+                    prospect = await self.pipelines.get_prospect(
+                        prospect_id, organization_id, lock_for_update=True
+                    )
+                    if (
+                        prospect is None
+                        or prospect.recruitment_hold != RecruitmentHold.NEW.value
+                    ):
+                        # Released or settled by a coordinator meanwhile.
+                        await self.db.commit()
+                        continue
+                    await self.pipelines._apply_status_change(
+                        prospect,
+                        ProspectStatus.INACTIVE,
+                        None,
+                        f"Kept on file for {days} days while recruitment was paused",
+                        bulk=True,
+                    )
+                    await self.pipelines._log_activity(
+                        prospect_id=prospect_id,
+                        action=HOLD_EXPIRED_ACTION,
+                        details={"retention_days": days},
+                    )
+                    await self.db.commit()
+                    expired += 1
+                except Exception as e:
+                    await self.db.rollback()
+                    logger.error(
+                        "Could not expire held application {} on pipeline {}: {}",
+                        prospect_id,
+                        pipeline_id,
+                        e,
+                    )
+        if expired:
+            logger.info(
+                "Recruitment pause retention made {} held applications inactive "
+                "in organization {}",
+                expired,
+                organization_id,
+            )
+        return expired
+
+    async def warn_expiring_held_applications(
+        self, organization_id: str, now: Optional[datetime] = None
+    ) -> int:
+        """Tell the coordinators which held applications reach the limit soon.
+
+        One email, and a bell entry each, listing every application within
+        ``HOLD_EXPIRY_WARNING_DAYS`` of its limit that has not been listed
+        before. An application is marked as warned only once the email was
+        accepted, so a failed send is retried on the next run; a missed run
+        is made up by the next one. The applicant is not written to. Returns
+        how many applications the warning covered.
+        """
+        now = now or datetime.now(timezone.utc)
+        already_warned = (
+            select(ProspectActivityLog.id)
+            .where(
+                ProspectActivityLog.prospect_id == ProspectiveMember.id,
+                ProspectActivityLog.action == HOLD_EXPIRY_WARNING_ACTION,
+            )
+            .exists()
+        )
+        # (prospect id, name, pipeline name, the day it becomes inactive)
+        due: List[tuple] = []
+        for pipeline_id, pipeline_name, days in await self._retention_pipelines(
+            organization_id
+        ):
+            rows = await self.db.execute(
+                select(
+                    ProspectiveMember.id,
+                    ProspectiveMember.first_name,
+                    ProspectiveMember.last_name,
+                    ProspectiveMember.created_at,
+                )
+                .where(
+                    ProspectiveMember.pipeline_id == str(pipeline_id),
+                    ProspectiveMember.organization_id == organization_id,
+                    ProspectiveMember.recruitment_hold == RecruitmentHold.NEW.value,
+                    ProspectiveMember.status == ProspectStatus.ON_HOLD,
+                    ProspectiveMember.created_at
+                    <= now - timedelta(days=days - HOLD_EXPIRY_WARNING_DAYS),
+                    # Already due: it is made inactive next, not warned about.
+                    ProspectiveMember.created_at > now - timedelta(days=days),
+                    ~already_warned,
+                )
+                .order_by(ProspectiveMember.created_at, ProspectiveMember.id)
+            )
+            for prospect_id, first, last, created_at in rows.all():
+                # The query compares created_at, which excludes NULL.
+                if created_at is None:
+                    continue
+                due.append(
+                    (
+                        str(prospect_id),
+                        f"{first or ''} {last or ''}".strip(),
+                        pipeline_name,
+                        _as_utc(created_at) + timedelta(days=days),
+                    )
+                )
+        if not due:
+            return 0
+
+        organization = await self._organization(organization_id)
+        if organization is None:
+            return 0
+        coordinators = await self.pipelines._withdrawal_notice_recipients(
+            organization_id
+        )
+        if not coordinators:
+            logger.warning(
+                "Recruitment pause retention: {} held applications in "
+                "organization {} are near their limit and no coordinator can "
+                "be told; they will still be made inactive",
+                len(due),
+                organization_id,
+            )
+            return 0
+        recipients = recipients_for(
+            coordinators,
+            EmailKind.MEMBERSHIP_ADMIN,
+            department_required_kinds(organization),
+        )
+
+        from app.core.config import settings as app_settings
+        from app.services.email_service import EmailService, build_email_logo_html
+        from app.services.officer_alert_copies import add_in_app_copies
+
+        def _on(expires: datetime) -> str:
+            return format_in_org_timezone(expires, organization, "%B %d, %Y")
+
+        count = len(due)
+        subject = (
+            f"{count} application{'s' if count != 1 else ''} kept on file will "
+            f"become inactive in {HOLD_EXPIRY_WARNING_DAYS} days"
+        )
+        explain = (
+            "Recruitment is paused, and these applications have been kept on "
+            "file almost as long as the pause allows. On the date shown each "
+            "becomes inactive and is no longer released when recruitment "
+            "re-opens. To keep one, re-open recruitment, resume that applicant, "
+            "or lengthen the limit in Pipeline Settings before then."
+        )
+        queue_url = (
+            f"{getattr(app_settings, 'FRONTEND_URL', '') or ''}/prospective-members"
+        )
+        items_html = "".join(
+            f"<li>{html.escape(name)} ({html.escape(pipeline)}): inactive on "
+            f"{html.escape(_on(expires))}</li>"
+            for _, name, pipeline, expires in due
+        )
+        items_text = "\n".join(
+            f"- {name} ({pipeline}): inactive on {_on(expires)}"
+            for _, name, pipeline, expires in due
+        )
+        html_body = f"""<div style="font-family:Arial,sans-serif;max-width:600px;">
+{build_email_logo_html(organization)}
+<p>{html.escape(explain)}</p>
+<ul>
+{items_html}
+</ul>
+<p><a href="{html.escape(queue_url)}">Open prospective members</a></p>
+</div>"""
+        text_body = f"{explain}\n\n{items_text}\n\n{queue_url}\n"
+
+        # Refreshed in place while unread, so a retry adds no second entry.
+        shown = [f"{name} ({_on(expires)})" for _, name, _, expires in due[:5]]
+        await add_in_app_copies(
+            self.db,
+            organization_id=organization_id,
+            recipient_ids=[str(u.id) for u in coordinators],
+            category="prospect_hold_expiry",
+            subject=subject,
+            message=(
+                "These applications kept on file become inactive unless "
+                "recruitment re-opens first: "
+                + ", ".join(shown)
+                + (f", and {count - len(shown)} more" if count > len(shown) else "")
+                + "."
+            ),
+            action_url="/prospective-members",
+            replace_unread=True,
+        )
+        await self.db.commit()
+
+        if recipients:
+            success, _ = await EmailService(organization).send_email(
+                to_emails=[u.email for u in recipients],
+                subject=subject,
+                html_body=html_body,
+                text_body=text_body,
+                db=self.db,
+            )
+            if not success:
+                logger.warning(
+                    "Recruitment pause retention warning for organization {} "
+                    "was not sent; it will be retried on the next run",
+                    organization_id,
+                )
+                return 0
+
+        for prospect_id, _, _, expires in due:
+            await self.pipelines._log_activity(
+                prospect_id=prospect_id,
+                action=HOLD_EXPIRY_WARNING_ACTION,
+                details={
+                    "inactive_on": expires.isoformat(),
+                    "recipient_count": len(recipients),
+                    "in_app_count": len(coordinators),
+                },
+            )
+        await self.db.commit()
+        return count
 
     # ------------------------------------------------------------------
     # Emails

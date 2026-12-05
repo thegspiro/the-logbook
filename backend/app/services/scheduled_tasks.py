@@ -941,7 +941,7 @@ SCHEDULE = {
         "cron": "30 6 * * *",
     },
     "membership_recruitment_reopen": {
-        "description": "Re-open recruitment on membership pipelines whose pause has reached its re-opening date, release the applications the pause was holding and email those applicants; also finishes a release that was interrupted",
+        "description": "Re-open recruitment on membership pipelines whose pause has reached its re-opening date, release the applications the pause was holding and email those applicants; also finishes a release that was interrupted. On pipelines still paused with a retention limit, email the membership coordinators about applications kept on file within 7 days of the limit, then make inactive those past it",
         "frequency": "hourly",
         "recommended_time": "every hour",
         "cron": "40 * * * *",
@@ -1566,14 +1566,31 @@ async def run_membership_inactivity_warnings(db: AsyncSession) -> Dict[str, Any]
 async def run_membership_recruitment_reopen(db: AsyncSession) -> Dict[str, Any]:
     """Re-open recruitment pauses that have reached their date.
 
-    The rules live in ``RecruitmentPauseService.process_due``. Safe to run
-    twice: re-opening clears the pause under a row lock, and each held
-    application is released by clearing its own marker (pitfall #36).
+    The rules live in ``RecruitmentPauseService``. Safe to run twice:
+    re-opening clears the pause under a row lock, each held application is
+    released or expired by clearing its own marker, and a coordinator warning
+    is recorded per application once sent (pitfall #36).
     """
     from app.services.recruitment_pause_service import RecruitmentPauseService
 
     async def _process(db_session, org):
-        return await RecruitmentPauseService(db_session).process_due(str(org.id))
+        # Read before anything can roll the session back, which expires it.
+        org_id = str(org.id)
+        service = RecruitmentPauseService(db_session)
+        handled = await service.process_due(org_id)
+        # Still-paused pipelines with a retention limit. Warn first, so an
+        # application is announced before the run that would act on it; a
+        # failed warning does not hold the limit up.
+        try:
+            await service.warn_expiring_held_applications(org_id)
+        except Exception as e:
+            await db_session.rollback()
+            logger.error(
+                "Recruitment pause retention warning failed for organization {}: {}",
+                org_id,
+                e,
+            )
+        return handled + await service.expire_held_applications(org_id)
 
     return await _for_each_org(db, "membership_recruitment_reopen", _process)
 
@@ -4712,11 +4729,16 @@ async def _run_scheduled_emails_inner(db: AsyncSession) -> Dict[str, Any]:
 
     from sqlalchemy.orm import selectinload
 
-    from app.models.email_template import ScheduledEmail, ScheduledEmailStatus
+    from app.models.email_template import (
+        EmailTemplateType,
+        ScheduledEmail,
+        ScheduledEmailStatus,
+    )
     from app.services.email_service import EmailService
     from app.services.email_template_service import (
         EmailTemplateService,
         is_always_sent,
+        template_copies_apply,
     )
 
     now = _dt.now(_tz.utc)
@@ -4862,10 +4884,15 @@ async def _run_scheduled_emails_inner(db: AsyncSession) -> Dict[str, Any]:
             # Merge template default CC/BCC with per-email overrides. The
             # template here is the one the email was scheduled with (a custom
             # template included), so its copies are merged here and the send
-            # layer is told not to look them up again by type. A credential
-            # template is never copied (NO_TEMPLATE_COPY_TYPES): only the
-            # addresses the scheduler typed for this one email are kept.
-            copies = not is_always_sent(template.template_type)
+            # layer is told not to look them up again by type. A type in
+            # NO_TEMPLATE_COPY_TYPES (credential, attendance-waiver, medical)
+            # is never copied: only the addresses the scheduler typed for this
+            # one email are kept. The send layer's rule, template_copies_apply,
+            # also rules out CUSTOM because many rows share that type; here the
+            # template is the one row scheduled, so a custom one keeps copies.
+            copies = template.template_type == EmailTemplateType.CUSTOM or (
+                template_copies_apply(template.template_type)
+            )
             position_cc = (
                 await template_svc.position_holder_emails(
                     str(item.organization_id),

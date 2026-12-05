@@ -204,6 +204,12 @@ class AttendanceWaiverSubmit(BaseModel):
     reason: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
 
 
+class AttendanceWaiverDeclinedWithoutAsking(BaseModel):
+    """The member declined this session and chose not to ask to be excused."""
+
+    event_id: str = Field(..., min_length=1, max_length=36)
+
+
 class AttendanceWaiverDecision(BaseModel):
     note: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
 

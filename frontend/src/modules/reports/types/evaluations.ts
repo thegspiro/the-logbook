@@ -642,6 +642,8 @@ export interface TemplatePreview {
   suggested_scores: Record<string, number>;
   overall_levels: ScaleLevel[];
   note: string | null;
+  /** The goals a goal-review item would rate for the chosen member; null when their record has none, and with sample figures. */
+  goals_under_review?: GoalsUnderReview | null | undefined;
 }
 
 export interface LiveData {
