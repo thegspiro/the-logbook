@@ -21,6 +21,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarX, ChevronRight } from 'lucide-react';
 import { EmptyState } from '../../components/ux';
+import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 import { SkeletonCard } from '../../components/ux/Skeleton';
 import {
   ATTENDANCE_WAIVER_STATUS_COLORS,
@@ -106,6 +107,9 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState<'pending' | 'decided' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A further page that failed is reported beside its own list, so the
+  // requests already shown stay on screen.
+  const [moreError, setMoreError] = useState<{ state: 'pending' | 'decided'; message: string } | null>(null);
 
   const fetchPage = useCallback(
     async (state: 'pending' | 'decided', skip: number): Promise<QueueList> => {
@@ -141,18 +145,22 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
     const current = state === 'pending' ? pending : decided;
     const set = state === 'pending' ? setPending : setDecided;
     setLoadingMore(state);
+    setMoreError(null);
     try {
       const next = await fetchPage(state, current.items.length);
       set({ items: [...current.items, ...next.items], total: next.total });
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'More requests could not be loaded.'));
+      setMoreError({ state, message: getErrorMessage(err, 'More requests could not be loaded.') });
     } finally {
       setLoadingMore(null);
     }
   };
 
   const showMoreButton = (state: 'pending' | 'decided', list: QueueList, label: string) =>
-    list.items.length < list.total && (
+    list.items.length < list.total &&
+    (moreError?.state === state && loadingMore !== state ? (
+      <LoadFailedNotice className="mt-2" message={moreError.message} onRetry={() => void showMore(state)} />
+    ) : (
       <button
         type="button"
         onClick={() => void showMore(state)}
@@ -161,7 +169,7 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
       >
         {loadingMore === state ? 'Loading...' : label}
       </button>
-    );
+    ));
 
   let body: React.ReactNode;
   if (loading) {

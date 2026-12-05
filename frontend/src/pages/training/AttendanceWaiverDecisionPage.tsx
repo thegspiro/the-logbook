@@ -87,10 +87,7 @@ interface AttendanceWaiverDecisionPageProps {
   workflow?: AttendanceWaiverWorkflow;
 }
 
-export const AttendanceWaiverDecisionPage: React.FC<AttendanceWaiverDecisionPageProps> = ({
-  workflow = TRAINING_WAIVER_WORKFLOW,
-}) => {
-  const { id = '' } = useParams<{ id: string }>();
+const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaiverWorkflow }> = ({ id, workflow }) => {
   const { service } = workflow;
   const refreshAttention = useWaiverAttentionStore((s) => s.refresh);
   const [searchParams] = useSearchParams();
@@ -655,6 +652,18 @@ export const AttendanceWaiverDecisionPage: React.FC<AttendanceWaiverDecisionPage
       </div>
     </div>
   );
+};
+
+/**
+ * Keyed by the request, so opening another one on this page (a notification's
+ * link, the back button) is a new page: the last request's note, question,
+ * refusal and load error must not carry over (as MinutesDetailPage, MM6-4).
+ */
+export const AttendanceWaiverDecisionPage: React.FC<AttendanceWaiverDecisionPageProps> = ({
+  workflow = TRAINING_WAIVER_WORKFLOW,
+}) => {
+  const { id = '' } = useParams<{ id: string }>();
+  return <AttendanceWaiverDecision key={id} id={id} workflow={workflow} />;
 };
 
 export default AttendanceWaiverDecisionPage;

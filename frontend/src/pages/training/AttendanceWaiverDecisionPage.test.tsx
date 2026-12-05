@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '../../contexts/ConfirmContext';
 import type { AttendanceWaiverRequest } from '../../types/attendanceWaiver';
 
@@ -310,6 +310,35 @@ describe('AttendanceWaiverDecisionPage', () => {
     renderAt('/attendance-waivers/req-1');
     await screen.findByText(/Pat Doe asks to be excused/);
     expect(screen.queryByRole('button', { name: 'Approve on override' })).not.toBeInTheDocument();
+  });
+
+  // The page is reused when the address moves to another request (a link in a
+  // notification, the back button); the last request's refusal and the note
+  // typed for it must not be carried onto the next one.
+  it('starts afresh when another request is opened on the same page', async () => {
+    mockGet.mockImplementation((id: string) =>
+      Promise.resolve(id === 'req-2' ? request({ id: 'req-2', member_name: 'Sam Roe' }) : request())
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/attendance-waivers/req-1']}>
+        <ConfirmProvider>
+          <Link to="/attendance-waivers/req-2">Next request</Link>
+          <Routes>
+            <Route path="/attendance-waivers/:id" element={<AttendanceWaiverDecisionPage />} />
+          </Routes>
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+    await user.type(await screen.findByLabelText(/Note to the member/), 'Meant for Pat');
+    await user.click(screen.getByRole('button', { name: 'Record decision' }));
+    expect(screen.getByText('Choose approve or deny.', { selector: 'p' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Next request' }));
+
+    expect(await screen.findByText(/Sam Roe asks to be excused/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Note to the member/)).toHaveValue('');
+    expect(screen.queryByText('Choose approve or deny.')).not.toBeInTheDocument();
   });
 
   it('says a request it may not see was not found', async () => {

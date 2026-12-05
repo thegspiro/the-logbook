@@ -2,7 +2,118 @@
 
 **Prefix:** `MM2` · **Iteration:** B6 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-13 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7)
+2026-10-13 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7),
+2026-12-05 (pass 8)
+
+---
+
+## Pass 8 (2026-12-05) — the delta since pass 7, and its open list: 5 fixed, 0 flagged
+
+**Backend:** `endpoints/meetings.py`, `endpoints/elections.py`
+**Frontend:** `modules/minutes/components/OutlineEditorModal.tsx`,
+`AdoptDialog.tsx`, `pages/training/AttendanceWaiverDecisionPage.tsx`,
+`AttendanceWaiverQueuePage.tsx`
+
+### Scope
+
+Since pass 7, the minutes module had a run of follow-up fixes to its
+signatures, versions and revisions panels, plus three cross-cutting changes:
+
+- `777ba7124`, which audits reads of waiver reasons and notes;
+- `70c581875`, which strips photo metadata from uploads, minutes attachments
+  included;
+- `e6699372d`, which withholds a revision whose meeting type cannot be read.
+
+This pass reviewed those three on the backend and took up pass 7's four open
+LOW items on the frontend. The waiver queue and decision pages live in
+`pages/training/` and serve both workflows, so their fixes apply to training
+waivers too. Each fix has a test that was seen red on the unfixed code; the
+test commits come before their fixes.
+
+### Fixed
+
+#### MM8-5 — MED — Two views showed a meeting waiver reason without auditing the read — ✅ FIXED
+
+`777ba7124` audited reads of training waivers and waiver requests, but not
+`MeetingAttendee.waiver_reason`, which the Secretary types and which the
+grant endpoint itself treats as possibly medical. These two views showed it
+to officers with no audit entry:
+
+- `GET /meetings/{id}/attendance-waivers`;
+- `GET /elections/{id}/attendance/{user_id}/meetings`.
+
+Each now writes `meeting_attendance_waivers_read` with ids only when it shows
+another member's reason. The write goes through `create_log_entry`'s
+savepoint, so a failed audit never fails the read. Tests:
+`test_meeting_waiver_reason_read_audit.py` (integration), with a control
+that a member reading their own waiver is not logged.
+
+#### MM8-1 — LOW — A new outline section changed key when renamed after a partial save — ✅ FIXED
+
+After a partial save that wrote the sections, the editor now keeps the key
+each new section was saved under, so a rename before the next save does not
+change it. When the sections themselves were refused, nothing was saved and
+no key is kept. Test: `OutlineEditorModal.test.tsx` → "keeps the key a new
+section was saved under after a partial save when it is renamed".
+
+#### MM8-2 — LOW — Another waiver request kept the previous one's note and error — ✅ FIXED
+
+The decision page now renders its body keyed by request id, the shape
+`MinutesDetailPage` uses since MM6-4. Opening another request therefore
+starts with no note, error or choice. Test:
+`AttendanceWaiverDecisionPage.test.tsx` → "starts afresh when another
+request is opened on the same page".
+
+#### MM8-3 — LOW — A failed "Show more" hid the whole waiver queue — ✅ FIXED
+
+A failed further page now keeps the rows already shown, and replaces that
+list's Show more with `LoadFailedNotice`, which fetches the same page again.
+Test: `AttendanceWaiverQueuePage.test.tsx` → "keeps the requests shown when a
+further page fails, and offers it again".
+
+#### MM8-4 — LOW — The adopt dialog said nothing when its meeting list failed — ✅ FIXED
+
+The dialog now says the list of meetings could not be loaded, notes that the
+minutes can still be adopted without naming the meeting, and offers Try
+again. Test: `AdoptDialog.test.tsx` → "says when the list of meetings could
+not be loaded, and loads it again".
+
+### Flagged
+
+None. Pass 7's MM7-8 to MM7-10 stay as recorded in `KNOWN_LIMITATIONS.md`.
+
+MM8-5 reads the owner decision that "reading another member's waiver reason
+… is logged" as covering Secretary-entered meeting waivers. `777ba7124`
+listed only training waivers and waiver requests. If the owner meant to
+leave meeting waivers out, the two audit calls can be removed.
+
+### Verified good ✅
+
+- **`777ba7124`:** a member's own records are not logged. PATCH and decision
+  responses carry their own events, and nothing is logged twice. No free text
+  enters a payload, and a failed audit never fails a read.
+- **`70c581875`:** an unreadable image answers 400 before anything is
+  stored, and the minutes row lock rolls back with the session.
+- **`e6699372d`:** fails closed. A missing, non-dict or unknown snapshot
+  meeting type counts as executive in both `list_revisions` and
+  `get_revision`.
+- **Permissions:** `check_endpoint_permissions.py --strict` checks 2,408
+  handlers: 0 errors, 0 warnings.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `pytest -k "minutes or meeting or waiver"`: 2,429 passed, 1 skipped
+    (`py_vapid`).
+- Frontend:
+  - `npm run typecheck`, `npm run typecheck:tests` and
+    `eslint src --max-warnings 0`: clean.
+  - `prettier --check` on the touched directories: clean.
+  - `vitest run src/modules/minutes src/pages/training`: 103 files, 928 tests
+    passed. With the fixes removed, the 4 new tests failed.
+  - `npm run build` and `check-initial-bundle.mjs`: clean.
 
 ---
 

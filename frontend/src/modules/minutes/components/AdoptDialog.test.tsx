@@ -104,6 +104,23 @@ describe('AdoptDialog', () => {
     expect(onAdopt).toHaveBeenCalledTimes(1);
   });
 
+  // A failed load used to leave only "Not recorded" in the list, which reads
+  // as though the department has no other minutes.
+  it('says when the list of meetings could not be loaded, and loads it again', async () => {
+    mockAll.mockRejectedValueOnce(new Error('Network Error'));
+    const user = userEvent.setup();
+    open();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The list of meetings could not be loaded.');
+    expect(screen.queryByRole('option', { name: /November business meeting/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('option', { name: /November business meeting/ })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(mockAll).toHaveBeenCalledTimes(2);
+  });
+
   it('warns that adoption locks the minutes', async () => {
     open();
     expect(await screen.findByText(/these minutes are locked/)).toBeInTheDocument();
