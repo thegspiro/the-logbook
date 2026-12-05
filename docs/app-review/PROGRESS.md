@@ -45,7 +45,7 @@ from its open list.
 | B4  | facilities                 | FAC2   | ✅     |
 | B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ✅     |
-| B7  | equipment-check            | EC2    | ⬜     |
+| B7  | equipment-check            | EC2    | ✅     |
 | B8  | documents                  | DOC2   | ⬜     |
 | B9  | membership pipeline        | MP2    | ⬜     |
 | B10 | messaging & communications | MSG2   | ⬜     |
@@ -4509,6 +4509,20 @@ secrets redacted for non-admins. See
   seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
+
+- **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
+  equipment-check since pass 7, so this pass took up its open list.
+  **6 fixed, 0 flagged:**
+  - EC2-45 (MED): a retry after a lost answer bypassed the replay guard.
+  - EC2-42: the shift reminder named only basic apparatus, from an unscoped
+    lookup.
+  - EC2-43: one shift's error resent the other shifts' reminders.
+  - EC2-44: the "last check" prefill ordered by start and took a partial
+    standalone check.
+  - EC2-46: the template list reloaded the page, and its switch was too small.
+  - EC2-47: the move-tag dialog kept a choice across a new search.
+
+  Gate clean. See equipment-check.md → Pass 8. Next: B8 documents.
 
 - **B6 meetings & minutes ✅ (pass 8).** Reviewed three cross-cutting changes
   since pass 7 (waiver-read auditing, photo metadata, the revision gate) and

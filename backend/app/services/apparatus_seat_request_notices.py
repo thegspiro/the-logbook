@@ -50,6 +50,7 @@ from app.services.email_policy import (
     member_receives_email,
 )
 from app.services.event_organizer_service import eligible_member_clause, organizer_ids
+from app.utils.event_links import event_staffing_path
 from app.utils.member_names import format_display_name
 from app.utils.org_timezone import resolve_scheduling_timezone, to_local
 
@@ -117,7 +118,7 @@ async def _send(
 ) -> None:
     from app.services.email_service import EmailService, wrap_email_body
 
-    url = f"{settings.FRONTEND_URL.rstrip('/')}/events/{event_id}"
+    url = f"{settings.FRONTEND_URL.rstrip('/')}{event_staffing_path(event_id)}"
     body = "".join(f"<p>{_html.escape(p)}</p>" for p in paragraphs)
     html_body = wrap_email_body(
         organization,

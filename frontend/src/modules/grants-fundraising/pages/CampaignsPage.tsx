@@ -16,6 +16,7 @@ import { formatDate } from '../../../utils/dateFormatting';
 import { formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
+import { CampaignPublicWebsiteControl } from '../components/CampaignPublicWebsiteControl';
 import { CampaignRestrictionControl } from '../components/CampaignRestrictionControl';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { blankToNull } from '@/utils/formValues';
@@ -793,6 +794,12 @@ const CampaignsPage: React.FC = () => {
                 )}
 
                 <CampaignRestrictionControl
+                  campaign={campaign}
+                  canManage={canManage}
+                  onChanged={() => void loadCampaigns()}
+                />
+
+                <CampaignPublicWebsiteControl
                   campaign={campaign}
                   canManage={canManage}
                   onChanged={() => void loadCampaigns()}

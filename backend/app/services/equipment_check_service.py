@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 from loguru import logger
 from sqlalchemy import and_
 from sqlalchemy import delete as sa_delete
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import distinct, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -3189,6 +3189,92 @@ class EquipmentCheckService:
     # Last Check Results (for pre-populating new checks)
     # ------------------------------------------------------------------
 
+    async def _latest_finished_check(
+        self,
+        template_id: str,
+        organization_id: str,
+        apparatus_id: Optional[str] = None,
+    ) -> Optional[ShiftEquipmentCheck]:
+        """The check the next crew is shown as "the last count".
+
+        Shared by the results and seal prefills so the two never describe
+        different checks.
+
+        * **Finished, not started.** ``checked_at`` is stamped when a check is
+          first saved and is not moved when a draft is completed, so ordering
+          on it let a check started later outrank a draft finished later.
+          ``updated_at`` is the completion time for a finished check: a check
+          that passes on first submit is inserted once, and
+          ``complete_incomplete_check`` refuses any check that is no longer
+          incomplete, so the completing write is the row's last. A future
+          path that edits a finished check must keep that true, or record a
+          completion time of its own.
+        * **The whole template.** A standalone check may deliberately cover
+          part of a template (``submit_standalone_check``). It answers nothing
+          about the items it skipped, so as "the last check" it blanked their
+          prefill; one that recorded every checkable item counts. A shift
+          check had to cover the template to be submitted at all.
+        """
+        # The rows _load_checkable_template_items treats as questions.
+        checkable_ids = list(
+            (
+                await self.db.execute(
+                    select(CheckTemplateItem.id)
+                    .join(
+                        CheckTemplateCompartment,
+                        CheckTemplateItem.compartment_id == CheckTemplateCompartment.id,
+                    )
+                    .join(
+                        EquipmentCheckTemplate,
+                        CheckTemplateCompartment.template_id
+                        == EquipmentCheckTemplate.id,
+                    )
+                    .where(
+                        EquipmentCheckTemplate.id == template_id,
+                        EquipmentCheckTemplate.organization_id == organization_id,
+                        CheckTemplateItem.check_type.notin_(("header", "text")),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        covered = (
+            select(func.count(distinct(ShiftEquipmentCheckItem.template_item_id)))
+            .where(
+                ShiftEquipmentCheckItem.check_id == ShiftEquipmentCheck.id,
+                ShiftEquipmentCheckItem.template_item_id.in_(checkable_ids),
+            )
+            .correlate(ShiftEquipmentCheck)
+            .scalar_subquery()
+        )
+        filters = [
+            ShiftEquipmentCheck.template_id == template_id,
+            ShiftEquipmentCheck.organization_id == organization_id,
+            ShiftEquipmentCheck.overall_status.in_(["pass", "fail"]),
+            or_(
+                ShiftEquipmentCheck.check_context != "standalone",
+                covered >= len(checkable_ids),
+            ),
+        ]
+        if apparatus_id:
+            filters.append(ShiftEquipmentCheck.apparatus_id == apparatus_id)
+
+        return (
+            await self.db.execute(
+                select(ShiftEquipmentCheck)
+                .where(*filters)
+                .order_by(
+                    func.coalesce(
+                        ShiftEquipmentCheck.updated_at, ShiftEquipmentCheck.checked_at
+                    ).desc(),
+                    ShiftEquipmentCheck.checked_at.desc(),
+                    ShiftEquipmentCheck.id.desc(),
+                )
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+
     async def get_last_check_results(
         self,
         template_id: str,
@@ -3200,22 +3286,9 @@ class EquipmentCheckService:
         ``template_item_id`` so the frontend can map values back onto the
         current template items."""
 
-        filters = [
-            ShiftEquipmentCheck.template_id == template_id,
-            ShiftEquipmentCheck.organization_id == organization_id,
-            ShiftEquipmentCheck.overall_status.in_(["pass", "fail"]),
-        ]
-        if apparatus_id:
-            filters.append(ShiftEquipmentCheck.apparatus_id == apparatus_id)
-
-        latest_check = (
-            await self.db.execute(
-                select(ShiftEquipmentCheck)
-                .where(*filters)
-                .order_by(ShiftEquipmentCheck.checked_at.desc())
-                .limit(1)
-            )
-        ).scalar_one_or_none()
+        latest_check = await self._latest_finished_check(
+            template_id, organization_id, apparatus_id
+        )
 
         if not latest_check:
             return {}
@@ -3257,22 +3330,9 @@ class EquipmentCheckService:
         numbers are the whole basis of the shortcut: the bag has not been
         opened since it was counted.
         """
-        filters = [
-            ShiftEquipmentCheck.template_id == template_id,
-            ShiftEquipmentCheck.organization_id == organization_id,
-            ShiftEquipmentCheck.overall_status.in_(["pass", "fail"]),
-        ]
-        if apparatus_id:
-            filters.append(ShiftEquipmentCheck.apparatus_id == apparatus_id)
-
-        latest_check = (
-            await self.db.execute(
-                select(ShiftEquipmentCheck)
-                .where(*filters)
-                .order_by(ShiftEquipmentCheck.checked_at.desc())
-                .limit(1)
-            )
-        ).scalar_one_or_none()
+        latest_check = await self._latest_finished_check(
+            template_id, organization_id, apparatus_id
+        )
 
         if not latest_check:
             return {}

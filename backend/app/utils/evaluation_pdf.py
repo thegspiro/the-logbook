@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.platypus import Paragraph, Spacer
+from reportlab.platypus import KeepTogether, Paragraph, Spacer
 
 from app.utils.election_pdf_style import (
     BOTTOM_MARGIN,
@@ -31,6 +31,7 @@ from app.utils.election_pdf_style import (
     VERTICAL_MARGIN,
     base_styles,
     esc,
+    heading_band,
     key_value_table,
     letterhead,
     padded,
@@ -180,13 +181,16 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
         story.append(section("Figures", [ruled_table(rows, [0.55, 0.45], [])], styles))
 
     for block in record.get("sections") or []:
-        body: List[Any] = []
+        # One group per item, so a preview can break a page between two items
+        # and never inside one.
+        groups: List[List[Any]] = [[]]
         if block.get("description"):
-            body.append(
+            groups[0].append(
                 Paragraph(_multiline(block.get("description")), styles["small"])
             )
         for item in block.get("items") or []:
-            body.append(Paragraph(esc(item.get("label")), styles["item"]))
+            body: List[Any] = [Paragraph(esc(item.get("label")), styles["item"])]
+            groups.append(body)
             for who, answer in (
                 ("Evaluator", item.get("evaluator")),
                 ("Self", item.get("self")),
@@ -207,6 +211,7 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
                     )
         grade = block.get("grade")
         if grade:
+            body = groups[-1]
             body.append(
                 Paragraph(
                     f"<b>Section grade:</b> {esc(grade.get('calculated'))}",
@@ -225,7 +230,27 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
                         f"<i>Why:</i> {_multiline(grade.get('reason'))}", styles["body"]
                     )
                 )
-        story.append(section(esc(block.get("title")), [padded(body)], styles))
+        heading = esc(block.get("title"))
+        # The description stays with the first item, so a page never ends on
+        # a heading and its description alone.
+        if len(groups) > 1:
+            groups[:2] = [groups[0] + groups[1]]
+        if not preview:
+            story.append(
+                section(
+                    heading, [padded([p for group in groups for p in group])], styles
+                )
+            )
+            continue
+        # A record keeps each section on one page. A preview is read for the
+        # form's wording, and each item prints its guidance, scale and comment
+        # rule, so a section kept whole would often leave most of a page
+        # empty above it.
+        story.append(
+            KeepTogether([heading_band(heading, [], styles), padded(groups[0])])
+        )
+        story.extend(KeepTogether([padded(group, lead=False)]) for group in groups[1:])
+        story.append(Spacer(1, 14))
 
     summary: List[Any] = []
     # Beside the padded summary rather than inside it, as the figures table

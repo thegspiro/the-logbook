@@ -658,3 +658,27 @@ a.event-brief-title {
     display: none;
   }
 }
+
+/* Fundraising goals on the Support page. The bar is a native <progress>:
+   the page's content policy allows no inline style, so its width cannot be
+   written into the markup. */
+.goals {
+  list-style: none;
+  padding: 0;
+  margin-bottom: 2rem;
+}
+
+.goals h3 {
+  margin-top: 0;
+}
+
+.figure-line {
+  font-size: 1.125rem;
+}
+
+.goal-bar {
+  display: block;
+  width: 100%;
+  height: 1rem;
+  accent-color: var(--accent);
+}

@@ -413,8 +413,10 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
   member gets a notification, and an email unless they turned that kind of
   event email off, and the toast says how many, for
   example "12 reminder(s) queued". _(2026-11-27)_ Before this date the button
-  answered that reminders were sent and sent nothing. A draft is refused:
-  "Cannot send reminders for an unpublished event". Publish it first.
+  answered that reminders were sent and sent nothing. _(2026-12-05)_ Neither is
+  offered on a draft, since members cannot see it yet; publish it first.
+  Before, both showed there and answered "Cannot send reminders for an
+  unpublished event".
   Reminders are not offered on a cancelled or finalized event.
 
 ![Event attendance list with each member's RSVP and check-in state](./images/04-10-event-attendance.png)
@@ -458,11 +460,11 @@ manages events finds both of these under **More**; a member, or an organizer
 who does not manage events, finds them beside the title:
 
 - **Add to Calendar** is hidden once the event has ended — its scheduled end
-  has passed, or an officer recorded an actual end. _(2026-11-27)_ The
-  calendar file from the button beside the title now carries a location
-  chosen from the department's list; it used to leave it blank. The copy an
-  officer downloads from **More**, and the one from an event's card on the
-  Events list, still leave it blank.
+  has passed, or an officer recorded an actual end. The calendar file
+  carries a location chosen from the department's list, whichever button it
+  came from: beside the title _(2026-11-27)_, under **More**, or on an event's
+  card on the Events list _(2026-12-05)_. It used to leave the location
+  blank.
 - **View QR Code** is hidden once self check-in can no longer succeed: the
   check-in window has closed, the event is cancelled, or attendance is
   finalized. A **Window** event keeps taking check-ins for its "minutes after
