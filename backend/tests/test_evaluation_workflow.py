@@ -54,12 +54,14 @@ from app.models.user import (
     User,
     user_positions,
 )
+from app.schemas.evaluation import TemplateDefinition
 from app.services import evaluation_notice_service
 from app.services.email_service import EmailService
 from app.services.evaluation_notice_service import (
     EvaluationNoticeService,
     reminder_due,
 )
+from app.services.evaluation_service import EvaluationService
 
 pytestmark = [pytest.mark.integration]
 
@@ -3560,6 +3562,45 @@ class TestGoalReview:
             dept, make_client, url, _answers(goals={"text": "Lead two drills."})
         )
         return last["id"]
+
+    async def test_the_builders_preview_shows_the_goals_a_draft_would_copy(
+        self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox
+    ):
+        await _with_goal_review(dept)
+        definition = TemplateDefinition.model_validate(
+            {**DEFINITION, "sections": [*DEFINITION["sections"], GOAL_SECTION]}
+        )
+        this_year = await _next_period(dept)
+        service = EvaluationService(dept.db)
+
+        async def preview(member_id, template_id=dept.template.id):
+            return await service.preview_template(
+                dept.org, definition, member_id, this_year.id, template_id
+            )
+
+        # A first review on the form: nothing for the item to rate.
+        first = await preview(dept.member.id)
+        assert first["sample"] is False
+        assert first["goals_under_review"] is None
+
+        last = await _draft(await make_client(dept.manager), dept)
+        await _finish(
+            dept,
+            make_client,
+            f"/evaluations/{last['id']}",
+            _answers(goals={"text": "Lead two drills."}),
+        )
+
+        second = await preview(dept.member.id)
+        assert second["goals_under_review"]["evaluation_id"] == last["id"]
+        assert [g["text"] for g in second["goals_under_review"]["goals"]] == [
+            "Lead two drills."
+        ]
+        # Another member has no review on the form, a form not yet saved has
+        # no reviews at all, and sample figures have no member.
+        assert (await preview(dept.evaluator.id))["goals_under_review"] is None
+        assert (await preview(dept.member.id, None))["goals_under_review"] is None
+        assert "goals_under_review" not in await preview(None)
 
     async def test_last_years_goals_are_copied_and_must_be_rated(
         self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox

@@ -9,7 +9,10 @@ import pytest
 from pydantic import ValidationError
 
 from app.schemas.evaluation import ItemAnswer, PartContent, TemplateDefinition
-from app.services.evaluation_document_service import _goal_review_answer
+from app.services.evaluation_document_service import (
+    _goal_review_answer,
+    _preview_answer,
+)
 from app.services.evaluation_service import (
     completeness_errors,
     content_hash,
@@ -237,6 +240,25 @@ class TestThePdf:
 
     def test_no_copied_goals_is_said_plainly(self):
         assert _goal_review_answer(None, None) == {
-            "answer": "The previous review set no goals.",
+            "answer": "There are no goals from an earlier review on this form.",
             "notes": [],
         }
+
+    def test_a_preview_for_a_member_lists_their_goals_or_says_there_are_none(self):
+        item = ITEMS["last_goals"]
+        asked = _preview_answer(item, None, None, True)["notes"]
+        assert len(asked) == 1
+
+        with_goals = _preview_answer(item, None, None, True, FROZEN["goals"])
+        assert with_goals["notes"][1:] == [
+            ("Goals", "Lead two drills."),
+            ("Stretch goal", "Earn Officer I."),
+        ]
+
+        first_review = _preview_answer(item, None, None, True, [])
+        assert first_review["notes"][1:] == [
+            (
+                "For this member",
+                "There are no goals from an earlier review on this form.",
+            )
+        ]
