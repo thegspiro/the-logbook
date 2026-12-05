@@ -995,6 +995,20 @@ class FundraisingCampaign(Base):
     hero_image_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     thank_you_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
+    # What the department's public website may say about this campaign's
+    # money, read only while public_page_enabled is on. Each is a separate
+    # choice and all start off, so listing a campaign publishes its name and
+    # description and no figure until somebody chooses one.
+    public_show_goal: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    public_show_raised: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    public_show_progress: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+
     # Donation settings
     allow_anonymous: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="1"

@@ -72,6 +72,7 @@ from app.services.minutes_publishing_service import (
 )
 from app.services.organization_service import OrganizationService
 from app.services.public_events import upcoming_public_events
+from app.services.public_site_fundraising import website_goals
 from app.services.public_site_news_service import PublicSiteNewsService
 from app.services.public_site_service import (
     FORMS_MODULE,
@@ -888,12 +889,18 @@ async def support(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     if not site.row.show_support:
         return await _not_found(request, db, site)
     context = await _context(request, db, site, "support")
+    goals = (
+        await website_goals(db, str(site.org.id), site.modules)
+        if site.row.show_fundraising
+        else []
+    )
     return _html(
         "support.html",
         {
             **context,
             "support": paragraphs(site.row.support_text),
             "donation_links": donation_links(site.row),
+            "goals": goals,
         },
     )
 
