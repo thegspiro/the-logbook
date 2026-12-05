@@ -503,9 +503,9 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <p className="text-theme-text-primary text-sm font-semibold">{order.customerName}</p>
-                <p className="text-theme-text-muted text-xs">
+                <p className="text-theme-text-muted text-xs wrap-break-word">
                   {order.customerEmail} · {order.windowName ?? 'No window'} · {formatDateTime(order.submittedAt, tz)}
                 </p>
               </div>

@@ -135,6 +135,27 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Medical screening: a day-before appointment reminder (2026-12-05)
+
+Nothing blocks a restart. Migration `b911b3aee4e7` creates an empty table,
+`screening_appointment_reminder_sends`, and lets
+`email_templates.template_type` hold `screening_appointment_reminder`. No
+existing row changes.
+
+- **Members start receiving an email.** A new daily scheduled task,
+  `medical_screening_appointment_reminders` (06:20 in the external crontab,
+  and in the in-process scheduler), emails a member the day before a medical
+  screening they are scheduled for. The first run after the upgrade reminds
+  only appointments on the next day. The subject is "Reminder: your
+  appointment is tomorrow"; the body names the requirement and the date,
+  nothing about the result.
+- **On by default** for every department with the Medical Screening module
+  switched on. To turn it off, switch off **Medical Screening Appointment
+  Reminder** under Communications → Email Templates.
+- **External crontab.** An installation that runs scheduled tasks from its own
+  crontab rather than the in-process scheduler should add the line from the
+  header of `backend/app/services/scheduled_tasks.py`.
+
 ### Short Links: a new module, a `/go/` location and a daily clean-up task (2026-12-04)
 
 Nothing here stops a deployment from starting, and nothing changes until a
@@ -1194,6 +1215,35 @@ every authentication and public endpoint at once.
 
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
+
+### Applicants are emailed about their physical; recruitment can be paused; fundraising goals on the Support page; one form to decline and ask to be excused (2026-12-05)
+
+Nothing blocks a restart. Three migrations, all additive, each skipping a step
+already done: `2ab993dafede` (#4920) adds the pause columns to
+`membership_pipelines`, a nullable `recruitment_hold` to
+`prospective_members`, and two values to the email template type enum;
+`a3d7e1c5f9b2` and `b6e2f8a4d1c7` (#4949) add switches to
+`public_site_settings` and `fundraising_campaigns` that default to off.
+Existing pipelines read as open and existing campaigns as not shown, so
+nothing changes until somebody uses the new settings.
+
+- **Applicants with a scheduled screening are now emailed** (#4963). Saving a
+  screening date for an applicant still in the pipeline sends the **Medical
+  Screening Scheduled** email, with a private link to a public "where to go and
+  what to bring" page at `/physicals/<link>`, valid for 90 days and only while
+  the applicant is in the pipeline. Before, only members got the email.
+  Records scheduled before the upgrade are not emailed. The department's
+  switch on the template turns it off for everyone.
+- **A new hourly task, `membership_recruitment_reopen`** (#4920), re-opens a
+  paused pipeline on its re-opening date and emails the applicants the pause
+  held. It does nothing until a pipeline is paused. A host that runs the tasks
+  from cron rather than the built-in scheduler needs the new line from
+  `app/services/scheduled_tasks.py`.
+- **Declining a session or meeting that counts is one form** (#4958). The
+  2026-11-30 entry below says **Not Going** requires a reason; it no longer
+  does. The RSVP form now carries an **Ask to be excused** section, ticked by
+  default, and one **Submit RSVP** saves the answer and sends the request.
+  **Going** or joining the waitlist withdraws a request still waiting.
 
 ### Seat emails open the right tab; a report column and a chat line count completed training only (2026-12-05)
 

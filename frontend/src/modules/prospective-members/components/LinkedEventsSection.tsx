@@ -40,12 +40,24 @@ const LinkedEventsSection: React.FC<LinkedEventsSectionProps> = ({ applicant, tz
       setLinkedEvents([]);
       return;
     }
+    // The drawer reuses this section when another applicant is opened; a
+    // late answer for the previous one would otherwise replace this one's.
+    let cancelled = false;
     setIsLoadingLinkedEvents(true);
     eventLinkService
       .getLinkedEvents(applicant.id)
-      .then(setLinkedEvents)
-      .catch(() => setLinkedEvents([]))
-      .finally(() => setIsLoadingLinkedEvents(false));
+      .then((rows) => {
+        if (!cancelled) setLinkedEvents(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setLinkedEvents([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingLinkedEvents(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [applicant.id]);
 
   const handleOpenEventPicker = useCallback(async () => {

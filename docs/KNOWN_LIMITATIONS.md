@@ -393,6 +393,41 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the December 4 – 5 Documentation Pass (2026-12-05)
+
+Found while checking the guides against the code for #4914 to #4965. None
+was fixed in this pass, because each needs a code change with a test, not a
+correction to wording. The guides describe what the server does.
+
+**Open:**
+
+- **Answering Maybe warns that a waiting excuse request will be withdrawn,
+  and it is not** (#4958). In the RSVP form, `withdrawsPendingRequest` in
+  `frontend/src/hooks/useRSVPForm.ts` is true for any answer other than
+  **Not Going**, so choosing **Maybe** shows "Your request to be excused from
+  this session will be withdrawn when you save." The server withdraws only on
+  **Going** or the waitlist (`EventService.create_or_update_rsvp`, which
+  calls `_withdraw_excuse_requests` for `going` and `waitlisted` only), so
+  after a Maybe the request stays pending. This affects only events whose
+  allowed answers include Maybe. **Decision needed:** whether Maybe should
+  withdraw the request (change the server) or leave it (narrow the warning to
+  Going and the waitlist). Guides 02 and 04 follow the server.
+- **Three scheduled equipment-check tasks still commit once per
+  organization** (#4942). `run_post_shift_validation`, the event-reminder
+  runner and `run_end_of_shift_summary` commit their stamps once per
+  organization, so an error on one shift rolls back the stamps of every other
+  shift in that organization and the next run can send their notices again.
+  #4942 fixed exactly this for shift reminders. Recorded as open in Pass 8 of
+  `docs/app-review/equipment-check.md`; listed here because the effect is a
+  repeated email (Pitfall #36).
+- **An applicant's private Physicals link cannot be sent again** (#4963).
+  The link to `/physicals/<link>` goes out only in the **Medical Screening
+  Scheduled** email, which is sent when a screening date is saved, and it
+  stops working after 90 days. There is no **Resend** action. An applicant who
+  loses the email can only be sent a new one by rescheduling the screening,
+  or given the directions by hand. Guide 13 says so. **Decision needed:**
+  whether coordinators need a resend action on the screening record.
+
 ## Found by the December 3 – 4 Documentation Pass (2026-12-04)
 
 Found while checking the guides against the code for #4828 to #4913. No code
@@ -14909,6 +14944,54 @@ including a more privileged member's. Every other administrator action on a
 member applies the account ceiling.
 
 **The decision:** whether the photo routes apply it too.
+
+## Membership Pipeline — Decisions From App Review B9 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/membership-pipeline.md` → Pass 8.
+
+### MP2-46 — A held application is released before it is started
+
+When recruitment re-opens, or a coordinator resumes a held application,
+`release_recruitment_hold` clears the hold and commits. Only after that does it
+send the email and call `start_held_application`, which completes the form
+stage. If the start fails, or the worker stops in between, the applicant is
+left ACTIVE on the form stage. Their answers are stored, but no stage is
+completed and no stage email is sent. The hourly task looks only for rows that
+are still held, so nothing retries. The service's docstring says "A release
+that fails is left held", which is not true for this case.
+
+**The decision:** keep a "starting" marker until the start commits, and have
+the hourly task finish what it finds (the application stays held in effect).
+Or release the applicant and flag them for a coordinator. Either way the hold
+column gains a value, so this is not a review fix.
+
+### MP2-47 — Closed recruitment and the form's application path disagree
+
+- **Signed-in submissions:** an application form submitted while signed in
+  (`POST /forms/{id}/submit`) is not checked against the pause before it is
+  stored. In closed mode, `create_prospect` then refuses, and
+  `_process_integrations` logs "Failed to auto-create prospect" at error level.
+  The submission is kept, with no applicant.
+- **Public submissions:** a visitor who passes the public check as "closed"
+  commits is told "Thank you for your submission!", with the same result.
+
+**The decision:** whether a signed-in member's application is refused while
+recruitment is closed or let through like an officer's entry, and whether a
+submission that loses the race is refused (409) or kept and shown to a
+coordinator.
+
+### MP2-48 — Saving a stale pause screen pauses recruitment again
+
+While the screen shows the pipeline as paused, Save sends the settings without
+asking. `pause()` starts a new pause when the pipeline is open. If another
+officer re-opened it in the meantime, the save pauses recruitment again. With
+the freeze on, it also puts the applicants just released back on hold. The
+toast reads "Pause settings saved".
+
+**What is needed:** an optional `expect_paused` on the pause request, answered
+with 409 when the pipeline's state differs, so that the screen reloads.
+Alternatively, split "edit the pause" from "start a pause". Either is an API
+change.
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 7 (2026-11-30)
 

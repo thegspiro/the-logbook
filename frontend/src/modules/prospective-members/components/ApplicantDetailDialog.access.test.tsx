@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   storeState: {
     isLoadingApplicant: false,
     fetchApplicant: vi.fn(),
+    refreshApplicant: vi.fn(),
     fetchApplicants: vi.fn(),
     fetchElectionPackage: vi.fn(),
     currentElectionPackage: null,
