@@ -122,3 +122,20 @@ describe('SectionsEditor officer ranks', () => {
     expect(next?.officer_ranks).toEqual(['captain']);
   });
 });
+
+// App review B16 pass 8: an emptied section weight became 0 at once.
+describe('SectionsEditor section weight while a value is typed', () => {
+  it('leaves an emptied weight empty until a number is typed', async () => {
+    const changed = vi.fn<(d: TemplateDefinition) => void>();
+    const user = userEvent.setup();
+    renderWithRouter(<Harness onChange={changed} />);
+
+    const weight = screen.getByLabelText('Section weight in overall (%)');
+    await user.clear(weight);
+    expect(weight).toHaveValue(null);
+    expect(changed).not.toHaveBeenCalled();
+
+    await user.type(weight, '40');
+    expect(changed.mock.lastCall?.[0].sections[0]?.weight).toBe(40);
+  });
+});
