@@ -12,7 +12,7 @@
  * revealing a message the member was never sent.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AlertCircle, ArrowLeft, Check, CheckCheck, Loader2, Megaphone, Pin } from 'lucide-react';
 import { Breadcrumbs, EmptyState, LinkifiedText, SkeletonPage } from '../../../components/ux';
@@ -33,27 +33,34 @@ const MessageDetailPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isAcknowledging, setIsAcknowledging] = useState(false);
 
+  // Following a link from one message to another reuses this page; only the
+  // load for the id now in the URL may fill it.
+  const requestIdRef = useRef(0);
+
   const load = useCallback(async () => {
     if (!messageId) return;
+    const requestId = ++requestIdRef.current;
+    const isCurrent = () => requestId === requestIdRef.current;
     setIsLoading(true);
     setError(null);
     try {
       const data = await messagesService.getInboxMessage(messageId);
+      if (!isCurrent()) return;
       setMessage(data);
       // Opening the message is what marks it read — the same trigger the
       // inbox used when its rows expanded in place.
       if (!data.is_read) {
         try {
           await messagesService.markAsRead(data.id);
-          setMessage((prev) => (prev ? { ...prev, is_read: true } : prev));
+          if (isCurrent()) setMessage((prev) => (prev?.id === data.id ? { ...prev, is_read: true } : prev));
         } catch {
           // Non-fatal: reading still works even if the read receipt fails.
         }
       }
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Unable to load this message. Try again.'));
+      if (isCurrent()) setError(getErrorMessage(err, 'Unable to load this message. Try again.'));
     } finally {
-      setIsLoading(false);
+      if (isCurrent()) setIsLoading(false);
     }
   }, [messageId]);
 
@@ -65,8 +72,16 @@ const MessageDetailPage: React.FC = () => {
     if (!message) return;
     setIsAcknowledging(true);
     try {
-      await messagesService.acknowledge(message.id);
-      setMessage((prev) => (prev ? { ...prev, is_acknowledged: true, is_read: true } : prev));
+      const acknowledgedId = message.id;
+      await messagesService.acknowledge(acknowledgedId);
+      // The endpoint answers with no body, so the moment is stamped here; a
+      // reload shows the server's own time.
+      const acknowledgedAt = new Date().toISOString();
+      setMessage((prev) =>
+        prev?.id === acknowledgedId
+          ? { ...prev, is_acknowledged: true, acknowledged_at: acknowledgedAt, is_read: true }
+          : prev
+      );
       toast.success('Acknowledged');
     } catch {
       toast.error('Unable to acknowledge this message. Try again.');
