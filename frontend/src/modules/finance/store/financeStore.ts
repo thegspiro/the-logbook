@@ -63,10 +63,12 @@ async function renumberSteps(chainId: string, steps: ApprovalChainStep[]): Promi
 }
 
 /**
- * The step was deleted and only the renumbering after it failed. Renumbering
- * after a delete only closes the gap the step left, so a failure part-way
- * leaves the remaining steps in the same order (routing reads the order, not
- * the numbers); the page must not report the delete itself as failed.
+ * The step was deleted and only the renumbering after it failed, so the page
+ * must not report the delete itself as failed. In a chain whose numbers were
+ * distinct the failure leaves only a gap, which routing ignores (it reads the
+ * order, not the numbers); in one where two steps already shared a number
+ * (FIN2-34/36) a part-way renumbering can reorder them, so the page points
+ * the officer at the order rather than vouching for it.
  */
 export class StepRenumberError extends Error {
   constructor(cause: unknown) {

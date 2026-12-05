@@ -555,7 +555,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
       } catch (err: unknown) {
         toast.error(
           err instanceof StepRenumberError
-            ? `${err.message} They still run in the same order.`
+            ? `${err.message} Check the order below.`
             : getErrorMessage(err, 'Could not delete the step.')
         );
       } finally {
