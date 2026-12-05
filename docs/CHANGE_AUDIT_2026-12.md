@@ -5,6 +5,41 @@ section at the top of the current month's file, and a new month starts a
 new file. The plain-language handoff for each pass is in
 [`wiki/Recent-Changes-2026-12.md`](../wiki/Recent-Changes-2026-12.md).
 
+## Change audit: Short Links, December 4 – 5, 2026
+
+One feature, not a pass over a range of merges: #4924, the Short Links module
+(merged 2026-12-04 20:59 UTC), and #4943, which documents it in the wiki. It
+is filed here at the owner's request so the module has an entry before the
+next pass. The next pass's range is unchanged: it still starts after
+`1a2d1695` and includes #4924, and it should check the two rows below rather
+than write them again. Two migrations landed, both in #4924. The wiki text was
+checked against the code on `main`. `CHANGELOG.md` stays closed.
+
+| Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Guide | Disposition                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Short Links module (#4924): a department's own link shortener at `/links`, off by default; short addresses at `/go/<short name>` answered by the backend with a `302`; **New link** with **Goes to**, **Label**, **Short name** and **Expires**; **Copy short link**, **QR code** with **Download PNG**, **Clicks**, **Edit**, **Delete**; a click report with **Clicks**, **Visitors** and **Automated visits**, a daily chart, referrer, device, browser and system breakdowns, and **Export clicks (CSV)**; permissions `links.view` and `links.manage`; a daily `prune_short_link_clicks` task | none  | Its own docs (`APPLICATION_PAGES.md`, `UPGRADING.md`, `DATABASE_SCHEMA.md`) match the code. **Missing before #4943:** every wiki page. **Still missing:** a member-facing guide in `docs/training/` (none covers the module; guide 08 or a new guide is the likely home), a `GLOSSARY.md` entry, a `docs/README.md` index row and a module reference under `docs/` |
+| Short Links in the wiki (#4943): new `Module-Short-Links`; the module added to `Home`, `_Sidebar`, the wiki `README`, `Configuration-Modules`, `API-Reference` (the `/api/v1/links` prefix and the public `/go/{code}` redirect), `Role-System` (both permissions, and three position summaries) and `Security-Privacy` (click retention)                                                                                                                                                                                                                                                          | none  | Written from the code, not from the PR text. Limits and messages checked against `short_link_service.py`, the redirect against `api/public/short_links.py`, labels against `frontend/src/modules/links/`                                                                                                                                                           |
+
+**YouTube scripts:** not checked. None mentions a link shortener.
+
+**Migrations:** two, both in #4924. `1aceddf708f9` adds `short_links` and
+`short_link_clicks` and changes no existing table. `d4e371e0032e` adds
+`links.view` and `links.manage` to the seeded Chief, Deputy Chief, Assistant
+Chief, President, Community Outreach Manager and Communications Officer
+positions, and leaves positions a department created alone. `UPGRADING.md`
+has the entry, "Short Links: a new module, a `/go/` location and a daily
+clean-up task", and it is correct: an installation that serves the frontend
+from its own nginx must add the `location ^~ /go/` block.
+
+**Escalated, not fixed:** nothing recorded in `docs/KNOWN_LIMITATIONS.md`. The
+missing training guide, glossary entry, `docs/README.md` row and module
+reference are listed in the first row above for the next pass.
+
+**Screenshots:** none taken. `/links`, the **New short link** dialog, the
+**QR code** dialog and the click report at `/links/<link id>` have no
+screenshot, and nothing was added to
+[`training/SCREENSHOT_CURRENCY.md`](training/SCREENSHOT_CURRENCY.md).
+
 ## Change audit: December 3 – 4, 2026
 
 The 33 first-parent merges after `9bb61bba` through `1a2d1695` (2026-12-04

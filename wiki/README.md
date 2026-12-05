@@ -38,6 +38,7 @@ Per-module pages are listed in full in `_Sidebar.md`. Added most recently:
 
 - **Module-Governance-Org-Chart.md** — the department's chain of command (`/governance/org-chart`), added 2026-08-24
 - **Module-Testing-Checklist.md** — the pre-launch walkthrough, which became a switched-off-by-default module on 2026-08-27
+- **Module-Short-Links.md** — the department's own link shortener (`/links`, `/go/<short name>`), a switched-off-by-default module added 2026-12-04
 
 ### Release handoffs
 

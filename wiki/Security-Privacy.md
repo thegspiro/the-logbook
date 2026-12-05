@@ -359,6 +359,11 @@ results share the table and are never deleted by retention.
   days**, a fixed platform-wide period, and deleted daily by the
   `prune_public_portal_access_log` task. It is not configurable
   per department.
+- **Short-link click detail** (the time, the referring site's host name and
+  the device, browser and system family; never an IP address) is kept **365
+  days**, a fixed platform-wide period, and deleted daily by the
+  `prune_short_link_clicks` task. Each link's lifetime click total is kept.
+  See [Short Links](Module-Short-Links#what-is-stored-about-a-visitor).
 - **Audit records** follow their own 7-year rule — see
   [Audit Logging → Retention Policy](Security-Audit-Logging#retention-policy).
 
