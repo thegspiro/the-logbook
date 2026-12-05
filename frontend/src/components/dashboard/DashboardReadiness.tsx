@@ -1,6 +1,7 @@
 import React from 'react';
-import { ChevronRight, ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react';
-import { computeReadiness, joinClauses } from '../../utils/readiness';
+import { Link } from 'react-router';
+import { ChevronRight, ShieldAlert, ShieldCheck, ShieldX, Stethoscope } from 'lucide-react';
+import { computeReadiness, joinClauses, screeningsNeedAction } from '../../utils/readiness';
 import type { ReadinessCert, ReadinessLevel, ReadinessScreenings } from '../../utils/readiness';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 
@@ -40,6 +41,13 @@ interface DashboardReadinessProps {
    * only, and says so rather than implying screenings were checked and passed.
    */
   screenings?: ReadinessScreenings | null | undefined;
+  /**
+   * The physicals information page, when the department runs the module.
+   * Offered beneath the card while a screening is due or overdue, so the
+   * member is one tap from where to go and what to bring. Names no screening:
+   * the dashboard is often a tablet left at a station.
+   */
+  screeningInfoPath?: string | undefined;
   onOpen: () => void;
 }
 
@@ -52,7 +60,13 @@ interface DashboardReadinessProps {
  * note is not decoration — without it a green line reads as a full clearance,
  * and a member could skip checking the things this cannot see.
  */
-const DashboardReadiness: React.FC<DashboardReadinessProps> = ({ certs, positions, screenings, onOpen }) => {
+const DashboardReadiness: React.FC<DashboardReadinessProps> = ({
+  certs,
+  positions,
+  screenings,
+  screeningInfoPath,
+  onOpen,
+}) => {
   const readiness = computeReadiness(certs, screenings);
   if (!readiness) return null;
 
@@ -67,7 +81,7 @@ const DashboardReadiness: React.FC<DashboardReadinessProps> = ({ certs, position
   if (seats.length > 0) inputs.push('seats');
   const scope = joinClauses(inputs);
 
-  return (
+  const card = (
     <button
       type="button"
       onClick={onOpen}
@@ -104,6 +118,22 @@ const DashboardReadiness: React.FC<DashboardReadinessProps> = ({ certs, position
       </span>
       <ChevronRight className="text-theme-text-muted h-5 w-5 shrink-0" aria-hidden="true" />
     </button>
+  );
+
+  // A link of its own rather than inside the card: the card is a button, and
+  // one interactive element cannot hold another.
+  if (!screeningInfoPath || !screeningsNeedAction(screenings)) return card;
+  return (
+    <div className="space-y-1.5">
+      {card}
+      <Link
+        to={screeningInfoPath}
+        className="text-theme-alert-info-text touch:min-h-11 inline-flex items-center gap-1.5 px-1 text-sm underline"
+      >
+        <Stethoscope className="h-4 w-4" aria-hidden="true" />
+        Physicals: where to go and what to bring
+      </Link>
+    </div>
   );
 };
 
