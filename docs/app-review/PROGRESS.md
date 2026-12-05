@@ -42,7 +42,7 @@ from its open list.
 | B1  | medical-screening          | MS2    | ✅     |
 | B2  | apparatus                  | AP2    | ✅     |
 | B3  | inventory                  | INV2   | ✅     |
-| B4  | facilities                 | FAC2   | ⬜     |
+| B4  | facilities                 | FAC2   | ✅     |
 | B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ⬜     |
 | B7  | equipment-check            | EC2    | ⬜     |
@@ -4525,6 +4525,20 @@ secrets redacted for non-admins. See
     ELEC2-41, the wording of a motion under a failed quorum.
 
   Gate clean. See elections.md → Pass 9. Next: B6 meetings & minutes.
+
+- **B4 facilities ✅ (pass 8).** Only one fix had touched facilities since pass 7
+  (a test-backed dialog fix), so this pass took up pass 7's open list.
+  **5 fixed, 0 flagged:**
+  - FAC2-29: two photos could both become primary under concurrent requests.
+  - FAC2-30 (MED): every detail section, Files and utility readings included,
+    read a failed load as an empty list with "(0)".
+  - FAC2-31 (MED): a failed facility load said "Facility not found" for any
+    error.
+  - FAC2-32: a double tap on Mark completed sent two PATCHes.
+  - FAC2-33: New Inspection was offered on edit, though create accepts
+    `facilities.create`.
+
+  Gate clean. See facilities.md → Pass 8. Next: B5 elections.
 
 - **B3 inventory ✅ (pass 8).** Inventory's changes since pass 7 were all
   equipment-check screens that B7 had already reviewed, so this pass took up

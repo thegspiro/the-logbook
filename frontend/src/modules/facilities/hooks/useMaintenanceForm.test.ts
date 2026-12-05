@@ -259,3 +259,42 @@ describe('useMaintenanceForm paging (FAC2-5)', () => {
     expect(result.current.total).toBe(120);
   });
 });
+
+describe('useMaintenanceForm marking a record completed', () => {
+  beforeEach(() => {
+    getMaintenancePage.mockReset();
+    getMaintenanceTypes.mockReset();
+    updateMaintenanceRecord.mockReset();
+    getMaintenancePage.mockResolvedValue({ items: [existing], total: 1, skip: 0, limit: 50 });
+    getMaintenanceTypes.mockResolvedValue([]);
+  });
+
+  it('sends one PATCH for a double tap, and reports the record as in flight until it answers', async () => {
+    let answer: (value: unknown) => void = () => {};
+    updateMaintenanceRecord.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    const { result } = renderHook(() => useMaintenanceForm({ facilityId: 'fac-1' }));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let first: Promise<void> = Promise.resolve();
+    let second: Promise<void> = Promise.resolve();
+    act(() => {
+      first = result.current.handleComplete(existing);
+      second = result.current.handleComplete(existing);
+    });
+
+    expect(updateMaintenanceRecord).toHaveBeenCalledTimes(1);
+    expect(result.current.completingIds.has('rec-1')).toBe(true);
+
+    await act(async () => {
+      answer(existing);
+      await Promise.all([first, second]);
+    });
+
+    expect(updateMaintenanceRecord).toHaveBeenCalledTimes(1);
+    expect(result.current.completingIds.has('rec-1')).toBe(false);
+  });
+});

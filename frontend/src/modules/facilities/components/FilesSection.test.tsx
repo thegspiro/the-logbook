@@ -145,3 +145,32 @@ describe('FilesSection caption dialog', () => {
     expect(within(dialog).getByRole('textbox', { name: /Caption/ })).toHaveValue('Front at dusk');
   });
 });
+
+describe('FilesSection when the load fails', () => {
+  beforeEach(() => {
+    vi.mocked(facilitiesService.getPhotos).mockReset();
+    vi.mocked(facilitiesService.getFacilityDocuments).mockReset();
+    vi.mocked(facilitiesService.getPhotos).mockRejectedValueOnce(new Error('Network Error'));
+    vi.mocked(facilitiesService.getPhotos).mockResolvedValue([photo]);
+    vi.mocked(facilitiesService.getFacilityDocuments).mockResolvedValue([]);
+  });
+
+  it('says the load failed instead of reading as empty lists, and retries', async () => {
+    const user = userEvent.setup();
+    render(<FilesSection facilityId="f1" canCreate={false} canEdit={false} canDelete={false} canViewSensitive />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load facility files');
+    expect(screen.queryByText(/Photos \(0\)/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Documents \(0\)/)).not.toBeInTheDocument();
+    expect(screen.queryByText('No photos uploaded.')).not.toBeInTheDocument();
+    expect(screen.queryByText('No documents uploaded.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('station.jpg')).toBeInTheDocument();
+    expect(screen.getByText(/Photos \(1\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Documents \(0\)/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(facilitiesService.getPhotos).toHaveBeenCalledTimes(2);
+  });
+});

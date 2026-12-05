@@ -47,7 +47,7 @@ function parseDueWithin(raw: string | null): number | undefined {
 }
 
 export default function InspectionsListPage() {
-  const { canEdit, canDelete } = useFacilitiesAccess();
+  const { canCreate, canEdit, canDelete } = useFacilitiesAccess();
   const tz = useTimezone();
   const [searchParams, setSearchParams] = useSearchParams();
   const dueWithinDays = parseDueWithin(searchParams.get('dueWithin'));
@@ -94,7 +94,8 @@ export default function InspectionsListPage() {
         title="Inspections"
         subtitle="Track and manage inspections across all facilities"
         actions={
-          canEdit && (
+          // POST /inspections accepts facilities.create; editing needs .edit.
+          canCreate && (
             <button onClick={() => openCreate()} className="btn-primary flex shrink-0 items-center gap-2">
               <Plus className="h-4 w-4" /> New Inspection
             </button>
@@ -260,7 +261,7 @@ export default function InspectionsListPage() {
       )}
       <ListPager page={page} total={total} pageSize={pageSize} onPageChange={setPage} />
 
-      {canEdit && showModal && (
+      {(canCreate || canEdit) && showModal && (
         <InspectionRecordDialog form={form} titleId="inspection-list-dialog-title" facilities={facilities} />
       )}
     </div>

@@ -58,7 +58,7 @@ describe('facility record dialogs', () => {
 
   it('names the inspection dialog and its fields', async () => {
     const user = userEvent.setup();
-    renderWithRouter(<InspectionsSection facilityId="f-1" canEdit canDelete />);
+    renderWithRouter(<InspectionsSection facilityId="f-1" canCreate canEdit canDelete />);
     await user.click(await screen.findByRole('button', { name: /New Inspection/ }));
 
     const dialog = screen.getByRole('dialog', { name: 'New Inspection' });
@@ -74,7 +74,7 @@ describe('facility record dialogs', () => {
   // top of the screen. Portalled, it is a child of the body like every other.
   it.each([
     ['maintenance', () => <MaintenanceSection facilityId="f-1" canEdit canDelete />, /New Record/],
-    ['inspection', () => <InspectionsSection facilityId="f-1" canEdit canDelete />, /New Inspection/],
+    ['inspection', () => <InspectionsSection facilityId="f-1" canCreate canEdit canDelete />, /New Inspection/],
   ])('renders the %s dialog outside the section', async (_, ui, button) => {
     const user = userEvent.setup();
     const { container } = renderWithRouter(ui());
@@ -140,7 +140,7 @@ describe('facility record dialogs', () => {
       response: { status: 422, data: { detail: [{ field: 'inspector_organization', message: 'Value is too long.' }] } },
     });
     const user = userEvent.setup();
-    renderWithRouter(<InspectionsSection facilityId="f-1" canEdit canDelete />);
+    renderWithRouter(<InspectionsSection facilityId="f-1" canCreate canEdit canDelete />);
     await user.click(await screen.findByRole('button', { name: /New Inspection/ }));
     const dialog = screen.getByRole('dialog', { name: 'New Inspection' });
     await user.type(within(dialog).getByRole('textbox', { name: /^Title/ }), 'Annual');
@@ -155,7 +155,7 @@ describe('facility record dialogs', () => {
 
   it('asks before Escape discards a typed inspection title', async () => {
     const user = userEvent.setup();
-    renderWithRouter(<InspectionsSection facilityId="f-1" canEdit canDelete />);
+    renderWithRouter(<InspectionsSection facilityId="f-1" canCreate canEdit canDelete />);
     await user.click(await screen.findByRole('button', { name: /New Inspection/ }));
     const dialog = screen.getByRole('dialog', { name: 'New Inspection' });
     await user.type(within(dialog).getByRole('textbox', { name: /^Title/ }), 'Annual');

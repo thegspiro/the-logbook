@@ -7,6 +7,7 @@ import { useConfirm } from '@/contexts/ConfirmContext';
 import { facilitiesService, type FacilityDocument, type FacilityPhoto } from '@/services/facilitiesServices';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { blankToNull } from '@/utils/formValues';
+import { LoadFailedNotice } from '@/components/training/LoadFailedNotice';
 
 interface EditTarget {
   kind: 'photo' | 'document';
@@ -32,6 +33,7 @@ export default function FilesSection({
   const [photos, setPhotos] = useState<FacilityPhoto[]>([]);
   const [documents, setDocuments] = useState<FacilityDocument[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   // The server's refusal of a caption or description, shown on the field
@@ -48,8 +50,11 @@ export default function FilesSection({
       ]);
       setPhotos(nextPhotos);
       setDocuments(nextDocuments);
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to load facility files'));
+      setLoadError(false);
+    } catch {
+      // Not empty lists: "Photos (0)" would state a fact the failed request
+      // cannot vouch for.
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -182,8 +187,14 @@ export default function FilesSection({
           />
         </div>
       )}
-      {list('photo', photos)}
-      {canViewSensitive && list('document', documents)}
+      {loadError ? (
+        <LoadFailedNotice message="Failed to load facility files." onRetry={() => void load()} />
+      ) : (
+        <>
+          {list('photo', photos)}
+          {canViewSensitive && list('document', documents)}
+        </>
+      )}
       <PromptDialog
         isOpen={editTarget !== null}
         onClose={() => setEditTarget(null)}

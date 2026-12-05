@@ -88,6 +88,7 @@ describe('facilitiesStore', () => {
       isLoadingDetail: false,
       isLoadingDashboard: false,
       error: null,
+      detailLoadError: null,
     });
   });
 
@@ -276,6 +277,37 @@ describe('facilitiesStore', () => {
       expect(state.selectedFacility).toBeNull();
       expect(state.isLoadingDetail).toBe(false);
       expect(state.error).toBe('Facility not found');
+    });
+
+    it('records a 404 as not found', async () => {
+      mockGetFacility.mockRejectedValue({ response: { status: 404, data: { detail: 'Facility not found' } } });
+
+      await useFacilitiesStore.getState().loadFacilityDetail('gone');
+
+      expect(useFacilitiesStore.getState().detailLoadError).toBe('not_found');
+    });
+
+    it.each([
+      ['a server error', { response: { status: 500, data: { detail: 'Internal Server Error' } } }],
+      ['a network failure', new Error('Network Error')],
+    ])('records %s as a failed load, not as not found', async (_label, err) => {
+      mockGetFacility.mockRejectedValue(err);
+
+      await useFacilitiesStore.getState().loadFacilityDetail('f1');
+
+      expect(useFacilitiesStore.getState().detailLoadError).toBe('failed');
+    });
+
+    it('clears the failure when a retry succeeds', async () => {
+      mockGetFacility.mockRejectedValueOnce(new Error('Network Error'));
+      mockGetFacility.mockResolvedValueOnce(mockFacility);
+
+      await useFacilitiesStore.getState().loadFacilityDetail('f1');
+      expect(useFacilitiesStore.getState().detailLoadError).toBe('failed');
+      await useFacilitiesStore.getState().loadFacilityDetail('f1');
+
+      expect(useFacilitiesStore.getState().detailLoadError).toBeNull();
+      expect(useFacilitiesStore.getState().selectedFacility).toEqual(mockFacility);
     });
 
     it('should set isLoadingDetail during fetch', async () => {
