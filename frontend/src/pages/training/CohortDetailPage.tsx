@@ -545,7 +545,7 @@ export const CohortDetailPage: React.FC = () => {
                         {member.status}
                       </span>
                     </div>
-                    {member.email && <p className="text-theme-text-muted text-xs">{member.email}</p>}
+                    {member.email && <p className="text-theme-text-muted text-xs break-all">{member.email}</p>}
                     {(member.missed_classes_pending ?? 0) > 0 && (
                       <button
                         type="button"

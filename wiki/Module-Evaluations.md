@@ -307,7 +307,10 @@ question is now asked whenever a member is chosen, even if that member's
 preview failed to load and the screen still shows earlier figures; before,
 the download could go ahead unasked. The preview also always shows the member
 last chosen: switching quickly between two members could leave the first
-member's figures on screen under the second one's name.
+member's figures on screen under the second one's name. _(2026-12-05)_ In
+the preview PDF a section may run on to the next page between two items,
+rather than moving whole and leaving most of a page blank; an item is never
+split, and a signed evaluation's PDF still keeps each section on one page.
 
 _(2026-12-05)_ A **goal review** item in the preview follows the member too.
 With a member chosen it shows the goals that member's last finalized review on
@@ -506,7 +509,9 @@ sees the goals it rates — even an evaluator who cannot open last year's review
 (the department's choice, 2026-11-21, so the record carries what it rates). The
 goals and results are printed on the PDF and covered by the signatures, but do
 not count toward any grade. With no previous review, or one that set no goals,
-the item has nothing to rate and asks for nothing.
+the item has nothing to rate and asks for nothing: it reads "There are no
+goals from an earlier review on this form, so there is nothing to rate here."
+_(2026-12-05)_
 
 ## Period results
 

@@ -1052,6 +1052,11 @@ up to N", or a ranking).
 3. Select **Cast Ballot**, check the summary and confirm. Everything you chose
    is saved together. If any choice is refused (for example, you may not vote
    on that item), nothing is saved and the message names the item.
+   _(2026-12-05)_ The ballot then reads itself again under the message,
+   keeping your selections: an item already voted on in the meantime (from
+   another tab, or by your proxy holder) shows as done, so selecting **Cast Ballot** again sends only what is still open. If
+   that re-read fails too, the message ends _"The ballot could not be
+   refreshed; reload the page before trying again."_
 4. The page shows a **receipt** for each vote: _"Save this receipt to verify
    your vote was counted. It cannot reveal how you voted."_ The check form
    under the ballot verifies a receipt later. See
@@ -1070,7 +1075,10 @@ An item you have already voted on is shown as done.
 1. Open the ballot email from your department.
 2. Select the voting link.
 3. The ballot page shows only the items and candidates you may vote on.
-4. Make your choices. The ballot follows the voting method:
+4. Make your choices. Each item follows its own voting method, which can
+   differ from the rest of the election _(2026-12-05: the link used to check
+   every item against the election's method, so a ranked item on a
+   one-choice election refused every rank)_:
    - one choice: round buttons;
    - approval or several seats: tick boxes — tick every candidate you support,
      up to any limit;
@@ -1337,7 +1345,9 @@ an **anonymous** election it is allowed only if the absent member agrees:
   who was sent a ballot.
 - **Everyone else** sees no vote count until the election closes — unless
   **Show Results Immediately** was set. Then the count and running tally
-  show, but the list of who was sent a ballot still does not.
+  show, but the list of who was sent a ballot still does not. _(2026-12-05)_
+  The tally on your election page updates as soon as you cast your vote;
+  before, it left your vote out until you reloaded the page.
 - Ballots — the emailed link and the ballot in the app — show each candidate's
   name and statement only. They never show which member account a candidate
   is or who nominated them.
@@ -1418,6 +1428,16 @@ This panel appears once the election is open:
   another's.
 - **Ties are named**: "Tie — co-winners per policy" or "Tie — runoff round
   created".
+- **Motions read as motions in the emailed report** _(2026-12-05)_. An
+  Approve or Deny item's leading row reads **Winner**, as on the screen,
+  rather than **Elected**, and a line under it says **Motion passed** or
+  **Motion failed**: passed exactly when Approve won, the same rule that sets
+  a membership applicant's pipeline status. A tie with no winner declared
+  gets no verdict line; the tie line says how it will be decided. When
+  quorum was not met the line reads **Motion failed**.
+- **An item saved without a title** reads **Untitled item** _(2026-12-05)_
+  on the ballot, its confirmation, the results and the results table filed
+  in minutes, rather than a blank or a string of letters and numbers.
 - **Quorum** is reported only where there is one. Otherwise it reads "No
   quorum requirement".
 - **Who closed it and when** — see above.
@@ -1476,6 +1496,25 @@ you create it:
 
 With any option except co-winners, the results flag the tie clearly, no
 winner is declared, and the close records the tie in the audit log.
+
+_(2026-12-05)_ When the election's quorum was not met, no winner is declared
+whatever the tie rule, and the results say so for a tied race: _"Tie for
+(race) — quorum was not met, so no winner is declared and the tie is not
+resolved."_ Before, the banner still announced co-winners or the tie rule
+beside the notice that the results were not valid.
+
+> **Screenshot needed** (`14-36-tie-quorum-not-met.png`): a closed test
+> election's **Results** with quorum not met and a tied race, showing the
+> _"Tie for … — quorum was not met, so no winner is declared and the tie is
+> not resolved."_ banner under the quorum notice.
+
+> **Check it yourself (ELEC2-40, open): a tied motion carries under the
+> default rule.** With **Declare all tied candidates winners**, a single-seat
+> Approve or Deny item that ties (5 to 5, say) marks both Approve and Deny
+> as winners. The emailed report then says **Motion passed**, and a
+> membership vote marks the applicant elected. Under ordinary meeting rules a
+> tied motion fails. Until the owner decides, choose another tie rule on an
+> election whose motions could tie, or check a tied motion by hand.
 
 > **Important.** Set the tie rule to match your bylaws **before** opening.
 > Choosing a tie-breaking rule after seeing the totals is exactly the argument

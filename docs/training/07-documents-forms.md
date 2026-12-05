@@ -168,6 +168,9 @@ the positions chosen for it.
   member also needs at least one of them. For example, pick Inventory
   management for the quartermaster's files. A permission follows the member
   if they change position.
+- If the list of permissions cannot be loaded, the box says so ("Could not
+  load the permissions. …") with **Try again** _(2026-12-05; before, it read
+  "No permissions match.", as if the department had none)_.
 
 ### Managing a Folder
 
@@ -230,7 +233,10 @@ access** kind; a department can make it required under notification settings.
    used because the box is blank, is shortened to 200, keeping its extension.
 4. Choose the **Folder**. **General Documents (default)** files it into
    General Documents. The folder you have open is offered as **(current)**.
-5. Select **Upload**.
+5. Select **Upload**. While the file is uploading, **Cancel**, the **X** and
+   Escape do nothing, so the window stays open until the upload finishes or
+   fails _(2026-12-05; before, closing it did not stop the upload, and the
+   file still arrived after you had discarded it)_.
 
 **What you can upload:** PDF, Word, Excel, PowerPoint, text, CSV, images (JPEG,
 PNG, GIF, WebP) and ZIP files, up to **50 MB** each. The Logbook checks what
@@ -240,7 +246,14 @@ the file really is, not just its name.
 
 ### Document Actions
 
-- **Download** — save the file to your device.
+- **Download** — save the file to your device. It is saved under a name
+  The Logbook builds: the date the document was added and its **Document
+  Name**, such as `2026-10-08_Treasurer-report.pdf`, not the name the file was
+  uploaded with _(2026-12-05; before, the browser used the uploaded file
+  name)_. Downloads of published minutes' attachments and of forms on
+  the Physicals page do the same.
+- A name or description too long for the list is cut short with "…"; point at
+  it with the mouse to read it in full _(2026-12-05)_.
 - **Delete** — permanently deletes the document and its file, after a
   **Delete Document** confirmation that names the document and says it cannot
   be undone. Only roles that can manage documents see it. If the delete is
