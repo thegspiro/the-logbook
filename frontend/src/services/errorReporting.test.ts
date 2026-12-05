@@ -460,6 +460,12 @@ describe('sanitizePath', () => {
     // /public/v1/shift-evaluations/....
     ['/shift-evaluation/qr-secret', '/shift-evaluation/[REDACTED]'],
     ['/api/public/v1/shift-evaluations/qr-secret/submit', '/api/public/v1/shift-evaluations/[REDACTED]/submit'],
+    // An applicant's physicals page link: the page and the public API.
+    ['/physicals/payload.signature', '/physicals/[REDACTED]'],
+    [
+      '/api/public/v1/physicals/payload.signature/documents/doc-1',
+      '/api/public/v1/physicals/[REDACTED]/documents/doc-1',
+    ],
   ])('redacts tokenized path %s', (path, expected) => {
     expect(sanitizePath(path)).toBe(expected);
   });

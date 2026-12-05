@@ -9,12 +9,7 @@ import type {
   AttendanceWaiverEligibility,
   AttendanceWaiverRequest,
 } from '../types/attendanceWaiver';
-import {
-  AttendanceWaiverCapPeriod,
-  AttendanceWaiverReasonText,
-  AttendanceWaiverStatus,
-  EventType,
-} from '../constants/enums';
+import { AttendanceWaiverCapPeriod, AttendanceWaiverStatus, EventType } from '../constants/enums';
 import { formatDateTime } from './dateFormatting';
 
 /**
@@ -25,26 +20,6 @@ import { formatDateTime } from './dateFormatting';
  */
 export const hasAttendanceWaivers = (eventType: string | undefined): boolean =>
   eventType === EventType.TRAINING || eventType === EventType.BUSINESS_MEETING;
-
-/**
- * Whether answering Not going to this event needs a note (owner decision,
- * 2026-11-29). Read off the server's eligibility answer, never worked out
- * here: only a session the member may ask to be excused from, and only where
- * the department asks for an explanation, since the note becomes the
- * request's explanation and would otherwise reach only the organizers. An
- * answer for another event, or none yet, needs nothing.
- */
-export const declineNeedsNote = (
-  eventId: string | undefined,
-  eligibility: Pick<AttendanceWaiverEligibility, 'event_id' | 'allowed' | 'reason_text' | 'on_leave'> | null
-): boolean =>
-  eventId !== undefined &&
-  eligibility?.event_id === eventId &&
-  eligibility.allowed &&
-  // Already on leave: the note is not asked for and no request follows
-  // (owner decision, 2026-11-30).
-  !eligibility.on_leave &&
-  eligibility.reason_text !== AttendanceWaiverReasonText.OFF;
 
 /** The RSVP note a decline starts with when the member is on leave. */
 export const ON_LEAVE_DECLINE_NOTE = 'On an approved leave of absence';

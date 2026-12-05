@@ -55,7 +55,7 @@ import { getReportsRoutes } from './modules/reports/routes';
 import { getGrantsFundraisingRoutes } from './modules/grants-fundraising/routes';
 import { getIPSecurityRoutes } from './modules/ip-security/routes';
 import { getFinanceRoutes } from './modules/finance/routes';
-import { getMedicalScreeningRoutes } from './modules/medical-screening/routes';
+import { getMedicalScreeningRoutes, getMedicalScreeningPublicRoutes } from './modules/medical-screening/routes';
 import { getHistoryPublicRoutes, getHistoryRoutes } from './modules/history/routes';
 import { getLinksRoutes } from './modules/links/routes';
 import { getTestingRoutes } from './modules/testing/routes';
@@ -199,6 +199,7 @@ function App() {
                     {getEventsPublicRoutes()}
                     {getElectionsPublicRoutes()}
                     {getFacilitiesPublicRoutes()}
+                    {getMedicalScreeningPublicRoutes()}
 
                     {/* Login Page */}
                     <Route path="/login" element={<LoginPage />} />

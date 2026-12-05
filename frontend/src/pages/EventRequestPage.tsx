@@ -20,10 +20,14 @@ import AdminPageHeader from '../components/admin/AdminPageHeader';
 import { EventsSectionStrip } from '../components/events/EventsPageHeader';
 import { SectionStrip } from '../components/layout/SectionPageHeader';
 import type { SectionNavItem } from '../components/layout/sectionNavigation';
-import { EVENTS_ADMIN_AREAS, EVENTS_ADMIN_TAB_PERMISSIONS } from './eventsAdminTabs';
-
-const HUB_PATH = '/events/admin';
-const BOARD_PATH = `${HUB_PATH}?tab=requests`;
+import {
+  EVENTS_ADMIN_AREAS,
+  EVENTS_ADMIN_DESCRIPTION,
+  EVENTS_ADMIN_PATH,
+  EVENTS_ADMIN_TAB_PERMISSIONS,
+  EVENTS_ADMIN_TITLE,
+} from './eventsAdminTabs';
+import { REQUEST_BOARD_PATH } from './event-requests/requestInbox';
 
 /**
  * The Community Outreach area's pages, as links into the hub. Derived from the
@@ -36,7 +40,7 @@ const OUTREACH_PAGES: SectionNavItem[] = (
   const permission = EVENTS_ADMIN_TAB_PERMISSIONS[destination.id];
   return {
     label: destination.label,
-    path: `${HUB_PATH}?tab=${destination.id}`,
+    path: `${EVENTS_ADMIN_PATH}?tab=${destination.id}`,
     icon: destination.icon,
     ...(permission ? { permission } : {}),
   };
@@ -51,21 +55,21 @@ const EventRequestPage: React.FC = () => {
   // the way back to the board.
   const trail = [
     { label: 'Events', path: '/events' },
-    { label: 'Events Administration', path: HUB_PATH },
-    { label: 'Outreach Requests', path: BOARD_PATH },
+    { label: EVENTS_ADMIN_TITLE, path: EVENTS_ADMIN_PATH },
+    { label: 'Outreach Requests', path: REQUEST_BOARD_PATH },
     { label: requestTitle || 'Request' },
   ];
 
   return (
     <div className="mx-auto max-w-7xl pt-6 sm:pt-8">
       <AdminPageHeader
-        title="Events Administration"
-        description="Create and manage events, view analytics"
+        title={EVENTS_ADMIN_TITLE}
+        description={EVENTS_ADMIN_DESCRIPTION}
         breadcrumbs={trail}
         belowTrail={<EventsSectionStrip />}
       />
       <div className="mt-5">
-        <SectionStrip sections={OUTREACH_PAGES} stripLabel="Community Outreach pages" activePath={BOARD_PATH} />
+        <SectionStrip sections={OUTREACH_PAGES} stripLabel="Community Outreach pages" activePath={REQUEST_BOARD_PATH} />
       </div>
       <EventRequestsTab requestId={requestId} onRequestTitle={setRequestTitle} />
     </div>

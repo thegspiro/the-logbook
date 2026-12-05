@@ -4677,11 +4677,16 @@ async def _run_scheduled_emails_inner(db: AsyncSession) -> Dict[str, Any]:
 
     from sqlalchemy.orm import selectinload
 
-    from app.models.email_template import ScheduledEmail, ScheduledEmailStatus
+    from app.models.email_template import (
+        EmailTemplateType,
+        ScheduledEmail,
+        ScheduledEmailStatus,
+    )
     from app.services.email_service import EmailService
     from app.services.email_template_service import (
         EmailTemplateService,
         is_always_sent,
+        template_copies_apply,
     )
 
     now = _dt.now(_tz.utc)
@@ -4827,10 +4832,15 @@ async def _run_scheduled_emails_inner(db: AsyncSession) -> Dict[str, Any]:
             # Merge template default CC/BCC with per-email overrides. The
             # template here is the one the email was scheduled with (a custom
             # template included), so its copies are merged here and the send
-            # layer is told not to look them up again by type. A credential
-            # template is never copied (NO_TEMPLATE_COPY_TYPES): only the
-            # addresses the scheduler typed for this one email are kept.
-            copies = not is_always_sent(template.template_type)
+            # layer is told not to look them up again by type. A type in
+            # NO_TEMPLATE_COPY_TYPES (credential, attendance-waiver, medical)
+            # is never copied: only the addresses the scheduler typed for this
+            # one email are kept. The send layer's rule, template_copies_apply,
+            # also rules out CUSTOM because many rows share that type; here the
+            # template is the one row scheduled, so a custom one keeps copies.
+            copies = template.template_type == EmailTemplateType.CUSTOM or (
+                template_copies_apply(template.template_type)
+            )
             position_cc = (
                 await template_svc.position_holder_emails(
                     str(item.organization_id),

@@ -48,6 +48,10 @@ export interface ReadinessScreenings {
   days_until_next_expiration?: number | null | undefined;
 }
 
+/** Whether ``screenings`` has anything for the member to arrange: one overdue or due soon. */
+export const screeningsNeedAction = (screenings: ReadinessScreenings | null | undefined): boolean =>
+  Boolean(screenings && (screenings.non_compliant_count > 0 || screenings.expiring_soon_count > 0));
+
 /**
  * Reduce a certification list to the credential currently held for each course.
  *

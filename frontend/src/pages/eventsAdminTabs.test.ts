@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { BREADCRUMB_ROUTES } from '../components/ux/breadcrumbRoutes';
 import {
+  EVENTS_ADMIN_PATH,
+  EVENTS_ADMIN_TITLE,
   EVENTS_ADMIN_AREAS,
   EVENTS_ADMIN_TABS,
   eventsAdminAreasFor,
@@ -54,5 +57,13 @@ describe('Events admin areas', () => {
       const location = resolveEventsAdminLocation('youth_firesetter', withIt);
       expect([location.tab, location.area.id]).toEqual(['youth_firesetter', 'outreach']);
     });
+  });
+});
+
+describe('Events Administration header', () => {
+  it('names the hub the way its breadcrumb does', () => {
+    // The outreach request page draws the hub's header from these constants;
+    // breadcrumbRoutes.test.ts holds the hub's own literal title to this label.
+    expect(EVENTS_ADMIN_TITLE).toBe(BREADCRUMB_ROUTES[EVENTS_ADMIN_PATH]?.label);
   });
 });
