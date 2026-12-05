@@ -193,9 +193,26 @@ describe('AdminHoursPage — member entry actions', () => {
     // An unchanged category is not re-sent, so a retired one cannot block the
     // correction.
     expect(payload).not.toHaveProperty('category_id');
-    expect(payload?.clock_in_at).toMatch(/^2026-09-20T13:00/);
-    expect(payload?.clock_out_at).toMatch(/^2026-09-20T15:00/);
+    // Nor are unchanged times (pass 8): the form holds them to the minute.
+    expect(payload).not.toHaveProperty('clock_in_at');
+    expect(payload).not.toHaveProperty('clock_out_at');
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit entry' })).not.toBeInTheDocument());
+  });
+
+  // App review B15 pass 8: every save re-sent both times at minute precision,
+  // so a QR entry's duration could move by a minute on a description fix.
+  it('sends only the time that was changed', async () => {
+    renderWithRouter(<AdminHoursPage />);
+
+    fireEvent.click(within(rowFor('Pending filing')).getByRole('button', { name: /^Edit / }));
+    const form = screen.getByRole('form', { name: 'Edit entry' });
+    fireEvent.click(within(form).getByRole('button', { name: '1 hour' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(editMine).toHaveBeenCalled());
+    const payload = editMine.mock.calls[0]?.[1];
+    expect(payload).not.toHaveProperty('clock_in_at');
+    expect(payload?.clock_out_at).toMatch(/^2026-09-20T14:00/);
   });
 
   it('sends a changed category', async () => {
