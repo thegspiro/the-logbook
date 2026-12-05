@@ -9,6 +9,7 @@ import { useDialog } from '../../../hooks/useDialog';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { X } from 'lucide-react';
 import { FormField } from '../../../components/ux/FormField';
+import TimeQuarterHour from '../../../components/ux/TimeQuarterHour';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import { ScreeningType, ScreeningStatus, SCREENING_TYPE_LABELS, SCREENING_STATUS_LABELS } from '../types';
 import type {
@@ -56,6 +57,7 @@ type RecordField =
   | 'screening_type'
   | 'status'
   | 'scheduled_date'
+  | 'scheduled_time'
   | 'completed_date'
   | 'expiration_date'
   | 'provider_name'
@@ -69,6 +71,7 @@ const RECORD_FIELDS: Record<RecordField, ServerFieldSpec> = {
   screening_type: { label: 'Screening type' },
   status: { label: 'Status' },
   scheduled_date: { label: 'Scheduled date' },
+  scheduled_time: { label: 'Appointment time' },
   completed_date: { label: 'Completed date' },
   expiration_date: { label: 'Expiration date' },
   provider_name: { label: 'Provider / facility', maxLength: 255 },
@@ -83,6 +86,7 @@ const RECORD_FIELD_IDS: Record<RecordField, string> = {
   screening_type: 'rec-type',
   status: 'rec-status',
   scheduled_date: 'rec-scheduled',
+  scheduled_time: 'rec-scheduled-time',
   completed_date: 'rec-completed',
   expiration_date: 'rec-expiration',
   provider_name: 'rec-provider',
@@ -105,6 +109,8 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
   const [recordStatus, setRecordStatus] = useState<string>(record?.status ?? ScreeningStatus.SCHEDULED);
   const [requirementId, setRequirementId] = useState(record?.requirement_id ?? '');
   const [scheduledDate, setScheduledDate] = useState(record?.scheduled_date ?? '');
+  // "HH:MM" for the picker; the API answers "HH:MM:SS".
+  const [scheduledTime, setScheduledTime] = useState((record?.scheduled_time ?? '').slice(0, 5));
   const [completedDate, setCompletedDate] = useState(record?.completed_date ?? '');
   const [expirationDate, setExpirationDate] = useState(record?.expiration_date ?? '');
   // The expiration this form last filled in, so a date the officer typed is
@@ -174,6 +180,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
     screeningType,
     recordStatus,
     scheduledDate,
+    scheduledTime,
     completedDate,
     expirationDate,
     providerName,
@@ -228,15 +235,18 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
 
   // Offered only when this save would send a "your screening is scheduled"
   // email: the backend sends one when a member's or an applicant's record
-  // becomes scheduled, or moves date, on a date that has not passed. Mirrors
-  // schedule_notice_due in screening_schedule_notice_service.py.
+  // becomes scheduled, or moves date or time, on a date that has not passed.
+  // Mirrors schedule_notice_due in screening_schedule_notice_service.py.
   const isProspectRecord = record ? !record.user_id && Boolean(record.prospect_id) : subjectKind === 'prospect';
   const recipient = isProspectRecord ? 'applicant' : 'member';
   const schedulesNow =
     recordStatus === ScreeningStatus.SCHEDULED &&
     scheduledDate !== '' &&
     scheduledDate >= getTodayLocalDate(tz) &&
-    (!record || record.status !== ScreeningStatus.SCHEDULED || record.scheduled_date !== scheduledDate);
+    (!record ||
+      record.status !== ScreeningStatus.SCHEDULED ||
+      record.scheduled_date !== scheduledDate ||
+      (record.scheduled_time ?? '').slice(0, 5) !== scheduledTime);
   const offerNotify = (record ? Boolean(record.user_id || record.prospect_id) : true) && schedulesNow;
   // Sent only when the box is shown and cleared; otherwise the server's
   // default (send) applies and the key stays out of the payload.
@@ -264,6 +274,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
         screening_type: screeningType as ScreeningRecordUpdate['screening_type'],
         status: recordStatus as ScreeningRecordUpdate['status'],
         scheduled_date: scheduledDate || null,
+        scheduled_time: scheduledTime || null,
         completed_date: completedDate || null,
         expiration_date: expirationDate || null,
         ...notifyField,
@@ -286,6 +297,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
         status: recordStatus as ScreeningRecordCreate['status'],
         requirement_id: requirementId || undefined,
         scheduled_date: scheduledDate || undefined,
+        scheduled_time: scheduledTime || undefined,
         completed_date: completedDate || undefined,
         expiration_date: expirationDate || undefined,
         provider_name: showNarrative ? providerName.trim() || undefined : undefined,
@@ -477,6 +489,9 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
                   value={scheduledDate}
                   onChange={(e) => {
                     setScheduledDate(e.target.value);
+                    // A time means nothing without its date, and the server
+                    // refuses one left behind.
+                    if (!e.target.value) setScheduledTime('');
                     clearError('scheduled_date');
                   }}
                   className={inputClass}
@@ -499,6 +514,44 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
               )}
             </FormField>
           </div>
+
+          {scheduledDate && (
+            <FormField
+              label="Appointment time"
+              optional
+              hint="Puts the time in the confirmation email and its calendar invite."
+              error={errors.scheduled_time}
+              id="rec-scheduled-time"
+            >
+              {(field) => (
+                <div className="flex flex-wrap items-center gap-2">
+                  <TimeQuarterHour
+                    {...field}
+                    value={scheduledTime}
+                    onChange={(e) => {
+                      setScheduledTime(e.target.value);
+                      clearError('scheduled_time');
+                    }}
+                    className={inputClass}
+                    placeholder="Appointment time"
+                    preserveOffQuarterMinute
+                  />
+                  {scheduledTime && (
+                    <button
+                      type="button"
+                      className="btn-secondary text-sm"
+                      onClick={() => {
+                        setScheduledTime('');
+                        clearError('scheduled_time');
+                      }}
+                    >
+                      Clear time
+                    </button>
+                  )}
+                </div>
+              )}
+            </FormField>
+          )}
 
           {offerNotify && (
             <label className="touch:min-h-11 flex items-start gap-2 text-sm">

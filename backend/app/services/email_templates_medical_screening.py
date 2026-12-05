@@ -19,6 +19,7 @@ previews and logs. Neither is ever copied to anyone (``RECIPIENT_ONLY_TYPES`` in
 """
 
 import html
+from datetime import date, time
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from app.models.email_template import EmailTemplateType
@@ -62,6 +63,23 @@ department's medical officer.
 Information page: {{info_url}}
 
 {{footer_text}}"""
+
+
+def time_label(at: Optional[time]) -> str:
+    """``9:30 AM`` for an appointment time, ``""`` for none."""
+    if at is None:
+        return ""
+    return at.strftime("%I:%M %p").lstrip("0")
+
+
+def appointment_when(on: date, at: Optional[time]) -> str:
+    """The ``scheduled_date`` variable: the date, and the time when set.
+
+    The time rides in the same variable so a template a department saved
+    before times existed shows it without being edited.
+    """
+    day = on.strftime("%B %d, %Y")
+    return f"{day} at {time_label(at)}" if at is not None else day
 
 
 def _address_lines(page: Mapping[str, Optional[str]]) -> List[str]:
@@ -166,7 +184,14 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
             "name": "screening_name",
             "description": "The screening requirement, e.g. Annual Physical",
         },
-        {"name": "scheduled_date", "description": "The appointment date"},
+        {
+            "name": "scheduled_date",
+            "description": "The appointment date, with its time when one is set",
+        },
+        {
+            "name": "scheduled_time",
+            "description": "The appointment time on its own; empty if none is set",
+        },
         {"name": "office_name", "description": "Office from the information page"},
         {"name": "office_address", "description": "Office address, on one line"},
         {"name": "office_phone", "description": "Office phone number"},
@@ -203,7 +228,8 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
     _T.SCREENING_SCHEDULED.value: {
         "recipient_name": "Alex",
         "screening_name": "Annual Physical",
-        "scheduled_date": "January 12, 2027",
+        "scheduled_date": "January 12, 2027 at 9:30 AM",
+        "scheduled_time": "9:30 AM",
         **office_variables(_SAMPLE_PAGE),
         "office_details_html": _SAMPLE_HTML,
         "office_details_text": _SAMPLE_TEXT,

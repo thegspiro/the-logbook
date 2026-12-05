@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**442 tables · 6772 columns · 1458 foreign keys**
+**442 tables · 6774 columns · 1458 foreign keys**
 
 ---
 
@@ -572,10 +572,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 18 | The department's physicals information page, one per organization. |
-| [`screening_records`](#screening_records) | `ScreeningRecord` | 19 | Individual screening instance for a user or prospective member. |
+| [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
 | [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 11 | Organization-level definition of a required screening. |
-| [`screening_schedule_notices`](#screening_schedule_notices) | `ScreeningScheduleNotice` | 5 | One "your screening is scheduled" email sent for one record and date. |
+| [`screening_schedule_notices`](#screening_schedule_notices) | `ScreeningScheduleNotice` | 6 | One "your screening is scheduled" email sent for one appointment. |
 
 ### Meeting Minutes
 
@@ -9307,6 +9307,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `screening_type` | TEXT | no |  |  |  |
 | `status` | TEXT | no |  | `'scheduled'` |  |
 | `scheduled_date` | DATE | yes |  |  |  |
+| `scheduled_time` | TIME | yes |  |  |  |
 | `completed_date` | DATE | yes |  |  |  |
 | `expiration_date` | DATE | yes |  |  |  |
 | `provider_name` | TEXT | yes |  |  |  |
@@ -9376,7 +9377,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **ScreeningScheduleNotice** · `app/models/medical_screening.py`
 
-> One "your screening is scheduled" email sent for one record and date. The unique key ``(screening_record_id, scheduled_date)`` is what makes a retried save, or two saves racing, send the confirmation once (pitfall #36). The date is part of the key so a rescheduled appointment gets a confirmation for its new date. Holds no PHI beyond what ``screening_records`` already keeps in plaintext: the record id and the scheduled date.
+> One "your screening is scheduled" email sent for one appointment. The unique key ``(screening_record_id, scheduled_date, scheduled_time_key)`` is what makes a retried save, or two saves racing, send the confirmation once (pitfall #36). The date and time are in the key so a rescheduled appointment — a new day or a new hour — gets a confirmation of its own. Holds no PHI beyond what ``screening_records`` already keeps in plaintext: the record id and the appointment's date and time.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -9384,6 +9385,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `screening_record_id` | VARCHAR(36) | no | FK |  | → `screening_records.id` ON DELETE CASCADE |
 | `scheduled_date` | DATE | no |  |  |  |
+| `scheduled_time_key` | VARCHAR(5) | no |  | `` |  |
 | `sent_at` | DATETIME | yes |  | `now()` |  |
 
 **Indexes**
@@ -9392,7 +9394,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Constraints**
 
-- UNIQUE `uq_screening_schedule_notice` (`screening_record_id`, `scheduled_date`)
+- UNIQUE `uq_screening_schedule_notice_at` (`screening_record_id`, `scheduled_date`, `scheduled_time_key`)
 
 ## Meeting Minutes
 

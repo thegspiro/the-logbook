@@ -4,7 +4,7 @@ Medical Screening Pydantic Schemas
 Request and response schemas for the medical screening endpoints.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Any, Dict, List, Literal, Optional, overload
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -129,6 +129,9 @@ class ScreeningRecordBase(BaseModel):
         "pending_review, waived, expired",
     )
     scheduled_date: Optional[date] = None
+    # The appointment's wall-clock time in the department's timezone, when
+    # known; meaningless without scheduled_date.
+    scheduled_time: Optional[time] = None
     completed_date: Optional[date] = None
     expiration_date: Optional[date] = None
     provider_name: Optional[str] = Field(None, max_length=255)
@@ -176,6 +179,12 @@ class ScreeningRecordCreate(ScreeningRecordBase):
             )
         return self
 
+    @model_validator(mode="after")
+    def _time_needs_a_date(self) -> "ScreeningRecordCreate":
+        if self.scheduled_time is not None and self.scheduled_date is None:
+            raise ValueError("Add the scheduled date for this appointment time.")
+        return self
+
 
 class ScreeningRecordUpdate(BaseModel):
     """Schema for updating a screening record."""
@@ -187,6 +196,7 @@ class ScreeningRecordUpdate(BaseModel):
     screening_type: Optional[str] = None
     status: Optional[str] = None
     scheduled_date: Optional[date] = None
+    scheduled_time: Optional[time] = None
     completed_date: Optional[date] = None
     expiration_date: Optional[date] = None
     provider_name: Optional[str] = Field(None, max_length=255)
