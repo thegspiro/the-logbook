@@ -92,4 +92,3 @@ describe('ExternalApparatusSummary', () => {
     expect(screen.queryByText('Engine 42')).not.toBeInTheDocument();
   });
 });
-
