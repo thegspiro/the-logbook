@@ -20,9 +20,14 @@ from app.api.v1.endpoints import events as events_endpoint
 from app.api.v1.endpoints import training as training_endpoint
 from app.models.user import User
 from app.schemas.event import EventCreate
-from app.schemas.training import TrainingRecordCreate
+from app.schemas.training import (
+    BulkTrainingRecordCreate,
+    BulkTrainingRecordEntry,
+    TrainingRecordCreate,
+)
 from app.services.integration_services.notification_dispatch import (
     notify_entity_created,
+    notify_summary,
 )
 
 pytestmark = [pytest.mark.integration]
@@ -30,6 +35,10 @@ pytestmark = [pytest.mark.integration]
 
 def _announcements(tasks: BackgroundTasks) -> list:
     return [t for t in tasks.tasks if t.func is notify_entity_created]
+
+
+def _summaries(tasks: BackgroundTasks) -> list:
+    return [t for t in tasks.tasks if t.func is notify_summary]
 
 
 async def test_a_draft_is_announced_when_published_not_when_created(
@@ -97,3 +106,62 @@ async def test_only_a_completed_training_record_is_announced(
     )
 
     assert bool(_announcements(tasks)) is announced
+
+
+def _bulk(admin, statuses) -> BulkTrainingRecordCreate:
+    return BulkTrainingRecordCreate(
+        records=[
+            BulkTrainingRecordEntry(
+                user_id=admin,
+                course_name=f"Company drill {index}",
+                completion_date=date.today(),
+                hours_completed=2,
+                status=status,
+            )
+            for index, status in enumerate(statuses)
+        ],
+        override_duplicates=True,
+    )
+
+
+async def test_a_bulk_add_announces_its_completed_records_only(
+    db_session, setup_org_and_admin
+):
+    """The bulk path follows the rule the single record does (INT2-12).
+
+    It posted "N training record(s) were added." for every record it created,
+    so a batch of scheduled or failed records still reached a third-party
+    channel. The line now counts the completed ones and says so.
+    """
+    _, admin = setup_org_and_admin
+    actor = await db_session.get(User, admin)
+    tasks = BackgroundTasks()
+
+    result = await training_endpoint.create_records_bulk(
+        payload=_bulk(admin, ["completed", "scheduled", "completed", "failed"]),
+        background_tasks=tasks,
+        db=db_session,
+        current_user=actor,
+    )
+
+    assert result.created == 4
+    [summary] = _summaries(tasks)
+    assert summary.args[2] == "2 completed training record(s) were added."
+
+
+async def test_a_bulk_add_with_nothing_completed_announces_nothing(
+    db_session, setup_org_and_admin
+):
+    _, admin = setup_org_and_admin
+    actor = await db_session.get(User, admin)
+    tasks = BackgroundTasks()
+
+    result = await training_endpoint.create_records_bulk(
+        payload=_bulk(admin, ["scheduled", "cancelled"]),
+        background_tasks=tasks,
+        db=db_session,
+        current_user=actor,
+    )
+
+    assert result.created == 2
+    assert _summaries(tasks) == []

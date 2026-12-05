@@ -213,7 +213,7 @@ export const GrantOpportunitiesPage: React.FC = () => {
             spellCheck={false}
             type="text"
             aria-label="Search opportunities by name or agency"
-            placeholder="Search by name or agency..."
+            placeholder="Search by name, agency or description..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="form-input placeholder:text-theme-text-secondary pr-4 pl-10 text-sm focus:border-red-500 focus:ring-1 focus:ring-red-500"

@@ -551,6 +551,10 @@ class TestEmails:
         assert sent == 1
         assert send.await_args.kwargs["to_emails"] == [w.coordinator.email]
         assert "Santa" in send.await_args.kwargs["text_body"]
+        # The request is answered on the crew card, which is on the event
+        # page's Staffing & outreach tab; the page opens on Overview.
+        assert f"/events/{event_id}?tab=staffing" in send.await_args.kwargs["text_body"]
+        assert f"/events/{event_id}?tab=staffing" in send.await_args.kwargs["html_body"]
 
     async def test_the_member_is_told_the_answer_unless_they_opted_out(
         self, db_session
