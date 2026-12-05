@@ -2,7 +2,8 @@
 
 **Prefix:** `SCH2` · **Iteration:** B19 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-24 (pass 5), 2026-11-26 (pass 6)
+2026-10-24 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 **Backend:** `endpoints/scheduling.py` (~1,900 L), `services/scheduling_service.py`
 (~5,000 L)
@@ -13,6 +14,153 @@ hours-report join) fixed; SCH-5 (swap accept-path), SCH-6 (`manual_hours` + FKs)
 left open.
 
 ---
+
+## Pass 8 (2026-12-05) — standing claims, attendance edits, double approvals and the screens pass 7 left open: 14 fixed, 0 new flags
+
+### Scope
+
+The pass first read what is new since pass 7:
+
+- `0e95f5e54`: a member on leave can sign themselves up for a shift, and
+  rosters mark them;
+- `328ac7526`: an outreach sheet is called an event in its buttons and
+  messages.
+
+It then worked through pass 7's open list, and confirmed TR2-33 (raised by
+the training review) without changing it. Both reads were delegated, and
+every finding was re-checked against the code before it was recorded. Each
+fix has a test that was red on the unfixed code. SCH2-49 to SCH2-54 are
+unused.
+
+### Fixed — backend
+
+#### SCH2-45 — MED — A refused standing-claim seat dropped the shift's other claims, and could answer 500 — ✅ FIXED
+
+This was pass 7's open MED item.
+
+**Failure.** A claim refused by the driver block made `create_assignment`
+roll the session back, which expired the new shift and every claim.
+
+- The next claim read an expired attribute.
+- The error was swallowed, so the later members were never seated.
+- `create_shift` then answered a 500 for a shift that had already been saved.
+
+**Fix.** It is narrower than the savepoint pass 7 proposed, which would not
+have helped, because `create_assignment` commits and rolls back the outer
+transaction itself.
+
+- `apply_to_shift` now copies out every claim's plain values before the first
+  seat.
+- `apply_standing_claims` reloads an expired shift before seating it and
+  before returning it.
+- No other assignment path's transaction handling changes.
+
+Test: `test_standing_claim_refusal_session.py`.
+
+#### SCH2-46 — LOW/MED — An attendance edit kept a stale duration, and read unlocked — ✅ FIXED
+
+Clearing a check-out (or a check-in) kept the duration computed from the old
+pair, and every hours total went on counting it.
+
+- A duration that came from the broken pair is now cleared. A duration
+  entered by hand, or one sent with the clear, is kept.
+- The edit now locks the shift, then the attendance row, in the order that
+  `add_attendance` and `finalize_shift` use. An edit can no longer pass the
+  finalized check while a close-out is snapshotting the hours.
+
+Test: `test_shift_attendance_update_duration.py`.
+
+#### SCH2-47 — LOW/MED — Two approvals of one shift report both ran its progress — ✅ FIXED
+
+This was pass 7's open item. A status change now takes the organization lock,
+then the report lock, in the order `_reject_deleting_a_used_call_type` uses,
+so the call-type race test still passes.
+
+Two details matter here:
+
+- The locking re-read comes after the plain read, which would otherwise put
+  the stale status back.
+- `update_report` reads the training config before the lock, because a
+  department's first config read commits.
+
+Test: `test_shift_report_double_approval.py` covers two reviewers and a
+double-submitted draft.
+
+#### SCH2-48 — NIT — Two `# noqa: E712` in the leave lookups — ✅ FIXED
+
+### Fixed — frontend
+
+#### SCH2-55 — MED — An accepted write was reported as failed when the re-read after it failed — ✅ FIXED
+
+This affected `ShiftDetailPanel` confirm, decline, sign-up, withdraw and
+assign. The panel said the write had failed, put the row back, and did not
+refresh the board. It now says the change was saved but the crew list could
+not be refreshed.
+
+#### SCH2-56 — MED — The evaluation page could paint the evaluation the officer had left — ✅ FIXED
+
+A slower load landed last. Autosave then filed the previous member's form
+under the new member. Only the newest load is used now.
+
+#### SCH2-57 and SCH2-58 — LOW/MED — The close-out wizard, Platoons and Position Roster rendered nothing on a failed load — ✅ FIXED
+
+Each now shows the failure with Try again.
+
+#### SCH2-59 and SCH2-60 — LOW/MED — Stale responses — ✅ FIXED
+
+These are Position Roster's picker, the outside-shift review's filter and the
+apparatus summary's period. Each now uses only the newest load. Before this,
+the pending view could fill with counted entries that each had a Reject
+button.
+
+#### SCH2-61 — LOW — The shift edit form's labels were not tied to their inputs — ✅ FIXED
+
+#### SCH2-62 to SCH2-64 — LOW — Outreach wording and the on-leave note — ✅ FIXED
+
+- The seat list now says "event" on an outreach sheet.
+- The on-leave signup note now also shows when a role must be chosen.
+- The edit form on an outreach sheet now reads "Edit Event".
+
+### Flagged
+
+No new flags. SCH2-39 to SCH2-44 are unchanged.
+
+TR2-33 (from the training review) is confirmed. Shift Compliance's rolling
+window cuts on the day of the month (`_compute_period_bounds`), and it also
+holds the start day to the 28th. A reference date of the 31st therefore starts
+on the 28th. Both points belong to the same owner decision.
+
+### Open (LOW, recorded here only)
+
+- The Open Shifts Sign Up / Join button is about 32px tall on a phone.
+- After a close-out is finalised, the shift re-read drops a failure silently.
+
+### Verified good ✅
+
+- **Leave and signup rules:**
+  - `allow_on_leave` applies only to self-signup.
+  - Officer assignments, standing claims and swaps still refuse a member on
+    leave, and approved time off still refuses every path.
+- **Leave queries:** the on-leave marking, the swap notices and the
+  platoon-roster split all use org-scoped, batched leave queries.
+- **Outreach naming:** it is text only, with no logic change.
+- **Update payloads:** they clear with `null`. Withdraw uses `useConfirm`.
+  Writes are guarded against double submit.
+- **Sweep tests:** pitfalls #14, #15, #25, #27, #32, #33 and #40 pass.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8`, `black` and `isort` are clean on the changed files.
+  - `mypy_ratchet.py` reports 0 errors.
+  - `check_endpoint_permissions.py --strict` reports 0 errors.
+  - The 90 scheduling, shift and standing test files, plus the race, leave
+    and sweep tests, ran serially: 1,739 passed.
+- **Frontend:**
+  - `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0` are
+    clean.
+  - 84 files, 1,351 tests passed.
+  - The build is clean. The initial bundle is 407.0 KB, the same as main.
 
 ## Pass 7 (2026-12-01) — shift reports, close-out, outside shifts, history import and the screens pass 6 left unread: 10 fixed, 6 flagged
 
