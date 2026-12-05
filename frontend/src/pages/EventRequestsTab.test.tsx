@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, type AxiosResponse } from 'axios';
 
@@ -1054,5 +1054,63 @@ describe('EventRequestsTab checklist steps the request ticks itself', () => {
 
     await user.click(confirm);
     expect(updateTaskCompletion).not.toHaveBeenCalled();
+  });
+});
+
+// App review B17 pass 8 (EV2-54): one request page to another (the back
+// button, a link) reused the page, keeping a comment or a postpone reason
+// typed for the first request and showing whichever answered last.
+describe('EventRequestsTab moving from one request page to another', () => {
+  const second = { ...request, id: 'req-2', contact_name: 'Robin Second' };
+  const renderRequestPage = () =>
+    render(
+      <MemoryRouter initialEntries={['/events/admin/requests/req-1']}>
+        <ConfirmProvider>
+          <Link to="/events/admin/requests/req-2">Next request</Link>
+          <Routes>
+            <Route path="/events/admin/requests/:requestId" element={<EventRequestPage />} />
+          </Routes>
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+
+  beforeEach(() => {
+    getRequest.mockReset();
+    getRequest.mockImplementation((id: string) =>
+      Promise.resolve(id === 'req-2' ? { ...second, activity_log: [] } : { ...request, activity_log: [] })
+    );
+  });
+
+  it('does not carry a comment typed for the first request onto the second', async () => {
+    const user = userEvent.setup();
+    renderRequestPage();
+    await screen.findByRole('article', { name: 'Pat Requester' });
+    await user.type(screen.getByPlaceholderText('Add a comment...'), 'Call the scout leader back');
+
+    await user.click(screen.getByRole('link', { name: 'Next request' }));
+    await screen.findByRole('article', { name: 'Robin Second' });
+
+    expect(screen.getByPlaceholderText('Add a comment...')).toHaveValue('');
+  });
+
+  it('shows the request at the address when the previous one answers last', async () => {
+    let answerFirst: (detail: unknown) => void = () => undefined;
+    getRequest.mockImplementation((id: string) =>
+      id === 'req-2'
+        ? Promise.resolve({ ...second, activity_log: [] })
+        : new Promise((resolve) => {
+            answerFirst = resolve;
+          })
+    );
+    const user = userEvent.setup();
+    renderRequestPage();
+
+    await user.click(screen.getByRole('link', { name: 'Next request' }));
+    await screen.findByRole('article', { name: 'Robin Second' });
+    answerFirst({ ...request, activity_log: [] });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.queryByRole('article', { name: 'Pat Requester' })).not.toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Robin Second' })).toBeInTheDocument();
   });
 });
