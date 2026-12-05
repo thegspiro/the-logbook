@@ -5,7 +5,7 @@
  * like Vector Solutions, Target Solutions, Lexipol, etc.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useDialog } from '../hooks/useDialog';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorHandling';
@@ -53,6 +53,7 @@ import type { User } from '../types/user';
 import { isActiveAccount } from '../constants/enums';
 import { useTablist } from '../hooks/useTablist';
 import ExternalSyncHistoryPanel from '../components/training/ExternalSyncHistoryPanel';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 
 type TabView = 'providers' | 'imports' | 'history' | 'mappings';
 
@@ -1209,9 +1210,21 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
   const [libraryCourses, setLibraryCourses] = useState<TrainingCourse[]>([]);
   const [savingMappingId, setSavingMappingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // The dialog stays mounted between providers. Each load starts empty and
+  // only the newest may write: the previous provider's rows otherwise showed
+  // (with their counts) under the next provider's title, stayed there when
+  // its load failed, and a save from one of them went out against the wrong
+  // provider.
+  const loadSeq = useRef(0);
 
   const loadMappings = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setLoadFailed(false);
+    setCategoryMappings([]);
+    setUserMappings([]);
+    setCourseMappings([]);
     try {
       const [categories, users, internal, roster, courses, library] = await Promise.all([
         externalTrainingService.getCategoryMappings(providerId),
@@ -1221,6 +1234,7 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
         externalTrainingService.getCourseMappings(providerId),
         trainingService.getCourses(true),
       ]);
+      if (seq !== loadSeq.current) return;
       setCategoryMappings(unmappedFirst(categories));
       setUserMappings(unmappedFirst(users));
       setInternalCategories(internal);
@@ -1229,10 +1243,10 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
       setMembers(roster.filter((m) => isActiveAccount(m.status)));
       setCourseMappings(unmappedFirst(courses));
       setLibraryCourses(library);
-    } catch (_err) {
-      // Error silently handled - mappings modal will show empty state
+    } catch {
+      if (seq === loadSeq.current) setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [providerId]);
 
@@ -1386,6 +1400,11 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
             <div className="text-theme-text-muted py-8 text-center" role="status" aria-live="polite">
               Loading mappings...
             </div>
+          ) : loadFailed ? (
+            <LoadFailedNotice
+              message={`The mappings for ${providerName} could not be loaded.`}
+              onRetry={() => void loadMappings()}
+            />
           ) : activeTab === 'courses' ? (
             <div className="space-y-3">
               <p className="text-theme-text-muted text-sm">
@@ -1960,6 +1979,9 @@ const ExternalTrainingPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabView>('providers');
   const [providers, setProviders] = useState<ExternalTrainingProvider[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No Integrations Yet", which invites adding
+  // a second connection to a platform already connected.
+  const [providersFailed, setProvidersFailed] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [testingProvider, setTestingProvider] = useState<string | null>(null);
   const [syncingProvider, setSyncingProvider] = useState<string | null>(null);
@@ -1985,8 +2007,9 @@ const ExternalTrainingPage: React.FC = () => {
     try {
       const data = await externalTrainingService.getProviders(false);
       setProviders(data);
-    } catch (_err) {
-      // Error silently handled - empty provider list shown
+      setProvidersFailed(false);
+    } catch {
+      setProvidersFailed(true);
     } finally {
       setLoading(false);
     }
@@ -2180,6 +2203,11 @@ const ExternalTrainingPage: React.FC = () => {
             <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
             <span className="sr-only">Loading providers...</span>
           </div>
+        ) : providersFailed ? (
+          <LoadFailedNotice
+            message="The training providers could not be loaded."
+            onRetry={() => void loadProviders()}
+          />
         ) : activeTab === 'providers' ? (
           <div className="grid gap-6 md:grid-cols-2" role="tabpanel">
             {providers.length === 0 ? (

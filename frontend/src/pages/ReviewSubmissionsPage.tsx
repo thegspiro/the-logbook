@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import toast from 'react-hot-toast';
 import {
   Clock,
@@ -30,12 +30,14 @@ import { blankToNull } from '../utils/formValues';
 import { SubmissionStatus, TRAINING_TYPE_LABELS } from '../constants/enums';
 import { EmptyState } from '../components/ux';
 import { FileRemovalNotice } from '../components/training/FileRemovalNotice';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import type {
   TrainingSubmission,
   SelfReportConfig,
   SelfReportConfigUpdate,
   SubmissionReviewRequest,
   TrainingType,
+  TrainingRecord,
   TrainingRecordUpdate,
   FieldConfig,
   ProgramEnrollment,
@@ -93,14 +95,25 @@ const ApplyToPipelinePicker: React.FC<{
   const [enrollments, setEnrollments] = useState<ProgramEnrollment[]>([]);
   const [programNames, setProgramNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  // A failed load read "This member isn't enrolled in any active training
+  // program", and the officer approved without the credit they meant to apply.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadKey, setLoadKey] = useState(0);
   const [enrollmentId, setEnrollmentId] = useState('');
   const [requirements, setRequirements] = useState<RequirementProgressRecord[]>([]);
   const [requirementId, setRequirementId] = useState('');
+  const fieldId = useId();
+  // Switching program fires a progress load per choice, answered in any order.
+  // Only the latest may fill the list: an older answer landing last listed one
+  // program's requirements under another, and the approval then credited a
+  // requirement id against the wrong program.
+  const progressSeq = useRef(0);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     setLoading(true);
+    setLoadFailed(false);
     void (async () => {
       try {
         const [enrs, programs] = await Promise.all([
@@ -111,7 +124,10 @@ const ApplyToPipelinePicker: React.FC<{
         setEnrollments(enrs);
         setProgramNames(Object.fromEntries(programs.map((p) => [p.id, p.name])));
       } catch {
-        if (!cancelled) setEnrollments([]);
+        if (!cancelled) {
+          setEnrollments([]);
+          setLoadFailed(true);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -119,22 +135,21 @@ const ApplyToPipelinePicker: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [enabled, userId]);
+  }, [enabled, userId, loadKey]);
 
   const selectEnrollment = (id: string) => {
     setEnrollmentId(id);
     setRequirementId('');
     onChange(undefined, undefined);
-    if (!id) {
-      setRequirements([]);
-      return;
-    }
+    const seq = ++progressSeq.current;
+    setRequirements([]);
+    if (!id) return;
     void (async () => {
       try {
         const progress = await trainingProgramService.getEnrollmentProgress(id);
-        setRequirements(progress.requirement_progress);
+        if (seq === progressSeq.current) setRequirements(progress.requirement_progress);
       } catch {
-        setRequirements([]);
+        if (seq === progressSeq.current) setRequirements([]);
       }
     })();
   };
@@ -148,6 +163,8 @@ const ApplyToPipelinePicker: React.FC<{
   const toggle = (on: boolean) => {
     setEnabled(on);
     if (!on) {
+      progressSeq.current += 1;
+      setRequirements([]);
       setEnrollmentId('');
       setRequirementId('');
       onChange(undefined, undefined);
@@ -171,6 +188,11 @@ const ApplyToPipelinePicker: React.FC<{
         <div className="border-theme-surface-border mt-2 space-y-2 rounded-lg border p-3">
           {loading ? (
             <p className="text-theme-text-muted text-xs">Loading the member&apos;s programs…</p>
+          ) : loadFailed ? (
+            <LoadFailedNotice
+              message="The member's programs could not be loaded."
+              onRetry={() => setLoadKey((key) => key + 1)}
+            />
           ) : enrollments.length === 0 ? (
             <p className="text-theme-text-muted text-xs">
               This member isn&apos;t enrolled in any active training program.
@@ -178,8 +200,11 @@ const ApplyToPipelinePicker: React.FC<{
           ) : (
             <>
               <div>
-                <label className="text-theme-text-muted text-xs">Program</label>
+                <label htmlFor={`${fieldId}-program`} className="text-theme-text-muted text-xs">
+                  Program
+                </label>
                 <select
+                  id={`${fieldId}-program`}
                   value={enrollmentId}
                   onChange={(e) => selectEnrollment(e.target.value)}
                   className="form-input-sm"
@@ -194,8 +219,11 @@ const ApplyToPipelinePicker: React.FC<{
               </div>
               {enrollmentId && (
                 <div>
-                  <label className="text-theme-text-muted text-xs">Requirement</label>
+                  <label htmlFor={`${fieldId}-requirement`} className="text-theme-text-muted text-xs">
+                    Requirement
+                  </label>
                   <select
+                    id={`${fieldId}-requirement`}
                     value={requirementId}
                     onChange={(e) => selectRequirement(e.target.value)}
                     className="form-input-sm"
@@ -284,21 +312,34 @@ const ReviewPanel: React.FC<{
   const [applyProgramId, setApplyProgramId] = useState<string | undefined>();
   const [applyRequirementId, setApplyRequirementId] = useState<string | undefined>();
   const [submitting, setSubmitting] = useState(false);
+  const fieldId = useId();
 
   const handleApplyTarget = useCallback((programId?: string, requirementId?: string) => {
     setApplyProgramId(programId);
     setApplyRequirementId(requirementId);
   }, []);
 
+  // The server refuses override hours of 0 or less (gt=0), which surfaced as a
+  // failed approval with nothing pointing at the box. Overrides belong to an
+  // approval only, so a value left in the box does not ride along on a
+  // rejection or a revision request either.
+  const overrideHoursInvalid = overrideHours !== undefined && !(overrideHours > 0);
+  const approving = action === 'approve';
+
   const handleSubmit = async () => {
+    if (approving && overrideHoursInvalid) return;
     setSubmitting(true);
     try {
       await onReview(submission.id, {
         action,
         ...(notes ? { reviewer_notes: notes } : {}),
-        override_hours: overrideHours,
-        override_credit_hours: overrideHours || overrideCreditHours,
-        override_training_type: overrideType,
+        ...(approving
+          ? {
+              override_hours: overrideHours,
+              override_credit_hours: overrideHours || overrideCreditHours,
+              override_training_type: overrideType,
+            }
+          : {}),
         ...(action === 'approve' && applyProgramId && applyRequirementId
           ? { apply_to_program_id: applyProgramId, apply_to_requirement_id: applyRequirementId }
           : {}),
@@ -380,20 +421,33 @@ const ReviewPanel: React.FC<{
           {showOverrides && (
             <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-theme-text-muted text-xs">Hours</label>
+                <label htmlFor={`${fieldId}-hours`} className="text-theme-text-muted text-xs">
+                  Hours
+                </label>
                 <input
+                  id={`${fieldId}-hours`}
                   type="number"
                   value={overrideHours ?? ''}
                   onChange={(e) => setOverrideHours(e.target.value ? parseFloat(e.target.value) : undefined)}
                   placeholder={String(submission.hours_completed)}
                   className="form-input-sm"
-                  min={0}
+                  min={0.5}
                   step={0.5}
+                  aria-invalid={overrideHoursInvalid}
+                  aria-describedby={overrideHoursInvalid ? `${fieldId}-hours-error` : undefined}
                 />
+                {overrideHoursInvalid && (
+                  <p id={`${fieldId}-hours-error`} role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+                    Override hours must be more than 0. Clear the box to keep the submitted hours.
+                  </p>
+                )}
               </div>
               <div>
-                <label className="text-theme-text-muted text-xs">Training Type</label>
+                <label htmlFor={`${fieldId}-type`} className="text-theme-text-muted text-xs">
+                  Training Type
+                </label>
                 <select
+                  id={`${fieldId}-type`}
                   value={overrideType || ''}
                   onChange={(e) => setOverrideType((e.target.value as TrainingType) || undefined)}
                   className="form-input-sm"
@@ -419,7 +473,7 @@ const ReviewPanel: React.FC<{
         onClick={() => {
           void handleSubmit();
         }}
-        disabled={submitting || (action !== 'approve' && !notes.trim())}
+        disabled={submitting || (approving ? overrideHoursInvalid : !notes.trim())}
         className="btn-primary w-full text-sm font-medium disabled:cursor-not-allowed"
       >
         {submitting
@@ -438,41 +492,90 @@ const EditRecordPanel: React.FC<{
   onSaved: () => void;
 }> = ({ recordId, submission, onSaved }) => {
   const [editing, setEditing] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [saving, setSaving] = useState(false);
+  const fieldId = useId();
+  // The record as stored when the editor opened. It fills the form and is
+  // what a change is measured against: the submission is what the member
+  // filed, and a record corrected since (on the member's history page) showed
+  // its old values here and, on save, compared against the wrong baseline.
+  const [record, setRecord] = useState<TrainingRecord | null>(null);
+  const [hoursError, setHoursError] = useState<string | null>(null);
   const [fields, setFields] = useState({
-    course_name: submission.course_name,
+    course_name: '',
     training_type: submission.training_type,
-    hours_completed: submission.hours_completed,
-    completion_date: submission.completion_date,
-    certification_number: submission.certification_number || '',
-    issuing_agency: submission.issuing_agency || '',
-    expiration_date: submission.expiration_date || '',
-    instructor: submission.instructor || '',
-    location: submission.location || '',
+    // Held as typed, so an emptied box stays empty rather than becoming 0.
+    hours_completed: '',
+    completion_date: '',
+    certification_number: '',
+    issuing_agency: '',
+    expiration_date: '',
+    instructor: '',
+    location: '',
   });
 
+  const openEditor = async () => {
+    setOpening(true);
+    try {
+      // No by-id read exists for a record, so it is found in the member's
+      // history; the endpoint scopes that list to the organization.
+      const records = await trainingService.getRecords({ user_id: submission.submitted_by });
+      const stored = records.find((r) => r.id === recordId);
+      if (!stored) {
+        toast.error('The training record could not be found');
+        return;
+      }
+      setRecord(stored);
+      setFields({
+        course_name: stored.course_name,
+        training_type: stored.training_type,
+        hours_completed: String(stored.hours_completed),
+        completion_date: stored.completion_date || '',
+        certification_number: stored.certification_number || '',
+        issuing_agency: stored.issuing_agency || '',
+        expiration_date: stored.expiration_date || '',
+        instructor: stored.instructor || '',
+        location: stored.location || '',
+      });
+      setHoursError(null);
+      setEditing(true);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'The training record could not be loaded'));
+    } finally {
+      setOpening(false);
+    }
+  };
+
   const handleSave = async () => {
+    if (!record) return;
+    const hoursText = fields.hours_completed.trim();
+    const hours = Number(hoursText);
+    if (hoursText === '' || !Number.isFinite(hours) || hours < 0) {
+      setHoursError('Enter the hours completed (0 or more).');
+      return;
+    }
+    setHoursError(null);
     setSaving(true);
     try {
       const updates: TrainingRecordUpdate = {};
-      if (fields.course_name !== submission.course_name) updates.course_name = fields.course_name;
-      if (fields.training_type !== submission.training_type) updates.training_type = fields.training_type;
-      if (fields.hours_completed !== submission.hours_completed) {
-        updates.hours_completed = fields.hours_completed;
-        updates.credit_hours = fields.hours_completed;
+      if (fields.course_name !== record.course_name) updates.course_name = fields.course_name;
+      if (fields.training_type !== record.training_type) updates.training_type = fields.training_type;
+      if (hours !== record.hours_completed) {
+        updates.hours_completed = hours;
+        updates.credit_hours = hours;
       }
-      if (fields.completion_date !== submission.completion_date) updates.completion_date = fields.completion_date;
+      if (fields.completion_date !== (record.completion_date || '')) updates.completion_date = fields.completion_date;
       // A changed field that is now blank goes out as null: an omitted key
       // leaves the record's stored value alone, so emptying a certification
       // number or expiry kept the old one behind a success toast.
-      if (fields.certification_number !== (submission.certification_number || ''))
+      if (fields.certification_number !== (record.certification_number || ''))
         updates.certification_number = blankToNull(fields.certification_number);
-      if (fields.issuing_agency !== (submission.issuing_agency || ''))
+      if (fields.issuing_agency !== (record.issuing_agency || ''))
         updates.issuing_agency = blankToNull(fields.issuing_agency);
-      if (fields.expiration_date !== (submission.expiration_date || ''))
+      if (fields.expiration_date !== (record.expiration_date || ''))
         updates.expiration_date = blankToNull(fields.expiration_date);
-      if (fields.instructor !== (submission.instructor || '')) updates.instructor = blankToNull(fields.instructor);
-      if (fields.location !== (submission.location || '')) updates.location = blankToNull(fields.location);
+      if (fields.instructor !== (record.instructor || '')) updates.instructor = blankToNull(fields.instructor);
+      if (fields.location !== (record.location || '')) updates.location = blankToNull(fields.location);
 
       if (Object.keys(updates).length === 0) {
         setEditing(false);
@@ -494,11 +597,14 @@ const EditRecordPanel: React.FC<{
     return (
       <div className="border-theme-surface-border mt-4 border-t pt-3">
         <button
-          onClick={() => setEditing(true)}
-          className="bg-theme-surface text-theme-text-secondary hover:bg-theme-surface-hover flex items-center space-x-2 rounded-lg px-3 py-1.5 text-sm transition-colors"
+          onClick={() => {
+            void openEditor();
+          }}
+          disabled={opening}
+          className="bg-theme-surface text-theme-text-secondary hover:bg-theme-surface-hover flex items-center space-x-2 rounded-lg px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Edit2 className="h-4 w-4" />
-          <span>Edit Training Record</span>
+          <span>{opening ? 'Loading the record…' : 'Edit Training Record'}</span>
         </button>
       </div>
     );
@@ -512,8 +618,11 @@ const EditRecordPanel: React.FC<{
       </h4>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
-          <label className="text-theme-text-muted text-xs">Course Name</label>
+          <label htmlFor={`${fieldId}-course`} className="text-theme-text-muted text-xs">
+            Course Name
+          </label>
           <input
+            id={`${fieldId}-course`}
             type="text"
             value={fields.course_name}
             onChange={(e) => setFields({ ...fields, course_name: e.target.value })}
@@ -521,8 +630,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Training Type</label>
+          <label htmlFor={`${fieldId}-type`} className="text-theme-text-muted text-xs">
+            Training Type
+          </label>
           <select
+            id={`${fieldId}-type`}
             value={fields.training_type}
             onChange={(e) => setFields({ ...fields, training_type: e.target.value as TrainingType })}
             className="form-input-sm"
@@ -535,19 +647,35 @@ const EditRecordPanel: React.FC<{
           </select>
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Hours Completed</label>
+          <label htmlFor={`${fieldId}-hours`} className="text-theme-text-muted text-xs">
+            Hours Completed
+          </label>
           <input
+            id={`${fieldId}-hours`}
             type="number"
             value={fields.hours_completed}
-            onChange={(e) => setFields({ ...fields, hours_completed: parseFloat(e.target.value) || 0 })}
+            onChange={(e) => {
+              setFields({ ...fields, hours_completed: e.target.value });
+              setHoursError(null);
+            }}
             className="form-input-sm"
             min={0}
             step={0.5}
+            aria-invalid={hoursError !== null}
+            aria-describedby={hoursError ? `${fieldId}-hours-error` : undefined}
           />
+          {hoursError && (
+            <p id={`${fieldId}-hours-error`} role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+              {hoursError}
+            </p>
+          )}
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Completion Date</label>
+          <label htmlFor={`${fieldId}-completed`} className="text-theme-text-muted text-xs">
+            Completion Date
+          </label>
           <input
+            id={`${fieldId}-completed`}
             type="date"
             value={fields.completion_date}
             onChange={(e) => setFields({ ...fields, completion_date: e.target.value })}
@@ -555,8 +683,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Certification Number</label>
+          <label htmlFor={`${fieldId}-cert`} className="text-theme-text-muted text-xs">
+            Certification Number
+          </label>
           <input
+            id={`${fieldId}-cert`}
             type="text"
             value={fields.certification_number}
             onChange={(e) => setFields({ ...fields, certification_number: e.target.value })}
@@ -565,8 +696,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Issuing Agency</label>
+          <label htmlFor={`${fieldId}-agency`} className="text-theme-text-muted text-xs">
+            Issuing Agency
+          </label>
           <input
+            id={`${fieldId}-agency`}
             type="text"
             value={fields.issuing_agency}
             onChange={(e) => setFields({ ...fields, issuing_agency: e.target.value })}
@@ -575,8 +709,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Expiration Date</label>
+          <label htmlFor={`${fieldId}-expires`} className="text-theme-text-muted text-xs">
+            Expiration Date
+          </label>
           <input
+            id={`${fieldId}-expires`}
             type="date"
             value={fields.expiration_date}
             onChange={(e) => setFields({ ...fields, expiration_date: e.target.value })}
@@ -584,8 +721,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Instructor</label>
+          <label htmlFor={`${fieldId}-instructor`} className="text-theme-text-muted text-xs">
+            Instructor
+          </label>
           <input
+            id={`${fieldId}-instructor`}
             type="text"
             value={fields.instructor}
             onChange={(e) => setFields({ ...fields, instructor: e.target.value })}
