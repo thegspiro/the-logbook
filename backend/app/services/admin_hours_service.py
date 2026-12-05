@@ -251,6 +251,11 @@ class AdminHoursService:
         if not category:
             raise ValueError("Category not found")
 
+        # Retiring through an update is the same act as DELETE, so it is held
+        # to the same rule: not while a member is still clocked in to it.
+        if kwargs.get("is_active") is False and category.is_active:
+            await self._assert_no_active_sessions(category_id, organization_id)
+
         # A rename, or reactivating a category whose name has since been taken.
         if kwargs.get("is_active", category.is_active):
             await self._assert_name_free(
@@ -271,6 +276,15 @@ class AdminHoursService:
         if not category:
             raise ValueError("Category not found")
 
+        await self._assert_no_active_sessions(category_id, organization_id)
+
+        category.is_active = False
+        await self.db.flush()
+
+    async def _assert_no_active_sessions(
+        self, category_id: str, organization_id: str
+    ) -> None:
+        """Refuse to retire a category a member is still clocked in to."""
         # Check for active sessions using this category (AH-5: org-scoped)
         active_count_result = await self.db.execute(
             select(func.count()).where(
@@ -285,9 +299,6 @@ class AdminHoursService:
                 "Cannot delete category with active clock-in sessions. "
                 "Please ensure all members have clocked out first."
             )
-
-        category.is_active = False
-        await self.db.flush()
 
     # =========================================================================
     # QR Code Data
@@ -630,6 +641,30 @@ class AdminHoursService:
             raise ValueError("Active session not found")
 
         now = datetime.now(timezone.utc)
+
+        # The session limit is one rule whoever ends the session (pitfall #29):
+        # a session past it gets what the sweep or the member's own clock-out
+        # would have given it, not every hour since the forgotten clock-in.
+        category = await self.get_category(entry.category_id, organization_id)
+        max_hours = category.max_hours_per_session if category else None
+        if _cap_over_limit(entry, max_hours, now):
+            await self.db.flush()
+            await self._audit_auto_closed(
+                [(entry, float(max_hours or 0))],
+                admin_id,
+                None,
+                trigger="force_clock_out",
+            )
+            await self.db.refresh(entry, ["created_at", "updated_at"])
+            logger.info(
+                "Admin {} force-clocked-out session {} past its limit: capped at "
+                "{} min",
+                admin_id,
+                entry_id,
+                entry.duration_minutes,
+            )
+            return entry
+
         entry.clock_out_at = now
         duration = now - _ensure_utc(entry.clock_in_at)
         entry.duration_minutes = int(duration.total_seconds() / 60)
@@ -1222,12 +1257,15 @@ class AdminHoursService:
             entry.approved_by = approver_id
             entry.approved_at = now
         elif action == "reject":
-            if not rejection_reason:
+            # A reason of spaces is no reason: the member reads it to know
+            # what to correct.
+            reason = (rejection_reason or "").strip()
+            if not reason:
                 raise ValueError("Rejection reason is required")
             entry.status = AdminHoursEntryStatus.REJECTED
             entry.approved_by = approver_id
             entry.approved_at = now
-            entry.rejection_reason = rejection_reason
+            entry.rejection_reason = reason
         else:
             raise ValueError("Action must be 'approve' or 'reject'")
 

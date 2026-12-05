@@ -5218,7 +5218,16 @@ class EventService:
         # nothing here either rather than falling through to the measured
         # minutes.
         duration = self.credited_minutes(event, rsvp, effective_end)
-        if not check_in_time or duration is None or duration <= 0:
+        if duration is not None and duration <= 0:
+            # A correction to no credit has to reach the ledger like any other
+            # correction: returning first left the credit an earlier finalize
+            # wrote. Only attendance-derived entries go; one taken over by hand
+            # is the member's or an officer's.
+            await AdminHoursService(self.db).delete_event_attendance_entries(
+                str(rsvp.id), str(event.organization_id)
+            )
+            return 0
+        if not check_in_time or duration is None:
             return 0
         check_out_time = self._credited_check_out_time(
             rsvp, check_in_time, effective_end
