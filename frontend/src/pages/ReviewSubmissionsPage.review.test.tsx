@@ -1,0 +1,214 @@
+/**
+ * App review B18 pass 8: the record editor, the pipeline picker and the
+ * override fields on the submission review queue.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderWithRouter } from '../test/utils';
+
+const getPendingSubmissions = vi.fn();
+const getRecords = vi.fn();
+const updateRecord = vi.fn();
+const reviewSubmission = vi.fn();
+const getUserEnrollments = vi.fn();
+const getPrograms = vi.fn();
+const getEnrollmentProgress = vi.fn();
+
+vi.mock('../services/api', () => ({
+  trainingSubmissionService: {
+    getConfig: () => Promise.resolve({ require_approval: true, approval_deadline_days: 14, field_config: {} }),
+    updateConfig: vi.fn(),
+    getPendingCount: () => Promise.resolve({ pending_count: 1 }),
+    getPendingSubmissions: (...args: unknown[]) => getPendingSubmissions(...args) as unknown,
+    getAttachmentDownloadUrl: () => '',
+    approveCrewBatch: vi.fn(),
+    reviewSubmission: (...args: unknown[]) => reviewSubmission(...args) as unknown,
+  },
+  trainingService: {
+    getRecords: (...args: unknown[]) => getRecords(...args) as unknown,
+    updateRecord: (...args: unknown[]) => updateRecord(...args) as unknown,
+  },
+  trainingProgramService: {
+    getUserEnrollments: (...args: unknown[]) => getUserEnrollments(...args) as unknown,
+    getPrograms: (...args: unknown[]) => getPrograms(...args) as unknown,
+    getEnrollmentProgress: (...args: unknown[]) => getEnrollmentProgress(...args) as unknown,
+    applyTrainingRecord: vi.fn(),
+  },
+}));
+
+vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
+
+import ReviewSubmissionsPage from './ReviewSubmissionsPage';
+
+const submission = (overrides: Record<string, unknown> = {}) => ({
+  id: 'sub-1',
+  organization_id: 'org-1',
+  submitted_by: 'user-1',
+  submitter_name: 'Jordan Avery',
+  course_name: 'EMT Recertification',
+  training_type: 'certification',
+  completion_date: '2026-09-27',
+  expiration_date: '2028-09-27',
+  certification_number: 'EMT-12345',
+  issuing_agency: 'NREMT',
+  instructor: 'Capt. Reyes',
+  hours_completed: 24,
+  status: 'pending_review',
+  submitted_at: '2026-09-29T03:50:00Z',
+  updated_at: '2026-09-29T03:50:00Z',
+  ...overrides,
+});
+
+// The record as it stands after an officer corrected it elsewhere (the
+// member's history page): hours and agency differ from what was submitted.
+const correctedRecord = {
+  id: 'rec-1',
+  organization_id: 'org-1',
+  user_id: 'user-1',
+  course_name: 'EMT Recertification',
+  training_type: 'certification',
+  completion_date: '2026-09-27',
+  expiration_date: '2028-09-27',
+  certification_number: 'EMT-12345',
+  issuing_agency: 'State EMS Office',
+  instructor: 'Capt. Reyes',
+  hours_completed: 20,
+  status: 'completed',
+  created_at: '2026-09-29T03:50:00Z',
+  updated_at: '2026-10-02T03:50:00Z',
+};
+
+const deferred = <T,>() => {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+
+describe('ReviewSubmissionsPage — record editor', () => {
+  beforeEach(() => {
+    getPendingSubmissions.mockReset();
+    getPendingSubmissions.mockResolvedValue([
+      submission({ status: 'approved', training_record_id: 'rec-1' }),
+    ]);
+    getRecords.mockReset();
+    getRecords.mockResolvedValue([correctedRecord]);
+    updateRecord.mockReset();
+    updateRecord.mockResolvedValue({});
+    getUserEnrollments.mockReset();
+    getUserEnrollments.mockResolvedValue([]);
+    getPrograms.mockReset();
+    getPrograms.mockResolvedValue([]);
+  });
+
+  const openEditor = async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ReviewSubmissionsPage />);
+    await user.click(await screen.findByRole('button', { name: /EMT Recertification/ }));
+    await user.click(screen.getByRole('button', { name: 'Edit Training Record' }));
+    return user;
+  };
+
+  it('fills from the record as it stands, not from the submission', async () => {
+    await openEditor();
+
+    expect(await screen.findByLabelText('Hours Completed')).toHaveValue(20);
+    expect(screen.getByLabelText('Issuing Agency')).toHaveValue('State EMS Office');
+    expect(getRecords).toHaveBeenCalledWith({ user_id: 'user-1' });
+  });
+
+  it('sends only what the officer changed against the record', async () => {
+    const user = await openEditor();
+
+    await user.clear(await screen.findByLabelText('Instructor'));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(updateRecord).toHaveBeenCalledWith('rec-1', { instructor: null });
+  });
+
+  it('does not save an emptied hours box as zero hours', async () => {
+    const user = await openEditor();
+
+    await user.clear(await screen.findByLabelText('Hours Completed'));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(updateRecord).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/enter the hours/i);
+  });
+});
+
+describe('ReviewSubmissionsPage — reviewing a pending submission', () => {
+  beforeEach(() => {
+    getPendingSubmissions.mockReset();
+    getPendingSubmissions.mockResolvedValue([submission()]);
+    reviewSubmission.mockReset();
+    reviewSubmission.mockResolvedValue({});
+    getUserEnrollments.mockReset();
+    getUserEnrollments.mockResolvedValue([
+      { id: 'enr-a', program_id: 'prog-a', user_id: 'user-1', status: 'active' },
+      { id: 'enr-b', program_id: 'prog-b', user_id: 'user-1', status: 'active' },
+    ]);
+    getPrograms.mockReset();
+    getPrograms.mockResolvedValue([
+      { id: 'prog-a', name: 'Driver Operator' },
+      { id: 'prog-b', name: 'Interior Firefighter' },
+    ]);
+    getEnrollmentProgress.mockReset();
+  });
+
+  const openSubmission = async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ReviewSubmissionsPage />);
+    await user.click(await screen.findByRole('button', { name: /EMT Recertification/ }));
+    return user;
+  };
+
+  it('names the override fields by their labels', async () => {
+    const user = await openSubmission();
+    await user.click(screen.getByRole('button', { name: /Override values before approving/ }));
+
+    expect(screen.getByLabelText('Hours')).toBeInTheDocument();
+    expect(screen.getByLabelText('Training Type')).toBeInTheDocument();
+  });
+
+  it('does not send zero override hours, which the server refuses', async () => {
+    const user = await openSubmission();
+    await user.click(screen.getByRole('button', { name: /Override values before approving/ }));
+
+    await user.type(screen.getByLabelText('Hours'), '0');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/more than 0/i);
+    expect(screen.getByRole('button', { name: 'Confirm Approval' })).toBeDisabled();
+  });
+
+  it('lists the requirements of the program chosen last, whatever order the answers arrive in', async () => {
+    const first = deferred<unknown>();
+    const second = deferred<unknown>();
+    getEnrollmentProgress.mockImplementation((id: string) => (id === 'enr-a' ? first.promise : second.promise));
+
+    const user = await openSubmission();
+    await user.click(screen.getByRole('checkbox', { name: /Apply this training toward a pipeline requirement/ }));
+    const program = await screen.findByLabelText('Program');
+
+    await user.selectOptions(program, 'enr-a');
+    await user.selectOptions(program, 'enr-b');
+
+    second.resolve({
+      requirement_progress: [{ id: 'rp-b', requirement_id: 'req-b', requirement: { name: 'Interior live burn' } }],
+    });
+    expect(await screen.findByRole('option', { name: 'Interior live burn' })).toBeInTheDocument();
+
+    first.resolve({
+      requirement_progress: [{ id: 'rp-a', requirement_id: 'req-a', requirement: { name: 'Pump operations' } }],
+    });
+    await waitFor(() => expect(getEnrollmentProgress).toHaveBeenCalledTimes(2));
+    // Let the older answer settle before checking it did not land.
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.queryByRole('option', { name: 'Pump operations' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Interior live burn' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Requirement')).toBeInTheDocument();
+  });
+});
