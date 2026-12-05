@@ -71,12 +71,12 @@ clean (0 errors), frontend lint clean (0 errors/warnings). Full write-up:
 **Next feature:** 17 (Training core) — ⬜, once this PR merges.
 
 **PR (this pass, pass 19)** —
-PENDING (recorded once pushed and opened — see this pass's own commit for
-the final number), branch `claude/security-review-events-requests-p19`
+[#4965](https://github.com/thegspiro/the-logbook/pull/4965), branch
+`claude/security-review-events-requests-p19`
 (the bare branch name and `-p15`/`-p16`/`-p18` already back closed/merged
 prior passes per Pitfall #24, and `-p17` used an unrelated auto-generated
-name, so this pass used the next free `-p19`). Will subscribe to PR
-activity on push.
+name, so this pass used the next free `-p19`). Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 15, Scheduling, pass 19,
