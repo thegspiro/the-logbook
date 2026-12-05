@@ -76,6 +76,32 @@ describe('ElectionResultsPanel', () => {
     expect(await screen.findByText(/12 eligible · 1 vote cast ·/)).toBeInTheDocument();
   });
 
+  // A ballot item saved without a title or a position is keyed by its id, and
+  // the filed tally named the contest by that id (app review, elections).
+  it('names an untitled ballot-item contest "Untitled item", not by its id', async () => {
+    mockList.mockResolvedValue([
+      {
+        ...filed,
+        snapshot: {
+          ...filed.snapshot,
+          results_by_position: [
+            {
+              position: 'item-7f3a9c',
+              label: null,
+              ballot_item_id: 'item-7f3a9c',
+              total_votes: 9,
+              candidates: [{ candidate_name: 'Alex Adams', vote_count: 9, percentage: 100, is_winner: true }],
+            },
+          ],
+        },
+      },
+    ]);
+    renderWithRouter(<ElectionResultsPanel minutesId="m1" canFile={false} canRemoveDrafted={false} />);
+
+    expect(await screen.findByRole('table', { name: 'Results for Untitled item' })).toBeInTheDocument();
+    expect(screen.queryByText(/item-7f3a9c/)).not.toBeInTheDocument();
+  });
+
   it('shows the filed tally with turnout, quorum and the winner', async () => {
     renderWithRouter(<ElectionResultsPanel minutesId="m1" canFile={false} canRemoveDrafted={false} />);
 
