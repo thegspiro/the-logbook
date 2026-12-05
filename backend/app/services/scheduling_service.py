@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import and_, case, delete, func, or_, select, text
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -1446,13 +1447,24 @@ class SchedulingService:
             service = StandingShiftService(self.db)
             seated = 0
             for shift in shifts:
+                await self._reload_if_expired(shift)
                 seated += await service.apply_to_shift(
                     organization_id, shift, self.seat_member_self_service
                 )
-            return seated
         except Exception as exc:
             logger.warning("Standing shift claims could not be applied: {}", exc)
-            return 0
+            seated = 0
+        # A refused seat rolls the session back (``create_assignment``), which
+        # expires these already-committed shifts. The callers hand them on to
+        # be serialized, and an expired attribute cannot load lazily under
+        # asyncio: the shift was saved and the response would be a 500.
+        for shift in shifts:
+            await self._reload_if_expired(shift)
+        return seated
+
+    async def _reload_if_expired(self, obj: Any) -> None:
+        if sa_inspect(obj).expired_attributes:
+            await self.db.refresh(obj)
 
     async def get_shifts(
         self,
