@@ -186,4 +186,21 @@ describe('MessageHistoryList accessible names (MSG2-32)', () => {
     expect(screen.getByLabelText('Recipient Email *')).toHaveAttribute('type', 'email');
     expect(screen.getByLabelText('Template (optional)').tagName).toBe('SELECT');
   });
+  it('stays on the page the user moved to when the search box has not changed', async () => {
+    const many = Array.from({ length: 20 }, (_, i) => record(`r${i}`, `Message ${i}`));
+    mockList.mockResolvedValue(page(many, 45));
+    const user = userEvent.setup();
+    render(<MessageHistoryList templates={[]} />);
+
+    // Move on before the search box's first debounce would have fired.
+    await user.click(await screen.findByRole('button', { name: 'Next page' }));
+    await screen.findByText('2 / 3');
+    mockList.mockClear();
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+    expect(mockList).not.toHaveBeenCalled();
+  });
 });
