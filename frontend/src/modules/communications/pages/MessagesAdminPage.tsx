@@ -6,20 +6,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Megaphone,
-  Plus,
-  Trash2,
-  BarChart3,
-  Pencil,
-  Pin,
-  Loader2,
-  AlertCircle,
-  Check,
-  Eye,
-  Clock,
-  Search,
-} from 'lucide-react';
+import { Megaphone, Plus, Trash2, BarChart3, Pencil, Pin, Loader2, Check, Eye, Clock, Search } from 'lucide-react';
 import { ConfirmDialog, EmptyState, Pagination, SkeletonPage } from '../../../components/ux';
 import { messagesService } from '../../../services/api';
 import type { DepartmentMessageRecord, AcknowledgmentReport, DeliveryState } from '../../../services/adminServices';
@@ -29,6 +16,7 @@ import { DEFAULT_PAGE_SIZE } from '../../../constants/config';
 import MessageComposeForm from '../components/MessageComposeForm';
 import toast from 'react-hot-toast';
 import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const PRIORITY_BADGE: Record<string, string> = {
   normal: 'bg-theme-surface-secondary text-theme-text-secondary',
@@ -86,7 +74,7 @@ const MessagesAdminPage: React.FC = () => {
   // Distinguishes the very first load (full skeleton) from filter/page reloads
   // (which must keep the filter bar mounted so the search input holds focus).
   const [initialLoad, setInitialLoad] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [composing, setComposing] = useState(false);
   const [editing, setEditing] = useState<DepartmentMessageRecord | null>(null);
   const [pendingDelete, setPendingDelete] = useState<DepartmentMessageRecord | null>(null);
@@ -109,21 +97,35 @@ const MessagesAdminPage: React.FC = () => {
   const [total, setTotal] = useState(0);
   const hasFilters = debouncedSearch.trim() !== '' || priorityFilter !== '';
 
+  // Only the newest request may write the list: an older filter's answer
+  // arriving last would otherwise replace the current one.
+  const requestIdRef = useRef(0);
+
   // Debounce the free-text search so we don't fire a request per keystroke.
+  // Any filter change resets to the first page so results aren't hidden on a
+  // now-out-of-range page — in the same update as the filter, so the change
+  // asks once instead of once for the filter and again for the page.
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    const t = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
     return () => clearTimeout(t);
   }, [search]);
 
-  // Any filter change resets to the first page so results aren't hidden on a
-  // now-out-of-range page.
-  useEffect(() => {
+  const changePriority = (value: string) => {
+    setPriorityFilter(value);
     setPage(1);
-  }, [debouncedSearch, priorityFilter, pageSize]);
+  };
+
+  const changePageSize = (value: number) => {
+    setPageSize(value);
+    setPage(1);
+  };
 
   const load = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setIsLoading(true);
-    setError(null);
     try {
       const data = await messagesService.getMessages({
         include_inactive: true,
@@ -132,13 +134,18 @@ const MessagesAdminPage: React.FC = () => {
         ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
         ...(priorityFilter ? { priority: priorityFilter } : {}),
       });
+      if (requestId !== requestIdRef.current) return;
       setMessages(data.messages);
       setTotal(data.total);
+      setLoadFailed(false);
     } catch {
-      setError('Unable to load messages. Try again.');
+      if (requestId !== requestIdRef.current) return;
+      setLoadFailed(true);
     } finally {
-      setIsLoading(false);
-      setInitialLoad(false);
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+        setInitialLoad(false);
+      }
     }
   }, [page, pageSize, debouncedSearch, priorityFilter]);
 
@@ -222,16 +229,6 @@ const MessagesAdminPage: React.FC = () => {
         }
       />
 
-      {error && (
-        <div
-          role="alert"
-          className="mb-4 flex items-center gap-2 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300"
-        >
-          <AlertCircle className="h-4 w-4" aria-hidden="true" />
-          {error}
-        </div>
-      )}
-
       {(composing || editing) && (
         <div className="card mb-6 p-4">
           <h2 className="text-theme-text-primary mb-3 text-lg font-semibold">
@@ -270,7 +267,7 @@ const MessagesAdminPage: React.FC = () => {
         </div>
         <select
           value={priorityFilter}
-          onChange={(e) => setPriorityFilter(e.target.value)}
+          onChange={(e) => changePriority(e.target.value)}
           aria-label="Filter by priority"
           className="form-input px-3 text-sm"
         >
@@ -282,7 +279,14 @@ const MessagesAdminPage: React.FC = () => {
       </div>
 
       <div aria-busy={isLoading} className={isLoading ? 'opacity-60 transition-opacity' : undefined}>
-        {messages.length === 0 && !composing && !editing ? (
+        {loadFailed ? (
+          <LoadFailedNotice
+            message="Unable to load messages."
+            onRetry={() => {
+              void load();
+            }}
+          />
+        ) : messages.length === 0 && !composing && !editing ? (
           hasFilters ? (
             <EmptyState
               icon={Search}
@@ -455,13 +459,13 @@ const MessagesAdminPage: React.FC = () => {
         )}
       </div>
 
-      {total > pageSize && (
+      {!loadFailed && total > pageSize && (
         <Pagination
           currentPage={page}
           totalItems={total}
           pageSize={pageSize}
           onPageChange={setPage}
-          onPageSizeChange={setPageSize}
+          onPageSizeChange={changePageSize}
           className="mt-4"
         />
       )}

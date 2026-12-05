@@ -1235,9 +1235,15 @@ class DraftOptions(BaseModel):
 
 class TemplatePreviewRequest(BaseModel):
     """The builder's form as it stands, unsaved edits included, and whose
-    figures to show in it. No ``member_id`` previews with sample figures."""
+    figures to show in it. No ``member_id`` previews with sample figures.
+
+    ``template_id`` is the form being edited. With a member, it is how the
+    preview finds the goals their last review on this form set, for a
+    goal-review item to show; without it there is no earlier review to find.
+    """
 
     definition: TemplateDefinition
+    template_id: Optional[str] = Field(default=None, max_length=36)
     member_id: Optional[str] = Field(default=None, max_length=36)
     period_id: Optional[str] = Field(default=None, max_length=36)
 
@@ -1271,6 +1277,10 @@ class TemplatePreviewResponse(BaseModel):
     suggested_scores: dict
     overall_levels: List[ScaleLevel]
     note: Optional[str] = None
+    # The goals a goal-review item would rate for this member, or None when
+    # their record has none: a first review on the form, or one that set no
+    # goals. Always None with sample figures.
+    goals_under_review: Optional[GoalsUnderReview] = None
 
 
 class PreviewPeriodOption(DraftPeriodOption):

@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   capSummary,
   closesUndecidedText,
-  declineNeedsNote,
   declineNoteDefault,
   hasAttendanceWaivers,
   ON_LEAVE_DECLINE_NOTE,
@@ -66,33 +65,6 @@ describe('closesUndecidedText', () => {
     expect(closesUndecidedText({ status: 'approved', expires_at: expiresAt }, 'UTC')).toBeNull();
     expect(closesUndecidedText({ status: 'pending', expires_at: null }, 'UTC')).toBeNull();
     expect(closesUndecidedText({ status: 'pending' }, 'UTC')).toBeNull();
-  });
-});
-
-describe('declineNeedsNote', () => {
-  const answer = { event_id: 'evt-1', allowed: true, reason_text: 'required' as const, on_leave: false };
-
-  it('needs a note on a session the member may ask about, explanation asked', () => {
-    expect(declineNeedsNote('evt-1', answer)).toBe(true);
-    expect(declineNeedsNote('evt-1', { ...answer, reason_text: 'optional' })).toBe(true);
-  });
-
-  it('needs none where the department asks for no explanation', () => {
-    expect(declineNeedsNote('evt-1', { ...answer, reason_text: 'off' })).toBe(false);
-  });
-
-  it('needs none when the member may not ask', () => {
-    expect(declineNeedsNote('evt-1', { ...answer, allowed: false })).toBe(false);
-  });
-
-  it('needs none from a member already on leave', () => {
-    expect(declineNeedsNote('evt-1', { ...answer, on_leave: true })).toBe(false);
-  });
-
-  it('needs none on an answer for another event, or no answer yet', () => {
-    expect(declineNeedsNote('evt-2', answer)).toBe(false);
-    expect(declineNeedsNote('evt-1', null)).toBe(false);
-    expect(declineNeedsNote(undefined, answer)).toBe(false);
   });
 });
 

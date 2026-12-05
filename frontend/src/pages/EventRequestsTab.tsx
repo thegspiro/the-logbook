@@ -13,7 +13,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { readinessLabel, readinessTone } from './apparatus-events/tones';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { PromptDialog } from '../components/ux/PromptDialog';
 import DateTimeQuarterHour from '../components/ux/DateTimeQuarterHour';
 import {
@@ -24,7 +24,6 @@ import {
   Calendar,
   CalendarCheck,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   MapPin,
   Loader2,
@@ -87,7 +86,6 @@ import NewRequestDialog from './event-requests/NewRequestDialog';
 import { EVENT_REQUEST_SOURCE_LABELS } from '../constants/enums';
 import {
   INBOX_GROUPS,
-  REQUEST_BOARD_PATH,
   groupRequests,
   isOpenStatus,
   matchesScope,
@@ -836,15 +834,10 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
 
   if (requestId) {
     return (
+      // No back link of its own: the page's breadcrumb trail and the Community
+      // Outreach row above (EventRequestPage) both lead to the board.
       <div className="mx-auto max-w-3xl py-6">
-        <Link
-          to={REQUEST_BOARD_PATH}
-          className="text-theme-text-secondary hover:text-theme-text-primary inline-flex min-h-11 items-center gap-1 text-sm font-medium"
-        >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          All requests
-        </Link>
-        <article aria-labelledby="request-title" className="card mt-2 p-0">
+        <article aria-labelledby="request-title" className="card p-0">
           {detailError ? (
             <div className="p-6" role="alert">
               <h2 id="request-title" className="text-theme-text-primary text-lg font-semibold">
@@ -1496,7 +1489,10 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                   <h3 className="text-theme-text-muted text-xs font-semibold tracking-wider uppercase">
                     What they asked for
                   </h3>
-                  <p className="text-theme-text-primary text-sm leading-relaxed whitespace-pre-wrap">
+                  {/* pre-line, not pre-wrap: the requester's line breaks stay, and
+                      the space ending a wrapped line collapses instead of
+                      hanging past the paragraph's edge. */}
+                  <p className="text-theme-text-primary text-sm leading-relaxed whitespace-pre-line">
                     {detail.description}
                   </p>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">

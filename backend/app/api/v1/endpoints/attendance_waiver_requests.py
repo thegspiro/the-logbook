@@ -74,6 +74,7 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverAlternateOptions,
     AttendanceWaiverAttention,
     AttendanceWaiverDecision,
+    AttendanceWaiverDeclinedWithoutAsking,
     AttendanceWaiverEligibilityResponse,
     AttendanceWaiverMemberPolicy,
     AttendanceWaiverMessage,
@@ -89,7 +90,11 @@ from app.schemas.attendance_waiver import (
 from app.services.attendance_waiver_attachments import (
     AttendanceWaiverAttachmentService,
 )
+from app.services.attendance_waiver_decline_reminders import (
+    record_declined_without_asking,
+)
 from app.services.attendance_waiver_service import (
+    TRAINING_WORKFLOW,
     AttendanceWaiverNotFound,
     AttendanceWaiverService,
 )
@@ -295,6 +300,29 @@ async def submit_attendance_waiver_request_with_attachments(
             files,
         )
     return await _one(AttendanceWaiverService(db), current_user, request)
+
+
+@router.post("/declined-without-asking", status_code=status.HTTP_204_NO_CONTENT)
+async def declined_training_session_without_asking(
+    body: AttendanceWaiverDeclinedWithoutAsking,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The caller answered Not going to this training session and chose not to ask to be
+    excused, so they are not reminded to (owner decision 2026-12-05).
+    Scoped to the caller: it records only their own answer, and only while
+    their RSVP says Not going. Repeating it changes nothing.
+
+    **Authentication required**
+    """
+    await record_declined_without_asking(
+        db,
+        str(current_user.organization_id),
+        current_user,
+        body.event_id,
+        TRAINING_WORKFLOW,
+    )
 
 
 @router.get("/attention", response_model=AttendanceWaiverAttention)

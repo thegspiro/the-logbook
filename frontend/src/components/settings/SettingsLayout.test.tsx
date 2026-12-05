@@ -162,27 +162,25 @@ describe('SettingsLayout', () => {
     });
   });
 
-  // On a phone the shell sits inside AppLayout's padded main column, so a side
-  // padding of its own was a second gutter: with the body card and a section's
-  // group cards inside it, a setting row was left 185px of a 320px screen.
-  // Inside an administration hub it keeps that padding, so it lines up with the
-  // hub header above it. Desktop padding is the same either way.
+  // AppLayout's gutter is the page's one side padding, and an administration
+  // hub's frame adds none of its own. A side padding here was a second gutter:
+  // on a phone a setting row was left 185px of a 320px screen, and nested in a
+  // page or a hub it set the whole screen 32px in on a desktop.
   describe('side gutter', () => {
-    it('adds no side padding of its own on a phone', () => {
+    const SIDE_PADDING = /(^|\s)(sm:|md:|lg:)?(px|pl|pr)-/;
+
+    it('adds no side padding of its own on a page', () => {
       renderLayout();
 
       const { container } = widthCaps();
-      expect(container.className).toContain('px-0');
-      expect(container.className).not.toMatch(/(^|\s)px-4(\s|$)/);
-      expect(container.className).toContain('sm:px-6');
+      expect(container.className).not.toMatch(SIDE_PADDING);
     });
 
-    it('keeps the hub gutter when it renders inside an administration hub', () => {
+    it('adds none inside an administration hub either', () => {
       renderLayout({ inHub: true });
 
       const { container } = widthCaps();
-      expect(container.className).toMatch(/(^|\s)px-4(\s|$)/);
-      expect(container.className).toContain('sm:px-6');
+      expect(container.className).not.toMatch(SIDE_PADDING);
     });
   });
 

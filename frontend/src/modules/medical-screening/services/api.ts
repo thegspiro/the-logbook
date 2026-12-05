@@ -4,6 +4,7 @@
  * API client for the medical screening module.
  */
 
+import axios from 'axios';
 import { createApiClient } from '../../../utils/createApiClient';
 import type {
   ScreeningRequirement,
@@ -137,5 +138,28 @@ export const medicalScreeningService = {
       faq_entries: asArray(data.faq_entries),
       documents: asArray(data.documents),
     };
+  },
+};
+
+/**
+ * The physicals page by an applicant's private link. No session: the token in
+ * the path is the credential, so this uses bare axios, not the signed-in
+ * client with its refresh-and-redirect on a 401.
+ */
+const PUBLIC_BASE = '/api/public/v1/physicals';
+
+export const publicScreeningInfoService = {
+  async getInfoPage(token: string): Promise<ScreeningInfoPage> {
+    const { data } = await axios.get<ScreeningInfoPage>(`${PUBLIC_BASE}/${encodeURIComponent(token)}`);
+    return {
+      ...data,
+      faq_entries: asArray(data.faq_entries),
+      documents: asArray(data.documents),
+    };
+  },
+
+  /** A plain link, so the browser downloads the form itself. */
+  documentUrl(token: string, documentId: string): string {
+    return `${PUBLIC_BASE}/${encodeURIComponent(token)}/documents/${encodeURIComponent(documentId)}`;
   },
 };
