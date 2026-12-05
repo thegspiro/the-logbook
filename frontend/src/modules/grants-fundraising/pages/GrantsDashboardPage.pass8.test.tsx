@@ -14,11 +14,14 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
-const { storeState, listDonors, fetchDashboard } = vi.hoisted(() => ({
-  storeState: { current: {} as Record<string, unknown> },
-  listDonors: vi.fn(),
-  fetchDashboard: vi.fn(),
-}));
+const { storeState, listDonors, fetchDashboard } = vi.hoisted(() => {
+  const state: { current: Record<string, unknown> } = { current: {} };
+  return {
+    storeState: state,
+    listDonors: vi.fn(),
+    fetchDashboard: vi.fn(),
+  };
+});
 
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('../../../stores/authStore', () => ({

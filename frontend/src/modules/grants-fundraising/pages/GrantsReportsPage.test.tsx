@@ -94,7 +94,8 @@ describe('GrantsReportsPage — loading (pass 8)', () => {
     monthlyTotals: [],
   } as unknown as FundraisingReport;
 
-  const kpi = (label: string) => screen.getByText(label).parentElement;
+  // Every other figure on the tab is zero, so the count is the only such number.
+  const totalApplications = (value: string) => screen.getByText(value, { selector: 'p.text-xl' });
 
   beforeEach(() => {
     mockGetGrantReport.mockReset();
@@ -112,7 +113,7 @@ describe('GrantsReportsPage — loading (pass 8)', () => {
 
   it('says the report could not be loaded rather than keeping the last range', async () => {
     renderPage();
-    await waitFor(() => expect(kpi('Total Applications')).toHaveTextContent('4'));
+    await waitFor(() => expect(totalApplications('4')).toBeInTheDocument());
 
     mockGetGrantReport.mockRejectedValueOnce(new Error('offline'));
     fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2025-01-01' } });
@@ -121,7 +122,7 @@ describe('GrantsReportsPage — loading (pass 8)', () => {
     expect(screen.queryByText('Total Applications')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(kpi('Total Applications')).toHaveTextContent('4'));
+    await waitFor(() => expect(totalApplications('4')).toBeInTheDocument());
   });
 
   it('shows the newest range when an earlier answer lands last', async () => {
@@ -131,12 +132,13 @@ describe('GrantsReportsPage — loading (pass 8)', () => {
     renderPage();
 
     fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2025-01-01' } });
-    await waitFor(() => expect(kpi('Total Applications')).toHaveTextContent('7'));
+    await waitFor(() => expect(totalApplications('7')).toBeInTheDocument());
 
     await act(async () => {
       releaseFirst(report(3));
       await first;
     });
-    expect(kpi('Total Applications')).toHaveTextContent('7');
+    expect(totalApplications('7')).toBeInTheDocument();
+    expect(screen.queryByText('3', { selector: 'p.text-xl' })).not.toBeInTheDocument();
   });
 });
