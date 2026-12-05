@@ -30,6 +30,7 @@ export interface PublicSiteSwitches {
   show_minutes: boolean;
   show_support: boolean;
   show_history: boolean;
+  show_fundraising: boolean;
 }
 
 export interface PublicSiteText {
@@ -68,6 +69,8 @@ export interface PublicSiteSettings extends PublicSiteSwitches, PublicSiteText, 
   minutes_posted_publicly: boolean;
   /** Whether History has any part the website can show switched on for the public (a History setting). */
   history_parts_public: boolean;
+  /** Whether Fundraising has an active campaign marked for the public website (decided on each campaign). */
+  fundraising_goals_public: boolean;
   contact_on_record: PublicSiteContactOnRecord;
   /** False when the installation holds more than one department. */
   servable: boolean;

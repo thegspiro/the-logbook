@@ -164,6 +164,7 @@ class PublicSiteSettingsView(BaseModel):
     show_minutes: bool
     show_support: bool
     show_history: bool
+    show_fundraising: bool
     support_text: Optional[str] = None
     paypal_url: Optional[str] = None
     venmo_url: Optional[str] = None
@@ -186,6 +187,11 @@ class PublicSiteSettingsView(BaseModel):
     #: in History's own public settings. While this is false there is no
     #: History page, whatever the website's switch says.
     history_parts_public: bool
+    #: Whether Fundraising has anything the website can list: its module is
+    #: on and at least one active campaign is marked for the public website.
+    #: While this is false the Support page lists no campaign, whatever the
+    #: website's switch says.
+    fundraising_goals_public: bool
     contact_on_record: PublicSiteContactOnRecord
     #: False when this installation holds more than one department: the
     #: website answers only where there is exactly one to answer for.
@@ -215,6 +221,7 @@ class PublicSiteSettingsUpdate(BaseModel):
     show_minutes: Optional[bool] = None
     show_support: Optional[bool] = None
     show_history: Optional[bool] = None
+    show_fundraising: Optional[bool] = None
     support_text: Optional[str] = Field(None, max_length=SUPPORT_TEXT_MAX_LENGTH)
     paypal_url: Optional[str] = Field(None, max_length=DONATION_URL_MAX_LENGTH)
     venmo_url: Optional[str] = Field(None, max_length=DONATION_URL_MAX_LENGTH)

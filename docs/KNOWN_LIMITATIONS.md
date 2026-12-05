@@ -169,9 +169,19 @@ An installation can now publish a website for its department's community
   Minutes module's own public posting setting and cannot stand in for it.
 - **The Support page links out; it takes no money** (owner decision,
   2026-12-02). It carries one link each for PayPal, Venmo and Zeffy, held to
-  those providers' own domains. Publicly viewable fundraising goals or
-  projects were named by the owner as a possible later addition and are not
-  built: campaign figures in the Fundraising module are not shown.
+  those providers' own domains.
+- **Fundraising goals are opt-in per campaign, figure by figure** (owner
+  decisions, 2026-12-05). The Support page lists a campaign only while it is
+  Active, marked for the public website on its own card, the Grants &
+  Fundraising module is on and the website's **List fundraising goals** switch
+  is on. The goal, the amount raised and a progress bar are three separate
+  choices on the campaign and all start off. Completed, paused and cancelled
+  campaigns are not listed, and a campaign has no page of its own. A campaign
+  that already carried the older, unused "public page" flag is not listed on
+  upgrade, because the website's switch starts off. Decided and not yet built:
+  per campaign, a count of gifts or a list of donor names, each name approved
+  by a `fundraising.manage` holder before it shows, and never a gift marked
+  anonymous or an amount.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
   formatting, no publishing at a set future time, and no RSS feed.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower

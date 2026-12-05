@@ -735,6 +735,9 @@ class CampaignBase(BaseModel):
     start_date: date
     end_date: Optional[date] = None
     public_page_enabled: bool = False
+    public_show_goal: bool = False
+    public_show_raised: bool = False
+    public_show_progress: bool = False
     hero_image_url: Optional[str] = Field(None, max_length=500)
     _validate_hero_image_url = field_validator("hero_image_url", mode="before")(
         validate_external_http_url
@@ -782,6 +785,9 @@ class CampaignUpdate(BaseModel):
     end_date: Optional[date] = None
     status: Optional[CampaignStatusLiteral] = None
     public_page_enabled: Optional[bool] = None
+    public_show_goal: Optional[bool] = None
+    public_show_raised: Optional[bool] = None
+    public_show_progress: Optional[bool] = None
     hero_image_url: Optional[str] = Field(None, max_length=500)
     _validate_hero_image_url = field_validator("hero_image_url", mode="before")(
         validate_external_http_url
