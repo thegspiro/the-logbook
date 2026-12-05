@@ -308,9 +308,16 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
           {unavailableReason}
         </p>
       ) : claimable && openRoleCount > 1 ? (
-        <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-3 text-center text-[13px]">
-          Choose a role above to sign up.
-        </p>
+        <div className="space-y-2">
+          {onLeave && (
+            <p role="note" className="text-theme-text-secondary text-center text-[13px]">
+              {LEAVE_SIGNUP_NOTE}
+            </p>
+          )}
+          <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-3 text-center text-[13px]">
+            Choose a role above to sign up.
+          </p>
+        </div>
       ) : claimable ? (
         <div className="space-y-2">
           {onLeave && (
@@ -341,7 +348,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
         // has not earned yet.
         <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-3 text-center text-[13px]">
           {eligiblePositions.length === 0
-            ? 'You are not cleared for any seat on this shift.'
+            ? `You are not cleared for any seat on this ${noun}.`
             : 'The open seats need a qualification you do not hold yet.'}
         </p>
       )}
