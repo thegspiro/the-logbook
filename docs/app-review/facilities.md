@@ -2,13 +2,112 @@
 
 **Prefix:** `FAC2` · **Iteration:** B4 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-11 (pass 5), 2026-11-23 (pass 6), 2026-11-30 (pass 7)
+2026-10-11 (pass 5), 2026-11-23 (pass 6), 2026-11-30 (pass 7),
+2026-12-05 (pass 8)
 
 **Correction (security-review 12, 2026-08-26):** FAC-4 ("search wired but
 not exposed"), flagged as still-open in every pass below, is closed as of
 this correction: `GET /facilities` and `GET /facilities/page` both accept
 and forward a `search` query parameter, and `FacilitiesDashboard.tsx` calls
 it. See `docs/security-review/FAC-12-facilities.md`.
+
+---
+
+## Pass 8 (2026-12-05) — pass 7's open list
+
+**Backend:** `services/facilities_service.py`
+**Frontend:** `modules/facilities/`
+
+### Scope
+
+One commit touched facilities since pass 7: `64e614db7`, which offers the
+corrective-action deadline only for non-blank actions and carries its own
+test. This pass took up pass 7's "Open" list: both MEDIUM items and three
+of the LOW ones. Each fix has a test that was seen red on the unfixed code.
+
+### Fixed
+
+#### FAC2-29 — LOW — Two photos could both become primary — ✅ FIXED
+
+Making a photo primary unset the others with a plain read, so two requests
+at once each saw no other primary and both kept theirs. Create and update
+now share `_clear_primary_photo`, which locks the facility row first and
+reads the current primary with `FOR UPDATE` (pitfall #27). Tests:
+`test_facilities_service.py::TestPrimaryPhotoLocking`, which reads the
+compiled SQL, with a control that a caption edit takes no lock.
+
+#### FAC2-30 — MED — A failed section load read as an empty list — ✅ FIXED
+
+Systems, Contacts, Compliance, Rooms, Files and every extended section
+(through the shared `ResourceSection`) showed a failed load as "(0)" and
+their empty-state text, such as "No utility shutoffs are documented", with
+only a toast to say otherwise. Utility readings showed "No readings". Each
+now keeps its own load error and shows `LoadFailedNotice` with Try again in
+place of the list, and hides the count. Tests: "… when the load fails" in
+each section's test file, and the readings test in
+`ExtendedFacilitySections.test.tsx`.
+
+#### FAC2-31 — MED — A failed facility load said "Facility not found" — ✅ FIXED
+
+The store now records `detailLoadError` as `not_found` (a 404) or `failed`
+(anything else). Only a 404 reads "Facility not found"; any other failure
+says the facility could not be loaded and retries the same id. Tests:
+`facilitiesStore.test.ts` → `loadFacilityDetail`, and
+`FacilityDetailPage.identity.test.tsx`.
+
+#### FAC2-32 — LOW — A double tap on Mark completed sent two PATCHes — ✅ FIXED
+
+`useMaintenanceForm.handleComplete` ignores a second call for a record
+already in flight, and exposes `completingIds` so the button is disabled on
+the detail section and the maintenance list. Tests: `useMaintenanceForm.test.ts`,
+`MaintenanceSection.test.tsx` and `MaintenanceListPage.test.tsx`.
+
+#### FAC2-33 — LOW — New Inspection was gated on edit — ✅ FIXED
+
+`POST /inspections` accepts `facilities.create`, `edit` or `manage`, but the
+button followed `canEdit`, so a create-only role could not record an
+inspection. The button and its dialog now follow `canCreate`, on the detail
+section and the inspections list; Edit stays on `canEdit`, matching `PATCH`.
+Tests: `InspectionsSection.test.tsx` and `InspectionsListPage.test.tsx`,
+each with a view-only control.
+
+### Flagged
+
+None. Pass 7's FAC2-24 to FAC2-28 stay as recorded in `KNOWN_LIMITATIONS.md`.
+
+### Open (LOW, carried from pass 7)
+
+- Contacts has no discard guard; in Systems, Add and Edit on another row
+  bypass the guard.
+- A record under a deactivated maintenance type shows a blank type, and a
+  failed types load reads as "No maintenance types are set up yet".
+- The older two-step photo and document creates take `file_name` and
+  `mime_type` from the client and never check the type.
+- `FileDropzone` caps at 25 MB, while the server allows 20 MB for images and
+  50 MB for documents.
+- Only uploads are audited.
+- `cost` is typed as a number but arrives as a string; the detail header
+  paints status text in the status colour.
+- The store has three loaders nothing calls, and a list reload in
+  `createFacility` that overwrites the dashboard's slice.
+- The `filePath` type field is never sent.
+- New: Maintenance and Inspections still use their older inline error block
+  ("Retry", no `role="alert"`) rather than `LoadFailedNotice`.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `pytest -k facilit`: 344 passed, 1 skipped (the optional `py_vapid`).
+  - `test_facilities_service.py` is fully mocked, so it runs in the
+    no-database job.
+- Frontend:
+  - `npm run typecheck` and `npm run typecheck:tests`: clean.
+  - `eslint src --max-warnings 0` and `prettier --check` on the module: clean.
+  - `npm run build` and `check-initial-bundle.mjs`: clean.
+  - `vitest run src/modules/facilities src/pages`: 378 files, 4,697 tests
+    passed. With the fixes removed, 19 new tests failed.
 
 ---
 
