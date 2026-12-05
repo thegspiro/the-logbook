@@ -68,15 +68,15 @@ pre-existing environment-only skip (`py_vapid`)), scoped frontend vitest
 clean (0 errors), frontend lint clean (0 errors/warnings). Full write-up:
 [`EV-16-events-requests.md`](./EV-16-events-requests.md) (Pass 19 section).
 
-**Next feature:** 17 (Training core) — ⬜, once this PR merges.
-
-**PR (this pass, pass 19)** —
-[#4965](https://github.com/thegspiro/the-logbook/pull/4965), branch
-`claude/security-review-events-requests-p19`
-(the bare branch name and `-p15`/`-p16`/`-p18` already back closed/merged
-prior passes per Pitfall #24, and `-p17` used an unrelated auto-generated
-name, so this pass used the next free `-p19`). Subscribed to PR activity;
-awaiting CI and merge.
+**Update:** PR #4965 (Feature 16, Events & requests, pass 19) merged
+(confirmed via `gh api repos/thegspiro/the-logbook/pulls/4965` —
+`"state": "closed", "merged": true`, merge commit `531816b94`; row 16
+above is `✅`). This iteration's own fresh Step 0 check
+(`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`)
+returned zero `claude/security-review-*` branches, so row 17 (Training
+core) was confirmed the next `⬜` row and this iteration (pass 19 for
+Training core) proceeded to work it. See the Open PR section this commit
+adds below for that pass's own PR.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 15, Scheduling, pass 19,
@@ -32698,7 +32698,7 @@ repeated here.
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,214 L), `shift_completion_service.py` (2,634 L)                                                                                                                                                                                                                                                                                                                                                                                                                                       | ✅     |
 | 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 19 (unchanged from pass 18); `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                                                                                        | ✅     |
 | 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (31 routes, +3 pass 18 — feedback follow-up; public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 113 total, re-enumerated by AST pass 19 (unchanged from pass 18); `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training)                                                                                                                                                        | ✅     |
-| 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated pass 18; `services/requirement_seat.py` (added pass 17, credited-seat rule)                                                                                                                                                                                                                                                    | ⬜     |
+| 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated pass 18; `services/requirement_seat.py` (added pass 17, credited-seat rule)                                                                                                                                                                                                                                                    | 🔄     |
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (21, corrected pass 16; added pass 15) — 130 total, re-enumerated by AST pass 18                                                                                                                                                                                                                                                                           | ⬜     |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,234 L, re-enumerated pass 17), `services/skills_testing_service.py` (1,607 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 18 (unchanged from pass 17); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                                     | ⬜     |
