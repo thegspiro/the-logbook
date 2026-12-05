@@ -1,6 +1,163 @@
 # Security Review — Documents & Legal
 
-**Prefix:** `DOC` · **Iteration:** 10 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-18 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17, PR [#4670](https://github.com/thegspiro/the-logbook/pull/4670) — corrected here from "(this PR)"), 2026-11-29 (pass 18, PR [#4768](https://github.com/thegspiro/the-logbook/pull/4768) — corrected here from "#PR-pending"), 2026-12-03 (pass 19, watchdog pickup) · **PR:** #1821 (original), fixes landed in #1826 (pass 1 follow-up), (this PR) (pass 2), #2187 (pass 3), #2411 (pass 4), #2559 (pass 5), #2611 (pass 6), #2962 (pass 7), #3160 (pass 8), #3262 (pass 9), #3431 (pass 10), #3579 (pass 11), #3734 (pass 12), #3816 (pass 13), #3913 (pass 14), #4103 (pass 15), #4440 (pass 16), [#4670](https://github.com/thegspiro/the-logbook/pull/4670) (pass 17), [#4768](https://github.com/thegspiro/the-logbook/pull/4768) (pass 18), pass 19 (this PR)
+**Prefix:** `DOC` · **Iteration:** 10 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-18 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17, PR [#4670](https://github.com/thegspiro/the-logbook/pull/4670) — corrected here from "(this PR)"), 2026-11-29 (pass 18, PR [#4768](https://github.com/thegspiro/the-logbook/pull/4768) — corrected here from "#PR-pending"), 2026-12-03 (pass 19, watchdog pickup, PR [#4875](https://github.com/thegspiro/the-logbook/pull/4875) — corrected here from "(this PR)"), 2026-12-04 (pass 20) · **PR:** #1821 (original), fixes landed in #1826 (pass 1 follow-up), (this PR) (pass 2), #2187 (pass 3), #2411 (pass 4), #2559 (pass 5), #2611 (pass 6), #2962 (pass 7), #3160 (pass 8), #3262 (pass 9), #3431 (pass 10), #3579 (pass 11), #3734 (pass 12), #3816 (pass 13), #3913 (pass 14), #4103 (pass 15), #4440 (pass 16), [#4670](https://github.com/thegspiro/the-logbook/pull/4670) (pass 17), [#4768](https://github.com/thegspiro/the-logbook/pull/4768) (pass 18), [#4875](https://github.com/thegspiro/the-logbook/pull/4875) (pass 19), pass 20 (this PR)
+
+---
+
+## Pass 20 (2026-12-04) — zero real security delta since pass 19's merge; a cross-feature system-folder addition (medical-screening blank-forms folder) verified safe; 0 fixed, 0 new findings
+
+**Step 0.** `gh api "repos/thegspiro/the-logbook/pulls?state=open"` filtered
+to `claude/security-review-*` returned zero results. Feature 09 (Medical
+screening, pass 20) had already merged (PR #4931); row 10 (Documents &
+legal) was confirmed the next `⬜` row in `docs/security-review/PROGRESS.md`.
+
+**Baseline.** `git log --all --oneline --grep "security(documents" -i`
+finds `0dbbdcf14` ("security(documents-legal): 0 fixed, 0 new findings
+(pass 19)", merged as PR #4875 via `159e0ac8b`) as the newest hit,
+confirmed an ancestor of the current `HEAD`.
+
+**Scope:** unchanged from pass 19 — the fourteen declared backend files
+plus `member_documents.py`/`document_provenance.py` (pass 17's own
+absorption), the frontend tree (`DocumentsPage.tsx` and its four sibling
+test files, `legal/LegalPage.tsx`, `modules/documents/`), and
+`components/documents/` (absorbed pass 19).
+
+**Delta since pass 19.** `git diff --stat 0dbbdcf14..HEAD` across every
+declared backend and frontend file in scope: **zero lines changed** —
+confirmed both by `git diff --stat` on the exact file list and by a
+broader sweep (`git log --oneline -- <each file>` and a repo-wide grep for
+new files named `document`/`legal`/`folder`) across the 383 commits since
+baseline. The only commits touching a file this feature's `SYSTEM_FOLDERS`
+registry shares came from Feature 09's own pass 20 (Medical screening),
+landing one new entry rather than editing this feature's own code:
+
+- **`app/models/document.py` (+16, `SYSTEM_FOLDERS`) — a new system root,
+  `medical-screening`, added by (and declared in scope of) the Medical
+  Screening feature's own pass 20, not this one.** Read in full rather
+  than taken on the other feature's word, since it shares this module's
+  own access-control registry. The entry carries no `required_permissions`
+  and no `visibility` override, so `system_folder_fields` defaults it to
+  `FolderVisibility.ORGANIZATION` with no permission gate — exactly like
+  the existing `meeting-minutes`/`sops`/`policies`/`forms`/`reports`
+  library folders, and deliberately so per its own comment: it holds
+  blank physical-exam forms and handouts every member is directed to, not
+  member results (those stay in Medical Screening's own PHI-encrypted
+  table, reviewed under Feature 09). No PHI is newly reachable through
+  Documents by this change.
+  - **Reconciliation needs no migration, verified by reading the live
+    path, not assumed:** `DocumentService.initialize_system_folders`
+    diffs `SYSTEM_FOLDERS` against each org's existing `is_system` slugs
+    and inserts whatever is missing, under an organization-row lock with
+    a locking re-check (the DOC-29/Pitfall #27 shape already covered by
+    `tests/test_document_service.py`). `DocumentsService.general_folder`
+    and `list_folders`'s normal page-load path call it, so an existing
+    installation picks up the new folder the next time any member opens
+    Documents — no migration is needed and none was added, which is the
+    established pattern for every other system-folder addition on this
+    list (confirmed against the `apparatus`/`finance`/`history` roots'
+    own history, all added without migrations).
+  - **Verified the new entry does not fall through
+    `system_folder_fields`'s normalization incorrectly:** `required_permissions`
+    with no key present becomes an explicit `None` (not an empty list,
+    which `_folder_admits_user` also treats as "no restriction" — so
+    either shape is safe here), and `visibility` defaults to
+    `ORGANIZATION` via `fields.setdefault`. Read the function's body
+    directly rather than inferring behavior from the dict literal.
+
+**Re-enumeration (AST, not inherited from pass 19's count).**
+`documents.py` 17 / `station_documents.py` 2 / `legal_documents.py` 7
+(26) + the intentionally-public `api/public/legal.py` (1) = **27 routes,
+unchanged**, matching pass 19's own 26+1 breakdown exactly. Ran as a
+fresh `ast.parse` walk over the four files (script in the pass's own
+scratch directory, not grepped), not diffed against the prior count.
+
+**Deep-dive re-verification of the checklist's five focus areas (not
+merely re-citing prior passes' conclusions — each traced in the current
+file):**
+
+- **File-download org-scoping / path traversal (checklist §3, §4).**
+  `GET /documents/{id}/download` (`documents.py:716`) resolves the
+  document through `get_document_by_id(document_id, organization_id)`
+  (org-scoped by query), applies `can_access_document` (folder-ACL,
+  fail-closed on an unresolved folder, 404 rather than 403 so a guessed
+  id reveals nothing), and — independently of both — confines the stored
+  `file_path` to the caller's own organization's storage subtree via
+  `file_storage.resolve(..., organization_id, StorageArea.DOCUMENTS)`
+  before ever touching the filesystem, logging and 403ing a path that
+  resolves outside it (DOC-24's defence-in-depth, still intact). The
+  minutes-attachment download (`/{document_id}/minutes-attachments/{id}/file`)
+  applies the same document-level ACL before resolving the attachment,
+  so a `minutes.view` holder without access to the document still cannot
+  open its files. `delete_document`'s backing-file removal applies the
+  identical `file_storage.resolve` confinement before unlinking. No
+  client-supplied path or id reaches the filesystem unconfined anywhere
+  in this feature.
+- **Org-scoping on every by-id query (checklist §3, XC-3).**
+  `get_document_by_id`, `get_folder_by_id`, `LegalDocumentService.get_revision`
+  (explicitly commented against Pitfall #14b: "a permission is held
+  _within_ an organization and says nothing about which org a path id
+  belongs to") all filter `organization_id` in the query itself, not only
+  via a permission check. `can_access_folder`'s ancestor walk fails
+  closed on a missing or cross-org ancestor. `update_document`/`update_folder`
+  validate a client-supplied destination `folder_id`/`parent_id` both
+  in-org (`assert_in_org`, DOC-6/XC-1) and for write access
+  (`require_write`) before the move is allowed, mirrored by
+  `create_folder`'s `parent_id` check.
+- **Member document erasure, LIFE-11 (checklist §5).**
+  `erase_member_documents` (`member_documents.py`) redacts separation
+  letters in place (structural regex pass over the stored HTML, falling
+  back to a text-replace pass for older templates) and deletes every
+  personal folder under Member Files the departing member owns, via
+  `DocumentsService._delete_folder_subtree` (the same locking subtree
+  walk pass 18's DOC2-11 hardened). Confirmed the actual bytes are
+  removed, not only the database rows: the returned `document_paths` are
+  confined through `file_storage.resolve` and enqueued on
+  `pending_file_deletions` by every caller (`member_anonymization_service.py`,
+  `users.py`'s permanent-delete path) in the same transaction as the
+  erasure, processed right after commit and retried hourly by
+  `PendingFileDeletionSweep` — an idempotent, durable delete (Pitfall
+  #36 shape: `FOR UPDATE SKIP LOCKED` claim, deleting an already-gone
+  file counts as deleted). The redaction (not deletion) of separation
+  letters is a deliberate, documented exception for a record the
+  department must keep, not a gap.
+- **Upload content-type validation (checklist §4).**
+  `DOCUMENT_FILE_RULES` in `documents.py` is checked by `FileStorageService.store_upload`
+  against detected magic bytes, never the client's `Content-Type` header
+  or filename extension; the stored extension is derived from the
+  detected type (no `report.pdf.exe`), confirmed unchanged from every
+  prior pass's reading of this constant.
+- **E-signature binding — not applicable.** Legal Documents is a
+  draft/publish workflow for free-text policy pages (privacy/terms); it
+  carries no signature feature of any kind. Station Documents are
+  generated, printed receipts with nothing stored. Searched for
+  `signature`/`sign_` identifiers across all four declared endpoint files
+  and `documents_service.py`: none exist. Recorded as **N/A**, not
+  silently skipped.
+
+**No OPEN or FLAGGED security-review finding exists for this feature** —
+re-confirmed against `docs/KNOWN_LIMITATIONS.md`: DOC-9 and DOC-31 remain
+closed. DOC2-24/DOC2-25 (app-review's own owner-decision items from its
+pass 7) are present in `KNOWN_LIMITATIONS.md` as expected, out of this
+review's findings list since they are app-review's, not security-review's
+(DOC2-24 is a bare-500 UX gap with "No wrong bytes are served" per its own
+write-up; DOC2-25 is a cosmetic folder-colour rendering gap — neither is a
+security defect).
+
+**0 fixed, 0 new findings.**
+
+### Completion gate (pass 20)
+
+| Check                                                                                                                                                   | Result                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin)                                                                                               | ✅ 0 violations                                                |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`, CI's pin)                                                                                       | ✅ 3694 files unchanged                                        |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, CI's pin)                                                                                    | ✅ clean                                                       |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                       | ✅ 860 revisions, single head `d4e371e0032e`                   |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                   | ✅ 350 routes, 0 errors, 0 warnings                            |
+| `pytest tests/ -q -k "document or legal_document or station_document or member_document"`                                                               | ✅ 726 passed, 1 pre-existing env-only skip (`py_vapid`), 200s |
+| `npm run typecheck`                                                                                                                                     | ✅ 0 errors                                                    |
+| `npm run lint`                                                                                                                                          | ✅ 0 errors, 0 warnings                                        |
+| `npx vitest run` (all 13 Documents/Legal test files: `DocumentsPage*.test.tsx` ×5, `legal/` ×4, `components/documents/` ×3, `documentsService.test.ts`) | ✅ 136 passed (13 files)                                       |
 
 ---
 
