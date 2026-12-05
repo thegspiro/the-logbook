@@ -241,7 +241,10 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
   const closeModal = useCallback(() => {
     setShowRSVPModal(false);
     resetForm();
-  }, [resetForm]);
+    // The decline is stored even though its request was not sent; without a
+    // refresh the page keeps showing the answer it replaced.
+    if (rsvpSavedAwaitingRequest) void onSuccess();
+  }, [resetForm, rsvpSavedAwaitingRequest, onSuccess]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
