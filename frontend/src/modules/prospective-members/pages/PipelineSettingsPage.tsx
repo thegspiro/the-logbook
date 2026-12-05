@@ -5,7 +5,7 @@
  * with the drag-and-drop stage builder.
  */
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { useDialog } from '../../../hooks/useDialog';
 import { DialogPortal } from '../../../components/DialogPortal';
 import {
@@ -43,6 +43,7 @@ import { ReportStageGroupsEditor } from '../components/ReportStageGroupsEditor';
 import { ConversionOutcomesCard } from '../components/ConversionOutcomesCard';
 import { RecruitmentPauseSection } from '../components/RecruitmentPauseSection';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
 import type { Pipeline, PipelineListItem, InactivityConfig, InactivityTimeoutPreset } from '../types';
@@ -53,6 +54,7 @@ import { getEffectiveTimeoutDays } from '../utils';
 export const PipelineSettingsPage: React.FC = () => {
   const {
     pipelines,
+    error,
     currentPipeline,
     pipelineStats,
     isLoadingPipelines,
@@ -98,13 +100,24 @@ export const PipelineSettingsPage: React.FC = () => {
     void fetchPipelines();
   }, [fetchPipelines]);
 
+  // Seeded when another pipeline is picked, not on every new pipeline object:
+  // each toggle on this page saves and hands back the server's pipeline, and
+  // re-seeding on that discarded an unsaved name, description or inactivity
+  // change the officer had made on the same pipeline. Each form section seeds
+  // itself again after its own save, from the object it gets back.
+  const seededPipelineId = useRef<string | null>(null);
   useEffect(() => {
-    if (currentPipeline) {
-      setPipelineName(currentPipeline.name);
-      setPipelineDescription(currentPipeline.description ?? '');
-      setInactivityConfig(currentPipeline.inactivity_config ?? DEFAULT_INACTIVITY_CONFIG);
-      void fetchPipelineStats(currentPipeline.id);
-    }
+    if (!currentPipeline || seededPipelineId.current === currentPipeline.id) return;
+    seededPipelineId.current = currentPipeline.id;
+    setPipelineName(currentPipeline.name);
+    setPipelineDescription(currentPipeline.description ?? '');
+    setInactivityConfig(currentPipeline.inactivity_config ?? DEFAULT_INACTIVITY_CONFIG);
+  }, [currentPipeline]);
+
+  // The stage counts still follow every change: a stage edit in the builder
+  // hands back a new pipeline whose stages the counts are keyed on.
+  useEffect(() => {
+    if (currentPipeline) void fetchPipelineStats(currentPipeline.id);
   }, [currentPipeline, fetchPipelineStats]);
 
   const handleCreatePipeline = async () => {
@@ -421,6 +434,8 @@ export const PipelineSettingsPage: React.FC = () => {
                 <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" aria-hidden="true" />
                 <span className="sr-only">Loading pipelines...</span>
               </div>
+            ) : visiblePipelines.length === 0 && error ? (
+              <LoadFailedNotice className="m-2" message={error} onRetry={() => void fetchPipelines()} />
             ) : visiblePipelines.length === 0 ? (
               <div className="text-theme-text-muted p-4 text-center text-sm">No pipelines yet</div>
             ) : (
