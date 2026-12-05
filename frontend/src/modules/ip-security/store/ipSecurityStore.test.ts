@@ -427,6 +427,96 @@ describe('ipSecurityStore', () => {
     });
   });
 
+  // Changing the status filter or the page starts a second load while the
+  // first is in flight, and switching tabs starts another list's load. A slower
+  // earlier answer must not replace the later one, nor put its failure over the
+  // tab the admin has moved to (pass 8, SEC8-F1).
+  describe('the admin lists across quick changes', () => {
+    beforeEach(() => {
+      mockGetAllExceptions.mockReset();
+      mockGetBlockedAttempts.mockReset();
+      mockGetPendingExceptions.mockReset();
+      mockGetBlockedCountries.mockReset();
+      mockGetAllExceptions.mockResolvedValue({ items: [], total: 0 });
+      mockGetBlockedAttempts.mockResolvedValue({ items: [], total: 0 });
+      mockGetPendingExceptions.mockResolvedValue([]);
+      mockGetBlockedCountries.mockResolvedValue([]);
+    });
+
+    it('keeps the later status filter’s exceptions when the earlier answer arrives last', async () => {
+      let releaseOlder: (res: { items: IPException[]; total: number }) => void = () => undefined;
+      mockGetAllExceptions
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            releaseOlder = resolve;
+          })
+        )
+        .mockResolvedValueOnce({ items: [exception('approved-1')], total: 1 });
+
+      const older = store().fetchAllExceptions(undefined, 50, 0);
+      await store().fetchAllExceptions('approved', 50, 0);
+      releaseOlder({ items: [exception('any-1'), exception('any-2')], total: 2 });
+      await older;
+
+      expect(store().allExceptions.map((e) => e.id)).toEqual(['approved-1']);
+      expect(store().allExceptionsTotal).toBe(1);
+      expect(store().isLoading).toBe(false);
+    });
+
+    it('keeps the later page of blocked attempts when the earlier answer arrives last', async () => {
+      let releaseOlder: (res: { items: { id: string }[]; total: number }) => void = () => undefined;
+      mockGetBlockedAttempts
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            releaseOlder = resolve;
+          })
+        )
+        .mockResolvedValueOnce({ items: [{ id: 'page-2' }], total: 60 });
+
+      const older = store().fetchBlockedAttempts(50, 0);
+      await store().fetchBlockedAttempts(50, 50);
+      releaseOlder({ items: [{ id: 'page-1' }], total: 60 });
+      await older;
+
+      expect(store().blockedAttempts.map((a) => a.id)).toEqual(['page-2']);
+    });
+
+    it('does not put an earlier tab’s failure over the tab now shown', async () => {
+      let failOlder: (err: Error) => void = () => undefined;
+      mockGetPendingExceptions.mockReturnValueOnce(
+        new Promise((_resolve, reject) => {
+          failOlder = reject;
+        })
+      );
+      mockGetBlockedCountries.mockResolvedValueOnce([country('CN')]);
+
+      const older = store().fetchPendingExceptions();
+      await store().fetchBlockedCountries();
+      failOlder(new Error('503 unavailable'));
+      await older;
+
+      expect(store().error).toBeNull();
+      expect(store().blockedCountries).toHaveLength(1);
+      expect(store().isLoading).toBe(false);
+    });
+
+    it('discards an admin list load that answers after a reset', async () => {
+      let release: (rows: IPException[]) => void = () => undefined;
+      mockGetPendingExceptions.mockReturnValueOnce(
+        new Promise<IPException[]>((resolve) => {
+          release = resolve;
+        })
+      );
+
+      const pending = store().fetchPendingExceptions();
+      store().reset();
+      release([exception('previous-admin-queue')]);
+      await pending;
+
+      expect(store().pendingExceptions).toEqual([]);
+    });
+  });
+
   describe('error and UI state', () => {
     // Fetches feed a table and resolve; only mutations reject, because a failed
     // decision needs the caller to know it did not take effect.
