@@ -6,7 +6,7 @@
  * hours manually.
  */
 
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   AlertTriangle,
   CalendarDays,
@@ -191,6 +191,10 @@ const AdminHoursPage: React.FC = () => {
   const entriesHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const [compliance, setCompliance] = useState<AdminHoursComplianceItem[]>([]);
+  // Bumped to read requirement progress again once new hours are recorded: a
+  // clock-out on a category that approves automatically credits them at once.
+  const [complianceReads, setComplianceReads] = useState(0);
+  const rereadCompliance = () => setComplianceReads((n) => n + 1);
 
   // The period drives both the totals and the entry list, so they are always
   // describing the same window — a summary that disagreed with the list under
@@ -220,10 +224,19 @@ const AdminHoursPage: React.FC = () => {
     [statusFilter, categoryFilter, dateBounds, page]
   );
 
-  const loadData = useCallback(() => {
+  // Three loads, each on what it depends on. Re-fetching the running session
+  // with every filter or page change hid the clocked-in card while it loaded,
+  // and the page jumped by its height and back.
+  useEffect(() => {
     void fetchCategories();
-    void fetchMyEntries(entryQuery);
     void fetchActiveSession();
+  }, [fetchCategories, fetchActiveSession]);
+
+  useEffect(() => {
+    void fetchMyEntries(entryQuery);
+  }, [fetchMyEntries, entryQuery]);
+
+  useEffect(() => {
     // The summary endpoint returns organization-wide totals when no user is
     // named, so a member holding admin_hours.manage saw the whole department's
     // hours under "My Admin Hours". Always scope this page to the signed-in
@@ -231,11 +244,7 @@ const AdminHoursPage: React.FC = () => {
     if (currentUserId) {
       void fetchMySummary({ userId: currentUserId, ...dateBounds });
     }
-  }, [fetchCategories, fetchMyEntries, fetchActiveSession, fetchMySummary, entryQuery, dateBounds, currentUserId]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  }, [fetchMySummary, currentUserId, dateBounds]);
 
   // The clocked-in card is drawn only while a session is open, ~150-230px
   // above everything else, so the rest waits for this visit's first answer
@@ -268,7 +277,7 @@ const AdminHoursPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [currentUserId]);
+  }, [currentUserId, complianceReads]);
 
   // Refresh active session timer using local state
   const [localElapsed, setLocalElapsed] = useState<number | null>(null);
@@ -308,6 +317,7 @@ const AdminHoursPage: React.FC = () => {
     try {
       await clockOut(activeSession.id);
       toast.success('Clocked out');
+      rereadCompliance();
       // The store's clockOut refetches without params. Re-request the list the
       // member is actually looking at, or a filtered view silently reverts to
       // every entry they have ever logged.
@@ -356,6 +366,7 @@ const AdminHoursPage: React.FC = () => {
         description: manualData.description?.trim() || undefined,
       });
       toast.success('Hours submitted for review');
+      rereadCompliance();
       setShowManualForm(false);
       setManualData({ category_id: '', clock_in_at: '', clock_out_at: '', description: '' });
       setManualEndPin(null);
