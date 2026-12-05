@@ -696,12 +696,12 @@ export interface NotificationRuleRecord {
   id: string;
   organization_id: string;
   name: string;
-  description?: string;
+  description: string | null;
   trigger: string;
   category: string;
   channel: string;
   enabled: boolean;
-  config?: unknown;
+  config: unknown;
   /**
    * Whether a sender actually consults this rule. Rules for triggers that
    * have no sender yet are stored and listed but never read — the UI says so
@@ -710,30 +710,30 @@ export interface NotificationRuleRecord {
   enforced: boolean;
   created_at: string;
   updated_at: string;
-  created_by?: string;
+  created_by: string | null;
 }
 
 export interface NotificationLogRecord {
   id: string;
   organization_id: string;
-  rule_id?: string;
-  rule_name?: string;
-  recipient_id?: string;
-  recipient_email?: string;
-  recipient_name?: string;
+  rule_id: string | null;
+  rule_name: string | null;
+  recipient_id: string | null;
+  recipient_email: string | null;
+  recipient_name: string | null;
   channel: string;
-  category?: string;
-  subject?: string;
-  message?: string;
+  category: string | null;
+  subject: string | null;
+  message: string | null;
   sent_at: string;
   delivered: boolean;
   read: boolean;
-  read_at?: string;
+  read_at: string | null;
   pinned: boolean;
-  error?: string;
-  action_url?: string;
-  metadata?: Record<string, unknown>;
-  expires_at?: string;
+  error: string | null;
+  action_url: string | null;
+  metadata: Record<string, unknown> | null;
+  expires_at: string | null;
   created_at: string;
 }
 

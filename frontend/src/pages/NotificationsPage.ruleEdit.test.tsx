@@ -44,6 +44,8 @@ vi.mock('../components/NotificationCard', () => ({ default: () => null }));
 const rule = (overrides: Record<string, unknown> = {}) => ({
   id: 'rule-1',
   organization_id: 'org-1',
+  config: null,
+  created_by: null,
   name: 'Event reminders',
   description: 'Remind members before drill night',
   trigger: 'event_reminder',

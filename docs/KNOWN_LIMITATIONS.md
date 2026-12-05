@@ -14789,6 +14789,32 @@ no system folder to upload them to. New organizations do get it.
 organization, as `20260215_0200_add_apparatus_system_folder.py` did for
 Apparatus, or have the information page create it on first use.
 
+## Notifications — Decisions From App Review B11 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/notifications.md` → Pass 8.
+
+### NOTIF2-37 — Recertification resets still run for departed members
+
+`run_due_recert_resets` and `run_due_expirations` act on every enrollment that
+is due, whoever holds it. Leaving the department does not withdraw a member's
+enrollments, so a departed member's recertification is still reset and they
+receive an enrollment-expired bell notice.
+
+**The decision:** skip members who are not current in those two runs, or
+withdraw a member's enrollments when they leave. The second changes records an
+officer may want kept.
+
+### NOTIF2-38 — The end-of-shift summary can be sent repeatedly
+
+The summary run stamps shifts as summarized and commits once per
+organization. An error on a later shift rolls back the stamps for the earlier
+ones, so the next run emails those members again — up to about eight times
+before the shifts age out.
+
+**The decision:** commit per shift (a crash then sends at most once more), or
+stamp before sending (a crash then sends nothing). Decide together with
+NOTIF2-27, which has the same shape for reminders.
+
 ## Notifications — Decisions From App Review B11 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/notifications.md` → Pass 7.
