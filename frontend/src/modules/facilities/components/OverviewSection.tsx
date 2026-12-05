@@ -369,8 +369,8 @@ function OverviewViewMode({ facility, tz }: { facility: Facility; tz: string }) 
             </span>
           )}
           {facility.email && (
-            <span className="flex items-center gap-1.5">
-              <Mail className="h-3.5 w-3.5" />
+            <span className="flex min-w-0 items-center gap-1.5 break-all">
+              <Mail className="h-3.5 w-3.5 shrink-0" />
               {facility.email}
             </span>
           )}

@@ -146,7 +146,7 @@ const CcEmailInput: React.FC<CcEmailInputProps> = ({ id, cc, emails }) => (
             {emails.map((email) => (
               <span
                 key={email}
-                className="bg-theme-surface-hover text-theme-text-secondary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs"
+                className="bg-theme-surface-hover text-theme-text-secondary inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs break-all"
               >
                 {email}
                 <button

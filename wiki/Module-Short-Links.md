@@ -32,6 +32,10 @@ Short Links**. Added 2026-12-04.
 ## Creating a link
 
 Open **Short Links** in the navigation (`/links`) and choose **New link**.
+A member-facing walkthrough is in
+[guide 08, Short Links](https://github.com/thegspiro/the-logbook/blob/main/docs/training/08-admin-reports.md#short-links-2026-12-04),
+and the module reference in
+[SHORT_LINKS_MODULE.md](https://github.com/thegspiro/the-logbook/blob/main/docs/SHORT_LINKS_MODULE.md).
 
 | Field          | Required | What it does                                                                                                                  |
 | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -111,13 +115,14 @@ not.
 
 Below the figures:
 
-- **Clicks per day**, as a chart with a table of the same numbers. Days are
-  the department's own calendar days.
+- **Clicks per day**, as a chart; **Show the figures** under it opens the
+  same numbers as a table. Days are the department's own calendar days.
 - **Where clicks came from**: the ten sites that sent the most visitors, with
   the rest added together as "Other sites". A visitor who typed the address,
   scanned a QR code or came from an app that sends no referrer is counted
   under "Direct or unknown".
-- **Devices** (desktop, mobile, tablet, other), **Browsers** and **Systems**.
+- **Devices** (**Phone**, **Tablet**, **Computer**, and other), **Browsers**
+  and **Systems**.
 
 **Export clicks (CSV)** downloads every stored click on the link, automated
 visits included, with these columns: `Clicked at (UTC)`, `Referring site`,

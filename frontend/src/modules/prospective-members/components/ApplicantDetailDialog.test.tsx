@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   storeState: {
     isLoadingApplicant: false,
     fetchApplicant: vi.fn(),
+    refreshApplicant: vi.fn(),
     fetchApplicants: vi.fn(),
     fetchElectionPackage: vi.fn(),
     currentElectionPackage: null,
@@ -515,5 +516,46 @@ describe('ApplicantDetailDialog dialog shell', () => {
       />
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('ApplicantDetailDialog re-reading and switching applicant', () => {
+  it('re-reads the applicant on opening without asking the store to open the drawer again', async () => {
+    await renderDrawer();
+
+    expect(mocks.storeState.refreshApplicant).toHaveBeenCalledWith('app-1');
+    expect(mocks.storeState.fetchApplicant).not.toHaveBeenCalled();
+  });
+
+  it('shows the activity of the applicant opened, not a late answer for the one before', async () => {
+    const user = userEvent.setup();
+    let resolveFirst: (entries: unknown[]) => void = () => undefined;
+    mocks.getActivity.mockImplementation((id: string) =>
+      id === 'app-1'
+        ? new Promise((resolve) => {
+            resolveFirst = resolve;
+          })
+        : Promise.resolve([{ id: 'act-2', action: 'note_added', details: {}, created_at: '2026-08-05T14:00:00Z' }])
+    );
+    const view = await renderDrawer();
+    await user.click(screen.getByRole('button', { name: /Activity Log/ }));
+    await vi.waitFor(() => expect(mocks.getActivity).toHaveBeenCalledWith('app-1', 50));
+
+    view.rerender(
+      <ApplicantDetailDialog
+        applicant={{ ...applicant, id: 'app-2', first_name: 'Sam' }}
+        isOpen
+        onClose={vi.fn()}
+        onConvert={vi.fn()}
+        isLastStage={false}
+        isFirstStage={false}
+      />
+    );
+    resolveFirst([{ id: 'act-1', action: 'stage_advanced', details: {}, created_at: '2026-08-02T14:00:00Z' }]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await user.click(screen.getByRole('button', { name: /Activity Log/ }));
+
+    expect(await screen.findByText('note added')).toBeInTheDocument();
+    expect(screen.queryByText('stage advanced')).not.toBeInTheDocument();
   });
 });
