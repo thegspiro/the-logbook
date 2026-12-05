@@ -9,6 +9,9 @@
   lock, so both requests read the same highest one (pitfall #27).
 - Date, time and date-and-time answers were stored as sent, so "next
   Tuesday" or 30 February was kept and shown as nothing or Invalid Date.
+- An option value holding a comma, or two options sharing a value, broke
+  checkbox and multi-select answers, which are stored comma-joined. Refused
+  on write; a field already saved that way can still be saved as it is.
 """
 
 import uuid
@@ -275,3 +278,183 @@ class TestDateAndTimeAnswers:
 
         assert error is None
         assert data == {"f1": ""}
+
+
+def _options(*values: str) -> list[dict]:
+    return [{"value": v, "label": v.title()} for v in values]
+
+
+def _service_for_a_form(form, stored_field=None):
+    db = MagicMock()
+    lookup = MagicMock()
+    lookup.scalar_one_or_none.return_value = stored_field
+    db.execute = AsyncMock(return_value=lookup)
+    db.scalar = AsyncMock(return_value=None)
+    db.flush = AsyncMock()
+    db.commit = AsyncMock()
+    db.refresh = AsyncMock()
+    db.rollback = AsyncMock()
+    service = FormsService(db)
+    service.get_form_by_id = AsyncMock(return_value=form)
+    service._refresh_integration_mappings = AsyncMock()
+    return service
+
+
+@pytest.mark.unit
+class TestOptionValues:
+    @pytest.mark.parametrize("field_type", ["checkbox", "multiselect"])
+    async def test_a_comma_in_a_multi_answer_option_is_refused(self, field_type):
+        service = _service_for_a_form(SimpleNamespace(id="form-1", fields=[]))
+
+        field, error = await service.add_field(
+            "form-1",
+            "org-1",
+            {
+                "label": "Shifts",
+                "field_type": field_type,
+                "options": _options("days", "nights, weekends"),
+            },
+        )
+
+        assert field is None
+        assert "contains a comma" in error
+        service.db.commit.assert_not_awaited()
+
+    async def test_a_comma_in_a_single_answer_option_is_kept(self):
+        service = _service_for_a_form(SimpleNamespace(id="form-1", fields=[]))
+
+        field, error = await service.add_field(
+            "form-1",
+            "org-1",
+            {
+                "label": "Station",
+                "field_type": "select",
+                "options": _options("1", "Station 2, North"),
+            },
+        )
+
+        assert error is None
+        assert field.options[1]["value"] == "Station 2, North"
+
+    async def test_two_options_sharing_a_value_are_refused(self):
+        service = _service_for_a_form(SimpleNamespace(id="form-1", fields=[]))
+
+        field, error = await service.add_field(
+            "form-1",
+            "org-1",
+            {
+                "label": "Station",
+                "field_type": "radio",
+                "options": [
+                    {"value": "s1", "label": "Station 1"},
+                    {"value": "s1", "label": "Station One"},
+                ],
+            },
+        )
+
+        assert field is None
+        assert error.startswith("Two options share the value 's1'")
+
+    async def test_a_new_form_with_such_a_field_is_refused(self):
+        db = MagicMock()
+        db.add = MagicMock()
+        db.flush = AsyncMock()
+        db.commit = AsyncMock()
+        db.refresh = AsyncMock()
+        db.execute = AsyncMock()
+        db.rollback = AsyncMock()
+
+        form, error = await FormsService(db).create_form(
+            "org-1",
+            {
+                "name": "Availability",
+                "fields": [
+                    {
+                        "label": "Shifts",
+                        "field_type": "checkbox",
+                        "options": _options("a,b"),
+                    }
+                ],
+            },
+            created_by="u-1",
+        )
+
+        assert form is None
+        assert "contains a comma" in error
+        db.add.assert_not_called()
+
+    async def test_a_field_saved_that_way_can_still_be_edited(self):
+        stored = SimpleNamespace(
+            id="f1",
+            form_id="form-1",
+            field_type="checkbox",
+            options=_options("days", "nights, weekends"),
+            condition_field_id=None,
+            condition_operator=None,
+            is_sensitive=False,
+            applicant_field=None,
+            label="Shifts",
+        )
+        service = _service_for_a_form(
+            SimpleNamespace(id="form-1", fields=[stored]), stored
+        )
+
+        field, error = await service.update_field(
+            "f1",
+            "form-1",
+            "org-1",
+            {"label": "Shifts you can work", "options": stored.options},
+        )
+
+        assert error is None
+        assert field.label == "Shifts you can work"
+
+    async def test_a_new_comma_on_an_existing_field_is_refused(self):
+        stored = SimpleNamespace(
+            id="f1",
+            form_id="form-1",
+            field_type="checkbox",
+            options=_options("days"),
+            condition_field_id=None,
+            condition_operator=None,
+            is_sensitive=False,
+            applicant_field=None,
+            label="Shifts",
+        )
+        service = _service_for_a_form(
+            SimpleNamespace(id="form-1", fields=[stored]), stored
+        )
+
+        field, error = await service.update_field(
+            "f1",
+            "form-1",
+            "org-1",
+            {"options": _options("days", "nights, weekends")},
+        )
+
+        assert field is None
+        assert "contains a comma" in error
+        service.db.commit.assert_not_awaited()
+
+    async def test_turning_a_dropdown_with_a_comma_into_checkboxes_is_refused(self):
+        stored = SimpleNamespace(
+            id="f1",
+            form_id="form-1",
+            field_type="select",
+            options=_options("Station 2, North"),
+            condition_field_id=None,
+            condition_operator=None,
+            is_sensitive=False,
+            applicant_field=None,
+            label="Station",
+        )
+        service = _service_for_a_form(
+            SimpleNamespace(id="form-1", fields=[stored]), stored
+        )
+
+        field, error = await service.update_field(
+            "f1", "form-1", "org-1", {"field_type": "checkbox"}
+        )
+
+        assert field is None
+        assert "contains a comma" in error
