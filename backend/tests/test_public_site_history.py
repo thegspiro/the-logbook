@@ -285,7 +285,9 @@ class TestOnlyTheClearedCopy:
         people = _text(await site.history_people(_request(), "1", db_session))
         assert "Brennan" not in people
         assert "Draft" not in people
-        assert (await site.history_people(_request(), "2", db_session)).status_code == 404
+        assert (
+            await site.history_people(_request(), "2", db_session)
+        ).status_code == 404
 
 
 @pytest.mark.integration
@@ -416,7 +418,9 @@ class TestRecordsWithPagesOfTheirOwn:
         assert "A private lead" not in body
         assert f'href="/public-site/history/photos/{photo.id}"' in body
         assert hidden.id not in body
-        listed = _text(await site.history_section(_request(), "events", "1", db_session))
+        listed = _text(
+            await site.history_section(_request(), "events", "1", db_session)
+        )
         assert "Never public" not in listed
         timeline = _text(await site.history_timeline(_request(), None, db_session))
         assert f'href="/public-site/history/events/{fire.id}"' in timeline
