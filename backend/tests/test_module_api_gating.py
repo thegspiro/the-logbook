@@ -489,6 +489,10 @@ ROUTES_OPEN_BY_DESIGN = {
         "Locations stand-in when Facilities is off"
     ),
     "/apparatus-basic": "the stand-in served when Apparatus is off",
+    "/physicals/:token": (
+        "an applicant, who has no account, reading the physicals page from "
+        "their emailed link; the API it reads checks Medical Screening itself"
+    ),
     "/embed/history/:token": (
         "the History widget, framed on the department's own website with no "
         "session; the API it reads checks the History module itself"

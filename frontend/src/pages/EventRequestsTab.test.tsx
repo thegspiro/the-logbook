@@ -423,8 +423,12 @@ describe('EventRequestsTab triage list', () => {
     // The board is gone, not hidden behind a panel.
     expect(screen.queryByRole('region', { name: 'Needs a reply' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: 'All requests' }));
+    // Back to the board through the page's trail, which replaced the request's
+    // own "All requests" link.
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    await user.click(within(trail).getByRole('link', { name: 'Outreach Requests' }));
     expect(await screen.findByRole('region', { name: 'Needs a reply' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'All requests' })).not.toBeInTheDocument();
   });
 
   it('opens straight onto a request from its address', async () => {
@@ -464,7 +468,12 @@ describe('EventRequestsTab triage list', () => {
     renderBoard('/events/admin/requests/gone');
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Request not available' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'All requests' })).toBeInTheDocument();
+    // The trail still leads back to the board when the request cannot load.
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(trail).getByRole('link', { name: 'Outreach Requests' })).toHaveAttribute(
+      'href',
+      '/events/admin?tab=requests'
+    );
   });
 
   it('declines through a dialog that carries the reason to the requester', async () => {

@@ -226,17 +226,18 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
 
   const subjectOptions = subjectKind === 'member' ? (subjects?.members ?? []) : (subjects?.prospects ?? []);
 
-  // Offered only when this save would send the member a "your screening is
-  // scheduled" email: the backend sends one when a member's record becomes
-  // scheduled, or moves date, on a date that has not passed. Mirrors
+  // Offered only when this save would send a "your screening is scheduled"
+  // email: the backend sends one when a member's or an applicant's record
+  // becomes scheduled, or moves date, on a date that has not passed. Mirrors
   // schedule_notice_due in screening_schedule_notice_service.py.
-  const isMemberRecord = record ? Boolean(record.user_id) : subjectKind === 'member';
+  const isProspectRecord = record ? !record.user_id && Boolean(record.prospect_id) : subjectKind === 'prospect';
+  const recipient = isProspectRecord ? 'applicant' : 'member';
   const schedulesNow =
     recordStatus === ScreeningStatus.SCHEDULED &&
     scheduledDate !== '' &&
     scheduledDate >= getTodayLocalDate(tz) &&
     (!record || record.status !== ScreeningStatus.SCHEDULED || record.scheduled_date !== scheduledDate);
-  const offerNotify = isMemberRecord && schedulesNow;
+  const offerNotify = (record ? Boolean(record.user_id || record.prospect_id) : true) && schedulesNow;
   // Sent only when the box is shown and cleared; otherwise the server's
   // default (send) applies and the key stays out of the payload.
   const notifyField = offerNotify && !notifyMember ? { notify_member: false } : {};
@@ -508,9 +509,9 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
                 onChange={(e) => setNotifyMember(e.target.checked)}
               />
               <span>
-                <span className="text-theme-text-primary">Email the member a confirmation</span>
+                <span className="text-theme-text-primary">Email the {recipient} a confirmation</span>
                 <span className="text-theme-text-muted block text-xs">
-                  Clear this for an appointment the member booked and already knows about.
+                  Clear this for an appointment the {recipient} booked and already knows about.
                 </span>
               </span>
             </label>

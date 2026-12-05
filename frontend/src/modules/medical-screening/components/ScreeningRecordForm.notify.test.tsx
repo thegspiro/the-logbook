@@ -1,7 +1,7 @@
 /**
  * The "Email the member a confirmation" box (owner, 2026-12-05).
  *
- * It is offered only when this save would email the member — a member's
+ * It is offered only when this save would email the member or applicant — a
  * record becoming scheduled, or moving date, on a date that has not passed —
  * and clearing it sends `notify_member: false`. Left ticked, the key stays out
  * of the payload so the server's default (send) applies.
@@ -96,15 +96,33 @@ describe('ScreeningRecordForm — confirmation email box', () => {
     expect(screen.queryByRole('checkbox', { name: BOX })).not.toBeInTheDocument();
   });
 
-  it('is not offered for a prospect, who is not emailed', async () => {
+  it('is offered for a prospect, who is emailed a private link, and names them', async () => {
     const user = userEvent.setup();
-    renderWithRouter(<ScreeningRecordForm record={null} requirements={[]} onSave={vi.fn()} onClose={vi.fn()} />);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderWithRouter(<ScreeningRecordForm record={null} requirements={[]} onSave={onSave} onClose={vi.fn()} />);
 
     await screen.findByRole('option', { name: 'Jake Thompson' }, { timeout: 5000 });
     await user.click(screen.getByRole('radio', { name: 'Prospect' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: /prospect/i }), 'p-1');
     await setDate(user, FUTURE);
 
     expect(screen.queryByRole('checkbox', { name: BOX })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /Email the applicant a confirmation/ }));
+    await user.click(screen.getByRole('button', { name: 'Add Record' }));
+
+    expect(sent(onSave).notify_member).toBe(false);
+  });
+
+  it("is offered when an edit moves a prospect's date", async () => {
+    const user = userEvent.setup();
+    const prospectRecord: ScreeningRecord = { ...scheduled, user_id: undefined, prospect_id: 'p-1' };
+    renderWithRouter(
+      <ScreeningRecordForm record={prospectRecord} requirements={[]} onSave={vi.fn()} onClose={vi.fn()} />
+    );
+
+    await setDate(user, '2099-02-01');
+
+    expect(screen.getByRole('checkbox', { name: /Email the applicant a confirmation/ })).toBeChecked();
   });
 
   it('is not offered when an edit leaves the appointment as it was', async () => {
