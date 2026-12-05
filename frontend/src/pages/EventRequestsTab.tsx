@@ -1489,7 +1489,10 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                   <h3 className="text-theme-text-muted text-xs font-semibold tracking-wider uppercase">
                     What they asked for
                   </h3>
-                  <p className="text-theme-text-primary text-sm leading-relaxed whitespace-pre-wrap">
+                  {/* pre-line, not pre-wrap: the requester's line breaks stay, and
+                      the space ending a wrapped line collapses instead of
+                      hanging past the paragraph's edge. */}
+                  <p className="text-theme-text-primary text-sm leading-relaxed whitespace-pre-line">
                     {detail.description}
                   </p>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
