@@ -141,4 +141,5 @@ class TestTheShiftIsLocked:
             )
 
         assert err is None
-        assert calls and calls[0] is True, calls
+        assert calls, "the shift was never read"
+        assert calls[0] is True, calls
