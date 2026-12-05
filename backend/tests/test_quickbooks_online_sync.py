@@ -1087,3 +1087,30 @@ class TestKeepingTheConnection:
         await _run(db_session, org_id, intuit)
 
         assert intuit.requests == []
+
+    async def test_a_disconnect_during_a_token_refresh_keeps_no_tokens(
+        self, db_session, books, configured, intuit, monkeypatch
+    ):
+        """App review B20 pass 8 (FIN2-40): ``_access_token`` lets go of the
+        connection's lock while Intuit refreshes the token, then writes the
+        new tokens back. A disconnect that committed in between was undone:
+        the tokens the Treasurer had just discarded were stored again on the
+        disconnected connection, and the run went on with them."""
+        await _connect(db_session, books["org_id"], expires_in=timedelta(minutes=1))
+        original = sync.qbo.refresh_tokens
+
+        async def disconnected_meanwhile(http, credentials, refresh_token):
+            tokens = await original(http, credentials, refresh_token)
+            await sync.disconnect(db_session, http, books["org_id"])
+            return tokens
+
+        monkeypatch.setattr(sync.qbo, "refresh_tokens", disconnected_meanwhile)
+
+        await _run(db_session, books["org_id"], intuit)
+
+        assert intuit.refresh_count == 1
+        connection = await _connection(db_session, books["org_id"])
+        assert connection.status == sync.DISCONNECTED
+        assert connection.access_token is None
+        assert connection.refresh_token is None
+        assert intuit.calls("/purchase") == []
