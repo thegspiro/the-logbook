@@ -8,7 +8,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Shield, RefreshCw, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useIPSecurityStore } from '../store/ipSecurityStore';
+import { PENDING_QUEUE_PAGE_SIZE, useIPSecurityStore } from '../store/ipSecurityStore';
 import { IPExceptionTable } from '../components/IPExceptionTable';
 import { BlockedAttemptsTable } from '../components/BlockedAttemptsTable';
 import { BlockedCountriesTable } from '../components/BlockedCountriesTable';
@@ -245,6 +245,13 @@ const IPSecurityAdminPage: React.FC = () => {
 
   const refresh = loadTab;
 
+  // The queue is fetched one past the page, oldest first, because the endpoint
+  // returns no total: the extra row only says that more are waiting. Deciding
+  // one removes it from the list, and the next refresh brings the rest up.
+  const pendingOverflow = pendingExceptions.length > PENDING_QUEUE_PAGE_SIZE;
+  const pendingShown = pendingOverflow ? pendingExceptions.slice(0, PENDING_QUEUE_PAGE_SIZE) : pendingExceptions;
+  const pendingBadge = pendingOverflow ? `${PENDING_QUEUE_PAGE_SIZE}+` : String(pendingExceptions.length);
+
   return (
     <div className="min-h-screen">
       <div data-page-main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
@@ -277,8 +284,8 @@ const IPSecurityAdminPage: React.FC = () => {
           <button className={tabClass(activeTab === 'pending')} onClick={() => setActiveTab('pending')}>
             Pending Requests
             {pendingExceptions.length > 0 && (
-              <span className="ml-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-800 text-xs font-bold text-white">
-                {pendingExceptions.length}
+              <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-800 px-1 text-xs font-bold text-white">
+                {pendingBadge}
               </span>
             )}
           </button>
@@ -312,13 +319,21 @@ const IPSecurityAdminPage: React.FC = () => {
           ) : (
             <>
               {activeTab === 'pending' && (
-                <IPExceptionTable
-                  exceptions={pendingExceptions}
-                  showActions
-                  emptyMessage="No requests are waiting for review."
-                  onApprove={openApprove}
-                  onReject={openReject}
-                />
+                <>
+                  {pendingOverflow && (
+                    <p className="border-theme-surface-border text-theme-text-secondary border-b px-4 py-3 text-sm">
+                      Showing the {PENDING_QUEUE_PAGE_SIZE} oldest requests. More are waiting; refresh after deciding
+                      these to see the rest.
+                    </p>
+                  )}
+                  <IPExceptionTable
+                    exceptions={pendingShown}
+                    showActions
+                    emptyMessage="No requests are waiting for review."
+                    onApprove={openApprove}
+                    onReject={openReject}
+                  />
+                </>
               )}
 
               {activeTab === 'all' && (
@@ -383,8 +398,9 @@ const IPSecurityAdminPage: React.FC = () => {
                 <>
                   <div className="border-theme-surface-border flex items-center justify-end border-b px-4 py-3">
                     <button
+                      type="button"
                       onClick={() => setCountryModal(true)}
-                      className="flex items-center gap-2 rounded-lg bg-red-800 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-900"
+                      className="btn-primary inline-flex items-center gap-2 text-sm font-medium"
                     >
                       <Plus className="h-4 w-4" />
                       Add Country
@@ -392,6 +408,7 @@ const IPSecurityAdminPage: React.FC = () => {
                   </div>
                   <BlockedCountriesTable
                     countries={blockedCountries}
+                    removing={isSaving}
                     onRemove={(code) => {
                       void handleRemoveCountry(code);
                     }}
@@ -438,10 +455,7 @@ const IPSecurityAdminPage: React.FC = () => {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setApproveModal({ open: false, id: '' })}
-                className="text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg px-4 py-2 text-sm transition-colors"
-              >
+              <button onClick={() => setApproveModal({ open: false, id: '' })} className="btn-secondary text-sm">
                 Cancel
               </button>
               <button
@@ -479,10 +493,7 @@ const IPSecurityAdminPage: React.FC = () => {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setRejectModal({ open: false, id: '' })}
-                className="text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg px-4 py-2 text-sm transition-colors"
-              >
+              <button onClick={() => setRejectModal({ open: false, id: '' })} className="btn-secondary text-sm">
                 Cancel
               </button>
               <button
@@ -520,10 +531,7 @@ const IPSecurityAdminPage: React.FC = () => {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setRevokeModal({ open: false, id: '' })}
-                className="text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg px-4 py-2 text-sm transition-colors"
-              >
+              <button onClick={() => setRevokeModal({ open: false, id: '' })} className="btn-secondary text-sm">
                 Cancel
               </button>
               <button
@@ -605,10 +613,7 @@ const IPSecurityAdminPage: React.FC = () => {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setCountryModal(false)}
-                className="text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg px-4 py-2 text-sm transition-colors"
-              >
+              <button onClick={() => setCountryModal(false)} className="btn-secondary text-sm">
                 Cancel
               </button>
               <button
@@ -616,7 +621,7 @@ const IPSecurityAdminPage: React.FC = () => {
                   void handleAddCountry();
                 }}
                 disabled={isSaving || !newCountry.countryCode.trim() || !newCountry.reason.trim()}
-                className="rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900 disabled:opacity-50"
+                className="btn-primary text-sm font-medium"
               >
                 {isSaving ? 'Adding...' : 'Add Country'}
               </button>

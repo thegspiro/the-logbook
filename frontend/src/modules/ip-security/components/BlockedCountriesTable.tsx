@@ -12,9 +12,15 @@ import type { CountryBlockRule } from '../types';
 interface BlockedCountriesTableProps {
   countries: CountryBlockRule[];
   onRemove?: (countryCode: string) => void;
+  /** A removal is in flight; Unblock is held so a second tap cannot repeat it. */
+  removing?: boolean;
 }
 
-export const BlockedCountriesTable: React.FC<BlockedCountriesTableProps> = ({ countries, onRemove }) => {
+export const BlockedCountriesTable: React.FC<BlockedCountriesTableProps> = ({
+  countries,
+  onRemove,
+  removing = false,
+}) => {
   const tz = useTimezone();
   if (countries.length === 0) {
     return (
@@ -85,12 +91,17 @@ export const BlockedCountriesTable: React.FC<BlockedCountriesTableProps> = ({ co
                 {c.createdAt ? formatDateTime(c.createdAt, tz) : '—'}
               </td>
               <td data-label="Actions" className="px-4 py-3">
+                {/* btn-icon carries the 44px touch minimum the bare p-1.5 box
+                    (28px) was missing. */}
                 <button
+                  type="button"
                   onClick={() => onRemove?.(c.countryCode)}
-                  className="rounded-lg p-1.5 text-red-600 transition-colors hover:bg-red-500/10"
+                  disabled={removing}
+                  aria-label={`Unblock ${c.countryCode}`}
                   title={`Unblock ${c.countryCode}`}
+                  className="btn-icon text-red-700 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </td>
             </tr>

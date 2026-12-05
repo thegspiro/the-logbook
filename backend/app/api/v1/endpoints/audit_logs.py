@@ -9,7 +9,7 @@ entries (no org — pre-auth alerts, scheduled jobs with no acting user)
 are excluded from the org-scoped view to prevent cross-org leakage.
 """
 
-from datetime import datetime
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -23,6 +23,7 @@ from app.core.security_middleware import get_client_ip
 from app.core.utils import utc_isoformat
 from app.models.audit import AuditLog
 from app.models.user import User
+from app.utils.org_timezone import resolve_local_range_utc
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 router = APIRouter()
@@ -90,8 +91,12 @@ async def list_audit_logs(
     search: str | None = Query(
         None, max_length=200, description="Username or event-type substring"
     ),
-    start_date: datetime | None = Query(None),
-    end_date: datetime | None = Query(None),
+    start_date: date | None = Query(
+        None, description="First department-calendar day to include"
+    ),
+    end_date: date | None = Query(
+        None, description="Last department-calendar day to include"
+    ),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
@@ -112,10 +117,16 @@ async def list_audit_logs(
         filters.append(AuditLog.severity == severity)
     if user_id:
         filters.append(AuditLog.user_id == user_id)
-    if start_date:
-        filters.append(AuditLog.timestamp >= start_date)
-    if end_date:
-        filters.append(AuditLog.timestamp <= end_date)
+    # Whole days on the department's calendar, end day included: compared as
+    # naive instants, an evening row fell on the next day and a bare end date
+    # (midnight) left the named day out.
+    range_start, range_end = await resolve_local_range_utc(
+        db, org_id, start_date, end_date
+    )
+    if range_start is not None:
+        filters.append(AuditLog.timestamp >= range_start)
+    if range_end is not None:
+        filters.append(AuditLog.timestamp < range_end)
     if search:
         # Escape LIKE metacharacters so a caller-supplied % / _ is matched
         # literally rather than acting as a wildcard.
