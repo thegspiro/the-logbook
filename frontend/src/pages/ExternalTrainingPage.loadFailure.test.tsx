@@ -92,7 +92,7 @@ describe('ExternalTrainingPage — the provider list fails to load', () => {
     getProviders.mockResolvedValue([provider('prov-a', 'Vector Solutions')]);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByText('Vector Solutions')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Vector Solutions' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
