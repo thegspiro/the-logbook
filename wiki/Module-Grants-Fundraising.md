@@ -49,7 +49,14 @@ organization as well as on the permissions below.
   compliance-task generation add notes automatically.
 - **Fundraising campaigns** — goal, running total, dates, type, and an optional
   restriction purpose for restricted funds. A grant application can link to a
-  campaign that raises its local match.
+  campaign that raises its local match. _(2026-12-05)_ A campaign's **Public
+  website** control (`fundraising.manage`) marks it for the department's
+  [Public Website](Public-Website) Support page and chooses, separately,
+  whether its goal, amount raised and a progress bar are shown
+  (`publicPageEnabled`, `publicShowGoal`, `publicShowRaised`,
+  `publicShowProgress`, all off by default). It is listed only while
+  **Active** and the website's **List fundraising goals** switch is on.
+  Nothing about a donor is shown.
 - **Donor records** — contact details, donor type, giving totals (total
   donated, donation count, first and last donation date, kept current as
   donations are recorded), tags and communication preferences.
