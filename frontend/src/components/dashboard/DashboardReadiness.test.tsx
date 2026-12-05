@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import DashboardReadiness from './DashboardReadiness';
 import type { ReadinessCert } from '../../utils/readiness';
 
@@ -63,5 +64,37 @@ describe('DashboardReadiness', () => {
     await user.click(screen.getByRole('button'));
 
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  describe('physicals link', () => {
+    const due = { total_requirements: 1, non_compliant_count: 0, expiring_soon_count: 1 };
+    const fine = { total_requirements: 1, non_compliant_count: 0, expiring_soon_count: 0 };
+    const renderCard = (screenings: typeof due, path?: string) =>
+      render(
+        <MemoryRouter>
+          <DashboardReadiness certs={[cert()]} screenings={screenings} screeningInfoPath={path} onOpen={vi.fn()} />
+        </MemoryRouter>
+      );
+
+    it('is offered beside the card while a screening is due', () => {
+      renderCard(due, '/medical-screening/info');
+
+      const link = screen.getByRole('link', { name: /Physicals: where to go and what to bring/ });
+      expect(link).toHaveAttribute('href', '/medical-screening/info');
+      // A link of its own, never inside the card's button.
+      expect(within(screen.getByRole('button')).queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('is not offered when nothing is due', () => {
+      renderCard(fine, '/medical-screening/info');
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('is not offered when the department does not run the module', () => {
+      renderCard(due, undefined);
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
   });
 });
