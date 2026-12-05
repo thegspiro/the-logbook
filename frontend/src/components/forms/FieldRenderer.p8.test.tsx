@@ -67,7 +67,7 @@ describe('FieldRenderer pass 8', () => {
     );
 
     expect(screen.getByRole('combobox', { name: 'Incident time hour' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Incident time', { selector: 'input' })).toHaveAccessibleDescription(
+    expect(screen.getByLabelText(/^Incident time/, { selector: 'input' })).toHaveAccessibleDescription(
       'Incident time is required'
     );
   });
