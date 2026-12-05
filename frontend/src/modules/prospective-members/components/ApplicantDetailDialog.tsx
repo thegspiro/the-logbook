@@ -5,7 +5,7 @@
  * and stage-specific actions.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Mail,
@@ -240,10 +240,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
       toast.success('Contact info updated');
       setIsEditingContact(false);
       // Refresh the applicant data
-      const { fetchApplicant } = useProspectiveMembersStore.getState();
-      if (fetchApplicant) {
-        void fetchApplicant(applicant.id);
-      }
+      void useProspectiveMembersStore.getState().refreshApplicant(applicant.id);
     } catch {
       toast.error('Failed to update contact info');
     } finally {
@@ -251,45 +248,49 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
     }
   };
 
-  const fetchActivityLog = useCallback(async () => {
-    if (!applicant) return;
-    setIsLoadingActivity(true);
-    try {
-      const data = await applicantService.getActivity(applicant.id, 50);
-      setActivityLog(data);
-    } catch {
-      // Silently fail - activity log is non-critical
-      setActivityLog([]);
-    } finally {
-      setIsLoadingActivity(false);
-    }
-  }, [applicant]);
-
-  // Load activity log when toggled open
+  // Load the activity log when it is shown. Keyed on the applicant's id and
+  // cancelled on change: the drawer is reused when another applicant is
+  // opened, and a late answer for the previous one used to land after the
+  // reset below, so the next applicant's log showed the previous one's.
+  const applicantId = applicant?.id;
   useEffect(() => {
-    if (showActivityLog && applicant && activityLog.length === 0) {
-      void fetchActivityLog();
-    }
-  }, [showActivityLog, applicant, activityLog.length, fetchActivityLog]);
+    if (!showActivityLog || !applicantId) return undefined;
+    let cancelled = false;
+    setIsLoadingActivity(true);
+    applicantService
+      .getActivity(applicantId, 50)
+      .then((data) => {
+        if (!cancelled) setActivityLog(data);
+      })
+      .catch(() => {
+        // The activity log is supplementary; an empty list says nothing wrong.
+        if (!cancelled) setActivityLog([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingActivity(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showActivityLog, applicantId]);
 
   // Reset activity log when applicant changes
   useEffect(() => {
     setActivityLog([]);
     setShowActivityLog(false);
-  }, [applicant?.id]);
+  }, [applicantId]);
 
-  // Refresh applicant data when the dialog becomes visible (catches
-  // pipeline changes made by other coordinators or from settings page).
+  // Re-read the applicant when the dialog becomes visible (catches pipeline
+  // changes made by other coordinators or from the settings page). Only on
+  // the closed-to-open transition: whoever opened the dialog has just loaded
+  // this applicant, and opening another while it is open loads that one too.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (isOpen && applicant?.id) {
-      const { fetchApplicant } = useProspectiveMembersStore.getState();
-      if (fetchApplicant) {
-        void fetchApplicant(applicant.id);
-      }
+    if (isOpen && !wasOpen.current && applicantId) {
+      void useProspectiveMembersStore.getState().refreshApplicant(applicantId);
     }
-    // Only re-run when dialog visibility changes, not on every applicant update.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+    wasOpen.current = isOpen;
+  }, [isOpen, applicantId]);
 
   if (!isOpen) return null;
 
@@ -598,10 +599,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                                   .updateApplicant(applicant.id, { target_membership_type: type })
                                   .then(() => {
                                     toast.success(`Membership type changed to ${label.toLowerCase()}`);
-                                    const { fetchApplicant } = useProspectiveMembersStore.getState();
-                                    if (fetchApplicant) {
-                                      void fetchApplicant(applicant.id);
-                                    }
+                                    void useProspectiveMembersStore.getState().refreshApplicant(applicant.id);
                                   })
                                   .catch(() => {
                                     toast.error('Failed to update membership type');

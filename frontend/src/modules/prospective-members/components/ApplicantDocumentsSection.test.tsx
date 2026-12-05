@@ -210,9 +210,7 @@ describe('ApplicantDocumentsSection switching applicant', () => {
         : Promise.resolve([{ ...document, id: 'doc-9', applicant_id: 'app-2', file_name: 'Second Applicant.pdf' }])
     );
     const { rerender } = renderWithRouter(<ApplicantDocumentsSection applicant={applicant} tz="America/New_York" />);
-    rerender(
-      <ApplicantDocumentsSection applicant={{ ...applicant, id: 'app-2' } as Applicant} tz="America/New_York" />
-    );
+    rerender(<ApplicantDocumentsSection applicant={{ ...applicant, id: 'app-2' }} tz="America/New_York" />);
     expect(await screen.findByRole('link', { name: /Second Applicant\.pdf/ })).toBeInTheDocument();
 
     resolveFirst([document]);
