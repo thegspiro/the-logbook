@@ -123,6 +123,9 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
 
   const changeRsvpNotes = useCallback((value: string) => {
     setRsvpNotes(value);
+    // A note changed after the decline saved is a change to the RSVP, so the
+    // next submit saves the RSVP again rather than only the request.
+    setRsvpSavedAwaitingRequest(false);
   }, []);
 
   const setRsvpDietaryRestrictions = useCallback((value: string) => {
@@ -223,9 +226,13 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
   }, [event, resetForm, resetExcuse, loadSavedNeeds, excuseEligibility?.on_leave]);
 
   const closeModal = useCallback(() => {
+    // The decline was saved even though its request was not: the page still
+    // shows the answer it loaded until it reads the saved one (EV2-52).
+    const savedAnRsvp = rsvpSavedAwaitingRequest;
     setShowRSVPModal(false);
     resetForm();
-  }, [resetForm]);
+    if (savedAnRsvp) void onSuccess();
+  }, [resetForm, rsvpSavedAwaitingRequest, onSuccess]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -241,7 +248,10 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       try {
         setSubmitting(true);
         setSubmitError(null);
-        if (!rsvpSavedAwaitingRequest) {
+        // Only the request is resent, and only while the form still asks for
+        // it with the decline that was saved: a member who then says Going,
+        // or stops asking, has changed the RSVP, and that is saved (EV2-51).
+        if (!(rsvpSavedAwaitingRequest && asking)) {
           const attending = rsvpStatus !== RSVPStatusEnum.NOT_GOING;
           const asksDietary = event?.ask_dietary_restrictions === true;
           const rsvpPayload = {
