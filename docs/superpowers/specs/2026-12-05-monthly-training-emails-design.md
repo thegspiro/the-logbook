@@ -41,8 +41,8 @@ committed.
   addresses.
 - "Can't be turned off" uses the existing department email policy
   (`email_policy.department_required_kinds`), not a second mechanism.
-- Correct from the first send: someone who lapsed in September shows as out
-  since September on the first email.
+- Correct from the first send wherever a date exists: a certification that
+  lapsed in September shows as out since September on the first email.
 
 ## Non-goals
 
@@ -95,7 +95,9 @@ committed.
   see below) for a rolling requirement; the passed catch-up deadline
   (`existing_member_deadline`); the window end for a missed period. Where a requirement is unmet with no such date, store
   the first month-end it was seen unmet and count from there. Accurate from the
-  first send; agrees with the matrix.
+  first send for certifications, catch-up deadlines and missed periods;
+  rolling and dateless requirements start their clock at deployment. Agrees
+  with the matrix.
 - **B. Month-end snapshot of every member × requirement.** Exact history, but
   knows nothing before launch, so the chief's list is wrong for months.
 - **C. Count from the first non-compliance notice sent to the member.** Only
