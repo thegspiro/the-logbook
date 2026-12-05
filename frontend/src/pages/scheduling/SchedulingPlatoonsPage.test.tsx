@@ -113,4 +113,3 @@ describe('SchedulingPlatoonsPage — a load that fails', () => {
     expect(await screen.findByRole('heading', { name: 'Platoon A' })).toBeInTheDocument();
   });
 });
-
