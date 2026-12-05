@@ -26,7 +26,7 @@ import re
 from dataclasses import dataclass
 from typing import List, Optional
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import String, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.notification import NotificationLog
@@ -73,7 +73,15 @@ def member_name_forms(user: User) -> List[str]:
     return sorted((f for f in forms if " " in f), key=len, reverse=True)
 
 
-_SUBJECT_LENGTH: int = NotificationLog.__table__.c.subject.type.length
+def _subject_length() -> int:
+    # Read from the model so a widened column widens the cut with it.
+    column_type = NotificationLog.__table__.c.subject.type
+    if not isinstance(column_type, String) or column_type.length is None:
+        raise RuntimeError("notification_logs.subject must be a bounded String")
+    return column_type.length
+
+
+_SUBJECT_LENGTH = _subject_length()
 
 
 def _replacer(forms: List[str]) -> "re.Pattern[str]":
