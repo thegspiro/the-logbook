@@ -362,3 +362,27 @@ describe('RoomsSection refusals and discarding', () => {
     expect(screen.getByPlaceholderText('e.g., Engine Bay 1')).toHaveValue('Bay 2');
   });
 });
+
+describe('RoomsSection when the load fails', () => {
+  beforeEach(() => {
+    getRooms.mockReset();
+    getRooms.mockRejectedValueOnce(new Error('Network Error'));
+    getRooms.mockResolvedValue([office]);
+  });
+
+  it('says the load failed instead of reading as an empty list, and retries', async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load rooms');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^Rooms$/);
+    expect(screen.queryByText('No rooms added yet.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Volunteer Office')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Rooms (1)');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(getRooms).toHaveBeenCalledTimes(2);
+  });
+});

@@ -202,3 +202,26 @@ describe('ComplianceSection due dates in the department zone', () => {
     expect(due).toHaveClass('text-red-500');
   });
 });
+
+describe('ComplianceSection when the load fails', () => {
+  beforeEach(() => {
+    getComplianceChecklists.mockReset();
+    getComplianceChecklists.mockRejectedValueOnce(new Error('Network Error'));
+    getComplianceChecklists.mockResolvedValue([storedChecklist]);
+  });
+
+  it('says the load failed instead of reading as an empty list, and retries', async () => {
+    renderSection();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load compliance checklists');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^Compliance Checklists$/);
+    expect(screen.queryByText('No compliance checklists yet.')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('NFPA 1500 Annual Review')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Compliance Checklists (1)');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(getComplianceChecklists).toHaveBeenCalledTimes(2);
+  });
+});
