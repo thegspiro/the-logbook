@@ -298,6 +298,17 @@ export const OutlineEditorModal: React.FC<OutlineEditorModalProps> = ({
           await minutesService.updateOutline(outline.id, without());
         }
         if (Object.keys(refused).length > 0) {
+          // The sections were written, so a new section now exists under the key
+          // derived from its title; keep it on the row, or a rename before the
+          // next save would derive a second key and detach the first.
+          if (!Object.keys(refused).some((field) => payloadKeyFor(field) === 'sections')) {
+            setRows((current) =>
+              current.map((r) => {
+                const index = rows.findIndex((sent) => sent.rowId === r.rowId);
+                return r.key || index < 0 ? r : { ...r, key: sections[index]?.key ?? r.key };
+              })
+            );
+          }
           showErrors(refused);
           setSavedExcept(true);
           await onSaved();
