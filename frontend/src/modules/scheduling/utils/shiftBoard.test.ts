@@ -21,6 +21,9 @@ import {
   signupClosedReason,
   shiftCrewName,
   shiftPeriodLetter,
+  shiftNoun,
+  shiftNounTitle,
+  shiftOfficerLabel,
   shiftStatusInfo,
   statusBadgeLabel,
   LEAVE_SEAT_REASON,
@@ -961,5 +964,32 @@ describe('a stale late-signup window', () => {
   it('caps an open-ended shift against its cushion too', () => {
     const openEnded = withoutKeys(longPast({ late_signup_until: live }), 'end_time');
     expect(memberSignupClosedReason(openEnded)).not.toBeNull();
+  });
+});
+
+// Owner decision, 2026-12-05: the people on a station tour's signup sheet are
+// at an event, with a lead, not on a shift with a shift officer.
+describe('what an outreach sheet is called', () => {
+  it('is an event, where a duty shift is a shift', () => {
+    expect(shiftNoun({ is_outreach: true })).toBe('event');
+    expect(shiftNounTitle({ is_outreach: true })).toBe('Event');
+    expect(shiftNoun({})).toBe('shift');
+    expect(shiftNounTitle({ is_outreach: false })).toBe('Shift');
+  });
+
+  it('has an event lead, where a duty shift has a shift officer', () => {
+    expect(shiftOfficerLabel({ is_outreach: true })).toBe('Event lead');
+    expect(shiftOfficerLabel({})).toBe('Shift Officer');
+  });
+
+  it('says so when its signup has closed', () => {
+    const started = shift({
+      is_outreach: true,
+      start_time: new Date(Date.now() - 30 * 60_000).toISOString(),
+      end_time: new Date(Date.now() + 30 * 60_000).toISOString(),
+    });
+    expect(signupClosedReason(started, DEFAULT_SIGNUP_WINDOW, { canAssign: false, canManage: false })).toBe(
+      'This event has already started.'
+    );
   });
 });

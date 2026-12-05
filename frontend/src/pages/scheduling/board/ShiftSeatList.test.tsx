@@ -444,7 +444,7 @@ describe('ShiftSeatList on a community outreach sheet', () => {
     const user = userEvent.setup();
     renderList({ shift: tour(), eligiblePositions: ['volunteer'] });
 
-    await user.click(screen.getByRole('button', { name: 'Take the Tour Guide seat on this shift' }));
+    await user.click(screen.getByRole('button', { name: 'Take the Tour Guide seat on this event' }));
 
     expect(onClaim).toHaveBeenCalledWith(expect.objectContaining({ id: 's1' }), 'volunteer', 'tour_guide');
   });
@@ -473,6 +473,31 @@ describe('ShiftSeatList on a community outreach sheet', () => {
 
     expect(screen.getByText('Choose a role above to sign up.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Sign up as/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Take the Educator seat on this shift' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Take the Educator seat on this event' })).toBeInTheDocument();
+  });
+});
+
+describe('ShiftSeatList wording on a community outreach sheet', () => {
+  const mine = () =>
+    shift({
+      is_outreach: true,
+      outreach_title: 'Station Tour for Lincoln Elementary',
+      positions: [{ position: 'volunteer', required: true }],
+      roster: [{ ...seat(ME, 'volunteer', 'You'), outreach_role: 'tour_guide', outreach_role_label: 'Tour Guide' }],
+      attendee_count: 1,
+      outreach_roles: [{ role: 'tour_guide', label: 'Tour Guide', total: 1, filled: 1, remaining: 0 }],
+    });
+
+  it('offers to give up the event, not a shift', () => {
+    renderList({ shift: mine(), eligiblePositions: ['volunteer'] });
+
+    expect(screen.getByRole('button', { name: 'Give up this event' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /shift/i })).not.toBeInTheDocument();
+  });
+
+  it('still offers to give up a duty shift', () => {
+    renderList({ shift: shift({ roster: [seat(ME, 'driver', 'You')], attendee_count: 1 }) });
+
+    expect(screen.getByRole('button', { name: 'Give up this shift' })).toBeInTheDocument();
   });
 });

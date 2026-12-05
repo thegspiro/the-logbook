@@ -2603,7 +2603,10 @@ A station tour or a school visit is staffed from the schedule, on a community
 outreach signup sheet. The owner ruled that this is not a duty shift:
 
 - **Wording.** Scheduling names a sheet by its event with a "Community
-  outreach" tag, and each seat by its role.
+  outreach" tag, and each seat by its role. Its seat list is headed
+  "Volunteers". Since 2026-12-05 its buttons and messages say "event" where a
+  duty shift's say "shift" ("Cancel event", "Give up this event"), and the
+  person running it is the "Event lead", not the "Shift Officer".
 - **Shift hours.** Time on a sheet is left out of every shift-hours total and
   out of the shifts worked toward a shift requirement
   (`app/utils/duty_shifts.py`). This applies to past sheets as well, so a
@@ -2640,6 +2643,12 @@ Left as they are, and worth knowing:
   sheet would still count as shift hours. None is expected on a sheet.
 - **A shift completion report's crew list still shows "Volunteer"** for a
   sheet seat. That endpoint does not carry the role.
+- **Emails and notifications about a sheet still say "shift".** The
+  2026-12-05 wording change covers the screens and the server-written
+  messages shown on them (the check-in and signup-closed lines). Reminders,
+  check-out nudges and cancellation emails were left for a later pass.
+- **A day's count still reads "2 shifts"** in the calendar's day header when
+  one of the two is an outreach sheet, and the tab is still "Open Shifts".
 
 ## Outreach — Vocabulary and Community Risk Reduction Direction (Owner Decisions, 2026-11-21)
 
