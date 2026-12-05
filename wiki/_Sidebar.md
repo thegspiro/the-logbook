@@ -66,6 +66,7 @@
 - [Compliance Config](Compliance-Configuration)
 - [Governance — Legal Documents](Module-Governance-Legal)
 - [Governance — Organizational Chart](Module-Governance-Org-Chart)
+- [Short Links](Module-Short-Links)
 - [Testing Checklist](Module-Testing-Checklist)
 - [Salesforce Integration](Integration-Salesforce)
 - [Documenso Integration](Integration-Documenso)

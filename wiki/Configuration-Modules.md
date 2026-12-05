@@ -52,6 +52,7 @@ Navigate to **Settings > Modules** to enable or disable modules at any time. Cha
 | **[Admin Hours](Module-Admin-Hours)**                                                                         | Administrative hours tracking with QR code clock-in/clock-out                                                              | —            |
 | **Prospective Members**                                                                                       | Applicant pipeline with stages and election packages                                                                       | —            |
 | **[History](Module-History)**                                                                                 | Department archive: past members, Honor Roll, roster import, photos, recordings and documents, clearance before publishing | —            |
+| **[Short Links](Module-Short-Links)**                                                                         | The department's own link shortener: short addresses on its own site, QR codes, click counts. Off by default               | —            |
 
 ### Module Interactions
 

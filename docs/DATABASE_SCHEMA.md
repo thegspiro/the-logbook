@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**441 tables · 6763 columns · 1456 foreign keys**
+**441 tables · 6767 columns · 1456 foreign keys**
 
 ---
 
@@ -363,7 +363,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`donations`](#donations) | `Donation` | 27 | Donation model mapping to the existing donations table. |
 | [`donors`](#donors) | `Donor` | 27 | Donor model mapping to the existing donors table. |
-| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 24 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
+| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 27 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
 | [`fundraising_events`](#fundraising_events) | `FundraisingEvent` | 22 | Fundraising event model mapping to the existing fundraising_events table. |
 | [`grant_applications`](#grant_applications) | `GrantApplication` | 33 | Individual grant application tracked through the pipeline. |
 | [`grant_budget_items`](#grant_budget_items) | `GrantBudgetItem` | 13 | Budget line item for a grant application. |
@@ -747,7 +747,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`public_site_posts`](#public_site_posts) | `PublicSitePost` | 11 | A news post a department writes for its public website. |
-| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 31 | What a department's public website shows, one row per department. |
+| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 32 | What a department's public website shows, one row per department. |
 
 ### Qualification
 
@@ -5899,6 +5899,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `public_page_url` | VARCHAR(255) | yes |  |  |  |
 | `hero_image_url` | VARCHAR(500) | yes |  |  |  |
 | `thank_you_message` | TEXT | yes |  |  |  |
+| `public_show_goal` | BOOL | no |  | `0` |  |
+| `public_show_raised` | BOOL | no |  | `0` |  |
+| `public_show_progress` | BOOL | no |  | `0` |  |
 | `allow_anonymous` | BOOL | no |  | `1` |  |
 | `minimum_donation` | NUMERIC(10, 2) | yes |  |  |  |
 | `suggested_amounts` | JSON | yes |  |  |  |
@@ -10971,6 +10974,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `show_support` | BOOL | no |  | `0` |  |
 | `support_text` | TEXT | yes |  |  |  |
 | `show_history` | BOOL | no |  | `0` |  |
+| `show_fundraising` | BOOL | no |  | `0` |  |
 | `paypal_url` | VARCHAR(255) | yes |  |  |  |
 | `venmo_url` | VARCHAR(255) | yes |  |  |  |
 | `zeffy_url` | VARCHAR(255) | yes |  |  |  |

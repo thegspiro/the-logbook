@@ -45,7 +45,7 @@ Evaluations:
   ``/{evaluation_id}/delete`` needs ``evaluations.delete`` and a re-verified
   session; ``/{evaluation_id}/steps/{key}/assignee`` needs
   ``evaluations.manage`` and a re-verified session; ``/{evaluation_id}/amend``
-  needs ``evaluations.manage``.
+  needs ``evaluations.manage`` and a re-verified session.
 """
 
 from typing import List, Literal, Optional
@@ -1337,11 +1337,17 @@ async def amend_evaluation(
     data: EvaluationAmend,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("evaluations.manage")),
+    _stepup: User = Depends(require_stepup),
 ):
     """Reopen a finalized evaluation as a new revision, from the evaluator
     onward, with the reason kept on the evaluation and its PDF. The member
     and everyone who signed are emailed; the earlier revision's text and PDF
-    are removed."""
+    are removed.
+
+    **Permissions required:** evaluations.manage, with a re-verified session.
+    Amending discards the signed PDF, the earlier parts and any response the
+    member wrote, so it asks for the same re-verification as deleting does
+    (owner decision 2026-12-05)."""
     service = EvaluationService(db)
     async with handle_service_errors("Failed to amend the evaluation"):
         paths = ensure_found(

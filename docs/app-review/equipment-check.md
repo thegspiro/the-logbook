@@ -2,7 +2,116 @@
 
 **Prefix:** `EC2` · **Iteration:** B7 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-14 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7)
+2026-10-14 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7),
+2026-12-05 (pass 8)
+
+---
+
+## Pass 8 (2026-12-05) — pass 7's open list: 6 fixed, 0 flagged
+
+**Backend:** `services/scheduled_tasks.py`, `services/equipment_check_service.py`
+**Frontend:** `modules/inventory/pages/EquipmentCheckForm.tsx`,
+`components/EquipmentCheckTemplateList.tsx`, `components/MoveNfcTagDialog.tsx`
+
+### Scope
+
+Since pass 7, only `554a4e332` touched equipment-check code. It sets
+`photo_urls=None` when a check's items are created, which is right: photos
+reach an item only through the photo endpoint after the check exists. This
+pass took up pass 7's open list. B3 had already fixed `NfcTagsCard`'s load
+error (INV2-35). Each fix has a test that was seen red on the unfixed code;
+the test commits come before their fixes.
+
+### Fixed
+
+#### EC2-45 — MED — A retry after a lost answer bypassed the replay guard — ✅ FIXED
+
+The standalone check's submission key lived only as long as the form.
+Reopening a check whose submit landed but whose answer was lost restored the
+draft with a new key, so the retry was filed as a second check. The key and
+its payload signature are now saved with the draft and restored on reopen
+when the answers are unchanged. A draft saved before this change gets a
+fresh key. The key is cleared with the draft once the server confirms the
+check or the offline queue takes it. Tests:
+`EquipmentCheckFormSubmissionKey.test.tsx`, with a control for an old-shape
+draft.
+
+#### EC2-42 — LOW — The shift reminder named only basic apparatus, from an unscoped lookup — ✅ FIXED
+
+The start-of-shift reminder and the end-of-shift summary looked the unit up
+in `BasicApparatus` by id alone. A department on the full Apparatus module
+got no apparatus line, and a lookup unscoped by organization could name
+another department's unit. Both now use `resolve_apparatus_display_map`.
+Tests: `test_shift_reminder_apparatus_and_stamps.py` →
+`TestShiftReminderApparatusLine` and `TestEndOfShiftSummaryApparatusLine`.
+
+#### EC2-43 — LOW — One shift's error resent the other shifts' reminders — ✅ FIXED
+
+`run_shift_reminders` committed its stamps once per organization, so an
+error on one shift rolled back the stamps of every shift sent before it, and
+those reminders went out again on the next run. Each shift now runs in its
+own savepoint and commit; a failing shift is logged and skipped. The order
+stays send-then-stamp, so a reminder can still arrive twice after a crash
+between the two (pitfall #36). Test: `TestShiftReminderStampIsPerShift`.
+
+#### EC2-44 — LOW — The "last check" prefill read the wrong check — ✅ FIXED
+
+`get_last_check_results` and `get_last_check_seals` now share
+`_latest_finished_check`, which:
+
+- orders by completion (`coalesce(updated_at, checked_at)`), not by when a
+  draft was first saved — a finished check is never written again, which the
+  comment requires any future edit path to keep true;
+- passes over a standalone check that did not record every checkable item.
+
+Tests: `test_equipment_check_last_results_db.py`, with a control for a full
+standalone check.
+
+#### EC2-46 — LOW — The template list reloaded the page, and its switch was too small — ✅ FIXED
+
+The three in-app links are react-router `Link`s, and the active switch uses
+`toggle-track-sm` / `toggle-knob-sm`, which carry the 44px touch target.
+Tests: `EquipmentCheckTemplateList.test.tsx`.
+
+#### EC2-47 — LOW — The move-tag dialog kept a choice across a new search — ✅ FIXED
+
+A choice the new results no longer list is dropped; one they still list is
+kept, so the dialog can never move a tag to an item not on screen. Tests:
+`MoveNfcTagDialog.test.tsx`.
+
+### Flagged
+
+None. Pass 7's EC2-36 to EC2-41 stay as recorded in `KNOWN_LIMITATIONS.md`.
+
+### Open (LOW, not fixed this pass)
+
+- For a type-level checklist, the prefill still reads any truck's last
+  check: the form sends the template's apparatus, which a type-level template
+  does not have. Fixing it needs the form to send the shift, and the backend
+  to filter through `Shift.apparatus_id`, since shift checks store no
+  apparatus id for departments on basic apparatus.
+- `run_post_shift_validation`, the event-reminder runner and
+  `run_end_of_shift_summary` still commit once per organization, the class
+  EC2-43 fixed for shift reminders.
+- While a move-tag search is loading, Move tag still uses the earlier choice.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean; mypy clean on the two services.
+  - `pytest -k "equipment_check or equipment or checklist or shift_reminder"`:
+    1,001 passed, 1 skipped (`py_vapid`); the scheduled-task tests: 107
+    passed.
+  - Marker routing (#30b): both new files are integration and collect none
+    in the no-database job.
+- Frontend:
+  - `npm run typecheck`, `npm run typecheck:tests` and
+    `eslint src --max-warnings 0`: clean.
+  - `vitest run src/modules/inventory` with the touch-target and hover-reveal
+    integrity tests: 138 files, 2,062 tests passed. With the fixes removed,
+    the 6 new tests failed.
+  - `npm run build` and `check-initial-bundle.mjs`: clean.
 
 ---
 

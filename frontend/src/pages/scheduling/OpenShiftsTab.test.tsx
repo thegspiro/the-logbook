@@ -497,11 +497,21 @@ describe('OpenShiftsTab', () => {
       expect(screen.getByText('Community outreach')).toBeInTheDocument();
     });
 
+    it('titles the signup dialog for an event', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<OpenShiftsTab />);
+
+      const signupButtons = await screen.findAllByLabelText(/^Sign up for event on /);
+      await user.click(nth(signupButtons, 0));
+
+      expect(await screen.findByRole('heading', { name: 'Sign Up for Event' })).toBeInTheDocument();
+    });
+
     it('asks what the member will do instead of which seat they will ride', async () => {
       const user = userEvent.setup();
       renderWithRouter(<OpenShiftsTab />);
 
-      const signupButtons = await screen.findAllByLabelText(/^Sign up for shift on /);
+      const signupButtons = await screen.findAllByLabelText(/^Sign up for event on /);
       await user.click(nth(signupButtons, 0));
 
       expect(await screen.findByLabelText('What would you like to do?')).toBeInTheDocument();
@@ -513,7 +523,7 @@ describe('OpenShiftsTab', () => {
       const user = userEvent.setup();
       renderWithRouter(<OpenShiftsTab />);
 
-      const signupButtons = await screen.findAllByLabelText(/^Sign up for shift on /);
+      const signupButtons = await screen.findAllByLabelText(/^Sign up for event on /);
       await user.click(nth(signupButtons, 0));
 
       await screen.findByLabelText('What would you like to do?');
@@ -525,7 +535,7 @@ describe('OpenShiftsTab', () => {
       const user = userEvent.setup();
       renderWithRouter(<OpenShiftsTab />);
 
-      const signupButtons = await screen.findAllByLabelText(/^Sign up for shift on /);
+      const signupButtons = await screen.findAllByLabelText(/^Sign up for event on /);
       await user.click(nth(signupButtons, 0));
 
       await screen.findByLabelText('What would you like to do?');
@@ -551,7 +561,7 @@ describe('OpenShiftsTab', () => {
       ]);
       renderWithRouter(<OpenShiftsTab />);
 
-      const signupButtons = await screen.findAllByLabelText(/^Sign up for shift on /);
+      const signupButtons = await screen.findAllByLabelText(/^Sign up for event on /);
       await user.click(nth(signupButtons, 0));
 
       expect(await screen.findByLabelText('Position')).toBeInTheDocument();

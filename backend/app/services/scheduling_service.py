@@ -100,7 +100,7 @@ from app.utils.apparatus_ref import (
     resolve_apparatus_display_map,
     resolve_apparatus_ref,
 )
-from app.utils.duty_shifts import duty_shifts_only
+from app.utils.duty_shifts import duty_shifts_only, shift_noun
 from app.utils.hours import hours_from_minutes, sum_hours_to_quarter
 from app.utils.member_names import format_display_name
 from app.utils.membership import is_administrative
@@ -3400,15 +3400,16 @@ class SchedulingService:
         if start is None:
             return None
 
+        noun = shift_noun(shift)
         if now < start - timedelta(hours=opens_before):
-            when = "when the shift starts"
+            when = f"when the {noun} starts"
             if opens_before:
-                when = f"{opens_before} hour{'s' if opens_before != 1 else ''} before the shift starts"
-            return f"This shift has not started yet. Check-in opens {when}."
+                when = f"{opens_before} hour{'s' if opens_before != 1 else ''} before the {noun} starts"
+            return f"This {noun} has not started yet. Check-in opens {when}."
 
         if end is not None and now > end + timedelta(hours=closes_after):
             return (
-                "This shift ended too long ago to check in to. "
+                f"This {noun} ended too long ago to check in to. "
                 "Ask an officer to record your attendance."
             )
         return None
@@ -3514,17 +3515,18 @@ class SchedulingService:
                 deadline = override
             if now <= deadline:
                 return None
+            noun = shift_noun(shift)
             if override is not None:
                 return (
-                    "Late signup for this shift has closed. "
+                    f"Late signup for this {noun} has closed. "
                     "Ask a duty officer to add you."
                 )
             if lead and now < start:
                 return (
-                    f"Signup closed {_minutes_phrase(lead)} before this shift "
+                    f"Signup closed {_minutes_phrase(lead)} before this {noun} "
                     "starts. Ask a duty officer to add you."
                 )
-            return "This shift has already started. Ask a duty officer to add you."
+            return f"This {noun} has already started. Ask a duty officer to add you."
 
         grace = minutes(
             "late_signup_grace_minutes", DEFAULT_LATE_SIGNUP_GRACE_MINUTES, 1440
@@ -3535,7 +3537,7 @@ class SchedulingService:
         if now <= deadline:
             return None
         return (
-            "This shift started too long ago to add anyone to. "
+            f"This {shift_noun(shift)} started too long ago to add anyone to. "
             "A scheduling admin can still record it."
         )
 

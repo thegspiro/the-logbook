@@ -14,7 +14,7 @@ application changes, because the limit is only acted on by the hourly task of
 the release that reads it.
 
 Revision ID: 7a728051b4e5
-Revises: d4e371e0032e
+Revises: b6e2f8a4d1c7
 Create Date: 2026-12-05 04:35:00.000000
 """
 
@@ -25,7 +25,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "7a728051b4e5"
-down_revision: Union[str, None] = "d4e371e0032e"
+down_revision: Union[str, None] = "b6e2f8a4d1c7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

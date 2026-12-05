@@ -6,21 +6,178 @@
 2026-10-15 (pass 9), 2026-10-19 (pass 10), 2026-10-23 (pass 11), 2026-10-26
 (pass 12), 2026-10-29 (pass 13), 2026-11-02 (pass 14), 2026-11-06
 (pass 15), 2026-11-20 (pass 16), 2026-11-25 (pass 17), 2026-11-29
-(pass 18), 2026-12-03 (pass 19) · **PR:**
+(pass 18), 2026-12-03 (pass 19), 2026-12-05 (pass 20) · **PR:**
 [#1842](https://github.com/thegspiro/the-logbook/pull/1842) (pass 1),
 [#2625](https://github.com/thegspiro/the-logbook/pull/2625) (pass 6, 0
 fixed, 0 flagged, merged), [#2970](https://github.com/thegspiro/the-logbook/pull/2970)
 (pass 7, 0 fixed, 0 new findings), [#3195](https://github.com/thegspiro/the-logbook/pull/3195) (pass 8, 1 fixed, 0 flagged),
-[#3290](https://github.com/thegspiro/the-logbook/pull/3290) (pass 9, 0 fixed, 0 new findings), [#3435](https://github.com/thegspiro/the-logbook/pull/3435) (pass 10, 0 fixed, 0 new findings, merged), [#3602](https://github.com/thegspiro/the-logbook/pull/3602) (pass 11 — watchdog pickup, 0 fixed, 0 new findings), [#3741](https://github.com/thegspiro/the-logbook/pull/3741) (pass 12 — watchdog pickup, 0 fixed, 1 flagged, merged), [#3837](https://github.com/thegspiro/the-logbook/pull/3837) (pass 13 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3927](https://github.com/thegspiro/the-logbook/pull/3927) (pass 14 — watchdog pickup, 0 fixed, 0 new findings, merged), [#4111](https://github.com/thegspiro/the-logbook/pull/4111) (pass 15 — watchdog pickup, 0 fixed, 0 new findings, merged), [#4464](https://github.com/thegspiro/the-logbook/pull/4464) (pass 16, 0 fixed, 0 new findings, merged), [#4685](https://github.com/thegspiro/the-logbook/pull/4685) (pass 17, 0 fixed, 0 new findings, merged), pass 18 PR recorded in `PROGRESS.md`, pass 19 PR recorded in `PROGRESS.md`
+[#3290](https://github.com/thegspiro/the-logbook/pull/3290) (pass 9, 0 fixed, 0 new findings), [#3435](https://github.com/thegspiro/the-logbook/pull/3435) (pass 10, 0 fixed, 0 new findings, merged), [#3602](https://github.com/thegspiro/the-logbook/pull/3602) (pass 11 — watchdog pickup, 0 fixed, 0 new findings), [#3741](https://github.com/thegspiro/the-logbook/pull/3741) (pass 12 — watchdog pickup, 0 fixed, 1 flagged, merged), [#3837](https://github.com/thegspiro/the-logbook/pull/3837) (pass 13 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3927](https://github.com/thegspiro/the-logbook/pull/3927) (pass 14 — watchdog pickup, 0 fixed, 0 new findings, merged), [#4111](https://github.com/thegspiro/the-logbook/pull/4111) (pass 15 — watchdog pickup, 0 fixed, 0 new findings, merged), [#4464](https://github.com/thegspiro/the-logbook/pull/4464) (pass 16, 0 fixed, 0 new findings, merged), [#4685](https://github.com/thegspiro/the-logbook/pull/4685) (pass 17, 0 fixed, 0 new findings, merged), [#4776](https://github.com/thegspiro/the-logbook/pull/4776) (pass 18, 0 fixed, 0 new findings, merged), [#4880](https://github.com/thegspiro/the-logbook/pull/4880) (pass 19, 0 fixed, 0 new findings, merged), pass 20 PR recorded in `PROGRESS.md`
 
 **Backend:** `api/v1/endpoints/equipment_check.py` (2,278 L, 54 routes,
-unchanged, byte-identical this pass), `api/v1/endpoints/shift_completion.py`
-(962 L, 22 routes, unchanged, byte-identical this pass),
-`services/equipment_check_service.py` (7,214 L, +5 net this pass),
-`services/shift_completion_service.py` (2,634 L, +8 net this pass, unrelated to
-this feature's own scope — see below)
+byte-identical since pass 18), `api/v1/endpoints/shift_completion.py`
+(962 L, 22 routes, byte-identical since pass 18),
+`services/equipment_check_service.py` (7,214 L, unchanged since pass 19),
+`services/shift_completion_service.py` (2,634 L, unchanged since pass 19)
 **Frontend:** in-app (no dedicated module directory)
 **Migrations:** none this iteration to this feature's own tables
+
+---
+
+## Pass 20 (2026-12-05) — true zero-delta in the four declared backend files; one already-fixed, already-tested cross-feature landing re-verified; 0 fixed in this file, 0 new findings
+
+**Watchdog pickup, same shape as prior passes.** Fresh `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returned zero results for
+`claude/security-review-` head branches. `git log` confirms PR #4940
+(Feature 13, Apparatus & NFC, pass 27) is the most recent merge on `main`,
+and row 14 (Equipment check & shifts) was confirmed the next `⬜` row in
+`PROGRESS.md`'s feature table.
+
+**Baseline** `723d3d9ce` (PR #4880's merge, pass 19's own review) to head
+`a2cfcfa1c` (current `origin/main`, 273 non-merge commits in between).
+`git diff --stat` against
+this feature's four declared backend files, plus the schema/PDF files pass
+18/19 also tracked, is **empty** — byte-identical across the entire window:
+
+```
+$ git diff --stat 723d3d9ce..HEAD -- backend/app/api/v1/endpoints/equipment_check.py \
+    backend/app/api/v1/endpoints/shift_completion.py \
+    backend/app/services/equipment_check_service.py \
+    backend/app/services/shift_completion_service.py \
+    backend/app/schemas/equipment_check.py backend/app/schemas/shift_completion.py \
+    backend/app/services/equipment_check_pdf.py
+(no output)
+```
+
+This is the true zero-delta case (pass 6's shape), not merely a "re-verified,
+already-tested" one: nothing in the four declared files or their immediate
+schema/PDF neighbours changed at all in this window.
+
+### The window's real in-scope delta is one already-fixed, already-tested app-review landing, outside the four declared files
+
+App-review's own Tier-B pass 7 (`docs/app-review/equipment-check.md`, PR
+#4828, merged 2026-11-30 — after `723d3d9ce`, so genuinely new since the
+last security-review pass) touched this feature's shared code in exactly
+one place relevant to this file's scope:
+
+- **`scheduled_tasks.py`'s `resolve_check_templates`** (EC2-35 in the
+  app-review doc) — previously read an apparatus's type only through the
+  full `Apparatus` table (`select(Apparatus.apparatus_type_id)...`), so a
+  `BasicApparatus` id resolved to no type and fell through to the
+  type-agnostic branch, naming every type-level checklist regardless of
+  which truck's shift it was. Re-read the current code
+  (`scheduled_tasks.py:1166-1245`): it now resolves the type through
+  `resolve_apparatus_ref(db, apparatus_id, organization_id)` — the same
+  helper `EquipmentCheckService._resolve_templates` already used — and
+  returns `[]` outright when no type resolves, rather than falling back to
+  an unfiltered query. The replacement query still carries
+  `EquipmentCheckTemplate.organization_id == str(organization_id)` as its
+  first filter, so no tenant-isolation regression: the fix only narrows
+  _which_ in-org templates come back, never which org's rows are visible.
+  Two new tests (`test_a_basic_apparatus_names_only_its_own_type`,
+  `test_an_unknown_apparatus_names_nothing`) exercise it; both pass. Not a
+  security finding — a correctness/data-accuracy fix (naming a checklist
+  the crew was never offered) that happens to share code with this
+  feature's reminder path, reviewed here for tenant isolation only, per the
+  cross-feature-landing scoping prior passes (e.g. pass 18, pass 19's
+  lot-recall review) use. `scheduled_tasks.py` is not one of this file's
+  four declared files and is not otherwise in scope.
+- App-review pass 7's other six fixes (EC2-29 through EC2-34, all
+  MED/frontend) are "a failed load reads as an empty/all-clear state"
+  defects — a crew told "Nothing to check right now" when the checklist
+  load actually failed, a fleet board reading "No apparatus found" on a
+  network blip, and so on — plus EC2-29, a replay-guard correctness fix
+  (the standalone-check submission key is now kept across a retry of the
+  _same_ answers, so a request that times out after the server already
+  filed the check no longer gets filed a second time under a fresh key).
+  All six already have tests that were red on the unfixed code, per the
+  app-review doc's own completion-gate record. None touches an org filter,
+  a permission string, or a by-id query; re-read as frontend-availability
+  and replay-correctness fixes, not security findings, consistent with how
+  pass 19 classified its own two cross-feature landings.
+
+### Fresh route re-enumeration (not diff-based)
+
+AST decorator walk (`ast.walk` over every `@router.{get,post,put,patch,delete}`
+on every stacked `FunctionDef`/`AsyncFunctionDef`), run fresh rather than
+trusted from pass 19's record: `equipment_check.py` **54** routes,
+`shift_completion.py` **22** routes — both unchanged (76 total). Full method
+
+- path + handler-name listing cross-checked against the route tables in this
+  file's pass 1–19 history; no route added or removed.
+  `tests/permissionless_route_baseline.txt` lists exactly the same 4
+  equipment-check + 11 shift-completion bare-auth routes as pass 19, with no
+  new or missing entry. `python3 scripts/check_route_permissions.py --strict`
+  (run from the repo root, per Pitfall #30a): **350** routes repo-wide (up
+  from pass 19's 348 — other features' work in the 19-pass window), 0 errors,
+  0 warnings.
+
+### Re-verified: the two prior-pass fixes CLAUDE.md names explicitly, both still intact
+
+- **`equipment_check_service.py:1689`** (`_create_check_items`) —
+  `photo_urls=None` is still unconditional; the comment at lines 1684-1688
+  explaining why (photos only ever arrive through the scanning/re-encoding
+  upload endpoint) is unchanged. A direct `POST /shifts/{shift_id}/checks`
+  or `POST /checks` call that supplies a `photo_urls` list in an item's
+  payload still has that value silently discarded server-side rather than
+  stored as given.
+- **`shift_completion_service.py:538-540`** (`create_shift_report`'s
+  auto-attendance fallback) — the `ShiftAssignment.assignment_status.in_(
+WORKING_ASSIGNMENT_STATUSES)` filter is still present and unchanged. A
+  declined, cancelled or no-show assignment still cannot be turned into
+  counted attendance merely by an officer filing a report for that shift.
+  The surrounding `shift_id` resolution (lines 484-494) is still org-scoped
+  before this fallback runs, so no new XC-3 gap was introduced around it.
+
+### Re-verified: every prior open item, unaffected by this window's zero backend delta
+
+- **EC-17** (MED, OPEN/FLAGGED) — a non-draft report's substantive fields
+  (`performance_rating`, `officer_narrative`, `areas_of_strength`,
+  `skills_observed`, `tasks_performed`, etc., the `UPDATABLE_FIELDS` loop at
+  `shift_completion_service.py:1660-1662`, confirmed present and unchanged at
+  those lines) stay editable by the filing officer after review/approval,
+  on a review-off department, with no re-review forced. Confirmed
+  unaffected: zero diff in `shift_completion_service.py` this window.
+  Remains a product decision, not re-decided here.
+- **EC2-21** (lot-quantity locking gap, app-review/`KNOWN_LIMITATIONS.md`) —
+  re-read `complete_incomplete_check` (`equipment_check_service.py:2708
+-2768`): still no `.with_for_update()` and still no unique constraint on
+  (check, template item), so two concurrent completions of the same
+  incomplete check can still each insert the missing items, doubling report
+  counts. Confirmed still accurately described; still an owner decision
+  pending a migration that settles any duplicates already stored
+  (CLAUDE.md Pitfall #35 applies to that migration when it is written).
+- **EC2-19, EC2-20, EC2-22 through EC2-24** — app-review's own open owner
+  decisions, unaffected by this window (none of their described code paths
+  changed); not duplicated here, per the scoping prior passes use.
+- App-review pass 7's own newly-flagged items (EC2-36 through EC2-41, all
+  MED/LOW, all frontend-permission-wording or data-display gaps — e.g.
+  `scheduling.manage` holders seeing a card their endpoint's
+  `inventory.check_view` gate then 403s) and its "Open (LOW)" list (the
+  standalone-check submission key not surviving a lost draft, so a client
+  that loses its draft after a successful-but-unconfirmed submit can bypass
+  the replay guard on reopen) are app-review's own track; re-read, both
+  consistent with the app-review doc's own text, not re-litigated here.
+
+**0 fixed in this file's own declared scope** (the window's only in-scope
+change was already applied, tested and merged by app-review's own process
+before this pass began), **0 new findings**.
+
+### Completion gate (pass 20)
+
+| Check                                                                                           | Result                                                      |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI-pinned 7.4.1 — a stray 7.5.0 on `PATH` corrected first)       | ✅ 0 violations                                             |
+| `black --check app/ tests/ alembic/` (CI-pinned 26.10.1)                                        | ✅ clean, 3696 files unchanged                              |
+| `isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2)                                     | ✅ clean                                                    |
+| `python3 scripts/validate_migrations.py --strict`                                               | ✅ single head `d4e371e0032e`, 860 revisions                |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                               | ✅ 350 routes, 0 errors, 0 warnings                         |
+| `python3.13 scripts/generate_schema_docs.py --check`                                            | ✅ up to date                                               |
+| Scoped backend pytest (`-k "equipment_check or equipment or shift_completion or shift_report"`) | ✅ 925 passed, 1 pre-existing environment skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                              | ✅ 0 errors                                                 |
+| `cd frontend && npm run lint`                                                                   | ✅ 0 errors, 0 warnings                                     |
+
+Row 14 → ✅ (pending this PR's merge); next is Feature 15 (Scheduling) —
+re-check `gh api .../pulls` fresh rather than trusting this note.
 
 ---
 

@@ -196,6 +196,19 @@ interface DraftItemDefinition {
   hasExpiration: boolean;
 }
 
+interface SubmissionKey {
+  key: string;
+  /** The serialized answers the key was minted for. */
+  payload: string;
+}
+
+/** Drafts saved before keys were stored carry none, and get a fresh one. */
+function storedSubmissionKey(value: unknown): SubmissionKey | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { key, payload } = value as Partial<Record<keyof SubmissionKey, unknown>>;
+  return typeof key === 'string' && typeof payload === 'string' ? { key, payload } : null;
+}
+
 interface DraftRevisionNotice {
   restored: number;
   changed: string[];
@@ -397,8 +410,10 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   // after a timeout whose request the server had already filed then matches
   // the replay guard (EC2-17) instead of filing a second check. A changed
   // payload gets a new key: the guard answers a repeated key with the check
-  // it stored, so reusing one would silently drop the crew's edits.
-  const submissionKeyRef = useRef<{ key: string; payload: string } | null>(null);
+  // it stored, so reusing one would silently drop the crew's edits. The key
+  // is also written into the draft before the request leaves, so a submit
+  // whose answer was lost and is retried from a reopened check still matches.
+  const submissionKeyRef = useRef<SubmissionKey | null>(null);
   const focusHeadingOnce = useCallback((heading: HTMLHeadingElement | null) => {
     if (!heading || headingFocused.current) return;
     headingFocused.current = true;
@@ -966,10 +981,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       contentRevision?: number;
       itemDefinitions?: Record<string, DraftItemDefinition>;
       sealDefinitions?: typeof activeSealDefinitions;
+      submissionKey?: unknown;
     }>(draftIdentity)
       .then((draft) => {
         if (cancelled || !draft) return;
         const parsed = draft.contents;
+        // Reused only if the restored answers serialize to the same payload,
+        // so a key from a draft whose items changed is never sent with them.
+        submissionKeyRef.current = storedSubmissionKey(parsed.submissionKey);
         const revisionsMatch = parsed.contentRevision === template.contentRevision;
         const restoredResults: Record<string, ItemResult> = {};
         const restoredSeals: Record<string, SealState> = {};
@@ -1042,13 +1061,28 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     };
   }, [activeItemDefinitions, activeSealDefinitions, draftIdentity, previewMode, template.contentRevision, totalItems]);
 
+  const buildDraftContents = useCallback(
+    () => ({
+      results: Object.fromEntries(
+        Object.entries(results).map(([id, { photoFiles: _photoFiles, photoUrls: _photoUrls, ...result }]) => [
+          id,
+          result,
+        ])
+      ),
+      overallNotes,
+      seals,
+      contentRevision: template.contentRevision,
+      itemDefinitions: activeItemDefinitions,
+      sealDefinitions: activeSealDefinitions,
+      submissionKey: submissionKeyRef.current,
+    }),
+    [activeItemDefinitions, activeSealDefinitions, overallNotes, results, seals, template.contentRevision]
+  );
+
   useEffect(() => {
     if (previewMode || !draftIdentity || !draftReady) return;
     if (!localStorage.getItem('has_session')) return;
     if (Object.keys(results).length === 0 && !overallNotes && Object.keys(seals).length === 0) return;
-    const durableResults = Object.fromEntries(
-      Object.entries(results).map(([id, { photoFiles: _photoFiles, photoUrls: _photoUrls, ...result }]) => [id, result])
-    );
     // The same `cancelled` guard the four effects above use, and for the same
     // reason: this write outlives the render that started it. Without it the
     // settle handlers set state on an unmounted form — wasted in the browser,
@@ -1059,14 +1093,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     // is not advice you can act on once the page is gone.
     let cancelled = false;
     setDraftWriteState('saving');
-    void saveEquipmentCheckDraft(draftIdentity, {
-      results: durableResults,
-      overallNotes,
-      seals,
-      contentRevision: template.contentRevision,
-      itemDefinitions: activeItemDefinitions,
-      sealDefinitions: activeSealDefinitions,
-    })
+    void saveEquipmentCheckDraft(draftIdentity, buildDraftContents())
       .then(() => {
         if (!cancelled) setDraftWriteState('saved');
       })
@@ -1081,17 +1108,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [
-    activeItemDefinitions,
-    activeSealDefinitions,
-    draftIdentity,
-    draftReady,
-    overallNotes,
-    previewMode,
-    results,
-    seals,
-    template.contentRevision,
-  ]);
+  }, [buildDraftContents, draftIdentity, draftReady, overallNotes, previewMode, results, seals]);
 
   // --------------------------------------------------------------------------
   // Pre-populate from last check for this apparatus
@@ -1949,10 +1966,28 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       notes: overallNotes || undefined,
     };
     const signature = JSON.stringify(answers);
-    if (submissionKeyRef.current?.payload !== signature) {
-      submissionKeyRef.current = { key: crypto.randomUUID(), payload: signature };
-    }
-    const basePayload = { ...answers, client_submission_id: submissionKeyRef.current.key };
+    const priorKey = submissionKeyRef.current;
+    const keyMinted = priorKey?.payload !== signature;
+    const submissionKey = priorKey && !keyMinted ? priorKey : { key: crypto.randomUUID(), payload: signature };
+    submissionKeyRef.current = submissionKey;
+    const basePayload = { ...answers, client_submission_id: submissionKey.key };
+    // A new key is written into the draft alongside the request: if the server
+    // files the check and the answer is lost, the check reopened from this
+    // draft must retry under the same key. Started with the request rather
+    // than awaited ahead of it, so a slow device store never delays the
+    // submit; awaited once the request settles, so no draft delete below can
+    // run before it and leave the draft re-created behind it. A failed write
+    // does not fail the check and shows on the same save chip the autosave
+    // reports through.
+    let keyPersisted: Promise<void> = Promise.resolve();
+    const persistSubmissionKey = async () => {
+      if (!keyMinted || !draftIdentity || previewMode || !localStorage.getItem('has_session')) return;
+      try {
+        await saveEquipmentCheckDraft(draftIdentity, buildDraftContents());
+      } catch {
+        setDraftWriteState('failed');
+      }
+    };
 
     try {
       // Offline: queue for later sync (shift-based only; standalone requires connectivity)
@@ -1975,6 +2010,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       }
 
       let checkResult;
+      keyPersisted = persistSubmissionKey();
       if (shiftId) {
         const payload: ShiftEquipmentCheckCreate = basePayload;
         checkResult = await equipmentCheckService.submitEquipmentCheck(shiftId, payload);
@@ -1985,6 +2021,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         };
         checkResult = await equipmentCheckService.submitStandaloneCheck(payload);
       }
+      await keyPersisted;
       // The check exists now; anything after this is evidence, not the check.
       submissionKeyRef.current = null;
 
@@ -2064,6 +2101,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       toast.success('Equipment check submitted');
       onComplete?.();
     } catch (err: unknown) {
+      await keyPersisted;
       // Only a transport failure may fall back to the offline queue. A server
       // that answered has *rejected* this check — a validation error, a lost
       // permission, a shift already checked — and the queue would re-send the
