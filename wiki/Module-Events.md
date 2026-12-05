@@ -386,22 +386,36 @@ all read `getEventUrgency`, so they agree.
   form tell the member who will see what they enter; **Event Needs** also
   says both boxes are optional.
 - **Declining a session that counts** _(2026-11-29, #4771; 2026-11-30,
-  #4788, #4801)_. On a training session or business meeting whose waiver
-  eligibility answer is `allowed`, a change to Not going requires the note
-  (labelled "Why can't you attend?") unless the policy's `reason_text` is
-  `off` (`declineNeedsNote`), then opens the request-to-be-excused dialog
-  with the note as its explanation. The list card's **Not Going** and the
+  #4788, #4801; reworked 2026-12-05, #4958)_. On a training session or
+  business meeting whose waiver eligibility answer is `allowed`, the RSVP
+  form at **Not Going** shows an **Ask to be excused** section: the checkbox
+  **Ask to be excused from this session** (or **meeting**), ticked by
+  default, the waivers-left line and the request's own fields
+  (`useExcuseRequestForm` / `ExcuseRequestFields`, shared with the card's
+  dialog). One **Submit RSVP** validates the request, saves the RSVP, then
+  sends the request; if only the request fails the form stays open saying
+  "Your RSVP is saved as Not going, but your request to be excused was not
+  sent…" and a second submit sends just the request. The reason lives only
+  on the request; the **Notes** box is for organizers and its hint says so.
+  Unticked, the form calls `POST …/declined-without-asking`, which records
+  the decline-reminder claim with `sent_at` NULL so no reminder is sent. The
+  required "Why can't you attend?" note and the follow-up dialog are gone.
+  **Back to Going**: an RSVP saved as going or waitlisted withdraws the
+  member's pending request for that event as their own withdrawal
+  (`EventService._withdraw_excuse_requests`, after the RSVP commits; a
+  failure is logged and never undoes the RSVP); an approved request is left
+  alone. The form warns first: "Your request to be excused from this session
+  will be withdrawn when you save." The list card's **Not Going** and the
   dashboard's **Can't** route through the same form (`useDeclineWithWaiver` →
   lazily loaded `DeclineWithWaiverFlow`); on any other event, or when
   eligibility cannot be read, they still save in one tap. **Leave Waitlist**
   always saves in one tap (#4811): `useDeclineWithWaiver` skips a decline whose
   current answer is `waitlisted`. _(2026-11-30, #4833)_ When eligibility
   carries `on_leave` (training only: a leave or a training waiver already
-  covers the session; the member may still ask), the note is not required,
-  Not going is prefilled "On an approved leave of absence"
-  (`declineNoteDefault`, also used for a meeting refused with `on_leave`), no
-  request dialog follows, and no decline reminder is sent. The note rule is
-  enforced in the form only; the RSVP endpoint does not check it. A member left on Not going without a request is reminded once,
+  covers the session; the member may still ask), Not going is prefilled "On
+  an approved leave of absence" (`declineNoteDefault`, also used for a
+  meeting refused with `on_leave`), **Ask to be excused** starts unticked,
+  and no decline reminder is sent. A member left on Not going without a request is reminded once,
   24 hours before the request deadline, by the 15-minute
   `attendance_waiver_decline_reminders` task — see
   `backend/app/docs/TRAINING_WAIVERS.md`, "Reminder after a decline".
@@ -445,7 +459,11 @@ once self check-in cannot succeed — window closed, cancelled, or finalized —
 and on a draft, for which the API serves no QR payload _(2026-11-27)_. The
 close time is `check_in_closes_at` on the event detail response, computed by
 `EventService._get_check_in_window`, so a Window event's after-end minutes are
-honoured rather than re-derived in the browser.
+honoured rather than re-derived in the browser. The calendar file carries a
+location chosen from the department's list from every caller (header,
+**More**, the Events list card): `generateICSContent` reads `location_name`
+before the free-text `location` _(2026-12-05, #4945; before, only the
+header button did)_.
 
 ### Capacity and guests
 
@@ -517,7 +535,8 @@ carries what the event's phase calls for, and **More** holds the rest:
   the event has started, and under More as **Check In Members** before then;
   **Finalize Attendance** once the event is over.
 - **More**, in three groups: **Share** (View QR Code, Add to Calendar, Remind
-  Non-respondents, Remind All Members), **Manage** (Edit Event and Check In
+  Non-respondents, Remind All Members; the two reminders are not offered on a
+  draft, 2026-12-05), **Manage** (Edit Event and Check In
   Members when not in the header, Duplicate Event, Record Times, Monitoring
   Dashboard, Create Meeting, Save as Template) and **Change status** (Postpone
   Event, Cancel Event, Cancel Entire Series, Delete Event; gone once
@@ -669,7 +688,9 @@ scheduled start it was.
 - `/events/:id/monitoring` (`GET /events/{id}/check-in-monitoring`) shows live
   check-in status using the same window logic as self check-in. A failed
   10-second poll leaves the dashboard up with "Not updating: …" rather than
-  replacing it with an error _(2026-11-27)_.
+  replacing it with an error _(2026-11-27)_. The error clears only on a good
+  poll, not as the next one starts, so the warning no longer blinks every
+  ten seconds _(2026-12-05, #4950)_.
 - **End Event** (`POST /events/{id}/end-event`) ends an in-progress event:
   it records the actual end time as now, bulk-checks-out everyone checked in,
   and finalizes attendance durations. The confirmation's cancel button reads
@@ -1313,6 +1334,9 @@ Administration → Community Outreach → Apparatus Events**
   open seats: one email listing every upcoming night a member can still take
   a seat on (`POST /apparatus-events/events/{id}/seat-call`). Each send is
   recorded in `apparatus_event_seat_calls` and the card shows the last one.
+  This email and the seat-request emails link `/events/{id}?tab=staffing`
+  (`app/utils/event_links.event_staffing_path`, 2026-12-05, #4945); they
+  linked the bare event page, which opens on Overview.
 - **Shift Scheduling** shows nights as read-only `Outreach · not a shift`
   chips; they never count toward shift staffing.
 - **Public requests**: a scheduled request's page has **Apparatus Crew →
@@ -1489,7 +1513,11 @@ event type is not on it.
   lighter form of the hub's header: the trail ending on the request, the
   Events section strip, the **Events Administration** title and the
   **Community Outreach** page row with **Outreach Requests** selected, but not
-  the hub's metrics or area cards. The request's title is an `<h2>`; the
+  the hub's metrics or area cards. _(2026-12-05, #4950)_ The request's own
+  **All requests** link is gone: the trail and that row both lead back to the
+  board. The hub and this page read the path, title and description from
+  `eventsAdminTabs.ts` (`EVENTS_ADMIN_PATH`, `EVENTS_ADMIN_TITLE`,
+  `EVENTS_ADMIN_DESCRIPTION`). The request's title is an `<h2>`; the
   page's one `<h1>` is the admin header.
 - **Default coordinator assignment** — new requests auto-assign to a configured
   coordinator, who receives an email. Since 2026-11-19 (#4380, #4432) the

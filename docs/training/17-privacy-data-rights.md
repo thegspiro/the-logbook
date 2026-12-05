@@ -403,6 +403,12 @@ Retention is set per **record class**. Each class has a default and a
 A daily job applies the schedule. A class set to _keep forever_ is never
 deleted automatically.
 
+**Short link clicks are on a fixed schedule** _(2026-12-04)_. The detail of
+each click on a [short link](./08-admin-reports.md#short-links-2026-12-04)
+(when, the site it came from, the kind of device and browser) is deleted after
+365 days, whatever the schedule above says; each link's total is kept. No
+visitor's IP address or name is ever stored.
+
 > **Note:** **Documents and meeting minutes are never deleted automatically.**
 > They are official records. Destroying them belongs in your department's own
 > records schedule, carried out by a person who understands the legal
@@ -424,6 +430,10 @@ prospective-members pipeline has its own **Auto-Purge** setting instead:
   usually get an email seven days before, listing the application and its
   deletion date.
 - **Auto-Purge off** (the default): nothing is deleted automatically.
+- **Applications kept on file during a recruitment pause** are on hold, not
+  inactive, so Auto-Purge never deletes them, however long the pause lasts
+  _(2026-12-04)_. See
+  [Pausing Recruitment](./15-prospective-members.md#pausing-recruitment-2026-12-04).
 
 > **Important.** The seven-day email is a courtesy, not a safeguard. The
 > deletion goes ahead whether or not the email was sent or read. An application

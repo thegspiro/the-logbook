@@ -541,6 +541,17 @@ goals, or there is none, the item has nothing to rate and asks for nothing. If
 the item is in the self-evaluation, the member rates them too. The results are
 recorded and printed but do not count toward any grade.
 
+The builder's preview reads the same goals _(2026-12-05)_. `POST
+/templates/preview` and `/templates/preview-pdf` take an optional
+`template_id`; with a member chosen, `preview_template` returns
+`goals_under_review` from `_goals_set_before`, the helper
+`_goals_to_review` uses when a draft is made, so the preview cannot show
+other goals than a draft would copy. A first review on the form shows the
+empty state, "There are no goals from an earlier review on this form", as the
+evaluation and its PDF do. Sample figures show one example goal. A form never
+saved has no `template_id` reviews to find, so every member shows the empty
+state.
+
 ## Review history
 
 `GET /evaluations/{id}/history` (`view_all`) lists the member's other

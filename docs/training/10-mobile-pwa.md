@@ -1075,7 +1075,7 @@ event's card, without opening the event. To change your answer, select
 **Change RSVP**. _(2026-11-30)_ On a training session or business meeting you
 could ask to be excused from, **Not Going** (and **Can't** on the dashboard)
 opens the RSVP form instead, with an **Ask to be excused** section, so one
-Submit saves your answer and sends the request _(2026-12-05)_. See
+**Submit RSVP** saves your answer and sends the request _(2026-12-05)_. See
 [Training → Asking to be excused from a training session](./02-training.md#asking-to-be-excused-from-a-training-session-2026-11-11).
 
 ### Pull to Refresh
