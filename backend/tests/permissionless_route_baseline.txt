@@ -811,3 +811,9 @@ app/api/v1/endpoints/leave_requests.py::withdraw_leave_request
 # there is no user id to point at anyone else's.
 app/api/v1/endpoints/users.py::get_my_event_needs
 app/api/v1/endpoints/users.py::set_my_event_needs
+
+# Added 2026-12-05: a member declined a session or meeting and chose not to
+# ask to be excused. Scoped to the caller by construction: it records only
+# current_user's own answer, and only while their own RSVP says Not going.
+app/api/v1/endpoints/attendance_waiver_requests.py::declined_training_session_without_asking
+app/api/v1/endpoints/meeting_waiver_requests.py::declined_meeting_without_asking

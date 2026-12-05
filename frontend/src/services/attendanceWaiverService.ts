@@ -159,6 +159,14 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
     return normalizeRequest(response.data);
   },
 
+  /**
+   * The member declined this session and chose not to ask to be excused, so
+   * the reminder to ask is not sent (owner decision 2026-12-05).
+   */
+  async declinedWithoutAsking(eventId: string): Promise<void> {
+    await api.post(`${BASE}/declined-without-asking`, { event_id: eventId });
+  },
+
   async withdraw(requestId: string): Promise<AttendanceWaiverRequest> {
     const response = await api.post<AttendanceWaiverRequest>(`${BASE}/${encodeURIComponent(requestId)}/withdraw`);
     return normalizeRequest(response.data);

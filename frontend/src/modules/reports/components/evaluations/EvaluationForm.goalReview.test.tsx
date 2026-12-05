@@ -113,10 +113,10 @@ describe('EvaluationForm goal review', () => {
     expect(lastChange().answers.last_goals?.goal_ratings).toEqual({ goals: { result: 'met' } });
   });
 
-  it('says there is nothing to rate when the previous review set no goals', () => {
+  it('says there is nothing to rate when no earlier review set goals', () => {
     render(<Harness initial={{ answers: {} }} copied={null} />);
 
-    expect(screen.getByText(/previous review on this form set no goals/)).toBeInTheDocument();
+    expect(screen.getByText(/no goals from an earlier review on this form/)).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
   });
 
