@@ -249,7 +249,11 @@ class TestThePaidAmount:
 async def _approved_check(db, dept, *, receipt=False, **fields):
     data = {
         "organization_id": dept["org_id"],
-        "request_number": f"CR-2026-{uuid.uuid4().hex[:4]}",
+        # make_books seeds CR-2026-0001 in the same org, and the number is unique
+        # per org: a random four hex digits drew "0001" once on CI. A prefix the
+        # seed cannot have rules that out, and twelve digits rule out two calls
+        # here colliding with each other.
+        "request_number": f"CR-T-{uuid.uuid4().hex[:12]}",
         "requested_by": dept["member_id"],
         "fiscal_year_id": dept["fy_id"],
         "payee_name": "County Fuel Depot",
