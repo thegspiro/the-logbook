@@ -668,6 +668,228 @@ class TestScheduledReopening:
         assert TASK_INTERVALS_SECONDS[name] == 3600
 
 
+async def _age(db, prospect_id, days: int) -> None:
+    """Make an application look as if it arrived ``days`` ago."""
+    await db.execute(
+        text("UPDATE prospective_members SET created_at = :at WHERE id = :id"),
+        {"at": datetime.now(timezone.utc) - timedelta(days=days), "id": prospect_id},
+    )
+    await db.commit()
+
+
+class TestRetentionOfApplicationsKeptOnFile:
+    async def _held(self, db, org_id, pipeline_id, days_old: int) -> str:
+        held = await MembershipPipelineService(db).create_prospect(
+            org_id, _applicant(pipeline_id)
+        )
+        held_id = held.id
+        await _age(db, held_id, days_old)
+        return held_id
+
+    async def test_an_application_past_the_limit_becomes_inactive(
+        self, db_session, mail
+    ):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        await _pause(db_session, pipeline_id, org_id, retention_days=90)
+        old_id = await self._held(db_session, org_id, pipeline_id, days_old=91)
+        recent_id = await self._held(db_session, org_id, pipeline_id, days_old=89)
+
+        expired = await RecruitmentPauseService(db_session).expire_held_applications(
+            org_id
+        )
+
+        assert expired == 1
+        old = await _reload(db_session, old_id)
+        assert old.status == ProspectStatus.INACTIVE
+        assert old.recruitment_hold is None
+        assert old.inactive_since is not None
+        assert old.deactivated_reason == (
+            "Kept on file for 90 days while recruitment was paused"
+        )
+        assert "recruitment_hold_expired" in await _actions(db_session, old_id)
+        recent = await _reload(db_session, recent_id)
+        assert recent.status == ProspectStatus.ON_HOLD
+        assert recent.recruitment_hold == "new"
+
+    async def test_a_second_run_changes_nothing(self, db_session, mail):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        await _pause(db_session, pipeline_id, org_id, retention_days=30)
+        held_id = await self._held(db_session, org_id, pipeline_id, days_old=40)
+        service = RecruitmentPauseService(db_session)
+
+        assert await service.expire_held_applications(org_id) == 1
+        assert await service.expire_held_applications(org_id) == 0
+
+        actions = await _actions(db_session, held_id)
+        assert actions.count("recruitment_hold_expired") == 1
+
+    async def test_with_no_limit_an_application_is_kept(self, db_session, mail):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        await _pause(db_session, pipeline_id, org_id)
+        held_id = await self._held(db_session, org_id, pipeline_id, days_old=900)
+        service = RecruitmentPauseService(db_session)
+
+        assert await service.expire_held_applications(org_id) == 0
+        assert await service.warn_expiring_held_applications(org_id) == 0
+
+        assert (await _reload(db_session, held_id)).status == ProspectStatus.ON_HOLD
+
+    async def test_an_applicant_frozen_in_progress_is_never_expired(
+        self, db_session, mail
+    ):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        active = await MembershipPipelineService(db_session).create_prospect(
+            org_id, _applicant(pipeline_id)
+        )
+        active_id = active.id
+        await _age(db_session, active_id, 400)
+        await _pause(
+            db_session, pipeline_id, org_id, freeze_applicants=True, retention_days=30
+        )
+
+        expired = await RecruitmentPauseService(db_session).expire_held_applications(
+            org_id
+        )
+
+        assert expired == 0
+        frozen = await _reload(db_session, active_id)
+        assert frozen.status == ProspectStatus.ON_HOLD
+        assert frozen.recruitment_hold == "in_progress"
+
+    async def test_an_expired_application_is_not_released_at_reopening(
+        self, db_session, mail
+    ):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        await _pause(db_session, pipeline_id, org_id, retention_days=30)
+        held_id = await self._held(db_session, org_id, pipeline_id, days_old=31)
+        await RecruitmentPauseService(db_session).expire_held_applications(org_id)
+
+        summary = await _reopen_and_release(db_session, pipeline_id, org_id)
+
+        assert summary == {"released": 0, "emailed": 0, "failed": 0}
+        assert (await _reload(db_session, held_id)).status == ProspectStatus.INACTIVE
+        mail.reopened.assert_not_awaited()
+
+    async def test_the_limit_can_be_set_changed_and_cleared_during_a_pause(
+        self, db_session
+    ):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+
+        status = await _pause(db_session, pipeline_id, org_id, retention_days=60)
+        assert status["retention_days"] == 60
+        status = await _pause(db_session, pipeline_id, org_id, retention_days=120)
+        assert status["retention_days"] == 120
+        status = await _pause(db_session, pipeline_id, org_id)
+        assert status["retention_days"] is None
+
+    @pytest.mark.parametrize("days", [0, 29, 731])
+    async def test_a_limit_outside_the_range_is_refused(self, db_session, days):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+
+        with pytest.raises(ValueError, match="between 30 and 730 days"):
+            await _pause(db_session, pipeline_id, org_id, retention_days=days)
+
+        row = await db_session.get(MembershipPipeline, pipeline_id)
+        assert row.recruitment_paused is False
+
+
+@pytest.fixture
+def coordinators():
+    """One coordinator who takes email; the send and the bell are recorded."""
+    officer = SimpleNamespace(id=_uid(), email="coordinator@example.com")
+    send = AsyncMock(return_value=(True, None))
+    bell = AsyncMock(return_value=1)
+    with (
+        patch.object(
+            MembershipPipelineService,
+            "_withdrawal_notice_recipients",
+            AsyncMock(return_value=[officer]),
+        ),
+        patch(
+            "app.services.recruitment_pause_service.recipients_for",
+            lambda users, *_: list(users),
+        ),
+        patch.object(EmailService, "send_email", send),
+        patch("app.services.officer_alert_copies.add_in_app_copies", bell),
+    ):
+        yield SimpleNamespace(send=send, bell=bell)
+
+
+class TestTheRetentionWarning:
+    async def _held(self, db, org_id, pipeline_id, days_old: int) -> str:
+        held = await MembershipPipelineService(db).create_prospect(
+            org_id, _applicant(pipeline_id)
+        )
+        held_id = held.id
+        await _age(db, held_id, days_old)
+        return held_id
+
+    async def test_coordinators_are_told_a_week_before_and_only_once(
+        self, db_session, mail, coordinators
+    ):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        await _pause(db_session, pipeline_id, org_id, retention_days=90)
+        near_id = await self._held(db_session, org_id, pipeline_id, days_old=85)
+        far_id = await self._held(db_session, org_id, pipeline_id, days_old=50)
+        service = RecruitmentPauseService(db_session)
+
+        assert await service.warn_expiring_held_applications(org_id) == 1
+        assert await service.warn_expiring_held_applications(org_id) == 0
+
+        coordinators.send.assert_awaited_once()
+        sent = coordinators.send.await_args.kwargs
+        assert sent["to_emails"] == ["coordinator@example.com"]
+        assert sent["subject"] == (
+            "1 application kept on file will become inactive in 7 days"
+        )
+        assert "App Licant (P): inactive on" in sent["text_body"]
+        warned = "recruitment_hold_expiry_warning_sent"
+        assert warned in await _actions(db_session, near_id)
+        assert warned not in await _actions(db_session, far_id)
+        mail.paused.assert_awaited()
+        mail.reopened.assert_not_awaited()
+
+    async def test_a_failed_send_is_tried_again(self, db_session, mail, coordinators):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        await _pause(db_session, pipeline_id, org_id, retention_days=90)
+        held_id = await self._held(db_session, org_id, pipeline_id, days_old=85)
+        service = RecruitmentPauseService(db_session)
+        coordinators.send.return_value = (False, None)
+
+        assert await service.warn_expiring_held_applications(org_id) == 0
+        assert "recruitment_hold_expiry_warning_sent" not in await _actions(
+            db_session, held_id
+        )
+
+        coordinators.send.return_value = (True, None)
+        assert await service.warn_expiring_held_applications(org_id) == 1
+        assert coordinators.send.await_count == 2
+
+    async def test_an_application_already_past_the_limit_is_not_warned_about(
+        self, db_session, mail, coordinators
+    ):
+        org_id = await _org(db_session)
+        pipeline_id = await _pipeline(db_session, org_id)
+        await _pause(db_session, pipeline_id, org_id, retention_days=90)
+        await self._held(db_session, org_id, pipeline_id, days_old=95)
+
+        warned = await RecruitmentPauseService(
+            db_session
+        ).warn_expiring_held_applications(org_id)
+
+        assert warned == 0
+        coordinators.send.assert_not_awaited()
+
+
 class TestWhichFormsAreApplicationForms:
     async def _form(self, db, org_id, **kwargs) -> Form:
         form = Form(

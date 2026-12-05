@@ -7,6 +7,8 @@ import { DEFAULT_INACTIVITY_CONFIG, type Pipeline } from '../types';
 const mockUpdatePipeline = vi.fn();
 const mockSetCurrentPipeline = vi.fn();
 let mockCurrentPipeline: Pipeline;
+let mockStoreError: string | null = null;
+const mockFetchPipelines = vi.fn();
 
 vi.mock('../services/api', () => ({
   pipelineService: {
@@ -17,12 +19,13 @@ vi.mock('../services/api', () => ({
 vi.mock('../store/prospectiveMembersStore', () => ({
   useProspectiveMembersStore: () => ({
     pipelines: [],
+    error: mockStoreError,
     currentPipeline: mockCurrentPipeline,
     pipelineStats: null,
     isLoadingPipelines: false,
     isLoadingPipeline: false,
     isLoadingStats: false,
-    fetchPipelines: vi.fn(),
+    fetchPipelines: mockFetchPipelines,
     fetchPipeline: vi.fn(),
     fetchPipelineStats: vi.fn(),
     setCurrentPipeline: mockSetCurrentPipeline,
@@ -181,5 +184,66 @@ describe('PipelineSettingsPage delete dialog', () => {
       'The applicant records themselves are kept, but no longer belong to any pipeline.'
     );
     expect(dialog).not.toHaveTextContent('application records');
+  });
+});
+
+describe('PipelineSettingsPage keeping what the officer is editing', () => {
+  beforeEach(() => {
+    mockUpdatePipeline.mockReset();
+    mockSetCurrentPipeline.mockReset();
+    mockFetchPipelines.mockReset();
+    mockStoreError = null;
+    mockCurrentPipeline = pipeline();
+  });
+
+  it('keeps an unsaved inactivity change when another setting on the same pipeline is saved', async () => {
+    const user = userEvent.setup();
+    const view = renderPage();
+    await user.click(screen.getByRole('button', { name: 'Custom' }));
+    expect(screen.getByLabelText('Custom Timeout (days)')).toBeInTheDocument();
+
+    // A toggle saves and hands the page the pipeline the server returned.
+    mockCurrentPipeline = pipeline({ public_show_future_stages: false });
+    view.rerender(
+      <MemoryRouter>
+        <PipelineSettingsPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByLabelText('Custom Timeout (days)')).toBeInTheDocument();
+  });
+
+  it('loads the settings of a different pipeline when one is picked', () => {
+    const view = renderPage();
+    mockCurrentPipeline = pipeline({
+      id: 'pipe-2',
+      inactivity_config: { ...DEFAULT_INACTIVITY_CONFIG, timeout_preset: 'custom', custom_timeout_days: 30 },
+    });
+    view.rerender(
+      <MemoryRouter>
+        <PipelineSettingsPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByLabelText('Custom Timeout (days)')).toHaveValue(30);
+  });
+});
+
+describe('PipelineSettingsPage when the pipelines cannot be loaded', () => {
+  beforeEach(() => {
+    mockFetchPipelines.mockReset();
+    mockStoreError = 'Failed to load pipelines';
+    mockCurrentPipeline = null as unknown as Pipeline;
+  });
+
+  it('says the list failed to load, with a retry, instead of "No pipelines yet"', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.queryByText('No pipelines yet')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load pipelines');
+    mockFetchPipelines.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockFetchPipelines).toHaveBeenCalledTimes(1);
   });
 });

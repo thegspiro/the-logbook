@@ -269,9 +269,19 @@ positions. Owner decisions of 2026-11-24 make it outreach, not a duty shift:
   E-5**, or **Crew Board** with no apparatus _(2026-11-25)_.
 - **Claiming** — on the board, an open seat claims the role it names; with
   more than one role open, the panel reads "Choose a role above to sign up."
-  instead of a single **Take a seat on this shift**. The details window's
+  instead of a single **Take a seat on this event**. The details window's
   **Sign yourself up for this outreach event** picks a role, essential roles
   first, an optional one reading "(1 open, optional)".
+- **Says "event", not "shift"** _(2026-12-05)_ — on a sheet the buttons,
+  confirmations, toasts and the server's check-in and signup-closed messages
+  say "event": **Cancel event**, **Close out event**, **Delete Event**, "You
+  are assigned to this event", **Give up this event**, **Your next event**,
+  **Event details**, **Sign Up for Event** on Open Shifts, and "This event has
+  not started yet…". The person running it is the **Event lead**, not the
+  **Shift Officer**, and the phone day sheet reads **Volunteering with you**
+  instead of **Riding with you**. A duty shift's wording is unchanged. Emails
+  and notifications, a day's "2 shifts" count and the **Open Shifts** tab name
+  still say "shift".
 - **Outreach hours, not shift hours** — sheet time is left out of every
   shift-hours total (Department hours this month, My Shifts → Hours, Member
   Hours, Shift Compliance, the admin hub tile, the public volunteer-hours
@@ -931,6 +941,13 @@ checklists are resolved by `resolve_check_templates`, which since 2026-11-30
 when the unit has no type, matching what the crew is offered. Recipients are
 every assignment not declined or cancelled, so pending and no-show members
 are reminded and listed on the roster (EC2-40, open owner decision).
+_(2026-12-05, #4942)_ The apparatus line is resolved through
+`resolve_apparatus_display_map`, org-scoped, in the reminder and the
+end-of-shift summary alike, so departments on the full Apparatus module get
+it too (before, a by-id `BasicApparatus` lookup left it out for them and
+could name another department's unit). Each shift is sent and stamped in its
+own savepoint and commit, still send-then-stamp, so one shift's error no
+longer rolls back earlier shifts' stamps and re-sends their reminders.
 
 **End-of-shift summary** (`org.settings["shift_reports"]["member_summary"]`:
 `enabled` default `true`, `lookback_hours` default `4`, `require_finalized`

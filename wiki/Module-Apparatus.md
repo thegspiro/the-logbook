@@ -132,6 +132,18 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   night** on a night whose engine was archived afterwards saves instead of
   answering "Invalid apparatus". A unit newly added to a night must still be
   unarchived.
+- **A night's units are matched by apparatus** _(2026-12-04, #4930, AP2-26)_.
+  `update_night_plan` gives each unit in the request the row already holding
+  its apparatus, so a save that swaps two units' apparatus, or replaces a unit
+  with a new one on the same apparatus, saves instead of answering 500 (units
+  are unique on night and apparatus). A seat moved onto another unit in the
+  same save that drops its old unit keeps its seated member; before, it was
+  deleted with the old unit. **Edit this night** now asks before only a save
+  that changes something, and a save that removes a seat members have asked
+  for first lists who is waiting (**Decline the requests for the removed
+  seats?**), going ahead only on **Remove and decline**; **Go back** returns
+  to the dialog. Claiming or releasing a seat still writes no audit row (AP2-30
+  in `docs/KNOWN_LIMITATIONS.md`, awaiting the owner).
 - **Field errors and the single-save rule** _(2026-11-20, forms batch 23)_.
   The add / edit form and the Documents tab's upload form use `FormField`, with
   an `ErrorSummary` on the form. Adding refuses until every flagged box is
