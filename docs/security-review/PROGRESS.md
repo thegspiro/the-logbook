@@ -82,7 +82,7 @@ section).
 **Next feature:** 19 (Skills testing) — ⬜, once this PR merges.
 
 **PR (this pass, pass 19)** —
-[#PENDING](https://github.com/thegspiro/the-logbook/pull/PENDING), branch
+[#4979](https://github.com/thegspiro/the-logbook/pull/4979), branch
 `claude/security-review-training-extended-p19` (no prior pass used this
 exact branch name — `-p17`/`-p18` each used their own distinct names per
 Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
