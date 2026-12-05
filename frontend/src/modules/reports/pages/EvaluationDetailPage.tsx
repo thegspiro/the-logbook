@@ -143,9 +143,15 @@ const EvaluationDetailPage: React.FC = () => {
   if (loadError) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <div className="alert-danger">
+        <div className="alert-danger" role="alert">
           <p className="text-theme-alert-danger-text text-sm">{loadError}</p>
         </div>
+        <Link
+          to={readsAsOfficer ? '/reports/evaluations/conduct' : '/reports/evaluations/mine'}
+          className="btn-secondary mt-4 inline-flex"
+        >
+          Back to {readsAsOfficer ? conductLabel : 'My evaluations'}
+        </Link>
       </div>
     );
   }
