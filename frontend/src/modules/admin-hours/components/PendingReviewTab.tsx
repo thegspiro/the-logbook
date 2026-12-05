@@ -5,7 +5,7 @@
  * approve/reject/edit functionality per entry and bulk selection.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Check, X, Pencil, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAdminHoursStore } from '../store/adminHoursStore';
 import { formatDuration } from '../utils/formatDuration';
@@ -42,6 +42,11 @@ const PendingReviewTab: React.FC = () => {
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [editData, setEditData] = useState<AdminHoursEntryEdit>({});
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+  // One review at a time. A second tap on Approve while the first was in flight
+  // sent it again: a success toast, then an error for the same entry. The ref
+  // is the guard; the state only disables the buttons.
+  const reviewInFlight = useRef(false);
+  const [reviewBusy, setReviewBusy] = useState(false);
   // The exact UTC instant behind `editData.clock_out_at`, when it was derived
   // by a duration preset or a start-date shift rather than typed directly —
   // see the identical field in AdminHoursPage.tsx and `resolveEndUtc`.
@@ -65,39 +70,59 @@ const PendingReviewTab: React.FC = () => {
     setSelectedEntryIds(new Set());
   }, [pendingPage]);
 
-  const handleApprove = async (entryId: string) => {
+  // Approving the last entry on a later page reloads that page empty; show
+  // the one before it rather than "No entries pending review".
+  useEffect(() => {
+    if (!entriesLoading && !loadFailed && allEntries.length === 0 && pendingPage > 0) {
+      setPendingPage((p) => Math.max(0, p - 1));
+    }
+  }, [entriesLoading, loadFailed, allEntries.length, pendingPage]);
+
+  // The selection as it stands on screen. An entry approved or rejected on its
+  // own leaves the list but not the set, and counting it made the bulk button
+  // overstate what it would approve.
+  const selectedIds = allEntries.filter((e) => selectedEntryIds.has(e.id)).map((e) => e.id);
+
+  const runReview = async (action: () => Promise<void>) => {
+    if (reviewInFlight.current) return;
+    reviewInFlight.current = true;
+    setReviewBusy(true);
     try {
-      await reviewEntry(entryId, 'approve');
-      toast.success('Entry approved');
+      await action();
     } catch {
       // error handled by store
+    } finally {
+      reviewInFlight.current = false;
+      setReviewBusy(false);
     }
   };
+
+  const handleApprove = (entryId: string) =>
+    runReview(async () => {
+      await reviewEntry(entryId, 'approve');
+      toast.success('Entry approved');
+    });
 
   const handleReject = async (entryId: string) => {
     if (!rejectionReason.trim()) {
       toast.error('Enter a reason for rejecting this entry');
       return;
     }
-    try {
+    await runReview(async () => {
       await reviewEntry(entryId, 'reject', rejectionReason);
       toast.success('Entry rejected');
       setRejectingEntryId(null);
       setRejectionReason('');
-    } catch {
-      // error handled by store
-    }
+    });
   };
 
   const handleBulkApprove = async () => {
-    if (selectedEntryIds.size === 0) return;
-    try {
-      const count = await bulkApprove(Array.from(selectedEntryIds));
+    if (selectedIds.length === 0) return;
+    await runReview(async () => {
+      const count = await bulkApprove(selectedIds);
       toast.success(`Approved ${count} ${count === 1 ? 'entry' : 'entries'}`);
       setSelectedEntryIds(new Set());
-    } catch {
-      // error handled by store
-    }
+    });
   };
 
   const startEditEntry = (entry: {
@@ -188,7 +213,7 @@ const PendingReviewTab: React.FC = () => {
   };
 
   const toggleSelectAll = () => {
-    if (selectedEntryIds.size === allEntries.length) {
+    if (selectedIds.length === allEntries.length) {
       setSelectedEntryIds(new Set());
     } else {
       setSelectedEntryIds(new Set(allEntries.map((e) => e.id)));
@@ -206,20 +231,21 @@ const PendingReviewTab: React.FC = () => {
             <label className="text-theme-text-secondary touch:min-h-11 flex cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
-                checked={selectedEntryIds.size === allEntries.length && allEntries.length > 0}
+                checked={selectedIds.length === allEntries.length && allEntries.length > 0}
                 onChange={toggleSelectAll}
                 className="border-theme-input-border h-4 w-4 rounded-sm"
               />
               Select All
             </label>
-            {selectedEntryIds.size > 0 && (
+            {selectedIds.length > 0 && (
               <button
                 onClick={() => {
                   void handleBulkApprove();
                 }}
-                className="btn-success flex items-center gap-1 px-3 py-1.5 text-sm transition"
+                disabled={reviewBusy}
+                className="btn-success flex items-center gap-1 px-3 py-1.5 text-sm transition disabled:opacity-50"
               >
-                <Check className="h-4 w-4" /> Approve {selectedEntryIds.size} Selected
+                <Check className="h-4 w-4" /> Approve {selectedIds.length} Selected
               </button>
             )}
           </div>
@@ -255,17 +281,33 @@ const PendingReviewTab: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <div className="md:col-span-2">
-                        <label className="text-theme-text-muted mb-1 block text-xs font-medium">Category</label>
+                        <label
+                          htmlFor={`edit-category-${entry.id}`}
+                          className="text-theme-text-muted mb-1 block text-xs font-medium"
+                        >
+                          Category
+                        </label>
                         <select
+                          id={`edit-category-${entry.id}`}
                           value={editData.category_id ?? entry.categoryId}
                           onChange={(e) => setEditData({ ...editData, category_id: e.target.value })}
                           className="form-input-sm md:max-w-sm"
                         >
-                          {categories.map((cat) => (
-                            <option key={cat.id} value={cat.id}>
-                              {cat.name}
-                            </option>
-                          ))}
+                          {/* A retired category is refused as a destination, so
+                              only the one the entry already sits in is listed,
+                              and marked. */}
+                          {!categories.some((cat) => cat.id === entry.categoryId) && (
+                            <option
+                              value={entry.categoryId}
+                            >{`${entry.categoryName ?? 'Current category'} (retired)`}</option>
+                          )}
+                          {categories
+                            .filter((cat) => cat.isActive || cat.id === entry.categoryId)
+                            .map((cat) => (
+                              <option key={cat.id} value={cat.id}>
+                                {cat.isActive ? cat.name : `${cat.name} (retired)`}
+                              </option>
+                            ))}
                         </select>
                       </div>
                       <div>
@@ -312,8 +354,14 @@ const PendingReviewTab: React.FC = () => {
                       </p>
                     )}
                     <div>
-                      <label className="text-theme-text-muted mb-1 block text-xs font-medium">Description</label>
+                      <label
+                        htmlFor={`edit-description-${entry.id}`}
+                        className="text-theme-text-muted mb-1 block text-xs font-medium"
+                      >
+                        Description
+                      </label>
                       <input
+                        id={`edit-description-${entry.id}`}
                         type="text"
                         value={editData.description ?? ''}
                         onChange={(e) => setEditData({ ...editData, description: e.target.value })}
@@ -392,7 +440,8 @@ const PendingReviewTab: React.FC = () => {
                             onClick={() => {
                               void handleReject(entry.id);
                             }}
-                            className="btn-primary rounded-sm px-3 py-1 text-sm"
+                            disabled={reviewBusy}
+                            className="btn-primary rounded-sm px-3 py-1 text-sm disabled:opacity-50"
                           >
                             Reject
                           </button>
@@ -422,8 +471,9 @@ const PendingReviewTab: React.FC = () => {
                               void handleApprove(entry.id);
                             }}
                             type="button"
+                            disabled={reviewBusy}
                             aria-label={`Approve ${entryLabel(entry)}`}
-                            className="btn-success touch:min-h-11 flex items-center gap-1 px-3 py-1.5 text-sm transition"
+                            className="btn-success touch:min-h-11 flex items-center gap-1 px-3 py-1.5 text-sm transition disabled:opacity-50"
                           >
                             <Check className="h-4 w-4" /> Approve
                           </button>
