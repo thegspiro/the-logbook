@@ -449,3 +449,26 @@ describe('NotificationsPage send log', () => {
     expect(screen.queryByRole('region', { name: /notification statistics/i })).toBeNull();
   });
 });
+
+// NOTIF2-31: a delivery's status was an icon with a tooltip, which neither a
+// screen reader nor a touch screen shows.
+describe('NotificationsPage send log delivery status', () => {
+  it('says in text that a row was delivered', async () => {
+    renderLogTab();
+
+    expect(await screen.findByText('Delivered')).toBeInTheDocument();
+  });
+
+  it('says in text that a row was not delivered, and why', async () => {
+    vi.mocked(notificationsService.getLogs).mockResolvedValue({
+      logs: [{ ...emailLog, delivered: false, error: '550 mailbox full' }],
+      total: 1,
+      skip: 0,
+      limit: 50,
+      next_cursor: null,
+    });
+    renderLogTab();
+
+    expect(await screen.findByText('Not delivered: 550 mailbox full')).toBeInTheDocument();
+  });
+});

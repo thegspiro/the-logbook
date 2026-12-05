@@ -139,3 +139,34 @@ describe('NotificationsPage stacked inbox', () => {
     expect(screen.getByText('2 unread')).toBeInTheDocument();
   });
 });
+
+// NOTIF2-30: a second click on Pin before the first write returned read the
+// same stale `pinned`, sent it again and moved the stack's badge twice.
+describe('NotificationsPage pinning while a pin is in flight', () => {
+  beforeEach(() => {
+    vi.mocked(notificationsService.toggleMyNotificationPin).mockReset();
+  });
+
+  it('sends one request and moves the stack badge once for a double click', async () => {
+    let release: (value: NotificationLogRecord) => void = () => undefined;
+    vi.mocked(notificationsService.toggleMyNotificationPin).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    renderInbox();
+
+    await user.click(await screen.findByRole('button', { name: /Validate attendance for Pinned Drill/ }));
+    const unpin = screen.getByRole('button', { name: 'Unpin' });
+    await user.click(unpin);
+    await user.click(unpin);
+
+    expect(notificationsService.toggleMyNotificationPin).toHaveBeenCalledTimes(1);
+    release(row('p1', 'event_validation', 'Validate attendance for Pinned Drill'));
+    // The unpinned row rejoins its stack: five unread become six, not seven.
+    expect(await screen.findByText('6 unread')).toBeInTheDocument();
+    expect(screen.queryByText('7 unread')).not.toBeInTheDocument();
+  });
+});
