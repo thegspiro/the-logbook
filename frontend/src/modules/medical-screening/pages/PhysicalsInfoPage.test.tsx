@@ -128,6 +128,22 @@ describe('PhysicalsInfoPage', () => {
     expect(screen.getByText('Bring photo ID.')).toBeInTheDocument();
   });
 
+  it('says when the page was last updated, in the member\u2019s timezone', async () => {
+    // 03:00 UTC on Dec 2 is still Dec 1 in New York, the signed-in timezone.
+    getInfoPage.mockResolvedValue({ ...FILLED_PAGE, updated_at: '2026-12-02T03:00:00Z' });
+    renderPage();
+
+    expect(await screen.findByText('Last updated 12/1/2026')).toBeInTheDocument();
+  });
+
+  it('shows no date before the page has ever been saved', async () => {
+    getInfoPage.mockResolvedValue(EMPTY_PAGE);
+    renderPage();
+
+    expect(await screen.findByText('Nothing posted yet')).toBeInTheDocument();
+    expect(screen.queryByText(/Last updated/)).not.toBeInTheDocument();
+  });
+
   it('opens an FAQ answer from its question', async () => {
     const user = userEvent.setup();
     renderPage();

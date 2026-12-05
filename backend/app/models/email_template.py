@@ -162,6 +162,9 @@ class EmailTemplateType(str, enum.Enum):
     # email_templates_recruitment_pause.py.
     APPLICATION_RECRUITMENT_PAUSED = "application_recruitment_paused"
     APPLICATION_RECRUITMENT_REOPENED = "application_recruitment_reopened"
+    # The 90/60/30/7-day reminder before a medical screening falls due; built
+    # in code until 2026-12-05. See email_templates_medical_screening.py.
+    SCREENING_EXPIRY_REMINDER = "screening_expiry_reminder"
     CUSTOM = "custom"
 
 

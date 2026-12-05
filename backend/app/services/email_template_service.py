@@ -4151,6 +4151,7 @@ def is_always_sent(template_type: Any) -> bool:
 RECIPIENT_ONLY_TYPES: frozenset = frozenset(
     {
         EmailTemplateType.SCREENING_SCHEDULED,
+        EmailTemplateType.SCREENING_EXPIRY_REMINDER,
     }
 )
 

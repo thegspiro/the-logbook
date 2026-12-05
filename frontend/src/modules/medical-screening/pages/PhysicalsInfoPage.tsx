@@ -22,6 +22,8 @@ import { Collapsible } from '../../../components/ux/Collapsible';
 import { LinkifiedText } from '../../../components/ux/LinkifiedText';
 import { getActionFailureMessage, getLoadFailureMessage } from '../../../utils/errorHandling';
 import { fileTypeLabel } from '../../../utils/fileTypeLabel';
+import { formatDate } from '../../../utils/dateFormatting';
+import { useTimezone } from '../../../hooks/useTimezone';
 
 /** The tab officers edit this page from. */
 export const INFO_PAGE_EDIT_PATH = '/medical-screening?tab=info';
@@ -47,6 +49,7 @@ const Paragraphs: React.FC<{ text: string }> = ({ text }) => (
 
 export const PhysicalsInfoPage: React.FC = () => {
   const canManage = useAuthStore((state) => state.checkPermission('medical_screening.manage'));
+  const tz = useTimezone();
   const [page, setPage] = useState<ScreeningInfoPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +95,11 @@ export const PhysicalsInfoPage: React.FC = () => {
         <p className="text-theme-text-muted mt-1">
           Where your physical takes place, how to schedule it, and what to bring.
         </p>
+        {/* A reference page is only as good as it is current; the date says
+            whether it was looked at this year. */}
+        {page?.is_configured && page.updated_at && (
+          <p className="text-theme-text-muted mt-1 text-sm">Last updated {formatDate(page.updated_at, tz)}</p>
+        )}
       </div>
       {canManage && (
         <div className="page-header-actions">
@@ -174,9 +182,9 @@ export const PhysicalsInfoPage: React.FC = () => {
                   </div>
                 )}
                 {page.phone && (
-                  <div className="flex gap-3">
+                  <div className="flex items-center gap-3">
                     <dt>
-                      <Phone className="text-theme-text-muted mt-0.5 h-4 w-4" aria-hidden="true" />
+                      <Phone className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
                       <span className="sr-only">Phone</span>
                     </dt>
                     <dd>
@@ -190,9 +198,9 @@ export const PhysicalsInfoPage: React.FC = () => {
                   </div>
                 )}
                 {page.email && (
-                  <div className="flex gap-3">
+                  <div className="flex items-center gap-3">
                     <dt>
-                      <Mail className="text-theme-text-muted mt-0.5 h-4 w-4" aria-hidden="true" />
+                      <Mail className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
                       <span className="sr-only">Email</span>
                     </dt>
                     <dd className="break-all">
