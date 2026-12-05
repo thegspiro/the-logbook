@@ -540,11 +540,23 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     // here, so a plain member saw "Insufficient permissions (LB-PERM-001)"
     // from the read that followed their write — and, on confirm, watched the
     // optimistic status revert to Assigned on a row the server had confirmed.
-    const [assignData, shiftData, unavailable] = await Promise.all([
-      schedulingService.getShiftAssignments(shift.id),
-      schedulingService.getShift(shift.id),
-      canAssign ? schedulingService.getUnavailableMembers(shift.id) : Promise.resolve(null),
-    ]);
+    //
+    // Every caller runs this after its write has succeeded, inside the same
+    // try as the write. A failure here must not reach that catch: it would
+    // report the write as failed, revert an optimistic status the server has
+    // already applied, and skip `onRefresh`. Say what actually happened.
+    let results;
+    try {
+      results = await Promise.all([
+        schedulingService.getShiftAssignments(shift.id),
+        schedulingService.getShift(shift.id),
+        canAssign ? schedulingService.getUnavailableMembers(shift.id) : Promise.resolve(null),
+      ]);
+    } catch {
+      toast.error('Saved, but the crew list could not be refreshed. Close and reopen the shift to see the latest.');
+      return;
+    }
+    const [assignData, shiftData, unavailable] = results;
     setAssignments(assignData);
     // Keep the shift we already have if the refetch comes back empty — a
     // deleted shift, or an error shape the client cannot read. Assigning it
