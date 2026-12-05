@@ -781,8 +781,16 @@ export const EventDetailPage: React.FC = () => {
     }
   };
 
+  // One check-in per member at a time: a second tap while the first is on its
+  // way sent it again, and the server's "already checked in" refusal followed
+  // the success toast (EV2-58). The ref answers at once; the state disables
+  // the member's button.
+  const checkingInRef = useRef(new Set<string>());
+  const [checkingInUserIds, setCheckingInUserIds] = useState<ReadonlySet<string>>(new Set());
   const handleCheckIn = async (userId: string) => {
-    if (!eventId) return;
+    if (!eventId || checkingInRef.current.has(userId)) return;
+    checkingInRef.current.add(userId);
+    setCheckingInUserIds(new Set(checkingInRef.current));
 
     try {
       await eventService.checkInAttendee(eventId, { user_id: userId });
@@ -791,6 +799,9 @@ export const EventDetailPage: React.FC = () => {
       toast.success('Member checked in');
     } catch (err) {
       toast.error(getErrorDetail(err) || 'Failed to check in attendee');
+    } finally {
+      checkingInRef.current.delete(userId);
+      setCheckingInUserIds(new Set(checkingInRef.current));
     }
   };
 
@@ -2131,6 +2142,7 @@ export const EventDetailPage: React.FC = () => {
                       attendanceFinalized={isAttendanceFinalized}
                       canCorrectTimes={canCorrectAttendanceTimes}
                       readOnlyUserId={readOnlyAttendeeId}
+                      checkingInUserIds={checkingInUserIds}
                     />
                   )}
                   {canManage && eventId && (
@@ -2380,6 +2392,7 @@ export const EventDetailPage: React.FC = () => {
               void handleCheckIn(userId);
               void fetchEligibleMembers();
             }}
+            checkingInUserIds={checkingInUserIds}
             onClose={() => setShowCheckInModal(false)}
             timezone={tz}
             {...(checkInClosed && !isAttendanceFinalized && !event.is_cancelled && eventId
