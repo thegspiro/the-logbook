@@ -62,7 +62,7 @@ from its open list.
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
 | B22 | compliance & skills        | CS2    | ⬜     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
-| B24 | core infra                 | CI2    | ⬜     |
+| B24 | core infra                 | CI2    | ✅     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
 | B27 | frontend shared            | FE2    | ⬜     |
@@ -4542,6 +4542,12 @@ secrets redacted for non-admins. See
 
   Gate clean. See messaging.md → Pass 8. Next: B11 notifications.
 
+- **B24 core infra ✅ (pass 8).** The five core and utils commits since pass 7
+  were read hunk by hunk, Short Links' shared parts included (grants, no open
+  redirect, rate limit, bounded click columns), and pass 7's header sweep was
+  repeated. Fixed: CI2-8, a preview PDF of a form with a new, empty section
+  failed with a reportlab error. Flagged: CI2-9 (the Short Links bot heuristic
+  counts CUBOT phones as bots). Gate clean. Next: B25 onboarding.
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
   **6 fixed, 0 flagged:**
