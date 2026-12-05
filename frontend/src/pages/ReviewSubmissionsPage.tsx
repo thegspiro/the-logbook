@@ -97,6 +97,11 @@ const ApplyToPipelinePicker: React.FC<{
   const [requirements, setRequirements] = useState<RequirementProgressRecord[]>([]);
   const [requirementId, setRequirementId] = useState('');
   const fieldId = useId();
+  // Switching program fires a progress load per choice, answered in any order.
+  // Only the latest may fill the list: an older answer landing last listed one
+  // program's requirements under another, and the approval then credited a
+  // requirement id against the wrong program.
+  const progressSeq = useRef(0);
 
   useEffect(() => {
     if (!enabled) return;
@@ -126,16 +131,15 @@ const ApplyToPipelinePicker: React.FC<{
     setEnrollmentId(id);
     setRequirementId('');
     onChange(undefined, undefined);
-    if (!id) {
-      setRequirements([]);
-      return;
-    }
+    const seq = ++progressSeq.current;
+    setRequirements([]);
+    if (!id) return;
     void (async () => {
       try {
         const progress = await trainingProgramService.getEnrollmentProgress(id);
-        setRequirements(progress.requirement_progress);
+        if (seq === progressSeq.current) setRequirements(progress.requirement_progress);
       } catch {
-        setRequirements([]);
+        if (seq === progressSeq.current) setRequirements([]);
       }
     })();
   };
@@ -149,6 +153,8 @@ const ApplyToPipelinePicker: React.FC<{
   const toggle = (on: boolean) => {
     setEnabled(on);
     if (!on) {
+      progressSeq.current += 1;
+      setRequirements([]);
       setEnrollmentId('');
       setRequirementId('');
       onChange(undefined, undefined);
