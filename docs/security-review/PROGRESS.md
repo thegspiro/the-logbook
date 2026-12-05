@@ -16,11 +16,12 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** PR (this pass, pass 20) — branch
-`claude/security-review-inventory-p20` (the bare branch name's remote ref is
-still held by closed-not-merged PR #4107, and the `-p16`/`-p19` suffixes are
-already used by merged PRs, so this pass used the next free `-pN` per
-Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
+**None.** PR [#4936](https://github.com/thegspiro/the-logbook/pull/4936)
+(this pass, pass 20) — branch `claude/security-review-inventory-p20` (the
+bare branch name's remote ref is still held by closed-not-merged PR #4107,
+and the `-p16`/`-p19` suffixes are already used by merged PRs, so this pass
+used the next free `-pN` per Pitfall #24). Subscribed to PR activity;
+awaiting CI and merge.
 
 This iteration continued the rotation: **11 (Inventory), pass 20** — 0
 fixed, 0 new findings. Step 0 confirmed fresh via `gh api
