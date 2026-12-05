@@ -14831,6 +14831,54 @@ member applies the account ceiling.
 
 **The decision:** whether the photo routes apply it too.
 
+## Membership Pipeline — Decisions From App Review B9 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/membership-pipeline.md` → Pass 8.
+
+### MP2-46 — A held application is released before it is started
+
+When recruitment re-opens, or a coordinator resumes a held application,
+`release_recruitment_hold` clears the hold and commits. Only after that does it
+send the email and call `start_held_application`, which completes the form
+stage. If the start fails, or the worker stops in between, the applicant is
+left ACTIVE on the form stage. Their answers are stored, but no stage is
+completed and no stage email is sent. The hourly task looks only for rows that
+are still held, so nothing retries. The service's docstring says "A release
+that fails is left held", which is not true for this case.
+
+**The decision:** keep a "starting" marker until the start commits, and have
+the hourly task finish what it finds (the application stays held in effect).
+Or release the applicant and flag them for a coordinator. Either way the hold
+column gains a value, so this is not a review fix.
+
+### MP2-47 — Closed recruitment and the form's application path disagree
+
+- **Signed-in submissions:** an application form submitted while signed in
+  (`POST /forms/{id}/submit`) is not checked against the pause before it is
+  stored. In closed mode, `create_prospect` then refuses, and
+  `_process_integrations` logs "Failed to auto-create prospect" at error level.
+  The submission is kept, with no applicant.
+- **Public submissions:** a visitor who passes the public check as "closed"
+  commits is told "Thank you for your submission!", with the same result.
+
+**The decision:** whether a signed-in member's application is refused while
+recruitment is closed or let through like an officer's entry, and whether a
+submission that loses the race is refused (409) or kept and shown to a
+coordinator.
+
+### MP2-48 — Saving a stale pause screen pauses recruitment again
+
+While the screen shows the pipeline as paused, Save sends the settings without
+asking. `pause()` starts a new pause when the pipeline is open. If another
+officer re-opened it in the meantime, the save pauses recruitment again. With
+the freeze on, it also puts the applicants just released back on hold. The
+toast reads "Pause settings saved".
+
+**What is needed:** an optional `expect_paused` on the pause request, answered
+with 409 when the pipeline's state differs, so that the screen reloads.
+Alternatively, split "edit the pause" from "start a pause". Either is an API
+change.
+
 ## Membership Pipeline — Decisions From App Review B9 Pass 7 (2026-11-30)
 
 Details in `docs/app-review/membership-pipeline.md` → Pass 7.
