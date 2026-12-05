@@ -16,10 +16,16 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** PR [#4938](https://github.com/thegspiro/the-logbook/pull/4938)
-(Feature 12, Facilities, pass 20) merged — confirmed via the current `main`
-history's merge commit before this pass started. Step 0 confirmed fresh via
-`gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero
+**None.** PR [#4940](https://github.com/thegspiro/the-logbook/pull/4940)
+(this pass, pass 27) — branch `claude/security-review-apparatus-nfc-p27`
+(the bare branch name's remote ref is stale, backing several
+closed/merged prior passes, so this pass used the next free `-pN` per
+Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
+
+PR [#4938](https://github.com/thegspiro/the-logbook/pull/4938) (Feature 12,
+Facilities, pass 20) merged — confirmed via the current `main` history's
+merge commit before this pass started. Step 0 confirmed fresh via `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returning zero
 `claude/security-review-*` results (only #4937 and #4939, two unrelated
 app-review passes), so this iteration continued to Step 1: row 13 (Apparatus
 & NFC) was the next `⬜`.
