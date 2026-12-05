@@ -16,6 +16,81 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR #4971 (Feature 17, Training core, pass 19) merged — confirmed
+via a fresh `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+returning zero `claude/security-review-*` results (this pass's own Step 0
+check, 2026-12-05, run against a freshly pulled `main` at `f0047a9e`, the
+merge commit of PR #4971 itself). Row 18 (Training extended) was confirmed
+the next `⬜` row by reading `PROGRESS.md` directly.
+
+This iteration worked **18 (Training extended), pass 19** — 0 fixed, 0 new
+findings. Prior art (`CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+`TRX-18-training-extended.md`'s own pass 1–18 history) loaded directly; no
+`docs/module-audit/`/`docs/app-review/` write-up exists under this exact
+name, so none was consulted beyond what the findings file's own history
+already carries forward. No `OPEN`/`FLAGGED` item existed entering this
+pass, and none is added by it — TRX-1 through TRX-10, TRX2-1, TRX3-1/
+TRX4-1 and TRX14-1 re-read directly at their current citation, none
+reopened. The delta since pass 18's merge (PR #4890, `fe319bbd`) touching
+this feature's declared files is real: a new `POST /attendance-waiver-
+requests/declined-without-asking` route (owner decision 2026-12-05) lets a
+member who answers Not going to a session that counts, and un-ticks "Ask
+to be excused", stop being nudged by the existing decline-reminder sweep.
+Read end to end against all seven checklist dimensions rather than
+accepted from the commit message: self-scoped (`user_id` is always
+`current_user.id`, never client-supplied), org-scoped
+(`EventRSVP.organization_id`/`Event.organization_id` both filtered against
+the caller's own org, with the client-supplied `event_id` implicitly
+validated in-org by the same query and no information returned either
+way), idempotent via the existing `(event_id, user_id, workflow)` unique
+constraint with the `IntegrityError` path caught and swallowed, and
+confirmed the sweep's own candidate query excludes any row this write
+creates regardless of its permanently-`NULL` `sent_at` — the intended
+effect, not an accident of a shared column. No migration needed: `sent_at`
+was already nullable and no column/table was added. The business-meeting
+mirror route (`meeting_waiver_requests.py`, Feature 24's own declared
+scope) was checked directly rather than assumed in sync, since a missing
+mirror would have 404'd silently behind the frontend's best-effort
+`.catch()` — both exist and both pass the correct workflow enum member.
+The remaining 90 lines of this delta (`useRSVPForm.ts`, `EventRSVPModal.tsx`,
+`DeclineWithWaiverFlow.tsx`, `AttendanceWaiverRequestDialog.tsx`, the new
+`useExcuseRequestForm.ts`, `attendanceWaivers.ts`) are a frontend-only
+consolidation merging the separate post-decline "ask to be excused" dialog
+into the RSVP form itself, built from one shared hook so the two surfaces
+cannot drift into asking for different fields; the actual request-
+submission call is unchanged from prior passes. Fresh AST route
+enumeration: 131 routes across the eight declared endpoint files (up from
+130 — the one new route), every one carrying `Depends(get_current_user)`
+or `Depends(require_permission(...))`, confirmed programmatically rather
+than sampled; `check_route_permissions.py --strict` (repo root): 351
+routes, 0 errors, 0 warnings. Completion gate green: flake8 (7.4.1) /
+black (26.10.1) / isort (9.0.2) clean on `app/ tests/ alembic/`,
+`validate_migrations.py --strict` (863 revisions, single head
+`7a728051b4e5`), `generate_schema_docs.py --check` (up to date), scoped
+backend suite (`-k "training_submission or training_waiver or
+training_enhancement or external_training or course_cohort or
+course_syllabus or attendance_waiver"`: 1092 passed, 1 pre-existing
+environment-only skip (`py_vapid`)), frontend typecheck clean (0 errors),
+frontend lint clean (0 errors, `--max-warnings 10`), scoped frontend
+vitest (`EventRSVPModal.*`, `useRSVPForm.*`, `AttendanceWaiverCard.reload`,
+`useDeclineWithWaiver`, `AttendanceWaiverDecisionPage`,
+`AttendanceWaiverQueuePage`, `attendanceWaivers`: 85 passed, 12 files).
+Full write-up:
+[`TRX-18-training-extended.md`](./TRX-18-training-extended.md) (Pass 19
+section).
+
+**Next feature:** 19 (Skills testing) — ⬜, once this PR merges.
+
+**PR (this pass, pass 19)** —
+[#PENDING](https://github.com/thegspiro/the-logbook/pull/PENDING), branch
+`claude/security-review-training-extended-p19` (no prior pass used this
+exact branch name — `-p17`/`-p18` each used their own distinct names per
+Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 17, Training core,
+pass 19, PR #4971, merged), preserved for history</summary>
+
 **None.** PR #4965 (Feature 16, Events & requests, pass 19) merged —
 confirmed via `gh api repos/thegspiro/the-logbook/pulls/4965` returning
 `"state": "closed", "merged": true` (merge commit `531816b94`), and via a
@@ -32759,7 +32834,7 @@ repeated here.
 | 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 19 (unchanged from pass 18); `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                                                                                        | ✅     |
 | 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (31 routes, +3 pass 18 — feedback follow-up; public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 113 total, re-enumerated by AST pass 19 (unchanged from pass 18); `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training)                                                                                                                                                        | ✅     |
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/requirement_seat.py` (added pass 17, credited-seat rule)                                                                                                                                                                                                                    | ✅     |
-| 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (21, corrected pass 16; added pass 15) — 130 total, re-enumerated by AST pass 18                                                                                                                                                                                                                                                                           | ⬜     |
+| 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (22, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19) — 131 total, re-enumerated by AST pass 19                                                                                                                                                                                                                            | ✅     |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,234 L, re-enumerated pass 17), `services/skills_testing_service.py` (1,607 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 18 (unchanged from pass 17); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                                     | ⬜     |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                        | ⬜     |
