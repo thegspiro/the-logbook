@@ -425,7 +425,7 @@ describe('EventForm', () => {
       // meaningless without an expectation to be late for.
       renderWithRouter(<EventForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
 
-      expect(screen.queryByLabelText(/rsvp deadline/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/rsvp deadline(?! time)/i)).not.toBeInTheDocument();
       expect(screen.getByLabelText(/max attendees/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/allow guests/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/who can see who's going/i)).toBeInTheDocument();
@@ -439,7 +439,7 @@ describe('EventForm', () => {
       await user.click(rsvpCheckbox);
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/rsvp deadline/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/rsvp deadline(?! time)/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/max attendees/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/allow guests/i)).toBeInTheDocument();
       });
@@ -480,7 +480,7 @@ describe('EventForm', () => {
       fireEvent.change(screen.getByLabelText(/start date & time/i), { target: { value: '2026-04-01' } });
       fireEvent.change(screen.getByLabelText(/end date & time/i), { target: { value: '2026-04-01' } });
 
-      expect(screen.getByLabelText(/rsvp deadline/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/rsvp deadline(?! time)/i)).toBeInTheDocument();
       expect(screen.queryByLabelText(/rsvp deadline\s*\*/i)).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: /save changes/i }));
