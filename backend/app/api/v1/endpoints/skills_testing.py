@@ -8,7 +8,7 @@ and tracking pass/fail results for fire department skills assessments.
 
 import html
 from datetime import date, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, SupportsFloat
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -3776,9 +3776,11 @@ def _csv_points(value: object) -> str:
     "-1" reads as a magnitude, not a direction. ``SafeCsvWriter`` neutralizes
     the leading "-" of a negative so Excel cannot read it as a formula.
     """
+    if not isinstance(value, (SupportsFloat, str)):
+        return ""
     try:
-        points = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+        points = float(value)
+    except ValueError:
         return ""
     if points == 0:
         return ""
