@@ -7,7 +7,7 @@
  * renamed on the list reads as one row under its current name.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { schedulingService } from '../../modules/scheduling/services/api';
 import type { ExternalApparatusSummaryRow } from '../../modules/scheduling/services/api';
@@ -32,15 +32,21 @@ export const ExternalApparatusSummary: React.FC<ExternalApparatusSummaryProps> =
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Only the newest load may write the table: the previous period's
+  // summary, answering last, was shown under the period now chosen.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setError(null);
     try {
       const data = await schedulingService.getExternalApparatusSummary({ start_date: startDate, end_date: endDate });
+      if (seq !== loadSeq.current) return;
       setRows(data.rows);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       setError(getErrorMessage(err, 'Failed to load the outside apparatus summary'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [startDate, endDate]);
 
