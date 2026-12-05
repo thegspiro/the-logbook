@@ -49,7 +49,7 @@ from its open list.
 | B8  | documents                  | DOC2   | ⬜     |
 | B9  | membership pipeline        | MP2    | ⬜     |
 | B10 | messaging & communications | MSG2   | ⬜     |
-| B11 | notifications              | NOTIF2 | ⬜     |
+| B11 | notifications              | NOTIF2 | ✅     |
 | B12 | integrations               | INT2   | ⬜     |
 | B13 | forms                      | FORM2  | ⬜     |
 | B14 | grants & fundraising       | GF2    | ⬜     |
@@ -4510,6 +4510,13 @@ secrets redacted for non-admins. See
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
 
+- **B11 notifications ✅ (pass 8).** Fixed NOTIF2-28 to NOTIF2-36: in-flight
+  locks on scheduling sections, rule toggles and pins; screen-reader text for
+  unread, delivery and pressed state; nullable API types; erasure subject
+  truncation; the struggling-member alert names the requirement; bulk
+  mark-all-read; anonymization deletes push subscriptions. Flagged NOTIF2-37
+  (departed members' recert resets) and NOTIF2-38 (end-of-shift summary
+  re-sends). Gate clean. Next: B12 integrations.
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
   **6 fixed, 0 flagged:**
