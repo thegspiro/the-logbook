@@ -1152,10 +1152,16 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                       className="form-input placeholder-theme-text-muted text-sm"
                     />
                     <div>
-                      <label className="text-theme-text-muted mb-1 block text-xs font-medium">
+                      <label
+                        htmlFor="postpone-new-date"
+                        className="text-theme-text-muted mb-1 block text-xs font-medium"
+                      >
                         New tentative date (optional — leave blank for TBD)
                       </label>
                       <DateTimeQuarterHour
+                        id="postpone-new-date"
+                        timeLabel="New tentative time"
+                        timezone={tz}
                         value={postponeNewDate}
                         onChange={(val) => setPostponeNewDate(val)}
                         className="form-input text-sm"
@@ -1708,6 +1714,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                         }
                       }}
                       placeholder="Add a comment..."
+                      aria-label="Add a comment"
                       className="form-input flex-1"
                     />
                     <button
