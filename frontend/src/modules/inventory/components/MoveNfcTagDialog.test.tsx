@@ -115,4 +115,38 @@ describe('MoveNfcTagDialog moving', () => {
     await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  // A choice kept across a search whose results no longer list it moved the
+  // tag onto a place the officer could no longer see on the screen.
+  it('drops a choice the new search no longer lists', async () => {
+    const user = userEvent.setup();
+    render(<MoveNfcTagDialog tag={tag(InventoryNfcTagKind.ITEM)} onClose={vi.fn()} onMoved={vi.fn()} />);
+    await user.click(await screen.findByLabelText('Helmet 2'));
+    mockGetNfcMoveTargets.mockResolvedValueOnce([{ id: 'item-3', name: 'Axe 1', detail: null }]);
+    await user.type(screen.getByLabelText('Find an item'), 'axe');
+    await user.click(screen.getByRole('button', { name: 'Search for an item' }));
+    await screen.findByLabelText('Axe 1');
+    await user.click(screen.getByRole('button', { name: 'Move tag' }));
+
+    expect(screen.getByRole('group', { name: 'Move to' })).toHaveAccessibleDescription(
+      'Choose the item to move the tag to.'
+    );
+    expect(mockMoveNfcTag).not.toHaveBeenCalled();
+  });
+
+  it('keeps a choice the new search still lists', async () => {
+    const user = userEvent.setup();
+    render(<MoveNfcTagDialog tag={tag(InventoryNfcTagKind.ITEM)} onClose={vi.fn()} onMoved={vi.fn()} />);
+    await user.click(await screen.findByLabelText('Helmet 2'));
+    mockGetNfcMoveTargets.mockResolvedValueOnce([
+      { id: 'item-2', name: 'Helmet 2', detail: null },
+      { id: 'item-4', name: 'Helmet 4', detail: null },
+    ]);
+    await user.type(screen.getByLabelText('Find an item'), 'helmet');
+    await user.click(screen.getByRole('button', { name: 'Search for an item' }));
+    await screen.findByLabelText('Helmet 4');
+    await user.click(screen.getByRole('button', { name: 'Move tag' }));
+
+    await waitFor(() => expect(mockMoveNfcTag).toHaveBeenCalledWith('tag-1', { item_id: 'item-2' }));
+  });
 });
