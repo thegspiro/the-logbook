@@ -5,6 +5,60 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 4 – 5, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-4--5-2026).
+
+- **Declining a drill or meeting that counts is one form.** **Not Going**
+  adds an **Ask to be excused** section to the RSVP form, ticked to start.
+  One **Submit RSVP** saves the answer and sends the request, and untick it if
+  you don't want to ask. Changing to **Going** or joining the waitlist takes
+  back a request still waiting; an approved one is left alone. See
+  [Events](Module-Events) and [Training](Module-Training).
+- **Applicants are told where to go for their physical.** When a screening
+  date is saved for an applicant, they get the **Medical Screening Scheduled**
+  email with a private link to the department's "where to go and what to
+  bring" page, good for 90 days. Members get a **Physicals: where to go and
+  what to bring** link on the dashboard. See
+  [Medical Screening](Module-Medical-Screening).
+- **Recruitment can be paused.** **Pipeline Settings → Pause Recruitment**
+  either keeps new applications on file or closes the form, can put
+  applicants already in the pipeline on hold, and can re-open on a set date.
+  Applicants are emailed when it re-opens. See
+  [Prospective Members](Module-Prospective-Members).
+- **The public Support page can show fundraising goals.** Turn on **List
+  fundraising goals** in the website settings, then choose on each campaign's
+  **Public website** dialog whether to show the goal, the amount raised and a
+  progress bar. See [Public Website](Public-Website).
+- **Evaluations.** **Amend** now asks the manager to confirm who they are.
+  The template preview shows the chosen member's own goals from last time.
+  The preview PDF no longer leaves half-empty pages. See
+  [Evaluations](Module-Evaluations).
+- **Outreach sheets say "event", not "shift".** **Event lead**, **Cancel
+  event**, **Sign Up for Event** and the rest. Duty shifts are unchanged. See
+  [Scheduling](Module-Scheduling).
+- **Elections.** A refused vote keeps your choices. A tie with no quorum
+  says no winner is declared. A motion's results email says **Motion
+  passed** or **Motion failed** instead of "Elected". See
+  [Elections](Module-Elections).
+- **Fewer screens say "nothing here" when they could not load.** Facilities,
+  four inventory lists, medical screening lists, the minutes **Adopt** dialog
+  and document permissions now say the load failed and offer **Try again**.
+- **Smaller fixes.** **Edit this night** warns before removing a seat
+  members asked for. The inventory CSV dry run catches values that are too
+  long. The printed check sheet has no tick box on headings and prints each
+  item's expiry date. Downloads keep the document's own file name.
+- **Short Links** now has a section in Training guide 08 and a glossary
+  entry.
+- **Open questions for the owner**, in `docs/KNOWN_LIMITATIONS.md`:
+  - **Maybe** warns that it takes back an excuse request, but it doesn't.
+  - An applicant's Physicals link can't be sent again.
+  - Three equipment-check tasks can repeat a notice after a failure.
+- **Before upgrading:** three migrations, all additive. Nothing blocks a
+  restart. A host that runs tasks from cron needs the new hourly
+  `membership_recruitment_reopen` line. See `docs/UPGRADING.md`.
+
 ## Recent changes: Short Links, December 4 – 5, 2026
 
 One new feature, filed on its own ahead of the next regular pass. The

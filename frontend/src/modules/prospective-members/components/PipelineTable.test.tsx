@@ -5,16 +5,25 @@ import { renderWithRouter } from '../../../test/utils';
 import { PipelineTable } from './PipelineTable';
 import type { ApplicantListItem } from '../types';
 
+const mockAdvance = vi.fn();
+const storeState = {
+  advanceApplicant: (...a: unknown[]) => mockAdvance(...a) as unknown,
+  regressApplicant: vi.fn(),
+  holdApplicant: vi.fn(),
+  rejectApplicant: vi.fn(),
+  withdrawApplicant: vi.fn(),
+  isRejecting: false,
+  isWithdrawing: false,
+  currentPipeline: {
+    id: 'pipe-1',
+    stages: [
+      { id: 's1', name: 'Application', sort_order: 0, is_final_step: false },
+      { id: 's2', name: 'Final Review', sort_order: 1, is_final_step: true },
+    ],
+  },
+};
 vi.mock('../store/prospectiveMembersStore', () => ({
-  useProspectiveMembersStore: () => ({
-    advanceApplicant: vi.fn(),
-    regressApplicant: vi.fn(),
-    holdApplicant: vi.fn(),
-    rejectApplicant: vi.fn(),
-    withdrawApplicant: vi.fn(),
-    isRejecting: false,
-    isWithdrawing: false,
-  }),
+  useProspectiveMembersStore: () => storeState,
 }));
 
 const row = (id: string, first: string, last: string): ApplicantListItem => ({
@@ -90,5 +99,48 @@ describe('PipelineTable selection', () => {
       'aria-pressed',
       'mixed'
     );
+  });
+});
+
+describe('PipelineTable row actions', () => {
+  beforeEach(() => {
+    mockAdvance.mockReset();
+    mockAdvance.mockResolvedValue(undefined);
+  });
+
+  it('sends an applicant on the convert stage to their record instead of advancing them', async () => {
+    const user = userEvent.setup();
+    const onApplicantClick = vi.fn();
+    const ready = { ...row('a3', 'Jo', 'Park'), current_stage_id: 's2', current_stage_name: 'Final Review' };
+    renderWithRouter(
+      <PipelineTable
+        applicants={[ready]}
+        totalApplicants={1}
+        currentPage={1}
+        totalPages={1}
+        onPageChange={vi.fn()}
+        onApplicantClick={onApplicantClick}
+        selectedApplicants={new Set()}
+        onToggleSelect={vi.fn()}
+        onToggleAll={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Jo Park' }));
+    expect(screen.queryByRole('button', { name: 'Advance Stage' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Convert to Member' }));
+
+    expect(mockAdvance).not.toHaveBeenCalled();
+    expect(onApplicantClick).toHaveBeenCalledWith(ready);
+  });
+
+  it('still advances an applicant on an earlier stage', async () => {
+    const user = userEvent.setup();
+    renderTable(new Set());
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Riley Bishop' }));
+    await user.click(screen.getByRole('button', { name: 'Advance Stage' }));
+
+    expect(mockAdvance).toHaveBeenCalledWith('a1');
   });
 });

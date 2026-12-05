@@ -425,6 +425,12 @@ marked `[DEPARTMENT: ...]` wherever a department decision is required.
     - The twelve authentication-only routes and how each is self-scoped in code, since `inventory.view` is baseline and cannot gate a per-member read
     - Serializes **snake_case**, unlike apparatus next door
 
+37. **[SHORT_LINKS_MODULE.md](./SHORT_LINKS_MODULE.md)**
+    - The department's own link shortener: `/go/<code>` on the installation's own host, with click counts and QR codes, off by default
+    - Code and destination rules, the anonymous redirect (one 404 for every refusal, 120 a minute per address), and why codes are unique across the installation
+    - What a click stores (no IP address, full referrer or User-Agent), the keyed daily visitor hash, and the fixed 365-day click retention
+    - `links.view` / `links.manage`, their seeded positions, and the `/go/` nginx location a self-managed web server needs
+
 ---
 
 ### 🗄️ Database Schema

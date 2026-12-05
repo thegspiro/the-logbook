@@ -107,8 +107,8 @@ export const ForgotPasswordPage: React.FC = () => {
             </div>
             <h1 className="text-theme-text-primary mb-4 text-2xl font-bold">Check Your Email</h1>
             <p className="text-theme-text-secondary mb-6">
-              If an account exists with the email <strong className="text-theme-text-primary">{email}</strong>, you will
-              receive a password reset link shortly.
+              If an account exists with the email <strong className="text-theme-text-primary break-all">{email}</strong>
+              , you will receive a password reset link shortly.
             </p>
             <p className="text-theme-text-muted mb-6 text-sm">
               {answer.expires_in_minutes ? `The link will expire in ${answer.expires_in_minutes} minutes. ` : ''}

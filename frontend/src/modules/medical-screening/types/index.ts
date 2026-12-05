@@ -133,6 +133,8 @@ export interface ScreeningRecordCreate {
   result_summary?: string | undefined;
   result_data?: Record<string, unknown> | undefined;
   notes?: string | undefined;
+  /** Not stored: false skips this save's "screening scheduled" email. */
+  notify_member?: boolean | undefined;
 }
 
 export interface ScreeningRecordUpdate {
@@ -150,6 +152,8 @@ export interface ScreeningRecordUpdate {
   result_summary?: string | null | undefined;
   result_data?: Record<string, unknown> | undefined;
   notes?: string | null | undefined;
+  /** Not stored: false skips this save's "screening scheduled" email. */
+  notify_member?: boolean | undefined;
 }
 
 // --- Subjects (Add Record picker) ---
