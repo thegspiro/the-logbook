@@ -566,6 +566,9 @@ class TrainingSubmissionService:
         **kwargs,
     ) -> TrainingSubmission:
         """Update a submission (only by the submitter, before approval)."""
+        # Before the lock: get_config commits when it creates the default
+        # row, and a commit would release it.
+        config = await self.get_config(organization_id)
         submission = await self.get_submission(
             submission_id, organization_id, for_update=True
         )
@@ -584,6 +587,16 @@ class TrainingSubmissionService:
         ):
             raise ValueError(
                 "Cannot edit a submission that has been approved or rejected"
+            )
+
+        # Held to the limits filing it was (TR2-30): otherwise 3 hours of an
+        # allowed type could be edited, once filed, to 40 hours of one the
+        # department does not take by self-report.
+        if "hours_completed" in kwargs or "training_type" in kwargs:
+            self._assert_within_department_limits(
+                config,
+                kwargs.get("training_type") or submission.training_type,
+                kwargs.get("hours_completed") or submission.hours_completed,
             )
 
         if "category_id" in kwargs:
