@@ -57,6 +57,7 @@ class TestCertAlertsAtTheSharedChokepoint:
             side_effect=[
                 _one(_org()),  # get_alert_config
                 _scalars(rules),  # TRAINING_EXPIRY rules
+                MagicMock(),  # the department's cert-alert run lock
                 _one(_org()),  # process org
                 _scalars([]),  # expiring
                 _scalars([]),  # expired
