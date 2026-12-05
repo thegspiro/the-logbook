@@ -534,29 +534,39 @@ class StandingShiftService:
             .where(StandingShiftClaim.end_date >= shift.shift_date)
             .order_by(StandingShiftClaim.created_at)
         )
-        seated = 0
-        for claim in result.scalars().all():
-            if not self._matches(shift, claim.period, claim.apparatus_id, tz):
-                continue
-            if shift.shift_date not in series_dates(
+        # Every claim is matched, and every value the loop needs copied out,
+        # before the first seating. ``assign`` rolls the session back on a
+        # refused seat (the driver block), which expires the shift and every
+        # claim; reading one afterwards raised, and the claims after a refusal
+        # were never seated.
+        shift_id = shift.id
+        seats: List[Tuple[str, str, Any]] = [
+            (
+                claim.id,
+                claim.user_id,
+                getattr(claim.position, "value", claim.position),
+            )
+            for claim in result.scalars().all()
+            if self._matches(shift, claim.period, claim.apparatus_id, tz)
+            and shift.shift_date
+            in series_dates(
                 claim.pattern, claim.weekday, claim.start_date, claim.end_date
-            ):
-                continue
+            )
+        ]
+        seated = 0
+        for claim_id, user_id, position in seats:
             try:
                 _result, error = await assign(
                     organization_id,
-                    shift.id,
-                    {
-                        "user_id": claim.user_id,
-                        "position": getattr(claim.position, "value", claim.position),
-                    },
-                    claim.user_id,
+                    shift_id,
+                    {"user_id": user_id, "position": position},
+                    user_id,
                 )
                 if error:
                     logger.info(
                         "Standing claim {} not applied to shift {}: {}",
-                        claim.id,
-                        shift.id,
+                        claim_id,
+                        shift_id,
                         error,
                     )
                 else:
@@ -564,8 +574,8 @@ class StandingShiftService:
             except Exception as exc:  # pragma: no cover - defensive
                 logger.warning(
                     "Standing claim {} failed against shift {}: {}",
-                    claim.id,
-                    shift.id,
+                    claim_id,
+                    shift_id,
                     exc,
                 )
         return seated
