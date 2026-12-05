@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
@@ -383,6 +383,47 @@ describe('QuickBooksExportSettingsPage mappings', () => {
 
     await waitFor(() => expect(deleteMapping).toHaveBeenCalledWith('map-stray'));
     await waitFor(() => expect(readiness).toHaveBeenCalledTimes(2));
+  });
+
+  // App review B20 pass 8 (FIN2-51): each change reloads the page, and the
+  // reloads were not sequenced. One started before a delete, answering after
+  // the delete's own reload, put the deleted mapping back on screen.
+  it('shows the reload started last, not the one that answered last', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const panel = await screen.findByRole('region', { name: 'QuickBooks chart of accounts' });
+    await within(panel).findByText(/No chart of accounts uploaded/);
+
+    // The chart upload's reload is slow and answers with the mappings as they
+    // were before the delete.
+    let answerSlowReload: (value: ExportReadiness) => void = () => undefined;
+    readiness.mockReturnValueOnce(
+      new Promise<ExportReadiness>((resolve) => {
+        answerSlowReload = resolve;
+      })
+    );
+    uploadChart.mockResolvedValue({ uploadedAt: null, uploadedByName: null, accounts: [] });
+    await user.upload(within(panel).getByLabelText('Upload chart of accounts'), new File(['x'], 'Account List.csv'));
+    await waitFor(() => expect(readiness).toHaveBeenCalledTimes(2));
+
+    listMappings.mockResolvedValue([fuelMapping]);
+    await user.click(screen.getByRole('button', { name: 'Delete the mapping for Fule to Vehicle Expense:Fuel' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete mapping' }));
+    await waitFor(() => expect(readiness).toHaveBeenCalledTimes(3));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Delete the mapping for Fule to Vehicle Expense:Fuel' })
+      ).not.toBeInTheDocument()
+    );
+
+    await act(async () => {
+      answerSlowReload(report);
+      await Promise.resolve();
+    });
+
+    expect(
+      screen.queryByRole('button', { name: 'Delete the mapping for Fule to Vehicle Expense:Fuel' })
+    ).not.toBeInTheDocument();
   });
 
   it('leaves the mapping alone when the Treasurer keeps it', async () => {

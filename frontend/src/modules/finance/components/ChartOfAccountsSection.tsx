@@ -12,7 +12,7 @@
  * Loaded on its own so a failure here never hides the mappings above it.
  */
 
-import React, { useCallback, useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useConfirm } from '@/contexts/ConfirmContext';
@@ -37,11 +37,19 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Bumped when an upload or a removal succeeds. A load that started before
+  // one is older than what that change put on screen, so its answer (or its
+  // failure) is dropped rather than written over the new chart (FIN2-50). A
+  // change that fails bumps nothing, so the load still shows what is stored.
+  const changes = useRef(0);
+
   const load = useCallback(async () => {
+    const startedAt = changes.current;
     try {
-      setChart(await exportMappingService.chart());
+      const next = await exportMappingService.chart();
+      if (startedAt === changes.current) setChart(next);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Could not load the chart of accounts.'));
+      if (startedAt === changes.current) setError(getErrorMessage(err, 'Could not load the chart of accounts.'));
     }
   }, []);
 
@@ -58,6 +66,7 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
     setError(null);
     try {
       const next = await exportMappingService.uploadChart(file);
+      changes.current += 1;
       setChart(next);
       toast.success(`Chart of accounts uploaded: ${formatNumber(next.accounts.length)} accounts`);
       onChanged();
@@ -81,6 +90,7 @@ export const ChartOfAccountsSection: React.FC<ChartOfAccountsSectionProps> = ({ 
     setError(null);
     try {
       await exportMappingService.clearChart();
+      changes.current += 1;
       setChart({ uploadedAt: null, uploadedByName: null, accounts: [] });
       toast.success('Chart of accounts removed');
       onChanged();
