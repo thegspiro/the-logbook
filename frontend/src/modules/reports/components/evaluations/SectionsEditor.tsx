@@ -129,6 +129,22 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
     if (current) setSection({ ...current, items });
   };
 
+  // Asks as removing a section does: an item carries its levels, wording and
+  // scoring rule, and the draft keeps no undo.
+  const removeItem = async (index: number) => {
+    if (!current) return;
+    const item = current.items[index];
+    if (!item) return;
+    const ok = await confirm({
+      title: 'Remove this item?',
+      message: `"${item.label}" will be removed from this draft, with its levels and wording.`,
+      confirmLabel: 'Remove item',
+      cancelLabel: 'Keep it',
+      variant: 'danger',
+    });
+    if (ok) setItems(current.items.filter((_, i) => i !== index));
+  };
+
   const addItem = () => {
     if (!current) return;
     setItems([...current.items, newItem('New item', allItemKeys(definition))]);
@@ -283,7 +299,7 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
                 count={current.items.length}
                 dataSources={dataSources}
                 onChange={(next) => setItems(replaceAt(current.items, index, next))}
-                onRemove={() => setItems(current.items.filter((_, i) => i !== index))}
+                onRemove={() => void removeItem(index)}
                 onMove={(to) => setItems(moveItem(current.items, index, to))}
                 weightLabel={sectioned ? 'Weight in section (%)' : 'Weight in overall (%)'}
               />
