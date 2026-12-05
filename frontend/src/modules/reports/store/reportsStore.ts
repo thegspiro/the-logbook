@@ -101,6 +101,10 @@ interface ReportsState {
   // Comparison mode
   comparisonData: ReportData | null;
   comparisonPeriod: { start: string; end: string } | null;
+  /** A comparison is on its way; Compare waits for it. */
+  comparing: boolean;
+  /** Why the last comparison failed, shown in the open report. */
+  comparisonError: string | null;
 
   // Error
   error: string | null;
@@ -132,6 +136,9 @@ interface ReportsState {
 
 const initialDates = getPresetDates('this-year');
 
+/** Only the newest comparison may land; clearing one discards its answer. */
+let comparisonSeq = 0;
+
 export const useReportsStore = create<ReportsState>((set, get) => ({
   availableReports: [],
   availableReportsLoading: false,
@@ -149,6 +156,8 @@ export const useReportsStore = create<ReportsState>((set, get) => ({
   savedReportsError: null,
   comparisonData: null,
   comparisonPeriod: null,
+  comparing: false,
+  comparisonError: null,
   error: null,
 
   fetchAvailableReports: async () => {
@@ -287,23 +296,32 @@ export const useReportsStore = create<ReportsState>((set, get) => ({
   },
 
   generateComparisonReport: async (request: ReportRequest) => {
+    if (get().comparing) return;
+    const seq = ++comparisonSeq;
+    set({ comparing: true, comparisonError: null });
     try {
       const data = await reportsApiService.generateReport(request);
+      if (seq !== comparisonSeq) return;
       set({
         comparisonData: data,
         comparisonPeriod: {
           start: request.start_date ?? '',
           end: request.end_date ?? '',
         },
+        comparing: false,
       });
     } catch (err: unknown) {
+      if (seq !== comparisonSeq) return;
       set({
-        error: getErrorMessage(err, 'Failed to generate comparison report'),
+        comparing: false,
+        comparisonError: getErrorMessage(err, 'Failed to generate comparison report'),
       });
     }
   },
 
   clearComparison: () => {
-    set({ comparisonData: null, comparisonPeriod: null });
+    // A comparison still on its way belongs to the report being closed.
+    comparisonSeq += 1;
+    set({ comparisonData: null, comparisonPeriod: null, comparing: false, comparisonError: null });
   },
 }));
