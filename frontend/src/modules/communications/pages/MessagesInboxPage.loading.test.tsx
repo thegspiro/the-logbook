@@ -64,10 +64,7 @@ describe('MessagesInboxPage failed load (MSG2-28)', () => {
 describe('MessagesInboxPage unread rows (MSG2-32)', () => {
   beforeEach(() => {
     mockGetInbox.mockReset();
-    mockGetInbox.mockResolvedValue([
-      msg(),
-      msg({ id: 'm2', title: 'Hose testing results', is_read: true }),
-    ]);
+    mockGetInbox.mockResolvedValue([msg(), msg({ id: 'm2', title: 'Hose testing results', is_read: true })]);
   });
 
   it('says "Unread" on an unread row and not on a read one', async () => {

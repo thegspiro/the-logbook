@@ -39,15 +39,14 @@ interface ListParams {
   status_filter?: string | undefined;
 }
 
-const record = (id: string, subject: string): MessageHistoryRecord =>
-  ({
-    id,
-    to_email: `${id}@example.com`,
-    subject,
-    status: 'sent',
-    recipient_count: 1,
-    sent_at: '2026-03-08T12:00:00Z',
-  }) as MessageHistoryRecord;
+const record = (id: string, subject: string): MessageHistoryRecord => ({
+  id,
+  to_email: `${id}@example.com`,
+  subject,
+  status: 'sent',
+  recipient_count: 1,
+  sent_at: '2026-03-08T12:00:00Z',
+});
 
 const page = (items: MessageHistoryRecord[], total = items.length): ListPage => ({
   items,
