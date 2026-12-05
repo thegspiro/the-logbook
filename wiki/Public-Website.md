@@ -45,6 +45,13 @@ hero photographs: the owner chose fixed sections with switches.
   each donation page linked. The website takes no payment. Each link must be
   `https` on that provider's own domain (`paypal.com` or `paypal.me`,
   `venmo.com`, `zeffy.com`), or it is refused when saved.
+  _(2026-12-05)_ With **List fundraising goals** on, it also lists **What we
+  are raising for**: the department's **Active** fundraising campaigns marked
+  for the website on their own card in Grants & Fundraising, each with its
+  name and description and only the figures chosen for it (goal, amount
+  raised, progress bar). Nothing about a donor is shown. Needs the Grants &
+  Fundraising module on. See
+  [PUBLIC_WEBSITE.md](https://github.com/thegspiro/the-logbook/blob/main/docs/PUBLIC_WEBSITE.md#fundraising-goals).
 
 ## Setting it up (officers)
 
@@ -63,7 +70,7 @@ Open **Administration → Organization Settings → Public Website**
 | **Join page**                    | **Show the Join page**, **Join text**, and an optional **Membership interest form**               |
 | **Minutes page**                 | **Show the Minutes page**. A warning shows while the department does not post minutes publicly    |
 | **History pages**                | **Show the History pages**. A warning shows while History has no part switched on for the public  |
-| **Support page**                 | **Show the Support page**, **Support text**, **PayPal link**, **Venmo link**, **Zeffy link**      |
+| **Support page**                 | **Show the Support page**, **Support text**, three donation links, **List fundraising goals**     |
 | **Contact page**                 | **Show the Contact page**, and a switch each for **Phone number**, **Email address**, **Address** |
 | **Member sign-in link**          | A footer link to the members' address. Off by default                                             |
 

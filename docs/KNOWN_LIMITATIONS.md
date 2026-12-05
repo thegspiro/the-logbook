@@ -385,6 +385,41 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the December 4 – 5 Documentation Pass (2026-12-05)
+
+Found while checking the guides against the code for #4914 to #4965. None
+was fixed in this pass, because each needs a code change with a test, not a
+correction to wording. The guides describe what the server does.
+
+**Open:**
+
+- **Answering Maybe warns that a waiting excuse request will be withdrawn,
+  and it is not** (#4958). In the RSVP form, `withdrawsPendingRequest` in
+  `frontend/src/hooks/useRSVPForm.ts` is true for any answer other than
+  **Not Going**, so choosing **Maybe** shows "Your request to be excused from
+  this session will be withdrawn when you save." The server withdraws only on
+  **Going** or the waitlist (`EventService.create_or_update_rsvp`, which
+  calls `_withdraw_excuse_requests` for `going` and `waitlisted` only), so
+  after a Maybe the request stays pending. This affects only events whose
+  allowed answers include Maybe. **Decision needed:** whether Maybe should
+  withdraw the request (change the server) or leave it (narrow the warning to
+  Going and the waitlist). Guides 02 and 04 follow the server.
+- **Three scheduled equipment-check tasks still commit once per
+  organization** (#4942). `run_post_shift_validation`, the event-reminder
+  runner and `run_end_of_shift_summary` commit their stamps once per
+  organization, so an error on one shift rolls back the stamps of every other
+  shift in that organization and the next run can send their notices again.
+  #4942 fixed exactly this for shift reminders. Recorded as open in Pass 8 of
+  `docs/app-review/equipment-check.md`; listed here because the effect is a
+  repeated email (Pitfall #36).
+- **An applicant's private Physicals link cannot be sent again** (#4963).
+  The link to `/physicals/<link>` goes out only in the **Medical Screening
+  Scheduled** email, which is sent when a screening date is saved, and it
+  stops working after 90 days. There is no **Resend** action. An applicant who
+  loses the email can only be sent a new one by rescheduling the screening,
+  or given the directions by hand. Guide 13 says so. **Decision needed:**
+  whether coordinators need a resend action on the screening record.
+
 ## Found by the December 3 – 4 Documentation Pass (2026-12-04)
 
 Found while checking the guides against the code for #4828 to #4913. No code

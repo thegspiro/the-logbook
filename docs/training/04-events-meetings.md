@@ -2005,6 +2005,13 @@ the EVOC rule or the hours category, and **Remove crew** takes the apparatus
 off an event while nobody holds a seat. The template and the other nights are
 not touched.
 
+_(2026-12-04)_ If a save would remove a seat that members have asked for,
+**Edit this night** first asks **Decline the requests for the removed seats?**,
+naming each waiting member and the seat. **Remove and decline** saves and
+declines those requests; **Go back** returns to the dialog with nothing saved.
+Closing the dialog asks whether to discard your changes only when you have
+actually changed something.
+
 **How full a night is** _(2026-11-23)_. The **Upcoming nights** list colours
 each night by its essential seats: green once every essential seat is filled,
 amber while some are open, red while none is filled. Optional seats do not

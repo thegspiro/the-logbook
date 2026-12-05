@@ -1057,7 +1057,11 @@ sheet is the checklist to carry round the truck:
   same heading, indented**. It is a place inside the compartment already open,
   not a new trip round the truck;
 - a tick box for every item, a `*` on required ones, and a short note of what
-  "correct" looks like, such as `qty 6` or `min 4500psi`; and
+  "correct" looks like, such as `qty 6` or `min 4500psi`. A header row prints
+  in bold and a line of instructions prints as text, neither with a tick box
+  _(2026-12-05)_. An expiry item prints the date on record, such as
+  `exp 08 Oct 2026`, so the checker compares it with the date on the item, or
+  `exp ________` when no date is recorded, to write one in; and
 - a line at the bottom to sign and date, because an unsigned sheet proves
   nothing.
 

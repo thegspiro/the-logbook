@@ -44,27 +44,30 @@ names it the way the **Role Management** screen lists it — for example
 6. [Reports](#reports)
 7. [The Dashboard for Administrators](#the-dashboard-for-administrators)
 8. [QR Code Analytics](#qr-code-analytics)
-9. [Public Portal Configuration](#public-portal-configuration)
-   - [The Public Website](#the-public-website)
-10. [Integrations](#integrations)
-11. [Admin Hours](#admin-hours)
-12. [Notifications and Department Messages](#notifications-and-department-messages)
-13. [Email Settings](#email-settings)
-14. [Email Templates](#email-templates)
-15. [Audit Log](#audit-log)
-16. [Error Monitoring](#error-monitoring)
-17. [Privacy, Retention & Data Rights](#privacy-retention--data-rights)
-18. [Security and Compliance](#security-and-compliance)
-19. [Scheduled Tasks](#scheduled-tasks)
-20. [Governance: Legal Documents](#governance-legal-documents)
-21. [Governance: Organizational Chart](#governance-organizational-chart)
-22. [Testing Checklist Module](#testing-checklist-module)
-23. [Compliance Settings](#compliance-settings)
-24. [Medical Screening and Equipment Checks](#medical-screening-and-equipment-checks)
-25. [Realistic Example: Generating the Annual Training Summary Report](#realistic-example-generating-the-annual-training-summary-report)
-26. [Realistic Example: First-Time Department Setup](#realistic-example-first-time-department-setup)
-27. [Troubleshooting](#troubleshooting)
-28. [If You Learned an Older Version](#if-you-learned-an-older-version)
+9. [Short Links](#short-links-2026-12-04)
+10. [Public Portal Configuration](#public-portal-configuration)
+
+- [The Public Website](#the-public-website)
+
+11. [Integrations](#integrations)
+12. [Admin Hours](#admin-hours)
+13. [Notifications and Department Messages](#notifications-and-department-messages)
+14. [Email Settings](#email-settings)
+15. [Email Templates](#email-templates)
+16. [Audit Log](#audit-log)
+17. [Error Monitoring](#error-monitoring)
+18. [Privacy, Retention & Data Rights](#privacy-retention--data-rights)
+19. [Security and Compliance](#security-and-compliance)
+20. [Scheduled Tasks](#scheduled-tasks)
+21. [Governance: Legal Documents](#governance-legal-documents)
+22. [Governance: Organizational Chart](#governance-organizational-chart)
+23. [Testing Checklist Module](#testing-checklist-module)
+24. [Compliance Settings](#compliance-settings)
+25. [Medical Screening and Equipment Checks](#medical-screening-and-equipment-checks)
+26. [Realistic Example: Generating the Annual Training Summary Report](#realistic-example-generating-the-annual-training-summary-report)
+27. [Realistic Example: First-Time Department Setup](#realistic-example-first-time-department-setup)
+28. [Troubleshooting](#troubleshooting)
+29. [If You Learned an Older Version](#if-you-learned-an-older-version)
 
 ---
 
@@ -560,7 +563,8 @@ These are on for every new department. Turn off any you do not use.
 - Apparatus Management
 - Meeting Minutes
 - Reports & Analytics
-- Email Notifications
+- In-App Notifications (the bell, push and notification rules; email is sent
+  either way)
 - Custom Forms
 - External Integrations
 - Facilities Management
@@ -573,12 +577,13 @@ Turn these on when your department needs them:
 
 - Communications
 - Elections & Voting
-- Mobile App Access
 - Incidents & Reports
 - HR & Payroll
 - Grants & Fundraising
 - Department Store
 - Finance
+- History
+- Short Links _(2026-12-04; see [Short Links](#short-links-2026-12-04))_
 - Medical Screening
 - Medical Supplies
 - Testing Checklist
@@ -1373,6 +1378,124 @@ It does not show member, training or event attendance figures. For those, use
 
 ---
 
+## Short Links _(2026-12-04)_
+
+**Who can use it:** officers with **View the department's short links and
+their click counts** (`links.view`) read the links and their clicks; **Create,
+change and delete short links** (`links.manage`) also makes and changes them.
+Both are given to the Chief, Deputy Chief, Assistant Chief, President,
+Community Outreach Manager and Communications Officer / PIO positions. The
+module is off until it is turned on under
+[Module Management](#module-management).
+
+**Short Links** is your department's own link shortener. A long address, such
+as a sign-up form or a news post, becomes a short one on your department's own
+site, such as `https://your-department.example/go/open-house`, for a flyer, a
+sign or a social post. You then see how often it is used. Nothing is sent to
+an outside shortening service, and the address is on your own domain, so
+people can see who it belongs to.
+
+Open **Short Links** in the menu (`/links`).
+
+### Making a link
+
+1. Select **New link**.
+2. Fill in **Goes to**: "The full address visitors are sent to. You can change
+   it later without reprinting the short link." It must start with `http://`
+   or `https://`, have no spaces, and no name or password inside it.
+3. Optionally type a **Label** (only your department sees it), such as "Open
+   house flyer", up to 200 characters.
+4. Optionally type a **Short name**, the part after `/go/`: 3 to 64 letters,
+   numbers and hyphens, not starting or ending with a hyphen. The box shows
+   the finished address as you type. Leave it blank and a six-character one is
+   made for you, leaving out characters people misread on paper (`0`, `o`,
+   `1`, `i`, `l`). **The short name cannot be changed later.**
+5. Optionally set **Expires**: "After this time the link stops redirecting.
+   Leave it blank to keep the link going." It must be in the future.
+6. Select **Create link**. The message **Link created** confirms it.
+
+A short name is stored in lower case and must be unique across the whole
+installation; one already taken is refused with "That short name is already in
+use. Choose another."
+
+### The list
+
+Each link shows its label (or short name), its state, its lifetime number of
+clicks and where it goes. The search box matches a short name, a label or an
+address.
+
+| State       | Meaning                                                    |
+| ----------- | ---------------------------------------------------------- |
+| **On**      | Visitors are sent to the address                           |
+| **Off**     | Switched off with **Link is on** in Edit. Visitors are not |
+| **Expired** | Its **Expires** time has passed. Visitors are not          |
+
+The buttons on each link are **Copy short link**, **QR code** (with
+**Download PNG**, for a flyer), **Clicks** (the click report), and, with
+`links.manage`, **Edit** and **Delete**.
+
+- **To send a printed link somewhere new**, edit **Goes to**. The short
+  address stays the same, so nothing needs reprinting.
+- **To pause a link**, edit it and untick **Link is on**: "Off, the link shows
+  visitors a "not available" page. Its clicks and settings are kept."
+- **To bring back an expired link**, edit it and clear or move **Expires**.
+- **Delete** asks first: "The link stops working at once, including anywhere
+  it is already printed or posted, and its click history is deleted. To pause
+  it instead, edit the link and switch it off." **Delete link** confirms;
+  **Keep it** backs out.
+
+### What a visitor sees
+
+Opening a short address sends the visitor straight to the link's address. No
+sign-in is needed. A short name that does not exist, a link that is off or
+expired, and a department with the module turned off all show the same plain
+**Link not available** page: "This link does not exist, has expired, or has
+been turned off." More than 120 visits a minute from one network address get a
+**Too many requests** page for a minute.
+
+### The click report
+
+**Clicks** on a link opens its report. Choose **Last 7 days**, **Last 30
+days**, **Last 90 days** or **Last 12 months**.
+
+- **Clicks** counts visits by people. **Visitors** is an estimate: the same
+  person on the same device counts once a day. **Automated visits** are link
+  previews from chat and social apps, and crawlers; they are left out of every
+  other figure, so sharing a link in a chat app does not inflate it.
+- **Clicks per day** is a chart; **Show the figures** under it opens the same
+  numbers as a table. Days are your department's days.
+- **Where clicks came from** lists the sites that sent visitors. Someone who
+  typed the address or scanned the QR code counts as **Direct or unknown**.
+- **Devices** (Phone, Tablet, Computer), **Browsers** and **Systems**.
+- **Export clicks (CSV)** downloads every stored click on the link.
+
+**What is kept about a visitor.** The time, the site they came from (its name
+only, such as `facebook.com`), and the kind of device, browser and system. No
+IP address, location or name is stored. Click detail is deleted after 365
+days; each link's lifetime total is kept.
+
+**Your web server must pass `/go/` on.** The standard installation does this.
+If a short address opens the app's "page not found" screen instead, ask your
+IT administrator; see
+[UPGRADING.md](../UPGRADING.md#short-links-a-new-module-a-go-location-and-a-daily-clean-up-task-2026-12-04).
+
+Every create, edit and delete is written to the audit log.
+
+> **Screenshot needed** (`08-161-short-links-list.png`): **Short Links** as an
+> officer with `links.manage`, with three links (one **On**, one **Off**, one
+> **Expired**), each with its click count and the **Copy short link**, **QR
+> code**, **Clicks**, **Edit** and **Delete** buttons.
+
+> **Screenshot needed** (`08-162-short-link-form.png`): the **New short link**
+> dialog with **Goes to**, **Label** and **Short name** filled in, showing the
+> finished address under **Short name**, and **Expires** blank.
+
+> **Screenshot needed** (`08-163-short-link-clicks.png`): a link's click
+> report on **Last 30 days**, with **Clicks**, **Visitors** and **Automated
+> visits**, the **Clicks per day** chart and **Where clicks came from**.
+
+---
+
 ## Public Portal Configuration
 
 **Who can use it:** officers with **settings.manage**, with the **Public
@@ -1480,7 +1603,7 @@ on the page is off until you turn it on.
 | **Contact page**                 | **Show the Contact page**, and one switch each for **Phone number**, **Email address** and **Address**                                                            |
 | **Minutes page**                 | **Show the Minutes page**. Shows only minutes the department already posts publicly. See [The Minutes page](#the-minutes-page-2026-12-02)                         |
 | **History pages**                | **Show the History pages**. Shows only what History has made public. See [The History pages](#the-history-pages-2026-12-02)                                       |
-| **Support page**                 | **Show the Support page**, **Support text**, and a **PayPal link**, **Venmo link** and **Zeffy link**. See [The Support page](#the-support-page-2026-12-02)       |
+| **Support page**                 | **Show the Support page**, **Support text**, three donation links and **List fundraising goals**. See [The Support page](#the-support-page-2026-12-02)            |
 | **Member sign-in link**          | A footer link to the address members sign in at. Leave it off to keep that address off the public website                                                         |
 
 Press **Save changes** when you are done. Turning **Publish the website** on
@@ -1589,6 +1712,42 @@ https://paypal.com" (Venmo and Zeffy likewise), and nothing is saved.
 > **Support** page with the department's text and **Give with PayPal** and
 > **Give with Zeffy** buttons.
 
+##### Fundraising goals on the Support page _(2026-12-05)_
+
+The Support page can also list what your department is raising money for,
+under **What we are raising for**, above the buttons. It lists a campaign only
+while all four of these are true:
+
+1. The **Grants & Fundraising** module is on.
+2. Under **Support page**, **Fundraising goals**, the **List fundraising
+   goals** switch is on.
+3. The campaign is marked for the website: on its card in **Grants &
+   Fundraising → Campaigns**, select **Public website** and tick **Show this
+   campaign on the public website**. See
+   [Grants & Fundraising → Showing a campaign on the public website](./12-grants-fundraising.md#showing-a-campaign-on-the-public-website-2026-12-05).
+4. The campaign's status is **Active**.
+
+Each listed campaign shows its name and description, and only the figures
+chosen on that campaign: the goal ("Goal: $25,000"), the amount raised
+("$18,400 raised so far", or "$18,400 raised of $25,000" with the goal), and a
+progress bar ("73% of the goal"). Nothing about a donor is ever shown.
+Campaigns are listed soonest to end first, up to 24.
+
+- The switch can hide every goal at once, but it cannot list a campaign that
+  is not marked.
+- While no active campaign is marked, the settings screen warns: "No active
+  campaign is marked for the public website, so no goal is listed whatever
+  this switch says. That is chosen on each campaign, in Fundraising."
+- The goals are part of the Support page, so they show only while **Show the
+  Support page** is on.
+- Turning on the switch after an upgrade lists nothing by itself: every
+  campaign starts unmarked, with no figures chosen.
+
+> **Screenshot needed** (`08-164-public-website-fundraising-goals.png`): the
+> public **Support** page with **What we are raising for** listing two
+> campaigns, one showing "raised of" its goal with a progress bar and one
+> showing only its name and description, above the **Give with** buttons.
+
 #### The Join page _(2026-11-30)_
 
 1. Turn on **Show the Join page**.
@@ -1602,6 +1761,10 @@ the **Membership Interest** integration (as the **Membership Interest Form**
 starter template does), each submission becomes an applicant in
 **Prospective Members**. See
 [Prospective Members → Creating an Applicant](./15-prospective-members.md#creating-an-applicant).
+_(2026-12-04)_ While recruitment is paused on that pipeline, the form either
+keeps applications on file or says applications are closed; the Join page
+itself does not change. See
+[Pausing Recruitment](./15-prospective-members.md#pausing-recruitment-2026-12-04).
 
 **About the two form pickers.** They offer only forms that are published and
 public. A public form opens at the address members sign in at, so linking one
@@ -2244,7 +2407,9 @@ switch between them.
   Step Completed**, **Application Status Link**, **Application Going
   Inactive**, **Application Withdrawn**, **Duplicate Application Notice**,
   **Application Follow-up Form**, **Application Contact Details Changed** and
-  **Application Follow-up Form Reminder** _(2026-10-29)_ — and the
+  **Application Follow-up Form Reminder** _(2026-10-29)_, **Application
+  Received While Recruitment Is Paused** and **Recruitment Re-opened**
+  _(2026-12-04)_ — and the
   coordinators' **Prospect Inactivity Warning** and **Application Follow-up
   Form Submitted** _(2026-10-29)_.
   _(2026-10-26)_ When
