@@ -1878,10 +1878,18 @@ class FormsService:
         return submissions, total
 
     async def get_submission_by_id(
-        self, submission_id: UUID, organization_id: UUID | str
+        self,
+        submission_id: UUID,
+        organization_id: UUID | str,
+        form_id: UUID | str | None = None,
     ) -> Optional[FormSubmission]:
-        """Get a specific submission"""
-        result = await self.db.execute(
+        """Get a specific submission.
+
+        *form_id*, when given, is the form the URL names. The submission must
+        belong to it: otherwise ``/forms/A/submissions/<one of B's>`` answered
+        with B's submission, and the audit record named form A.
+        """
+        query = (
             select(FormSubmission)
             .where(FormSubmission.id == str(submission_id))
             .where(FormSubmission.organization_id == str(organization_id))
@@ -1890,16 +1898,26 @@ class FormsService:
                 selectinload(FormSubmission.form),
             )
         )
+        if form_id is not None:
+            query = query.where(FormSubmission.form_id == str(form_id))
+        result = await self.db.execute(query)
         form_submission: Optional[FormSubmission] = result.scalar_one_or_none()
         return form_submission
 
     async def reprocess_submission_integrations(
-        self, submission_id: UUID, organization_id: UUID | str
+        self,
+        submission_id: UUID,
+        organization_id: UUID | str,
+        form_id: UUID | str | None = None,
     ) -> Tuple[Optional[FormSubmission], Optional[str]]:
-        """Re-run integrations for an existing submission."""
+        """Re-run integrations for an existing submission.
+
+        *form_id*, when given, must be the submission's own form; see
+        ``get_submission_by_id``.
+        """
         try:
             # Load the submission with its form and integrations
-            result = await self.db.execute(
+            query = (
                 select(FormSubmission)
                 .where(FormSubmission.id == str(submission_id))
                 .where(FormSubmission.organization_id == str(organization_id))
@@ -1908,6 +1926,9 @@ class FormsService:
                     selectinload(FormSubmission.form).selectinload(Form.fields),
                 )
             )
+            if form_id is not None:
+                query = query.where(FormSubmission.form_id == str(form_id))
+            result = await self.db.execute(query)
             submission = result.scalar_one_or_none()
             if not submission:
                 return None, "Submission not found"
@@ -1930,11 +1951,16 @@ class FormsService:
             return None, safe_error_detail(e)
 
     async def delete_submission(
-        self, submission_id: UUID, organization_id: UUID | str
+        self,
+        submission_id: UUID,
+        organization_id: UUID | str,
+        form_id: UUID | str | None = None,
     ) -> Tuple[bool, Optional[str]]:
-        """Delete a form submission"""
+        """Delete a form submission (of *form_id*, when given)"""
         try:
-            submission = await self.get_submission_by_id(submission_id, organization_id)
+            submission = await self.get_submission_by_id(
+                submission_id, organization_id, form_id=form_id
+            )
             if not submission:
                 return False, "Submission not found"
 
