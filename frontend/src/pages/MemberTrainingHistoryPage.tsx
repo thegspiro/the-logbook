@@ -8,7 +8,7 @@
  * - Export functionality
  */
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { trainingService, userService } from '../services/api';
@@ -21,6 +21,7 @@ import { MemberRequirementsSection } from '../components/training/MemberRequirem
 import { useAuthStore } from '../stores/authStore';
 import { Ban, GraduationCap, Download, Paperclip, Pencil, Trash2, Upload, X } from 'lucide-react';
 import { FileRemovalNotice } from '../components/training/FileRemovalNotice';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { formatDate } from '../utils/dateFormatting';
 import { isCertificationExpired, isCertificationExpiringSoon } from '../utils/certificationExpiry';
 import { formatHours, sumHoursToQuarter } from '../utils/hoursFormatting';
@@ -60,8 +61,10 @@ type SortOrder = 'asc' | 'desc';
 const RecordAttachmentsModal: React.FC<{
   recordId: string;
   courseName: string;
+  /** A voided record keeps its files but the server refuses new ones. */
+  voided: boolean;
   onClose: () => void;
-}> = ({ recordId, courseName, onClose }) => {
+}> = ({ recordId, courseName, voided, onClose }) => {
   // Mounted only while open. useDialog rather than useOverlaySurface alone:
   // this dialog dismissed on a backdrop click and had no Escape handler, so
   // removing the former would have left the X button as the only way out.
@@ -72,15 +75,21 @@ const RecordAttachmentsModal: React.FC<{
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  // A failed load said "No attachments yet." beneath a toast, which reads as
+  // a fact about the record once the toast has gone.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadKey, setLoadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setLoadFailed(false);
     void (async () => {
       try {
         const res = await documentService.getRecordAttachments(recordId);
         if (active) setAttachments(res.attachments);
-      } catch (err) {
-        toast.error(getErrorMessage(err, 'Failed to load attachments'));
+      } catch {
+        if (active) setLoadFailed(true);
       } finally {
         if (active) setLoading(false);
       }
@@ -88,7 +97,7 @@ const RecordAttachmentsModal: React.FC<{
     return () => {
       active = false;
     };
-  }, [recordId]);
+  }, [recordId, loadKey]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -155,6 +164,12 @@ const RecordAttachmentsModal: React.FC<{
 
         {loading ? (
           <p className="text-theme-text-muted py-2 text-sm">Loading…</p>
+        ) : loadFailed ? (
+          <LoadFailedNotice
+            message="The files on this record could not be loaded."
+            onRetry={() => setLoadKey((key) => key + 1)}
+            className="mb-4"
+          />
         ) : attachments.length === 0 ? (
           <p className="text-theme-text-muted py-2 text-sm">No attachments yet.</p>
         ) : (
@@ -201,17 +216,23 @@ const RecordAttachmentsModal: React.FC<{
           </ul>
         )}
 
-        <label className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium">
-          <Upload className="h-4 w-4" />
-          <span>{uploading ? 'Uploading…' : 'Upload certificate'}</span>
-          <input
-            type="file"
-            className="hidden"
-            disabled={uploading}
-            onChange={(e) => void handleUpload(e)}
-            accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx"
-          />
-        </label>
+        {voided ? (
+          <p className="text-theme-text-muted text-sm">
+            This record was voided. It keeps the files it has, but takes no new ones.
+          </p>
+        ) : (
+          <label className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium">
+            <Upload className="h-4 w-4" />
+            <span>{uploading ? 'Uploading…' : 'Upload certificate'}</span>
+            <input
+              type="file"
+              className="hidden"
+              disabled={uploading}
+              onChange={(e) => void handleUpload(e)}
+              accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx"
+            />
+          </label>
+        )}
       </div>
     </div>
   );
@@ -298,15 +319,15 @@ export const MemberTrainingHistoryPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (userId) {
-      void fetchData();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  // Moving from one member's history to another's keeps this page mounted
+  // and starts a second load while the first may be in flight. Only the
+  // newest may write, or the earlier member's records land under the later
+  // member's name.
+  const loadSeq = useRef(0);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!userId) return;
+    const seq = ++loadSeq.current;
     try {
       setLoading(true);
       setError(null);
@@ -315,15 +336,21 @@ export const MemberTrainingHistoryPage: React.FC = () => {
         userService.getUserWithRoles(userId),
         trainingService.getRecords({ user_id: userId }),
       ]);
+      if (seq !== loadSeq.current) return;
 
       setUser(userData);
       setTrainings(records);
     } catch (err: unknown) {
+      if (seq !== loadSeq.current) return;
       setError(getLoadFailureMessage(err, 'training history'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
-  };
+  }, [userId]);
+
+  useEffect(() => {
+    void fetchData();
+  }, [fetchData]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -778,6 +805,7 @@ export const MemberTrainingHistoryPage: React.FC = () => {
         <RecordAttachmentsModal
           recordId={attachmentRecord.id}
           courseName={attachmentRecord.course_name}
+          voided={Boolean(attachmentRecord.voided_at)}
           onClose={() => setAttachmentRecord(null)}
         />
       )}
