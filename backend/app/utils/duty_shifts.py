@@ -19,3 +19,17 @@ def duty_shifts_only() -> ColumnElement[bool]:
     The sheet's own record of who was there is not filtered: only totals are.
     """
     return Shift.is_outreach.is_(False)
+
+
+def shift_noun(shift: object) -> str:
+    """What a message calls this entry: an outreach sheet is an event.
+
+    Owner decision, 2026-12-05: the people on a station tour's signup sheet
+    are signed up for an event, so the messages they are shown say "event"
+    where a duty shift's say "shift". The frontend's ``shiftNoun`` in
+    ``modules/scheduling/utils/shiftBoard.ts`` is the same rule.
+
+    ``is True`` and not truthiness: callers hand this partial stand-ins as
+    well as rows, and an attribute a stand-in never set must read as a shift.
+    """
+    return "event" if getattr(shift, "is_outreach", False) is True else "shift"
