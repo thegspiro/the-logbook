@@ -5,6 +5,7 @@
  * does not exist"), and picking the option already on screen changed nothing.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { useState } from 'react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../../test/utils';
@@ -51,5 +52,61 @@ describe('WorkflowEditor approval steps', () => {
 
     const next = onChange.mock.lastCall?.[0] as TemplateWorkflow | undefined;
     expect(next?.steps[0]?.actor.position_id).toBe('captain');
+  });
+});
+
+// App review B16 pass 8: an emptied due-days or reminder box snapped back to
+// the stored number, so typing a new one appended to it ("7" then "14" read
+// 714, and a reminder of "3" then "5" read 35, cut to 30).
+describe('WorkflowEditor number boxes while a value is typed', () => {
+  function Harness({ onChange }: { onChange: (w: TemplateWorkflow) => void }) {
+    const [current, setCurrent] = useState(workflow);
+    return (
+      <WorkflowEditor
+        workflow={current}
+        kind={EvaluationTemplateKind.ANNUAL}
+        positions={[{ id: 'captain', name: 'Captain' }]}
+        onChange={(next) => {
+          setCurrent(next);
+          onChange(next);
+        }}
+      />
+    );
+  }
+
+  it('lets the due days be cleared and retyped', async () => {
+    const onChange = vi.fn<(w: TemplateWorkflow) => void>();
+    const user = userEvent.setup();
+    renderWithRouter(<Harness onChange={onChange} />);
+
+    const due = screen.getByLabelText('Due (days after period ends)');
+    await user.clear(due);
+    expect(due).toHaveValue(null);
+
+    await user.type(due, '14');
+    expect(due).toHaveValue(14);
+    expect(onChange.mock.lastCall?.[0].steps[0]?.due_days).toBe(14);
+  });
+
+  it('lets the reminder days be cleared and retyped', async () => {
+    const onChange = vi.fn<(w: TemplateWorkflow) => void>();
+    const user = userEvent.setup();
+    renderWithRouter(<Harness onChange={onChange} />);
+
+    const reminder = screen.getByLabelText('Reminder email (days before each deadline)');
+    await user.clear(reminder);
+    await user.type(reminder, '5');
+    expect(reminder).toHaveValue(5);
+    expect(onChange.mock.lastCall?.[0].reminder_days_before).toBe(5);
+  });
+
+  it('shows the stored due days again when the box is left empty', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<Harness onChange={vi.fn()} />);
+
+    const due = screen.getByLabelText('Due (days after period ends)');
+    await user.clear(due);
+    await user.tab();
+    expect(due).toHaveValue(7);
   });
 });

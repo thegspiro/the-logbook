@@ -437,6 +437,43 @@ describe('EvaluationsPage', () => {
       expect(builderOptions).not.toHaveBeenCalled();
     });
 
+    // App review B16 pass 8: picking a starter replaced a name and
+    // description already typed with the starter's own.
+    it('keeps a name and description already typed when a starter is picked', async () => {
+      listTemplates.mockResolvedValue([template()]);
+      const user = userEvent.setup();
+      renderWithRouter(<EvaluationsPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'New template' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText('Name'), 'Engine Company Annual');
+      await user.type(within(dialog).getByLabelText(/^Description/), 'For the engine crews.');
+      await user.selectOptions(within(dialog).getByLabelText('Start from'), 'annual_member');
+
+      expect(within(dialog).getByLabelText('Name')).toHaveValue('Engine Company Annual');
+      expect(within(dialog).getByLabelText(/^Description/)).toHaveValue('For the engine crews.');
+      await user.click(within(dialog).getByRole('button', { name: /create and open builder/i }));
+
+      await waitFor(() => expect(createTemplate).toHaveBeenCalled());
+      expect(createTemplate.mock.calls[0]?.[0]).toMatchObject({
+        name: 'Engine Company Annual',
+        description: 'For the engine crews.',
+        starter: 'annual_member',
+      });
+    });
+
+    it("still fills the name from each starter while the starter's own name is untouched", async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EvaluationsPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'Start from Annual Member Evaluation' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.selectOptions(within(dialog).getByLabelText('Start from'), 'probationary_check_in');
+
+      expect(within(dialog).getByLabelText('Name')).toHaveValue('Probationary Check-in');
+      expect(within(dialog).getByLabelText(/^Description/)).toHaveValue('A short check-in.');
+    });
+
     it('still offers a blank form when the starters cannot be loaded', async () => {
       listStarters.mockRejectedValue(new Error('offline'));
       renderWithRouter(<EvaluationsPage />);
