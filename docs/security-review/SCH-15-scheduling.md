@@ -4,7 +4,7 @@
 2026-09-17 (pass 6), 2026-10-06 (pass 7), 2026-10-15 (pass 8), 2026-10-19
 (pass 9), 2026-10-23 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12),
 2026-11-02 (pass 13), 2026-11-08 (pass 14), 2026-11-20 (pass 15), 2026-11-25
-(pass 16), 2026-11-29 (pass 17), 2026-12-03 (pass 18) ·
+(pass 16), 2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19) ·
 **PR:**
 [#1846](https://github.com/thegspiro/the-logbook/pull/1846) (pass 1),
 [#2628](https://github.com/thegspiro/the-logbook/pull/2628) (pass 6),
@@ -46,7 +46,13 @@ delta — a leave-of-absence self-signup feature (owner decision 2026-12-01), a
 crew-board failed-load rendering fix, and two already-merged, already-tested
 app-review fixes — B19 scheduling pass 7's locking/bounds/CSV-error fixes and
 B11 notifications pass 7's fail-closed `SchedulingNotificationsPanel` load —
-both re-verified sound rather than re-implemented)
+both re-verified sound rather than re-implemented),
+pass 19 (near-zero delta — zero backend commits in declared scope, one
+cosmetic frontend touch-target CSS commit — 0 fixed, 0 new findings; fresh
+AST route re-enumeration, 119 routes unchanged; independent re-verification
+of seat-capacity locking and officer-seat-eligibility logic, two self-scoped
+member-history routes, and the Cal.com integration's one route, all found
+sound)
 
 **Backend:** `api/v1/endpoints/scheduling.py` (115 routes, unchanged — the
 pass's +3 lines are a new keyword argument on an existing call, not a new
@@ -98,6 +104,173 @@ overnight-end date math), plus their test files — none outside
 `modules/scheduling`/`pages/scheduling` this pass (no roster/seat-filter
 files touched, unlike pass 17).
 **Migrations:** none in Scheduling's own declared scope this pass.
+
+---
+
+## Pass 19 (2026-12-05) — near-zero delta (one cosmetic frontend touch-target commit, zero backend diff), 0 fixed, 0 new findings
+
+**Step 0.** A fresh `gh api repos/thegspiro/the-logbook/pulls?state=open`
+found zero PRs with a `claude/security-review-` head branch; PR #4941
+(Feature 14, Equipment check & shifts, pass 20) had already merged
+(`05d39129f`) and carried no Scheduling file. Row 15 was confirmed the next
+`🔄`/next-due row by reading `PROGRESS.md` directly.
+
+**Baseline** `e49ad2257` (PR #4881's merge, pass 18's own head) to head
+`05d39129f` (current `main` on this worktree's fetch — `git merge-base
+--is-ancestor` confirms ancestry). 142 non-merge commits land on `main` in
+the window; `git log --no-merges <baseline>..<head> -- <every declared
+backend file>` (all 19 files individually, not a glob) returns **zero**
+commits — every declared backend file is byte-identical to pass 18's head.
+The frontend's `modules/scheduling`/`pages/scheduling` trees carry exactly
+one commit (`725a5253d`, "crew board seat buttons and night links reach 44px
+on touch"): a pure Tailwind class change on `CrewBoardSlot.tsx` adding
+`touch:min-h-11`/`touch-target-phone` to five existing buttons/links — no new
+element, no new handler, no new fetch, confirmed by reading the diff (4 lines
+changed, both hunks inside existing `className` strings).
+
+### Route re-enumeration (fresh AST walk, not trusted from the prior pass's count)
+
+Walked every `@router.<verb>()` decorator across all three declared endpoint
+files with a standalone AST script (independent of, and cross-checked
+against, `check_route_permissions.py`'s own method): **119 routes** (115 in
+`scheduling.py`, 3 in `scheduling_module_config.py`, 1 in `calcom_sync.py`)
+— unchanged from pass 18. Every route's function signature was confirmed to
+contain at least one `Depends(...)` (zero routes with no dependency at all);
+the full per-route verb/path/permission-or-dependency table was extracted
+programmatically and spot-checked against the permission each route's
+sensitivity warrants (below).
+
+### Independent spot-verification of the four focus areas named for this pass
+
+Not a re-read of the prior passes' prose — each was re-derived directly from
+the current source, since a near-zero delta is exactly the condition where a
+reviewer is tempted to only re-read the findings file instead of the code:
+
+- **Seat-capacity locking (Pitfall #27's full shape).** Read
+  `create_assignment` (`scheduling_service.py:5627`) and
+  `_validate_assignment_candidate` (`:5292`) in full. The parent `Shift` row
+  is locked first (`get_shift_by_id(..., for_update=True)`,
+  `scheduling_service.py:5676`) before any candidate check runs. The
+  headcount-cap read (`filled_query`, `:5478`), the named-seat occupancy read
+  (`occupied_query`, `:5508`), and the administrative-seat-cap read
+  (`administrative_occupied_query`, `:5545`) all carry an explicit
+  `.with_for_update()` on the **count query itself**, with a comment
+  correctly explaining why a lock on the parent row alone is insufficient
+  under InnoDB REPEATABLE READ (the count would still answer from the
+  pre-lock snapshot). Both halves of Pitfall #27 are present at all three
+  capacity-check sites. No gap found.
+- **Org-scoping on by-id shift/template/eligibility queries.** Re-read
+  `get_member_hours_history`/`get_member_shift_history`
+  (`scheduling.py:3677`, `:3777`) — both self-scoped routes resolve the
+  target `user_id` through `User.organization_id ==
+current_user.organization_id` before calling the service, and answer 404
+  (never 403) on a cross-org id, closing the enumeration oracle Pitfall #14
+  warns about. `calcom_sync.py`'s one route resolves its `Integration` row
+  through `organization_id` before ever constructing a `CalcomService`
+  client (`_get_calcom_integration`, `calcom_sync.py:24`).
+- **Shift eligibility — can a client bypass the server-side check.**
+  `_validate_assignment_candidate`'s eligibility branch
+  (`scheduling_service.py:5572`) always calls
+  `ShiftEligibilityService.get_eligible_positions(candidate, organization_id,
+shift.id)` server-side and checks the _requested seat specifically_
+  (`self._seat_in(eligible, position_value)`), not merely "eligible for
+  something on this shift" — the bug class the file's own comments say was
+  closed in an earlier pass (the officer-seat self-escalation, SCH-1, and the
+  open-to-all-shift seat-specific gap). The one override path
+  (`seat_override`) is reachable only when `self_signup` is `False`
+  (`create_assignment:5732`, `seat_override=None if self_signup else
+seat_override`), so a self-signing member can never set it, and even an
+  officer's override is refused for any seat a rank/certification/program/
+  open-position already grants (`CANONICAL_POSITIONS` check,
+  `scheduling_service.py:5592`) — confirmed by reading the condition, not
+  assumed from its name. No client-supplied flag reaches the eligibility
+  decision.
+- **Cal.com integration.** `calcom_sync.py` has exactly one route
+  (`GET /bookings`, `integrations.manage`) and it only _pulls_ from Cal.com's
+  API (`CalcomService.list_bookings()`) — there is no inbound-webhook route
+  in this file or in `services/integration_services/calcom_service.py`
+  (confirmed by reading both files in full this pass, not grepping for a
+  decorator). An inbound Cal.com webhook, if one exists, is registered under
+  `api/public/` and is Feature 03's declared scope
+  (`PUB-03-public-surface-webhooks.md`), not re-reviewed here — consistent
+  with every prior pass's scope-boundary note. Pitfall #36's idempotency
+  question does not apply to this file: it has no write path at all, scheduled
+  or otherwise (`list_bookings` is a read-only passthrough).
+- **Outreach-sheet-credit self-crediting.** Re-read
+  `services/outreach_sheet_credit.py` in full (zero diff since pass 16,
+  confirmed by `git diff --stat`). Both routes
+  (`GET /outreach-credit` preview, `POST /outreach-credit` apply,
+  `scheduling.py`) require `scheduling.manage` — a member cannot reach either
+  one to credit themself or anyone else. The credit figures are derived
+  entirely from the shift's own RSVP/attendance rows already written through
+  an org-scoped, authenticated check-in/check-out/closeout path; nothing in
+  this file accepts a client-supplied hours or attendee value. There is no
+  self-crediting surface in this feature.
+
+### Permission-sensitivity spot check (fresh AST extraction, sampled against CHECKLIST §2)
+
+Of the 115 routes in `scheduling.py`, 62 carry an explicit
+`require_permission(...)`/`require_all_permissions(...)` string and 53 gate
+only on `get_current_user` (re-counted programmatically from the same AST
+walk, not estimated) — the 53 are each already individually documented in
+this file or pass 14/16/18 as a deliberately self-scoped or manager-
+layer-enforced path (e.g. `/shifts/{id}/signup`, `/time-off/{id}/review`,
+`/eligibility/settings` `GET`, every `/my-*` route). Of the 62 permission-
+gated routes, none pairs a `.manage`-sensitivity operation with a `.view`-
+only gate: every create/update/delete on shifts, templates, patterns,
+apparatus, call types, and settings requires `scheduling.manage`; every
+report/export route requires `scheduling.report`; swap/time-off self-service
+requires `scheduling.swap`. No XC-2-shaped mismatch found.
+
+### No new application-code defects
+
+Worked the pass's (near-nonexistent) delta and the four focus areas against
+all seven `CHECKLIST.md` dimensions: authentication (every route's
+dependency re-confirmed by fresh AST walk, unchanged), authorization
+(spot-checked above, no mismatch), tenant isolation (spot-checked above, no
+gap), injection (no `.like()`/`.ilike()` or raw SQL in the one touched line),
+data exposure (the frontend commit touches only CSS classes, no new field),
+abuse resistance (capacity locking re-verified sound), schema/migration
+integrity (no new model/migration this pass; `validate_migrations.py
+--strict` below is clean against the whole chain).
+
+### Re-verified standing items
+
+- **SCH-9, SCH-10, SCH-13, SCH-16, SCH-18, SCH-19 (fixed/accepted,
+  unchanged)** — every named file shows zero diff since pass 18
+  (`git diff --stat` empty for each, checked individually).
+- **SCH-15, SCH-17 (scope-boundary, unchanged)** — the External Shift Hours
+  quartet and `shift_history_import_*` group both show zero diff this
+  window.
+- **SCH-20 (accepted, unchanged)** — `member_supervisor_service.py` shows
+  zero diff since pass 14 (`git diff e49ad2257..origin/main --
+member_supervisor_service.py` empty), re-confirmed directly rather than
+  assumed from the prior pass's note.
+
+### Guard tests
+
+None added this pass — nothing changed that a new guard would cover, and
+every existing invariant checked above already has a standing test (capacity
+locking: `test_capacity_locking.py`; org-scoping: `test_org_scoping_ratchet.py`;
+the self-scoped member-history 404-not-403 behavior and SCH-9's responding-
+members check: `test_scheduling_org_scoping.py`).
+
+### Completion gate
+
+| Check                                                                                                                                                                                                | Result                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (pinned 7.4.1, matching CI)                                                                                                                                            | 0 errors                                                      |
+| `black --check app/ tests/ alembic/` (pinned 26.10.1, matching CI)                                                                                                                                   | clean (3697 files unchanged)                                  |
+| `isort --check-only app/ tests/ alembic/` (pinned 9.0.2, matching CI)                                                                                                                                | clean                                                         |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                                                 | PASSED — 860 revisions, single head `d4e371e0032e`            |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                    | 350 routes, 0 errors/0 warnings                               |
+| Scoped backend suite (`-k "scheduling or shift_eligibility or pre_shift_work or outreach_sheet or calcom"`)                                                                                          | 756 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| Standing guard suites (capacity locking, org-scoping ratchet, LIKE escaping, CSV sweep, `create_all`-table tolerance, migration chain, account-status gates, log-call shape, baseline member grants) | 191 passed                                                    |
+| `npm run typecheck`                                                                                                                                                                                  | 0 errors                                                      |
+| `npm run lint`                                                                                                                                                                                       | 0 errors/warnings (`--max-warnings 10`)                       |
+
+Row 15 → ✅ (pending this PR's merge); next is Feature 16 (Events & requests)
+— re-check `gh api .../pulls` fresh rather than trusting this note.
 
 ---
 

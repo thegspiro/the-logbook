@@ -381,17 +381,19 @@ def key_value_table(rows: List[List[Any]], label_fraction: float = 0.35) -> Tabl
     )
 
 
-def padded(paragraphs: List[Paragraph]) -> Table:
-    """Body text inset to line up with the heading and table text above."""
+def padded(paragraphs: List[Paragraph], lead: bool = True) -> Table:
+    """Body text inset to line up with the heading and table text above.
+
+    *lead* is the space that sets the text off from a heading band; a block
+    that continues one already under its heading passes ``False``.
+    """
+    commands: List[Any] = [("LEFTPADDING", (0, 0), (-1, -1), 8)]
+    if lead:
+        commands.append(("TOPPADDING", (0, 0), (-1, 0), 8))
     return Table(
         [[p] for p in paragraphs],
         colWidths=[CONTENT_WIDTH],
-        style=body_table_style(
-            [
-                ("LEFTPADDING", (0, 0), (-1, -1), 8),
-                ("TOPPADDING", (0, 0), (-1, 0), 8),
-            ]
-        ),
+        style=body_table_style(commands),
     )
 
 

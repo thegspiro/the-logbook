@@ -191,7 +191,7 @@ The platform has significant groundwork for this module:
 
 **Database tables** (migration `20260201_0017`):
 
-- `fundraising_campaigns` — campaign management with types, goals, statuses, public page support
+- `fundraising_campaigns` — campaign management with types, goals, statuses, and what the department's public website may show of each (see [Fundraising goals](PUBLIC_WEBSITE.md#fundraising-goals))
 - `donors` — full donor CRM with contact info, giving history, tags, communication preferences
 - `donations` — individual donation records with payment methods, recurring support, dedications, tax receipts
 - `pledges` — commitment tracking with payment schedules and reminders

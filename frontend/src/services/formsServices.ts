@@ -259,7 +259,8 @@ export interface DocumentRecord {
   folder_id?: string;
   name: string;
   description?: string;
-  file_name: string;
+  /** `DocumentResponse.file_name` is Optional: null when no file name is stored. */
+  file_name: string | null;
   file_size: number;
   file_type?: string;
   has_file: boolean;

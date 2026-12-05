@@ -15,6 +15,7 @@ import { Clock, Download, FileText, Mail, MapPin, Pencil, Phone, Stethoscope } f
 import { medicalScreeningService } from '../services/api';
 import type { ScreeningInfoDocument, ScreeningInfoPage } from '../types';
 import { documentsService } from '../../../services/documentsService';
+import { saveFile } from '../../../utils/fileDownload';
 import { useAuthStore } from '../../../stores/authStore';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { Skeleton } from '../../../components/ux/Skeleton';
@@ -71,15 +72,7 @@ export const PhysicalsInfoPage: React.FC = () => {
   const handleDownload = useCallback(async (doc: ScreeningInfoDocument) => {
     setDownloadError(null);
     try {
-      const blob = await documentsService.downloadDocument(doc.id);
-      const url = URL.createObjectURL(blob);
-      const a = window.document.createElement('a');
-      a.href = url;
-      a.download = doc.file_name || doc.name;
-      window.document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      saveFile(await documentsService.downloadDocument(doc.id, doc.file_name || doc.name));
     } catch (err: unknown) {
       setDownloadError(getActionFailureMessage(err, `download ${doc.name}`));
     }

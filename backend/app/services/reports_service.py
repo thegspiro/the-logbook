@@ -415,8 +415,10 @@ class ReportsService:
             status_val2 = str(getattr(record.status, "value", record.status))
             if status_val2 == TrainingStatus.COMPLETED.value:
                 course_stats[cid]["completed"] += 1
-            if record.hours_completed:
-                course_stats[cid]["total_hours"] += float(record.hours_completed)
+                # Completed hours only, as the member table above counts
+                # them: the two sit on one report and have to agree.
+                if record.hours_completed:
+                    course_stats[cid]["total_hours"] += float(record.hours_completed)
         course_breakdown = list(course_stats.values())
 
         # ── Per-requirement program progress (TC3, RPT5-29-1) ──

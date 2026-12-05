@@ -50,6 +50,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import { getActionFailureMessage, getLoadFailureMessage, toAppError } from '../utils/errorHandling';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
 import { fileTypeLabel } from '../utils/fileTypeLabel';
+import { saveFile } from '../utils/fileDownload';
 import { StatGrid } from '@/components/ux/StatGrid';
 
 type ViewMode = 'grid' | 'list';
@@ -441,15 +442,8 @@ const DocumentsPage: React.FC = () => {
   const handleDownloadDocument = useCallback(async (doc: DocumentRecord) => {
     setError(null);
     try {
-      const blob = await documentsService.downloadDocument(doc.id);
-      const url = URL.createObjectURL(blob);
-      const a = window.document.createElement('a');
-      a.href = url;
-      a.download = doc.file_name || doc.name;
-      window.document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      // The server's Content-Disposition name wins; these are only the fallback.
+      saveFile(await documentsService.downloadDocument(doc.id, doc.file_name || doc.name));
     } catch (err: unknown) {
       setError(getActionFailureMessage(err, 'download the document'));
     }
@@ -520,6 +514,10 @@ const DocumentsPage: React.FC = () => {
         uploadForm.folder !== uploadInitialFolder),
     onClose: () => setShowUploadModal(false),
   });
+  // Held open while the upload runs, as the delete dialog is: closing it did
+  // not stop the request, so the file still landed after the user had
+  // discarded it.
+  const uploadInFlight = showUploadModal && actionLoading;
 
   const breadcrumbItems: BreadcrumbItem[] = [
     {
@@ -995,11 +993,19 @@ const DocumentsPage: React.FC = () => {
                             <div className="flex min-w-0 items-center space-x-2">
                               <File className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
                               <div className="min-w-0">
-                                <p className="text-theme-text-primary max-w-xs truncate text-sm font-medium">
+                                <p
+                                  className="text-theme-text-primary max-w-xs truncate text-sm font-medium"
+                                  title={doc.name}
+                                >
                                   {doc.name}
                                 </p>
                                 {doc.description && (
-                                  <p className="text-theme-text-muted max-w-xs truncate text-xs">{doc.description}</p>
+                                  <p
+                                    className="text-theme-text-muted max-w-xs truncate text-xs"
+                                    title={doc.description}
+                                  >
+                                    {doc.description}
+                                  </p>
                                 )}
                                 {doc.under_correction_since && (
                                   <DocumentCorrectionNotice
@@ -1158,7 +1164,11 @@ const DocumentsPage: React.FC = () => {
           >
             <div className="flex min-h-screen items-center justify-center px-4">
               <div className="modal-overlay" aria-hidden="true" />
-              <DialogPanel onClose={requestCloseUpload} className="relative w-full max-w-lg">
+              <DialogPanel
+                onClose={requestCloseUpload}
+                closeOnEscape={!uploadInFlight}
+                className="relative w-full max-w-lg"
+              >
                 <form
                   noValidate
                   onSubmit={(e) => {
@@ -1175,7 +1185,8 @@ const DocumentsPage: React.FC = () => {
                         type="button"
                         data-dialog-close
                         onClick={requestCloseUpload}
-                        className="text-theme-text-muted hover:text-theme-text-primary"
+                        disabled={uploadInFlight}
+                        className="text-theme-text-muted hover:text-theme-text-primary disabled:cursor-not-allowed disabled:opacity-50"
                         aria-label="Close dialog"
                       >
                         <X className="h-5 w-5" aria-hidden="true" />
@@ -1289,7 +1300,8 @@ const DocumentsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={requestCloseUpload}
-                      className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-4 py-2 transition-colors"
+                      disabled={uploadInFlight}
+                      className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-4 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Cancel
                     </button>

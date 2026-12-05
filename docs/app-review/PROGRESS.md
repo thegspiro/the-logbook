@@ -45,8 +45,8 @@ from its open list.
 | B4  | facilities                 | FAC2   | ✅     |
 | B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ✅     |
-| B7  | equipment-check            | EC2    | ⬜     |
-| B8  | documents                  | DOC2   | ⬜     |
+| B7  | equipment-check            | EC2    | ✅     |
+| B8  | documents                  | DOC2   | ✅     |
 | B9  | membership pipeline        | MP2    | ⬜     |
 | B10 | messaging & communications | MSG2   | ⬜     |
 | B11 | notifications              | NOTIF2 | ⬜     |
@@ -4509,6 +4509,35 @@ secrets redacted for non-admins. See
   seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
+
+- **B8 documents ✅ (pass 8).** Took up pass 7's open list and checked the
+  physicals page's new folder. **8 fixed, 1 flagged:**
+  - DOC2-26: two concurrent uploads with no folder could answer 500.
+  - DOC2-27: folder-creation logs carried names and titles.
+  - DOC2-29: downloads ignored the server's filename.
+  - DOC2-30: a failed permissions load read "No permissions match".
+  - DOC2-31: the upload dialog could be discarded mid-upload.
+  - DOC2-32: `file_name` was typed as always present.
+  - DOC2-33: truncated names had no title.
+  - DOC2-34: the check sheet ticked headers and printed no expiry date.
+  - Flagged: DOC2-28 (MED), existing installations never get the Medical
+    Screening folder.
+
+  Gate clean. See documents.md → Pass 8. Next: B9 membership pipeline.
+
+- **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
+  equipment-check since pass 7, so this pass took up its open list.
+  **6 fixed, 0 flagged:**
+  - EC2-45 (MED): a retry after a lost answer bypassed the replay guard.
+  - EC2-42: the shift reminder named only basic apparatus, from an unscoped
+    lookup.
+  - EC2-43: one shift's error resent the other shifts' reminders.
+  - EC2-44: the "last check" prefill ordered by start and took a partial
+    standalone check.
+  - EC2-46: the template list reloaded the page, and its switch was too small.
+  - EC2-47: the move-tag dialog kept a choice across a new search.
+
+  Gate clean. See equipment-check.md → Pass 8. Next: B8 documents.
 
 - **B6 meetings & minutes ✅ (pass 8).** Reviewed three cross-cutting changes
   since pass 7 (waiver-read auditing, photo metadata, the revision gate) and

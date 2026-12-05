@@ -211,6 +211,12 @@ the acknowledgement the workflow collects, unsigned. It follows the tab's
 choices of form (evaluator or self-evaluation), review period and figures,
 and takes those figures from `preview_template`, so the two cannot disagree.
 
+A preview's sections break across pages between items _(2026-12-05)_. A
+signed record keeps each section on one page; a preview prints several lines
+under every item, so a section kept whole often left most of the page above
+it empty. A break never falls inside an item, and a section's heading and
+description stay with its first item.
+
 Every page carries a "PREVIEW – NOT A RECORD" banner, footer and diagonal
 mark, the document has no record fingerprint, it is not PDF/A and nothing is
 stored. Whose figures it may carry is the on-screen preview's rule (owner
@@ -457,7 +463,7 @@ printed on the PDF, which carries both parts in full.
   it was. The response is outside the record hash, so both PDFs carry the hash
   the signatures attested to. `GET /{id}/document` serves the latest PDF;
   `?version=signed` serves the signed one.
-- **Amendment** (`POST /{id}/amend`, `manage`): reopens a finalized
+- **Amendment** (`POST /{id}/amend`, `manage` + step-up since 2026-12-05): reopens a finalized
   evaluation as revision N+1 from the evaluator onward. The self-evaluation
   carries over; the evaluator's part returns as a draft holding their previous
   answers; calibration, approvals and the acknowledgement run again; due dates
@@ -648,7 +654,7 @@ All under `/api/v1/evaluations`.
 | `POST /{id}/calibration/complete`                                                                                             | the person named on the step, else `view_all`; never the evaluator                            |
 | `GET /{id}/steps/{key}/assignee-candidates`                                                                                   | `manage`                                                                                      |
 | `PUT /{id}/steps/{key}/assignee`                                                                                              | `manage`, with step-up                                                                        |
-| `POST /{id}/amend`                                                                                                            | `manage`                                                                                      |
+| `POST /{id}/amend`                                                                                                            | `manage`, with step-up                                                                        |
 | `POST /{id}/delete`                                                                                                           | `delete`, with step-up                                                                        |
 | `PUT /{id}/response`, `POST /{id}/response/submit`                                                                            | the member                                                                                    |
 

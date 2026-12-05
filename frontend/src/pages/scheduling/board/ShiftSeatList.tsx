@@ -21,6 +21,7 @@ import {
   memberSignupClosedReason,
   outreachTitle,
   shiftHeading,
+  shiftNoun,
   shiftStatusInfo,
   statusBadgeLabel,
 } from '../../../modules/scheduling/utils/shiftBoard';
@@ -100,6 +101,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
   const acceptBlocked = signupClosed ?? offerBlockedReason ?? unavailableReason;
   const isSheet = variant === 'sheet';
   const isOutreach = outreachTitle(shift) !== null;
+  const noun = shiftNoun(shift);
   // With more than one job still open the member has to say which they want,
   // so the single button below gives way to the seats themselves.
   const openRoleCount = (shift.outreach_roles ?? []).filter((slot) => slot.remaining > 0).length;
@@ -177,9 +179,9 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
                 }`}
                 aria-label={
                   takeable
-                    ? `Take the ${named ?? 'open'} seat on this shift`
+                    ? `Take the ${named ?? 'open'} seat on this ${noun}`
                     : !info.isOpen
-                      ? `${named ?? 'Open'} seat — this shift is closed to signups`
+                      ? `${named ?? 'Open'} seat — this ${noun} is closed to signups`
                       : unavailableReason
                         ? `${named ?? 'Open'} seat — ${unavailableReason}`
                         : `${named ?? 'Open'} seat — you are not cleared for it`
@@ -232,7 +234,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
                 onClick={() => onAnswerOffer(offerToMe, true)}
                 className="btn-primary btn-sm rounded-lg px-3 font-semibold"
               >
-                Take the shift
+                Take the {noun}
               </button>
             )}
             <button
@@ -253,7 +255,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
             Offered to {offerFromMe.target_user_name ?? 'a member'}
           </p>
           <p className="text-theme-text-secondary mt-0.5 text-xs">
-            The shift is still yours until they accept. Nobody else can claim the seat while the offer stands.
+            The {noun} is still yours until they accept. Nobody else can claim the seat while the offer stands.
           </p>
           {onCancelOffer && (
             <button
@@ -274,10 +276,10 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
               started", and they mirror the backend rule's own precedence —
               its window check defers to the mutability check for both. */}
           {info.isCancelled
-            ? 'This shift was cancelled.'
+            ? `This ${noun} was cancelled.`
             : shift.is_finalized
-              ? 'This shift has been finalized.'
-              : (signupClosed ?? 'This shift has already run.')}
+              ? `This ${noun} has been finalized.`
+              : (signupClosed ?? `This ${noun} has already run.`)}
         </p>
       ) : info.isMine ? (
         // While an offer of this seat stands, the only move is the banner's
@@ -294,7 +296,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
               isSheet ? 'min-h-[52px]' : 'min-h-[44px]'
             }`}
           >
-            Give up this shift
+            Give up this {noun}
           </button>
         )
       ) : info.capacity !== null && info.openSeats === 0 ? (
@@ -329,8 +331,8 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
               : claimable.outreachRoleLabel
                 ? `Sign up as ${claimable.outreachRoleLabel}`
                 : info.capacity === null
-                  ? 'Join this shift'
-                  : 'Take a seat on this shift'}
+                  ? `Join this ${noun}`
+                  : `Take a seat on this ${noun}`}
           </button>
         </div>
       ) : (

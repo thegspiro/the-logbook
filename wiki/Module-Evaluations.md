@@ -60,8 +60,9 @@ evaluations you can see there are past a due date.
   nobody signs two approvals on one evaluation _(2026-11-16)_. Holding the
   approving position or `view_all` does not change that. See
   [Naming who takes a step](#naming-who-takes-a-step).
-- **Signing**, **deleting**, **naming who takes a step**, **handing over work**
-  and **downloading a period's signed PDFs** ask the person to confirm their identity again
+- **Signing**, **amending** _(2026-12-05)_, **deleting**, **naming who takes a
+  step**, **handing over work** and **downloading a period's signed PDFs** ask
+  the person to confirm their identity again
   (password, passkey or authenticator), as other sensitive actions do — see
   [Authentication](Security-Authentication).
 
@@ -572,7 +573,8 @@ are footed "Page X of Y" _(2026-11-20)_; a PDF frozen before then keeps its
   acknowledgement run again, with new due dates counted from the amendment.
   The self-evaluation is kept. The earlier text and PDF are not kept; the
   reason, who amended it and when are shown on the evaluation and printed on
-  the next PDF.
+  the next PDF. Because it discards the signed PDF and any response, amending
+  asks the manager to confirm their identity first _(2026-12-05)_.
 - **Deleting** (`evaluations.delete`). **Delete** removes an evaluation, its
   signatures and its PDF for good, with a reason. A record that it was
   deleted, by whom and why stays on the member's history, where the member

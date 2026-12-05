@@ -5,6 +5,37 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: Short Links, December 4 – 5, 2026
+
+One new feature, filed on its own ahead of the next regular pass. The
+engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-short-links-december-4--5-2026).
+
+- **The department can run its own link shortener.** The new **Short Links**
+  module turns a long address into a short one on the department's own site,
+  such as `/go/open-house`, for a flyer, a sign or a social post. Each link
+  has a QR code to download, can be pointed somewhere new without reprinting
+  it, and can be switched off or given an expiry. Nothing is sent to an
+  outside shortening service. See [Short Links](Module-Short-Links).
+- **Each link counts its clicks.** The click report shows clicks per day, an
+  estimate of distinct visitors, and which sites, devices, browsers and
+  systems the clicks came from, with a CSV export. Link previews and crawlers
+  are counted apart as **Automated visits**.
+- **No visitor's address is stored.** A click keeps the time, the referring
+  site's host name and a device, browser and system family. Click detail is
+  deleted after 365 days; each link's lifetime total is kept. See
+  [Privacy & Data Rights](Security-Privacy).
+- **It is off until you switch it on.** Go to **Settings → Modules → Short
+  Links**. `links.view` and `links.manage` are granted to the seeded Chief,
+  Deputy Chief, Assistant Chief, President, Community Outreach Manager and
+  Communications Officer positions; grant them by hand to positions the
+  department created. See [Role System](Role-System).
+- **Before upgrading:** two migrations, neither changing an existing table.
+  If you serve the frontend from your own nginx, add the `location ^~ /go/`
+  block from `frontend/nginx.conf`, as "Short Links: a new module…" in
+  `docs/UPGRADING.md` describes. Without it a short address opens the app's
+  "page not found" screen.
+
 ## Recent changes: December 3 – 4, 2026
 
 The engineering audit is
