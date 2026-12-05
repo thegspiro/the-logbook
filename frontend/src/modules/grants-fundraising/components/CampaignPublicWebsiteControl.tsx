@@ -1,0 +1,178 @@
+/**
+ * Whether a campaign is listed on the department's public website, and which
+ * of its figures the public may see there.
+ *
+ * Shown on each campaign card. A `fundraising.manage` holder marks a campaign
+ * for the website and chooses, separately, its goal, the amount raised and a
+ * progress bar; none is shown until it is chosen. The website lists a marked
+ * campaign only while it is Active and the website's own fundraising switch
+ * is on (Public website settings), which this control does not change.
+ */
+
+import React, { useState } from 'react';
+import toast from 'react-hot-toast';
+import { Globe } from 'lucide-react';
+import { Modal } from '@/components/Modal';
+import { getErrorMessage } from '@/utils/errorHandling';
+import { fundraisingService } from '../services/api';
+import type { FundraisingCampaign } from '../types';
+
+interface CampaignPublicWebsiteControlProps {
+  campaign: FundraisingCampaign;
+  canManage: boolean;
+  onChanged: () => void;
+}
+
+interface Choices {
+  publicPageEnabled: boolean;
+  publicShowGoal: boolean;
+  publicShowRaised: boolean;
+  publicShowProgress: boolean;
+}
+
+type Figure = Exclude<keyof Choices, 'publicPageEnabled'>;
+
+const FIGURES: readonly { name: Figure; label: string; hint: string }[] = [
+  { name: 'publicShowGoal', label: 'Show the goal', hint: 'The amount the campaign is trying to raise.' },
+  {
+    name: 'publicShowRaised',
+    label: 'Show the amount raised',
+    hint: 'The total of completed donations, as this page shows it.',
+  },
+  {
+    name: 'publicShowProgress',
+    label: 'Show a progress bar',
+    hint: 'How far along the campaign is, as a percentage of its goal. Shows no dollar amount on its own.',
+  },
+];
+
+const choicesOf = (campaign: FundraisingCampaign): Choices => ({
+  publicPageEnabled: campaign.publicPageEnabled,
+  publicShowGoal: campaign.publicShowGoal ?? false,
+  publicShowRaised: campaign.publicShowRaised ?? false,
+  publicShowProgress: campaign.publicShowProgress ?? false,
+});
+
+export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControlProps> = ({
+  campaign,
+  canManage,
+  onChanged,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [choices, setChoices] = useState<Choices>(() => choicesOf(campaign));
+
+  const start = () => {
+    setChoices(choicesOf(campaign));
+    setOpen(true);
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      // Every choice goes on every save: an omitted one would be left as it
+      // was stored, and a figure unticked here would stay public.
+      await fundraisingService.updateCampaign(campaign.id, { ...choices });
+      toast.success(
+        choices.publicPageEnabled
+          ? 'Campaign is marked for the public website'
+          : 'Campaign is not on the public website'
+      );
+      setOpen(false);
+      onChanged();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not change the campaign'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saved = choicesOf(campaign);
+  const isDirty = (Object.keys(saved) as (keyof Choices)[]).some((key) => saved[key] !== choices[key]);
+
+  return (
+    <div className="space-y-1">
+      {campaign.publicPageEnabled && (
+        <div>
+          <span className="badge inline-flex items-center gap-1 bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300">
+            <Globe className="h-3 w-3" aria-hidden="true" />
+            Marked for the public website
+          </span>
+          {campaign.status !== 'active' && (
+            <p className="text-theme-text-secondary mt-1 text-sm">Listed there only while the campaign is Active.</p>
+          )}
+        </div>
+      )}
+      {canManage && (
+        <button
+          type="button"
+          className="touch:min-h-11 text-sm font-medium text-red-800 hover:underline dark:text-red-300"
+          onClick={start}
+        >
+          Public website
+        </button>
+      )}
+      <Modal
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title={`${campaign.name} on the public website`}
+        size="md"
+        isDirty={isDirty}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+        footer={
+          <>
+            <button type="submit" className="btn-primary" disabled={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </button>
+            <button type="button" className="btn-secondary" disabled={saving} onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-theme-text-secondary text-sm">
+            A marked campaign is listed on the website&rsquo;s Support page with its name and description, while it is
+            Active and the website lists fundraising goals. Each figure below is a separate choice. Nothing about a
+            donor is shown.
+          </p>
+          <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              className="form-checkbox"
+              checked={choices.publicPageEnabled}
+              disabled={saving}
+              onChange={(event) => setChoices((prev) => ({ ...prev, publicPageEnabled: event.target.checked }))}
+            />
+            Show this campaign on the public website
+          </label>
+          <fieldset className="space-y-3" disabled={saving || !choices.publicPageEnabled}>
+            <legend className="text-theme-text-primary text-sm font-semibold">Figures the public may see</legend>
+            {FIGURES.map(({ name, label, hint }) => (
+              <div key={name}>
+                <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="form-checkbox"
+                    checked={choices[name]}
+                    aria-describedby={`campaign-${campaign.id}-${name}-hint`}
+                    onChange={(event) => setChoices((prev) => ({ ...prev, [name]: event.target.checked }))}
+                  />
+                  {label}
+                </label>
+                <p id={`campaign-${campaign.id}-${name}-hint`} className="text-theme-text-secondary text-sm">
+                  {hint}
+                </p>
+              </div>
+            ))}
+          </fieldset>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+export default CampaignPublicWebsiteControl;

@@ -169,9 +169,19 @@ An installation can now publish a website for its department's community
   Minutes module's own public posting setting and cannot stand in for it.
 - **The Support page links out; it takes no money** (owner decision,
   2026-12-02). It carries one link each for PayPal, Venmo and Zeffy, held to
-  those providers' own domains. Publicly viewable fundraising goals or
-  projects were named by the owner as a possible later addition and are not
-  built: campaign figures in the Fundraising module are not shown.
+  those providers' own domains.
+- **Fundraising goals are opt-in per campaign, figure by figure** (owner
+  decisions, 2026-12-05). The Support page lists a campaign only while it is
+  Active, marked for the public website on its own card, the Grants &
+  Fundraising module is on and the website's **List fundraising goals** switch
+  is on. The goal, the amount raised and a progress bar are three separate
+  choices on the campaign and all start off. Completed, paused and cancelled
+  campaigns are not listed, and a campaign has no page of its own. A campaign
+  that already carried the older, unused "public page" flag is not listed on
+  upgrade, because the website's switch starts off. Decided and not yet built:
+  per campaign, a count of gifts or a list of donor names, each name approved
+  by a `fundraising.manage` holder before it shows, and never a gift marked
+  anonymous or an amount.
 - **A news post is a title and plain text** (2026-11-30): no pictures, no
   formatting, no publishing at a set future time, and no RSS feed.
 - **Writing posts needs `settings.manage`** (2026-11-30). There is no narrower
@@ -14713,6 +14723,24 @@ shades are low-contrast on light surfaces.
 
 **The decision:** map a known set of colours in the frontend, or drop folder
 colours.
+
+## Documents — Decisions From App Review B8 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/documents.md` → Pass 8.
+
+### DOC2-28 (MED) — Existing installations never get the Medical Screening folder
+
+`e91698e42` added a `medical-screening` system folder, which the physicals
+information page lists its forms from. Only `initialize_system_folders`
+creates it, and that runs only when an organization has no General Documents
+or meeting-minutes folder. The commit added no migration. So every
+installation that existed before it has no such folder: the physicals page
+lists no forms (`screening_info_page_service.py` returns none), and there is
+no system folder to upload them to. New organizations do get it.
+
+**The decision:** add a data migration that creates the folder for every
+organization, as `20260215_0200_add_apparatus_system_folder.py` did for
+Apparatus, or have the information page create it on first use.
 
 ## Notifications — Decisions From App Review B11 Pass 7 (2026-12-01)
 

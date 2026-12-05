@@ -434,6 +434,10 @@ STEPUP_HANDLERS = {
     # hands over a period's personnel records at once, as the audit-log and
     # error exports above hand over theirs.
     ("evaluations.py", "export_period_pdfs"),
+    # Amending a finalized evaluation (owner decision 2026-12-05): it discards
+    # the signed PDF, the earlier parts and any response the member wrote, so
+    # it re-verifies as deleting one does.
+    ("evaluations.py", "amend_evaluation"),
 }
 
 

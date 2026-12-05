@@ -3,6 +3,7 @@
  */
 
 import api from './apiClient';
+import { fetchFile, type DownloadedFile } from '../utils/fileDownload';
 import type { DocumentFolder, DocumentRecord, DocumentsSummary } from './formsServices';
 
 /** A position a folder can be restricted to; `allowed_roles` holds its `id`. */
@@ -126,11 +127,9 @@ export const documentsService = {
     return response.data;
   },
 
-  async downloadDocument(documentId: string): Promise<Blob> {
-    const response = await api.get<Blob>(`/documents/${documentId}/download`, {
-      responseType: 'blob',
-    });
-    return response.data;
+  /** The file under the server's Content-Disposition name, else *fallback*. */
+  async downloadDocument(documentId: string, fallback: string): Promise<DownloadedFile> {
+    return fetchFile(api, `/documents/${documentId}/download`, fallback);
   },
 
   async getPublishedMinutesAttachments(documentId: string): Promise<PublishedMinutesAttachment[]> {
@@ -138,11 +137,12 @@ export const documentsService = {
     return response.data;
   },
 
-  async downloadPublishedMinutesAttachment(documentId: string, attachmentId: string): Promise<Blob> {
-    const response = await api.get<Blob>(`/documents/${documentId}/minutes-attachments/${attachmentId}/file`, {
-      responseType: 'blob',
-    });
-    return response.data;
+  async downloadPublishedMinutesAttachment(
+    documentId: string,
+    attachmentId: string,
+    fallback: string
+  ): Promise<DownloadedFile> {
+    return fetchFile(api, `/documents/${documentId}/minutes-attachments/${attachmentId}/file`, fallback);
   },
 
   async deleteDocument(documentId: string): Promise<void> {
