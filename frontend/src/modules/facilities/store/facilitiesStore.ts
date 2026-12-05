@@ -15,7 +15,7 @@ import type {
   FacilityDashboardInspectionPreview,
   FacilityDashboardMaintenancePreview,
 } from '../../../services/facilitiesServices';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 
 interface DashboardStats {
   totalFacilities: number;
@@ -51,6 +51,12 @@ interface FacilitiesState {
   isLoadingDetail: boolean;
   isLoadingDashboard: boolean;
   error: string | null;
+  /**
+   * Why the last detail load produced no facility. Only a 404 means the
+   * facility is gone; anything else (an outage, a 500) is a load that may
+   * succeed on retry, and the page must not tell the user it does not exist.
+   */
+  detailLoadError: 'not_found' | 'failed' | null;
 
   // Actions — data loading
   loadFacilities: () => Promise<void>;
@@ -102,6 +108,7 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
     isLoadingDetail: false,
     isLoadingDashboard: false,
     error: null,
+    detailLoadError: null,
 
     // Load all facilities (list view)
     loadFacilities: async () => {
@@ -188,6 +195,7 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
       // Archive button in its header.
       set((state) => ({
         isLoadingDetail: true,
+        detailLoadError: null,
         ...(state.selectedFacility && state.selectedFacility.id !== facilityId
           ? {
               selectedFacility: null,
@@ -207,6 +215,7 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
           set({
             isLoadingDetail: false,
             error: getErrorMessage(err, 'Failed to load facility'),
+            detailLoadError: toAppError(err).status === 404 ? 'not_found' : 'failed',
           });
         }
       }
@@ -329,6 +338,7 @@ export const useFacilitiesStore = create<FacilitiesState>((set, get) => {
         selectedFacilitySystems: [],
         selectedFacilityContacts: [],
         isLoadingDetail: false,
+        detailLoadError: null,
       });
     },
   };

@@ -15,6 +15,16 @@ const mockLoadFacilities = vi.fn();
 const mockUseInspectionForm = vi.fn();
 const mockSetPage = vi.fn();
 let mockInspections: Record<string, unknown>[] = [];
+let mockShowModal = false;
+let mockAccess = { canCreate: false, canEdit: false, canDelete: false };
+
+vi.mock('../hooks/useFacilitiesAccess', () => ({
+  useFacilitiesAccess: () => mockAccess,
+}));
+
+vi.mock('../components/InspectionRecordDialog', () => ({
+  default: () => <div role="dialog" aria-label="Inspection record" />,
+}));
 
 vi.mock('../store/facilitiesStore', () => ({
   useFacilitiesStore: () => ({
@@ -36,7 +46,7 @@ vi.mock('../hooks/useInspectionForm', () => ({
       setSearchQuery: vi.fn(),
       resultFilter: 'all',
       setResultFilter: vi.fn(),
-      showModal: false,
+      showModal: mockShowModal,
       setShowModal: vi.fn(),
       editingInspection: null,
       isSaving: false,
@@ -144,5 +154,37 @@ describe('InspectionsListPage dueWithin filter', () => {
 
     expect(mockUseInspectionForm).toHaveBeenLastCalledWith({ dueWithinDays: undefined, idPrefix: 'inspection-list' });
     expect(screen.queryByRole('button', { name: 'Show all inspections' })).not.toBeInTheDocument();
+  });
+});
+
+// POST /facilities/inspections accepts facilities.create, .edit or .manage;
+// PATCH accepts only .edit or .manage.
+describe('InspectionsListPage actions by grant', () => {
+  beforeEach(() => {
+    mockInspections = [inspection()];
+    mockShowModal = false;
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    mockAccess = { canCreate: false, canEdit: false, canDelete: false };
+    mockShowModal = false;
+  });
+
+  it('offers New Inspection, and its dialog, to a create-only role without offering Edit', () => {
+    mockAccess = { canCreate: true, canEdit: false, canDelete: false };
+    mockShowModal = true;
+    renderWithRouter(<InspectionsListPage />);
+
+    expect(screen.getByRole('button', { name: /New Inspection/ })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Inspection record' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit inspection' })).not.toBeInTheDocument();
+  });
+
+  it('offers neither to a view-only role', () => {
+    renderWithRouter(<InspectionsListPage />);
+
+    expect(screen.queryByRole('button', { name: /New Inspection/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit inspection' })).not.toBeInTheDocument();
   });
 });

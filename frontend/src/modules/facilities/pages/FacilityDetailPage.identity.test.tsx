@@ -13,6 +13,7 @@ vi.mock('react-router', async () => ({
 const storeState = {
   selectedFacility: null as Record<string, unknown> | null,
   isLoadingDetail: false,
+  detailLoadError: null as 'not_found' | 'failed' | null,
   facilityTypes: [],
   facilityStatuses: [],
   loadFacilityDetail: vi.fn(),
@@ -53,6 +54,7 @@ describe('FacilityDetailPage — renders only the routed facility', () => {
     vi.clearAllMocks();
     storeState.selectedFacility = null;
     storeState.isLoadingDetail = false;
+    storeState.detailLoadError = null;
   });
 
   it('does not render a facility the route did not ask for', () => {
@@ -99,5 +101,39 @@ describe('FacilityDetailPage — section navigation', () => {
     await user.click(within(nav).getByRole('button', { name: 'Rooms' }));
     expect(within(nav).getByRole('button', { name: 'Rooms' })).toHaveAttribute('aria-current', 'true');
     expect(within(nav).getByRole('button', { name: 'Overview' })).not.toHaveAttribute('aria-current');
+  });
+});
+
+describe('FacilityDetailPage — when the facility does not load', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useParamsMock.mockReturnValue({ id: 'f1' });
+    storeState.selectedFacility = null;
+    storeState.isLoadingDetail = false;
+    storeState.detailLoadError = null;
+  });
+
+  it('says not found only for a 404, with no retry', () => {
+    storeState.detailLoadError = 'not_found';
+
+    renderWithRouter(<FacilityDetailPage />);
+
+    expect(screen.getByText('Facility not found')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('says any other failure could not be loaded, and retries the same facility', async () => {
+    storeState.detailLoadError = 'failed';
+    const user = userEvent.setup();
+
+    renderWithRouter(<FacilityDetailPage />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('This facility could not be loaded.');
+    expect(screen.queryByText('Facility not found')).not.toBeInTheDocument();
+    storeState.loadFacilityDetail.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(storeState.loadFacilityDetail).toHaveBeenCalledTimes(1);
+    expect(storeState.loadFacilityDetail).toHaveBeenCalledWith('f1');
   });
 });

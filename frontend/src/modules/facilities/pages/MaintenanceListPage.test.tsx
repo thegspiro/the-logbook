@@ -11,6 +11,7 @@ import { renderWithRouter } from '../../../test/utils';
 const mockUseMaintenanceForm = vi.fn();
 let mockStatusFilter = 'all';
 let mockRecords: unknown[] = [];
+let mockCompletingIds: ReadonlySet<string> = new Set();
 
 vi.mock('../store/facilitiesStore', () => ({
   useFacilitiesStore: () => ({
@@ -52,6 +53,7 @@ vi.mock('../hooks/useMaintenanceForm', () => ({
       openEdit: vi.fn(),
       handleSave: vi.fn(),
       handleComplete: vi.fn(),
+      completingIds: mockCompletingIds,
       handleDelete: vi.fn(),
     };
   },
@@ -159,6 +161,15 @@ describe('MaintenanceListPage actions by grant', () => {
 
   afterEach(() => {
     mockAccess = { canDelete: false, canMaintenance: false };
+    mockCompletingIds = new Set();
+  });
+
+  it('disables Mark completed while that record is being completed', () => {
+    mockAccess = { canDelete: false, canMaintenance: true };
+    mockCompletingIds = new Set(['fmr-1']);
+    renderWithRouter(<MaintenanceListPage />);
+
+    expect(screen.getByRole('button', { name: 'Mark completed' })).toBeDisabled();
   });
 
   it('offers Delete, and only Delete, to a delete-only role', () => {

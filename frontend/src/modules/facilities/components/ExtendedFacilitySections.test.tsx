@@ -309,3 +309,84 @@ describe('deleting a utility account', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('extended facility sections when the load fails', () => {
+  beforeEach(() => {
+    getUtilityAccounts.mockReset();
+    getUtilityReadings.mockReset();
+    getCapitalProjects.mockReset();
+    getInsurancePolicies.mockReset();
+    getUtilityAccounts.mockResolvedValue([]);
+    getUtilityReadings.mockResolvedValue([]);
+    getCapitalProjects.mockResolvedValue([]);
+    getInsurancePolicies.mockResolvedValue([]);
+  });
+
+  it.each([
+    {
+      title: 'Utilities',
+      empty: 'No utility accounts have been added.',
+      mock: getUtilityAccounts,
+      Section: UtilitiesSection,
+    },
+    {
+      title: 'Capital Projects',
+      empty: 'No capital projects are tracked.',
+      mock: getCapitalProjects,
+      Section: CapitalProjectsSection,
+    },
+    {
+      title: 'Insurance',
+      empty: 'No insurance policies are tracked.',
+      mock: getInsurancePolicies,
+      Section: InsuranceSection,
+    },
+  ])(
+    '$title says the load failed instead of reading as empty, and retries',
+    async ({ title, empty, mock, Section }) => {
+      mock.mockRejectedValueOnce(new Error('Network Error'));
+      render(
+        <ConfirmProvider>
+          <Section facilityId="facility-1" canDelete canCreate canEdit />
+        </ConfirmProvider>
+      );
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(`Failed to load ${title.toLowerCase()}`);
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(new RegExp(`^${title}$`));
+      expect(screen.queryByText(empty)).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(await screen.findByText(empty)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(`${title} (0)`);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(mock).toHaveBeenCalledTimes(2);
+    }
+  );
+
+  it('does not read a failed readings load as "No readings", and retries it', async () => {
+    getUtilityAccounts.mockResolvedValue([
+      {
+        id: 'utility-1',
+        facilityId: 'facility-1',
+        utilityType: 'electric',
+        providerName: 'Municipal Power',
+        accountNumber: 'ACCT-100',
+      },
+    ]);
+    getUtilityReadings.mockRejectedValueOnce(new Error('Network Error'));
+    render(
+      <ConfirmProvider>
+        <UtilitiesSection facilityId="facility-1" canDelete canCreate canEdit />
+      </ConfirmProvider>
+    );
+
+    expect(await screen.findByText('Readings could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('No readings')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('No readings')).toBeInTheDocument();
+    expect(getUtilityReadings).toHaveBeenCalledTimes(2);
+  });
+});

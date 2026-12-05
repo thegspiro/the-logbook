@@ -203,3 +203,27 @@ describe('SystemsSection refusals and discarding', () => {
     expect(screen.getByPlaceholderText('e.g., Main HVAC Unit')).toHaveValue('Panel');
   });
 });
+
+describe('SystemsSection when the load fails', () => {
+  beforeEach(() => {
+    getSystems.mockReset();
+    getSystems.mockRejectedValueOnce(new Error('Network Error'));
+    getSystems.mockResolvedValue([hvac]);
+  });
+
+  it('says the load failed instead of reading as an empty list, and retries', async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load building systems');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^Building Systems$/);
+    expect(screen.queryByText('No building systems recorded.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Main HVAC Unit')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Building Systems (1)');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(getSystems).toHaveBeenCalledTimes(2);
+  });
+});

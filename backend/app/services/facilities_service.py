@@ -1096,6 +1096,40 @@ class FacilitiesService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def _clear_primary_photo(
+        self,
+        facility_id: str,
+        organization_id: str,
+        keep_photo_id: Optional[str] = None,
+    ) -> None:
+        """Unset the facility's current primary photo before another becomes it.
+
+        FAC2-29 (pitfall #27): two requests choosing different primaries each
+        read "no other primary" before either committed, leaving two. The
+        facility row is locked to serialize the choice — the photo rows that
+        would conflict may not exist yet — and the primary read is itself a
+        locking read, since a plain SELECT answers from the snapshot taken
+        before the lock was granted.
+        """
+        await self.db.execute(
+            select(Facility.id)
+            .where(Facility.id == str(facility_id))
+            .where(Facility.organization_id == str(organization_id))
+            .with_for_update()
+        )
+        query = (
+            select(FacilityPhoto)
+            .where(FacilityPhoto.facility_id == str(facility_id))
+            .where(FacilityPhoto.organization_id == str(organization_id))
+            .where(FacilityPhoto.is_primary.is_(True))
+        )
+        if keep_photo_id is not None:
+            query = query.where(FacilityPhoto.id != keep_photo_id)
+        result = await self.db.execute(query.with_for_update())
+        for other_photo in result.scalars().all():
+            other_photo.is_primary = False
+        await self.db.flush()
+
     async def create_photo(
         self,
         photo_data: FacilityPhotoCreate,
@@ -1113,17 +1147,8 @@ class FacilitiesService:
             organization_id,
             label="facility",
         )
-        # If setting as primary, unset other primary photos for this facility
         if photo_data.is_primary:
-            result = await self.db.execute(
-                select(FacilityPhoto)
-                .where(FacilityPhoto.facility_id == photo_data.facility_id)
-                .where(FacilityPhoto.organization_id == str(organization_id))
-                .where(FacilityPhoto.is_primary.is_(True))
-            )
-            for photo in result.scalars().all():
-                photo.is_primary = False
-            await self.db.flush()
+            await self._clear_primary_photo(photo_data.facility_id, organization_id)
 
         photo = FacilityPhoto(
             organization_id=organization_id,
@@ -1155,18 +1180,10 @@ class FacilitiesService:
 
         update_data = photo_data.model_dump(exclude_unset=True)
 
-        # If setting as primary, unset other primary photos for this facility
         if update_data.get("is_primary"):
-            existing = await self.db.execute(
-                select(FacilityPhoto)
-                .where(FacilityPhoto.facility_id == photo.facility_id)
-                .where(FacilityPhoto.organization_id == str(organization_id))
-                .where(FacilityPhoto.is_primary.is_(True))
-                .where(FacilityPhoto.id != photo_id)
+            await self._clear_primary_photo(
+                photo.facility_id, organization_id, keep_photo_id=photo_id
             )
-            for other_photo in existing.scalars().all():
-                other_photo.is_primary = False
-            await self.db.flush()
 
         apply_updates(photo, update_data)
 

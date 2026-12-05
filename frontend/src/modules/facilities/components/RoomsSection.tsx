@@ -27,6 +27,7 @@ import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 interface Props {
   facilityId: string;
@@ -119,6 +120,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
   const { confirm } = useConfirm();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [qrRoomId, setQrRoomId] = useState<string | null>(null);
   const [copiedRoomId, setCopiedRoomId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -141,8 +143,9 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
       // cover the whole facility or the tree loses branches.
       const data = await facilitiesService.getRooms({ facility_id: facilityId, limit: 500 });
       setRooms(data);
+      setLoadError(false);
     } catch {
-      toast.error('Failed to load rooms');
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -481,7 +484,9 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
   return (
     <div className="card">
       <div className="border-theme-surface-border flex items-center justify-between border-b p-4">
-        <h2 className="text-theme-text-primary text-sm font-semibold">Rooms {!isLoading && `(${rooms.length})`}</h2>
+        <h2 className="text-theme-text-primary text-sm font-semibold">
+          Rooms {!isLoading && !loadError && `(${rooms.length})`}
+        </h2>
         <div className="flex items-center gap-1">
           {/* Rooms sync to Locations with kiosk display codes — the QR
               directory is where those codes can be viewed and printed */}
@@ -722,6 +727,8 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
           <div className="flex justify-center py-8" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
           </div>
+        ) : loadError ? (
+          <LoadFailedNotice message="Failed to load rooms." onRetry={() => void loadRooms()} />
         ) : rooms.length === 0 ? (
           <div className="py-8 text-center">
             <DoorOpen className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />

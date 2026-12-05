@@ -19,6 +19,7 @@ import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const EMPTY_FORM = {
   name: '',
@@ -65,6 +66,7 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
   const tz = useTimezone();
   const [systems, setSystems] = useState<FacilitySystem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingSystem, setEditingSystem] = useState<FacilitySystem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -83,8 +85,9 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
     try {
       const data = await facilitiesService.getSystems({ facility_id: facilityId });
       setSystems(data);
+      setLoadError(false);
     } catch {
-      toast.error('Failed to load systems');
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -226,7 +229,7 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
     <div className="card">
       <div className="border-theme-surface-border flex items-center justify-between border-b p-4">
         <h2 className="text-theme-text-primary text-sm font-semibold">
-          Building Systems {!isLoading && `(${systems.length})`}
+          Building Systems {!isLoading && !loadError && `(${systems.length})`}
         </h2>
         {canCreate && (
           <button
@@ -430,6 +433,8 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
           <div className="flex justify-center py-8" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
           </div>
+        ) : loadError ? (
+          <LoadFailedNotice message="Failed to load building systems." onRetry={() => void loadSystems()} />
         ) : systems.length === 0 ? (
           <div className="py-8 text-center">
             <Settings className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />

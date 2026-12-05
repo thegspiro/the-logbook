@@ -139,6 +139,8 @@ export function useMaintenanceForm({
   const [showModal, setShowModal] = useState(false);
   const [editingRecord, setEditingRecord] = useState<MaintenanceRecord | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const completingRef = useRef(new Set<string>());
+  const [completingIds, setCompletingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [formData, setFormData] = useState<MaintenanceFormData>(emptyForm(facilityId));
   // What the dialog held when it opened (or last saved), so closing asks
   // before throwing typed changes away (forms review F-6).
@@ -329,6 +331,11 @@ export function useMaintenanceForm({
   };
 
   const handleComplete = async (record: MaintenanceRecord) => {
+    // The ref answers a second tap that lands before React re-renders the
+    // disabled button; the state is what disables it.
+    if (completingRef.current.has(record.id)) return;
+    completingRef.current.add(record.id);
+    setCompletingIds(new Set(completingRef.current));
     try {
       await facilitiesService.updateMaintenanceRecord(record.id, {
         is_completed: true,
@@ -338,6 +345,9 @@ export function useMaintenanceForm({
       void loadRecords();
     } catch {
       toast.error('Failed to mark record completed');
+    } finally {
+      completingRef.current.delete(record.id);
+      setCompletingIds(new Set(completingRef.current));
     }
   };
 
@@ -390,6 +400,7 @@ export function useMaintenanceForm({
     openEdit,
     handleSave,
     handleComplete,
+    completingIds,
     handleDelete,
   };
 }

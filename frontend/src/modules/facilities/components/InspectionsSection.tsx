@@ -27,11 +27,13 @@ import { DialogPortal } from '../../../components/DialogPortal';
 
 interface Props {
   facilityId: string;
+  /** POST /inspections accepts facilities.create as well as .edit/.manage. */
+  canCreate: boolean;
   canEdit: boolean;
   canDelete: boolean;
 }
 
-export default function InspectionsSection({ facilityId, canEdit, canDelete }: Props) {
+export default function InspectionsSection({ facilityId, canCreate, canEdit, canDelete }: Props) {
   const tz = useTimezone();
   const form = useInspectionForm({ facilityId });
   const {
@@ -57,7 +59,7 @@ export default function InspectionsSection({ facilityId, canEdit, canDelete }: P
     <div className="card">
       <div className="border-theme-surface-border flex items-center justify-between border-b p-4">
         <h2 className="text-theme-text-primary text-sm font-semibold">Inspections</h2>
-        {canEdit && (
+        {canCreate && (
           <button
             onClick={() => openCreate()}
             className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
@@ -202,7 +204,7 @@ export default function InspectionsSection({ facilityId, canEdit, canDelete }: P
         <ListPager page={page} total={total} pageSize={pageSize} onPageChange={setPage} />
       </div>
 
-      {canEdit && showModal && (
+      {(canCreate || canEdit) && showModal && (
         <DialogPortal>
           {/* Portalled: this section renders inside a `card`, whose backdrop
             blur makes the fixed overlay lay out inside the card, so the

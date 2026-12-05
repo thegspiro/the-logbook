@@ -91,3 +91,27 @@ describe('ContactsSection form', () => {
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
   });
 });
+
+describe('ContactsSection when the load fails', () => {
+  beforeEach(() => {
+    getEmergencyContacts.mockReset();
+    getEmergencyContacts.mockRejectedValueOnce(new Error('Network Error'));
+    getEmergencyContacts.mockResolvedValue([plumber]);
+  });
+
+  it('says the load failed instead of reading as an empty list, and retries', async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load emergency contacts');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^Emergency Contacts$/);
+    expect(screen.queryByText('No emergency contacts recorded.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Ace Plumbing')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Emergency Contacts (1)');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(getEmergencyContacts).toHaveBeenCalledTimes(2);
+  });
+});
