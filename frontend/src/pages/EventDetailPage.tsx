@@ -1144,7 +1144,9 @@ export const EventDetailPage: React.FC = () => {
   // was missed), and Edit gives its place to End Event while the event runs.
   const checkInMembersInHeader = checkInOpen || checkInClosed || hasStarted;
   const editInHeader = !(isOngoing && !isAttendanceFinalized);
-  const canSendReminders = !event.is_cancelled && !isAttendanceFinalized;
+  // Not on a draft: the API refuses reminders for an unpublished event,
+  // which members cannot see yet.
+  const canSendReminders = !event.is_cancelled && !isAttendanceFinalized && !event.is_draft;
   const menuItemClass =
     'text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50';
   const menuGroupClass = 'text-theme-text-muted px-4 pt-2 pb-1 text-xs font-semibold';
@@ -1395,10 +1397,7 @@ export const EventDetailPage: React.FC = () => {
                 )}
                 {!canManage && !isEventOver && (
                   <button
-                    onClick={() =>
-                      // A listed location is held as location_name, with location null.
-                      downloadICSFile({ ...event, location: event.location_name || event.location || null })
-                    }
+                    onClick={() => downloadICSFile(event)}
                     className="btn-secondary inline-flex items-center gap-1.5 text-sm"
                   >
                     <CalendarPlus className="h-4 w-4" />

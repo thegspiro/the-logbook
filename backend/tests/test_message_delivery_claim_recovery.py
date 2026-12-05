@@ -18,6 +18,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import select
 
 from app.models.notification import (
     DepartmentMessage,
@@ -415,3 +416,132 @@ class TestPublishScheduledMessagesSkipsDeactivatedOrgs:
         await db_session.refresh(message)
         # Left alone entirely — still hidden, not silently claimed-but-unsent.
         assert message.scheduled_at is not None
+
+
+class TestTheEmailStepSurvivesARolledBackClaim:
+    """A claim that loses its key rolls the session back, and a rollback
+    expires every instance in it. The message and the recipients are passed to
+    the channels as plain values for that reason; the organization was still an
+    ORM instance, and the email step read it afterwards from sync code, which
+    raised MissingGreenlet ("greenlet_spawn has not been called") inside the
+    step's catch-all. The members whose claims had just been taken were then
+    never emailed, and their rows stayed pending.
+    """
+
+    async def test_the_other_members_are_still_emailed(self, db_session):
+        from unittest.mock import patch
+
+        from app.services.message_delivery_service import (
+            _MessageFacts,
+            _RecipientFacts,
+        )
+
+        org = await _org(db_session)
+        author = await _user(db_session, org)
+        already_told = await _user(db_session, org)
+        waiting = await _user(db_session, org)
+        message = await _message(db_session, org, author)
+        # A delivered row for one member: their claim hits the unique key,
+        # rolls back, and finds nothing to reclaim.
+        await _claim_row(db_session, message, already_told, status="delivered")
+        # Plain values, read now: the instances are expired by the time the
+        # assertions below run.
+        waiting_email = waiting.email
+        waiting_id = str(waiting.id)
+        facts = _MessageFacts(
+            id=str(message.id),
+            organization_id=str(org.id),
+            title=message.title,
+            body=message.body,
+            expires_at=None,
+            priority="normal",
+            requires_acknowledgment=False,
+        )
+        people = [
+            _RecipientFacts(id=str(already_told.id), email=already_told.email),
+            _RecipientFacts(id=waiting_id, email=waiting_email),
+        ]
+        sent = {}
+
+        async def smtp(self, to_emails, subject, html_body, **kwargs):
+            # What the real send does first: read the department's own mail
+            # settings and name off the organization it was built with.
+            sent["org_name"] = self.organization.name
+            sent["settings"] = self.organization.settings
+            sent["to"] = list(to_emails)
+            kwargs["results_out"].extend([True] * len(to_emails))
+            return len(to_emails), 0
+
+        with patch("app.services.email_service.EmailService.send_email", smtp):
+            await MessageDeliveryService(db_session)._send_email(facts, people, org)
+
+        assert sent.get("to") == [waiting_email]
+        assert sent["org_name"] == "Claim FD"
+        row = (
+            await db_session.execute(
+                select(DepartmentMessageDelivery).where(
+                    DepartmentMessageDelivery.recipient_id == waiting_id,
+                    DepartmentMessageDelivery.channel == "email",
+                )
+            )
+        ).scalar_one()
+        assert row.status == "delivered"
+
+    async def test_a_failed_send_is_recorded_for_the_claims_already_taken(
+        self, db_session
+    ):
+        """The order that was seen on a stack with no mail server.
+
+        The first member's claim is taken, the second's rolls back, and the
+        send then reports the first as not sent. Recording that reads the
+        claim row, which the rollback had expired: the read raised, and the
+        row stayed pending with no retry scheduled.
+        """
+        from unittest.mock import patch
+
+        from app.services.message_delivery_service import (
+            _MessageFacts,
+            _RecipientFacts,
+        )
+
+        org = await _org(db_session)
+        author = await _user(db_session, org)
+        waiting = await _user(db_session, org)
+        already_told = await _user(db_session, org)
+        message = await _message(db_session, org, author)
+        await _claim_row(db_session, message, already_told, status="delivered")
+        facts = _MessageFacts(
+            id=str(message.id),
+            organization_id=str(org.id),
+            title=message.title,
+            body=message.body,
+            expires_at=None,
+            priority="normal",
+            requires_acknowledgment=False,
+        )
+        # The member who can be claimed comes first, so their claim row is in
+        # the session when the next claim rolls it back.
+        people = [
+            _RecipientFacts(id=str(waiting.id), email=waiting.email),
+            _RecipientFacts(id=str(already_told.id), email=already_told.email),
+        ]
+        waiting_id = str(waiting.id)
+
+        async def not_sent(self, to_emails, subject, html_body, **kwargs):
+            kwargs["results_out"].extend([False] * len(to_emails))
+            return 0, len(to_emails)
+
+        with patch("app.services.email_service.EmailService.send_email", not_sent):
+            await MessageDeliveryService(db_session)._send_email(facts, people, org)
+
+        row = (
+            await db_session.execute(
+                select(DepartmentMessageDelivery).where(
+                    DepartmentMessageDelivery.recipient_id == waiting_id,
+                    DepartmentMessageDelivery.channel == "email",
+                )
+            )
+        ).scalar_one()
+        assert row.status == "retrying"
+        assert row.error == "email reported not sent"
+        assert row.next_attempt_at is not None

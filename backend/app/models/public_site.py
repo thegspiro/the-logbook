@@ -142,6 +142,12 @@ class PublicSiteSettings(Base):
     show_history: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
+    # Lists, on the Support page, the campaigns Fundraising has marked for
+    # the public website. Which campaigns, and which of their figures, is
+    # decided on each campaign; this switch can only hide them all.
+    show_fundraising: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     # Where a visitor gives: the department's own pages at each provider. The
     # website only links to them; it takes no money and holds no payment
     # detail. Each is held to its provider's own addresses when it is saved.

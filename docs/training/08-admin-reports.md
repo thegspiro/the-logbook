@@ -964,10 +964,10 @@ used to be listed under the name "Unknown" and counted in the status totals.
 run again for an earlier period can read differently from a copy you kept.
 
 - **Annual Training Report** and **Training & Program Progress Summary**:
-  each member's training hours are the hours of **completed** training
-  records only. The summary's per-course **Total Hours** column is the
-  exception: it still adds the hours on every record for the course, whatever
-  its status, so it can read higher than the members' hours beside it. Hours
+  training hours are the hours of **completed** training records only. The
+  summary's per-course **Total Hours** column follows the same rule
+  _(2026-12-05; until then it still added every record, and could read higher
+  than the members' hours beside it)_. Hours
   on failed, cancelled and scheduled records used to be added in, so totals
   read high (in one test, 4 completed hours read as 14). The figures now agree
   with the Department Overview and each member's training stats.

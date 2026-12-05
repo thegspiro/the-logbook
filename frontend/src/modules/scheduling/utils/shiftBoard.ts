@@ -280,16 +280,17 @@ export const signupClosedReason = (
   if (!Number.isNaN(override) && override > deadline) deadline = override;
   if (now.getTime() <= deadline) return null;
 
-  if (viewer.canAssign) return 'This shift started too long ago to add anyone to.';
-  if (!Number.isNaN(override)) return 'Late signup for this shift has closed.';
+  const noun = shiftNoun(shift);
+  if (viewer.canAssign) return `This ${noun} started too long ago to add anyone to.`;
+  if (!Number.isNaN(override)) return `Late signup for this ${noun} has closed.`;
   if (window.closesMinutesBefore > 0 && now.getTime() < start) {
-    return 'Signup for this shift has closed.';
+    return `Signup for this ${noun} has closed.`;
   }
   // "Started" is true of last month's shift too, and reads as though it were
   // under way. Once the end has passed, say what actually happened.
   const end = shift.end_time ? Date.parse(shift.end_time) : NaN;
-  if (!Number.isNaN(end) && end < now.getTime()) return 'This shift has already run.';
-  return 'This shift has already started.';
+  if (!Number.isNaN(end) && end < now.getTime()) return `This ${noun} has already run.`;
+  return `This ${noun} has already started.`;
 };
 
 /** The member case of `signupClosedReason` — what a claim button gates on. */
@@ -700,6 +701,23 @@ export const OUTREACH_TAG = 'Community outreach';
  */
 export const outreachTitle = (shift: ShiftRecord): string | null =>
   shift.is_outreach ? shift.outreach_title?.trim() || 'Community outreach event' : null;
+
+/**
+ * What this entry is called in a sentence. A community outreach sheet is an
+ * event to the people on it (owner decision, 2026-12-05): "Cancel event",
+ * "Withdraw from this event". Everything else is a shift.
+ */
+export function shiftNoun(shift: Pick<ShiftRecord, 'is_outreach'>): 'event' | 'shift' {
+  return shift.is_outreach ? 'event' : 'shift';
+}
+
+/** `shiftNoun`, capitalised for a title or a button. */
+export const shiftNounTitle = (shift: Pick<ShiftRecord, 'is_outreach'>): 'Event' | 'Shift' =>
+  shift.is_outreach ? 'Event' : 'Shift';
+
+/** Who runs it: a duty shift has a shift officer, an outreach event a lead. */
+export const shiftOfficerLabel = (shift: Pick<ShiftRecord, 'is_outreach'>): 'Event lead' | 'Shift Officer' =>
+  shift.is_outreach ? 'Event lead' : 'Shift Officer';
 
 /** What to head a shift with: the event on an outreach sheet, otherwise the crew. */
 export const shiftHeading = (shift: ShiftRecord, timezone?: string): string =>

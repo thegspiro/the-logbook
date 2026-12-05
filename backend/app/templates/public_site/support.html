@@ -9,8 +9,32 @@
     <p>{{ paragraph }}</p>
     {% endfor %}
   </div>
-  {% elif not donation_links %}
+  {% elif not donation_links and not goals %}
   <p class="muted">Ways to support the department will be posted here soon.</p>
+  {% endif %}
+  {% if goals %}
+  <h2>What we are raising for</h2>
+  <ul class="cards goals">
+    {% for goal in goals %}
+    <li class="card">
+      <h3>{{ goal.name }}</h3>
+      {% for paragraph in goal.description %}
+      <p>{{ paragraph }}</p>
+      {% endfor %}
+      {% if goal.raised and goal.goal %}
+      <p class="figure-line"><strong>{{ goal.raised }}</strong> raised of {{ goal.goal }}</p>
+      {% elif goal.raised %}
+      <p class="figure-line"><strong>{{ goal.raised }}</strong> raised so far</p>
+      {% elif goal.goal %}
+      <p class="figure-line">Goal: <strong>{{ goal.goal }}</strong></p>
+      {% endif %}
+      {% if goal.bar is not none %}
+      <progress class="goal-bar" max="100" value="{{ goal.bar }}" aria-label="{{ goal.name }}: {{ goal.percent }}% of the goal">{{ goal.percent }}%</progress>
+      <p class="muted">{{ goal.percent }}% of the goal</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
   {% endif %}
   {% if donation_links %}
   <ul class="buttons">
