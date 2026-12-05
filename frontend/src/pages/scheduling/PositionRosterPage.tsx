@@ -19,7 +19,7 @@
  * carries its expiry date onto the badge.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { AlertTriangle, BadgeCheck, GraduationCap, Loader2, Search, Shield, Truck, Unlock, Users } from 'lucide-react';
@@ -84,23 +84,34 @@ const PositionRosterPage: React.FC = () => {
   const [position, setPosition] = useState<string>('driver');
   const [roster, setRoster] = useState<PositionRosterResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [search, setSearch] = useState('');
 
-  const load = useCallback(async (target: string) => {
-    setLoading(true);
-    try {
-      setRoster(await schedulingService.getPositionRoster(target));
-    } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to load the qualification roster'));
-      setRoster(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  // Only the position picked last may write the roster: a slower answer for
+  // an earlier pick landed last and listed its members under the new one.
   useEffect(() => {
-    void load(position);
-  }, [load, position]);
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      setLoadFailed(false);
+      try {
+        const next = await schedulingService.getPositionRoster(position);
+        if (!cancelled) setRoster(next);
+      } catch (err) {
+        if (cancelled) return;
+        toast.error(getErrorMessage(err, 'Failed to load the qualification roster'));
+        setRoster(null);
+        setLoadFailed(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [position, loadAttempt]);
 
   const members = useMemo(() => {
     const all = roster?.members ?? [];
@@ -239,7 +250,16 @@ const PositionRosterPage: React.FC = () => {
             <div className="flex justify-center py-16" role="status" aria-live="polite">
               <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
             </div>
-          ) : !roster ? null : roster.members.length === 0 ? (
+          ) : !roster ? (
+            loadFailed && (
+              <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+                <p>The {positionLabel(position)} roster could not be loaded.</p>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => setLoadAttempt((n) => n + 1)}>
+                  Try again
+                </button>
+              </div>
+            )
+          ) : roster.members.length === 0 ? (
             <EmptyState
               icon={Users}
               title={`Nobody is cleared as ${loadedPositionLabel}`}
