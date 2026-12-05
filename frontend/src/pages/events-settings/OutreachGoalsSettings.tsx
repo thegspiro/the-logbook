@@ -274,7 +274,11 @@ const OutreachGoalsSettings: React.FC = () => {
         </h4>
         {options.length ? (
           <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-0 flex-1">
+            {/* A 12rem basis, so the row wraps when the three cannot share it.
+                With a basis of 0 and no minimum the row never had to wrap, and
+                where the target and button fitted beside it the picker
+                collapsed to 19px with its label spilling past its box. */}
+            <div className="min-w-0 grow basis-48">
               <label htmlFor="goal-figure" className="form-label">
                 Figure
               </label>

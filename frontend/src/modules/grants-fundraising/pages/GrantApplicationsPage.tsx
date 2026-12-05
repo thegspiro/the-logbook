@@ -652,7 +652,7 @@ export const GrantApplicationsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto max-w-full px-4 py-6 sm:px-6 lg:px-8">
+      <div data-page-main className="mx-auto max-w-full px-4 py-6 sm:px-6 lg:px-8">
         {/* Page header */}
         <div className="page-header gap-4 sm:items-center">
           <div className="page-header-title">

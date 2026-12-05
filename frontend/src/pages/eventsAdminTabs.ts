@@ -29,6 +29,14 @@ import {
 } from 'lucide-react';
 import type { AdminHubCardTab } from '../components/admin/AdminHubCardTabs';
 
+/**
+ * The hub's address and the header it draws. The outreach request page draws
+ * the same header (EventRequestPage), so both read it from here.
+ */
+export const EVENTS_ADMIN_PATH = '/events/admin';
+export const EVENTS_ADMIN_TITLE = 'Events Administration';
+export const EVENTS_ADMIN_DESCRIPTION = 'Create and manage events, view analytics';
+
 export type EventsAdminTab =
   | 'create'
   | 'past_events'
