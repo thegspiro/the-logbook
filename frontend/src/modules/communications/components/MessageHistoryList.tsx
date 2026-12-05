@@ -5,7 +5,7 @@
  * Includes a "Send Test Email" action to verify email configuration.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   Search,
   ChevronLeft,
@@ -24,12 +24,14 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { localToUTC, formatShortDateTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 interface MessageHistoryListProps {
   templates: EmailTemplate[];
 }
 
 const PAGE_SIZE = 20;
+const SEARCH_DEBOUNCE_MS = 300;
 
 const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) => {
   const tz = useTimezone();
@@ -37,7 +39,9 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [sentAfter, setSentAfter] = useState('');
   const [sentBefore, setSentBefore] = useState('');
@@ -48,34 +52,56 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
   const [testTemplateId, setTestTemplateId] = useState('');
   const [isSendingTest, setIsSendingTest] = useState(false);
 
+  // Only the newest request may write the list: answers do not arrive in the
+  // order they were asked, and an older search landing last would show rows
+  // for text no longer in the box.
+  const requestIdRef = useRef(0);
+
   const fetchHistory = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setIsLoading(true);
     try {
       const result = await messageHistoryService.list({
         skip: page * PAGE_SIZE,
         limit: PAGE_SIZE,
         status_filter: statusFilter || undefined,
-        search: search || undefined,
+        search: debouncedSearch || undefined,
         sent_after: sentAfter ? localToUTC(sentAfter + 'T00:00', tz) : undefined,
         sent_before: sentBefore ? localToUTC(sentBefore + 'T23:59', tz) : undefined,
       });
+      if (requestId !== requestIdRef.current) return;
       setItems(result.items);
       setTotal(result.total);
+      setLoadFailed(false);
     } catch {
-      toast.error('Failed to load message history');
+      if (requestId !== requestIdRef.current) return;
+      setLoadFailed(true);
     } finally {
-      setIsLoading(false);
+      if (requestId === requestIdRef.current) setIsLoading(false);
     }
-  }, [page, statusFilter, search, sentAfter, sentBefore, tz]);
+  }, [page, statusFilter, debouncedSearch, sentAfter, sentBefore, tz]);
 
   useEffect(() => {
     void fetchHistory();
   }, [fetchHistory]);
 
-  // Reset page when filters change
+  // The page goes back to the first in the same update as the filter, so a
+  // filter change on a later page asks once rather than once per state. An
+  // unchanged box schedules nothing: on mount the timer would otherwise send
+  // a user who has already paged on back to the first page.
   useEffect(() => {
+    if (search === debouncedSearch) return undefined;
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(0);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [search, debouncedSearch]);
+
+  const changeFilter = (setter: (value: string) => void, value: string) => {
+    setter(value);
     setPage(0);
-  }, [search, statusFilter, sentAfter, sentBefore]);
+  };
 
   const handleSendTest = async () => {
     if (!testEmail.trim()) {
@@ -137,8 +163,14 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
           <p className="text-theme-text-muted text-xs">Send a test email to check that email delivery works.</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Recipient Email *</label>
+              <label
+                htmlFor="test-email-recipient"
+                className="text-theme-text-secondary mb-1 block text-xs font-medium"
+              >
+                Recipient Email *
+              </label>
               <input
+                id="test-email-recipient"
                 type="email"
                 value={testEmail}
                 onChange={(e) => setTestEmail(e.target.value)}
@@ -147,8 +179,11 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
               />
             </div>
             <div>
-              <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Template (optional)</label>
+              <label htmlFor="test-email-template" className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                Template (optional)
+              </label>
               <select
+                id="test-email-template"
                 value={testTemplateId}
                 onChange={(e) => setTestTemplateId(e.target.value)}
                 className={selectClass + ' w-full'}
@@ -197,8 +232,13 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
           />
         </div>
         <div className="flex items-center gap-2">
-          <Filter className="text-theme-text-muted h-4 w-4" />
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={selectClass}>
+          <Filter className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
+          <select
+            value={statusFilter}
+            onChange={(e) => changeFilter(setStatusFilter, e.target.value)}
+            aria-label="Filter by status"
+            className={selectClass}
+          >
             <option value="">All statuses</option>
             <option value="sent">Sent</option>
             <option value="failed">Failed</option>
@@ -209,7 +249,7 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
           <input
             type="date"
             value={sentAfter}
-            onChange={(e) => setSentAfter(e.target.value)}
+            onChange={(e) => changeFilter(setSentAfter, e.target.value)}
             className={selectClass}
             title="Sent after"
           />
@@ -217,7 +257,7 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
           <input
             type="date"
             value={sentBefore}
-            onChange={(e) => setSentBefore(e.target.value)}
+            onChange={(e) => changeFilter(setSentBefore, e.target.value)}
             className={selectClass}
             title="Sent before"
           />
@@ -229,11 +269,20 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
         <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
         </div>
+      ) : loadFailed ? (
+        <LoadFailedNotice
+          message="The message history could not be loaded."
+          onRetry={() => {
+            void fetchHistory();
+          }}
+        />
       ) : items.length === 0 ? (
         <div className="py-12 text-center">
           <Mail className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
           <p className="text-theme-text-secondary text-sm">
-            {search || statusFilter ? 'No messages match your filters.' : 'No emails have been sent yet.'}
+            {debouncedSearch || statusFilter || sentAfter || sentBefore
+              ? 'No messages match your filters.'
+              : 'No emails have been sent yet.'}
           </p>
         </div>
       ) : (
@@ -308,7 +357,7 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
       )}
 
       {/* Pagination */}
-      {totalPages > 1 && (
+      {!loadFailed && totalPages > 1 && (
         <div className="flex items-center justify-between pt-2">
           <span className="text-theme-text-muted text-xs">
             Showing {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, total)} of {total}
@@ -317,9 +366,10 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
             <button
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={page === 0}
+              aria-label="Previous page"
               className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-md border p-1.5 disabled:opacity-40"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <span className="text-theme-text-secondary px-3 text-xs">
               {page + 1} / {totalPages}
@@ -327,9 +377,10 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
             <button
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1}
+              aria-label="Next page"
               className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-md border p-1.5 disabled:opacity-40"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

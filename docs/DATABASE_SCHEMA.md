@@ -627,7 +627,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`membership_pipeline_steps`](#membership_pipeline_steps) | `MembershipPipelineStep` | 17 | A single step within a membership pipeline. |
-| [`membership_pipelines`](#membership_pipelines) | `MembershipPipeline` | 23 | Pipeline definition for prospective member onboarding. |
+| [`membership_pipelines`](#membership_pipelines) | `MembershipPipeline` | 24 | Pipeline definition for prospective member onboarding. |
 | [`prospect_activity_log`](#prospect_activity_log) | `ProspectActivityLog` | 6 | Audit trail for prospect-related actions. |
 | [`prospect_assignments`](#prospect_assignments) | `ProspectAssignment` | 7 | A member assigned to one applicant, as case manager or interviewer. |
 | [`prospect_documents`](#prospect_documents) | `ProspectDocument` | 10 | Document uploaded for a prospective member. |
@@ -2341,7 +2341,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **AttendanceWaiverDeclineReminder** · `app/models/attendance_waiver.py`
 
-> One reminder to ask to be excused, sent or being sent, to a member who answered Not going to a session that counts against them (owner decision, 2026-11-30: 24 hours before the request deadline, or at once when the decline comes later). **The idempotency key is ``(event_id, user_id, workflow)``**, unique: a member is reminded about a session once, however often their RSVP changes and however many sweeps or workers see it (CLAUDE.md pitfall #36). The sweep claims the row before the email goes out, so a second run, or a second worker racing the first, finds the claim and sends nothing. ``sent_at`` is NULL while the send is in flight; a process that dies between claiming and sending leaves the claim in place and that reminder is not sent (at most once): the event page and the decline itself already offered the request, so a lost reminder loses a nudge, never the option. There is no request row to hang this on, which is why it is not an ``AttendanceWaiverEmailSend``: the member has, by definition, not asked. Every reference cascades: a reminder about a deleted event, member or department has nothing left to say.
+> One reminder to ask to be excused, sent or being sent, to a member who answered Not going to a session that counts against them (owner decision, 2026-11-30: 24 hours before the request deadline, or at once when the decline comes later). **The idempotency key is ``(event_id, user_id, workflow)``**, unique: a member is reminded about a session once, however often their RSVP changes and however many sweeps or workers see it (CLAUDE.md pitfall #36). The sweep claims the row before the email goes out, so a second run, or a second worker racing the first, finds the claim and sends nothing. ``sent_at`` is NULL while the send is in flight; a process that dies between claiming and sending leaves the claim in place and that reminder is not sent (at most once): the event page and the decline itself already offered the request, so a lost reminder loses a nudge, never the option. A member who declines and unticks "Ask to be excused" is recorded the same way, with ``sent_at`` left NULL (owner decision 2026-12-05): they answered the question the reminder would ask (``record_declined_without_asking``). There is no request row to hang this on, which is why it is not an ``AttendanceWaiverEmailSend``: the member has, by definition, not asked. Every reference cascades: a reminder about a deleted event, member or department has nothing left to say.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -9968,6 +9968,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `recruitment_paused_at` | DATETIME | yes |  |  |  |
 | `recruitment_paused_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `recruitment_reopens_at` | DATETIME | yes |  |  |  |
+| `recruitment_hold_retention_days` | INTEGER | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE RESTRICT |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |

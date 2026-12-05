@@ -39,6 +39,7 @@ const open: RecruitmentStatus = {
   effective_message: 'We will keep your application on file.',
   paused_at: null,
   reopens_at: null,
+  retention_days: null,
   held_new_count: 0,
   held_in_progress_count: 0,
   active_count: 4,
@@ -91,6 +92,7 @@ describe('RecruitmentPauseSection', () => {
           freeze_applicants: true,
           message: 'Back soon',
           reopens_at: null,
+          retention_days: null,
         })
       );
       expect(mockToastSuccess).toHaveBeenCalledWith('Recruitment paused');
@@ -111,8 +113,46 @@ describe('RecruitmentPauseSection', () => {
           freeze_applicants: false,
           message: null,
           reopens_at: '2027-03-01T09:30:00.000Z',
+          retention_days: null,
         })
       );
+    });
+
+    it('sends the retention limit and says what it will do', async () => {
+      const user = userEvent.setup();
+      renderSection();
+
+      await user.type(await screen.findByLabelText(/Keep applications on file for/), '90');
+      await user.click(screen.getByRole('button', { name: 'Pause Recruitment' }));
+
+      expect(await screen.findByRole('dialog')).toHaveTextContent(
+        'An application kept on file for 90 days becomes inactive, after the coordinators are warned a week ahead.'
+      );
+      await user.click(screen.getByRole('button', { name: 'Pause recruitment' }));
+
+      await waitFor(() =>
+        expect(mockPause).toHaveBeenCalledWith('pipe-1', {
+          mode: 'hold',
+          freeze_applicants: false,
+          message: null,
+          reopens_at: null,
+          retention_days: 90,
+        })
+      );
+    });
+
+    it('refuses a limit outside the range before asking the server', async () => {
+      const user = userEvent.setup();
+      renderSection();
+
+      await user.type(await screen.findByLabelText(/Keep applications on file for/), '7');
+      await user.click(screen.getByRole('button', { name: 'Pause Recruitment' }));
+
+      expect(
+        await screen.findByText('Enter a whole number of days from 30 to 730, or leave it blank.')
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(mockPause).not.toHaveBeenCalled();
     });
 
     it('does nothing when the officer keeps recruitment open', async () => {
@@ -179,9 +219,25 @@ describe('RecruitmentPauseSection', () => {
           freeze_applicants: true,
           message: null,
           reopens_at: '2026-03-01T14:00:00.000Z',
+          retention_days: null,
         })
       );
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('shows the limit in force and clears it when the field is emptied', async () => {
+      mockGetStatus.mockResolvedValue({ ...paused, retention_days: 120 });
+      const user = userEvent.setup();
+      renderSection();
+
+      const limit = await screen.findByLabelText(/Keep applications on file for/);
+      expect(limit).toHaveValue(120);
+      await user.clear(limit);
+      await user.click(screen.getByRole('button', { name: 'Save Pause Settings' }));
+
+      await waitFor(() =>
+        expect(mockPause).toHaveBeenCalledWith('pipe-1', expect.objectContaining({ retention_days: null }))
+      );
     });
 
     it('re-opens after saying how many held applicants will be released and emailed', async () => {
