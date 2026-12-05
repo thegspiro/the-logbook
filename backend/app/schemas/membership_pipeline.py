@@ -335,6 +335,7 @@ class PipelineResponse(PipelineBase):
     recruitment_pause_message: Optional[str] = None
     recruitment_paused_at: Optional[UTCDateTime] = None
     recruitment_reopens_at: Optional[UTCDateTime] = None
+    recruitment_hold_retention_days: Optional[int] = None
 
     model_config = _response_config
 
@@ -368,6 +369,15 @@ class RecruitmentPauseRequest(BaseModel):
         None,
         description="When recruitment re-opens by itself; null waits for an officer",
     )
+    retention_days: Optional[int] = Field(
+        None,
+        ge=30,
+        le=730,
+        description=(
+            "Days an application is kept on file during the pause before it "
+            "is made inactive; null keeps it until recruitment re-opens"
+        ),
+    )
 
 
 class RecruitmentStatusResponse(UTCResponseBase):
@@ -381,6 +391,8 @@ class RecruitmentStatusResponse(UTCResponseBase):
     effective_message: str
     paused_at: Optional[datetime] = None
     reopens_at: Optional[datetime] = None
+    # Days an application is kept on file before it is made inactive.
+    retention_days: Optional[int] = None
     # Applications that arrived during the pause and wait to enter the pipeline.
     held_new_count: int = 0
     # Applicants the pause froze part-way through.

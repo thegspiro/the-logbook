@@ -85,7 +85,9 @@ Draft ──Circulate for Review──> Circulated ──Adopt Minutes──> Ad
    it was adopted at, whether as amended, and who moved and seconded. **The
    officer who circulated the minutes cannot adopt them**; they may still
    return them. If the next meeting passed the motion to accept them, the dialog
-   opens already filled in from it.
+   opens already filled in from it. If its list of meetings fails to load, it
+   says so with **Try again** and still adopts without a meeting named
+   (#4939, MM8-4).
 5. **Sign.** The people named under **Minutes → Settings → Signatures** sign the
    adopted version by typing their name and confirming their password. A
    single-sign-on account with no password cannot sign.
@@ -287,6 +289,14 @@ period, waived meetings and meetings during leave, and a **Voting** column.
 - **One row per member per meeting** _(2026-11-11)_: a second entry for the same
   member is refused, and the upgrade removed existing duplicates (see
   `docs/UPGRADING.md`).
+- **Reading a waiver reason is audited** _(2026-12-05, #4939, MM8-5)_. The
+  reason the Secretary types when granting a single-meeting waiver may be
+  medical, so `GET /meetings/{id}/attendance-waivers` and
+  `GET /elections/{id}/attendance/{user_id}/meetings` write a
+  `meeting_attendance_waivers_read` audit event (ids only, never the text)
+  when they show another member's waiver. A member reading their own is not
+  logged; the write goes through `create_log_entry`'s savepoint, so a failed
+  audit never fails the read.
 - **Member waiver requests** _(2026-11-13)_: members can ask to be excused from
   a business meeting once **Waiver settings** has **Members may ask to be
   excused** ticked. Requests are decided at **Waiver requests**
@@ -300,11 +310,14 @@ period, waived meetings and meetings during leave, and a **Voting** column.
   (`waiver_request_id` set) cannot be removed — `remove_attendee` refuses it
   with a 400 (#4481). The meeting policy takes no documents: a direct
   `PUT /meetings/waiver-requests/policy` with `attachment` other than `off` is
-  refused, and a stored one reads as off. _(2026-11-30, #4801)_ A member's
-  Not going to a meeting they could ask about requires a reason (unless the
-  policy's `reason_text` is `off`) and opens the request with it, from the
-  event page, the dashboard or the events list; one left on Not going
-  without a request is reminded once, 24 hours before the deadline, in the
+  refused, and a stored one reads as off. _(2026-11-30, #4801; 2026-12-05,
+  #4958)_ A member's Not going to a meeting they could ask about carries the
+  request in the RSVP form itself (an **Ask to be excused from this meeting**
+  checkbox, ticked by default, and the fields the policy asks for), from the
+  event page, the dashboard or the events list. Unticked, it calls
+  `POST /meetings/waiver-requests/declined-without-asking` and no reminder
+  follows; a later Going or waitlisted RSVP withdraws a pending request. One
+  left on Not going without a request is reminded once, 24 hours before the deadline, in the
   app and by email (Event reminders), by the
   `attendance_waiver_decline_reminders` task. The member guide is
   [Events & Meetings](https://github.com/thegspiro/the-logbook/blob/main/docs/training/04-events-meetings.md#business-meeting-waiver-requests-the-screens-2026-11-13).
@@ -336,7 +349,10 @@ period, waived meetings and meetings during leave, and a **Voting** column.
     (`_not_counted_refusal`), including the on-leave check.
   - **The queue pages each list.** `GET /meetings/waiver-requests` takes
     `state=pending|decided`, and **Waiting for a decision** and **Decided and
-    closed** load 50 at a time with their own **Show more** buttons.
+    closed** load 50 at a time with their own **Show more** buttons. A
+    further page that fails keeps the rows already shown and offers that page
+    again with **Try again** (#4939, MM8-3), and the decision page is keyed by
+    request id, so opening another request starts afresh (MM8-2).
   - **`GET /meetings/waiver-requests/policy`** returns the routing (approver
     and CC positions, the alternate) only to `meetings.manage`; everyone else
     gets the member-facing policy.

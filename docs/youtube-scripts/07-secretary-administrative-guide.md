@@ -207,8 +207,9 @@ pipeline tasks, then schedules, postpones or declines it. The requester's
 status link is not in any email, so it has to be sent by hand.]**
 
 **[PRODUCTION NOTE — 2026-11-21. Re-record this beat: a request now opens on
-a page of its own (with **All requests** to go back) instead of expanding in
-place, the button is **Copy status link**, **Decline…** and **Postpone** sit
+a page of its own instead of expanding in place (2026-12-05: there is no
+**All requests** link; go back with **Outreach Requests** in the trail above
+the title or in the **Community Outreach** row), the button is **Copy status link**, **Decline…** and **Postpone** sit
 under **More**, and **New request** enters one taken by phone. Finalizing the
 event's attendance now completes the request.]**
 

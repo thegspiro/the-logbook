@@ -197,7 +197,11 @@ batch scanner is titled **Distribute Items**.
 - **CSV Import** — bulk import via CSV upload with a downloadable template,
   header validation and duplicate-serial detection. The parser is RFC 4180
   (`"Gauze Pads, 4x4 Sterile"` is one field), so the preview and the import
-  agree. Negative quantities and purchase prices are refused per row. An
+  agree. Negative quantities and purchase prices are refused per row, and
+  _(2026-12-05)_ so are text longer than its column, a quantity past
+  2,147,483,647 and a price of 100,000,000 or more, in the dry-run check as
+  well as the import, which now names the field instead of failing with "An
+  unexpected error occurred". An
   import whose `Vendor` cell names an unknown supplier still imports the row
   and lists the name for attaching afterwards (see [Vendors](Module-Inventory-Developer#vendors))
   The downloadable sample includes common medical supplies (no medications);

@@ -161,9 +161,9 @@ const EventCheckInModal: React.FC<EventCheckInModalProps> = ({
               key={member.id}
               className="border-theme-surface-border hover:bg-theme-surface-hover flex items-center justify-between border-b p-3"
             >
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <p className="text-theme-text-primary text-sm font-medium">{formatMemberName(member)}</p>
-                <p className="text-theme-text-muted text-xs">{member.email}</p>
+                <p className="text-theme-text-muted text-xs break-all">{member.email}</p>
                 {rsvp && (
                   <div className="mt-1 flex items-center space-x-2">
                     <span

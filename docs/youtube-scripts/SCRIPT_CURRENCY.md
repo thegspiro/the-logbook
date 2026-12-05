@@ -1,5 +1,41 @@
 # Script currency
 
+## 2026-12-05 pass
+
+**Edited:** re-record the changed beats.
+
+- **06 Member guide, RSVP production note (about line 261).** It described
+  the required **Why can't you attend?** note and the follow-up **Ask to be
+  excused** dialog. Both are gone: **Not Going** on a session or meeting that
+  counts now adds an **Ask to be excused** section to the same form, and one
+  **Submit RSVP** sends both (#4958). Rewritten with replacement narration;
+  supersedes the 2026-11-30 note.
+- **07 Secretary, outreach requests (about line 210).** It said the request
+  page has **All requests** to go back. That link is gone; the way back is
+  **Outreach Requests** in the trail or the **Community Outreach** row
+  (#4950).
+
+**Flagged, not edited:** nothing else they say is wrong.
+
+- **12 Elections deep dive, tie policy (about lines 926 and 1442).** Accurate,
+  but it does not warn that the default tie policy carries a tied motion
+  (ELEC2-40, open in `KNOWN_LIMITATIONS.md`). The emailed ballot link now
+  follows each item's own voting method, and a motion's results email reads
+  **Motion passed** / **Motion failed** (#4937).
+- **04 Fire Chief, evaluations (about line 487).** Could add that **Amend**
+  now asks the manager to confirm their identity (#4947).
+- **16 Training officer part 2, builder preview (about line 235).** A member
+  on a first review now shows the "There are no goals from an earlier review
+  on this form…" sentence instead of the example goal (#4948).
+- **07 Secretary, Support page (about line 912).** Still true; could mention
+  **What we are raising for** (#4949).
+- **03 IT manager, Prospective Members templates (about line 975).** Still
+  true ("and the rest"); the two recruitment-pause templates could be named
+  (#4920).
+- **No script covers** Short Links (#4924), the recruitment pause (#4920) or
+  the applicant's Physicals link (#4963). Candidates for 03 (IT manager) and
+  07 (secretary) at the next re-record.
+
 ## 2026-12-04 pass
 
 **Edited:** none. Nothing the scripts say is wrong.
@@ -111,8 +147,10 @@
   Activities and Outreach Impact (#4793). Re-shoot with a test department.
 - **06 Member guide, "RSVPing to an Event".** "If you choose No, you can
   optionally add a reason" is wrong on a training session or business meeting
-  that counts: the reason is required, and the ask-to-be-excused dialog opens
-  (#4771, #4801). Replacement narration in a dated note, which also corrects
+  that counts: the RSVP form at Not Going carries an **Ask to be excused**
+  section, ticked by default, and one **Submit RSVP** sends the request
+  (#4958, 2026-12-05, replacing the required reason and follow-up dialog of
+  #4771/#4801). Replacement narration in a dated note, which also corrects
   the choices to Going / Not Going / Maybe.
 - **07 Secretary, the Public Portal beat.** The narration said the website has
   a home, About and Contact page, and the 2026-11-26 note said not to film

@@ -374,10 +374,44 @@ that is no longer paused. A held application whose email address now belongs to
 an active applicant on the pipeline stays on hold, with
 `recruitment_release_skipped` in its activity log, for a coordinator to settle.
 
+### Retention of applications kept on file _(2026-12-05)_
+
+A pause can carry a limit, **Keep applications on file for (days)**, from 30 to 730. Blank, the default, keeps them until recruitment re-opens. It is stored in
+`membership_pipelines.recruitment_hold_retention_days` and can be set, changed
+or cleared while the pause is in force.
+
+The hourly task `membership_recruitment_reopen` acts on it for pipelines that
+are still paused:
+
+- **Seven days before the limit**, the membership coordinators (or, when nobody
+  holds that position, everyone who can manage prospective members) get one
+  email and a bell entry listing the applications about to reach it. Each
+  application is listed once, recorded as `recruitment_hold_expiry_warning_sent`
+  only when the email was accepted, so a failed send is retried on the next run.
+  The applicant is not written to.
+- **At the limit**, the application becomes `inactive`, with
+  `recruitment_hold_expired` in its activity log and the reason on the record.
+  Nothing is deleted. A coordinator can reactivate it, and the pipeline's own
+  Auto-Purge setting, if on, starts its grace period from that day.
+
+The age is counted from the day the application arrived. Only applications
+that arrived during the pause are affected; an applicant the pause froze
+part-way is never expired. An expired application is not released or emailed
+when recruitment re-opens.
+
+Two things to know:
+
+- A limit set shorter than the age of an application already on file makes
+  that application inactive on the next hourly run, with no warning first.
+- Reactivating an expired application does not do the entry work it skipped
+  when it arrived. Its application form stage holds the answers but is not
+  completed, so a coordinator advances it by hand.
+
 ### Limits
 
-- Held applications are not deleted after any period. The inactivity purge
-  does not apply to an applicant on hold.
+- Held applications are never deleted by the pause itself, with or without a
+  retention limit. The inactivity timeout does not apply to an applicant on
+  hold.
 - The re-opening date is acted on by the hourly task, so recruitment re-opens
   up to an hour after it.
 - A template pipeline cannot be paused.

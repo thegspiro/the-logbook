@@ -458,6 +458,7 @@ async def pause_recruitment(
             freeze_applicants=data.freeze_applicants,
             message=data.message,
             reopens_at=data.reopens_at,
+            retention_days=data.retention_days,
             paused_by=str(current_user.id),
         )
     except ValueError as e:
@@ -476,6 +477,7 @@ async def pause_recruitment(
         event_data={
             "pipeline_id": str(pipeline_id),
             "mode": result["mode"],
+            "retention_days": result["retention_days"],
             "freeze_applicants": result["freeze_applicants"],
             "reopens_at": (
                 result["reopens_at"].isoformat() if result["reopens_at"] else None
