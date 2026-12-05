@@ -56,7 +56,7 @@ from its open list.
 | B15 | admin-hours                | AH2    | ⬜     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ⬜     |
-| B18 | training                   | TR2    | ⬜     |
+| B18 | training                   | TR2    | ✅     |
 | B19 | scheduling                 | SCH2   | ⬜     |
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
@@ -4524,6 +4524,17 @@ secrets redacted for non-admins. See
     Screening folder.
 
   Gate clean. See documents.md → Pass 8. Next: B9 membership pipeline.
+
+- **B18 training ✅ (pass 8).** Fixed:
+  - TR2-28 and TR2-29: certification and program notices sent twice by
+    overlapping runs.
+  - TR2-30: self-report edits are held to the department's limits.
+  - TR2-31: the per-member report grades as the profile card does.
+  - TR2-32: impossible period days are refused.
+  - TR2-38 to TR2-50: the review queue's record editor, hours and overrides,
+    stale responses, and failed loads read as empty.
+
+  Flagged TR2-33 to TR2-35. Gate clean. Next: B19 scheduling.
 
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.

@@ -15361,6 +15361,41 @@ requirement credit it released.
 
 **The decision:** whether flagging an approved report withdraws its credit.
 
+## Training — Decisions From App Review B18 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/training.md` → Pass 8.
+
+### TR2-33 (LOW-MED) — Shift Compliance and training start a rolling window on different days
+
+`scheduling_service._compute_period_bounds` cuts a rolling window on the day
+of the month. The training grader's `rolling_window` counts whole calendar
+months. On 2026-10-13, a 12-month window starts 2025-10-13 in Shift Compliance
+and 2025-11-01 in training. `test_scheduling.py::test_rolling_bounds` pins the
+day-cut start.
+
+**The decision:** which start both screens use. The scheduling review (B19)
+can then make them share one definition.
+
+### TR2-34 (MED) — Reversing an approval commits partway through
+
+`reverse_credits_for_source` commits through `revoke_requirement_credit` and
+`update_requirement_progress`. That commit releases the submission's row lock
+while the submission still reads APPROVED. A second reversal arriving then,
+whether a double-click or a second officer, passes the APPROVED check. It
+voids the record again and sends "approval reversed" twice.
+
+**What is needed:** a restructure, so that reversal does not commit until it
+has finished. A lock alone does not help, because the inner commit releases
+it.
+
+### TR2-35 (LOW) — The per-member report ignores a broken tier setting
+
+`generate_training_report` reads the department's rank tiers inside
+`except Exception: pass`. A malformed tier setting therefore drops every tier
+exemption from the report, without a log.
+
+**The decision:** log the error and carry on, or refuse the report.
+
 ## Training — Decisions From App Review B18 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/training.md` → Pass 7.
