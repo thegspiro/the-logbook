@@ -256,10 +256,6 @@ pass, which records them so they are decided rather than rediscovered.
   target is above zero (`backend/app/services/training_compliance.py`). Not
   verified whether proration can return exactly zero hours; if it can, the
   two kinds disagree for the same member.
-- **The goal-review item's empty text assumes a previous review.** On an
-  evaluation whose member has no earlier review on the form at all, the
-  **Last review's goals** item still reads "The member's previous review on
-  this form set no goals…" (`EvaluationForm.tsx`). Wording only.
 
 ## CI — What a Pull Request No Longer Runs (Owner Decisions, 2026-11-19)
 

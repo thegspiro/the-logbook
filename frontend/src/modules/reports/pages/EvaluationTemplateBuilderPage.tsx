@@ -390,7 +390,12 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
             />
           )}
           {tab === 'preview' && (
-            <TemplatePreviewPanel definition={definition} workflow={workflow} templateName={template.name} />
+            <TemplatePreviewPanel
+              definition={definition}
+              workflow={workflow}
+              templateName={template.name}
+              templateId={templateId}
+            />
           )}
           {tab === 'details' && (
             <form className="card max-w-3xl space-y-4 p-4 sm:p-6" onSubmit={(event) => void saveDetails(event)}>

@@ -6774,10 +6774,13 @@ result. If the item is in the self-evaluation, the member rates them too.
 - **The goals and results are printed on the PDF** and covered by the
   signatures, but **do not count toward any grade**.
 - When the previous review set no goals, or there is no previous review, the
-  item reads "The member's previous review on this form set no goals, so there
+  item reads "There are no goals from an earlier review on this form, so there
   is nothing to rate here." and asks for nothing.
-- The builder's preview shows one example goal, since a preview has no
-  previous review.
+- The builder's preview follows the member picked under **Figures from**: it
+  shows the goals that member's last finalized review on this form set, or the
+  sentence above when there is none, as on a first review. With sample
+  figures it shows one example goal. A form that has not been saved yet has no
+  earlier reviews, so every member shows the sentence.
 
 ### Period results and export _(2026-11-20)_
 

@@ -1770,13 +1770,17 @@ class EvaluationService:
         definition: TemplateDefinition,
         member_id: Optional[str],
         period_id: Optional[str],
+        template_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """A form filled with figures, as an evaluation drafted from it would
         show them, computed now and stored nowhere.
 
         With a member, their real figures over the period, measured to today
-        as ``live_data`` measures them. Without one, fixed sample figures, and
-        officer-only sections are shown so the builder sees the whole form.
+        as ``live_data`` measures them, and the goals their last review on
+        ``template_id`` set, which a goal-review item would rate: none for a
+        member's first review on the form, as in a real evaluation. Without a
+        member, fixed sample figures, and officer-only sections are shown so
+        the builder sees the whole form.
         The caller is responsible for deciding who may pass a member.
         """
         tz = await resolve_scheduling_timezone(self.db, organization_id)
@@ -1850,6 +1854,13 @@ class EvaluationService:
                 "member_name": member.full_name,
                 "includes_officer_sections": officer,
                 "sources": [self._source_view(k) for k in keys],
+                "goals_under_review": (
+                    await self._goals_set_before(
+                        organization_id, member.id, template_id, start
+                    )
+                    if template_id is not None
+                    else None
+                ),
             }
         )
         if start > today:
@@ -2317,16 +2328,33 @@ class EvaluationService:
         whoever takes part in this review sees the goals it rates, and the
         copy makes them part of this record and its PDF.
         """
-        previous_id = await self._previous_evaluation_id(
+        return await self._goals_set_before(
             evaluation.organization_id,
             evaluation.member_id,
             template_id,
             evaluation.period_start,
             exclude_id=evaluation.id,
         )
+
+    async def _goals_set_before(
+        self,
+        organization_id: str,
+        member_id: str,
+        template_id: str,
+        before: date,
+        *,
+        exclude_id: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """The goals set by the member's last finalized review on the
+        template whose period ended before ``before``, or None. Shared by a
+        drafted evaluation and the builder's preview so both find the same
+        review (CLAUDE.md pitfall #29)."""
+        previous_id = await self._previous_evaluation_id(
+            organization_id, member_id, template_id, before, exclude_id=exclude_id
+        )
         if previous_id is None:
             return None
-        previous = await self._evaluation(evaluation.organization_id, previous_id)
+        previous = await self._evaluation(organization_id, previous_id)
         if previous is None:
             return None
         part = (await self._parts(previous)).get(EvaluationPartKind.EVALUATOR.value)
