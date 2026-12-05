@@ -95,6 +95,11 @@ def _stub_integrations(monkeypatch):
         "app.services.cert_alert_service.EmailTemplateService",
         _ShippedCertTemplate,
     )
+    # The run lock is a write these scripted reads do not answer; the lock
+    # itself is proved against MySQL in test_cert_alert_concurrent_runs.py.
+    monkeypatch.setattr(
+        "app.services.cert_alert_service.lock_organization_scope", AsyncMock()
+    )
 
 
 class _ShippedCertTemplate:
