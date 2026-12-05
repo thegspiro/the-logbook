@@ -133,7 +133,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
     withdrawApplicant,
     reactivateApplicant,
     refreshPipelineView,
-    fetchApplicant,
+    refreshApplicant,
     isAdvancing,
     isRegressing,
     isRejecting,
@@ -202,7 +202,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
     setIsSkipping(true);
     try {
       await applicantService.skipStep(applicant.id, actionNotes || undefined);
-      await Promise.all([refreshPipelineView(), fetchApplicant(applicant.id)]);
+      await Promise.all([refreshPipelineView(), refreshApplicant(applicant.id)]);
       toast.success('Stage skipped');
       setShowSkipConfirm(false);
       setActionNotes('');

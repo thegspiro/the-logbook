@@ -197,3 +197,25 @@ describe('ApplicantDocumentsSection', () => {
     expect(screen.queryByRole('button', { name: /Remove Membership Application\.pdf/ })).not.toBeInTheDocument();
   });
 });
+
+describe('ApplicantDocumentsSection switching applicant', () => {
+  it("does not show the previous applicant's documents when their answer arrives late", async () => {
+    let resolveFirst: (docs: (typeof document)[]) => void = () => undefined;
+    mockGetDocuments.mockReset();
+    mockGetDocuments.mockImplementation((id: string) =>
+      id === 'app-1'
+        ? new Promise((resolve) => {
+            resolveFirst = resolve;
+          })
+        : Promise.resolve([{ ...document, id: 'doc-9', applicant_id: 'app-2', file_name: 'Second Applicant.pdf' }])
+    );
+    const { rerender } = renderWithRouter(<ApplicantDocumentsSection applicant={applicant} tz="America/New_York" />);
+    rerender(<ApplicantDocumentsSection applicant={{ ...applicant, id: 'app-2' }} tz="America/New_York" />);
+    expect(await screen.findByRole('link', { name: /Second Applicant\.pdf/ })).toBeInTheDocument();
+
+    resolveFirst([document]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole('link', { name: /Membership Application\.pdf/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Second Applicant\.pdf/ })).toBeInTheDocument();
+  });
+});

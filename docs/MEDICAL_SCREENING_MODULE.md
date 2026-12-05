@@ -26,23 +26,25 @@ The Medical Screening module provides a centralized system for managing regulato
 ```
 frontend/src/modules/medical-screening/
 ├── index.ts                    # Module barrel export
-├── routes.tsx                  # Route definitions (/medical-screening, /medical-screening/info)
+├── routes.tsx                  # Route definitions (/medical-screening, /medical-screening/info; public /physicals/:token)
 ├── paths.ts                    # SCREENING_INFO_PATH, kept out of types/ for the first-load bundle
 ├── utils/
 │   └── infoPagePayload.ts      # Info page form values -> PUT payload (blanks to null)
 ├── types/
 │   └── index.ts                # TypeScript types and enums
 ├── services/
-│   └── api.ts                  # API service layer
+│   └── api.ts                  # API service layer; publicScreeningInfoService (no session) for the applicant page
 ├── store/
-│   ├── medicalScreeningStore.ts     # Zustand store
+│   ├── medicalScreeningStore.ts     # Zustand store: a loading flag and error per list; only the latest request for a list may write it
 │   └── medicalScreeningStore.test.ts # Store tests
 ├── components/
 │   ├── ComplianceDashboard.tsx      # Compliance overview dashboard
+│   ├── PhysicalsInfoContent.tsx     # The Physicals page body, shared by the members' and the applicant's page
 │   ├── ScreeningInfoPageForm.tsx    # The Info Page tab's editor
 │   ├── ScreeningRecordForm.tsx      # Create/edit screening records
 │   └── ScreeningRequirementForm.tsx # Create/edit requirements
 └── pages/
+    ├── ApplicantPhysicalsPage.tsx   # The same page for an applicant, by private link (/physicals/:token)
     ├── MedicalScreeningPage.tsx     # Main module page
     └── PhysicalsInfoPage.tsx        # The Physicals page every member reads
 ```
@@ -315,7 +317,10 @@ organization (unique `organization_id`): the office (`office_name`,
 `address_line1`/`2`, `city`, `state`, `zip_code`, `phone`, `email`, `hours`),
 `scheduling_instructions`, `preparation_instructions`, `general_information`
 and `faq_entries` (JSON list of `{question, answer}`, at most 50, assigned
-whole, read defensively). The save locks the row.
+whole, read defensively: a stored entry longer than the response limits is
+left out rather than truncated, MS2-26). The save locks the row. The office
+`email` refuses `?`, a space, `<`, `>` and `"`, and since 2026-12-05 accepts
+`'` and `&` (`o'brien@…`, MS2-25).
 
 The listed forms are the `ACTIVE` documents in the system root whose slug is
 `medical-screening` (`MEDICAL_SCREENING_FOLDER_SLUG`, added to
@@ -344,12 +349,26 @@ save made it so (a new record, a status changed to scheduled, or a new date).
   and cannot be copied to anyone"). Sent without `db`, so no message-history
   copy is kept.
 - **Gates:** a current member with an address, and the member's
-  `EmailKind.TRAINING_REMINDERS` choice. Email only.
+  `EmailKind.TRAINING_REMINDERS` choice; or, since 2026-12-05, an applicant
+  with an address still in the pipeline (see below). Email only.
 - **Runs twice, sends once:** the claim is a `screening_schedule_notices` row
   unique on `(screening_record_id, scheduled_date)`; inserted, sent, then
   committed. A failed send deletes the claim, but nothing re-tries until a
   later save changes the status or date (the module docstring's "the next save
   that schedules the record tries again" holds only for such a save).
+- **One row per record** _(2026-12-05, MS2-23)_: claiming a new date deletes
+  the record's rows for any other date, and a save that takes the record out of
+  `scheduled` deletes them all. So A → B → A, or waived → rescheduled on the
+  same date, sends again; before, the old row for A was still there and the
+  member was left holding B.
+- **Error path** _(2026-12-05, MS2-24)_: a send that raises releases only the
+  claim this call made; any other failure rolls back what this call left
+  uncommitted and never deletes a claim an earlier save committed.
+- **Dashboard link** _(2026-12-05)_: `DashboardReadiness` shows **Physicals:
+  where to go and what to bring** under the readiness card while
+  `screeningsNeedAction` (an overdue or expiring-soon count) and the module is
+  on. A member with no certifications on record who taps the card goes to
+  `SCREENING_INFO_PATH` instead of the notifications inbox.
 
 Migration `dc1577ba3a1d` adds the enum value and both tables; it touches no
 existing row.

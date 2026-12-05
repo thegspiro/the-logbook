@@ -10,7 +10,7 @@
  * status, which is also what the public form reads.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, PauseCircle, PlayCircle, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { FormField } from '../../../components/ux/FormField';
@@ -18,12 +18,15 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime, formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { blankToNull } from '../../../utils/formValues';
+import { blankToNull, numberOrNull } from '../../../utils/formValues';
 import { recruitmentService } from '../services/api';
 import { RecruitmentPauseMode } from '../types';
 import type { RecruitmentStatus } from '../types';
 
 const MAX_MESSAGE_LENGTH = 1000;
+// The server's bounds, repeated so the mistake is caught before the request.
+const MIN_RETENTION_DAYS = 30;
+const MAX_RETENTION_DAYS = 730;
 
 const MODES: { value: RecruitmentPauseMode; label: string; detail: string }[] = [
   {
@@ -54,7 +57,14 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
   const [freeze, setFreeze] = useState(false);
   const [message, setMessage] = useState('');
   const [reopensAt, setReopensAt] = useState('');
+  const [retentionDays, setRetentionDays] = useState('');
+  const [retentionError, setRetentionError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<'save' | 'reopen' | null>(null);
+  // The section is reused when the officer picks another pipeline, and the
+  // pipeline list stays clickable while a pause or re-open is in flight. A
+  // late answer for the pipeline they left would otherwise be shown — and its
+  // mode, message and freeze saved — under the one they moved to.
+  const shownPipeline = useRef(pipelineId);
 
   const adopt = useCallback(
     (next: RecruitmentStatus) => {
@@ -63,14 +73,18 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
       setFreeze(next.paused ? next.freeze_applicants : false);
       setMessage(next.message ?? '');
       setReopensAt(next.paused ? formatForDateTimeInput(next.reopens_at, tz) : '');
+      setRetentionDays(next.retention_days === null ? '' : String(next.retention_days));
+      setRetentionError(undefined);
     },
     [tz]
   );
 
   useEffect(() => {
     let cancelled = false;
+    shownPipeline.current = pipelineId;
     setStatus(null);
     setLoadError(null);
+    setBusy(null);
     recruitmentService
       .getStatus(pipelineId)
       .then((next) => {
@@ -85,25 +99,41 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
   }, [pipelineId, adopt]);
 
   const submit = async (successMessage: string) => {
+    const requested = pipelineId;
     setBusy('save');
     try {
-      const next = await recruitmentService.pause(pipelineId, {
+      const next = await recruitmentService.pause(requested, {
         mode,
         freeze_applicants: freeze,
         message: blankToNull(message),
         reopens_at: localToUTC(reopensAt, tz) || null,
+        retention_days: numberOrNull(retentionDays),
       });
+      if (shownPipeline.current !== requested) return;
       adopt(next);
       toast.success(successMessage);
     } catch (err: unknown) {
+      if (shownPipeline.current !== requested) return;
       toast.error(getErrorMessage(err, 'Failed to save the recruitment pause'));
     } finally {
-      setBusy(null);
+      if (shownPipeline.current === requested) setBusy(null);
     }
   };
 
+  /** False, with the reason shown on the field, when the limit cannot be sent. */
+  const retentionIsValid = (): boolean => {
+    const days = numberOrNull(retentionDays);
+    const valid = days === null || (Number.isInteger(days) && days >= MIN_RETENTION_DAYS && days <= MAX_RETENTION_DAYS);
+    setRetentionError(
+      valid
+        ? undefined
+        : `Enter a whole number of days from ${MIN_RETENTION_DAYS} to ${MAX_RETENTION_DAYS}, or leave it blank.`
+    );
+    return valid;
+  };
+
   const handlePause = async () => {
-    if (!status) return;
+    if (!status || !retentionIsValid()) return;
     const consequences = [
       mode === RecruitmentPauseMode.HOLD
         ? 'New applications will be kept on file and their applicants told so by email.'
@@ -113,6 +143,14 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
         : 'Applicants already in the pipeline carry on as usual.',
       'You can still add an applicant by hand.',
     ];
+    const days = numberOrNull(retentionDays);
+    if (mode === RecruitmentPauseMode.HOLD && days !== null) {
+      consequences.splice(
+        1,
+        0,
+        `An application kept on file for ${days} days becomes inactive, after the coordinators are warned a week ahead.`
+      );
+    }
     const agreed = await confirm({
       title: 'Pause recruitment?',
       message: consequences.join(' '),
@@ -121,6 +159,10 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
       variant: 'warning',
     });
     if (agreed) await submit('Recruitment paused');
+  };
+
+  const handleSaveSettings = async () => {
+    if (retentionIsValid()) await submit('Pause settings saved');
   };
 
   const handleReopen = async () => {
@@ -137,14 +179,18 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
       variant: 'info',
     });
     if (!agreed) return;
+    const requested = pipelineId;
     setBusy('reopen');
     try {
-      adopt(await recruitmentService.reopen(pipelineId));
+      const next = await recruitmentService.reopen(requested);
+      if (shownPipeline.current !== requested) return;
+      adopt(next);
       toast.success(held > 0 ? 'Recruitment re-opened. Held applicants are being released.' : 'Recruitment re-opened');
     } catch (err: unknown) {
+      if (shownPipeline.current !== requested) return;
       toast.error(getErrorMessage(err, 'Failed to re-open recruitment'));
     } finally {
-      setBusy(null);
+      if (shownPipeline.current === requested) setBusy(null);
     }
   };
 
@@ -273,6 +319,28 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
             </FormField>
           </div>
 
+          <FormField
+            className="mt-4 max-w-xs"
+            label="Keep applications on file for (days)"
+            optional
+            error={retentionError}
+            hint="Left blank, they are kept until recruitment re-opens. Past the limit an application becomes inactive, not deleted: coordinators are emailed a week ahead and can reactivate it afterwards. Applicants already in the pipeline are not affected."
+          >
+            {(field) => (
+              <input
+                {...field}
+                type="number"
+                inputMode="numeric"
+                min={MIN_RETENTION_DAYS}
+                max={MAX_RETENTION_DAYS}
+                step={1}
+                value={retentionDays}
+                onChange={(e) => setRetentionDays(e.target.value)}
+                className="form-input"
+              />
+            )}
+          </FormField>
+
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             {paused && (
               <button
@@ -294,7 +362,7 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
             <button
               type="button"
               onClick={() => {
-                void (paused ? submit('Pause settings saved') : handlePause());
+                void (paused ? handleSaveSettings() : handlePause());
               }}
               disabled={busy !== null}
               className="btn-primary flex items-center gap-2 px-4 py-2 text-sm"

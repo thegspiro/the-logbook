@@ -256,6 +256,13 @@ DELETE /api/v1/inventory/items/{id}/pin                  # Unpin
 
 Pin endpoints take `inventory.view`: pins are per member.
 
+_(2026-12-05, INV2-33)_ `_coerce_csv_row` in `endpoints/inventory.py`, shared
+by the dry run and the import, refuses a row whose text is longer than its
+`InventoryItem` column (`_past_its_column`, the length read from the model;
+`TEXT` by its 65,535-byte limit), a quantity past `INT`
+(`_CSV_MAX_QUANTITY`) or a price past `NUMERIC(10, 2)` (`_CSV_MAX_PRICE`).
+Before, those passed the dry run and failed the import with a database error.
+
 `POST /items/bulk` returns `{created, skipped[], item_ids[]}` — names
 already in the catalog are skipped and reported rather than rejected.
 `POST /lots/bulk` returns the created lots. Both are all-or-nothing on a
@@ -814,7 +821,15 @@ to the row the first attempt created, via
 `(organization_id, client_submission_id)`. A conflicting submission is a
 `409`. A standalone check (`POST /checks`) takes `client_submission_id` too
 (2026-11-26): a repeat returns the check already filed, and a key that filed a
-different check is refused with `409`. Bulk row creation and bulk deletion take an `idempotency_key` (8–200
+different check is refused with `409`. _(2026-12-05, EC2-45)_ The form saves
+the key and the payload it was minted for with the local draft before the
+request leaves, so a submit whose answer was lost and is retried from a
+reopened check sends the same key when the restored answers serialize to the
+same payload; changed answers get a new key, and a draft saved before then
+gets a fresh one. `GET /templates/{id}/last-results` and the seal prefill
+share `_latest_finished_check` (EC2-44): ordered by completion
+(`updated_at`), not by when a draft was first saved, and skipping a
+standalone check that did not record every checkable item. Bulk row creation and bulk deletion take an `idempotency_key` (8–200
 characters), recorded per `(organization_id, compartment_id,
 idempotency_key)` with a `payload_hash`: the same key with the same payload
 replays the original `item_ids`, and the same key with a different payload
