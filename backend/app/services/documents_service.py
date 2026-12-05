@@ -563,16 +563,20 @@ class DocumentsService:
             await DocumentService(self.db).initialize_system_folders(
                 organization_id, created_by
             )
-            folder = await self.general_root(organization_id)
+            # A locking read, not a plain one (Pitfall #27). When a concurrent
+            # request created the folders first, initialize_system_folders
+            # waits for it, finds nothing missing and commits nothing, so this
+            # transaction's REPEATABLE READ snapshot still predates the root.
+            folder = await self.general_root(organization_id, for_update=True)
         if folder is None:
             raise RuntimeError("General Documents folder could not be created")
         return folder
 
     async def general_root(
-        self, organization_id: UUID | str
+        self, organization_id: UUID | str, *, for_update: bool = False
     ) -> Optional[DocumentFolder]:
         """The General Documents root if it exists; never creates it."""
-        result = await self.db.execute(
+        query = (
             select(DocumentFolder)
             .where(DocumentFolder.organization_id == str(organization_id))
             .where(DocumentFolder.slug == "general")
@@ -581,6 +585,9 @@ class DocumentsService:
             .order_by(DocumentFolder.created_at, DocumentFolder.id)
             .limit(1)
         )
+        if for_update:
+            query = query.with_for_update()
+        result = await self.db.execute(query)
         return result.scalar_one_or_none()
 
     @staticmethod
@@ -2332,7 +2339,7 @@ class DocumentsService:
             self.db.add(member_folder)
             await self.db.flush()
             await self.db.refresh(member_folder)
-            logger.info(f"Created member folder '{folder_name}' for user {user_id_str}")
+            logger.info("Created member folder for user {}", user_id_str)
 
         return member_folder
 
@@ -2513,9 +2520,7 @@ class DocumentsService:
             self.db.add(vehicle_folder)
             await self.db.flush()
             await self.db.refresh(vehicle_folder)
-            logger.info(
-                f"Created apparatus folder '{apparatus_unit_number}' for apparatus {apparatus_id_str}"
-            )
+            logger.info("Created apparatus folder for apparatus {}", apparatus_id_str)
 
             # Create standard sub-folders
             from app.models.document import APPARATUS_SUB_FOLDERS
@@ -2537,7 +2542,9 @@ class DocumentsService:
 
             await self.db.flush()
             logger.info(
-                f"Created {len(APPARATUS_SUB_FOLDERS)} sub-folders for apparatus '{apparatus_unit_number}'"
+                "Created {} sub-folders for apparatus folder {}",
+                len(APPARATUS_SUB_FOLDERS),
+                apparatus_id_str,
             )
 
         return vehicle_folder
@@ -2910,9 +2917,7 @@ class DocumentsService:
             self.db.add(facility_folder)
             await self.db.flush()
             await self.db.refresh(facility_folder)
-            logger.info(
-                f"Created facility folder '{facility_display_name}' for facility {facility_id_str}"
-            )
+            logger.info("Created facility folder for facility {}", facility_id_str)
 
             # Create standard sub-folders
             for sub_def in FACILITY_SUB_FOLDERS:
@@ -2924,7 +2929,9 @@ class DocumentsService:
 
             await self.db.flush()
             logger.info(
-                f"Created {len(FACILITY_SUB_FOLDERS)} sub-folders for facility '{facility_display_name}'"
+                "Created {} sub-folders for facility folder {}",
+                len(FACILITY_SUB_FOLDERS),
+                facility_id_str,
             )
 
         return facility_folder
@@ -3394,9 +3401,7 @@ class DocumentsService:
             self.db.add(event_folder)
             await self.db.flush()
             await self.db.refresh(event_folder)
-            logger.info(
-                f"Created event folder '{event_title}' for event {event_id_str}"
-            )
+            logger.info("Created event folder for event {}", event_id_str)
 
         return event_folder
 

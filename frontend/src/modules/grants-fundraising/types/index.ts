@@ -515,6 +515,10 @@ export interface FundraisingCampaign {
   endDate: string | null;
   status: CampaignStatus;
   publicPageEnabled: boolean;
+  /** Which figures the public website may show while `publicPageEnabled` is on; each starts off. */
+  publicShowGoal?: boolean;
+  publicShowRaised?: boolean;
+  publicShowProgress?: boolean;
   publicPageUrl: string | null;
   heroImageUrl: string | null;
   thankYouMessage: string | null;

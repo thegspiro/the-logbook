@@ -96,6 +96,7 @@ const SWITCH_FIELDS: readonly SwitchField[] = [
   'show_minutes',
   'show_support',
   'show_history',
+  'show_fundraising',
 ];
 
 const TEXT_FIELDS: readonly TextField[] = [
@@ -123,6 +124,7 @@ function toForm(settings: PublicSiteSettings): FormState {
     show_minutes: settings.show_minutes,
     show_support: settings.show_support,
     show_history: settings.show_history,
+    show_fundraising: settings.show_fundraising,
     support_text: settings.support_text ?? '',
     paypal_url: settings.paypal_url ?? '',
     venmo_url: settings.venmo_url ?? '',
@@ -232,6 +234,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
         show_minutes: form.show_minutes,
         show_support: form.show_support,
         show_history: form.show_history,
+        show_fundraising: form.show_fundraising,
         support_text: blankToNull(form.support_text),
         paypal_url: blankToNull(form.paypal_url),
         venmo_url: blankToNull(form.venmo_url),
@@ -724,6 +727,29 @@ const PublicWebsiteSettingsPage: React.FC = () => {
               )}
             </FormField>
           ))}
+          <div className="border-theme-surface-border space-y-3 border-t pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-theme-text-primary font-semibold">Fundraising goals</h3>
+              <SettingsToggle
+                checked={form.show_fundraising}
+                onChange={(next) => setSwitch('show_fundraising', next)}
+                disabled={saving}
+                label="List fundraising goals"
+              />
+            </div>
+            <p className="text-theme-text-secondary text-sm">
+              Lists, on the Support page, the active campaigns marked for the public website in Fundraising. Which
+              campaigns, and whether each shows its goal, the amount raised or a progress bar, is chosen on the
+              campaign. Nothing about a donor is shown. This switch can hide them all; it cannot list a campaign that is
+              not marked. The goals appear only while the Support page is on.
+            </p>
+            {!settings.fundraising_goals_public && (
+              <p className="alert-warning rounded-md p-3 text-sm" role="note">
+                No active campaign is marked for the public website, so no goal is listed whatever this switch says.
+                That is chosen on each campaign, in Fundraising.
+              </p>
+            )}
+          </div>
         </section>
 
         <section aria-labelledby="public-site-contact" className="card space-y-4 p-4">

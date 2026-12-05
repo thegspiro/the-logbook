@@ -34,12 +34,14 @@ const saved: PublicSiteSettings = {
   show_minutes: false,
   show_support: false,
   show_history: false,
+  show_fundraising: false,
   support_text: null,
   paypal_url: null,
   venmo_url: null,
   zeffy_url: null,
   minutes_posted_publicly: true,
   history_parts_public: true,
+  fundraising_goals_public: true,
   join_text: 'We need you.',
   join_form_id: 'form-join',
   program_request_form_id: null,
@@ -72,6 +74,7 @@ const everyFieldOf = (settings: PublicSiteSettings) => ({
   show_minutes: settings.show_minutes,
   show_support: settings.show_support,
   show_history: settings.show_history,
+  show_fundraising: settings.show_fundraising,
   support_text: settings.support_text,
   paypal_url: settings.paypal_url,
   venmo_url: settings.venmo_url,
@@ -335,6 +338,23 @@ describe('PublicWebsiteSettingsPage', () => {
     await user.click(screen.getByRole('switch', { name: 'Show the History pages' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ ...everyFieldOf(saved), show_history: true }));
+  });
+
+  it('says no goal is listed while no campaign is marked for the website', async () => {
+    mockGet.mockResolvedValue({ ...structuredClone(saved), fundraising_goals_public: false });
+    const user = userEvent.setup();
+    await renderPage();
+
+    expect(screen.getByText(/No active campaign is marked for the public website/)).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: 'List fundraising goals' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ ...everyFieldOf(saved), show_fundraising: true }));
+  });
+
+  it('does not warn about fundraising goals where a campaign is marked', async () => {
+    await renderPage();
+
+    expect(screen.queryByText(/No active campaign is marked for the public website/)).not.toBeInTheDocument();
   });
 
   it('does not warn about History where it has parts switched on for the public', async () => {
