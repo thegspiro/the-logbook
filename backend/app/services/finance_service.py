@@ -4029,6 +4029,9 @@ class FinanceService:
             )
             .where(ApprovalStepRecord.approval_token == token)
             .with_for_update()
+            # The lock returns the row as last committed; without this a copy
+            # already in the session keeps its old status (app review FIN2-39).
+            .execution_options(populate_existing=True)
         )
         record: ApprovalStepRecord | None = result.scalar_one_or_none()
         if not record:
@@ -4117,6 +4120,9 @@ class FinanceService:
             )
             .where(ApprovalStepRecord.approval_token == token)
             .with_for_update()
+            # The lock returns the row as last committed; without this a copy
+            # already in the session keeps its old status (app review FIN2-39).
+            .execution_options(populate_existing=True)
         )
         record: ApprovalStepRecord | None = result.scalar_one_or_none()
         if not record:
@@ -10048,6 +10054,11 @@ class FinanceService:
                 Budget.organization_id == org_id,
             )
             .with_for_update()
+            # These figures are read, changed and written back, so they must
+            # be the locked row's, not a copy loaded earlier in the session:
+            # a stale copy wrote over what another request committed
+            # meanwhile (app review FIN2-38).
+            .execution_options(populate_existing=True)
         )
         budget = result.scalar_one_or_none()
         if budget:
