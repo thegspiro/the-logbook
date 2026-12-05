@@ -291,6 +291,30 @@ describe('UserSettingsPage', () => {
         expect(within(photo).getByRole('radio', { name: 'No' })).toBeChecked();
       });
 
+      // App review B21 pass 8 (ORU2-53): the in-flight guard was one slot
+      // shared by every consent, so answering a second one re-enabled the
+      // first while its save was still running, and a second tap on it sent
+      // another first-time save (which the unique index answered with a 500).
+      it('holds a consent while its save runs, even when another is answered meanwhile', async () => {
+        vi.mocked(userService.setMyConsent).mockImplementation((type: string) =>
+          type === 'photo_use' ? new Promise<void>(() => {}) : Promise.resolve()
+        );
+        window.history.pushState({}, '', '/account?tab=privacy');
+        renderWithRouter(<UserSettingsPage />);
+        const user = userEvent.setup();
+
+        const photo = await screen.findByRole('group', { name: /photo use/i });
+        await user.click(within(photo).getByRole('radio', { name: 'No' }));
+        const roster = screen.getByRole('group', { name: /public roster listing/i });
+        await user.click(within(roster).getByRole('radio', { name: 'No' }));
+        await waitFor(() => expect(userService.setMyConsent).toHaveBeenCalledWith('public_roster_listing', false));
+        await waitFor(() => expect(roster).not.toBeDisabled());
+
+        expect(photo).toBeDisabled();
+        await user.click(within(photo).getByRole('radio', { name: 'Yes' }));
+        expect(vi.mocked(userService.setMyConsent).mock.calls.filter(([type]) => type === 'photo_use')).toHaveLength(1);
+      });
+
       it('shows an answered choice as chosen', async () => {
         window.history.pushState({}, '', '/account?tab=privacy');
         renderWithRouter(<UserSettingsPage />);
