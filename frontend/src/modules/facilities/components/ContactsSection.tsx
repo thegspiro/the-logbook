@@ -18,6 +18,7 @@ import { FormField } from '../../../components/ux/FormField';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 interface ContactForm {
   contact_type: string;
@@ -71,6 +72,7 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
   const { confirm } = useConfirm();
   const [contacts, setContacts] = useState<EmergencyContact[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingContact, setEditingContact] = useState<EmergencyContact | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -93,8 +95,9 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
     try {
       const data = await facilitiesService.getEmergencyContacts({ facility_id: facilityId });
       setContacts(data);
+      setLoadError(false);
     } catch {
-      toast.error('Failed to load contacts');
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -249,7 +252,7 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
     <div className="card">
       <div className="border-theme-surface-border flex items-center justify-between border-b p-4">
         <h2 className="text-theme-text-primary text-sm font-semibold">
-          Emergency Contacts {!isLoading && `(${contacts.length})`}
+          Emergency Contacts {!isLoading && !loadError && `(${contacts.length})`}
         </h2>
         {canCreate && (
           <button
@@ -371,6 +374,8 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
           <div className="flex justify-center py-8" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
           </div>
+        ) : loadError ? (
+          <LoadFailedNotice message="Failed to load emergency contacts." onRetry={() => void loadContacts()} />
         ) : contacts.length === 0 ? (
           <div className="py-8 text-center">
             <Users className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />

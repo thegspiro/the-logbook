@@ -13,6 +13,7 @@ import type {
   UtilityReading,
 } from '../../../services/facilitiesServices';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
@@ -108,6 +109,7 @@ function ResourceSection<T extends { id: string }, U extends object>({
   const idBase = useId();
   const [items, setItems] = useState<T[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -133,12 +135,13 @@ function ResourceSection<T extends { id: string }, U extends object>({
     setIsLoading(true);
     try {
       setItems(await load());
+      setLoadError(false);
     } catch {
-      toast.error(`Failed to load ${title.toLowerCase()}`);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
-  }, [load, title]);
+  }, [load]);
 
   useEffect(() => {
     void reload();
@@ -250,7 +253,7 @@ function ResourceSection<T extends { id: string }, U extends object>({
     <section className="card">
       <header className="border-theme-surface-border flex items-center justify-between border-b p-4">
         <h2 className="text-theme-text-primary text-sm font-semibold">
-          {title} {!isLoading && `(${items.length})`}
+          {title} {!isLoading && !loadError && `(${items.length})`}
         </h2>
         {canCreate && (
           <button
@@ -348,6 +351,8 @@ function ResourceSection<T extends { id: string }, U extends object>({
 
         {isLoading ? (
           <Loader2 className="text-theme-text-muted mx-auto my-8 h-6 w-6 animate-spin" />
+        ) : loadError ? (
+          <LoadFailedNotice message={`Failed to load ${title.toLowerCase()}.`} onRetry={() => void reload()} />
         ) : items.length === 0 ? (
           <p className="text-theme-text-muted py-8 text-center text-sm">{emptyMessage}</p>
         ) : (
@@ -454,6 +459,7 @@ type ReadingField = 'readingDate' | 'amount' | 'usage';
 function UtilityReadings({ accountId, canEdit }: { accountId: string; canEdit: boolean }) {
   const idBase = useId();
   const [readings, setReadings] = useState<UtilityReading[]>([]);
+  const [readingsFailed, setReadingsFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [readingDate, setReadingDate] = useState('');
   const { busy, run } = useSubmitGuard();
@@ -473,8 +479,11 @@ function UtilityReadings({ accountId, canEdit }: { accountId: string; canEdit: b
   const loadReadings = useCallback(async () => {
     try {
       setReadings(await facilitiesService.getUtilityReadings(accountId, { limit: 12 }));
+      setReadingsFailed(false);
     } catch {
+      // "No readings" would state a fact the failed request cannot vouch for.
       setReadings([]);
+      setReadingsFailed(true);
     }
   }, [accountId]);
 
@@ -562,9 +571,18 @@ function UtilityReadings({ accountId, canEdit }: { accountId: string; canEdit: b
   return (
     <div className="mt-2">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-theme-text-muted">
-          {readings.length ? `${readings.length} recent reading${readings.length === 1 ? '' : 's'}` : 'No readings'}
-        </span>
+        {readingsFailed ? (
+          <span role="alert" className="flex flex-wrap items-center gap-2 text-red-700 dark:text-red-400">
+            <span>Readings could not be loaded.</span>
+            <button type="button" onClick={() => void loadReadings()} className="touch:min-h-11 underline">
+              Try again
+            </button>
+          </span>
+        ) : (
+          <span className="text-theme-text-muted">
+            {readings.length ? `${readings.length} recent reading${readings.length === 1 ? '' : 's'}` : 'No readings'}
+          </span>
+        )}
         {canEdit && (
           <button
             type="button"

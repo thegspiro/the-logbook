@@ -15,6 +15,7 @@ import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const EMPTY_FORM = { compliance_type: 'nfpa', checklist_name: '', description: '', due_date: '' };
 type ChecklistForm = typeof EMPTY_FORM;
@@ -41,6 +42,7 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
   const tz = useTimezone();
   const [checklists, setChecklists] = useState<ComplianceChecklist[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState<ChecklistForm>(EMPTY_FORM);
@@ -66,8 +68,9 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
     try {
       const data = await facilitiesService.getComplianceChecklists({ facility_id: facilityId });
       setChecklists(data);
+      setLoadError(false);
     } catch {
-      toast.error('Failed to load compliance checklists');
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -136,7 +139,7 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
     <div className="card">
       <div className="border-theme-surface-border flex items-center justify-between border-b p-4">
         <h2 className="text-theme-text-primary text-sm font-semibold">
-          Compliance Checklists {!isLoading && `(${checklists.length})`}
+          Compliance Checklists {!isLoading && !loadError && `(${checklists.length})`}
         </h2>
         {canCreate && (
           <button
@@ -261,6 +264,8 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
           <div className="flex justify-center py-8" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
           </div>
+        ) : loadError ? (
+          <LoadFailedNotice message="Failed to load compliance checklists." onRetry={() => void loadChecklists()} />
         ) : checklists.length === 0 ? (
           <div className="py-8 text-center">
             <ShieldCheck className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />

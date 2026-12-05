@@ -29,6 +29,7 @@ import {
 } from '../components/ExtendedFacilitySections';
 import { getVisibleFacilitySections, type FacilitySectionId } from '../facilityDetailSections';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 export default function FacilityDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -37,6 +38,7 @@ export default function FacilityDetailPage() {
   const {
     selectedFacility,
     isLoadingDetail,
+    detailLoadError,
     facilityTypes,
     facilityStatuses,
     loadFacilityDetail,
@@ -92,6 +94,26 @@ export default function FacilityDetailPage() {
     return (
       <div className="flex items-center justify-center py-32" role="status" aria-live="polite">
         <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!facility && detailLoadError === 'failed') {
+    // Not "not found": the server did not say the facility is gone, only that
+    // this load failed, and the same request may well succeed again.
+    return (
+      <div className="mx-auto max-w-xl py-32">
+        <LoadFailedNotice
+          message="This facility could not be loaded."
+          onRetry={() => {
+            if (id) void loadFacilityDetail(id);
+          }}
+        />
+        <div className="mt-4 text-center">
+          <button onClick={() => void navigate('/facilities')} className="btn-secondary inline-flex items-center gap-2">
+            <ArrowLeft className="h-4 w-4" /> Back to Facilities
+          </button>
+        </div>
       </div>
     );
   }
@@ -221,7 +243,12 @@ export default function FacilityDetailPage() {
             <MaintenanceSection facilityId={facility.id} canEdit={canMaintenance} canDelete={canDelete} />
           )}
           {section === 'inspections' && (
-            <InspectionsSection facilityId={facility.id} canEdit={canEdit} canDelete={canDelete} />
+            <InspectionsSection
+              facilityId={facility.id}
+              canCreate={canCreate}
+              canEdit={canEdit}
+              canDelete={canDelete}
+            />
           )}
           {section === 'utilities' && (
             <UtilitiesSection facilityId={facility.id} canDelete={canDelete} canCreate={canCreate} canEdit={canEdit} />

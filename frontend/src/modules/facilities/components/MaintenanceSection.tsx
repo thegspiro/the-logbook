@@ -51,6 +51,7 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
     openCreate,
     openEdit,
     handleComplete,
+    completingIds,
     handleDelete,
   } = form;
 
@@ -174,9 +175,10 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
                         onClick={() => {
                           void handleComplete(record);
                         }}
+                        disabled={completingIds.has(record.id)}
                         title="Mark completed"
                         aria-label="Mark completed"
-                        className="rounded-lg p-1.5 text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-600"
+                        className="rounded-lg p-1.5 text-emerald-700 transition-colors hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50 dark:text-emerald-600"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       </button>
