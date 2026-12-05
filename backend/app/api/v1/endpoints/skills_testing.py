@@ -3008,6 +3008,7 @@ async def add_test_viewer(
         )
     ).scalar_one_or_none()
 
+    created = False
     if existing:
         grant = existing
     else:
@@ -3016,7 +3017,32 @@ async def add_test_viewer(
             user_id=str(viewer.id),
             granted_by=str(current_user.id),
         )
-        db.add(grant)
+        # Two grants at once (a double tap on Add) can both miss the lookup
+        # above, and the loser's insert then hits uq_skill_test_viewer. Inside
+        # a savepoint, so the collision unwinds only this insert and the loser
+        # answers with the winner's grant, as a re-grant does (app-review CS8-3).
+        try:
+            async with db.begin_nested():
+                db.add(grant)
+                await db.flush()
+            created = True
+        except IntegrityError:
+            # A locking read: under REPEATABLE READ a plain SELECT answers from
+            # the snapshot the lookup above took, before the winner committed.
+            winner = (
+                await db.execute(
+                    select(SkillTestViewer)
+                    .where(SkillTestViewer.test_id == str(test_id))
+                    .where(SkillTestViewer.user_id == str(viewer.id))
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).scalar_one_or_none()
+            if winner is None:
+                raise
+            grant = winner
+
+    if created:
         await db.commit()
         await db.refresh(grant)
 

@@ -14,6 +14,7 @@ grant the frontend's own docstring already claims the API refuses.
 DB is mocked; no MySQL.
 """
 
+from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
@@ -112,6 +113,9 @@ class TestAddViewerSelfDealingGuard:
         # lookup, then the existing-grant lookup (none found).
         db = RecordingSession([_scalar(test), _scalar(mentor_user), _scalar(None)])
         db.add = MagicMock()
+        # The insert runs in a savepoint (CS8-3); nothing collides here.
+        db.begin_nested = MagicMock(return_value=nullcontext())
+        db.flush = AsyncMock()
         db.commit = AsyncMock()
 
         async def _refresh(grant):
