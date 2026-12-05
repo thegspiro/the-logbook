@@ -22,8 +22,7 @@ interface ErrorAlertProps {
   /**
    * Retry callback
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onRetry?: (...args: any[]) => void | Promise<void>;
+  onRetry?: () => void | Promise<void>;
 
   /**
    * Dismiss callback
