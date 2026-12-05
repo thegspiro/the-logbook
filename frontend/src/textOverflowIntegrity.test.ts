@@ -62,12 +62,29 @@ const childrenOf = (node: AstNode): AstNode[] =>
     .flatMap(([, value]): unknown[] => (Array.isArray(value) ? value : [value]))
     .filter(isNode);
 
+/**
+ * typescript-eslint publishes its parser under a deliberately minimal type:
+ * one argument, an `unknown` tree. The parser itself takes options, and needs
+ * them here, since without `jsx` it reads a `.tsx` source as plain TypeScript.
+ */
+interface JsxParser {
+  parseForESLint(
+    text: string,
+    options: { ecmaFeatures: { jsx: boolean }; loc: boolean; range: boolean }
+  ): {
+    ast: unknown;
+  };
+}
+
+const jsxParser: JsxParser = tseslint.parser;
+
 const parse = (file: string): AstNode => {
-  const root = tseslint.parser.parseForESLint(fs.readFileSync(file, 'utf8'), {
+  const root = jsxParser.parseForESLint(fs.readFileSync(file, 'utf8'), {
     ecmaFeatures: { jsx: true },
     loc: true,
     range: true,
-  }).ast as AstNode;
+  }).ast;
+  if (!isNode(root)) throw new Error(`${file} did not parse to a syntax tree`);
   const link = (node: AstNode) => {
     for (const child of childrenOf(node)) {
       child.parent = node;
@@ -168,7 +185,11 @@ const scan = (file: string): { truncate: string[]; email: string[] } => {
   const checkEmail = (container: AstNode) => {
     if (container.parent?.type !== 'JSXElement' || !isEmailValue(container.expression as AstNode)) return;
     let depth = 0;
-    for (let parent = container.parent; parent && !FUNCTION.test(parent.type); parent = parent.parent) {
+    for (
+      let parent: AstNode | undefined = container.parent;
+      parent && !FUNCTION.test(parent.type);
+      parent = parent.parent
+    ) {
       if (parent.type !== 'JSXElement') continue;
       if (/^(td|th|option)$/.test(tagOf(parent))) return;
       if (has(classesOf(parent) ?? [], MAY_BREAK)) return;
