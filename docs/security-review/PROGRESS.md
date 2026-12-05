@@ -16,6 +16,73 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR (this pass, pass 20) — branch
+`claude/security-review-inventory-p20` (the bare branch name's remote ref is
+still held by closed-not-merged PR #4107, and the `-p16`/`-p19` suffixes are
+already used by merged PRs, so this pass used the next free `-pN` per
+Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
+
+This iteration continued the rotation: **11 (Inventory), pass 20** — 0
+fixed, 0 new findings. Step 0 confirmed fresh via `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returning zero
+`claude/security-review-*` results (only #4933, an unrelated finance test
+fix). PR #4934 (Feature 10, Documents & legal, pass 20) had already
+merged; row 10 was already `✅` in the table above from that merge, and row
+11 (Inventory) was the next `⬜`.
+
+Near-zero real delta since pass 19's baseline (PR #4876, merged as
+`6c4d58066`): only `inventory.py` changed in the backend scope (+50/−1),
+already app-review's own INV2-33 (CSV import dry-run now refuses a value
+past its column, same as the real import), already fixed and tested there.
+21 frontend files under `modules/inventory/` also changed — 4 map onto
+app-review's INV2-34–37 (failed-list-load UX fixes, already fixed/tested),
+the other 17 live under this module but their backend contract is Feature
+14/Equipment-check's own (already fixed/tested in
+`docs/app-review/equipment-check.md`). Fresh AST route enumeration: 199
+routes across the five scope files, unchanged from pass 19. Fresh,
+from-the-code (not re-cited) re-trace of the four focus areas named for
+this feature: the kiosk auth boundary (every kiosk route requires a
+normally-authenticated officer holding `inventory.kiosk`, both feature
+switches server-checked, and the member/item are re-resolved by NFC tap on
+every call, each resolution org-scoped — no separate low-trust
+kiosk-session surface exists to leak scope), stock-quantity locking
+(`_get_item_locked`'s `SELECT ... FOR UPDATE` before every read-then-write
+on `checkout_item`/`checkin_item`/`issue_from_pool`, Pitfall #27, unchanged
+— zero diff on `inventory_service.py`), org-scoping on every NFC/label
+by-id resolution (all filter `organization_id` in the same query), and a
+new idempotency spot-check on the put-away/NFC-audit replay endpoints (both
+move-to-shelf operations; `apply_audit` explicitly excludes already-moved
+lines, so a retry 400s rather than double-moving). INV-22 re-confirmed OPEN
+(owner-accepted); INV2-11 and INV2-26–32 re-confirmed present and correctly
+tracked in app-review, not duplicated here. Completion gate green:
+flake8/black/isort clean on `app/ tests/ alembic/` at CI's pinned versions,
+`validate_migrations.py --strict` (860 revisions, single head
+`d4e371e0032e`), `check_route_permissions.py --strict` (350 routes, 0
+errors/warnings), scoped backend suite (`-k "inventory or kiosk or nfc or
+label"`: 2175 passed, 1 pre-existing environment-only skip (`py_vapid`), 0
+failed), frontend typecheck clean (0 errors), frontend lint clean (0
+errors/warnings), `vitest run src/modules/inventory` (2045 passed, 135
+files). Full write-up:
+[`INV-11-inventory.md`](./INV-11-inventory.md) (Pass 20 section).
+
+**Next feature:** 12 (Facilities) — ⬜, once this PR merges.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 10, Documents & legal, pass 20, PR #4934, merged), preserved for history</summary>
+
+**None.** PR [#4934](https://github.com/thegspiro/the-logbook/pull/4934)
+(Feature 10, Documents & legal, pass 20) merged — confirmed via a fresh
+`gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero
+`claude/security-review-*` results (only #4933, an unrelated finance test
+fix) — this pass's own Step 0 check, 2026-12-05. Row 10 is already `✅` in
+the table above from that merge. This iteration continues the rotation:
+**11 (Inventory)**, the next `⬜` row.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 09, Medical screening, pass 20, PR #4931, merged), preserved for history</summary>
+
 **None.** PR [#4931](https://github.com/thegspiro/the-logbook/pull/4931)
 (Feature 09, Medical screening, pass 20) merged (2026-12-04T23:22:21Z) —
 confirmed via `gh api repos/thegspiro/the-logbook/pulls?state=open` filtered
@@ -76,6 +143,8 @@ this pass used the next `-pN` suffix per Pitfall #24). Subscribed to PR
 activity; awaiting CI and merge.
 
 **Next feature:** 11 (Inventory) — ⬜, once this PR merges.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 09, Medical screening, pass 20, PR #4931, merged), preserved for history</summary>
@@ -32375,7 +32444,7 @@ repeated here.
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                       | ✅     |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅     |
-| 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜     |
+| 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                                                      | ⬜     |
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,209 L), `shift_completion_service.py` (2,626 L)                                                                                                                                                                                                                                                                                                                                                                                                                                       | ⬜     |
