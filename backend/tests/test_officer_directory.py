@@ -12,6 +12,8 @@ pure logic over already-loaded rows, so no database is needed.
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
+
 from app.core.constants import (
     OFFICE_CATALOG,
     OFFICE_KEYS,
@@ -309,3 +311,89 @@ class TestAssignedMemberWhoHasLeft:
         sql = str(statement.compile(dialect=mysql.dialect()))
         assert "deleted_at IS NULL" in sql
         assert "users.status IN" in sql
+
+
+async def _insert_org(db) -> str:
+    import uuid
+
+    from sqlalchemy import text
+
+    org_id = str(uuid.uuid4())
+    await db.execute(
+        text(
+            "INSERT INTO organizations (id, name, organization_type, slug, timezone) "
+            "VALUES (:id, 'Dept', 'fire_department', :slug, 'UTC')"
+        ),
+        {"id": org_id, "slug": f"o-{org_id[:8]}"},
+    )
+    return org_id
+
+
+async def _insert_member(db, org_id: str, status: str) -> str:
+    import uuid
+
+    from sqlalchemy import text
+
+    user_id = str(uuid.uuid4())
+    await db.execute(
+        text(
+            "INSERT INTO users (id, organization_id, username, first_name, "
+            "last_name, email, password_hash, status) "
+            "VALUES (:id, :org, :un, 'Pat', 'Member', :em, 'hashed', :st)"
+        ),
+        {
+            "id": user_id,
+            "org": org_id,
+            "un": f"pat-{user_id[:8]}",
+            "em": f"pat-{user_id[:8]}@test.example",
+            "st": status,
+        },
+    )
+    return user_id
+
+
+@pytest.mark.integration
+class TestAssigningAMemberWhoHasLeft:
+    """App review B10 pass 8, MSG2-36: ``set_officer`` checked only that the
+    member belonged to the organization, while ``_load_members`` resolves
+    current members only. Assigning a retired member was accepted and then
+    silently ignored: the office fell through to auto-detection behind a
+    success response. The assignment is refused instead."""
+
+    async def test_a_retired_member_is_refused(self, db_session):
+        org_id = await _insert_org(db_session)
+        retired = await _insert_member(db_session, org_id, "retired")
+        await db_session.flush()
+
+        with pytest.raises(ValueError, match="not a current member"):
+            await OfficerService(db_session).set_officer(
+                org_id, "president", user_id=retired
+            )
+
+    async def test_a_probationary_member_is_accepted(self, db_session):
+        # Probationary is a current status (pitfall #32).
+        org_id = await _insert_org(db_session)
+        member = await _insert_member(db_session, org_id, "probationary")
+        await db_session.flush()
+
+        resolved = await OfficerService(db_session).set_officer(
+            org_id, "president", user_id=member
+        )
+
+        president = next(o for o in resolved if o["office_key"] == "president")
+        assert president["user_id"] == member
+        assert president["source"] == "assigned"
+
+    async def test_a_member_of_another_department_is_still_refused(
+        self, db_session
+    ):
+        org_id = await _insert_org(db_session)
+        other = await _insert_member(
+            db_session, await _insert_org(db_session), "active"
+        )
+        await db_session.flush()
+
+        with pytest.raises(ValueError, match="not part of this organization"):
+            await OfficerService(db_session).set_officer(
+                org_id, "president", user_id=other
+            )

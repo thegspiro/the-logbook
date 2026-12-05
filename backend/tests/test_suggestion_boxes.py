@@ -1671,75 +1671,170 @@ async def test_grant_migration_rewrites_only_seeded_rows(db_session):
     assert await perms(seeded) == ["members.view"]
 
 
-@pytest.mark.unit
-class TestPushFailureLogging:
-    async def test_a_push_failure_logs_its_type_and_not_its_message(self, monkeypatch):
-        """App review B10 pass 7: ``_push`` caught every failure itself and
-        logged the exception's text, which for a push library can carry the
-        subscription endpoint that identifies the device (pitfall #33). The
-        type-only handler around the call never saw it."""
-        from types import SimpleNamespace
+@pytest.fixture
+def queued_pushes(monkeypatch):
+    """Web push configured, and every push ``schedule_push`` is handed
+    recorded instead of queued."""
+    from app.services import push_dispatch, push_service
 
+    monkeypatch.setattr(
+        push_service.PushService, "is_configured", staticmethod(lambda: True)
+    )
+    calls: list[dict] = []
+
+    def _record(**kwargs):
+        calls.append(kwargs)
+        return True
+
+    monkeypatch.setattr(push_dispatch, "schedule_push", _record)
+    return calls
+
+
+@pytest.mark.integration
+class TestPushDelivery:
+    async def test_each_reviewer_is_pushed_through_the_queue_after_their_email(
+        self, db_session, dept, upload_dir, delivered, queued_pushes
+    ):
+        """App review B10 pass 8, MSG2-33: every reviewer's push ran on the
+        notice's one shared session, so a failed prune or commit inside
+        ``PushService`` left it pending rollback and every later reviewer's
+        subscription query failed, silently. Each push is queued for the
+        dispatcher, which opens a session per push, and only after the
+        emails, the channel of record (pitfall #18)."""
+        box = await _box(
+            db_session, dept, reviewer_member_ids=[dept["direct_reviewer"]]
+        )
+        suggestion, _ = await _submit(db_session, box, dept["member"], anonymous=True)
+        recipients = await SuggestionService(db_session).reviewer_recipient_ids(
+            dept["org"], box.id
+        )
+        assert len(recipients) == 2
+
+        await send_suggestion_notice(
+            dept["org"],
+            recipients,
+            reviewer_notice(box.name, suggestion.id, reply=False),
+        )
+
+        assert sorted(call["user_id"] for call in queued_pushes) == sorted(
+            recipients
+        )
+        assert {call["organization_id"] for call in queued_pushes} == {dept["org"]}
+        assert all(call["tag"] == "suggestions" for call in queued_pushes)
+        assert all(
+            call["url"] == f"/suggestions?tab=review&id={suggestion.id}"
+            for call in queued_pushes
+        )
+        assert len(delivered) == len(recipients)
+
+    async def test_the_emails_go_out_before_any_push_is_queued(
+        self, db_session, dept, upload_dir, delivered, monkeypatch
+    ):
+        from app.services import push_dispatch, push_service
+
+        monkeypatch.setattr(
+            push_service.PushService, "is_configured", staticmethod(lambda: True)
+        )
+        emails_sent_at_push: list[int] = []
+
+        def _record(**_kwargs):
+            emails_sent_at_push.append(len(delivered))
+            return True
+
+        monkeypatch.setattr(push_dispatch, "schedule_push", _record)
+        box = await _box(
+            db_session, dept, reviewer_member_ids=[dept["direct_reviewer"]]
+        )
+        suggestion, _ = await _submit(db_session, box, dept["member"], anonymous=True)
+        recipients = await SuggestionService(db_session).reviewer_recipient_ids(
+            dept["org"], box.id
+        )
+
+        await send_suggestion_notice(
+            dept["org"],
+            recipients,
+            reviewer_notice(box.name, suggestion.id, reply=False),
+        )
+
+        assert emails_sent_at_push == [len(recipients)] * len(recipients)
+
+    async def test_one_reviewers_failed_push_does_not_stop_the_rest(
+        self, db_session, dept, upload_dir, delivered, monkeypatch
+    ):
+        """From review on #4834, carried to the queue: one member's failure
+        must not stop the push to every reviewer after them, and is logged
+        by type only, since a push library's message can carry the
+        subscription endpoint that identifies the device (pitfall #33)."""
         from loguru import logger
 
-        from app.services import push_service, suggestion_service
+        from app.services import push_dispatch, push_service
 
-        class _FailingPush:
-            def __init__(self, _session):
-                pass
+        monkeypatch.setattr(
+            push_service.PushService, "is_configured", staticmethod(lambda: True)
+        )
+        reached: list[str] = []
 
-            def is_configured(self):
-                return True
-
-            async def send_to_user(self, **_kwargs):
+        def _first_fails(*, user_id, **_kwargs):
+            reached.append(user_id)
+            if len(reached) == 1:
                 raise RuntimeError("https://push.example/endpoint/DEVICE-SECRET")
+            return True
 
-        monkeypatch.setattr(push_service, "PushService", _FailingPush)
+        monkeypatch.setattr(push_dispatch, "schedule_push", _first_fails)
+        box = await _box(
+            db_session, dept, reviewer_member_ids=[dept["direct_reviewer"]]
+        )
+        suggestion, _ = await _submit(db_session, box, dept["member"], anonymous=True)
+        recipients = await SuggestionService(db_session).reviewer_recipient_ids(
+            dept["org"], box.id
+        )
+
         messages: list[str] = []
         sink_id = logger.add(messages.append, level="WARNING")
         try:
-            await suggestion_service._push(
-                None,
-                str(uuid.uuid4()),
-                [SimpleNamespace(id=uuid.uuid4())],
-                {"subject": "New suggestion"},
+            await send_suggestion_notice(
+                dept["org"],
+                recipients,
+                reviewer_notice(box.name, suggestion.id, reply=False),
             )
         finally:
             logger.remove(sink_id)
 
-        assert messages, "the failure was not logged at all"
-        assert not any("DEVICE-SECRET" in m for m in messages)
+        assert sorted(reached) == sorted(recipients)
         assert any("RuntimeError" in m for m in messages)
+        assert not any("DEVICE-SECRET" in m for m in messages)
 
-    async def test_one_members_failed_push_does_not_stop_the_rest(self, monkeypatch):
-        """From review on #4834: the handler wrapped the whole loop, so the
-        first member whose push failed (a stale subscription) stopped the
-        push to every reviewer after them."""
-        from types import SimpleNamespace
+    async def test_a_failed_email_is_logged_by_type_not_by_its_text(
+        self, db_session, dept, upload_dir, monkeypatch
+    ):
+        """App review B10 pass 8, MSG2-35: the per-recipient email handler
+        logged the exception's text, which for a refused recipient is the
+        member's address (pitfall #33)."""
+        from loguru import logger
 
-        from app.services import push_service, suggestion_service
+        from app.core.database import database_manager
+        from app.services.email_service import EmailService
 
-        first, second = uuid.uuid4(), uuid.uuid4()
-        reached: list[uuid.UUID] = []
+        async def _session():
+            yield db_session
 
-        class _FirstFails:
-            def __init__(self, _session):
-                pass
+        async def _refuse(self, to_emails, subject, html_body, **kwargs):
+            raise RuntimeError(f"recipient refused: {to_emails[0]}")
 
-            def is_configured(self):
-                return True
-
-            async def send_to_user(self, *, user_id, **_kwargs):
-                reached.append(user_id)
-                if user_id == first:
-                    raise RuntimeError("stale subscription")
-
-        monkeypatch.setattr(push_service, "PushService", _FirstFails)
-        await suggestion_service._push(
-            None,
-            str(uuid.uuid4()),
-            [SimpleNamespace(id=first), SimpleNamespace(id=second)],
-            {"subject": "New suggestion"},
+        monkeypatch.setattr(database_manager, "get_session", _session)
+        monkeypatch.setattr(EmailService, "send_email", _refuse)
+        address = await db_session.scalar(
+            select(User.email).where(User.id == dept["admin"])
         )
 
-        assert reached == [first, second]
+        messages: list[str] = []
+        sink_id = logger.add(messages.append, level="WARNING")
+        try:
+            await send_suggestion_notice(
+                dept["org"], [dept["admin"]], watcher_notice("Ideas")
+            )
+        finally:
+            logger.remove(sink_id)
+
+        assert any("RuntimeError" in m for m in messages)
+        assert not any(address in m for m in messages)
