@@ -141,6 +141,8 @@ const defaultInitialState = {
 
 describe('adminHoursStore', () => {
   beforeEach(() => {
+    // reset() also forgets the officer list's last query, which a review re-reads.
+    useAdminHoursStore.getState().reset();
     useAdminHoursStore.setState(defaultInitialState);
     vi.clearAllMocks();
   });
