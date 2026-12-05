@@ -40,6 +40,15 @@ describe('event form date/time bindings', () => {
     expect(dateTimeValueBindings()).toHaveLength(3);
   });
 
+  it("gives every control the department's timezone", () => {
+    // App review B17 pass 8 (EV2-56): without it, a time picked before a date
+    // is dated on the browser's today, a day out either side of midnight for
+    // anyone outside the department's zone.
+    for (const props of dateTimeControls()) {
+      expect(props).toMatch(/\btimezone=\{tz\}/);
+    }
+  });
+
   it('passes the stored local string straight to the control', () => {
     for (const binding of dateTimeValueBindings()) {
       expect(binding).toMatch(/^formData\.\w+/);
