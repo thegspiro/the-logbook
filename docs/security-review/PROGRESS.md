@@ -16,6 +16,70 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4931](https://github.com/thegspiro/the-logbook/pull/4931)
+(Feature 09, Medical screening, pass 20) merged (2026-12-04T23:22:21Z) —
+confirmed via `gh api repos/thegspiro/the-logbook/pulls?state=open` filtered
+to `claude/security-review-*` returning zero results, and via
+`gh api repos/thegspiro/the-logbook/pulls/4931` directly (`merged: true`) —
+this pass's own Step 0 check, 2026-12-04.
+
+This iteration continued the rotation: **10 (Documents & legal), pass 20**
+— 0 fixed, 0 new findings. Zero real delta since the feature's own pass 19
+baseline (PR #4875, merged as `159e0ac8b`): `git diff --stat` across every
+declared backend and frontend file in scope showed zero lines changed. The
+only commit touching a file this feature shares (`app/models/document.py`'s
+`SYSTEM_FOLDERS` registry) was Feature 09's own pass 20 adding one new
+system folder (`medical-screening`, for blank physical-exam forms and
+handouts — no member PHI), read in full and verified safe: no
+`required_permissions`/`visibility` override (so it defaults the same as
+the existing library folders), reconciled lazily by
+`DocumentService.initialize_system_folders` on normal page load with no
+migration needed (the established pattern for every other system-folder
+addition), and `system_folder_fields`'s normalization traced directly
+rather than inferred. This pass still worked the feature independently
+against all seven checklist dimensions rather than trusting "no diff means
+nothing to check": fresh AST route enumeration (27 routes, unchanged — 17 +
+2 + 7 + the intentionally-public 1), and a deep re-trace (not a re-citation)
+of the five focus areas named for this feature — the file-download
+org-scoping/path-traversal defence (`file_storage.resolve` confinement,
+still intact), org-scoping on every by-id query (including
+`LegalDocumentService.get_revision`'s explicit Pitfall #14b guard), the
+LIFE-11 member-erasure path (confirmed actual file bytes are queued on
+`pending_file_deletions` and removed, not merely the DB rows, through the
+same idempotent Pitfall #36 machinery), the magic-byte upload content-type
+check (`DOCUMENT_FILE_RULES`, never the client's `Content-Type` header),
+and e-signature binding (N/A — neither Legal Documents nor Station
+Documents has a signature feature of any kind; searched for
+`signature`/`sign_` identifiers across all four endpoint files and
+`documents_service.py` and found none). No OPEN or FLAGGED finding exists
+for this feature; DOC-9 and DOC-31 remain closed, and app-review's DOC2-24/
+DOC2-25 (owner-decision, cosmetic/UX, not security) remain correctly out of
+this review's own findings list. Completion gate green: flake8/black/isort
+clean on `app/ tests/ alembic/` at CI's pinned versions (`flake8==7.4.1`,
+`black==26.10.1`, `isort==9.0.2`, invoked via their `/usr/local/bin/`
+binaries directly after `python3 -m` resolved to the wrong interpreter),
+`validate_migrations.py --strict` (860 revisions, single head
+`d4e371e0032e`), `check_route_permissions.py --strict` (350 routes, 0
+errors/warnings), scoped backend suite (`-k "document or legal_document or
+station_document or member_document"`: 726 passed, 1 pre-existing
+environment-only skip (`py_vapid`), 0 failed), frontend typecheck clean (0
+errors), frontend lint clean (0 errors/warnings, after a fresh `npm ci`
+from the repo root — `node_modules` was not yet present in this worktree),
+`vitest run` across all 13 Documents/Legal test files (136 passed). Full
+write-up: [`DOC-10-documents-legal.md`](./DOC-10-documents-legal.md) (Pass
+20 section).
+
+**PR (this pass, pass 20)** — [#4934](https://github.com/thegspiro/the-logbook/pull/4934),
+branch `claude/security-review-documents-legal-p2` (the original branch
+name was already used by merged PRs, including pass 19's PR #4875, so
+this pass used the next `-pN` suffix per Pitfall #24). Subscribed to PR
+activity; awaiting CI and merge.
+
+**Next feature:** 11 (Inventory) — ⬜, once this PR merges.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 09, Medical screening, pass 20, PR #4931, merged), preserved for history</summary>
+
 **None.** PR [#4929](https://github.com/thegspiro/the-logbook/pull/4929)
 (Feature 08, Membership pipeline, pass 21) merged — confirmed via a fresh
 `gh api repos/thegspiro/the-logbook/pulls?state=open` returning zero
@@ -65,6 +129,8 @@ branch `claude/security-review-medical-screening`. Subscribed to PR
 activity; awaiting CI and merge.
 
 **Next feature:** 10 (Documents & legal) — ⬜, once this PR merges.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 08, Membership pipeline, pass 21, PR #4929, merged), preserved for history</summary>
@@ -32308,7 +32374,7 @@ repeated here.
 | 07  | Users & organizations     | USR    | `users.py`, `organizations.py`, `member_status.py`, `member_leaves.py`, `leave_requests.py` (20 routes, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17), `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20                                                                                                                                                                                                                                                                                           | ✅     |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                       | ✅     |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py`, `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20)                                                                                                                                                                                                                                                                                                                                                                                        | ✅     |
-| 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
+| 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ⬜     |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                                                      | ⬜     |
