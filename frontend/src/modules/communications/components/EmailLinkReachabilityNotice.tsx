@@ -43,9 +43,9 @@ export const EmailLinkReachabilityNotice: React.FC = () => {
   return (
     <div role="alert" className="alert-warning mb-4 flex items-start gap-2 text-sm">
       <AlertTriangle className="text-theme-alert-warning-icon mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-      <p className="text-theme-alert-warning-text">
-        Emails link to <code>{domain.effective_url}</code>, which only works on {where}. Links and the logo in these
-        emails will not open for members reading them elsewhere, even though they look right here.{' '}
+      <p className="text-theme-alert-warning-text min-w-0">
+        Emails link to <code className="break-all">{domain.effective_url}</code>, which only works on {where}. Links and
+        the logo in these emails will not open for members reading them elsewhere, even though they look right here.{' '}
         <Link to={EMAIL_SETTINGS_PATH} className="underline">
           Change the email link address
         </Link>
