@@ -895,6 +895,7 @@ class MembershipPipelineService:
             "recruitment_paused_at",
             "recruitment_paused_by",
             "recruitment_reopens_at",
+            "recruitment_hold_retention_days",
         }
     )
 
@@ -2019,7 +2020,9 @@ class MembershipPipelineService:
 
         paused_pipeline: Optional[MembershipPipeline] = None
         if pipeline_id and not bypass_recruitment_pause:
-            paused_pipeline = await self.paused_pipeline(pipeline_id, organization_id)
+            paused_pipeline = await self.paused_pipeline(
+                pipeline_id, organization_id, lock=True
+            )
         if paused_pipeline is not None:
             if (
                 paused_pipeline.recruitment_pause_mode
@@ -2298,8 +2301,11 @@ class MembershipPipelineService:
             k: v for k, v in data.items() if k not in self._PROSPECT_PROTECTED_FIELDS
         }
         old_values = {k: getattr(prospect, k, None) for k in updates}
+        held: Optional[str] = None
+        target_status: Optional[ProspectStatus] = None
         previous_status = None
         if updates.get("status") is not None:
+            held = prospect.recruitment_hold
             previous_status = (
                 prospect.status.value
                 if hasattr(prospect.status, "value")
@@ -2349,6 +2355,13 @@ class MembershipPipelineService:
             )
 
         await self.db.commit()
+        if target_status is not None:
+            # As set_prospect_status does: an application held as it arrived
+            # and resumed here would otherwise sit on its first stage with its
+            # form answers stored and the stage never completed.
+            await self._start_if_taken_off_pause_hold(
+                prospect_id, organization_id, held, target_status
+            )
         return await self.get_prospect(prospect_id, organization_id)
 
     # =========================================================================
@@ -4650,6 +4663,9 @@ class MembershipPipelineService:
         # the stage the applicant is on, so that stage is graded here with the
         # same gate Advance uses — a Multi-Signer Approval stage refuses until
         # every required role has signed — and the rest must be complete.
+        # The automatic path's caller, complete_step, records its stage's
+        # completion itself; the manual Convert has to record it here.
+        converting_by_hand = completing_step_id is None
         if completing_step_id is None and prospect.current_step_id:
             current = next(
                 (
@@ -4993,6 +5009,33 @@ class MembershipPipelineService:
         prospect.inactive_since = None
         prospect.transferred_user_id = user_id
         prospect.transferred_at = datetime.now(timezone.utc)
+
+        # Converting is how a coordinator finishes the stage the applicant is
+        # on, so that stage is recorded complete, as complete_step records it,
+        # rather than left in progress on a closed application.
+        if converting_by_hand and completing_step_id is not None:
+            progress = next(
+                (
+                    p
+                    for p in prospect.step_progress
+                    if str(p.step_id) == str(completing_step_id)
+                ),
+                None,
+            )
+            if progress is None:
+                progress = ProspectStepProgress(
+                    id=generate_uuid(),
+                    prospect_id=prospect.id,
+                    step_id=completing_step_id,
+                )
+                self.db.add(progress)
+            if progress.status not in (
+                StepProgressStatus.COMPLETED,
+                StepProgressStatus.SKIPPED,
+            ):
+                progress.status = StepProgressStatus.COMPLETED
+                progress.completed_at = prospect.transferred_at
+                progress.completed_by = transferred_by
 
         transfer_details: Dict[str, Any] = {"user_id": user_id, "username": username}
         if membership_id:
@@ -6564,16 +6607,24 @@ class MembershipPipelineService:
     # =========================================================================
 
     async def paused_pipeline(
-        self, pipeline_id: str, organization_id: str
+        self, pipeline_id: str, organization_id: str, *, lock: bool = False
     ) -> Optional[MembershipPipeline]:
-        """The pipeline, if it is in the caller's organization and paused."""
-        result = await self.db.execute(
-            select(MembershipPipeline).where(
-                MembershipPipeline.id == pipeline_id,
-                MembershipPipeline.organization_id == organization_id,
-                MembershipPipeline.recruitment_paused.is_(True),
-            )
+        """The pipeline, if it is in the caller's organization and paused.
+
+        ``lock`` makes it a shared locking read, for a caller that acts on
+        the answer: an application must see a pause committed after its
+        transaction's first read, which a plain SELECT under REPEATABLE READ
+        does not (pitfall #27). Shared, so applications do not queue behind
+        one another; a pause's exclusive lock waits for them, and they for it.
+        """
+        query = select(MembershipPipeline).where(
+            MembershipPipeline.id == pipeline_id,
+            MembershipPipeline.organization_id == organization_id,
+            MembershipPipeline.recruitment_paused.is_(True),
         )
+        if lock:
+            query = query.with_for_update(read=True)
+        result = await self.db.execute(query)
         return result.scalars().first()
 
     async def pipeline_for_new_application(
@@ -6622,10 +6673,43 @@ class MembershipPipelineService:
         which case this one stays on hold for a coordinator to settle and the
         activity log says why.
         """
+        # An officer can pause again while a release is working through the
+        # list, and the caller checked the flag only once, before it began.
+        # So the pipeline's flag is re-read here as a locking read: a plain
+        # SELECT would answer from this transaction's snapshot and could miss
+        # the new pause (pitfall #27). The shared lock is taken before the
+        # applicant's row lock because pausing locks the pipeline and then
+        # the applicants; taking them in the other order could deadlock with
+        # a pause that is freezing applicants.
+        pipeline_id = (
+            await self.db.execute(
+                select(ProspectiveMember.pipeline_id).where(
+                    ProspectiveMember.id == prospect_id,
+                    ProspectiveMember.organization_id == organization_id,
+                )
+            )
+        ).scalar_one_or_none()
+        paused = (
+            await self.db.execute(
+                select(MembershipPipeline.recruitment_paused)
+                .where(
+                    MembershipPipeline.id == pipeline_id,
+                    MembershipPipeline.organization_id == organization_id,
+                )
+                .with_for_update(read=True)
+            )
+        ).scalar_one_or_none()
         prospect = await self.get_prospect(
             prospect_id, organization_id, lock_for_update=True
         )
-        if prospect is None or not prospect.recruitment_hold:
+        if (
+            prospect is None
+            or not prospect.recruitment_hold
+            or paused
+            # Moved to another pipeline since: that pipeline's release
+            # decides, not this one.
+            or str(prospect.pipeline_id) != str(pipeline_id)
+        ):
             await self.db.commit()
             return None
         hold = prospect.recruitment_hold
@@ -10187,7 +10271,32 @@ class MembershipPipelineService:
             notes=notes,
             linked_by=linked_by,
         )
-        self.db.add(link)
+        # The check above cannot see a link a concurrent request has not yet
+        # committed, so two coordinators linking the same event at once both
+        # pass it and the second insert hits idx_prospect_event_link_unique.
+        # The SAVEPOINT confines that failure to the insert, leaving the
+        # session usable, and the duplicate is answered as the 400 the check
+        # would have given, not a 500.
+        try:
+            async with self.db.begin_nested():
+                self.db.add(link)
+                await self.db.flush()
+        except IntegrityError:
+            # Only the duplicate is a 400. Any other integrity failure (the
+            # prospect or event deleted concurrently) is re-raised. A locking
+            # read, because a plain SELECT answers from this transaction's
+            # snapshot, taken before the other insert committed (pitfall #27).
+            recheck = await self.db.execute(
+                select(ProspectEventLink.id)
+                .where(
+                    ProspectEventLink.prospect_id == prospect_id,
+                    ProspectEventLink.event_id == event_id,
+                )
+                .with_for_update()
+            )
+            if recheck.scalars().first() is None:
+                raise
+            raise ValueError("This event is already linked to the applicant")
 
         await self._log_activity(
             prospect_id=prospect_id,
@@ -10375,7 +10484,26 @@ class MembershipPipelineService:
             notes=f"Auto-linked: next {event_type}"
             + (f" ({event_category})" if event_category else ""),
         )
-        self.db.add(link)
+        # A concurrent link of the same event (a coordinator's, or a second
+        # advance) can land between the check above and this insert. The
+        # SAVEPOINT keeps that duplicate from failing the caller's advance,
+        # which commits after this returns: the applicant is linked either way.
+        try:
+            async with self.db.begin_nested():
+                self.db.add(link)
+                await self.db.flush()
+        except IntegrityError:
+            recheck = await self.db.execute(
+                select(ProspectEventLink.id)
+                .where(
+                    ProspectEventLink.prospect_id == prospect.id,
+                    ProspectEventLink.event_id == event.id,
+                )
+                .with_for_update()
+            )
+            if recheck.scalars().first() is None:
+                raise
+            return False
 
         await self._log_activity(
             prospect_id=prospect.id,

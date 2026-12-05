@@ -47,7 +47,7 @@ from its open list.
 | B6  | meetings & minutes         | MM2    | ✅     |
 | B7  | equipment-check            | EC2    | ✅     |
 | B8  | documents                  | DOC2   | ✅     |
-| B9  | membership pipeline        | MP2    | ⬜     |
+| B9  | membership pipeline        | MP2    | ✅     |
 | B10 | messaging & communications | MSG2   | ✅     |
 | B11 | notifications              | NOTIF2 | ⬜     |
 | B12 | integrations               | INT2   | ⬜     |
@@ -4541,6 +4541,32 @@ secrets redacted for non-admins. See
   - Flagged: MSG2-37, scheduled screening emails accept typed CC and BCC.
 
   Gate clean. See messaging.md → Pass 8. Next: B11 notifications.
+
+- **B9 membership pipeline ✅ (pass 8).** Read the new recruitment pause
+  (`16bf7887f`) and re-checked pass 7's open list. **12 fixed, 3 flagged:**
+  - MP2-34 (MED): two event links racing answered 500.
+  - MP2-35: a release kept releasing after a re-pause.
+  - MP2-36: an application could miss a just-committed pause.
+  - MP2-37: a manual Convert left the final stage in progress.
+  - MP2-38 (MED): a held application resumed through the generic update was
+    never started.
+  - MP2-39 (MED): a pause answer for the pipeline just left was shown under
+    the next.
+  - MP2-40: the table advanced an applicant on the convert stage.
+  - MP2-41 (MED): the drawer showed a stale applicant and reopened when
+    closed.
+  - MP2-42 (MED): the activity log showed the previous applicant's entries.
+  - MP2-43: documents and linked events could show the previous applicant's.
+  - MP2-44: a settings toggle discarded unsaved edits.
+  - MP2-45: a failed pipeline load read "No pipelines yet".
+  - Flagged:
+    - MP2-46 (MED): a release commits before it starts the application, and
+      nothing retries a failed start.
+    - MP2-47: closed mode and the form's application path disagree.
+    - MP2-48: a stale pause screen's Save pauses again.
+
+  Gate clean. See membership-pipeline.md → Pass 8. Next: B10 messaging &
+  communications.
 
 - **B15 admin-hours ✅ (pass 8).** Fixed AH2-30 to AH2-34 (offset date
   filters, retiring via PATCH, the force clock-out cap, blank rejections, zero
