@@ -12,17 +12,21 @@ import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { ExternalLink, Loader2, Plus, Trash2 } from 'lucide-react';
 import { medicalScreeningService } from '../services/api';
-import {
-  SCREENING_INFO_PATH,
-  type ScreeningFaqEntry,
-  type ScreeningInfoPage,
-  type ScreeningInfoTextField,
-} from '../types';
+import { SCREENING_INFO_PATH, type ScreeningInfoPage, type ScreeningInfoTextField } from '../types';
 import { FormField } from '../../../components/ux/FormField';
+import { RichTextEditor } from '../../../components/ux/RichTextEditor';
 import { ErrorSummary } from '../../../components/ux/ErrorSummary';
 import { useFieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
-import { buildInfoPagePayload, infoPageTextValues, type InfoPageTextValues } from '../utils/infoPagePayload';
+import {
+  buildInfoPagePayload,
+  hasWords,
+  infoPageFaqDrafts,
+  infoPageTextValues,
+  newFaqKey,
+  type FaqDraft,
+  type InfoPageTextValues,
+} from '../utils/infoPagePayload';
 import { getLoadFailureMessage } from '../../../utils/errorHandling';
 
 /** Bounds mirrored from the backend schema (ScreeningInfoPageUpdate). */
@@ -71,8 +75,25 @@ export const ScreeningInfoPageForm: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [values, setValues] = useState<InfoPageTextValues>(() => infoPageTextValues(null));
-  const [faq, setFaq] = useState<ScreeningFaqEntry[]>([]);
+  const [faq, setFaq] = useState<FaqDraft[]>([]);
+  // The payload the page holds now, as the editors opened it: what "unsaved
+  // changes" is measured against. Taken after a plain-text page is converted
+  // for the editors, so opening one does not count as a change.
+  const [baseline, setBaseline] = useState('');
+  // Bumped on load and save. The rich editors read their value once, when they
+  // mount, so a new version remounts them with what the server now holds.
+  const [version, setVersion] = useState(0);
   const [focusKey, setFocusKey] = useState(0);
+
+  const adopt = (page: ScreeningInfoPage) => {
+    const nextValues = infoPageTextValues(page);
+    const nextFaq = infoPageFaqDrafts(page);
+    setLoaded(page);
+    setValues(nextValues);
+    setFaq(nextFaq);
+    setBaseline(JSON.stringify(buildInfoPagePayload(nextValues, nextFaq)));
+    setVersion((v) => v + 1);
+  };
   const { errors, formError, setErrors, setFromApiError, clear, summary } = useFieldErrors(FIELDS);
 
   useEffect(() => {
@@ -81,9 +102,7 @@ export const ScreeningInfoPageForm: React.FC = () => {
       try {
         const page = await medicalScreeningService.getInfoPage();
         if (cancelled) return;
-        setLoaded(page);
-        setValues(infoPageTextValues(page));
-        setFaq(page.faq_entries);
+        adopt(page);
       } catch (err: unknown) {
         if (!cancelled) setLoadError(getLoadFailureMessage(err, 'the information page'));
       } finally {
@@ -97,22 +116,24 @@ export const ScreeningInfoPageForm: React.FC = () => {
 
   const isDirty = useMemo(() => {
     if (loading || loadError) return false;
-    const saved = buildInfoPagePayload(infoPageTextValues(loaded), loaded?.faq_entries ?? []);
-    return JSON.stringify(saved) !== JSON.stringify(buildInfoPagePayload(values, faq));
-  }, [faq, loadError, loaded, loading, values]);
+    return baseline !== JSON.stringify(buildInfoPagePayload(values, faq));
+  }, [baseline, faq, loadError, loading, values]);
   useUnsavedChanges({ hasChanges: isDirty });
 
   const setText = (field: ScreeningInfoTextField) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setValues((prev) => ({ ...prev, [field]: e.target.value }));
 
-  const updateFaq = (index: number, key: keyof ScreeningFaqEntry, value: string) =>
-    setFaq((prev) => prev.map((entry, i) => (i === index ? { ...entry, [key]: value } : entry)));
+  const setRich = (field: ScreeningInfoTextField) => (html: string) =>
+    setValues((prev) => ({ ...prev, [field]: html }));
+
+  const updateFaq = (key: string, part: 'question' | 'answer', value: string) =>
+    setFaq((prev) => prev.map((entry) => (entry.key === key ? { ...entry, [part]: value } : entry)));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clear();
     // A half-filled FAQ row would be refused by the server; say which.
-    const halfFilled = faq.findIndex((entry) => (entry.question.trim() === '') !== (entry.answer.trim() === ''));
+    const halfFilled = faq.findIndex((entry) => (entry.question.trim() === '') !== !hasWords(entry.answer));
     if (halfFilled >= 0) {
       setErrors({ faq_entries: `Question ${halfFilled + 1} needs both a question and an answer.` });
       setFocusKey((k) => k + 1);
@@ -121,9 +142,7 @@ export const ScreeningInfoPageForm: React.FC = () => {
     setSaving(true);
     try {
       const page = await medicalScreeningService.updateInfoPage(buildInfoPagePayload(values, faq));
-      setLoaded(page);
-      setValues(infoPageTextValues(page));
-      setFaq(page.faq_entries);
+      adopt(page);
       toast.success('Information page saved');
     } catch (err: unknown) {
       setFromApiError(err, 'Could not save the information page. Try again.');
@@ -175,6 +194,30 @@ export const ScreeningInfoPageForm: React.FC = () => {
     </FormField>
   );
 
+  // A formatted field: the toolbar editor, with the hint and error FormField
+  // would give a plain one. No character counter — the stored HTML is longer
+  // than the words the server's limit counts.
+  const richField = (field: ScreeningInfoTextField, hint?: string) => (
+    <div>
+      {/* Not a <label>: the editor is a contenteditable div, which a label
+          cannot name. It carries the same name through its own aria-label. */}
+      <p className="form-label">{FIELDS[field].label}</p>
+      {hint && <p className="text-theme-text-muted mb-1 text-xs">{hint}</p>}
+      <RichTextEditor
+        key={`${field}-${version}`}
+        id={FIELDS[field].id}
+        value={values[field]}
+        onChange={setRich(field)}
+        label={FIELDS[field].label}
+      />
+      {errors[field] && (
+        <p className="mt-1 text-sm text-red-800 dark:text-red-300" role="alert">
+          {errors[field]}
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6" noValidate>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -213,9 +256,12 @@ export const ScreeningInfoPageForm: React.FC = () => {
         <h2 id="info-instructions-heading" className="text-theme-text-primary text-lg font-semibold">
           Instructions
         </h2>
-        {textField('scheduling_instructions', true, 'How a member books, reschedules or cancels. Links are clickable.')}
-        {textField('preparation_instructions', true, 'ID, forms, fasting, glasses, what to wear.')}
-        {textField('general_information', true)}
+        {richField(
+          'scheduling_instructions',
+          'How a member books, reschedules or cancels. Add a link from the toolbar.'
+        )}
+        {richField('preparation_instructions', 'ID, forms, fasting, glasses, what to wear. Lists and bold work here.')}
+        {richField('general_information')}
       </section>
 
       <section className="card space-y-4 p-4 sm:p-6" aria-labelledby="info-faq-heading">
@@ -227,7 +273,7 @@ export const ScreeningInfoPageForm: React.FC = () => {
             type="button"
             className="btn-secondary inline-flex items-center gap-2 text-sm"
             disabled={faq.length >= FAQ_MAX_ENTRIES}
-            onClick={() => setFaq((prev) => [...prev, { question: '', answer: '' }])}
+            onClick={() => setFaq((prev) => [...prev, { key: newFaqKey(), question: '', answer: '' }])}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add question
@@ -244,7 +290,7 @@ export const ScreeningInfoPageForm: React.FC = () => {
           ) : (
             <ol className="space-y-4">
               {faq.map((entry, index) => (
-                <li key={index} className="border-theme-surface-border space-y-3 rounded-lg border p-3">
+                <li key={entry.key} className="border-theme-surface-border space-y-3 rounded-lg border p-3">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <label htmlFor={`info-faq-q-${index}`} className="form-label">
@@ -255,28 +301,26 @@ export const ScreeningInfoPageForm: React.FC = () => {
                         className="form-input"
                         maxLength={FAQ_QUESTION_MAX}
                         value={entry.question}
-                        onChange={(e) => updateFaq(index, 'question', e.target.value)}
+                        onChange={(e) => updateFaq(entry.key, 'question', e.target.value)}
                       />
                     </div>
                     <button
                       type="button"
                       className="btn-icon text-theme-text-muted mt-6 hover:text-red-700 dark:hover:text-red-400"
                       aria-label={`Remove question ${index + 1}`}
-                      onClick={() => setFaq((prev) => prev.filter((_, i) => i !== index))}
+                      onClick={() => setFaq((prev) => prev.filter((other) => other.key !== entry.key))}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                   <div>
-                    <label htmlFor={`info-faq-a-${index}`} className="form-label">
-                      Answer
-                    </label>
-                    <textarea
-                      id={`info-faq-a-${index}`}
-                      className={textareaClass}
-                      maxLength={INFO_TEXT_MAX}
+                    <p className="form-label">Answer</p>
+                    <RichTextEditor
+                      key={`${entry.key}-${version}`}
+                      id={`info-faq-a-${entry.key}`}
                       value={entry.answer}
-                      onChange={(e) => updateFaq(index, 'answer', e.target.value)}
+                      onChange={(html) => updateFaq(entry.key, 'answer', html)}
+                      label={`Answer to question ${index + 1}`}
                     />
                   </div>
                 </li>

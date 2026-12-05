@@ -38,6 +38,7 @@ const PAGE: ScreeningInfoPage = {
   preparation_instructions: 'Bring photo ID.',
   general_information: null,
   faq_entries: [],
+  content_format: 'text',
   updated_at: null,
   documents: [
     {
