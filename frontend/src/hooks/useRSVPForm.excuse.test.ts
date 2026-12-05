@@ -179,6 +179,68 @@ describe('useRSVPForm asking to be excused', () => {
   });
 });
 
+describe('useRSVPForm after the RSVP saved but its request did not', () => {
+  beforeEach(() => {
+    for (const m of [mockCreateOrUpdateRSVP, mockRsvpToSeries, mockSubmit, mockDeclinedWithoutAsking]) m.mockReset();
+    mockCreateOrUpdateRSVP.mockResolvedValue({ id: 'r1' });
+    mockSubmit.mockResolvedValue({ id: 'req-1' });
+    mockDeclinedWithoutAsking.mockResolvedValue(undefined);
+  });
+
+  const partlySaved = async () => {
+    const ctx = setup();
+    act(() => {
+      ctx.result.current.excuse.form.setCategory('Work');
+      ctx.result.current.excuse.form.setReason('Mandatory overtime');
+    });
+    mockSubmit.mockRejectedValueOnce(new Error('No waivers left'));
+    await submit(ctx.result);
+    expect(ctx.result.current.submitError).toMatch(/Your RSVP is saved as Not going/);
+    return ctx;
+  };
+
+  // FE2-22: the "send only the request" shortcut outlived the answer it was
+  // for, so a member who switched to Going saw the form close as if saved.
+  it('saves a changed answer rather than skipping the RSVP', async () => {
+    const { result, onSuccess } = await partlySaved();
+
+    act(() => result.current.setRsvpStatus('going'));
+    await submit(result);
+
+    expect(mockCreateOrUpdateRSVP).toHaveBeenCalledTimes(2);
+    expect(mockCreateOrUpdateRSVP).toHaveBeenLastCalledWith('e1', expect.objectContaining({ status: 'going' }));
+    expect(onSuccess).toHaveBeenCalled();
+  });
+
+  it('saves an edited note rather than skipping the RSVP', async () => {
+    const { result } = await partlySaved();
+
+    act(() => result.current.setRsvpNotes('Covering at Station 2'));
+    await submit(result);
+
+    expect(mockCreateOrUpdateRSVP).toHaveBeenCalledTimes(2);
+    expect(mockCreateOrUpdateRSVP).toHaveBeenLastCalledWith(
+      'e1',
+      expect.objectContaining({ status: 'not_going', notes: 'Covering at Station 2' })
+    );
+  });
+
+  // FE2-23: the decline is stored, so closing the form must refresh the page
+  // or it keeps showing the answer the member replaced.
+  it('refreshes the page when the member closes the form instead', async () => {
+    const { result, onSuccess } = await partlySaved();
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    await act(async () => {
+      result.current.closeModal();
+      await Promise.resolve();
+    });
+
+    expect(result.current.showRSVPModal).toBe(false);
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useRSVPForm declineNoteDefault', () => {
   const LEAVE = 'On an approved leave of absence';
   const setupWithDefault = (event: Event) => {
