@@ -14683,6 +14683,24 @@ shades are low-contrast on light surfaces.
 **The decision:** map a known set of colours in the frontend, or drop folder
 colours.
 
+## Documents — Decisions From App Review B8 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/documents.md` → Pass 8.
+
+### DOC2-28 (MED) — Existing installations never get the Medical Screening folder
+
+`e91698e42` added a `medical-screening` system folder, which the physicals
+information page lists its forms from. Only `initialize_system_folders`
+creates it, and that runs only when an organization has no General Documents
+or meeting-minutes folder. The commit added no migration. So every
+installation that existed before it has no such folder: the physicals page
+lists no forms (`screening_info_page_service.py` returns none), and there is
+no system folder to upload them to. New organizations do get it.
+
+**The decision:** add a data migration that creates the folder for every
+organization, as `20260215_0200_add_apparatus_system_folder.py` did for
+Apparatus, or have the information page create it on first use.
+
 ## Notifications — Decisions From App Review B11 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/notifications.md` → Pass 7.
