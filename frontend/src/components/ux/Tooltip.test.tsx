@@ -30,6 +30,26 @@ describe('Tooltip', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
+  it('still auto-dismisses after a tap when the browser follows it with mouse and focus events', () => {
+    render(
+      <Tooltip content="Delete item">
+        <button>x</button>
+      </Tooltip>
+    );
+    const button = screen.getByText('x');
+    // A real tap: touchstart, then the compatibility mouseover the browser
+    // synthesizes after touchend, then focus on a focusable child.
+    fireEvent.touchStart(button);
+    fireEvent.mouseOver(button);
+    fireEvent.focus(button);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Delete item');
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
   it('does not block the child tap handler', () => {
     const onClick = vi.fn();
     render(
