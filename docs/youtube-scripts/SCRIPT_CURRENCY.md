@@ -111,8 +111,10 @@
   Activities and Outreach Impact (#4793). Re-shoot with a test department.
 - **06 Member guide, "RSVPing to an Event".** "If you choose No, you can
   optionally add a reason" is wrong on a training session or business meeting
-  that counts: the reason is required, and the ask-to-be-excused dialog opens
-  (#4771, #4801). Replacement narration in a dated note, which also corrects
+  that counts: the RSVP form at Not Going carries an **Ask to be excused**
+  section, ticked by default, and one **Submit RSVP** sends the request
+  (#4958, 2026-12-05, replacing the required reason and follow-up dialog of
+  #4771/#4801). Replacement narration in a dated note, which also corrects
   the choices to Going / Not Going / Maybe.
 - **07 Secretary, the Public Portal beat.** The narration said the website has
   a home, About and Contact page, and the 2026-11-26 note said not to film

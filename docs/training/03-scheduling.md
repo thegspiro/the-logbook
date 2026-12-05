@@ -601,7 +601,8 @@ optional role as, for example, **Greeter (1 open, optional)** _(2026-11-23)_.
 **An outreach sheet is named by its event, not as a shift** _(2026-11-24)_. A
 station tour or school visit is staffed from the schedule but is not duty
 coverage. Everywhere in Scheduling — the Open Shifts card, the board's day
-panel and phone day sheet, **Your next shift**, **My Shifts** (upcoming and
+panel and phone day sheet, **Your next shift** (**Your next event** since
+2026-12-05), **My Shifts** (upcoming and
 past), the give-up dialog, the shift report picker and the printed roster —
 the sheet is headed by the event it staffs, for example **Station Tour for
 Lincoln Elementary**, with a **Community outreach** tag, instead of a crew
@@ -610,8 +611,40 @@ name such as "Day Duty Crew". A request not yet on the calendar reads
 **Educator**) rather than "Volunteer", and an open one reads **Open role**.
 On the board, an open seat claims the role it names; when more than one role
 is still open the panel says "Choose a role above to sign up." instead of one
-**Take a seat on this shift** button (before, that button sent no role and
+**Take a seat on this event** button (before, that button sent no role and
 was refused with "Choose what you would like to do").
+
+**An outreach sheet's buttons and messages say "event"** _(2026-12-05)_. On a
+community outreach sheet, wording that used to say "shift" now says "event",
+and the person running it is the **Event lead** rather than the **Shift
+Officer**. A duty shift's wording is unchanged. For example, on a sheet:
+
+- The details window offers **Cancel event**, **Close out event**, **Reopen
+  event** and **Delete Event**, and its confirmations read "Cancel this
+  event?" (**Keep Event** / **Cancel Event**) and "Delete this event?". The
+  edit form's fields are **Event Date**, **Event notes** and **Event lead**
+  (with **No event lead** to leave it empty).
+- A member on the sheet sees "You are assigned to this event", and
+  **Withdraw** asks "Withdraw from this event?" (**Stay on event** to back
+  out). When signup has closed it reads "Signup is closed for this event".
+- On the calendar, the day panel reads **Your next event**, **Give up event**
+  and **Event details**; the seat list offers **Give up this event**, **Take
+  a seat on this event** or **Join this event**; the phone day sheet lists
+  the others under **Volunteering with you** instead of **Riding with you**;
+  and the give-up dialog is titled **Give up this event**.
+- On **Open Shifts**, the signup dialog is titled **Sign Up for Event**.
+- The check-in and signup messages say "event" too, for example "This event
+  has not started yet. Check-in opens 2 hours before the event starts." or
+  "Late signup for this event has closed. Ask a duty officer to add you."
+
+Still reading "shift" on a sheet, and recorded in `docs/KNOWN_LIMITATIONS.md`:
+reminder, check-out and cancellation emails and notifications, a day's count
+in the calendar header ("2 shifts"), and the **Open Shifts** tab name.
+
+> **Screenshot needed** (`03-165-outreach-sheet-event-wording.png`): the
+> details window of a community outreach sheet opened by a scheduling
+> officer, showing **Event lead** with the lead's name and the **Cancel
+> event** and **Close out event** buttons.
 
 **Time on an outreach sheet is outreach hours, not shift hours**
 _(2026-11-24)_. Checking in and out on the sheet credits the event it staffs,
@@ -3110,6 +3143,14 @@ Three rules keep this safe:
 - **A bag inside a bag gets its own card.** A broken outer seal says nothing
   about an intact inner one.
 
+_(2026-12-05)_ "The last check" here, and for any answer a new check opens
+with from last time, is the check most recently **finished** on that truck and
+checklist. A check that was started earlier but finished later now counts as
+the later one, and a check done away from a shift that did not cover the whole
+checklist is passed over. On a checklist assigned to a vehicle type rather
+than to one truck, the last check can still be another truck's of that type
+(open item in `docs/app-review/equipment-check.md`).
+
 ![Two sealed bags on one check: the drug bag's tag matches the last count and offers Seal intact — clear 1 check; the trauma bag's number differs and offers only Record seal, so its contents are counted by hand](./images/19-40-seal-panel.png)
 
 #### Swapping stock during a check
@@ -3150,6 +3191,13 @@ If you lose signal, the button reads **Save Offline**. The check is kept on
 your phone and sent when the signal returns. The phone labels each check before
 sending it. So a check sent twice — from a double tap, a dropped connection or
 a resend after reconnecting — still files only once.
+
+_(2026-12-05)_ The same holds with signal on a check that is not part of a
+shift. If you select **Submit** and the answer never comes back, leave the
+check and open it again: your answers are restored, and submitting them
+unchanged files the check once, not twice. Change an answer first and it is
+sent as a new check. A draft saved before this change does not carry the
+label, so it is sent as a new check.
 
 The time of the check, and whether any item had expired, are decided by The
 Logbook when the check arrives, from the department's own records. A lot that
@@ -3617,6 +3665,11 @@ bar and select **Link to inventory (_linked_/_linkable_)**. Or select **link
 the rest** beside the "_N_ of _M_ items linked to inventory" line. A dialog
 proposes a catalog item for every unlinked item. Read down the list once and
 apply it.
+
+_(2026-12-05)_ If the proposals cannot be loaded, the dialog shows the error
+with **Try again** instead of "Everything is already linked.", and the link
+button stays at **Link 0 items**. Reopening the dialog starts afresh, so
+proposals and ticks from the last time it was open are never applied.
 
 ![The bulk inventory-match dialog — coverage in the header, exact matches pre-selected, a close match left for the reader to decide](./images/03-68-inventory-match-dialog.png)
 
@@ -4222,7 +4275,13 @@ reminder goes: 1, 2, 3, 4, 6, 12 or 24 hours (2 hours unless you change it).
 The reminder gives the shift time, seat, vehicle and the equipment checklists
 to complete.
 
-- Each shift is reminded once.
+- Each shift is reminded once. _(2026-12-05)_ Before, an error on one shift
+  could undo the record that the shifts before it had been reminded, so their
+  crews were reminded again on the next run. Each shift is now recorded as
+  reminded on its own.
+- _(2026-12-05)_ The reminder, and the end-of-shift summary, name the vehicle
+  for departments that use the full Apparatus module; before, the line was
+  left out for them. Only the department's own units are named.
 - A shift that has already started is skipped.
 - A shift with nobody on it yet is not counted as reminded. A member added
   later, still before the start, gets the reminder.

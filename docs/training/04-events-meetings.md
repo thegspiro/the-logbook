@@ -267,8 +267,9 @@ A cancelled event has no buttons beside its title.
    back to it when you send them, so you type them once; see
    [Saved event needs](#saved-event-needs-2026-12-02). _(2026-12-05)_ **Not Going**
    to a training session or business meeting you could ask to be excused
-   from adds an **Ask to be excused** section to the form, so one Submit
-   saves your answer and sends the request; **Not Going** on the event card or
+   from adds an **Ask to be excused** section to the form, so one **Submit
+   RSVP** saves your answer and sends the request; answering **Going** (or
+   joining the waitlist) later takes a waiting request back. **Not Going** on the event card or
    **Can't** on the dashboard opens this form for such an event instead of
    saving at once. See
    [Declining a business meeting that counts](#declining-a-business-meeting-that-counts-2026-11-30).
@@ -284,7 +285,9 @@ Your dietary restrictions and accessibility needs live on your profile, under
 Every RSVP form starts with them, and whatever you send on an RSVP becomes the
 saved value; clearing a box on an RSVP clears it on your profile too. Only an
 RSVP of **Going** or **Maybe** sends them, and dietary restrictions only where
-the event asks. They are encrypted at rest, shown only to the people running
+the event asks. The copy on your profile is encrypted at rest; the copy kept
+with each RSVP is not (whether to encrypt it too is an open decision, EV-32 in
+`docs/KNOWN_LIMITATIONS.md`). Both are shown only to the people running
 an event you RSVP **Going** or **Maybe** to (never to other members), and
 removed if your account is anonymized. _(2026-12-03)_ **Event Needs** says this in a note
 headed **Shared with the people running an event**, and adds that both boxes
@@ -853,7 +856,9 @@ Monitoring Dashboard**. It shows:
 _(2026-11-27)_ If the dashboard cannot reach the server it keeps the last
 figures on screen and adds "Not updating: …" with the reason, then carries on
 when the connection returns. One missed update used to replace the whole
-dashboard with an error.
+dashboard with an error. _(2026-12-05)_ The warning stays up until an update
+gets through; before, it vanished each time the page tried again, so on a
+weak connection it blinked every ten seconds.
 
 ![Event check-in monitoring page with the live attendee list](./images/04-06-check-in-monitoring.png)
 
@@ -2089,7 +2094,8 @@ The night's organizer and alternate are emailed each request, if they can
 manage apparatus events; when neither can, the officer who created the night
 is, if they can. Members are emailed the answer, whichever it is.
 Both emails follow the recipient's email settings: **Event officer duties**
-for the request, **Event changes and cancellations** for the answer. The
+for the request, **Event changes and cancellations** for the answer. Their
+links open the night's page on **Staffing & outreach** _(2026-12-05)_. The
 **Upcoming nights** list shows how many requests are waiting on each night,
 and the night's **Apparatus & Crew** card shows coordinators the same count
 beside **Sign-ups need approval**.
@@ -2107,7 +2113,9 @@ To change the setting for one night only, use **Edit this night**.
 On a night's event page, **Email members** on the **Apparatus & Crew** card
 (under **Staffing & outreach**) sends one email about the whole run:
 it lists every upcoming night that still has a seat members can take, with the
-date, place, apparatus, which seats are open, and a link to take one. Nights
+date, place, apparatus, which seats are open, and a link to take one. The link
+opens the night's page on **Staffing & outreach**, where the seats are
+_(2026-12-05; it used to open on Overview)_. Nights
 that are full, have started, or take no self sign-ups are left out, and you
 can add a note that goes at the top.
 
@@ -3015,7 +3023,10 @@ and adopt them at the next meeting. The screen now follows that order:
   minutes you circulated yourself. When a later meeting has already recorded
   its **Approval of Previous Minutes** motion for these minutes, the dialog opens
   filled in from it (the meeting, the date, as submitted or as amended, mover and
-  seconder) under a note saying so; check it, then adopt.
+  seconder) under a note saying so; check it, then adopt. _(2026-12-05)_ If the
+  list of meetings cannot be loaded, the dialog says _"The list of meetings
+  could not be loaded. You can still adopt without naming the meeting."_ with
+  **Try again**, rather than offering a list that looks empty.
 
 ![Circulated minutes with the note that the Membership Business Meeting accepted them as submitted, moved and seconded by named members, and that Adopt Minutes opens already filled in](./images/04-77-minutes-accepted-by-later-meeting.png)
 
@@ -3308,7 +3319,12 @@ meeting request.
   **Decided and closed** each load 50 at a time, with **Show more waiting
   requests** and **Show more decided requests** under them. Before, requests
   past the 200th waiting could not be reached, and the decided list came up
-  short on each page.
+  short on each page. _(2026-12-05)_ If a further page fails to load, the
+  requests already shown stay on screen and the failure appears under that
+  list with **Try again**; before, the whole list was replaced by the error.
+  Opening a second request from a notification or the back button while one
+  is on screen starts afresh: a note or question typed on the first is not
+  carried over. Both apply to training waiver requests too.
 
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
 
@@ -3394,7 +3410,13 @@ the waivers you have left, and the reason category and explanation the
 **Submit RSVP** saves your answer and sends the request; your reason goes
 only to the officers who decide it, and the **Notes** box is for the
 organizers. Untick the box to decline without asking, and no reminder to ask
-follows. Answering **Going** while your request waits withdraws it. When a
+follows. If the meeting's RSVP saves but the request does not, the form stays
+open and says _"Your RSVP is saved as Not going, but your request to be
+excused was not sent. Correct it below and submit again."_; submitting again
+sends just the request. Answering **Going** (or joining the waitlist) while
+your request waits withdraws it; the form warns first: _"Your request to be
+excused from this meeting will be withdrawn when you save."_ An approved
+request is left for the officers who decided it. When a
 leave of absence covers the meeting you cannot ask, because the leave already
 excuses it; the **Notes** box then starts filled in with _"On an approved
 leave of absence"_, which you can change. The **Can't** button on the
@@ -3405,9 +3427,14 @@ walk-through, written for training sessions, is under **Declining a session
 that counts** in
 [Training → Asking to be excused from a training session](./02-training.md#asking-to-be-excused-from-a-training-session-2026-11-11).
 
-> **Screenshot needed** (`04-141-meeting-rsvp-ask-to-be-excused.png`): a
+> **Screenshot needed** (`04-147-meeting-rsvp-ask-to-be-excused.png`): a
 > business meeting's RSVP form at **Not Going** with the **Ask to be excused
 > from this meeting** section ticked and no documents field.
+
+> **Screenshot needed** (`04-148-meeting-rsvp-going-withdraws.png`): the same
+> member's RSVP form reopened while their request waits, **Going** chosen,
+> with the note _"Your request to be excused from this meeting will be
+> withdrawn when you save."_
 
 ### A reminder when you declined a meeting and have not asked _(2026-11-30)_
 
@@ -3631,9 +3658,12 @@ click. It does not open the request or change its status.
 Select a request to open it on a page of its own _(2026-11-21; was a panel
 over the list)_. The page has its own web address, so you can bookmark it,
 send it to another officer, refresh it, or come back to it with the browser's
-back button. **All requests** returns to the list. Above the request, the page
-keeps the Events Administration title and its **Community Outreach** page row
-_(2026-11-26; see [Event Settings](#event-settings))_. The page leads
+back button. Above the request, the page keeps the Events Administration
+title and its **Community Outreach** page row _(2026-11-26; see
+[Event Settings](#event-settings))_. To go back to the list, select
+**Outreach Requests** in the trail above the title (**Events Administration ›
+Outreach Requests**, shown on a phone too) or in the **Community Outreach**
+row _(2026-12-05; the page's own **All requests** link is gone)_. The page leads
 with the one action that moves the request forward; on a phone that button
 stays in a bar at the bottom of the screen while you scroll:
 

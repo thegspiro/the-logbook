@@ -258,20 +258,22 @@ department has a Session Attendance requirement and the session is linked to it.
 > "Choose Yes, No, or Maybe. If you choose No, you can optionally add a reason.
 > Your RSVP can be changed anytime before the RSVP deadline."
 
-> **PRODUCTION NOTE (2026-11-30):** "you can optionally add a reason" is no
-> longer true everywhere (#4771, #4788, #4801). On a training session or
-> business meeting the member could ask to be excused from, **Not Going**
-> relabels the note **Why can't you attend?** and will not save without it
-> (unless the department set **Written explanation** to **Not asked**); the
-> **Ask to be excused** dialog then opens with the note filled in, saying
-> Not going does not excuse them. **Can't** on the dashboard and **Not Going**
-> on an events-list card open the same form for such an event. Film the
-> optional-reason line on an ordinary event, or replace it with: _"If you
-> choose Not Going on a drill or business meeting that counts toward your
-> attendance, you'll be asked why — and offered a request to be excused,
-> because Not Going alone doesn't excuse you. If you don't ask, you'll get
-> one reminder the day before requests close."_ The choices on screen are
-> **Going / Not Going / Maybe**, not Yes, No, Maybe.
+> **PRODUCTION NOTE (2026-12-05):** "you can optionally add a reason" is no
+> longer the whole story (#4958, replacing the 2026-11-30 note). On a
+> training session or business meeting the member could ask to be excused
+> from, **Not Going** adds an **Ask to be excused** section to the same RSVP
+> form: **Ask to be excused from this session** (or **meeting**), ticked to
+> start with, the waivers left and the request's fields. One **Submit RSVP**
+> saves the answer and sends the request; the reason goes only to the
+> officers who decide it, while **Notes** is for the organizers. **Can't** on
+> the dashboard and **Not Going** on an events-list card open the same form
+> for such an event. Film the optional-reason line on an ordinary event, or
+> replace it with: _"If you choose Not Going on a drill or business meeting
+> that counts toward your attendance, the form lets you ask to be excused
+> right there, because Not Going alone doesn't excuse you. Untick it if you
+> don't want to ask. Change your mind and say Going, and a waiting request is
+> taken back."_ The choices on screen are **Going / Not Going / Maybe**, not
+> Yes, No, Maybe.
 
 > "Once that deadline passes, or the event has ended, the RSVP buttons go away.
 > Missed it? Check in when you get there, or ask an officer to record you."
