@@ -11,7 +11,8 @@ import Modal from './EventRSVPModal';
 import { useExcuseRequestForm } from '../../hooks/useExcuseRequestForm';
 import type { Event } from '../../types/event';
 import type { RSVPStatus } from '../../constants/enums';
-import type { AttendanceWaiverEligibility } from '../../types/attendanceWaiver';
+import type { AttendanceWaiverEligibility, AttendanceWaiverSeriesOccurrence } from '../../types/attendanceWaiver';
+import type { RsvpExcuseSeries } from '../../hooks/useRSVPForm';
 import type { AttendanceWaiverWorkflow } from '../../utils/attendanceWaiverWorkflows';
 
 const event = {
@@ -55,6 +56,7 @@ interface HarnessProps {
   ask?: boolean;
   withdraws?: boolean;
   eventType?: string;
+  series?: RsvpExcuseSeries | null;
 }
 
 const Harness: React.FC<HarnessProps> = ({
@@ -63,6 +65,7 @@ const Harness: React.FC<HarnessProps> = ({
   ask = true,
   withdraws = false,
   eventType,
+  series = null,
 }) => {
   const form = useExcuseRequestForm(answer, workflow);
   return (
@@ -74,7 +77,7 @@ const Harness: React.FC<HarnessProps> = ({
       onGuestCountChange={vi.fn()}
       rsvpNotes=""
       onRsvpNotesChange={vi.fn()}
-      excuse={{ form, offered: answer.allowed, ask, setAsk: vi.fn(), withdrawsPendingRequest: withdraws }}
+      excuse={{ form, offered: answer.allowed, ask, setAsk: vi.fn(), withdrawsPendingRequest: withdraws, series }}
       rsvpDietaryRestrictions=""
       onRsvpDietaryRestrictionsChange={vi.fn()}
       rsvpAccessibilityNeeds=""
@@ -154,5 +157,76 @@ describe('EventRSVPModal asking to be excused', () => {
     expect(screen.getByRole('note')).toHaveTextContent(
       'Your request to be excused from this session will be withdrawn when you save.'
     );
+  });
+});
+
+// Owner decision 2026-12-05: declining a series asks about each occurrence,
+// and the form says how many requests that is before it sends them.
+describe('EventRSVPModal asking to be excused from a series', () => {
+  const occurrence = (
+    eventId: string,
+    date: string,
+    over: Partial<AttendanceWaiverSeriesOccurrence> = {}
+  ): AttendanceWaiverSeriesOccurrence => ({
+    ...eligibility({ event_id: eventId, session_date: date }),
+    beyond_cap: false,
+    ...over,
+  });
+
+  it('says how many requests it sends, which sessions are left out and why, and warns past the limit', () => {
+    renderWithRouter(
+      <Harness
+        status="not_going"
+        series={{
+          status: 'ready',
+          allowed: [occurrence('e1', '2030-01-10'), occurrence('e2', '2030-01-17', { beyond_cap: true })],
+          refused: [
+            occurrence('e3', '2030-01-24', {
+              allowed: false,
+              refusal: 'You have already asked to be excused from this session.',
+            }),
+          ],
+          beyondCap: 1,
+        }}
+      />
+    );
+
+    expect(screen.getByRole('checkbox', { name: 'Ask to be excused from each session in this series' })).toBeChecked();
+    expect(
+      screen.getByText('This sends 2 requests, one for each session. Each is decided on its own.')
+    ).toBeInTheDocument();
+    expect(screen.getByText(/if every request were approved, 1 would be past your limit/)).toBeInTheDocument();
+    expect(screen.getByText('1/24/2030: You have already asked to be excused from this session.')).toBeInTheDocument();
+  });
+
+  it('says so when there is nothing in the series to ask about', () => {
+    renderWithRouter(
+      <Harness status="not_going" series={{ status: 'ready', allowed: [], refused: [], beyondCap: 0 }} />
+    );
+
+    expect(screen.getByText('There is no session in this series you can ask about.')).toBeInTheDocument();
+  });
+
+  it('says while it checks the series, and when the check failed', () => {
+    const { unmount } = renderWithRouter(
+      <Harness status="not_going" series={{ status: 'loading', allowed: [], refused: [], beyondCap: 0 }} />
+    );
+    expect(screen.getByText('Checking the sessions in this series…')).toBeInTheDocument();
+    unmount();
+
+    renderWithRouter(
+      <Harness status="not_going" series={{ status: 'error', allowed: [], refused: [], beyondCap: 0 }} />
+    );
+    expect(
+      screen.getByText('The sessions in this series could not be checked. Submitting will try again.')
+    ).toBeInTheDocument();
+  });
+
+  it('shows nothing about the series when the member is not asking', () => {
+    renderWithRouter(
+      <Harness status="not_going" ask={false} series={{ status: 'ready', allowed: [], refused: [], beyondCap: 0 }} />
+    );
+
+    expect(screen.queryByText(/in this series you can ask about/)).not.toBeInTheDocument();
   });
 });

@@ -20,7 +20,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Printer, Download, History as HistoryIcon, MoreVertical, Users } from 'lucide-react';
 import { getRSVPStatusLabel, getRSVPStatusColor, SHARED_REQUEST_NOTE } from '../../utils/eventHelpers';
 import { formatTime, formatDateTime } from '../../utils/dateFormatting';
-import { RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
+import {
+  ATTENDANCE_WAIVER_STATUS_COLORS,
+  EXCUSE_REQUEST_ROSTER_LABELS,
+  RSVPStatus as RSVPStatusEnum,
+} from '../../constants/enums';
 import { Collapsible, EmptyState } from '../ux';
 import type { RSVP, RSVPHistory } from '../../types/event';
 
@@ -232,6 +236,10 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                 // rather than sitting beside it. Any other answer keeps its
                 // badge: a "Maybe" who turned up is worth seeing as one.
                 const showStatus = !(rsvp.checked_in && rsvp.status === RSVPStatusEnum.GOING);
+                // Beside a decline only: on any other reply the member is
+                // coming, and saying Going already withdrew a pending request.
+                const excuseStatus =
+                  rsvp.status === RSVPStatusEnum.NOT_GOING ? rsvp.excuse_request_status || null : null;
 
                 return (
                   <li key={rsvp.id} className="py-2">
@@ -249,6 +257,16 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                         {hasRequest && (
                           <span className="border-theme-surface-border text-theme-text-secondary ml-2 inline-block rounded-full border px-2 py-0.5 align-middle text-xs font-normal whitespace-nowrap">
                             Has a request
+                          </span>
+                        )}
+                        {excuseStatus && (
+                          <span
+                            className={`ml-2 inline-block rounded-full border px-2 py-0.5 align-middle text-xs font-normal whitespace-nowrap ${
+                              ATTENDANCE_WAIVER_STATUS_COLORS[excuseStatus] ??
+                              'border-theme-surface-border text-theme-text-secondary'
+                            }`}
+                          >
+                            {EXCUSE_REQUEST_ROSTER_LABELS[excuseStatus] ?? `Excuse: ${excuseStatus}`}
                           </span>
                         )}
                       </p>

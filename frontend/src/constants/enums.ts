@@ -1439,6 +1439,18 @@ export const ATTENDANCE_WAIVER_STATUS_COLORS: Record<string, string> = {
   expired: 'bg-gray-500/10 text-gray-900 dark:text-gray-300 border-gray-500/30',
 };
 
+/**
+ * A decliner's request on the attendance roster (owner decision 2026-12-05),
+ * worded to stand alone beside a Not Going badge. Withdrawn and voided
+ * requests never reach the roster, so they have no label here.
+ */
+export const EXCUSE_REQUEST_ROSTER_LABELS: Record<string, string> = {
+  pending: 'Excuse pending',
+  approved: 'Excused',
+  denied: 'Excuse denied',
+  expired: 'Excuse expired',
+};
+
 /** When a request must arrive by (`AttendanceWaiverPolicy.deadline`). */
 export const AttendanceWaiverDeadline = {
   BEFORE_START: 'before_start',

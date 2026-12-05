@@ -904,6 +904,11 @@ class RSVPResponse(RSVPBase, UTCResponseBase):
     # fills it; None elsewhere.
     source: Optional[str] = None
     source_label: Optional[str] = None
+    # The member's latest request to be excused from this event: pending,
+    # approved, denied or expired; None when they have not asked. Only the
+    # roster listing fills it, and never with the reason, which is for the
+    # member and the officers who decide requests (owner decision 2026-12-05).
+    excuse_request_status: Optional[str] = None
 
     # Attendance duration (populated when event has actual times)
     attendance_duration_minutes: Optional[int] = None

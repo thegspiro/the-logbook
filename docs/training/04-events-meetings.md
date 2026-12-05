@@ -444,6 +444,21 @@ this change no screen showed it.
 > Restrictions** column, or open the **⋮** on each line marked **Has a
 > request**.
 
+#### Who asked to be excused _(2026-12-05)_
+
+On a training session or business meeting, a **Not Going** line also says
+whether the member asked to be excused and where that stands: **Excuse
+pending**, **Excused**, **Excuse denied** or **Excuse expired** (undecided
+seven days after the event, and counted as an absence). A decline with no such
+badge did not ask, or withdrew the request. The member's reason is never on
+the list: it goes only to the officers who decide requests, on the request
+itself. The badge shows only beside **Not Going**, because answering **Going**
+withdraws a pending request.
+
+> **Screenshot needed** (`04-147-attendance-excuse-status.png`): a training
+> session's **Attendance** tab with three **Not Going** lines showing
+> **Excuse pending**, **Excused** and no badge.
+
 > **Screenshot needed** (`04-145-attendance-member-request.png`): the
 > **Attendance** tab as an officer, one line showing **Has a request**, its
 > **⋮** menu open with the email, **Dietary restrictions**, **Accessibility
@@ -3394,7 +3409,12 @@ the waivers you have left, and the reason category and explanation the
 **Submit RSVP** saves your answer and sends the request; your reason goes
 only to the officers who decide it, and the **Notes** box is for the
 organizers. Untick the box to decline without asking, and no reminder to ask
-follows. Answering **Going** while your request waits withdraws it. When a
+follows. Answering **Going** while your request waits withdraws it. Declining
+a whole series of meetings with **Apply to all future events in this series**
+asks about each future meeting you can ask about, one request each, and the
+form says how many it sends _(2026-12-05)_; see
+[Training — declining a session that counts](./02-training.md) for the
+details, which are the same. When a
 leave of absence covers the meeting you cannot ask, because the leave already
 excuses it; the **Notes** box then starts filled in with _"On an approved
 leave of absence"_, which you can change. The **Can't** button on the

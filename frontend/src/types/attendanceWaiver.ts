@@ -95,6 +95,16 @@ export interface AttendanceWaiverEligibility {
   existing_request_status: AttendanceWaiverStatus | null;
 }
 
+/**
+ * One occurrence in the answer for a whole series (owner decision
+ * 2026-12-05): the single-session answer, plus whether approving it and every
+ * earlier allowed occurrence would take the member past their limit. That
+ * refuses nothing; the limit is enforced when a request is approved.
+ */
+export interface AttendanceWaiverSeriesOccurrence extends AttendanceWaiverEligibility {
+  beyond_cap: boolean;
+}
+
 export interface AttendanceWaiverActionEntry {
   id: string;
   /** submitted | withdrawn | approved | denied | chief_override | voided */
