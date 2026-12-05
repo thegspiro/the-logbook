@@ -398,6 +398,12 @@ class ScreeningInfoPage(Base):
     faq_entries: Mapped[Optional[list[dict[str, str]]]] = mapped_column(
         JSON, nullable=True
     )
+    # "html" when the three instruction fields and the FAQ answers hold the
+    # rich-text subset of app/utils/rich_text.py, cleaned on write; "text"
+    # when they are plain, as every page saved before 2026-12-05 is.
+    content_format: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="text", server_default="text"
+    )
     updated_by: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="SET NULL"),

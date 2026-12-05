@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**441 tables · 6762 columns · 1456 foreign keys**
+**441 tables · 6763 columns · 1456 foreign keys**
 
 ---
 
@@ -570,7 +570,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 18 | The department's physicals information page, one per organization. |
+| [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 19 | The department's physicals information page, one per organization. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 19 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
 | [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 11 | Organization-level definition of a required screening. |
@@ -9257,6 +9257,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `preparation_instructions` | TEXT | yes |  |  |  |
 | `general_information` | TEXT | yes |  |  |  |
 | `faq_entries` | JSON | yes |  |  |  |
+| `content_format` | VARCHAR(10) | no |  | `text` |  |
 | `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |

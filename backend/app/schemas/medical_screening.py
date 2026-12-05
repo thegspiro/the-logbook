@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.models.medical_screening import ScreeningStatus, ScreeningType
 from app.schemas.base import UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.utils.rich_text import FORMAT_HTML, html_to_text, sanitize_html
 
 _SCREENING_TYPES = {e.value for e in ScreeningType}
 _SCREENING_STATUSES = {e.value for e in ScreeningStatus}
@@ -416,6 +417,18 @@ class ExpiringScreening(BaseModel):
 INFO_TEXT_MAX = 5000
 FAQ_MAX_ENTRIES = 50
 FAQ_QUESTION_MAX = 500
+#: The stored length a formatted field may reach. Markup roughly triples the
+#: length of what a member reads, and INFO_TEXT_MAX still bounds the words.
+INFO_RICH_MAX = 20_000
+
+#: The page's instructions and FAQ answers: plain text, or the rich-text subset
+#: of app/utils/rich_text.py. The office fields are always plain — they are
+#: written into emails.
+RICH_INFO_FIELDS = (
+    "scheduling_instructions",
+    "preparation_instructions",
+    "general_information",
+)
 
 
 def _blank_to_none(value: Any) -> Any:
@@ -430,7 +443,9 @@ class ScreeningFaqEntry(BaseModel):
     """One question and its answer on the information page."""
 
     question: str = Field(..., min_length=1, max_length=FAQ_QUESTION_MAX)
-    answer: str = Field(..., min_length=1, max_length=INFO_TEXT_MAX)
+    # INFO_RICH_MAX rather than INFO_TEXT_MAX: a formatted answer carries its
+    # markup. ScreeningInfoPageUpdate holds the words to INFO_TEXT_MAX.
+    answer: str = Field(..., min_length=1, max_length=INFO_RICH_MAX)
 
     @field_validator("question", "answer", mode="before")
     @classmethod
@@ -454,12 +469,15 @@ class ScreeningInfoPageUpdate(BaseModel):
     phone: Optional[str] = Field(None, max_length=50)
     email: Optional[str] = Field(None, max_length=255)
     hours: Optional[str] = Field(None, max_length=INFO_TEXT_MAX)
-    scheduling_instructions: Optional[str] = Field(None, max_length=INFO_TEXT_MAX)
-    preparation_instructions: Optional[str] = Field(None, max_length=INFO_TEXT_MAX)
-    general_information: Optional[str] = Field(None, max_length=INFO_TEXT_MAX)
+    scheduling_instructions: Optional[str] = Field(None, max_length=INFO_RICH_MAX)
+    preparation_instructions: Optional[str] = Field(None, max_length=INFO_RICH_MAX)
+    general_information: Optional[str] = Field(None, max_length=INFO_RICH_MAX)
     faq_entries: List[ScreeningFaqEntry] = Field(
         default_factory=list, max_length=FAQ_MAX_ENTRIES
     )
+    # How the instructions and FAQ answers are written. "html" is the editor's
+    # subset, cleaned here on every write; anything else is plain text.
+    content_format: Literal["text", "html"] = "text"
 
     @field_validator(
         "office_name",
@@ -494,6 +512,46 @@ class ScreeningInfoPageUpdate(BaseModel):
         if not sep or not local or "." not in domain or any(c in v for c in ' <>"?'):
             raise ValueError("Enter a valid email address for the office")
         return v
+
+    @model_validator(mode="after")
+    def _settle_formatting(self) -> "ScreeningInfoPageUpdate":
+        """Clean formatted text, and hold every field to INFO_TEXT_MAX words.
+
+        The server is the authority on what HTML is stored (the browser cleans
+        again only as a second line). A field whose cleaned HTML holds no words
+        — an editor's empty paragraph — is stored as NULL, as a blank plain
+        field is.
+        """
+        rich = self.content_format == FORMAT_HTML
+
+        def settle(value: Optional[str], label: str) -> Optional[str]:
+            if value is None:
+                return None
+            if rich:
+                value = sanitize_html(value)
+                words = html_to_text(value)
+            else:
+                words = value
+            if len(words) > INFO_TEXT_MAX:
+                raise ValueError(
+                    f"{label} is too long: keep it under {INFO_TEXT_MAX} characters"
+                )
+            return value if words.strip() else None
+
+        for field in RICH_INFO_FIELDS:
+            setattr(
+                self,
+                field,
+                settle(getattr(self, field), field.replace("_", " ").capitalize()),
+            )
+        entries = []
+        for number, entry in enumerate(self.faq_entries, start=1):
+            answer = settle(entry.answer, f"The answer to question {number}")
+            if answer is None:
+                raise ValueError(f"Question {number} needs an answer")
+            entries.append(ScreeningFaqEntry(question=entry.question, answer=answer))
+        self.faq_entries = entries
+        return self
 
     @field_validator("faq_entries", mode="before")
     @classmethod
@@ -545,6 +603,9 @@ class ScreeningInfoPageResponse(UTCResponseBase):
     preparation_instructions: Optional[str] = None
     general_information: Optional[str] = None
     faq_entries: List[ScreeningFaqEntry] = Field(default_factory=list)
+    # "html" when the instructions and FAQ answers are the rich-text subset;
+    # "text" (every page saved before formatting existed) when they are plain.
+    content_format: Literal["text", "html"] = "text"
     updated_at: Optional[datetime] = None
     documents: List[ScreeningInfoDocument] = Field(default_factory=list)
     documents_folder_id: Optional[str] = None

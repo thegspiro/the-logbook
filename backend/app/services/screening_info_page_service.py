@@ -24,12 +24,13 @@ from app.models.medical_screening import ScreeningInfoPage
 from app.models.user import User
 from app.schemas.medical_screening import (
     FAQ_QUESTION_MAX,
-    INFO_TEXT_MAX,
+    INFO_RICH_MAX,
     ScreeningInfoDocument,
     ScreeningInfoPageResponse,
     ScreeningInfoPageUpdate,
 )
 from app.services.documents_service import DocumentsService
+from app.utils.rich_text import normalize_format
 
 #: The page's content columns, in the order the form shows them.
 CONTENT_FIELDS = (
@@ -101,6 +102,7 @@ class ScreeningInfoPageService:
             setattr(page, field, getattr(data, field))
         # Assigned whole, never mutated in place (pitfall #12).
         page.faq_entries = [entry.model_dump() for entry in data.faq_entries]
+        page.content_format = data.content_format
         page.updated_by = str(updated_by)
         await self.db.flush()
         await self.db.refresh(page)
@@ -172,6 +174,7 @@ class ScreeningInfoPageService:
         if page is not None:
             content = {field: getattr(page, field) for field in CONTENT_FIELDS}
             content["faq_entries"] = _stored_faq(page.faq_entries)
+            content["content_format"] = normalize_format(page.content_format)
             content["updated_at"] = page.updated_at
         return ScreeningInfoPageResponse(
             is_configured=page is not None,
@@ -199,7 +202,7 @@ def _stored_faq(value: Any) -> List[Dict[str, str]]:
         # Over the response's own limits the whole page would fail to
         # serialize; the entry is left out rather than cut, since a truncated
         # answer can say the opposite of the full one.
-        if len(question) > FAQ_QUESTION_MAX or len(answer) > INFO_TEXT_MAX:
+        if len(question) > FAQ_QUESTION_MAX or len(answer) > INFO_RICH_MAX:
             continue
         if question and answer:
             entries.append({"question": question, "answer": answer})
