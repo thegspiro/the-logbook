@@ -73,6 +73,9 @@ def member_name_forms(user: User) -> List[str]:
     return sorted((f for f in forms if " " in f), key=len, reverse=True)
 
 
+_SUBJECT_LENGTH: int = NotificationLog.__table__.c.subject.type.length
+
+
 def _replacer(forms: List[str]) -> "re.Pattern[str]":
     # Whole names only: "Jane Doe" is not replaced inside "Jane Doerr".
     alternatives = "|".join(re.escape(f) for f in forms)
@@ -122,6 +125,12 @@ async def erase_member_from_notifications(
     pattern = _replacer(forms)
     for row in rows:
         subject = pattern.sub(FORMER_MEMBER, row.subject) if row.subject else None
+        # Senders cut a subject at exactly the column's length, and "Former
+        # member" is longer than most names: written back unshortened, strict
+        # mode refuses the UPDATE and the whole erasure fails with it.
+        # ``message`` is TEXT, and no sender writes one near its limit.
+        if subject is not None:
+            subject = subject[:_SUBJECT_LENGTH]
         message = pattern.sub(FORMER_MEMBER, row.message) if row.message else None
         if subject == row.subject and message == row.message:
             continue

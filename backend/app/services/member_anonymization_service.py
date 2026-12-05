@@ -104,6 +104,7 @@ from app.models.membership_pipeline import (
     ProspectiveMember,
     ProspectStepProgress,
 )
+from app.models.notification import PushSubscription
 from app.models.pending_file_deletion import PendingDeletionReason
 from app.models.training import (
     ExternalUserMapping,
@@ -221,6 +222,15 @@ class MemberAnonymizationService:
         )
         counts["notifications_scrubbed"] = notices.scrubbed
         counts["notifications_deleted"] = notices.deleted
+        # A push subscription is the member's device endpoint, its keys and
+        # its user agent; nothing is ever sent to the shell, so none is kept.
+        result = await self.db.execute(
+            delete(PushSubscription).where(
+                PushSubscription.organization_id == str(user.organization_id),
+                PushSubscription.user_id == str(user.id),
+            )
+        )
+        counts["push_subscriptions_deleted"] = rows_affected(result) or 0
         now = datetime.now(UTC)
         token = uuid.uuid4().hex[:12]
 
