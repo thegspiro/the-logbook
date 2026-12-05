@@ -34,4 +34,25 @@ describe('FieldEditor option values', () => {
 
     expect(screen.getByLabelText('Option 2 value')).toHaveValue('full_time');
   });
+
+  it('keeps a saved option value when its label is edited', async () => {
+    const user = userEvent.setup();
+    render(<FieldEditor field={selectField} onSave={onSave} onClose={onClose} />);
+
+    await user.type(screen.getByLabelText('Option 1 label'), ' only');
+    await user.click(screen.getByRole('button', { name: 'Update Field' }));
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ options: [{ value: 'days', label: 'Days only' }] }));
+  });
+
+  it('leaves a value the officer typed alone', async () => {
+    const user = userEvent.setup();
+    render(<FieldEditor field={selectField} onSave={onSave} onClose={onClose} />);
+
+    await user.click(screen.getByRole('button', { name: 'Add Option' }));
+    await user.type(screen.getByLabelText('Option 2 value'), 'nights');
+    await user.type(screen.getByLabelText('Option 2 label'), 'Night shifts');
+
+    expect(screen.getByLabelText('Option 2 value')).toHaveValue('nights');
+  });
 });
