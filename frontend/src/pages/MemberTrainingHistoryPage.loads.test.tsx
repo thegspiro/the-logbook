@@ -91,7 +91,7 @@ describe('MemberTrainingHistoryPage — moving between members', () => {
     );
   });
 
-  it("shows the member last opened, whatever order the answers arrive in", async () => {
+  it('shows the member last opened, whatever order the answers arrive in', async () => {
     const first = deferred<TrainingRecord[]>();
     const second = deferred<TrainingRecord[]>();
     mockGetRecords.mockImplementation(({ user_id }: { user_id: string }) =>

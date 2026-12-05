@@ -51,14 +51,7 @@ const failure = () => Promise.reject(new Error('Server error'));
 
 describe('TrainingEnhancementsTab — a failed load', () => {
   beforeEach(() => {
-    for (const mock of [
-      getPathways,
-      getMyRenewalTasks,
-      getMatrices,
-      getQualifications,
-      getEvaluations,
-      getExercises,
-    ]) {
+    for (const mock of [getPathways, getMyRenewalTasks, getMatrices, getQualifications, getEvaluations, getExercises]) {
       mock.mockReset();
       mock.mockImplementation(failure);
     }
