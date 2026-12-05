@@ -352,7 +352,7 @@ async def _site_with_posts(db, count=0, **settings) -> Organization:
 class TestThePublicPages:
     async def test_switched_off_is_not_found_and_not_linked(self, db_session):
         await _site_with_posts(db_session, count=1, show_news=False)
-        assert (await site.news(_request(), 1, db_session)).status_code == 404
+        assert (await site.news(_request(), "1", db_session)).status_code == 404
         assert (
             await site.news_post("post-1", _request(), db_session)
         ).status_code == 404
@@ -372,7 +372,7 @@ class TestThePublicPages:
             )
         )
         await db_session.flush()
-        body = _text(await site.news(_request(), 1, db_session))
+        body = _text(await site.news(_request(), "1", db_session))
         assert body.index("Post 2") < body.index("Post 1")
         assert 'href="/public-site/news/post-2"' in body
         assert "A draft" not in body
@@ -408,7 +408,7 @@ class TestThePublicPages:
         assert (
             await site.news_post("post-1", _request(), db_session)
         ).status_code == 404
-        assert "Post 1" not in _text(await site.news(_request(), 1, db_session))
+        assert "Post 1" not in _text(await site.news(_request(), "1", db_session))
         assert "Post 1" not in _text(await site.home(_request(), db_session))
         assert "post-1" not in _text(await site.sitemap(db_session))
 
@@ -459,7 +459,7 @@ class TestThePublicPages:
         )
         await db_session.flush()
         for response in (
-            await site.news(_request(), 1, db_session),
+            await site.news(_request(), "1", db_session),
             await site.news_post("attack", _request(), db_session),
             await site.home(_request(), db_session),
         ):
@@ -473,8 +473,8 @@ class TestThePublicPages:
         await _site_with_posts(
             db_session, count=12, public_url="https://www.fcvfd.example"
         )
-        first = _text(await site.news(_request(mapped=True), 1, db_session))
-        second = _text(await site.news(_request(mapped=True), 2, db_session))
+        first = _text(await site.news(_request(mapped=True), "1", db_session))
+        second = _text(await site.news(_request(mapped=True), "2", db_session))
         assert len(re.findall(r'class="card post-brief"', first)) == 10
         assert len(re.findall(r'class="card post-brief"', second)) == 2
         assert 'href="/news?page=2" rel="next"' in first
@@ -487,11 +487,11 @@ class TestThePublicPages:
 
     async def test_a_page_past_the_last_is_not_found(self, db_session):
         await _site_with_posts(db_session, count=2)
-        assert (await site.news(_request(), 2, db_session)).status_code == 404
+        assert (await site.news(_request(), "2", db_session)).status_code == 404
 
     async def test_no_posts_yet_says_so(self, db_session):
         await _site_with_posts(db_session)
-        response = await site.news(_request(), 1, db_session)
+        response = await site.news(_request(), "1", db_session)
         assert response.status_code == 200
         assert "No news has been posted yet." in _text(response)
 
@@ -540,7 +540,7 @@ class TestThePublicPages:
             )
         )
         await db_session.flush()
-        body = _text(await site.news(_request(), 1, db_session))
+        body = _text(await site.news(_request(), "1", db_session))
         excerpt = re.search(r"<p>((?:word ?)+…)</p>", body)
         assert excerpt is not None
         assert len(excerpt.group(1)) <= 221

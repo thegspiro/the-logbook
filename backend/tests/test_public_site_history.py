@@ -138,7 +138,7 @@ async def _pages(db) -> dict[str, int]:
         "history": (await site.history(_request(), db)).status_code,
         "timeline": (await site.history_timeline(_request(), None, db)).status_code,
         "honor_roll": (await site.history_honor_roll(_request(), db)).status_code,
-        "people": (await site.history_people(_request(), 1, db)).status_code,
+        "people": (await site.history_people(_request(), "1", db)).status_code,
     }
 
 
@@ -268,7 +268,7 @@ class TestOnlyTheClearedCopy:
         person = await _person(db_session, dept.dept, "<b>Smith</b>")
         await _go_public(db_session, HistoryService, person)
 
-        body = _text(await site.history_people(_request(), 1, db_session))
+        body = _text(await site.history_people(_request(), "1", db_session))
         assert "<b>Smith</b>" not in body
         assert "&lt;b&gt;Smith&lt;/b&gt;" in body
 
@@ -282,10 +282,10 @@ class TestOnlyTheClearedCopy:
         for person in (draft, fallen):
             response = await site.history_person(_request(), person.id, db_session)
             assert response.status_code == 404
-        people = _text(await site.history_people(_request(), 1, db_session))
+        people = _text(await site.history_people(_request(), "1", db_session))
         assert "Brennan" not in people
         assert "Draft" not in people
-        assert (await site.history_people(_request(), 2, db_session)).status_code == 404
+        assert (await site.history_people(_request(), "2", db_session)).status_code == 404
 
 
 @pytest.mark.integration
@@ -315,12 +315,12 @@ class TestTimelineAndToday:
             'rel="canonical" href="https://www.example.org/history/timeline"' in first
         )
 
-        fifties = _text(await site.history_timeline(_request(), 1950, db_session))
+        fifties = _text(await site.history_timeline(_request(), "1950", db_session))
         assert "New station" in fifties
         assert "Mill fire" not in fifties
         assert 'rel="canonical"' not in fifties
 
-        empty = await site.history_timeline(_request(), 1800, db_session)
+        empty = await site.history_timeline(_request(), "1800", db_session)
         assert empty.status_code == 404
 
     async def test_an_empty_timeline_says_so(self, db_session, dept):
@@ -373,11 +373,11 @@ class TestRecordsWithPagesOfTheirOwn:
         await _go_public(db_session, HistoryEventService, fire)
         photo = await _photo_made_public(db_session, dept)
 
-        listed = await site.history_section(_request(), "events", 1, db_session)
+        listed = await site.history_section(_request(), "events", "1", db_session)
         assert listed.status_code == 200
         assert f'href="/public-site/history/events/{fire.id}"' in _text(listed)
         for slug in ("photos", "documents", "apparatus", "articles", "no-such-part"):
-            off = await site.history_section(_request(), slug, 1, db_session)
+            off = await site.history_section(_request(), slug, "1", db_session)
             assert off.status_code == 404
         shown = await site.history_record(_request(), "photos", photo.id, db_session)
         assert shown.status_code == 404
@@ -416,7 +416,7 @@ class TestRecordsWithPagesOfTheirOwn:
         assert "A private lead" not in body
         assert f'href="/public-site/history/photos/{photo.id}"' in body
         assert hidden.id not in body
-        listed = _text(await site.history_section(_request(), "events", 1, db_session))
+        listed = _text(await site.history_section(_request(), "events", "1", db_session))
         assert "Never public" not in listed
         timeline = _text(await site.history_timeline(_request(), None, db_session))
         assert f'href="/public-site/history/events/{fire.id}"' in timeline
@@ -437,7 +437,7 @@ class TestRecordsWithPagesOfTheirOwn:
         gone = await site.history_record(_request(), "events", fire.id, db_session)
         assert gone.status_code == 404
         assert (
-            await site.history_section(_request(), "events", 2, db_session)
+            await site.history_section(_request(), "events", "2", db_session)
         ).status_code == 404
 
     async def test_a_photo_page_and_its_file(self, db_session, dept):
