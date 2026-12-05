@@ -15,7 +15,7 @@ describe('useEmbedHeight', () => {
 
   it('tells the host page its height when framed', () => {
     const postMessage = frameInParent();
-    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(812.4);
+    vi.spyOn(document.body, 'scrollHeight', 'get').mockReturnValue(812.4);
 
     renderHook(() => useEmbedHeight(true, 'abc123def456'));
 

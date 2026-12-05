@@ -332,6 +332,9 @@ const FormBuilder = ({
   const [loading, setLoading] = useState(!!formId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Kept apart from `error`, which reports a refused edit over a field list
+  // that is still right: a failed load has no list to show.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingField, setEditingField] = useState<FormFieldCreate | null>(null);
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
@@ -367,8 +370,9 @@ const FormBuilder = ({
       setError(null);
       const form = await formsService.getForm(formId);
       setFields(form.fields);
+      setLoadFailed(false);
     } catch {
-      setError('Failed to load form fields.');
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -647,6 +651,19 @@ const FormBuilder = ({
       <div className="bg-theme-surface-secondary rounded-lg p-8 text-center">
         <RefreshCw className="text-theme-text-muted mx-auto mb-2 h-6 w-6 animate-spin" />
         <p className="text-theme-text-muted text-sm">Loading form builder...</p>
+      </div>
+    );
+  }
+
+  // A failed load is not an empty form: "No fields yet" invited the officer
+  // to rebuild one that has fields, appended after the ones not shown.
+  if (isConnected && loadFailed) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p>Failed to load form fields.</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={() => void loadFields()}>
+          Try again
+        </button>
       </div>
     );
   }
