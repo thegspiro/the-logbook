@@ -9,6 +9,8 @@ import type { NeedsYouItem } from '../components/dashboard/DashboardNeedsYou';
 import DashboardHoursCard from '../components/dashboard/DashboardHoursCard';
 import type { HoursSegment } from '../components/dashboard/DashboardHoursCard';
 import DashboardReadiness from '../components/dashboard/DashboardReadiness';
+import { screeningsNeedAction } from '../utils/readiness';
+import { SCREENING_INFO_PATH } from '../modules/medical-screening/paths';
 import SchedulingWidgets from '../components/dashboard/SchedulingWidgets';
 import DashboardOrganizationWidgets from '../components/dashboard/DashboardOrganizationWidgets';
 import { AssetWidgetRegistry } from '../components/dashboard/AssetWidgetRegistry';
@@ -934,7 +936,7 @@ const Dashboard: React.FC = () => {
    * page and back. Simpler than the shift case — there is no position to
    * choose, so there is no expand step.
    */
-  const declineWithWaiver = useDeclineWithWaiver(tz, () => {
+  const declineWithWaiver = useDeclineWithWaiver(() => {
     void runFresh('events', () => loadUpcomingEvents(true));
   });
 
@@ -1980,12 +1982,20 @@ const Dashboard: React.FC = () => {
                   certs={myCerts}
                   positions={mySeats}
                   screenings={myScreenings}
+                  screeningInfoPath={isModuleOn('medical_screening') ? SCREENING_INFO_PATH : undefined}
                   // A verdict driven only by screenings has nothing to say on
-                  // the training page. Send those members to the department feed,
-                  // where a screening notice would reach them, rather than to a
-                  // page that cannot explain what grounded them.
+                  // the training page. Send those members to the physicals
+                  // page, which says where to go and what to bring, when the
+                  // department runs it and a screening is due; otherwise to the
+                  // department feed, where a screening notice would reach them.
                   onOpen={() =>
-                    void navigate(myCerts.length > 0 ? '/training/my-training' : '/notifications?tab=inbox')
+                    void navigate(
+                      myCerts.length > 0
+                        ? '/training/my-training'
+                        : isModuleOn('medical_screening') && screeningsNeedAction(myScreenings)
+                          ? SCREENING_INFO_PATH
+                          : '/notifications?tab=inbox'
+                    )
                   }
                 />
               )}

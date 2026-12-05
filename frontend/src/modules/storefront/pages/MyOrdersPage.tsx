@@ -308,7 +308,7 @@ const MyOrdersPage: React.FC = () => {
 
   return (
     <div className="motion-safe:animate-page-enter min-h-screen">
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+      <div data-page-main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
         <Link
           to="/store"
           className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 mb-5 flex items-center gap-1 text-sm"

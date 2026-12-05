@@ -845,7 +845,7 @@ export const MemberProfilePage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
             <div className="text-theme-text-muted">Loading...</div>
           </div>
@@ -857,7 +857,7 @@ export const MemberProfilePage: React.FC = () => {
   if (error && !user) {
     return (
       <div className="min-h-screen">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4">
             <p className="text-sm text-red-700 dark:text-red-400">{error || 'Member not found'}</p>
           </div>
@@ -869,7 +869,7 @@ export const MemberProfilePage: React.FC = () => {
   if (!user) {
     return (
       <div className="min-h-screen">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4">
             <p className="text-sm text-red-700 dark:text-red-400">Member not found</p>
           </div>
@@ -880,7 +880,7 @@ export const MemberProfilePage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-6">
           <button

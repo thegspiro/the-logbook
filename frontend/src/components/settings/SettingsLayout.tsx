@@ -126,11 +126,8 @@ interface SettingsLayoutProps<K extends string, S extends string> {
   width?: 'standard' | 'wide';
   /**
    * Set when the screen renders inside an administration hub's frame (Events
-   * settings is a tab of the Events hub), so its content lines up with the hub
-   * header above it. Otherwise the shell adds no side padding of its own on a
-   * phone: AppLayout's main column already supplies 16px, and a second 16px
-   * here, plus the body card and a section's group cards, left a setting row
-   * 185px of a 320px screen.
+   * settings is a tab of the Events hub): the hub's header names the page, so
+   * the shell keeps its title for screen readers only.
    */
   inHub?: boolean;
   /**
@@ -190,13 +187,14 @@ export function SettingsLayout<K extends string, S extends string = string>({
       </>
     ) : null;
 
-  // The admin header lines up with every other admin page only if nothing
-  // pads it in from AppLayout's gutter. That gutter rule strips a page root's
-  // own padding, but Organization Settings wraps this layout, so its
-  // sm:px-6 lg:px-8 survived there and set the title 32px in.
+  // No side padding of its own, wherever it renders. AppLayout's gutter is the
+  // page's one side padding (the `[data-page-layout]` rule in index.css), and
+  // an administration hub's frame adds none. As a page root this shell's
+  // padding was stripped by that rule; nested in a page (/account) or a hub
+  // (Events Settings) it survived and set the content a second gutter in.
   return (
     <div
-      className={`mx-auto py-8 ${adminHeader ? '' : 'sm:px-6 lg:px-8'} ${inHub ? 'px-4' : 'px-0'} ${width === 'wide' ? 'max-w-[1600px]' : pageHeader || adminHeader ? 'max-w-7xl' : 'max-w-6xl'}`}
+      className={`mx-auto py-8 ${width === 'wide' ? 'max-w-[1600px]' : pageHeader || adminHeader ? 'max-w-7xl' : 'max-w-6xl'}`}
     >
       {pageHeader?.(controls)}
       {/* One content column at every settings screen, replacing the max-w-4xl /
