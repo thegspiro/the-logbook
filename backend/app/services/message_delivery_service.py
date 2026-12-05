@@ -37,6 +37,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Set, Union
 
 from loguru import logger
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -153,6 +154,24 @@ class MessageDeliveryService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
+    async def _reload(self, instance: Optional[object]) -> None:
+        """Read *instance* again if a rollback has expired it.
+
+        `_claim_delivery` rolls the session back when a member's key is
+        already taken, and a rollback expires every instance in the session.
+        The message and the recipients travel as plain values for that
+        reason. The organization and the claim rows cannot: EmailService takes
+        an Organization, and a claim row is written to again. Anything read
+        off them after a claim is reloaded first, in async code, so the read
+        is not a lazy load from a sync attribute access (MissingGreenlet).
+        """
+        if instance is None:
+            return
+        state = sa_inspect(instance, raiseerr=False)
+        if state is None or not state.expired:
+            return
+        await self.db.refresh(instance)
+
     async def _claim_delivery(
         self, message_id: str, user_id: str, channel: str
     ) -> Optional[DepartmentMessageDelivery]:
@@ -251,6 +270,10 @@ class MessageDeliveryService:
         """
         now = datetime.now(timezone.utc)
         if error:
+            # A later member's claim may have rolled the session back since
+            # this one was taken, which expires it; attempt_count is read
+            # below, and reading an expired row from here is a lazy load.
+            await self._reload(attempt)
             # Retried on the owner's schedule (MSG-12) until the retries are
             # spent; only then is the failure final.
             delay = retry_delay(attempt.attempt_count or 1)
@@ -458,21 +481,6 @@ class MessageDeliveryService:
 
             from app.services.email_service import EmailService, wrap_email_body
 
-            priority = message.priority
-            # Red banner for urgent, amber for the rest, matching the in-app
-            # priority styling.
-            header_color = "#dc2626" if priority == "urgent" else ""
-            subject = message.title
-            if priority != "normal":
-                subject = f"[{priority.upper()}] {message.title}"
-            html_body = wrap_email_body(
-                org,
-                message.title,
-                f"<p>{_text_to_html(message.body)}</p>",
-                header_color=header_color,
-            )
-            email_svc = EmailService(organization=org)
-
             # Claim every recipient first, then send once. A claim per member
             # is what makes a delivery auditable and retryable, but doing the
             # *send* per member too routed each one down EmailService's
@@ -491,6 +499,25 @@ class MessageDeliveryService:
                     addresses.append(user.email)
             if not claimed:
                 return
+
+            # Built after the claims, on an organization read again: the body
+            # and the send both read it, and a claim above may have rolled
+            # back (see _reload).
+            await self._reload(org)
+            priority = message.priority
+            # Red banner for urgent, amber for the rest, matching the in-app
+            # priority styling.
+            header_color = "#dc2626" if priority == "urgent" else ""
+            subject = message.title
+            if priority != "normal":
+                subject = f"[{priority.upper()}] {message.title}"
+            html_body = wrap_email_body(
+                org,
+                message.title,
+                f"<p>{_text_to_html(message.body)}</p>",
+                header_color=header_color,
+            )
+            email_svc = EmailService(organization=org)
 
             outcomes: List[bool] = []
             try:
@@ -572,6 +599,8 @@ class MessageDeliveryService:
                 )
                 return
 
+            # The email step ran first and may have rolled back (see _reload).
+            await self._reload(org)
             org_name = (org.name if org and org.name else "Department").strip()
             body = f"{org_name} URGENT: {message.title}"
             if len(body) > _SMS_MAX_LEN:

@@ -113,6 +113,9 @@ export function generateICSContent(event: {
   title: string;
   description?: string | null;
   location?: string | null;
+  // A location chosen from the department's list. The free-text `location`
+  // is empty for those, and callers pass the event as they hold it.
+  location_name?: string | null | undefined;
   start_datetime: string;
   end_datetime: string;
   id: string;
@@ -147,8 +150,9 @@ export function generateICSContent(event: {
   if (event.description) {
     lines.push(`DESCRIPTION:${escapeICS(event.description)}`);
   }
-  if (event.location) {
-    lines.push(`LOCATION:${escapeICS(event.location)}`);
+  const location = event.location_name || event.location;
+  if (location) {
+    lines.push(`LOCATION:${escapeICS(location)}`);
   }
 
   lines.push('END:VEVENT', 'END:VCALENDAR');
@@ -162,6 +166,9 @@ export function downloadICSFile(event: {
   title: string;
   description?: string | null;
   location?: string | null;
+  // A location chosen from the department's list. The free-text `location`
+  // is empty for those, and callers pass the event as they hold it.
+  location_name?: string | null | undefined;
   start_datetime: string;
   end_datetime: string;
   id: string;

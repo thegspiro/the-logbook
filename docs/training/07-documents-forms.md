@@ -1538,8 +1538,8 @@ The full list, with what each one does, is in
 > **Important — you cannot choose what posts.** A messaging integration posts
 > three things: a new event (a draft is posted when it is published, not
 > before), a new shift, and a completed training record _(2026-11-26)_.
-> Adding several training records at once posts one line counting them all,
-> whatever their status. It posts no other notification. There is no setting to pick events or
+> Adding several training records at once posts one line counting the
+> completed ones _(2026-12-05)_. It posts no other notification. There is no setting to pick events or
 > triggers.
 
 See [Integrations → Connecting an Integration](./16-integrations.md#connecting-an-integration)

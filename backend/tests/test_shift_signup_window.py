@@ -264,3 +264,20 @@ class TestMalformedChecklistSettingsDegrade:
             )
             is None
         )
+
+
+class TestAnOutreachSheetIsCalledAnEvent:
+    """Owner decision, 2026-12-05: a station tour's volunteers are at an event."""
+
+    def test_a_member_past_the_start_is_told_the_event_has_started(self):
+        error = _error(_shift(-1, is_outreach=True), _settings(), SignupActor.MEMBER)
+        assert error == "This event has already started. Ask a duty officer to add you."
+
+    def test_an_officer_past_the_grace_is_told_about_the_event(self):
+        error = _error(
+            _shift(-600, is_outreach=True), _settings(), SignupActor.ASSIGNER
+        )
+        assert error == (
+            "This event started too long ago to add anyone to. "
+            "A scheduling admin can still record it."
+        )
