@@ -44,23 +44,23 @@ bare `404 Not found` that names nobody.
 (`/admin/public-website`). It needs the
 `settings.manage` permission and the Public Information module.
 
-| Setting             | What it does                                                                                                         |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Publish the website | The master switch. Off, nothing is served.                                                                           |
-| Look                | One of three themes: Classic, Modern or Heritage.                                                                    |
-| Emergency notice    | A band at the top of every page, for example "In an emergency, call 911."                                            |
-| Tagline             | One line under the department's name. Also the page description.                                                     |
-| Welcome text        | Paragraphs on the home page.                                                                                         |
-| About page          | Its own switch, and its text.                                                                                        |
-| Contact page        | Its own switch, and one switch each for phone, email and address.                                                    |
-| Member sign-in link | A footer link to the members' address (`FRONTEND_URL`). Off by default.                                              |
-| Website address     | Where the public reaches the website. See [The website's address](#the-websites-address).                            |
-| Events page         | Its own switch, and an optional program request form to link.                                                        |
-| Join page           | Its own switch, its text, and an optional membership interest form to link.                                          |
-| News page           | Its own switch, and **Write and manage posts**. See [News](#news).                                                   |
-| Minutes page        | Its own switch. Shows only minutes the department posts publicly. See [Minutes](#minutes).                           |
-| History pages       | One switch for every History page. Shows only what History made public. See [History](#history).                     |
-| Support page        | Its own switch, **Support text**, and a **PayPal link**, **Venmo link** and **Zeffy link**. See [Support](#support). |
+| Setting             | What it does                                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Publish the website | The master switch. Off, nothing is served.                                                                                                       |
+| Look                | One of three themes: Classic, Modern or Heritage.                                                                                                |
+| Emergency notice    | A band at the top of every page, for example "In an emergency, call 911."                                                                        |
+| Tagline             | One line under the department's name. Also the page description.                                                                                 |
+| Welcome text        | Paragraphs on the home page.                                                                                                                     |
+| About page          | Its own switch, and its text.                                                                                                                    |
+| Contact page        | Its own switch, and one switch each for phone, email and address.                                                                                |
+| Member sign-in link | A footer link to the members' address (`FRONTEND_URL`). Off by default.                                                                          |
+| Website address     | Where the public reaches the website. See [The website's address](#the-websites-address).                                                        |
+| Events page         | Its own switch, and an optional program request form to link.                                                                                    |
+| Join page           | Its own switch, its text, and an optional membership interest form to link.                                                                      |
+| News page           | Its own switch, and **Write and manage posts**. See [News](#news).                                                                               |
+| Minutes page        | Its own switch. Shows only minutes the department posts publicly. See [Minutes](#minutes).                                                       |
+| History pages       | One switch for every History page. Shows only what History made public. See [History](#history).                                                 |
+| Support page        | Its own switch, **Support text**, a **PayPal link**, **Venmo link** and **Zeffy link**, and **List fundraising goals**. See [Support](#support). |
 
 Everything is off until somebody turns it on. Publishing and taking the
 website down each ask for confirmation, and each change is written to the
@@ -277,6 +277,42 @@ Zeffy**, in that order, with "Each button opens the department's page at that
 service. This website takes no payment itself." beneath. With no text and no
 link it says "Ways to support the department will be posted here soon."
 
+#### Fundraising goals
+
+_(2026-12-05)_ The Support page can list the department's fundraising
+campaigns under **What we are raising for**, above the buttons. A campaign is
+listed only while all four of these are true:
+
+| Where it is decided                       | What must be true                                  |
+| ----------------------------------------- | -------------------------------------------------- |
+| Organization settings                     | the Grants & Fundraising module is on              |
+| Public website settings, **Support page** | **List fundraising goals** is on                   |
+| The campaign's card, **Public website**   | **Show this campaign on the public website** is on |
+| The campaign's card, **Status**           | the campaign is **Active**                         |
+
+A marked campaign shows its name and description. Its money is three separate
+choices on the same dialog, all off until somebody with `fundraising.manage`
+ticks them:
+
+| Choice                     | What the page prints                                                  |
+| -------------------------- | --------------------------------------------------------------------- |
+| **Show the goal**          | "Goal: $25,000"                                                       |
+| **Show the amount raised** | "$18,400 raised so far", or "$18,400 raised of $25,000" with the goal |
+| **Show a progress bar**    | a bar and "73% of the goal", with no dollar amount of its own         |
+
+The amount raised is the campaign's own total of completed donations, the
+figure the Campaigns screen shows. The percentage is rounded down, so a bar
+reads 100% only once the goal is met; past the goal the bar is full and the
+percentage is the true one. A campaign with no goal has no goal line and no
+bar. Amounts are written in whole dollars where there are no cents. Campaigns
+are listed soonest to end first, at most twenty-four.
+
+Nothing about a donor is shown. The settings screen warns while there is
+nothing to list: "No active campaign is marked for the public website, so no
+goal is listed whatever this switch says. That is chosen on each campaign, in
+Fundraising." The goals live on the Support page, so they appear only while
+that page is on.
+
 Each link is checked when it is saved: it must be an `https` address on that
 provider's own domain (`paypal.com` or `paypal.me`; `venmo.com`; `zeffy.com`),
 or a name beneath it such as `www.paypal.com`, so a button named for a
@@ -364,8 +400,8 @@ Not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a
 per-event "show on the website" switch, pictures in a news post, a post
 published at a set future time, a permission of its own for writing posts, an
-RSS feed, publicly viewable fundraising goals or projects (the Support page
-only links out; the owner noted these as a possible later addition), donations
-taken on the website itself, forms shown on the website itself
+RSS feed, donor names or a count of gifts beside a fundraising goal (decided
+with the owner on 2026-12-05 and the next change), a page for each campaign,
+donations taken on the website itself, forms shown on the website itself
 rather than linked, and a preview of the website from inside the members'
 application.
