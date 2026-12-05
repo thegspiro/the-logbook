@@ -1337,10 +1337,28 @@ class FormsService:
             ):
                 return None, self.SENSITIVE_PREFILL_REFUSED_ERROR
 
-            # Auto-set sort_order if not provided
+            # Auto-set sort_order if not provided. Two adds at once both read
+            # the same highest position and took the same place (CLAUDE.md
+            # pitfall #27): lock the form row to serialize them, and read the
+            # highest position with a locking read, because form.fields was
+            # loaded above and a plain read answers from that snapshot.
             if "sort_order" not in field_data or field_data["sort_order"] is None:
-                max_order = max((f.sort_order for f in form.fields), default=-1)
-                field_data["sort_order"] = max_order + 1
+                await self.db.execute(
+                    select(Form.id)
+                    .where(
+                        Form.id == str(form_id),
+                        Form.organization_id == str(organization_id),
+                    )
+                    .with_for_update()
+                )
+                max_order = await self.db.scalar(
+                    select(func.max(FormField.sort_order))
+                    .where(FormField.form_id == str(form_id))
+                    .with_for_update()
+                )
+                field_data["sort_order"] = (
+                    -1 if max_order is None else int(max_order)
+                ) + 1
 
             field = FormField(form_id=form_id, **field_data)
             self.db.add(field)
