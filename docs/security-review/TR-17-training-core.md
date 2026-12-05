@@ -3,8 +3,8 @@
 **Prefix:** `TR` · **Iteration:** 17 · **Reviewed:** 2026-10-19 (pass 9),
 2026-10-24 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12), 2026-11-02
 (pass 13), 2026-11-08 (pass 14), 2026-11-21 (pass 15), 2026-11-25 (pass 16),
-2026-11-29 (pass 17), 2026-12-03 (pass 18) · **PR:** see `PROGRESS.md`'s **Open
-PR** row
+2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19) · **PR:** see
+`PROGRESS.md`'s **Open PR** row
 
 **Backend:** `api/v1/endpoints/training.py`,
 `api/v1/endpoints/training_programs.py`,
@@ -2659,6 +2659,191 @@ confirmed) and no change to `node_modules/typescript` vs.
 `node_modules/typescript-native`'s split. Both `npm run typecheck` and
 `npm run lint` then passed clean — **this sandbox's incomplete dependency
 install, not training-core's code, was what the first run hit.**
+
+---
+
+## Pass 19 (2026-12-05) — 0 fixed, 0 new findings; near-zero real delta (1 commit, an already-shipped notification-count correctness fix), route count unchanged, TR7-1/TR14-2/TR2-8 re-confirmed unchanged
+
+**Filling in for the unreachable dedicated loop session.** The dedicated
+`/loop 30m /security-review` session remains unreachable. A fresh
+`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` query
+for `claude/security-review-*` head branches returned zero results; PR
+#4965 (Feature 16, Events & requests, pass 19) had already merged
+(`531816b94`, confirmed `"state": "closed", "merged": true` via
+`gh api repos/thegspiro/the-logbook/pulls/4965`). Row 17 (Training core)
+was confirmed the next `⬜` row on a freshly pulled `main`
+(`57957706d`, identical to `origin/main`).
+
+### Window and method
+
+Baseline `6df0bd0d1` (pass 18's merge, PR #4886) — confirmed an ancestor
+of current `main` via `git merge-base --is-ancestor` — to `c467949ad`
+(current `main`). `git log 6df0bd0d1..HEAD` restricted to every file this
+feature declares (all seven endpoint files, all thirteen services,
+`mcp/tools/training.py`, all four model files, all three schema files,
+and `frontend/src/modules/training`): **one** non-merge commit,
+`dfd7d4946` ("fix: six defects the November documentation pass
+recorded"), and it touches only `training.py` within this feature's
+scope — every other declared file (including both knowledge-tests files,
+both shift-evaluation-template/shift-evaluation files,
+`api/public/shift_evaluations.py`, every model/schema file, and the
+frontend training module) carries **zero** diff, confirmed by
+`git diff --stat` on each path rather than inferred from the commit's
+overall file list. The other sixteen files that commit touches
+(`apparatus_seat_call_service.py`, `apparatus_seat_request_notices.py`,
+`message_delivery_service.py`, `reports_service.py`,
+`utils/event_links.py`, docs/guides, and their tests) are Events,
+Apparatus and Reports territory per `PROGRESS.md`'s own feature table and
+were not re-reviewed here — the same out-of-scope split this feature's
+pass 18 and Events' own pass 19 (`EV-16-events-requests.md`) both
+recorded for the same commit from their respective sides.
+
+**Route inventory, re-enumerated by AST (`ast.walk` over every
+`@router.<verb>(...)`-decorated function, not `grep -c`), compared
+against pass 18's count:**
+
+| File                              | Routes (pass 18) | Routes (pass 19)   |
+| --------------------------------- | ---------------- | ------------------ |
+| `training.py`                     | 46               | **46**             |
+| `training_programs.py`            | 48               | 48                 |
+| `training_sessions.py`            | 13               | 13                 |
+| `knowledge_tests.py`              | 13               | 13                 |
+| `shift_evaluation_templates.py`   | 8                | 8                  |
+| `shift_evaluation.py`/evaluations | 14               | 14                 |
+| `api/public/shift_evaluations.py` | 2                | 2                  |
+| **Total**                         | 142 + 2 public   | **142 + 2 public** |
+
+A second AST pass checked every one of the 142 non-public routes'
+function signature for `get_current_user`, `require_permission(...)` or
+`require_all_permissions(...)` — all 142 carry one (0 routes with no
+auth dependency found), matching every prior pass's confirmation. The two
+public routes were re-read in full below rather than only diffed.
+
+### Real delta, read in full
+
+- **`training.py::create_records_bulk`'s chat-summary notification now
+  counts completed records only** (`:1410-1411`, `:1550-1553`,
+  `:1575-1586`). Before this fix the bulk-create summary posted to the
+  org's chat integrations announced `f"{created} training record(s) were
+added"` for **every** created row regardless of status — a batch of
+  `scheduled`, `cancelled` or `failed` records was announced as if
+  completed. It now tallies `completed` separately and only posts when
+  `completed > 0`, with the message naming the completed count — the
+  same rule pass 17's INT2-12 fix already applied to the single-record
+  `create_record` path (a batch was the one place that rule had not yet
+  reached, called out explicitly in pass 17 and in Events' own pass 19
+  write-up of this same commit). Not a tenancy or auth change: the org id
+  and the `background_tasks.add_task(notify_summary, org_id, ...)` call
+  are unchanged, and `org_id` still comes from `current_user
+.organization_id` two lines above the touched block. A notification-
+  correctness fix in the Pitfall #19 family (a feature announcing
+  something that did not happen), already shipped with its own test
+  (`test_chat_announcements_integration.py`, read — asserts a batch of
+  mixed-status records is announced with only the completed count, and
+  that an all-non-completed batch posts nothing).
+
+### Re-verified standing items
+
+- **TR7-1 — still resolved, unchanged.** `docs/KNOWN_LIMITATIONS.md`'s
+  "Training — `POST /training/enrollments` Duplicates..." entry's own
+  "✅ Resolved" state (the duplicate route deleted 2026-11-04) is
+  unaffected: `training.py`'s only change this window is inside
+  `create_records_bulk`, a different function entirely, confirmed by
+  `grep -n "enroll_member_in_program" app/api/v1/endpoints/training.py`
+  returning nothing (the route stays removed) and by `training_programs.py`
+  (the sole remaining enrollment route) carrying zero diff.
+- **TR2-8 — cross-referenced, unchanged.** Re-checked directly rather
+  than cited: `create_record`, `create_records_bulk`, `update_record` and
+  the CSV/registry import paths in `training.py` still carry no
+  `assert_different_person`-style self-check (confirmed by grep across
+  the file — the only such guard in the module gates
+  `requirement_override_service`'s override-revoke path, unrelated). The
+  touched function (`create_records_bulk`) is literally the one TR2-8
+  names, and this window's diff to it is the notification-count fix
+  above, nothing touching the self-approval gap. Remains an owner
+  decision in `KNOWN_LIMITATIONS.md`'s "Training — Decisions From App
+  Review B18 Pass 6"; not re-opened here.
+- **TR14-2, TR3-2, TR4-2 — unchanged (owner-accepted).** Zero diff this
+  window on every file each cites (`training_sessions.py`,
+  `training_compliance.py`'s session-attendance grader, and the
+  certification/MCP pagination ceilings).
+
+### Spot checks this pass (no new finding)
+
+Beyond the diff, a handful of invariants were re-derived from the current
+code rather than only cited from a prior pass's prose, as a check against
+silent drift between passes:
+
+- **Pitfall #2 (SET NULL / nullable):** every `Column(...,
+ondelete="SET NULL")` in all four declared model files
+  (`models/training.py`, `models/knowledge_test.py`,
+  `models/shift_evaluation.py`, `models/training_course_link.py`) was
+  checked by an AST walk of each `Column(...)` call for `nullable=True`
+  inside the same call — 0 violations across all four files.
+- **Pitfall #25 (LIKE escaping):** the module's one `.like()` call
+  (`training_compliance.py:1965`, the registry-code certification match)
+  uses `like_pattern(code_key, prefix=True)` with
+  `escape=LIKE_ESCAPE_CHAR` — unchanged from every prior pass's
+  confirmation.
+- **Pitfall #15 (CSV export):** the module's only `csv` module use in
+  the three files searched (`training.py`'s two `csv.DictReader(...)`
+  import-parsing call sites) is a **reader**, which the checklist and
+  Pitfall #15 both exempt; no bare `csv.writer` anywhere in this
+  feature's declared files.
+- **Preceptor-link self-or-officer gate** (`shift_evaluations.py`'s
+  `_entry_for_link`, called by both `GET`/`POST /preceptor-links/{id}`):
+  re-read in full — a caller who neither logged the outside shift nor
+  holds `training.manage` gets the same 404 a missing entry would,
+  so a member cannot learn which shifts other members logged. Unchanged
+  from pass 15's original confirmation.
+
+### Verdict
+
+**Zero new findings.** The entire delta since pass 18 touching this
+feature's declared scope is one already-tested notification-correctness
+commit with no auth or tenancy surface — a mirror of pass 17's INT2-12
+fix extended from the single-record to the bulk-create path. Every
+standing item (TR7-1 resolved, TR2-8 cross-referenced/open owner
+decision, TR14-2/TR3-2/TR4-2 owner-accepted) was re-verified against the
+current code rather than carried forward on citation alone, and four
+spot-checked invariants (SET NULL/nullable, LIKE escaping, CSV export,
+preceptor-link self-or-officer gating) hold unchanged.
+
+## Schema & migration notes (pass 19)
+
+No migration in this window touches a training-core table —
+`git log 6df0bd0d1..HEAD -- backend/alembic/versions/` shows three new
+migrations (public-site fundraising goals, a Short Links module, and a
+prospective-members pause/re-open flag), none of them training-core's.
+`validate_migrations.py --strict` confirms a single current head,
+`b6e2f8a4d1c7`, 862 revisions (up from pass 18's 857 — the five between
+are the three above plus two more out-of-scope additions, none altering
+a training table).
+
+## Guard tests added (pass 19)
+
+None new from this pass — the real delta's own commit already shipped
+its test (`test_chat_announcements_integration.py`, read in full above)
+and there is no new finding to guard.
+
+## Completion gate (pass 19)
+
+| Check                                                                                                                                                   | Result                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `flake8 app/ tests/ alembic/`                                                                                                                           | ✅ 0 violations                                  |
+| `black --check app/ tests/ alembic/`                                                                                                                    | ✅ clean, 3706 files unchanged                   |
+| `isort --check-only app/ tests/ alembic/`                                                                                                               | ✅ clean                                         |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                       | ✅ single head `b6e2f8a4d1c7`, 862 revisions     |
+| `python3 scripts/check_endpoint_permissions.py --strict`                                                                                                | ✅ 2408 documented handlers, 0 errors/warnings   |
+| `python3 scripts/check_route_permissions.py --strict` (run from repo root)                                                                              | ✅ 350 routes, 0 errors, 0 warnings              |
+| `pytest tests/ -q -k "training or knowledge_test or shift_evaluation or requirement_seat or seat_hours"`                                                | ✅ 2775 passed, 1 pre-existing skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                                                      | ✅ 0 errors                                      |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                     | ✅ 0 errors, 0 warnings                          |
+| `npx vitest run` (`modules/training`, `components/training`, `TrainingAdminPage`, `TrainingProgramsPage`, `TrainingRequirementsPage`, `MyTrainingPage`) | ✅ 611 passed (51 files)                         |
+
+Rotation row 17 → ✅ (pending this PR's merge). Next: Feature 18 (Training
+extended) — re-check `list_pull_requests`/`gh api` fresh rather than
+trusting this note.
 
 ---
 
