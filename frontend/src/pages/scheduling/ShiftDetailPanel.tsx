@@ -2165,8 +2165,14 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     <Pencil className="h-3.5 w-3.5" /> Edit Shift
                   </h4>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">{Noun} Date</label>
+                    <label
+                      htmlFor="edit-shift-date"
+                      className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                    >
+                      {Noun} Date
+                    </label>
                     <input
+                      id="edit-shift-date"
                       type="date"
                       value={editForm.shift_date}
                       onChange={(e) => setEditForm((p) => ({ ...p, shift_date: e.target.value }))}
@@ -2175,16 +2181,30 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Start Time</label>
+                      <label
+                        htmlFor="edit-start-time"
+                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                      >
+                        Start Time
+                      </label>
                       <TimeQuarterHour
+                        id="edit-start-time"
+                        aria-label="Start Time"
                         value={editForm.start_time}
                         onChange={(e) => setEditForm((p) => ({ ...p, start_time: e.target.value }))}
                         className={inputCls}
                       />
                     </div>
                     <div>
-                      <label className="text-theme-text-secondary mb-1 block text-xs font-medium">End Time</label>
+                      <label
+                        htmlFor="edit-end-time"
+                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                      >
+                        End Time
+                      </label>
                       <TimeQuarterHour
+                        id="edit-end-time"
+                        aria-label="End Time"
                         value={editForm.end_time}
                         onChange={(e) => setEditForm((p) => ({ ...p, end_time: e.target.value }))}
                         className={inputCls}
@@ -2193,12 +2213,16 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   </div>
                   {apparatusList.length > 0 && (
                     <div>
-                      <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                      <label
+                        htmlFor="edit-apparatus"
+                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                      >
                         <span className="flex items-center gap-1">
-                          <Truck className="h-3 w-3" /> Apparatus
+                          <Truck className="h-3 w-3" aria-hidden="true" /> Apparatus
                         </span>
                       </label>
                       <select
+                        id="edit-apparatus"
                         value={editForm.apparatus_id}
                         onChange={(e) => setEditForm((p) => ({ ...p, apparatus_id: e.target.value }))}
                         className={inputCls}
@@ -2236,13 +2260,14 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     </p>
                   </div>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                    <label htmlFor="edit-color" className="text-theme-text-secondary mb-1 block text-xs font-medium">
                       <span className="flex items-center gap-1">
-                        <Palette className="h-3 w-3" /> Color
+                        <Palette className="h-3 w-3" aria-hidden="true" /> Color
                       </span>
                     </label>
                     <div className="flex items-center gap-2">
                       <input
+                        id="edit-color"
                         type="color"
                         value={editForm.color || '#8b5cf6'}
                         onChange={(e) => setEditForm((p) => ({ ...p, color: e.target.value }))}
@@ -2261,8 +2286,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     </div>
                   </div>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Notes</label>
+                    <label htmlFor="edit-notes" className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                      Notes
+                    </label>
                     <textarea
+                      id="edit-notes"
                       value={editForm.notes}
                       onChange={(e) => setEditForm((p) => ({ ...p, notes: e.target.value }))}
                       rows={2}
@@ -2271,8 +2299,14 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     />
                   </div>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">{officerLabel}</label>
+                    <label
+                      htmlFor="edit-shift-officer"
+                      className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                    >
+                      {officerLabel}
+                    </label>
                     <select
+                      id="edit-shift-officer"
                       value={editForm.shift_officer_id}
                       onChange={(e) => setEditForm((p) => ({ ...p, shift_officer_id: e.target.value }))}
                       className={inputCls}
