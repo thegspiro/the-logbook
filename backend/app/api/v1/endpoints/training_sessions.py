@@ -785,7 +785,7 @@ async def list_training_sessions_calendar(
         select(TrainingSession)
         .join(Event, TrainingSession.event_id == Event.id)
         .where(TrainingSession.organization_id == str(current_user.organization_id))
-        .where(Event.is_cancelled == False)  # noqa: E712
+        .where(Event.is_cancelled.is_(False))
         .options(selectinload(TrainingSession.event))
     )
     # A draft's title and time are for those who may see the draft itself
@@ -801,7 +801,7 @@ async def list_training_sessions_calendar(
     if training_type:
         query = query.where(TrainingSession.training_type == training_type)
     if not include_finalized:
-        query = query.where(TrainingSession.is_finalized == False)  # noqa: E712
+        query = query.where(TrainingSession.is_finalized.is_(False))
 
     query = query.order_by(Event.start_datetime)
     query = query.offset(pagination.skip).limit(pagination.limit)
