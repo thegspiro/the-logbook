@@ -605,7 +605,7 @@ class AuditLogger:
         pending_seal = (await db.execute(pending_query)).scalar() or 0
 
         if not logs:
-            return {
+            empty: dict[str, Any] = {
                 "verified": True,
                 "total_checked": 0,
                 "pending_seal": pending_seal,
@@ -613,6 +613,12 @@ class AuditLogger:
                 "last_id": None,
                 "errors": [],
             }
+            # No rows to walk is still a tail to check: a checkpoint can vouch
+            # for rows in this window, and deleting every one of them is the
+            # largest truncation there is.
+            if end_id is None:
+                await self._check_tail(db, empty, None, start_id)
+            return empty
 
         results: dict[str, Any] = {
             "verified": True,
@@ -788,35 +794,72 @@ class AuditLogger:
         # verify (no explicit ``end_id`` window) — a windowed check legitimately
         # stops early. Archival checkpoints (``archived_at`` set) purge the OLD
         # head range, not the tail, so they are excluded here.
-        if end_id is None and logs:
+        if end_id is None:
             # Checkpoints record row ids, and the last row on the chain need
             # not hold the highest id.
-            current_max_id = max(log.id for log in logs)
-            cp_result = await db.execute(
-                select(AuditLogCheckpoint)
-                .where(AuditLogCheckpoint.archived_at.is_(None))
-                .order_by(AuditLogCheckpoint.last_log_id.desc())
-                .limit(1)
-            )
-            latest_cp = cp_result.scalar_one_or_none()
-            if latest_cp and latest_cp.last_log_id > current_max_id:
-                results["verified"] = False
-                results["errors"].append(
-                    {
-                        "log_id": current_max_id,
-                        "error": (
-                            "Chain tail truncated - checkpoint attests entries "
-                            f"up to id {latest_cp.last_log_id} but the chain now "
-                            f"ends at {current_max_id} (entries may have been "
-                            "removed from the end of the chain)"
-                        ),
-                        "checkpoint_last_log_id": latest_cp.last_log_id,
-                        "chain_last_id": current_max_id,
-                    }
-                )
+            await self._check_tail(db, results, max(log.id for log in logs), start_id)
 
         keyring.warn_if_legacy_used("audit entries or archive attestations")
         return results
+
+    @staticmethod
+    async def _check_tail(
+        db: AsyncSession,
+        results: dict[str, Any],
+        current_max_id: int | None,
+        start_id: int | None,
+    ) -> None:
+        """Fail ``results`` if a checkpoint vouches for rows past the chain end.
+
+        ``current_max_id`` is the highest sealed id in the walk, or ``None``
+        when the walk found no sealed row at all. In that case the rows a
+        checkpoint vouches for are missing unless retention archival purged
+        them: archival stamps only its boundary (newest purged) checkpoint
+        ``archived_at``, so the earlier checkpoints of a purged range keep it
+        NULL and are covered by the boundary's ``last_log_id`` instead.
+        """
+        cp_result = await db.execute(
+            select(AuditLogCheckpoint)
+            .where(AuditLogCheckpoint.archived_at.is_(None))
+            .order_by(AuditLogCheckpoint.last_log_id.desc())
+            .limit(1)
+        )
+        latest_cp = cp_result.scalar_one_or_none()
+        if latest_cp is None:
+            return
+        if current_max_id is not None:
+            floor = current_max_id
+        else:
+            archived_to = (
+                await db.execute(
+                    select(func.max(AuditLogCheckpoint.last_log_id)).where(
+                        AuditLogCheckpoint.archived_at.isnot(None)
+                    )
+                )
+            ).scalar()
+            below_window = start_id - 1 if start_id is not None else 0
+            floor = max(archived_to or 0, below_window)
+        if latest_cp.last_log_id <= floor:
+            return
+        results["verified"] = False
+        if current_max_id is not None:
+            ends = f"the chain now ends at {current_max_id}"
+        elif start_id is not None:
+            ends = f"no sealed entry from id {start_id} on remains"
+        else:
+            ends = "no sealed entries remain"
+        results["errors"].append(
+            {
+                "log_id": current_max_id,
+                "error": (
+                    "Chain tail truncated - checkpoint attests entries "
+                    f"up to id {latest_cp.last_log_id} but {ends} "
+                    "(entries may have been removed from the end of the chain)"
+                ),
+                "checkpoint_last_log_id": latest_cp.last_log_id,
+                "chain_last_id": current_max_id,
+            }
+        )
 
     async def rehash_chain(self, db: AsyncSession) -> int:
         """
