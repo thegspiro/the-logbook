@@ -46,9 +46,9 @@ from its open list.
 | B5  | elections                  | ELEC2  | ✅     |
 | B6  | meetings & minutes         | MM2    | ✅     |
 | B7  | equipment-check            | EC2    | ✅     |
-| B8  | documents                  | DOC2   | ⬜     |
+| B8  | documents                  | DOC2   | ✅     |
 | B9  | membership pipeline        | MP2    | ⬜     |
-| B10 | messaging & communications | MSG2   | ⬜     |
+| B10 | messaging & communications | MSG2   | ✅     |
 | B11 | notifications              | NOTIF2 | ⬜     |
 | B12 | integrations               | INT2   | ⬜     |
 | B13 | forms                      | FORM2  | ⬜     |
@@ -4509,6 +4509,38 @@ secrets redacted for non-admins. See
   seats), AP2-25 (leaving after the night). Not done: the unit-swap 500, an
   unaudited release, the edit dialog's notes, and touch targets. Gate clean.
   See apparatus.md → Pass 7. Next: B3 inventory.
+
+- **B8 documents ✅ (pass 8).** Took up pass 7's open list and checked the
+  physicals page's new folder. **8 fixed, 1 flagged:**
+  - DOC2-26: two concurrent uploads with no folder could answer 500.
+  - DOC2-27: folder-creation logs carried names and titles.
+  - DOC2-29: downloads ignored the server's filename.
+  - DOC2-30: a failed permissions load read "No permissions match".
+  - DOC2-31: the upload dialog could be discarded mid-upload.
+  - DOC2-32: `file_name` was typed as always present.
+  - DOC2-33: truncated names had no title.
+  - DOC2-34: the check sheet ticked headers and printed no expiry date.
+  - Flagged: DOC2-28 (MED), existing installations never get the Medical
+    Screening folder.
+
+  Gate clean. See documents.md → Pass 8. Next: B9 membership pipeline.
+
+- **B10 messaging & communications ✅ (pass 8).** Re-checked all 70 routes,
+  the pushes and templates added since pass 7, and pass 7's open list.
+  **10 fixed, 1 flagged:**
+  - MSG2-33: one reviewer's database error stopped later reviewers' pushes.
+  - MSG2-34: scheduled emails decided CC by the wrong rule.
+  - MSG2-35: a refused recipient's address reached the log.
+  - MSG2-36: an office could be given to a member who had left.
+  - MSG2-27: Message History searched per keystroke, and the last answer won.
+  - MSG2-28: failed loads read as empty on four screens.
+  - MSG2-29 (LOW-MED): a save could land on the submission opened after it.
+  - MSG2-30: Acknowledged showed no date until reload.
+  - MSG2-31: overlapping officer saves could show an older directory.
+  - MSG2-32: accessibility on the inbox and history.
+  - Flagged: MSG2-37, scheduled screening emails accept typed CC and BCC.
+
+  Gate clean. See messaging.md → Pass 8. Next: B11 notifications.
 
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.

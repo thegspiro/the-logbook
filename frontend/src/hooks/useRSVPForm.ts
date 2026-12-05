@@ -19,23 +19,31 @@ import { useTimezone } from './useTimezone';
 import { formatDateTime } from '../utils/dateFormatting';
 
 import { useConfirm } from '../contexts/ConfirmContext';
+import { useExcuseRequestForm } from './useExcuseRequestForm';
+import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
+import { TRAINING_WAIVER_WORKFLOW, type AttendanceWaiverWorkflow } from '../utils/attendanceWaiverWorkflows';
+
+/**
+ * Where a Not going can also ask to be excused (owner decision 2026-12-05):
+ * the server's eligibility answer for this event and the workflow it is for.
+ * Omitted, or an answer for another event, and the form asks nothing extra.
+ */
+export interface RsvpExcuseSource {
+  eligibility: AttendanceWaiverEligibility | null;
+  workflow: AttendanceWaiverWorkflow;
+}
+
 interface UseRSVPFormOptions {
   eventId: string | undefined;
   event: Event | null;
   onSuccess: () => Promise<void>;
   /**
-   * Called after a save that turns the member's answer into Not going, with
-   * the note they wrote. Only on the change: editing the note of an RSVP that
-   * already said Not going does not call it again.
+   * Declining a session that counts asks to be excused in the same form,
+   * and saying Going withdraws a pending request (owner decisions
+   * 2026-12-05). The reason goes only into the request, which the member and
+   * its deciders see; the RSVP note is for the event's organizers.
    */
-  onDeclined?: ((note: string) => void) | undefined;
-  /**
-   * Not going needs a note: the session counts against the member and the
-   * note becomes the explanation on their request to be excused (owner
-   * decision, 2026-11-29). The page decides this from the server's
-   * eligibility answer; the form only enforces it.
-   */
-  requireNoteOnDecline?: boolean | undefined;
+  excuse?: RsvpExcuseSource | undefined;
   /**
    * The note Not going starts with when the box is empty: "On an approved
    * leave of absence" for a member on leave (owner decision, 2026-11-30).
@@ -68,14 +76,7 @@ const seriesPhaseGateMessage = (summary: string, occurrences: PhaseGateOccurrenc
     React.createElement('p', { className: 'mt-2' }, 'RSVP to the whole series anyway?')
   );
 
-export const useRSVPForm = ({
-  eventId,
-  event,
-  onSuccess,
-  onDeclined,
-  requireNoteOnDecline,
-  declineNoteDefault,
-}: UseRSVPFormOptions) => {
+export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefault }: UseRSVPFormOptions) => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const [showRSVPModal, setShowRSVPModal] = useState(false);
@@ -94,13 +95,24 @@ export const useRSVPForm = ({
   const [rsvpApplyToSeries, setRsvpApplyToSeries] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [notesError, setNotesError] = useState<string | null>(null);
-  const notesRequired = Boolean(requireNoteOnDecline) && rsvpStatus === RSVPStatusEnum.NOT_GOING;
+
+  // The request to be excused that a Not going can carry.
+  const excuseEligibility = excuse?.eligibility && excuse.eligibility.event_id === eventId ? excuse.eligibility : null;
+  const excuseForm = useExcuseRequestForm(excuseEligibility, excuse?.workflow ?? TRAINING_WAIVER_WORKFLOW);
+  const resetExcuse = excuseForm.reset;
+  const excuseOffered = excuseEligibility?.allowed === true;
+  // Ticked by default, so most members just submit; a member already on
+  // leave starts unticked, as they were not asked before.
+  const [askToBeExcused, setAskToBeExcused] = useState(true);
+  // The RSVP saved but its request did not: submitting again sends only the
+  // request, so the decline is not written twice.
+  const [rsvpSavedAwaitingRequest, setRsvpSavedAwaitingRequest] = useState(false);
+  const withdrawsPendingRequest =
+    rsvpStatus !== RSVPStatusEnum.NOT_GOING && excuseEligibility?.existing_request_status === 'pending';
 
   const changeRsvpStatus = useCallback(
     (status: RSVPStatus) => {
       setRsvpStatus(status);
-      setNotesError(null);
       if (status === RSVPStatusEnum.NOT_GOING && declineNoteDefault) {
         // Only into an empty box: a note the member already wrote is theirs.
         setRsvpNotes((current) => (current.trim() ? current : declineNoteDefault));
@@ -111,7 +123,6 @@ export const useRSVPForm = ({
 
   const changeRsvpNotes = useCallback((value: string) => {
     setRsvpNotes(value);
-    setNotesError(null);
   }, []);
 
   const setRsvpDietaryRestrictions = useCallback((value: string) => {
@@ -134,8 +145,9 @@ export const useRSVPForm = ({
     setAccessibilityTouched(false);
     setRsvpApplyToSeries(false);
     setSubmitError(null);
-    setNotesError(null);
-  }, []);
+    setRsvpSavedAwaitingRequest(false);
+    resetExcuse();
+  }, [resetExcuse]);
 
   /**
    * Seed the form from the member's existing RSVP, falling back to defaults
@@ -200,13 +212,15 @@ export const useRSVPForm = ({
       setAccessibilityTouched(false);
       setRsvpApplyToSeries(false);
       setSubmitError(null);
-      setNotesError(null);
+      setRsvpSavedAwaitingRequest(false);
+      resetExcuse();
     } else {
       resetForm();
     }
+    setAskToBeExcused(!excuseEligibility?.on_leave);
     setShowRSVPModal(true);
     void loadSavedNeeds();
-  }, [event, resetForm, loadSavedNeeds]);
+  }, [event, resetForm, resetExcuse, loadSavedNeeds, excuseEligibility?.on_leave]);
 
   const closeModal = useCallback(() => {
     setShowRSVPModal(false);
@@ -217,103 +231,121 @@ export const useRSVPForm = ({
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!eventId) return;
-      if (notesRequired && !rsvpNotes.trim()) {
-        setNotesError('Say briefly why you cannot attend.');
-        return;
-      }
+      const declining = rsvpStatus === RSVPStatusEnum.NOT_GOING;
+      const asking = declining && excuseOffered && askToBeExcused;
+      // The request is checked before anything is saved, so a missing
+      // category does not leave a decline saved without its request.
+      if (asking && !excuseForm.validate()) return;
+      const newlyDeclined = declining && event?.user_rsvp?.status !== RSVPStatusEnum.NOT_GOING;
 
       try {
         setSubmitting(true);
         setSubmitError(null);
+        if (!rsvpSavedAwaitingRequest) {
+          const attending = rsvpStatus !== RSVPStatusEnum.NOT_GOING;
+          const asksDietary = event?.ask_dietary_restrictions === true;
+          const rsvpPayload = {
+            status: rsvpStatus,
+            guest_count: guestCount,
+            // Always sent, with an explicit null to clear: the modal prefills
+            // notes from the existing RSVP, so a blank box here means the
+            // member actually deleted it, not "unknown" (contrast the two
+            // fields below).
+            notes: rsvpNotes.trim() || null,
+            // dietary_restrictions/accessibility_needs are never echoed back by
+            // the API (PHI, and this modal's data is cacheable), so this modal
+            // always reopens them blank regardless of what is actually stored —
+            // "blank" alone can't distinguish "never touched" from "touched and
+            // deliberately cleared". The *Touched flags make that distinction:
+            // omitted (key absent) when the member never interacted with the
+            // field this time, so the backend's exclude_unset leaves whatever
+            // is stored alone; sent — including an explicit null — the moment
+            // they do, so clearing the box is actually how a member removes an
+            // old allergy or accommodation note rather than being unable to.
+            //
+            // Owner decision 2026-12-02: neither is asked of a member who is not
+            // going, and dietary restrictions only on an event that asks, so
+            // the boxes the form hides are never sent.
+            ...(attending &&
+              asksDietary &&
+              dietaryTouched && { dietary_restrictions: rsvpDietaryRestrictions.trim() || null }),
+            ...(attending &&
+              accessibilityTouched && {
+                accessibility_needs: rsvpAccessibilityNeeds.trim() || null,
+              }),
+          };
 
-        const attending = rsvpStatus !== RSVPStatusEnum.NOT_GOING;
-        const asksDietary = event?.ask_dietary_restrictions === true;
-        const rsvpPayload = {
-          status: rsvpStatus,
-          guest_count: guestCount,
-          // Always sent, with an explicit null to clear: the modal prefills
-          // notes from the existing RSVP, so a blank box here means the
-          // member actually deleted it, not "unknown" (contrast the two
-          // fields below).
-          notes: rsvpNotes.trim() || null,
-          // dietary_restrictions/accessibility_needs are never echoed back by
-          // the API (PHI, and this modal's data is cacheable), so this modal
-          // always reopens them blank regardless of what is actually stored —
-          // "blank" alone can't distinguish "never touched" from "touched and
-          // deliberately cleared". The *Touched flags make that distinction:
-          // omitted (key absent) when the member never interacted with the
-          // field this time, so the backend's exclude_unset leaves whatever
-          // is stored alone; sent — including an explicit null — the moment
-          // they do, so clearing the box is actually how a member removes an
-          // old allergy or accommodation note rather than being unable to.
-          //
-          // Owner decision 2026-12-02: neither is asked of a member who is not
-          // going, and dietary restrictions only on an event that asks, so
-          // the boxes the form hides are never sent.
-          ...(attending &&
-            asksDietary &&
-            dietaryTouched && { dietary_restrictions: rsvpDietaryRestrictions.trim() || null }),
-          ...(attending &&
-            accessibilityTouched && {
-              accessibility_needs: rsvpAccessibilityNeeds.trim() || null,
-            }),
-        };
-
-        if (rsvpApplyToSeries && event && (event.is_recurring || event.recurrence_parent_id)) {
-          let result: { rsvp_count: number };
-          try {
-            result = await eventService.rsvpToSeries(eventId, rsvpPayload);
-          } catch (err) {
-            // EV-23: the series form of the phase gate lists every session
-            // ahead of the member's phase; confirm against that list once,
-            // then retry the whole series with override.
-            const warning = getSeriesPhaseGateWarning(err);
-            if (!warning) throw err;
-            if (
-              !(await confirm({
-                title: 'Sessions ahead of your phase',
-                message: seriesPhaseGateMessage(warning.message, warning.occurrences, tz),
-                confirmLabel: 'RSVP to series',
-                cancelLabel: 'Not now',
-                variant: 'warning',
-              }))
-            ) {
-              setSubmitting(false);
-              return;
+          if (rsvpApplyToSeries && event && (event.is_recurring || event.recurrence_parent_id)) {
+            let result: { rsvp_count: number };
+            try {
+              result = await eventService.rsvpToSeries(eventId, rsvpPayload);
+            } catch (err) {
+              // EV-23: the series form of the phase gate lists every session
+              // ahead of the member's phase; confirm against that list once,
+              // then retry the whole series with override.
+              const warning = getSeriesPhaseGateWarning(err);
+              if (!warning) throw err;
+              if (
+                !(await confirm({
+                  title: 'Sessions ahead of your phase',
+                  message: seriesPhaseGateMessage(warning.message, warning.occurrences, tz),
+                  confirmLabel: 'RSVP to series',
+                  cancelLabel: 'Not now',
+                  variant: 'warning',
+                }))
+              ) {
+                setSubmitting(false);
+                return;
+              }
+              result = await eventService.rsvpToSeries(eventId, rsvpPayload, true);
             }
-            result = await eventService.rsvpToSeries(eventId, rsvpPayload, true);
-          }
-          toast.success(`RSVP applied to ${result.rsvp_count} events in the series`);
-        } else {
-          try {
-            await eventService.createOrUpdateRSVP(eventId, rsvpPayload);
-          } catch (err) {
-            // Soft pipeline phase gate — confirm, then retry with override.
-            const warning = getPhaseGateWarning(err);
-            if (!warning) throw err;
-            if (
-              !(await confirm({
-                title: 'RSVP anyway?',
-                message: warning,
-                confirmLabel: 'RSVP',
-                cancelLabel: 'Not now',
-                variant: 'warning',
-              }))
-            ) {
-              setSubmitting(false);
-              return;
+            toast.success(`RSVP applied to ${result.rsvp_count} events in the series`);
+          } else {
+            try {
+              await eventService.createOrUpdateRSVP(eventId, rsvpPayload);
+            } catch (err) {
+              // Soft pipeline phase gate — confirm, then retry with override.
+              const warning = getPhaseGateWarning(err);
+              if (!warning) throw err;
+              if (
+                !(await confirm({
+                  title: 'RSVP anyway?',
+                  message: warning,
+                  confirmLabel: 'RSVP',
+                  cancelLabel: 'Not now',
+                  variant: 'warning',
+                }))
+              ) {
+                setSubmitting(false);
+                return;
+              }
+              await eventService.createOrUpdateRSVP(eventId, rsvpPayload, true);
             }
-            await eventService.createOrUpdateRSVP(eventId, rsvpPayload, true);
+            toast.success('RSVP submitted successfully');
           }
-          toast.success('RSVP submitted successfully');
         }
 
-        const declined =
-          rsvpStatus === RSVPStatusEnum.NOT_GOING && event?.user_rsvp?.status !== RSVPStatusEnum.NOT_GOING;
-        const declineNote = rsvpNotes.trim();
+        if (asking) {
+          try {
+            await excuseForm.send();
+          } catch {
+            // The form shows why; the RSVP is saved, so the next submit
+            // sends only the request.
+            setRsvpSavedAwaitingRequest(true);
+            setSubmitError(
+              'Your RSVP is saved as Not going, but your request to be excused was not sent. Correct it below and submit again.'
+            );
+            return;
+          }
+          toast.success('Request sent');
+        } else if (newlyDeclined && excuseOffered && excuse) {
+          // Chose not to ask: no reminder to ask (owner decision 2026-12-05).
+          // Best effort; a missed call costs one reminder email.
+          void excuse.workflow.service.declinedWithoutAsking(eventId).catch(() => undefined);
+        }
+
         setShowRSVPModal(false);
         resetForm();
-        if (declined) onDeclined?.(declineNote);
         await onSuccess();
       } catch (err) {
         setSubmitError(getErrorDetail(err) || 'Failed to submit RSVP');
@@ -325,7 +357,6 @@ export const useRSVPForm = ({
       confirm,
       tz,
       eventId,
-      notesRequired,
       event,
       rsvpStatus,
       guestCount,
@@ -336,8 +367,12 @@ export const useRSVPForm = ({
       accessibilityTouched,
       rsvpApplyToSeries,
       onSuccess,
-      onDeclined,
       resetForm,
+      excuse,
+      excuseForm,
+      excuseOffered,
+      askToBeExcused,
+      rsvpSavedAwaitingRequest,
     ]
   );
 
@@ -350,8 +385,6 @@ export const useRSVPForm = ({
     setGuestCount,
     rsvpNotes,
     setRsvpNotes: changeRsvpNotes,
-    notesRequired,
-    notesError,
     rsvpDietaryRestrictions,
     setRsvpDietaryRestrictions,
     rsvpAccessibilityNeeds,
@@ -364,5 +397,12 @@ export const useRSVPForm = ({
     openModal,
     closeModal,
     handleSubmit,
+    excuse: {
+      form: excuseForm,
+      offered: excuseOffered,
+      ask: askToBeExcused,
+      setAsk: setAskToBeExcused,
+      withdrawsPendingRequest,
+    },
   };
 };

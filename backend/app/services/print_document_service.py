@@ -29,7 +29,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.scheduling_module_config_service import department_seat_labels
-from app.utils.check_types import COUNT, PRESENCE, normalize_check_type
+from app.utils.check_types import (
+    COUNT,
+    EXPIRY,
+    PRESENCE,
+    STRUCTURAL_TYPES,
+    normalize_check_type,
+)
 from app.utils.member_names import format_display_name
 from app.utils.positions import position_label
 from app.utils.print_document import DocumentRow, DocumentSection, PrintDocument
@@ -314,6 +320,15 @@ async def build_shift_roster(
 def _item_expectation(item) -> Optional[str]:
     """The short right-hand note that says what "correct" looks like."""
     check_type = str(item.check_type or "")
+    if check_type in STRUCTURAL_TYPES:
+        return None
+    # An expiry check is the act of comparing the date on the item with the
+    # one on record, so the sheet carries that date, or a line to write it on.
+    if normalize_check_type(check_type) == EXPIRY:
+        recorded = getattr(item, "expiration_date", None)
+        if recorded is None:
+            return "exp ________"
+        return f"exp {recorded.strftime('%d %b %Y')}"
     # Normalized: stored rows say "count", so matching the legacy "quantity"
     # alone printed nothing for every count position.
     if normalize_check_type(check_type) == COUNT:
@@ -398,11 +413,14 @@ async def build_apparatus_check_sheet(
             name = item.name or "Item"
             if item.is_required:
                 name = f"{name} *"
+            # A header or a line of instructions has nothing to tick.
+            structural = str(item.check_type or "") in STRUCTURAL_TYPES
             rows.append(
                 DocumentRow(
                     left=name,
                     right=_item_expectation(item),
-                    checkbox=True,
+                    emphasis=str(item.check_type or "") == "header",
+                    checkbox=not structural,
                     indent=depth,
                 )
             )

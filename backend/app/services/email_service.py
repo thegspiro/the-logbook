@@ -1737,6 +1737,18 @@ class EmailService:
                 try:
                     await asyncio.to_thread(self._smtp_send, batch[0][0], batch[0][1])
                     results = [True]
+                except (
+                    smtplib.SMTPResponseException,
+                    smtplib.SMTPRecipientsRefused,
+                ) as e:
+                    # The replies, as the batch path logs them: the text of
+                    # SMTPRecipientsRefused is the refused address itself.
+                    logger.error(
+                        "Failed to send email to {}: {}",
+                        _redact_email(to_emails[0] if to_emails else "?"),
+                        _smtp_replies(e),
+                    )
+                    results = [False]
                 except Exception as e:
                     logger.error(
                         "Failed to send email to {}: {}",

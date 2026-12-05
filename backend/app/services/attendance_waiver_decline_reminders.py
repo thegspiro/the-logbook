@@ -350,3 +350,54 @@ class AttendanceWaiverDeclineReminders:
         )
         await self.db.commit()
         return True
+
+
+async def record_declined_without_asking(
+    db: AsyncSession,
+    organization_id: str,
+    member: User,
+    event_id: str,
+    workflow,
+) -> bool:
+    """The member said Not going and chose not to ask to be excused, so they
+    are not reminded to (owner decision 2026-12-05).
+
+    Recorded as a reminder claim that sent nothing (``sent_at`` stays NULL),
+    which is what the sweep already treats as "this member's reminder for
+    this session is settled". Only while the member's own RSVP to an event
+    in their department says Not going: a stale call after they changed
+    their mind records nothing. Safe to repeat: the unique key makes a
+    second call a no-op (CLAUDE.md pitfall #36). Returns whether a row was
+    written. Commits.
+    """
+    org_id = str(organization_id)
+    declined = (
+        await db.execute(
+            select(EventRSVP.id)
+            .join(Event, Event.id == EventRSVP.event_id)
+            .where(
+                EventRSVP.event_id == str(event_id),
+                EventRSVP.user_id == str(member.id),
+                EventRSVP.organization_id == org_id,
+                Event.organization_id == org_id,
+                EventRSVP.status == RSVPStatus.NOT_GOING,
+            )
+        )
+    ).scalar_one_or_none()
+    if declined is None:
+        return False
+    db.add(
+        AttendanceWaiverDeclineReminder(
+            id=generate_uuid(),
+            organization_id=org_id,
+            workflow=workflow,
+            event_id=str(event_id),
+            user_id=str(member.id),
+        )
+    )
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        return False
+    return True

@@ -4,6 +4,7 @@ import { Modal } from '../Modal';
 import { documentsService } from '../../services/api';
 import type { PublishedMinutesAttachment } from '../../services/documentsService';
 import { getLoadFailureMessage } from '../../utils/errorHandling';
+import { saveFile } from '../../utils/fileDownload';
 
 interface PublishedMinutesAttachmentsProps {
   documentId: string;
@@ -48,15 +49,10 @@ export const PublishedMinutesAttachments: React.FC<PublishedMinutesAttachmentsPr
   const handleDownload = async (item: PublishedMinutesAttachment) => {
     setError(null);
     try {
-      const blob = await documentsService.downloadPublishedMinutesAttachment(documentId, item.id);
-      const url = URL.createObjectURL(blob);
-      const a = window.document.createElement('a');
-      a.href = url;
-      a.download = item.original_name || item.title;
-      window.document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      // The server's Content-Disposition name wins; these are only the fallback.
+      saveFile(
+        await documentsService.downloadPublishedMinutesAttachment(documentId, item.id, item.original_name || item.title)
+      );
     } catch {
       setError(`Could not download ${item.title}. Check your connection and try again.`);
     }

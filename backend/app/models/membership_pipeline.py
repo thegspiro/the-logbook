@@ -218,6 +218,11 @@ class MembershipPipeline(Base):
     recruitment_reopens_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Days a paused pipeline keeps an application on file before the hourly
+    # task makes it inactive. NULL keeps it until recruitment re-opens.
+    recruitment_hold_retention_days: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
 
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="RESTRICT"), index=True

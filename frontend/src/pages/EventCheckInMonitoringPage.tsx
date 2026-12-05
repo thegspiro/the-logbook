@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router';
 import { Activity, AlertTriangle } from 'lucide-react';
 import { eventService } from '../services/api';
@@ -47,25 +47,10 @@ const EventCheckInMonitoringPage: React.FC = () => {
   const [stats, setStats] = useState<CheckInMonitoringStats | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
-  useEffect(() => {
-    if (!eventId) return;
-
-    void fetchStats();
-
-    // Auto-refresh every 10 seconds
-    const interval = setInterval(() => {
-      void fetchStats();
-    }, 10000);
-
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eventId]);
-
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     if (!eventId) return;
 
     try {
-      setError(null);
       const data = await eventService.getCheckInMonitoring(eventId);
       // `api.get<T>` asserts the response shape rather than verifying it, and
       // the two activity lists are read unguarded below (`.length`, `.map`), so
@@ -116,12 +101,29 @@ const EventCheckInMonitoringPage: React.FC = () => {
       }
       setStats(data);
       setLastUpdated(new Date());
+      // Cleared only by a good poll, never as the next one starts: clearing it
+      // first took the "Not updating" warning down for every request on a
+      // weak connection, so it blinked every ten seconds instead of staying up.
+      setError(null);
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Failed to load monitoring data'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [eventId]);
+
+  useEffect(() => {
+    if (!eventId) return;
+
+    void fetchStats();
+
+    // Auto-refresh every 10 seconds
+    const interval = setInterval(() => {
+      void fetchStats();
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [eventId, fetchStats]);
 
   const formatTimeAgo = (dateStr: string) => {
     const date = new Date(dateStr);
@@ -197,32 +199,18 @@ const EventCheckInMonitoringPage: React.FC = () => {
 
   // Only when there is nothing to show: one failed 10-second poll used to
   // replace the live dashboard the door officer was working from, and the
-  // next good poll brought it back, so a weak connection made it flash.
-  if (error && !stats) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {placeholderHeader}
-        <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
-          <p className="text-red-700 dark:text-red-300">{error}</p>
-        </div>
-        <Link
-          to={`/events/${eventId}`}
-          className="mobile-touch-target text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-        >
-          ← Back to Event
-        </Link>
-      </div>
-    );
-  }
-
+  // next good poll brought it back, so a weak connection made it flash. Past
+  // loading, no figures means the first load failed, so `error` is set here.
   if (!stats) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {placeholderHeader}
-        <p className="text-theme-text-secondary">No monitoring data available</p>
+        <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
+          <p className="text-red-700 dark:text-red-300">{error ?? 'Failed to load monitoring data'}</p>
+        </div>
         <Link
           to={`/events/${eventId}`}
-          className="mobile-touch-target mt-4 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          className="mobile-touch-target text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
         >
           ← Back to Event
         </Link>

@@ -895,6 +895,7 @@ class MembershipPipelineService:
             "recruitment_paused_at",
             "recruitment_paused_by",
             "recruitment_reopens_at",
+            "recruitment_hold_retention_days",
         }
     )
 

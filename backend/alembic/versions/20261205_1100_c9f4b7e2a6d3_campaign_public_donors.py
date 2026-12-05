@@ -18,7 +18,7 @@ Downgrade drops the three columns and with them every choice and every
 review decision; campaigns and donations are otherwise untouched.
 
 Revision ID: c9f4b7e2a6d3
-Revises: b6e2f8a4d1c7
+Revises: 7a728051b4e5
 Create Date: 2026-12-05 11:00:00.000000
 
 """
@@ -29,7 +29,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c9f4b7e2a6d3"
-down_revision: Union[str, None] = "b6e2f8a4d1c7"
+down_revision: Union[str, None] = "7a728051b4e5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

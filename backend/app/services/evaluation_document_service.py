@@ -224,13 +224,18 @@ _GOAL_RESULTS = {
 }
 
 
+# Worded for both ways a member comes to have none: a first review on the
+# form, and an earlier review that set no goals.
+_NO_EARLIER_GOALS = "There are no goals from an earlier review on this form."
+
+
 def _goal_review_answer(
     answer: Optional[ItemAnswer], frozen: Optional[Dict[str, Any]]
 ) -> Dict[str, Any]:
     """A goal-review item as printed: each goal the previous review set, in
     that review's words, with the result given and any comment."""
     if frozen is None:
-        return {"answer": "The previous review set no goals.", "notes": []}
+        return {"answer": _NO_EARLIER_GOALS, "notes": []}
     period = frozen.get("period_name") or (
         f"{_iso_day(frozen.get('period_start'))} – {_iso_day(frozen.get('period_end'))}"
     )
@@ -308,10 +313,17 @@ def _preview_answer(
     figure: Optional[str],
     suggested: Optional[int],
     evaluator: bool,
+    goals: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """An item nobody has answered, as a preview prints it: the answer left
     blank, and under it what the form will ask for — the guidance, the
-    choices, the figure shown beside it and what the figure suggests."""
+    choices, the figure shown beside it and what the figure suggests.
+
+    ``goals`` is for a goal-review item in a preview of a real member: the
+    goals their last review set, listed as the item will list them, or an
+    empty list when their record has none. None is a preview with sample
+    figures, which has no member to have goals.
+    """
     notes: List[Tuple[str, str]] = []
     if item.help_text:
         notes.append(("Guidance", item.help_text))
@@ -337,6 +349,10 @@ def _preview_answer(
                 + " · ".join(_GOAL_RESULTS.values()),
             )
         )
+        if goals is not None and not goals:
+            notes.append(("For this member", _NO_EARLIER_GOALS))
+        for goal in goals or []:
+            notes.append((str(goal.get("label") or "Goal"), str(goal.get("text"))))
     if figure is not None:
         notes.append(("Figure shown", figure))
     if evaluator and suggested is not None and suggested in levels:
@@ -542,6 +558,7 @@ class EvaluationDocumentService:
         period_id: Optional[str],
         part: str,
         title: str,
+        template_id: Optional[str] = None,
     ) -> bytes:
         """A builder's form, unsaved edits included, as the PDF a finalized
         evaluation drafted from it would produce, with every answer blank.
@@ -552,7 +569,14 @@ class EvaluationDocumentService:
         caller decides who may pass a member.
         """
         preview = await self.evaluations.preview_template(
-            organization_id, definition, member_id, period_id
+            organization_id, definition, member_id, period_id, template_id
+        )
+        # A real member's goal-review item lists the goals it would rate, or
+        # says there are none; sample figures have no member to have any.
+        member_goals: Optional[List[Dict[str, Any]]] = (
+            None
+            if preview["sample"]
+            else list((preview.get("goals_under_review") or {}).get("goals") or [])
         )
         tz = await resolve_scheduling_timezone(self.db, organization_id)
         organization = await self.db.get(Organization, organization_id)
@@ -585,6 +609,7 @@ class EvaluationDocumentService:
                     ),
                     suggested.get(item.key),
                     evaluator,
+                    member_goals,
                 )
                 items.append(
                     {

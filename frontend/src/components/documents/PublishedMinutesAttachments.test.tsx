@@ -4,12 +4,17 @@ import userEvent from '@testing-library/user-event';
 
 const mockList = vi.fn();
 const mockDownload = vi.fn();
+const mockSaveFile = vi.fn();
 
 vi.mock('../../services/api', () => ({
   documentsService: {
     getPublishedMinutesAttachments: (...a: unknown[]) => mockList(...a) as unknown,
     downloadPublishedMinutesAttachment: (...a: unknown[]) => mockDownload(...a) as unknown,
   },
+}));
+
+vi.mock('../../utils/fileDownload', () => ({
+  saveFile: (...a: unknown[]) => mockSaveFile(...a) as unknown,
 }));
 
 import { PublishedMinutesAttachments } from './PublishedMinutesAttachments';
@@ -26,16 +31,15 @@ const attachment = {
   uploaded_at: '2026-10-01T00:00:00Z',
 };
 
+const download = new Blob(['%PDF']);
+
 describe('PublishedMinutesAttachments', () => {
   beforeEach(() => {
     mockList.mockReset();
     mockDownload.mockReset();
+    mockSaveFile.mockReset();
     mockList.mockResolvedValue([attachment]);
-    mockDownload.mockResolvedValue(new Blob(['%PDF']));
-    URL.createObjectURL = vi.fn(() => 'blob:x');
-    URL.revokeObjectURL = vi.fn();
-    // jsdom cannot follow the download link the component clicks.
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    mockDownload.mockResolvedValue({ blob: download, filename: '2026-10-08_Treasurer-report.pdf' });
   });
 
   it('asks for nothing until it is opened', () => {
@@ -57,7 +61,9 @@ describe('PublishedMinutesAttachments', () => {
     await userEvent.click(screen.getByRole('button', { name: /attachments/i }));
     await userEvent.click(await screen.findByRole('button', { name: /download treasurer report/i }));
 
-    await waitFor(() => expect(mockDownload).toHaveBeenCalledWith('doc-1', 'att-1'));
+    await waitFor(() => expect(mockDownload).toHaveBeenCalledWith('doc-1', 'att-1', 'treasurer-oct.pdf'));
+    // Saved under the server's Content-Disposition name, not the upload's.
+    expect(mockSaveFile).toHaveBeenCalledWith({ blob: download, filename: '2026-10-08_Treasurer-report.pdf' });
   });
 
   it('says so when nothing was published with the minutes', async () => {

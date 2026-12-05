@@ -641,6 +641,8 @@ export interface RecruitmentStatus {
   effective_message: string;
   paused_at: string | null;
   reopens_at: string | null;
+  /** Days an application is kept on file before it becomes inactive; null keeps it. */
+  retention_days: number | null;
   held_new_count: number;
   held_in_progress_count: number;
   active_count: number;
@@ -651,6 +653,7 @@ export interface RecruitmentPauseRequest {
   freeze_applicants: boolean;
   message: string | null;
   reopens_at: string | null;
+  retention_days: number | null;
 }
 
 export interface PipelineCreate {
