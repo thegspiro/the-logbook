@@ -4,6 +4,7 @@ Training Pydantic Schemas
 Request and response schemas for training-related endpoints.
 """
 
+import calendar
 import re
 from datetime import date, datetime
 from enum import Enum
@@ -436,6 +437,36 @@ class TrainingRecordResponse(TrainingRecordBase, UTCResponseBase):
 # Training Requirement Schemas
 
 
+def _period_day_error(
+    month: Optional[int], day: Optional[int], which: str
+) -> Optional[str]:
+    """Why ``month``/``day`` is not a day of the year, or None (TR2-32).
+
+    Measured against a leap year, so February 29 is allowed: it is a real
+    anchor, which the grader holds to the 28th in a year without one
+    (``_clamped_date``). June 31 is no day at all, and the grader can only
+    guess which day was meant.
+    """
+    if month is None or day is None:
+        return None
+    last = calendar.monthrange(2000, month)[1]
+    if day > last:
+        return f"{calendar.month_name[month]} has no day {day} ({which} of the period)"
+    return None
+
+
+def _check_period_days(model) -> None:
+    for month_field, day_field, which in (
+        ("period_start_month", "period_start_day", "start"),
+        ("period_end_month", "period_end_day", "end"),
+    ):
+        error = _period_day_error(
+            getattr(model, month_field), getattr(model, day_field), which
+        )
+        if error:
+            raise ValueError(error)
+
+
 class TrainingRequirementBase(BaseModel):
     """Base training requirement schema"""
 
@@ -631,6 +662,13 @@ def grandfathering_error(
 class TrainingRequirementCreate(TrainingRequirementBase):
     """Schema for creating a new training requirement"""
 
+    # On create and update only, never the base: a response must still
+    # serialize a requirement stored with such a day before this check.
+    @model_validator(mode="after")
+    def validate_period_days(self) -> "TrainingRequirementCreate":
+        _check_period_days(self)
+        return self
+
     @model_validator(mode="after")
     def validate_grandfathering(self) -> "TrainingRequirementCreate":
         error = grandfathering_error(
@@ -751,6 +789,13 @@ class TrainingRequirementUpdate(RefusesNull):
     @classmethod
     def _validate_training_type(cls, v: Optional[str]) -> Optional[str]:
         return validate_enum_value(v, ModelTrainingType, "training_type")
+
+    @model_validator(mode="after")
+    def _validate_period_days(self) -> "TrainingRequirementUpdate":
+        # Checks a pair the edit sends; a pair half of which is stored is not
+        # known here.
+        _check_period_days(self)
+        return self
 
     null_refused = frozenset(
         {
