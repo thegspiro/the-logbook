@@ -185,6 +185,9 @@ export const ElectionDetailPage: React.FC = () => {
 
   // Bumped when this election's voter rules change, so the roster refetches.
   const [rosterVersion, setRosterVersion] = useState(0);
+  // Bumped when the member casts a vote, so a tally shown beside the ballot
+  // re-reads rather than leaving out the vote just cast.
+  const [resultsVersion, setResultsVersion] = useState(0);
   // The department's eligibility defaults, which seed new ballot items by
   // the election's meeting kind. Undefined until loaded (or for a member
   // without elections.manage), when the builder keeps its built-in defaults.
@@ -2072,6 +2075,7 @@ export const ElectionDetailPage: React.FC = () => {
                     election={election}
                     onVoteCast={() => {
                       void fetchElection();
+                      setResultsVersion((v) => v + 1);
                     }}
                   />
                 </div>
@@ -2080,7 +2084,7 @@ export const ElectionDetailPage: React.FC = () => {
               {/* Tab: Results */}
               {showsSection('results') && resultsAvailable && (
                 <div className="mb-6">
-                  <ElectionResults electionId={electionId} election={election} />
+                  <ElectionResults electionId={electionId} election={election} refreshKey={resultsVersion} />
                   {/* The Cast Vote tab, which carries the receipt form while
                       voting is open, goes at close; a receipt saved during
                       voting stays checkable here (W50-92). */}

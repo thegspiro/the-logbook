@@ -429,6 +429,34 @@ def _effective_voting_method(
     return text
 
 
+def _vote_method_for_item(
+    election: "Election", item: Optional[Dict], vote_rank: Optional[int]
+) -> Tuple[Optional[str], bool, Optional[str]]:
+    """The method one vote is checked under, whether its item is an
+    Approve/Deny question, and the rank-validation error, if any.
+
+    Shared by the in-app/proxy route (``_validate_vote_limits``) and the
+    emailed single-vote route (``cast_vote_with_token``): the item's
+    voting-method override governs both (ELEC-37), and an Approve/Deny item
+    is one answer per voter whatever the method. Reading the election's
+    method on one route alone refused a ranked vote on an item overridden
+    to ranked choice, and demanded a rank on one overridden away from it.
+    """
+    method = _effective_voting_method(election, item)
+    is_yes_no = item is not None and item.get("vote_type") == "approval"
+    if is_yes_no:
+        method = "simple_majority"
+    if method == "ranked_choice" and vote_rank is None:
+        return method, is_yes_no, "vote_rank is required for ranked-choice voting"
+    if method != "ranked_choice" and vote_rank is not None:
+        return (
+            method,
+            is_yes_no,
+            "vote_rank is not applicable for this voting method",
+        )
+    return method, is_yes_no, None
+
+
 def _dedup_scoped_item_aliases(item: Dict, all_items: List[Dict]) -> Set[str]:
     """The alias subset of ``ballot_item_candidate_positions(item)`` that is
     safe to use when scanning *stored votes* for a prior vote on this item
@@ -2505,14 +2533,9 @@ class ElectionService:
         """
         if position_label is None:
             position_label = position
-        method = _effective_voting_method(election, item)
-        is_yes_no = item is not None and item.get("vote_type") == "approval"
-        if is_yes_no:
-            method = "simple_majority"
-        if method == "ranked_choice" and vote_rank is None:
-            return "vote_rank is required for ranked-choice voting"
-        if method != "ranked_choice" and vote_rank is not None:
-            return "vote_rank is not applicable for this voting method"
+        method, is_yes_no, rank_error = _vote_method_for_item(election, item, vote_rank)
+        if rank_error:
+            return rank_error
 
         # Approval voting records one vote per approved candidate and ranked
         # choice one vote per rank, so a blanket "already voted for this
@@ -10553,6 +10576,30 @@ class ElectionService:
             return "No quorum requirement"
         return "Quorum Met" if results.quorum_met else "Quorum NOT Met"
 
+    @staticmethod
+    def _motion_verdict(pos_result: Any) -> Optional[str]:
+        """The verdict line for an Approve/Deny item: passed or failed.
+
+        It passed exactly when its Approve row won — the rule the package
+        sync applies (``_sync_package_statuses``), so the report and the
+        applicant's status cannot disagree (pitfall #29). A tie with no
+        winner declared is left to the tie line, which names the revote,
+        runoff or chair that will decide it.
+        """
+        approve = next(
+            (
+                c
+                for c in pos_result.candidates
+                if c.candidate_name == APPROVAL_OPTION_NAMES[0]
+            ),
+            None,
+        )
+        if approve is not None and approve.is_winner:
+            return "Motion passed"
+        if pos_result.is_tie and not any(c.is_winner for c in pos_result.candidates):
+            return None
+        return "Motion failed"
+
     def _build_results_tables(
         self, results, runoff_created: bool = False
     ) -> Tuple[str, str]:
@@ -10586,15 +10633,20 @@ class ElectionService:
                 f'<tr><td colspan="3" style="{TD_STYLE}{WRAP_STYLE}'
                 f'background-color:#f8fafc;font-weight:600;">{position}</td></tr>'
             )
+            # An Approve/Deny item is a motion: nobody is elected. Its rows
+            # read "Winner" as on the results screen, and the item gets a
+            # Passed/Failed verdict, as the minutes record a motion.
+            is_motion = getattr(pos_result, "vote_type", None) == "approval"
+            won = "Winner" if is_motion else "Elected"
             for candidate in pos_result.candidates:
                 name = html.escape(candidate.candidate_name)
                 pct = f"{candidate.percentage:.1f}%"
                 if candidate.is_winner and candidate.is_tied:
-                    result_label = "\u2705 Elected (tie \u2014 co-winner)"
-                    winner_text = " \u2014 ELECTED (tie \u2014 co-winner)"
+                    result_label = f"\u2705 {won} (tie \u2014 co-winner)"
+                    winner_text = f" \u2014 {won.upper()} (tie \u2014 co-winner)"
                 elif candidate.is_winner:
-                    result_label = "\u2705 Elected"
-                    winner_text = " \u2014 ELECTED"
+                    result_label = f"\u2705 {won}"
+                    winner_text = f" \u2014 {won.upper()}"
                 elif candidate.is_tied:
                     result_label = "\u26a0\ufe0f Tied"
                     winner_text = " \u2014 TIED"
@@ -10621,6 +10673,13 @@ class ElectionService:
                     f"<strong>{html.escape(outcome)}</strong></td></tr>"
                 )
                 text_parts.append(f"  {outcome}")
+            verdict = self._motion_verdict(pos_result) if is_motion else None
+            if verdict:
+                rows.append(
+                    f'<tr><td style="{TD_STYLE}" colspan="3">'
+                    f"<strong>{verdict}</strong></td></tr>"
+                )
+                text_parts.append(f"  {verdict}")
 
         rows.append("</table>")
         return "\n".join(rows), "\n".join(text_parts)
@@ -11037,12 +11096,6 @@ class ElectionService:
             return None, error
         election, voting_token = _require_ballot(election, voting_token)
 
-        # Validate vote_rank matches the voting method (parity with cast_vote)
-        if election.voting_method == "ranked_choice" and vote_rank is None:
-            return None, "vote_rank is required for ranked-choice voting"
-        if election.voting_method != "ranked_choice" and vote_rank is not None:
-            return None, "vote_rank is not applicable for this voting method"
-
         # Verify candidate exists and belongs to this election
         candidate_result = await self.db.execute(
             select(Candidate)
@@ -11100,6 +11153,14 @@ class ElectionService:
         )
         if eligibility_error:
             return None, eligibility_error
+
+        # The rank check and the duplicate rules below read the method the
+        # matched item resolves to, as the in-app ballot does.
+        method, is_yes_no, rank_error = _vote_method_for_item(
+            election, matching_item, vote_rank
+        )
+        if rank_error:
+            return None, rank_error
 
         # Method-aware duplicate and limit checks — the token-path mirror of
         # cast_vote's rules (R-D5): approval records one vote per approved
@@ -11165,17 +11226,9 @@ class ElectionService:
         )
         position_votes = existing_votes_result.scalars().all()
 
-        # An Approve/Deny motion is one answer per voter whatever the method,
-        # as _validate_vote_limits rules for the in-app ballot. Without this a
-        # link in an approval or multi-seat election voted both Approve and
-        # Deny on a motion. (The rank check above still reads the election's
-        # method, so the item's own method override is left to that check.)
-        method = election.voting_method
-        is_yes_no = (
-            matching_item is not None and matching_item.get("vote_type") == "approval"
-        )
-        if is_yes_no:
-            method = "simple_majority"
+        # An Approve/Deny motion is one answer per voter whatever the method
+        # (``is_yes_no`` above). Without that a link in an approval or
+        # multi-seat election voted both Approve and Deny on a motion.
         if method == "ranked_choice":
             if any(v.vote_rank == vote_rank for v in position_votes):
                 return None, (
@@ -11264,9 +11317,17 @@ class ElectionService:
         # isn't knowable per-vote — there the bulk ballot endpoint remains
         # the atomic used=True path, and get_ballot_by_token's used check
         # stays the backstop against wholesale re-submission.
+        # An item's own method override counts (ELEC-37): a ranked item in a
+        # simple-majority election takes several ranks through this route.
         multi_vote_method = (
             election.voting_method in ("ranked_choice", "approval")
             or (election.max_votes_per_position or 1) > 1
+            or any(
+                _vote_method_for_item(election, item, None)[0]
+                in ("ranked_choice", "approval")
+                for item in election.ballot_items or []
+                if isinstance(item, dict)
+            )
         )
         election_positions = (
             voting_token.eligible_positions

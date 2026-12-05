@@ -5,7 +5,7 @@
  * Allows authorizing one member to vote on behalf of another absent member.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useId, useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { electionService } from '../services/api';
 import type { ProxyAuthorization, ProxyAuthorizationCreate } from '../types/election';
@@ -56,6 +56,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
   const [formData, setFormData] = useState<ProxyFormState>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const fieldId = useId();
 
   const fetchAuthorizations = useCallback(async () => {
     try {
@@ -211,8 +212,11 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
           <h4 className="text-theme-text-primary mb-3 text-sm font-semibold">New Proxy Authorization</h4>
           <div className="space-y-3">
             <div>
-              <label className="text-theme-text-primary block text-sm font-medium">Delegating Member (Absent) *</label>
+              <label htmlFor={`${fieldId}-delegating`} className="text-theme-text-primary block text-sm font-medium">
+                Delegating Member (Absent) *
+              </label>
               <input
+                id={`${fieldId}-delegating`}
                 type="text"
                 value={formData.delegating_user_id}
                 onChange={(e) => setFormData((prev) => ({ ...prev, delegating_user_id: e.target.value }))}
@@ -221,10 +225,11 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
               />
             </div>
             <div>
-              <label className="text-theme-text-primary block text-sm font-medium">
+              <label htmlFor={`${fieldId}-proxy`} className="text-theme-text-primary block text-sm font-medium">
                 Proxy Member (Voting on behalf) *
               </label>
               <input
+                id={`${fieldId}-proxy`}
                 type="text"
                 value={formData.proxy_user_id}
                 onChange={(e) => setFormData((prev) => ({ ...prev, proxy_user_id: e.target.value }))}
@@ -233,8 +238,11 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
               />
             </div>
             <div>
-              <label className="text-theme-text-primary block text-sm font-medium">Type *</label>
+              <label htmlFor={`${fieldId}-type`} className="text-theme-text-primary block text-sm font-medium">
+                Type *
+              </label>
               <select
+                id={`${fieldId}-type`}
                 value={formData.proxy_type}
                 onChange={(e) =>
                   setFormData((prev) => ({
@@ -249,8 +257,11 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
               </select>
             </div>
             <div>
-              <label className="text-theme-text-primary block text-sm font-medium">Reason *</label>
+              <label htmlFor={`${fieldId}-reason`} className="text-theme-text-primary block text-sm font-medium">
+                Reason *
+              </label>
               <textarea
+                id={`${fieldId}-reason`}
                 value={formData.reason}
                 onChange={(e) => setFormData((prev) => ({ ...prev, reason: e.target.value }))}
                 rows={2}

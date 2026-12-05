@@ -2,7 +2,117 @@
 
 **Prefix:** `ELEC2` · **Iteration:** B5 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-08-21 (pass 5), 2026-10-13 (pass 6), 2026-11-24 (pass 7), 2026-11-30 (pass 8)
+2026-08-21 (pass 5), 2026-10-13 (pass 6), 2026-11-24 (pass 7), 2026-11-30 (pass 8),
+2026-12-05 (pass 9, for the rotation's pass 8)
+
+---
+
+## Pass 9 (2026-12-05) — the open list: 7 fixed, 2 flagged
+
+This is the rotation's pass 8. Elections had an extra pass on 2026-11-30,
+recorded below as Pass 8, so its own numbering runs one ahead.
+
+**Backend:** `services/election_service.py`
+**Frontend:** `components/ElectionBallot.tsx`, `ElectionResults.tsx`,
+`ProxyVotingManagement.tsx`, `pages/BallotVotingPage.tsx`,
+`ElectionDetailPage.tsx`, `modules/minutes/components/ElectionResultsPanel.tsx`
+
+### Scope
+
+Since Pass 8, only `6fd9d16e8` (B24) touched elections code. It cuts
+`Vote.user_agent` to the column's 500 characters, and `_sign_vote` does not
+sign that field, so the cut cannot break a signature. This pass took up
+Pass 8's open list. Each fix has a test that was seen red on the unfixed
+code; the test commits come before their fixes.
+
+### Fixed
+
+#### ELEC2-33 — MED — The link vote checked ranks against the election's method — ✅ FIXED
+
+`cast_vote_with_token` validated `vote_rank` against `election.voting_method`
+before it found the item, so an item with its own method override was judged
+by the wrong rule:
+
+- a ranked item in a simple-majority election refused every rank;
+- a simple item in a ranked election demanded one, or accepted one.
+
+Its "fully used" check also read only the election's method, so a ranked
+item's first rank closed the token. Both routes now resolve the item's
+method through one helper, `_vote_method_for_item`, which the in-app and
+proxy route also use. Tests: `test_token_vote_item_method.py` (integration).
+
+#### ELEC2-34 — LOW — The results email called a motion "Elected" — ✅ FIXED
+
+An Approve/Deny item's leading row read "Elected", and nothing said whether
+the motion carried. The row now reads "Winner", like the screens and the
+certified PDF, and a "Motion passed" or "Motion failed" line follows. It
+passes exactly when the Approve row is a winner, the rule the
+membership-package sync uses. Tests: `test_results_email_motion_wording.py`.
+
+#### ELEC2-35 — MED — The proxy form's labels named no field — ✅ FIXED
+
+All four labels are now tied to their controls. The form still asks for user
+IDs: no reusable member picker exists (see Open).
+Test: `ProxyVotingManagement.labels.test.tsx`.
+
+#### ELEC2-36 — LOW — A refused in-app vote left the stale ballot — ✅ FIXED
+
+After a refusal, the ballot is read again in place, keeping the refusal on
+screen. A retry therefore sends only what is still open. If that read fails
+too, the message says to reload. Test: `ElectionBallot.rejected-vote.test.tsx`.
+
+#### ELEC2-37 — LOW — A member's results did not refresh after they voted — ✅ FIXED
+
+`ElectionResults` takes a `refreshKey`, which the detail page bumps when a
+vote is cast. Test: `ElectionDetailPage.vote-refreshes-results.test.tsx`.
+
+#### ELEC2-38 — LOW — An untitled ballot item showed as its id — ✅ FIXED
+
+A new `utils/ballotItemLabel.ts` names it "Untitled item" in the ballot
+hints, the write-in error, the confirmation summary, the results heading and
+tie banner, and the filed minutes table. Tests: the `untitled-item` tests,
+`ElectionResults.app-review-p8.test.tsx` and `ElectionResultsPanel.test.tsx`.
+
+#### ELEC2-39 — LOW — The tie banner contradicted a failed quorum — ✅ FIXED
+
+The banner now reads `quorum_met` from the results response. When quorum
+failed, it says no winner is declared and the tie is not resolved, matching
+the backend, which clears every winner. Tests:
+`ElectionResults.app-review-p8.test.tsx`, with a quorum-met control.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **ELEC2-40 —** A tied Approve/Deny motion is carried under the default
+  co-winners tie policy, and the package sync marks the applicant elected.
+- **ELEC2-41 —** A motion under a failed quorum reads "Motion failed"; the
+  alternative is "No valid vote".
+
+### Open (not fixed this pass)
+
+- The proxy form asks for raw user IDs. A picker needs a shared member-search
+  component; `MemberPickerModal` reads through the inventory service.
+- A gap in a ranking is closed up without saying so; the confirm summary does
+  show the renumbered order.
+- A rank error on the link route is now reported after the candidate and
+  eligibility checks, so a voter may see a different first error.
+- Pass 8's ELEC2-30 to ELEC2-32 stay as flagged.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the changed files:
+    clean.
+  - `pytest -k "election or ballot or proxy or vote"`: 1,499 passed, 1 skipped
+    (`py_vapid`); the email-wording tests with the report tests: 32 passed.
+  - Marker routing (#30b): the token tests are integration, the email tests
+    unit.
+- Frontend:
+  - `npm run typecheck`, `npm run typecheck:tests` and
+    `eslint src --max-warnings 0`: clean.
+  - `prettier --check` on the touched directories: clean.
+  - With the fixes removed, 14 new tests failed.
+  - `vitest run` on elections, minutes, `components`, `pages` and `utils`:
+    834 files, 8,975 tests passed.
 
 ---
 

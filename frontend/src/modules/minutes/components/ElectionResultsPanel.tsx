@@ -17,6 +17,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { contestName } from '../../../utils/ballotItemLabel';
 import { minutesService } from '../services/api';
 import { PanelDisclosure } from './PanelDisclosure';
 import type {
@@ -287,11 +288,7 @@ export const ElectionResultsPanel: React.FC<ElectionResultsPanelProps> = ({
                 </div>
               )}
               {contests.map((contest) => (
-                <CandidateTable
-                  key={contest.position}
-                  label={contest.label ?? contest.position}
-                  candidates={contest.candidates}
-                />
+                <CandidateTable key={contest.position} label={contestName(contest)} candidates={contest.candidates} />
               ))}
               {others.length > 0 && (
                 <CandidateTable label={contests.length > 0 ? 'Other candidates' : null} candidates={others} />

@@ -29,6 +29,7 @@ import { formatDate } from '../utils/dateFormatting';
 import { BallotChoice } from '../constants/enums';
 import { useTimezone } from '../hooks/useTimezone';
 import { BallotItemCard } from '../components/ballot/BallotItemCard';
+import { ballotItemTitle } from '../utils/ballotItemLabel';
 import { useBallotChoices } from '../components/ballot/useBallotChoices';
 import {
   candidatesForItem,
@@ -254,7 +255,7 @@ export const BallotVotingPage: React.FC = () => {
   const handleSubmitBallot = () => {
     const unnamed = missingWriteIn(choices, election?.ballot_items || []);
     if (unnamed) {
-      setError(`Enter a name for your write-in on: ${unnamed.title || unnamed.id}`);
+      setError(`Enter a name for your write-in on: ${ballotItemTitle(unnamed)}`);
       return;
     }
     setError(null);
@@ -494,7 +495,7 @@ export const BallotVotingPage: React.FC = () => {
               : unanswered.length > 0
                 ? `${unanswered.length} item${unanswered.length === 1 ? '' : 's'} still need${
                     unanswered.length === 1 ? 's' : ''
-                  } a selection or Abstain: ${unanswered.map((i) => i.title || i.id).join(', ')}.`
+                  } a selection or Abstain: ${unanswered.map(ballotItemTitle).join(', ')}.`
                 : 'You will have a chance to review your choices before they are submitted.'}
           </p>
         </div>
