@@ -57,7 +57,7 @@ from its open list.
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ⬜     |
 | B18 | training                   | TR2    | ⬜     |
-| B19 | scheduling                 | SCH2   | ⬜     |
+| B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ⬜     |
 | B22 | compliance & skills        | CS2    | ⬜     |
@@ -4524,6 +4524,17 @@ secrets redacted for non-admins. See
     Screening folder.
 
   Gate clean. See documents.md → Pass 8. Next: B9 membership pipeline.
+
+- **B19 scheduling ✅ (pass 8).** The on-leave self-signup was verified to
+  apply to self-signup only. Fixed:
+  - SCH2-45: a refused standing-claim seat no longer drops the other claims
+    or answers 500.
+  - SCH2-46: attendance edits no longer keep a stale duration.
+  - SCH2-47: a double approval no longer runs a report's progress twice.
+  - SCH2-55 to SCH2-64: false failures, stale responses, blank failed loads,
+    labels and outreach wording.
+
+  No new flags; TR2-33 confirmed. Gate clean. Next: B20 finance.
 
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
