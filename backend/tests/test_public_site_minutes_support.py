@@ -123,7 +123,7 @@ class TestMinutesNeedTheDepartmentsOwnDecision:
         await _website(one_org, public_url="https://www.example.org")
         await _published(one_org)
 
-        response = await site.minutes(_request(), 1, one_org.db)
+        response = await site.minutes(_request(), "1", one_org.db)
         assert response.status_code == 404
         assert "Monthly meeting" not in _text(response)
         home = _text(await site.home(_request(), one_org.db))
@@ -136,7 +136,7 @@ class TestMinutesNeedTheDepartmentsOwnDecision:
         await _published(one_org)
         copy = await _copy(one_org)
 
-        assert (await site.minutes(_request(), 1, one_org.db)).status_code == 404
+        assert (await site.minutes(_request(), "1", one_org.db)).status_code == 404
         document = await site.minutes_document(str(copy.id), _request(), one_org.db)
         assert document.status_code == 404
         assert "/minutes" not in _text(await site.home(_request(), one_org.db))
@@ -147,7 +147,7 @@ class TestMinutesNeedTheDepartmentsOwnDecision:
         await _published(one_org)
         copy = await _copy(one_org)
 
-        body = _text(await site.minutes(_request(), 1, one_org.db))
+        body = _text(await site.minutes(_request(), "1", one_org.db))
         assert "Monthly meeting" in body
         assert f'href="/public-site/minutes/{copy.id}"' in body
         assert "<title>Minutes | solo" in body or "<title>Minutes |" in body
@@ -169,10 +169,10 @@ class TestMinutesNeedTheDepartmentsOwnDecision:
         await _website(one_org)
         await _published(one_org)
         copy = await _copy(one_org)
-        assert (await site.minutes(_request(), 1, one_org.db)).status_code == 200
+        assert (await site.minutes(_request(), "1", one_org.db)).status_code == 200
 
         await _minutes_settings(one_org, {"public_posting": False})
-        assert (await site.minutes(_request(), 1, one_org.db)).status_code == 404
+        assert (await site.minutes(_request(), "1", one_org.db)).status_code == 404
         document = await site.minutes_document(str(copy.id), _request(), one_org.db)
         assert document.status_code == 404
         assert "Monthly meeting" not in _text(document)
@@ -192,7 +192,7 @@ class TestMinutesNeedTheDepartmentsOwnDecision:
         )
         assert stored["minutes"]["public_posting"] == bad_value
         assert stored["minutes"]["public_posting"] is not True
-        assert (await site.minutes(_request(), 1, one_org.db)).status_code == 404
+        assert (await site.minutes(_request(), "1", one_org.db)).status_code == 404
 
     async def test_the_minutes_module_switched_off_takes_the_page_down(self, one_org):
         await _minutes_settings(one_org, PUBLIC_ON)
@@ -204,7 +204,7 @@ class TestMinutesNeedTheDepartmentsOwnDecision:
             "modules": {"minutes": False, "_user_configured": True},
         }
         await one_org.db.flush()
-        assert (await site.minutes(_request(), 1, one_org.db)).status_code == 404
+        assert (await site.minutes(_request(), "1", one_org.db)).status_code == 404
 
     async def test_a_withdrawn_copy_is_gone(self, one_org):
         await _minutes_settings(one_org, PUBLIC_ON)
@@ -214,7 +214,7 @@ class TestMinutesNeedTheDepartmentsOwnDecision:
         copy.withdrawn_at = datetime.now(timezone.utc)
         await one_org.db.flush()
 
-        listing = await site.minutes(_request(), 1, one_org.db)
+        listing = await site.minutes(_request(), "1", one_org.db)
         assert listing.status_code == 200
         assert "Monthly meeting" not in _text(listing)
         assert "No minutes have been posted yet." in _text(listing)
@@ -232,7 +232,7 @@ class TestMinutesNeedTheDepartmentsOwnDecision:
         await one_org.db.flush()
 
         assert "Monthly meeting" not in _text(
-            await site.minutes(_request(), 1, one_org.db)
+            await site.minutes(_request(), "1", one_org.db)
         )
         document = await site.minutes_document(str(copy.id), _request(), one_org.db)
         assert document.status_code == 404
@@ -436,7 +436,7 @@ class TestAMinutesDocument:
 
     async def test_a_page_past_the_last_is_not_found(self, one_org):
         await self._posted(one_org)
-        assert (await site.minutes(_request(), 2, one_org.db)).status_code == 404
+        assert (await site.minutes(_request(), "2", one_org.db)).status_code == 404
 
 
 async def _support_site(db, **fields: Any) -> Organization:
