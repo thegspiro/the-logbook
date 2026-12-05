@@ -130,7 +130,7 @@ async def test_two_overlapping_runs_send_each_notice_once(monkeypatch):
     finally:
         await _cleanup(org_id)
 
-    assert sorted(subjects) == sorted(set(subjects)), (
-        f"a notice went out twice across two overlapping runs: {subjects}"
-    )
+    assert sorted(subjects) == sorted(
+        set(subjects)
+    ), f"a notice went out twice across two overlapping runs: {subjects}"
     assert len(subjects) == 2, subjects
