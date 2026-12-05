@@ -8,7 +8,7 @@ and tracking pass/fail results for fire department skills assessments.
 
 import html
 from datetime import date, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, SupportsFloat
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -79,6 +79,7 @@ from app.services.skills_testing_service import (
     build_score_breakdown,
     build_template_snapshot,
     calculate_test_result,
+    candidate_result_view,
     is_pending_validation,
     lock_attempt_capacity,
     notify_candidate_result_available,
@@ -96,7 +97,12 @@ from app.services.skills_testing_service import (
 )
 from app.services.training_module_config_service import get_practical_skills_method
 from app.utils.model_updates import apply_updates
-from app.utils.org_timezone import local_range_utc, resolve_scheduling_timezone
+from app.utils.org_timezone import (
+    local_day_start_utc,
+    local_range_utc,
+    resolve_scheduling_timezone,
+    today_in,
+)
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 router = APIRouter()
@@ -2804,6 +2810,15 @@ async def release_test_results(
             ),
         )
 
+    # Read before release changes it. Under on_completion a validated result
+    # was already the candidate's to read, and complete or validate told them
+    # so; release must not announce it a second time (app-review CS8-1). The
+    # notice belongs to the hidden-to-readable transition, whichever step makes it.
+    already_readable = candidate_result_view(test, template, org_config) in (
+        ResultDisclosure.SCORES.value,
+        ResultDisclosure.FULL.value,
+    )
+
     test.released_at = datetime.now(timezone.utc)
     test.released_by = str(current_user.id)
     test.version = (test.version or 1) + 1
@@ -2830,13 +2845,14 @@ async def release_test_results(
     # Releasing is the moment the member can read a result that was deliberately
     # held back, so it is the moment worth telling them about. Silent if the
     # test is still awaiting validation — there is no decided result to read.
-    await notify_candidate_result_available(
-        db,
-        test=test,
-        template=template,
-        org_config=org_config,
-        organization_id=current_user.organization_id,
-    )
+    if not already_readable:
+        await notify_candidate_result_available(
+            db,
+            test=test,
+            template=template,
+            org_config=org_config,
+            organization_id=current_user.organization_id,
+        )
 
     return _build_test_response(
         test, template, candidate, examiner, org_config=org_config
@@ -2992,6 +3008,7 @@ async def add_test_viewer(
         )
     ).scalar_one_or_none()
 
+    created = False
     if existing:
         grant = existing
     else:
@@ -3000,7 +3017,32 @@ async def add_test_viewer(
             user_id=str(viewer.id),
             granted_by=str(current_user.id),
         )
-        db.add(grant)
+        # Two grants at once (a double tap on Add) can both miss the lookup
+        # above, and the loser's insert then hits uq_skill_test_viewer. Inside
+        # a savepoint, so the collision unwinds only this insert and the loser
+        # answers with the winner's grant, as a re-grant does (app-review CS8-3).
+        try:
+            async with db.begin_nested():
+                db.add(grant)
+                await db.flush()
+            created = True
+        except IntegrityError:
+            # A locking read: under REPEATABLE READ a plain SELECT answers from
+            # the snapshot the lookup above took, before the winner committed.
+            winner = (
+                await db.execute(
+                    select(SkillTestViewer)
+                    .where(SkillTestViewer.test_id == str(test_id))
+                    .where(SkillTestViewer.user_id == str(viewer.id))
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).scalar_one_or_none()
+            if winner is None:
+                raise
+            grant = winner
+
+    if created:
         await db.commit()
         await db.refresh(grant)
 
@@ -3734,9 +3776,11 @@ def _csv_points(value: object) -> str:
     "-1" reads as a magnitude, not a direction. ``SafeCsvWriter`` neutralizes
     the leading "-" of a negative so Excel cannot read it as a formula.
     """
+    if not isinstance(value, (SupportsFloat, str)):
+        return ""
     try:
-        points = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+        points = float(value)
+    except ValueError:
         return ""
     if points == 0:
         return ""
@@ -4137,9 +4181,11 @@ async def get_testing_summary(
     )
     total_tests = total_tests_result.scalar() or 0
 
-    # Tests this month (excluding practice and voided)
-    now = datetime.now(timezone.utc)
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    # Tests this month (excluding practice and voided). The department's month,
+    # not UTC's: from the first of the UTC month, a US department's last
+    # evening of a month was counted in the next one (app-review CS8-2).
+    tz = await resolve_scheduling_timezone(db, org_id)
+    month_start = local_day_start_utc(today_in(tz).replace(day=1), tz)
     tests_this_month_result = await db.execute(
         select(func.count(SkillTest.id)).where(
             SkillTest.organization_id == org_id,
