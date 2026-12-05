@@ -260,6 +260,38 @@ describe('OutlineEditorModal', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  // A partial save writes a new section under the key derived from its title
+  // then; renaming it before the next save must not derive a second key.
+  it('keeps the key a new section was saved under after a partial save when it is renamed', async () => {
+    mockUpdate
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'header_config.subtitle', message: 'String should have at most 300 characters' }] },
+        },
+      })
+      .mockResolvedValue({});
+    const user = userEvent.setup();
+    open({ outline });
+
+    await user.click(screen.getByRole('button', { name: 'Add section' }));
+    await user.type(screen.getByLabelText(/^Section 4 title/), 'Old Business');
+    await user.click(screen.getByRole('button', { name: 'Save outline' }));
+    await screen.findByText(/Saved, except the fields flagged below/);
+
+    const partial = mockUpdate.mock.calls[1]?.[1] as { sections: Array<{ key: string }> };
+    expect(partial.sections[3]?.key).toBe('old_business');
+
+    const title = screen.getByLabelText(/^Section 4 title/);
+    await user.clear(title);
+    await user.type(title, 'Unfinished Business');
+    await user.click(screen.getByRole('button', { name: 'Save outline' }));
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(3));
+    const next = mockUpdate.mock.calls[2]?.[1] as { sections: Array<{ key: string; title: string }> };
+    expect(next.sections[3]).toEqual(expect.objectContaining({ key: 'old_business', title: 'Unfinished Business' }));
+  });
+
   it('asks before Cancel throws an edit away', async () => {
     const user = userEvent.setup();
     open({ outline });

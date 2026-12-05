@@ -108,6 +108,36 @@ describe('AttendanceWaiverQueuePage', () => {
     expect(screen.queryByRole('button', { name: 'Show more waiting requests' })).not.toBeInTheDocument();
   });
 
+  // A failed "Show more" used to replace the whole queue with its error, hiding
+  // the requests already on screen.
+  it('keeps the requests shown when a further page fails, and offers it again', async () => {
+    let failNext = true;
+    mockList.mockImplementation((params: { state?: string; skip?: number }) => {
+      if (params.state === 'decided') return Promise.resolve(page([]));
+      if (params.skip === 0) return Promise.resolve(page([request('p1')], 2, 0));
+      if (failNext) {
+        failNext = false;
+        return Promise.reject(new Error('The server did not answer.'));
+      }
+      return Promise.resolve(page([request('p2')], 2, 1));
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<AttendanceWaiverQueuePage />);
+
+    await screen.findByRole('region', { name: 'Waiting for a decision (2)' });
+    await user.click(screen.getByRole('button', { name: 'Show more waiting requests' }));
+
+    const waiting = screen.getByRole('region', { name: 'Waiting for a decision (2)' });
+    expect(await within(waiting).findByRole('alert')).toHaveTextContent('The server did not answer.');
+    expect(within(waiting).getByRole('link', { name: /Member p1/ })).toBeInTheDocument();
+
+    await user.click(within(waiting).getByRole('button', { name: 'Try again' }));
+    expect(await within(waiting).findByRole('link', { name: /Member p2/ })).toBeInTheDocument();
+    expect(within(waiting).getByRole('link', { name: /Member p1/ })).toBeInTheDocument();
+    expect(within(waiting).queryByRole('alert')).not.toBeInTheDocument();
+    expect(mockList).toHaveBeenLastCalledWith({ state: 'pending', skip: 1, limit: 50 });
+  });
+
   it('says so when the viewer decides nothing', async () => {
     mockList.mockResolvedValue(page([]));
     renderWithRouter(<AttendanceWaiverQueuePage />);
