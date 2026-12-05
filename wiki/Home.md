@@ -95,6 +95,7 @@ docker compose up -d
 - **[History](Module-History)** - Past members, the Honor Roll, roster import, person merge, photos and media, documents, events, apparatus, timeline, Today in history
 - **[Finance](Module-Finance)** - Budgets, purchase requests, approvals, dues
 - **[Label Printing](Module-Label-Printing)** - Thermal and sheet labels for inventory and equipment
+- **[Short Links](Module-Short-Links)** - The department's own link shortener: short addresses, QR codes and click counts _(2026-12-04)_
 - **[Salesforce Integration](Integration-Salesforce)** - Bidirectional CRM sync _(2026-04-11)_
 
 ### 🔐 Security
