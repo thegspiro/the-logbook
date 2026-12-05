@@ -16,11 +16,12 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None yet — this pass's PR is being opened.** Branch
-`claude/security-review-equipment-check-shifts` (or the next free `-pN`
-suffix per Pitfall #24, if that bare name is already used by a prior
-closed/merged pass — checked fresh before branching). Will subscribe to PR
-activity once opened.
+**None.** PR [#4941](https://github.com/thegspiro/the-logbook/pull/4941)
+(this pass, pass 20) — branch
+`claude/security-review-equipment-check-shifts-p20` (the bare branch name
+and several `-pN` suffixes — p9, p10, p13, p14, p15, p19 — already back
+closed/merged prior passes per Pitfall #24, so this pass used the next
+free `-p20`). Subscribed to PR activity; awaiting CI and merge.
 
 PR [#4940](https://github.com/thegspiro/the-logbook/pull/4940) (Feature 13,
 Apparatus & NFC, pass 27) merged — confirmed via `gh api
