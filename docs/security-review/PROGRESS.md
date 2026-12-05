@@ -71,8 +71,13 @@ clean (0 errors), frontend lint clean (0 errors/warnings). Full write-up:
 
 **Next feature:** 16 (Events & requests) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19)** — opened as part of this same commit; see the PR
-number recorded in a follow-up commit on this branch once GitHub assigns it.
+**PR (this pass, pass 19)** —
+[#4952](https://github.com/thegspiro/the-logbook/pull/4952), branch
+`claude/security-review-scheduling-p19` (the bare branch name and several
+`-pN` suffixes — p8, p10, p12, p13, p14, p15, p16, p18, `-sch13-round4`,
+`-sch12-followup` — already back closed/merged prior passes per Pitfall
+#24, so this pass used the next free `-p19`). Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 14, Equipment check &
