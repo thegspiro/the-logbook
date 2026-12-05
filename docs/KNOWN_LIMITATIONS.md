@@ -438,6 +438,22 @@ stands.
   the RSVP form. The wording on both sides informs and asks: it makes no
   promise to the member and asks no undertaking of the reader, and should
   stay that way unless the department's counsel says otherwise.
+
+  **Correction (2026-12-05, security review EV-16 pass 19):** "They are
+  encrypted" above is true only of the profile mirror
+  (`users.event_dietary_restrictions`/`.event_accessibility_needs`, added by
+  the same change, `EncryptedText`). The columns this resolution actually
+  broadened visibility of — `event_rsvps.dietary_restrictions` and
+  `.accessibility_needs`, which `GET /events/{id}/rsvps` reads and
+  `EventRSVPSection.tsx`/Export CSV display — are plain `VARCHAR(500)`
+  (`models/event.py`), not encrypted at rest, by the explicit design note in
+  migration `35e2ddbe31ae` ("which is why they are TEXT rather than the
+  RSVP's VARCHAR(500)"). The owner's broadened-visibility decision stands —
+  it is about who may read the data over the API, not about storage — but it
+  was reasoned about on an inaccurate premise for the specific columns it
+  touches. See `docs/security-review/EV-16-events-requests.md` (EV-32) for
+  the open owner decision on whether to encrypt them too.
+
 - **The Medical Screening documents folder is never created for an existing
   department** (#4863). The folder is added only to `SYSTEM_FOLDERS`
   (`models/document.py`). `initialize_system_folders` fills in missing system
