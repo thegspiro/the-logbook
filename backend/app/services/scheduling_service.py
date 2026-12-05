@@ -3329,19 +3329,39 @@ class SchedulingService:
         organization_id: UUID | str,
         update_data: Dict[str, Any],
     ) -> Tuple[Optional[ShiftAttendance], Optional[str]]:
-        """Update an attendance record"""
+        """Update an attendance record.
+
+        Locks the shift, then the attendance row, the order ``add_attendance``
+        and ``finalize_shift`` take them in: an edit read unlocked could pass
+        the finalized check while a close-out was snapshotting the hours, and
+        write into them afterwards.
+        """
         try:
-            result = await self.db.execute(
-                select(ShiftAttendance)
-                .join(Shift, ShiftAttendance.shift_id == Shift.id)
-                .where(ShiftAttendance.id == str(attendance_id))
-                .where(Shift.organization_id == str(organization_id))
-            )
-            attendance = result.scalar_one_or_none()
-            if not attendance:
+            shift_id = (
+                await self.db.execute(
+                    select(ShiftAttendance.shift_id)
+                    .join(Shift, ShiftAttendance.shift_id == Shift.id)
+                    .where(ShiftAttendance.id == str(attendance_id))
+                    .where(Shift.organization_id == str(organization_id))
+                )
+            ).scalar_one_or_none()
+            if not shift_id:
                 return None, "Attendance record not found"
 
-            shift = await self.get_shift_by_id(attendance.shift_id, organization_id)
+            shift = await self.get_shift_by_id(
+                shift_id, organization_id, for_update=True
+            )
+            attendance = (
+                await self.db.execute(
+                    select(ShiftAttendance)
+                    .where(ShiftAttendance.id == str(attendance_id))
+                    .where(ShiftAttendance.shift_id == str(shift_id))
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).scalar_one_or_none()
+            if not shift or not attendance:
+                return None, "Attendance record not found"
             locked = self._attendance_locked_error(shift)
             if locked:
                 return None, locked
@@ -3355,14 +3375,20 @@ class SchedulingService:
             if order_error:
                 return None, order_error
 
+            had_pair = bool(attendance.checked_in_at and attendance.checked_out_at)
             for key, value in update_data.items():
                 if key not in self.PROTECTED_FIELDS:
                     setattr(attendance, key, value)
 
-            # Calculate duration if both check-in and check-out are set
             if attendance.checked_in_at and attendance.checked_out_at:
                 delta = attendance.checked_out_at - attendance.checked_in_at
                 attendance.duration_minutes = int(delta.total_seconds() / 60)
+            elif had_pair and "duration_minutes" not in update_data:
+                # The stored duration came from the pair just broken; kept,
+                # it went on counting hours for a record with no check-out.
+                # A duration with no pair behind it (entered by hand) is left
+                # alone, and one sent with the clear is the officer's figure.
+                attendance.duration_minutes = None
 
             await self.db.commit()
             await self._sync_outreach_credit(attendance.shift_id, organization_id)
