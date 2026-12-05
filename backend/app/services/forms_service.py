@@ -8,6 +8,7 @@ fields, submissions, public forms, integrations, and reporting.
 import html as html_lib
 import math
 import re
+from collections import Counter
 from datetime import date, datetime, time, timezone
 from typing import (
     TYPE_CHECKING,
@@ -288,6 +289,52 @@ class FormsService:
     @staticmethod
     def _prefill_conflict(is_sensitive: Any, applicant_field: Any) -> bool:
         return bool(is_sensitive) and bool(applicant_field)
+
+    @staticmethod
+    def _option_values_error(
+        field_type: Any,
+        options: Any,
+        stored_type: Any = None,
+        stored_options: Any = None,
+    ) -> Optional[str]:
+        """Why a field's option values cannot be saved, or None.
+
+        A checkbox or multi-select answer is stored comma-joined, so an option
+        value holding a comma is read back as two answers, neither of them an
+        option, and the next submission naming it is refused. Two options
+        sharing a value cannot be told apart in an answer or a count.
+
+        Checked on write only. A field already saved this way may be saved
+        again as it is (*stored_type* / *stored_options*), so an admin can
+        still edit its label; only a new comma or duplicate is refused.
+        """
+
+        def values(opts: Any) -> List[str]:
+            return [
+                str(o.get("value", "") if isinstance(o, dict) else o.value)
+                for o in (opts or [])
+            ]
+
+        new = values(options)
+        stored_counts = Counter(values(stored_options))
+        for value, count in Counter(new).items():
+            if count > 1 and stored_counts[value] < count:
+                return (
+                    f"Two options share the value '{value}'. Give each option "
+                    "its own value."
+                )
+        if getattr(field_type, "value", field_type) in _MULTI_VALUE_FIELD_TYPES:
+            stored_was_multi = (
+                getattr(stored_type, "value", stored_type) in _MULTI_VALUE_FIELD_TYPES
+            )
+            for value in new:
+                if "," in value and not (stored_was_multi and stored_counts[value]):
+                    return (
+                        f"The option value '{value}' contains a comma, which "
+                        "this question uses to separate the options chosen. "
+                        "Remove the comma from the value; the label may keep it."
+                    )
+        return None
 
     SENSITIVE_INTEGRATION_WARNING = (
         "Answers to the fields marked Sensitive ({labels}) are kept only on "
@@ -840,6 +887,11 @@ class FormsService:
                         field_data.get("applicant_field"),
                     ):
                         return None, self.SENSITIVE_PREFILL_REFUSED_ERROR
+                    options_error = self._option_values_error(
+                        field_data.get("field_type"), field_data.get("options")
+                    )
+                    if options_error:
+                        return None, options_error
 
             form = Form(
                 organization_id=organization_id, created_by=created_by, **form_data
@@ -1382,6 +1434,11 @@ class FormsService:
                 field_data.get("is_sensitive"), field_data.get("applicant_field")
             ):
                 return None, self.SENSITIVE_PREFILL_REFUSED_ERROR
+            options_error = self._option_values_error(
+                field_data.get("field_type"), field_data.get("options")
+            )
+            if options_error:
+                return None, options_error
 
             # Auto-set sort_order if not provided. Two adds at once both read
             # the same highest position and took the same place (CLAUDE.md
@@ -1472,6 +1529,15 @@ class FormsService:
                 update_data.get("applicant_field", field.applicant_field),
             ):
                 return None, self.SENSITIVE_PREFILL_REFUSED_ERROR
+            if "options" in update_data or "field_type" in update_data:
+                options_error = self._option_values_error(
+                    update_data.get("field_type", field.field_type),
+                    update_data.get("options", field.options),
+                    stored_type=field.field_type,
+                    stored_options=field.options,
+                )
+                if options_error:
+                    return None, options_error
 
             if "is_sensitive" in update_data and bool(
                 update_data["is_sensitive"]
