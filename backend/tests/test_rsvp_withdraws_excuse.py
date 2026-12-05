@@ -162,7 +162,8 @@ async def test_a_failed_withdrawal_still_answers_the_saved_rsvp(db_session, dept
     the member's saved answer into an error. The failure rolls the session
     back, which expires the signed-in member the endpoint then reads."""
     await _rsvp(db_session, dept, dept.drill, "not_going")
-    request = await _ask(db_session, dept, dept.drill)
+    # Read before the call: the rollback under test expires every loaded row.
+    request_id = (await _ask(db_session, dept, dept.drill)).id
     member = await load(db_session, dept.member)
     name = member.display_name
 
@@ -181,4 +182,4 @@ async def test_a_failed_withdrawal_still_answers_the_saved_rsvp(db_session, dept
 
     assert answered.status == "going"
     assert answered.user_name == name
-    assert await _status(db_session, request.id) == AttendanceWaiverStatus.PENDING
+    assert await _status(db_session, request_id) == AttendanceWaiverStatus.PENDING
