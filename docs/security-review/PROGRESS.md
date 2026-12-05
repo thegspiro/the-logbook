@@ -65,10 +65,9 @@ section).
 **Next feature:** 20 (Compliance) — ⬜, once this PR merges.
 
 **PR (this pass, pass 19)** —
-[#PRPLACEHOLDER](https://github.com/thegspiro/the-logbook/pull/PRPLACEHOLDER),
-branch `BRANCHPLACEHOLDER` (no prior pass used this exact branch name —
-`-p17`/`-p18` each used their own distinct names per Pitfall #24).
-Subscribed to PR activity; awaiting CI and merge.
+[#4985](https://github.com/thegspiro/the-logbook/pull/4985), branch
+`claude/security-review-skills-testing-p19` (no prior pass used this exact
+branch name). Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 18, Training extended,
