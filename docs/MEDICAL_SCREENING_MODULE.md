@@ -345,6 +345,28 @@ save made it so (a new record, a status changed to scheduled, or a new date).
 Migration `dc1577ba3a1d` adds the enum value and both tables; it touches no
 existing row.
 
+**Appointment time and calendar invite** _(2026-12-05)_.
+`screening_records.scheduled_time` (`TIME NULL`, migration `dc867b3cb490`)
+is the appointment's wall-clock time in the organization's scheduling
+timezone; a time without a date is refused on create and on update. The form
+offers it, with **Clear time**, once a scheduled date is set.
+
+- `{{scheduled_date}}` reads "January 12, 2027 at 9:30 AM" when a time is set,
+  so a template a department saved earlier shows it unedited;
+  `{{scheduled_time}}` is the time alone.
+- The confirmation attaches `appointment.ics`
+  (`screening_calendar_invite.py`): a one-hour event at that time, converted
+  to UTC, or an all-day event when there is no time. The title is always
+  "Medical appointment" — calendars are shared, and the email body is where
+  the screening is named. The office is the location; the description links
+  to the information page. One UID per record, with a SEQUENCE that grows on
+  each send, so a rescheduled appointment moves the event in most calendars.
+  The file is written to a temporary directory for the send and removed.
+- A new time, even on the same day, confirms again: the notice key is now
+  `(screening_record_id, scheduled_date, scheduled_time_key)`, where
+  `scheduled_time_key` is `HH:MM` or empty (empty for every row written
+  before times existed).
+
 ### Expiry reminders _(2026-11-10, W71b-4)_
 
 `screening_reminder_service.py`, run daily by the scheduled task

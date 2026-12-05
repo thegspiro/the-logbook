@@ -13,7 +13,7 @@ When it goes out — ``schedule_notice_due``:
   in the department's own zone — recording an appointment after the fact
   confirms nothing;
 * and the save made it so: a new record, a status changed to scheduled, or a
-  new date. Editing the notes on a scheduled record sends nothing, and nor do
+  new date or time. Editing the notes on a scheduled record sends nothing, and nor do
   records scheduled before this email existed until somebody moves them.
 
 Who gets it: a current member with an address who has not muted
@@ -26,25 +26,32 @@ note; the subject names neither. It is never copied (``RECIPIENT_ONLY_TYPES``)
 and is sent without a ``db`` so no plaintext copy lands in message history,
 the same reason the expiry reminder gives.
 
+A calendar invite rides along (``screening_calendar_invite``): a one-hour
+event when the record has a time, an all-day one when it does not, titled
+generically so a shared calendar does not name the screening.
+
 Run twice, it sends once (pitfall #36): the key is
-``(screening_record_id, scheduled_date)``, unique on
+``(screening_record_id, scheduled_date, scheduled_time_key)``, unique on
 ``screening_schedule_notices``. The claim is inserted, the email sent, then
 the claim committed. A failed send deletes the claim, so the next save that
 schedules the record tries again: at least once, which is right for a
 confirmation, where a duplicate is a nuisance and a missed one is a missed
 appointment.
 
-A record keeps only the row for the date it was last confirmed for. Claiming
-a new date drops the others, and a save that takes the record out of
+A record keeps only the row for the appointment it was last confirmed for.
+Claiming a new date or time drops the others, and a save that takes the record out of
 *scheduled* drops them all; otherwise moving an appointment back to a date it
 once had, or rescheduling a cancelled one on its old date, found the old row
 and sent nothing, leaving the member holding the date they were told last.
 """
 
 import enum
+import os
+import shutil
+import tempfile
 from dataclasses import dataclass
-from datetime import date
-from typing import Optional
+from datetime import date, datetime, time, timezone
+from typing import Optional, Tuple
 
 from loguru import logger
 from sqlalchemy import delete, select
@@ -69,8 +76,10 @@ from app.services.email_policy import (
 )
 from app.services.email_service import EmailService
 from app.services.email_template_service import EmailTemplateService
+from app.services.screening_calendar_invite import FILENAME as INVITE_FILENAME
+from app.services.screening_calendar_invite import build_invite
 from app.services.screening_info_page_service import ScreeningInfoPageService
-from app.utils.org_timezone import org_today
+from app.utils.org_timezone import org_today, scheduling_timezone
 
 TEMPLATE = EmailTemplateType.SCREENING_SCHEDULED
 INFO_PAGE_PATH = "/medical-screening/info"
@@ -100,14 +109,24 @@ class NoticeOutcome(str, enum.Enum):
 
 @dataclass(frozen=True)
 class ScheduleState:
-    """A record's status and date as they stood before a save."""
+    """A record's status, date and time as they stood before a save."""
 
     status: Optional[str]
     scheduled_date: Optional[date]
+    scheduled_time: Optional[time] = None
 
     @classmethod
     def of(cls, record: ScreeningRecord) -> "ScheduleState":
-        return cls(status=_status(record.status), scheduled_date=record.scheduled_date)
+        return cls(
+            status=_status(record.status),
+            scheduled_date=record.scheduled_date,
+            scheduled_time=record.scheduled_time,
+        )
+
+
+def time_key(at: Optional[time]) -> str:
+    """The notice key's time part: ``HH:MM``, or ``""`` for no time."""
+    return at.strftime("%H:%M") if at is not None else ""
 
 
 def _status(value: object) -> Optional[str]:
@@ -134,6 +153,7 @@ def schedule_notice_due(
     return (
         before.status != ScreeningStatus.SCHEDULED.value
         or before.scheduled_date != record.scheduled_date
+        or before.scheduled_time != record.scheduled_time
     )
 
 
@@ -171,7 +191,9 @@ class ScreeningScheduleNotices:
         )
         return result.scalar_one_or_none()
 
-    async def _claim(self, organization_id: str, record_id: str, on: date) -> bool:
+    async def _claim(
+        self, organization_id: str, record_id: str, on: date, at_key: str
+    ) -> bool:
         """Insert the notice row; False if another save already has it."""
         try:
             async with self.db.begin_nested():
@@ -180,6 +202,7 @@ class ScreeningScheduleNotices:
                         organization_id=organization_id,
                         screening_record_id=record_id,
                         scheduled_date=on,
+                        scheduled_time_key=at_key,
                     )
                 )
                 await self.db.flush()
@@ -187,16 +210,24 @@ class ScreeningScheduleNotices:
             return False
         return True
 
-    async def _forget(self, record_id: str, keep: Optional[date] = None) -> None:
+    async def _forget(
+        self, record_id: str, keep: Optional[Tuple[date, str]] = None
+    ) -> None:
         """Drop the record's notice rows, except the one for ``keep``."""
         statement = delete(ScreeningScheduleNotice).where(
             ScreeningScheduleNotice.screening_record_id == record_id
         )
         if keep is not None:
-            statement = statement.where(ScreeningScheduleNotice.scheduled_date != keep)
+            on, at_key = keep
+            statement = statement.where(
+                ~(
+                    (ScreeningScheduleNotice.scheduled_date == on)
+                    & (ScreeningScheduleNotice.scheduled_time_key == at_key)
+                )
+            )
         await self.db.execute(statement)
 
-    async def _release(self, record_id: str, on: date) -> None:
+    async def _release(self, record_id: str, on: date, at_key: str) -> None:
         """Remove a claim whose email did not go, so a later save retries.
 
         A delete and commit rather than a rollback: a rollback expires every
@@ -207,6 +238,7 @@ class ScreeningScheduleNotices:
             delete(ScreeningScheduleNotice).where(
                 ScreeningScheduleNotice.screening_record_id == record_id,
                 ScreeningScheduleNotice.scheduled_date == on,
+                ScreeningScheduleNotice.scheduled_time_key == at_key,
             )
         )
         await self.db.commit()
@@ -279,6 +311,8 @@ class ScreeningScheduleNotices:
             return NoticeOutcome.OPTED_OUT
 
         record_id = str(record.id)
+        scheduled_at = record.scheduled_time
+        at_key = time_key(scheduled_at)
         screening_name = await self._screening_name(record)
         office = await ScreeningInfoPageService(self.db).office_fields(organization_id)
         details_html, details_text = templates.office_details(office)
@@ -286,7 +320,8 @@ class ScreeningScheduleNotices:
         context = {
             "recipient_name": member.preferred_name or member.first_name or "",
             "screening_name": screening_name,
-            "scheduled_date": scheduled_on.strftime("%B %d, %Y"),
+            "scheduled_date": templates.appointment_when(scheduled_on, scheduled_at),
+            "scheduled_time": templates.time_label(scheduled_at),
             **templates.office_variables(office),
             "office_details_html": details_html,
             "office_details_text": details_text,
@@ -296,22 +331,37 @@ class ScreeningScheduleNotices:
             org, TEMPLATE, context
         )
 
-        await self._forget(record_id, keep=scheduled_on)
-        if not await self._claim(organization_id, record_id, scheduled_on):
+        invite = build_invite(
+            record_id=record_id,
+            on=scheduled_on,
+            at=scheduled_at,
+            zone=scheduling_timezone(org),
+            location=", ".join(
+                filter(
+                    None,
+                    [
+                        context["office_name"],
+                        context["office_address"],
+                    ],
+                )
+            ),
+            info_url=context["info_url"],
+            sequence=int(datetime.now(timezone.utc).timestamp()),
+        )
+
+        await self._forget(record_id, keep=(scheduled_on, at_key))
+        if not await self._claim(organization_id, record_id, scheduled_on, at_key):
             await self.db.commit()
             return NoticeOutcome.ALREADY_SENT
         # No db=: the message-history copy would keep the body, and with it
         # the member's screening, in plaintext. Without it no template copies
         # are looked up either, on top of RECIPIENT_ONLY_TYPES refusing them.
         try:
-            accepted, _failed = await EmailService(org).send_email(
-                to_emails=[member_email],
-                subject=subject,
-                html_body=html_body,
-                text_body=text_body or None,
+            accepted, _failed = await self._send_with_invite(
+                org, member_email, subject, html_body, text_body, invite
             )
         except Exception:
-            await self._release(record_id, scheduled_on)
+            await self._release(record_id, scheduled_on, at_key)
             raise
         if accepted > 0:
             await self.db.commit()
@@ -321,5 +371,35 @@ class ScreeningScheduleNotices:
                 record_id,
             )
             return NoticeOutcome.SENT
-        await self._release(record_id, scheduled_on)
+        await self._release(record_id, scheduled_on, at_key)
         return NoticeOutcome.FAILED
+
+    @staticmethod
+    async def _send_with_invite(
+        org: Organization,
+        to_email: str,
+        subject: str,
+        html_body: str,
+        text_body: Optional[str],
+        invite: str,
+    ) -> Tuple[int, int]:
+        """Send the confirmation with its ``.ics`` attached.
+
+        ``send_email`` attaches files by path, so the invite is written to a
+        private temporary directory for the length of the send and removed
+        whatever happens — it names the member's appointment.
+        """
+        directory = tempfile.mkdtemp(prefix="screening-invite-")
+        try:
+            path = os.path.join(directory, INVITE_FILENAME)
+            with open(path, "w", encoding="utf-8", newline="") as handle:
+                handle.write(invite)
+            return await EmailService(org).send_email(
+                to_emails=[to_email],
+                subject=subject,
+                html_body=html_body,
+                text_body=text_body or None,
+                attachment_paths=[path],
+            )
+        finally:
+            shutil.rmtree(directory, ignore_errors=True)

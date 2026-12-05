@@ -21,7 +21,7 @@ import AdminPageHeader from '../../../components/admin/AdminPageHeader';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { mapServerFieldErrors } from '../../../utils/serverFieldErrors';
-import { formatCalendarDate } from '../../../utils/dateFormatting';
+import { formatCalendarDate, formatTimeOfDay } from '../../../utils/dateFormatting';
 import { SCREENING_TYPE_LABELS, SCREENING_STATUS_LABELS, SCREENING_STATUS_COLORS, SCREENING_INFO_PATH } from '../types';
 import type {
   ScreeningRequirement,
@@ -379,7 +379,11 @@ export const MedicalScreeningPage: React.FC = () => {
                     {record.requirement_name ? ` — ${record.requirement_name}` : ''}
                     {canViewNarrative && record.provider_name ? ` — ${record.provider_name}` : ''}
                     {/* Calendar dates, spelled out (W71: these printed as "2026-11-01"). */}
-                    {record.scheduled_date ? ` — Scheduled: ${formatCalendarDate(record.scheduled_date)}` : ''}
+                    {record.scheduled_date
+                      ? ` — Scheduled: ${formatCalendarDate(record.scheduled_date)}${
+                          record.scheduled_time ? ` at ${formatTimeOfDay(record.scheduled_time)}` : ''
+                        }`
+                      : ''}
                     {record.completed_date ? ` — Completed: ${formatCalendarDate(record.completed_date)}` : ''}
                     {record.expiration_date ? ` — Expires: ${formatCalendarDate(record.expiration_date)}` : ''}
                   </p>

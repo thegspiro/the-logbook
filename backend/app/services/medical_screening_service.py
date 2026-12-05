@@ -703,6 +703,7 @@ class MedicalScreeningService:
             screening_type=data.screening_type,
             status=data.status,
             scheduled_date=data.scheduled_date,
+            scheduled_time=data.scheduled_time,
             completed_date=data.completed_date,
             expiration_date=data.expiration_date,
             provider_name=data.provider_name,
@@ -751,6 +752,10 @@ class MedicalScreeningService:
                 changes["requirement_id"], organization_id
             )
         apply_updates(record, changes)
+        # Checked on the result, not the request: an update may clear the date
+        # and leave a stored time behind, or set a time on a dated record.
+        if record.scheduled_time is not None and record.scheduled_date is None:
+            raise ValueError("Add the scheduled date for this appointment time.")
         if reviewed_by and data.status in ("passed", "failed", "waived"):
             from datetime import datetime, timezone
 

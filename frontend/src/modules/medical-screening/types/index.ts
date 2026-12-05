@@ -102,6 +102,8 @@ export interface ScreeningRecord {
   screening_type: ScreeningType;
   status: ScreeningStatus;
   scheduled_date?: string | undefined;
+  /** Wall-clock "HH:MM" (or "HH:MM:SS") in the department's timezone. */
+  scheduled_time?: string | undefined;
   completed_date?: string | undefined;
   expiration_date?: string | undefined;
   provider_name?: string | undefined;
@@ -127,6 +129,8 @@ export interface ScreeningRecordCreate {
   screening_type: ScreeningType;
   status?: ScreeningStatus | undefined;
   scheduled_date?: string | undefined;
+  /** Wall-clock "HH:MM" (or "HH:MM:SS") in the department's timezone. */
+  scheduled_time?: string | undefined;
   completed_date?: string | undefined;
   expiration_date?: string | undefined;
   provider_name?: string | undefined;
@@ -144,6 +148,7 @@ export interface ScreeningRecordUpdate {
   // (CLAUDE.md pitfall #1 — omitting the key on an update leaves the old
   // value, including PHI, in place), so the type has to accept null too.
   scheduled_date?: string | null | undefined;
+  scheduled_time?: string | null | undefined;
   completed_date?: string | null | undefined;
   expiration_date?: string | null | undefined;
   provider_name?: string | null | undefined;
