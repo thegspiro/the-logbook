@@ -391,6 +391,11 @@ class AttendanceWaiverDeclineReminder(Base):
     is not sent (at most once): the event page and the decline itself already
     offered the request, so a lost reminder loses a nudge, never the option.
 
+    A member who declines and unticks "Ask to be excused" is recorded the
+    same way, with ``sent_at`` left NULL (owner decision 2026-12-05): they
+    answered the question the reminder would ask
+    (``record_declined_without_asking``).
+
     There is no request row to hang this on, which is why it is not an
     ``AttendanceWaiverEmailSend``: the member has, by definition, not asked.
     Every reference cascades: a reminder about a deleted event, member or
