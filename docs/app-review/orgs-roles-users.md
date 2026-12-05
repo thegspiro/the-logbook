@@ -2,7 +2,8 @@
 
 **Prefix:** `ORU2` · **Iteration:** B21 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-25 (pass 5), 2026-11-26 (pass 6)
+2026-10-25 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 **Backend:** the privilege-management surface — `endpoints/roles.py` +
 `role_service.py` + `core/permissions.py`, `endpoints/organizations.py` +
@@ -14,6 +15,165 @@ module read), ORU-6, ORU-8 (PII), ORU-9 fixed; ORU-7 (role-edit ceiling, last-ad
 member-role guard) left open.
 
 ---
+
+## Pass 8 (2026-12-05) — concurrent writes, failed loads read as empty, and member screens that showed another member: 10 fixed, 0 new flags
+
+### Scope
+
+The only in-scope change since pass 7 is `96395c8df` (Short Links). It adds
+`links.view` and `links.manage`, and a `links` module flag that is off by
+default. Its grant migration only adds missing grants, only to system
+positions, and can be run twice safely. Adding grants is the safe direction
+(pitfall #23).
+
+The pass then worked through pass 7's open list. Both reads were delegated,
+and every finding was re-checked against the code before it was recorded.
+Each fix has a test that was red on the unfixed code. No permission check was
+changed. ORU2-40 to ORU2-46 are unused.
+
+### Fixed — backend
+
+#### ORU2-37 — MED — A double-tapped first consent answered 500 — ✅ FIXED
+
+**Cause.** Both saves found no row and both inserted one, so the second hit
+`idx_user_consent_unique` (pitfall #36).
+
+**Fix.** `set_consent` now locks the member's row and then reads the consent
+with a locking read, so the second save updates the row the first one
+committed. Locking the consent read alone would deadlock on the insert,
+because there is no row to lock.
+
+#### ORU2-38 — MED — A stint replacement could reopen a drop made meanwhile — ✅ FIXED
+
+**Cause.** `PUT /users/{id}/service-periods` checked "one open stint, only
+while serving" against an unlocked copy. A drop committed in between was
+missed, and the stint the drop had closed was saved back open.
+
+**Fix.** The member row, then the stints, are now locked in the same order the
+status-change path takes them (pitfall #27). A save that conflicts with a drop
+now answers 400.
+
+#### ORU2-39 — LOW/MED — Two checklist acknowledgements at once lost one — ✅ FIXED
+
+**Cause.** The new list was built from an unlocked read of the settings.
+
+**Fix.** The route now reads the settings under the organization lock that
+the write already takes. `get_organization_settings` gains an optional
+`for_update` parameter, which is off by default.
+
+All three tests drive two committing sessions: `test_orgs_roles_users_pass8_integration.py`.
+
+### Fixed — frontend
+
+#### ORU2-47 — MED — Label printers read a failed load as no printers, then moved the default — ✅ FIXED
+
+**What happened.** When the list failed to load, the section said "No label
+printers yet". Add then pre-ticked Default, so saving moved the default off
+the department's existing printer.
+
+**Now.** A failed load shows an alert with Try again. Default is pre-ticked
+only when the list loaded and is empty.
+
+#### ORU2-48 — MED — EVOC levels read a failed load as an empty ladder — ✅ FIXED
+
+**What happened.**
+
+- A failed load of the levels read as "No EVOC levels configured", and Add
+  Level suggested level 1 again.
+- A failed load of the training programs labelled every linked level "No
+  certifying program".
+
+**Now.** Either failure shows an alert with Try again, and Add Level waits for
+a successful load.
+
+#### ORU2-49 — LOW/MED — The ID-card tap log kept the previous filter's rows after a failure — ✅ FIXED
+
+**What happened.** After a failed load, the previous filter's taps and total
+stayed on screen, and Export stayed available.
+
+**Now.** A failed load clears both, and the error is an alert with Try again.
+
+#### ORU2-50 — LOW/MED — Sign-in, Storage and Email credential fields had no accessible names — ✅ FIXED
+
+**What happened.** A screen reader announced client secrets, keys and
+passwords as unnamed fields.
+
+**Now.**
+
+- Labels are tied to their inputs.
+- The show and hide toggles are named.
+- The pickers are named groups with `aria-pressed`.
+- The no-platform warning is `role="alert"`.
+
+#### ORU2-51 — MED — A member profile could show another member's data — ✅ FIXED
+
+**What happened.** Moving from one member to another keeps the page mounted.
+A late answer for the first member replaced the second on the second's
+address, beside the second member's edit actions. A failed load for the
+second member left the first member's leave, training and hours on screen.
+
+**Now.** Each load drops an answer for a member no longer shown, and the
+per-member records are cleared when the member changes.
+
+#### ORU2-52 — MED — The admin edit form could be filled with another member's record — ✅ FIXED
+
+**What happened.** The same late-answer race refilled the form with the first
+member's record, and Save then wrote it to the second member.
+
+**Now.** Only the latest load fills the form.
+
+#### ORU2-53 — LOW — Consent saves shared one in-flight slot — ✅ FIXED
+
+**What happened.** Answering a second consent re-enabled the first while its
+save was still running.
+
+**Now.** Each consent is held until its own save answers, tracked in a ref.
+
+### Flagged
+
+No new flags. ORU2-34 to ORU2-36 are unchanged.
+
+### Open (LOW, recorded here only)
+
+- The ID-card Coverage and Settings tabs show their load error without
+  `role="alert"` or Try again.
+- The ID-card roster keeps old cards beside a reload error.
+- `StorageLocationPanel`'s load error has no Try again.
+- These buttons are below the 44px touch minimum:
+  - the show and hide buttons in the credential fields, about 16px;
+  - the label printers' Edit and Remove buttons.
+
+### Verified good ✅
+
+- **Settings writes:** the other `update_organization_settings` callers send
+  whole sections, and profile visibility, event needs and the bottom
+  navigation replace whole values (pitfall #12).
+- **Clears and searches:** no `exclude_none`, no skip-on-None writes, and no
+  unescaped `like` in scope.
+- **Payloads:** update payloads clear with `null`, and create payloads omit
+  blanks.
+- **Dialogs:** deletes use `useConfirm`.
+- **Secrets:** settings secrets are still returned redacted and never stored
+  on the client. Pass 7's guard against saving over settings that failed to
+  load is intact.
+- **Rank editor:** `98360492a`, the rank editor seat queue, is correct.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8`, `black` and `isort` are clean on the changed files.
+  - `mypy_ratchet.py` reports 0 errors.
+  - `check_endpoint_permissions.py --strict` reports 0 errors.
+  - Serial runs passed:
+    - 286 tests: the consent, service-history, member-status, organization
+      settings and setup-checklist tests, plus the sweep tests;
+    - 651 tests: every file touching these paths.
+  - The new file collects no tests for the unit job.
+- **Frontend:**
+  - `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0` are
+    clean.
+  - 41 files, 535 tests passed.
+  - The build is clean, and the initial bundle is 407.0 KB, the same as main.
 
 ## Pass 7 (2026-12-01) — anonymization, the tier scan, settings, member import and the screens pass 6 left unread: 9 fixed, 3 flagged
 
