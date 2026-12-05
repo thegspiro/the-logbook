@@ -450,6 +450,7 @@ export interface FiledCandidateResult {
 export interface FiledPositionResult {
   position: string;
   label?: string | null;
+  ballot_item_id?: string | null;
   total_votes: number;
   candidates: FiledCandidateResult[];
 }

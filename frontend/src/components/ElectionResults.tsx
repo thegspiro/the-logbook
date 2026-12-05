@@ -13,11 +13,15 @@ import { getErrorMessage } from '../utils/errorHandling';
 import { formatDateTime } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { getVictoryDescription } from '../utils/electionHelpers';
+import { contestName } from '../utils/ballotItemLabel';
 import { StatGrid } from '@/components/ux/StatGrid';
 
 interface ElectionResultsProps {
   electionId: string;
   election: Election;
+  /** Bumped by the page after a vote is cast, so a tally shown beside the
+   *  ballot (results visible immediately) re-reads and includes it. */
+  refreshKey?: number;
 }
 
 /** Renders a single candidate's result row with vote count, percentage, and progress bar. */
@@ -106,7 +110,7 @@ const REVISION_LABELS: Record<string, string> = {
   write_ins_merged: 'write-in candidates were merged',
 };
 
-export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, election }) => {
+export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, election, refreshKey = 0 }) => {
   const tz = useTimezone();
   const [results, setResults] = useState<ElectionResultsType | null>(null);
   const [loading, setLoading] = useState(true);
@@ -114,11 +118,13 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
 
   useEffect(() => {
     void fetchResults();
-  }, [electionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [electionId, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchResults = async () => {
     try {
-      setLoading(true);
+      // Only the first read shows the loading state; a refresh after a vote
+      // updates the tally in place rather than blanking it.
+      if (!results) setLoading(true);
       setError(null);
       const data = await electionService.getResults(electionId);
       setResults(data);
@@ -291,11 +297,11 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
               : 'Results by Position'}
           </h3>
           {results.results_by_position.map((positionResult) => {
-            const contestName = positionResult.label || positionResult.position;
+            const name = contestName(positionResult);
             return (
               <div key={positionResult.position} className="bg-theme-surface rounded-lg p-6 backdrop-blur-xs">
                 <div className="mb-4 flex items-center justify-between">
-                  <h4 className="text-md text-theme-text-primary font-semibold">{contestName}</h4>
+                  <h4 className="text-md text-theme-text-primary font-semibold">{name}</h4>
                   <span className="text-theme-text-muted text-sm">
                     {positionResult.total_votes} {positionResult.total_votes === 1 ? 'vote' : 'votes'}
                   </span>
@@ -304,9 +310,15 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
                 {positionResult.is_tie && (
                   <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 p-3" role="alert">
                     <p className="text-sm text-amber-700 dark:text-amber-300">
-                      {(results.tie_policy ?? 'co_winners') === 'co_winners'
-                        ? `Tie for ${contestName} — the tied candidates are declared co-winners per the election's tie policy.`
-                        : `Unresolved tie for ${contestName} — no winner is declared. ${TIE_POLICY_LABELS[results.tie_policy ?? 'co_winners'] ?? ''}`}
+                      {/* A failed quorum clears every winner server-side, so
+                          the tie policy has nothing to settle: describing
+                          co-winners or a resolution here contradicted the
+                          "not valid until quorum" notice above (#29). */}
+                      {results.quorum_met === false
+                        ? `Tie for ${name} — quorum was not met, so no winner is declared and the tie is not resolved.`
+                        : (results.tie_policy ?? 'co_winners') === 'co_winners'
+                          ? `Tie for ${name} — the tied candidates are declared co-winners per the election's tie policy.`
+                          : `Unresolved tie for ${name} — no winner is declared. ${TIE_POLICY_LABELS[results.tie_policy ?? 'co_winners'] ?? ''}`}
                     </p>
                   </div>
                 )}

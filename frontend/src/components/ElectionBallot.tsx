@@ -19,6 +19,7 @@ import toast from 'react-hot-toast';
 import { electionService } from '../services/api';
 import type { Election, MemberBallotProxy, MemberBallotResponse } from '../types/election';
 import { getErrorMessage } from '../utils/errorHandling';
+import { ballotItemTitle } from '../utils/ballotItemLabel';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { VerifyReceipt } from './VerifyReceipt';
 import { BallotItemCard } from './ballot/BallotItemCard';
@@ -107,12 +108,13 @@ export const ElectionBallot: React.FC<ElectionBallotProps> = ({ electionId, onVo
     if (!ballot) return;
     const unnamed = missingWriteIn(choices, openItems);
     if (unnamed) {
-      setError(`Enter a name for your write-in on: ${unnamed.title}`);
+      setError(`Enter a name for your write-in on: ${ballotItemTitle(unnamed)}`);
       return;
     }
     const summary = openItems
       .map(
-        (item) => `${item.title}: ${choiceLabel(choices[item.id], ballot.candidates, itemForm(item, ballot.election))}`
+        (item) =>
+          `${ballotItemTitle(item)}: ${choiceLabel(choices[item.id], ballot.candidates, itemForm(item, ballot.election))}`
       )
       .join('; ');
     const ok = await confirm({
@@ -136,7 +138,19 @@ export const ElectionBallot: React.FC<ElectionBallotProps> = ({ electionId, onVo
       onVoteCast?.();
       await loadBallot(votingFor);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Failed to cast ballot'));
+      const refusal = getErrorMessage(err, 'Failed to cast ballot');
+      setError(refusal);
+      // A refusal usually means the ballot moved under the member — an item
+      // voted on from another tab or by their proxy, or one that closed — and
+      // the screen still offers it, so a retry would send the same refused
+      // vote. Re-read the server's ballot in place: no loading screen and no
+      // choice reset, so what is still open keeps the member's selections and
+      // the refusal stays readable above it.
+      try {
+        setBallot(await electionService.getMemberBallot(electionId, votingFor || undefined));
+      } catch {
+        setError(`${refusal} The ballot could not be refreshed; reload the page before trying again.`);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -303,7 +317,7 @@ export const ElectionBallot: React.FC<ElectionBallotProps> = ({ electionId, onVo
             <p id="member-ballot-submit-help" className="text-theme-text-muted text-sm" aria-live="polite">
               {`${unanswered.length} item${unanswered.length === 1 ? '' : 's'} still need${
                 unanswered.length === 1 ? 's' : ''
-              } a selection or Abstain: ${unanswered.map((i) => i.title).join(', ')}.`}
+              } a selection or Abstain: ${unanswered.map(ballotItemTitle).join(', ')}.`}
             </p>
           )}
         </div>
