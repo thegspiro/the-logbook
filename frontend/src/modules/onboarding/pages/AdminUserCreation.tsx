@@ -195,9 +195,11 @@ const SystemOwnerCreation: React.FC = () => {
           email: formData.email,
           password: formData.password,
           password_confirm: formData.confirmPassword,
-          first_name: formData.firstName,
-          last_name: formData.lastName,
-          membership_number: formData.membershipNumber || undefined,
+          // The server stores these as received. A number of only spaces would
+          // count as given and take the place of the department's next number.
+          first_name: formData.firstName.trim(),
+          last_name: formData.lastName.trim(),
+          membership_number: formData.membershipNumber.trim() || undefined,
         });
 
         if (response.error) {
@@ -222,8 +224,8 @@ const SystemOwnerCreation: React.FC = () => {
         // IT Team step can auto-populate the primary contact.
         // Must happen before clearing form data.
         useOnboardingStore.getState().setSystemOwnerInfo({
-          firstName: formData.firstName,
-          lastName: formData.lastName,
+          firstName: formData.firstName.trim(),
+          lastName: formData.lastName.trim(),
           email: formData.email,
         });
 
@@ -369,6 +371,7 @@ const SystemOwnerCreation: React.FC = () => {
                     type="text"
                     id="firstName"
                     name="firstName"
+                    maxLength={100}
                     value={formData.firstName}
                     onChange={handleChange}
                     onBlur={handleBlur}
@@ -394,6 +397,7 @@ const SystemOwnerCreation: React.FC = () => {
                     type="text"
                     id="lastName"
                     name="lastName"
+                    maxLength={100}
                     value={formData.lastName}
                     onChange={handleChange}
                     onBlur={handleBlur}
@@ -423,6 +427,7 @@ const SystemOwnerCreation: React.FC = () => {
                   type="text"
                   id="membershipNumber"
                   name="membershipNumber"
+                  maxLength={50}
                   value={formData.membershipNumber}
                   onChange={handleChange}
                   className="form-input placeholder-theme-text-muted py-3 transition-all"
