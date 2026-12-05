@@ -44,6 +44,8 @@ const attendance = (period_start: string, period_end: string): EventAttendanceRe
 });
 
 function openJanuaryReport() {
+  // Discards whatever comparison an earlier test left on its way.
+  useReportsStore.getState().clearComparison();
   useReportsStore.setState({
     generatingReportType: null,
     activeReportType: 'event_attendance',
