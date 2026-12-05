@@ -1,6 +1,6 @@
 # Application Review — Onboarding (Tier B)
 
-## Pass 8 (2026-12-05) — the rest of the route file and wizard, and a session that lapsed mid-setup (5 fixed, 5 flagged)
+## Pass 8 (2026-12-05) — the rest of the route file and wizard, and a session that lapsed mid-setup (5 fixed, 4 flagged)
 
 Pass 7 left the rest of the onboarding route file and wizard unread. This pass
 read both end to end, in sections. The only change since pass 7 that touches
