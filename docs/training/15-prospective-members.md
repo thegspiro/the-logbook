@@ -98,12 +98,108 @@ pipeline never has to mark it.
 | **When an Applicant Becomes a Member** | The member class and starting status for operational and for administrative applicants. See [What Happens on Conversion](#what-happens-on-conversion)                                                                                                                                                                   |
 | **Public Application Status Page**     | "Let applicants check their application status through a public link". See [Public Application Status Page](#public-application-status-page)                                                                                                                                                                            |
 | **Show upcoming stages**               | Under the status-page switch. Untick it and applicants see only the visible stages they have completed — not the stage they are on, and not how many remain. On by default                                                                                                                                              |
+| **Pause Recruitment**                  | _(2026-12-04)_ Its own card. Stop taking applicants into this pipeline for a while, and re-open it later. Not shown for a template pipeline. See [Pausing Recruitment](#pausing-recruitment-2026-12-04)                                                                                                                 |
 
 ![The Automatic Transfer to Membership card on Pipeline Settings, with its tickbox unticked](./images/15-20-auto-transfer-card.png)
 
 ---
 
 ![When an Applicant Becomes a Member: Operational applicants become Operational / Probationary, Administrative applicants Administrative / Regular, with Save Conversion Settings](./images/15-21-conversion-settings-card.png)
+
+### Pausing Recruitment _(2026-12-04)_
+
+**Required Permission:** Manage prospective members and pipeline
+
+When your department is not taking new members for a while (a full recruit
+class, a hiring freeze, the off-season), pause recruitment on the pipeline
+instead of unpublishing your form. A pause belongs to one pipeline, so a
+department with two pipelines can pause one and leave the other open.
+
+1. Open **Pipeline Settings** and choose the pipeline.
+2. Find the **Pause Recruitment** card.
+3. Under **New applications during the pause**, choose one:
+   - **Keep new applications on file** — "The application form stays open.
+     Each applicant is emailed that the application was received and will be
+     kept until recruitment re-opens, and none of the usual stage emails are
+     sent."
+   - **Close the application form** — "The form shows your message in place
+     of its questions, and nothing is collected."
+4. Tick **Also put applicants already in the pipeline on hold** if they
+   should wait too. The card says how many are in progress now. On hold, they
+   cannot be moved and get no follow-up form reminders until recruitment
+   re-opens. You choose this only when the pause begins.
+5. Optionally type a **Message on the application form** (up to 1,000
+   characters). Left blank, the form shows a built-in notice.
+6. Optionally set **Re-open automatically on**. Left blank, recruitment stays
+   paused until someone re-opens it. The date is checked once an hour, so
+   recruitment re-opens within the hour after it.
+7. Select **Pause Recruitment**. The confirmation, **Pause recruitment?**,
+   sums up what will happen; select **Pause recruitment** (or **Keep it
+   open**). The message **Recruitment paused** confirms it.
+
+While the pause is on, the card says **Recruitment is paused** since when,
+when it re-opens (or "It stays paused until someone re-opens it."), and how
+many applications are kept on file and how many applicants are on hold. You
+can change the choice of what happens to new applications, the message and
+the date, then select **Save Pause Settings**.
+
+**What applicants see while it is paused**
+
+| Choice                            | On the public application form                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Keep new applications on file** | A notice above the questions, **Applications are being kept on file**, with your message (or "We are not processing new applications right now. You can still apply: we will keep your application on file and contact you when recruitment re-opens.") and the re-opening date if you set one. After sending: "Thank you. Your application has been received and will be kept on file until recruitment re-opens." |
+| **Close the application form**    | **Applications are closed for now** and your message (or "We are not accepting applications right now. Please check back later.") in place of the questions, and "Applications are expected to re-open on …" if you set a date. Nothing can be sent                                                                                                                                                                 |
+
+- **Kept on file** applications become applicants on the pipeline's first
+  stage, marked **On Hold**. The applicant gets only the **Application
+  Received While Recruitment Is Paused** email: no stage email and no
+  follow-up form. Applying twice with the same email address keeps the
+  first application; no second one is made.
+- **A closed form** collects nothing. A guest who signs in at a recruitment
+  event is still signed in, but is not added to the pipeline.
+- **You can still add an applicant by hand** with **Add Applicant**. A pause
+  does not stop an officer.
+- **In the applicant's drawer**, a held applicant carries a note: "Held by the
+  recruitment pause: this application arrived while recruitment was paused
+  and is being kept on file." (or, for someone already in progress, "Held by
+  the recruitment pause, which put applicants already in the pipeline on
+  hold."), followed by "Re-opening recruitment releases it and emails the
+  applicant. Resuming it here releases this applicant alone, with no email."
+
+**Re-opening**
+
+Select **Re-open Recruitment** on the card, or let the date you set do it.
+The confirmation, **Re-open recruitment?**, says how many held applicants
+will be released; select **Re-open recruitment** (or **Stay paused**).
+
+- Every applicant the pause was holding goes back to **Active** and gets the
+  **Recruitment Re-opened** email.
+- Applications kept on file then start properly at the first stage, as if
+  they had just arrived. A stored application form completes its stage, which
+  sends the pipeline's next email.
+- The release runs in the background, so the board may take a moment to
+  catch up.
+- **An applicant you dealt with during the pause is left as you left them.**
+  Choosing any status for a held applicant (rejecting them, for example) takes
+  them out of the pause's hands, so re-opening does not bring them back.
+- **Resuming one held applicant early** with **Resume** releases that
+  applicant alone and sends no re-opened email.
+- If a held application's email address now belongs to another active
+  applicant on the pipeline, it stays **On Hold** for you to settle.
+
+Applications kept on file are not deleted after any period, and Auto-Purge
+does not touch them (it deletes only **Inactive** applications).
+
+> **Screenshot needed** (`15-48-pause-recruitment-card.png`): the **Pause
+> Recruitment** card on **Pipeline Settings** while a pause is on, showing
+> **Recruitment is paused** with a re-opening date, **Keep new applications on
+> file** chosen, a message, and the **Re-open Recruitment** and **Save Pause
+> Settings** buttons.
+
+> **Screenshot needed** (`15-49-public-form-recruitment-closed.png`): the
+> public membership application form for a pipeline paused with **Close the
+> application form**, showing **Applications are closed for now**, the
+> department's message and the expected re-opening date, on a phone.
 
 ## Stage Types
 
@@ -354,6 +450,9 @@ an applicant from each submission, in the pipeline one of whose stages names
 that form, or in your default pipeline when none does. If your department uses
 the Public Website, its **Join us** page can link to that form: see
 [Administration → The Public Website](./08-admin-reports.md#the-join-page-2026-11-30).
+While that pipeline's recruitment is paused, the form keeps applications on
+file or is closed, as the pause says; see
+[Pausing Recruitment](#pausing-recruitment-2026-12-04).
 
 ### Duplicate Detection
 
@@ -1522,6 +1621,8 @@ one sent to an applicant closes with the **Public** footer by default.
 | **Application Contact Details Changed** _(2026-10-29)_  | A follow-up form changes the applicant's email. Sent to the **old** address                                                                                     | `first_name`, `applicant_name`, `changed_details`                                                                        |
 | **Application Follow-up Form Reminder** _(2026-10-29)_  | Seven days after the last contact, up to three times, while a follow-up form is unsubmitted. See [Reminders](#reminders-2026-10-29)                             | `first_name`, `applicant_name`, `form_name`, `form_url`, `reminder_number`, `draft_note_html`, `draft_note_text`         |
 | **Application Follow-up Form Submitted** _(2026-10-29)_ | An applicant submits a follow-up form. Sent to the membership coordinators, not the applicant. See [The coordinator notice](#the-coordinator-notice-2026-10-29) | `recipient_name`, `applicant_name`, `form_name`, `stage_name`, `applicant_url`, `contact_note_html`, `contact_note_text` |
+| **Application Received While Recruitment Is Paused**    | An application arrives while the pipeline keeps new applications on file. See [Pausing Recruitment](#pausing-recruitment-2026-12-04)                            | `first_name`, `applicant_name`, `received_date`, `reopen_date`, `reopening_note`                                         |
+| **Recruitment Re-opened**                               | Recruitment re-opens. Sent to every applicant the pause was holding                                                                                             | `first_name`, `applicant_name`                                                                                           |
 
 - **`status_url` is the applicant's private link.** Keep it in the Application
   Status Link template: delivering it is the reason the email exists.
@@ -1547,7 +1648,12 @@ one sent to an applicant closes with the **Public** footer by default.
   written.
 - **Untouched templates read as before.** The built-in wording of the first two
   is what those emails said before they became templates.
+- **`reopening_note` is a sentence**, "We expect to re-open recruitment on
+  _date_.", and is empty when the pause has no date, as is `reopen_date`
+  _(2026-12-04)_.
 - **Switching a template off stops that email.** Nothing goes out in its place.
+  Switching off **Recruitment Re-opened** re-opens recruitment without telling
+  anyone.
   **Application Status Link**, **Application Follow-up Form** and
   **Application Contact Details Changed** cannot be switched off, because the
   applicant has no other way to receive what they carry _(2026-10-29)_.
@@ -1678,6 +1784,9 @@ Alex Rivera is now a full member of the Oakville Fire Department.
 | The inactivity warning never appears                     | Check the pipeline's Inactivity Timeout settings. If they are right, ask your IT administrator to check that The Logbook's nightly jobs are running.                                                                                                                                                                                              |
 | Documents do not download                                | Check the document finished uploading. If it did, ask your IT administrator to check file storage.                                                                                                                                                                                                                                                |
 | A bulk advance fails for some applicants                 | Applicants at the final stage cannot advance further. Read the reason given for each.                                                                                                                                                                                                                                                             |
+| New applicants arrive **On Hold** with no stage email    | Recruitment is paused on that pipeline with **Keep new applications on file**. See [Pausing Recruitment](#pausing-recruitment-2026-12-04)                                                                                                                                                                                                         |
+| The form says **Applications are closed for now**        | Recruitment is paused on its pipeline with **Close the application form**. Re-open it, or switch the pause to **Keep new applications on file**, on **Pipeline Settings**                                                                                                                                                                         |
+| Recruitment did not re-open on the date set              | The date is checked once an hour, so allow up to an hour after it. If it is still paused, ask your IT administrator to check that The Logbook's scheduled tasks are running                                                                                                                                                                       |
 
 ---
 
@@ -1732,6 +1841,11 @@ work differently from what they may say.
   uses it.
 - **Cal.com bookings do not advance anyone.** Only the end of the meeting does;
   your IT administrator may need to update the Cal.com setup.
+- **Recruitment can be paused per pipeline** _(2026-12-04)_. Older notes may
+  tell you to unpublish the application form when the department is not
+  recruiting. Pause the pipeline instead, so the form says why and, if you
+  choose, keeps applications on file; see
+  [Pausing Recruitment](#pausing-recruitment-2026-12-04).
 - **The final stage is not dragged past** _(2026-11-30)_. A drag forward off
   the final stage once converted the applicant on the pipeline's defaults, or
   moved them past **Convert**. Members converted that way may have the wrong

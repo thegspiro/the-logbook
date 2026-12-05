@@ -150,6 +150,7 @@ interface ProspectiveMembersState {
   // Applicant actions
   fetchApplicants: (page?: number) => Promise<void>;
   fetchApplicant: (id: string) => Promise<void>;
+  refreshApplicant: (id: string) => Promise<void>;
   setCurrentApplicant: (applicant: Applicant | null) => void;
   advanceApplicant: (id: string, notes?: string, completedItems?: string[]) => Promise<void>;
   regressApplicant: (id: string, notes?: string) => Promise<void>;
@@ -225,9 +226,11 @@ const isPastLastPage = (requested: number, response: PaginatedApplicantList): bo
  * report its error, which would otherwise surface against a list it is no
  * longer describing.
  */
-type FetchKey = 'applicants' | 'inactive' | 'withdrawn' | 'rejected' | 'converted' | 'stats' | 'electionPackage';
+type FetchKey =
+  'applicants' | 'applicant' | 'inactive' | 'withdrawn' | 'rejected' | 'converted' | 'stats' | 'electionPackage';
 const requestTokens: Record<FetchKey, number> = {
   applicants: 0,
+  applicant: 0,
   inactive: 0,
   withdrawn: 0,
   rejected: 0,
@@ -513,20 +516,41 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
     }
   },
 
+  // Opens the drawer on an applicant. The token drops a slow answer for an
+  // applicant the coordinator has since moved off, which would otherwise
+  // replace the one they opened next.
   fetchApplicant: async (id: string) => {
+    const token = beginFetch('applicant');
     set({ isLoadingApplicant: true, error: null });
     try {
       const applicant = await applicantService.getApplicant(id);
+      if (!isCurrentFetch('applicant', token)) return;
       set({
         currentApplicant: applicant,
         isLoadingApplicant: false,
         detailDrawerOpen: true,
       });
     } catch (error) {
+      if (!isCurrentFetch('applicant', token)) return;
       set({
         error: handleStoreError(error, 'Failed to load applicant'),
         isLoadingApplicant: false,
       });
+    }
+  },
+
+  // Re-reads the applicant the drawer is showing, after an action on them.
+  // It never opens the drawer, and its answer is used only while the drawer
+  // still shows that applicant and no other has been opened since — a re-read
+  // landing after the drawer closed reopened it on the applicant just closed.
+  refreshApplicant: async (id: string) => {
+    const token = requestTokens.applicant;
+    const stillShowing = () => isCurrentFetch('applicant', token) && get().currentApplicant?.id === id;
+    try {
+      const applicant = await applicantService.getApplicant(id);
+      if (stillShowing()) set({ currentApplicant: applicant });
+    } catch (error) {
+      if (stillShowing()) set({ error: handleStoreError(error, 'Failed to load applicant') });
     }
   },
 
@@ -555,7 +579,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
       await get().refreshPipelineView();
       const currentApplicant = get().currentApplicant;
       if (currentApplicant?.id === id) {
-        await get().fetchApplicant(id);
+        await get().refreshApplicant(id);
       }
 
       set({ isAdvancing: false });
@@ -577,7 +601,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
       await get().refreshPipelineView();
       const currentApplicant = get().currentApplicant;
       if (currentApplicant?.id === id) {
-        await get().fetchApplicant(id);
+        await get().refreshApplicant(id);
       }
       set({ isRegressing: false });
     } catch (error) {
@@ -596,7 +620,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
       await get().refreshPipelineView();
       const currentApplicant = get().currentApplicant;
       if (currentApplicant?.id === id) {
-        await get().fetchApplicant(id);
+        await get().refreshApplicant(id);
       }
       set({ isAssigningStage: false });
     } catch (error) {
@@ -615,7 +639,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
       await get().refreshPipelineView();
       const currentApplicant = get().currentApplicant;
       if (currentApplicant?.id === id) {
-        await get().fetchApplicant(id);
+        await get().refreshApplicant(id);
       }
       set({ isAdvancing: false });
     } catch (error) {
@@ -635,7 +659,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
       await get().fetchRejectedApplicants();
       const currentApplicant = get().currentApplicant;
       if (currentApplicant?.id === id) {
-        await get().fetchApplicant(id);
+        await get().refreshApplicant(id);
       }
       set({ isRejecting: false });
     } catch (error) {
@@ -654,7 +678,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
       await get().refreshPipelineView();
       const currentApplicant = get().currentApplicant;
       if (currentApplicant?.id === id) {
-        await get().fetchApplicant(id);
+        await get().refreshApplicant(id);
       }
       set({ isHolding: false });
     } catch (error) {
@@ -673,7 +697,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
       await get().refreshPipelineView();
       const currentApplicant = get().currentApplicant;
       if (currentApplicant?.id === id) {
-        await get().fetchApplicant(id);
+        await get().refreshApplicant(id);
       }
       set({ isResuming: false });
     } catch (error) {
@@ -693,7 +717,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
       await get().fetchWithdrawnApplicants();
       const currentApplicant = get().currentApplicant;
       if (currentApplicant?.id === id) {
-        await get().fetchApplicant(id);
+        await get().refreshApplicant(id);
       }
       set({ isWithdrawing: false });
     } catch (error) {
@@ -714,7 +738,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
       await refreshActiveArchiveList(get);
       const currentApplicant = get().currentApplicant;
       if (currentApplicant?.id === id) {
-        await get().fetchApplicant(id);
+        await get().refreshApplicant(id);
       }
       set({ isReactivating: false });
     } catch (error) {

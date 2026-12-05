@@ -1548,6 +1548,14 @@ A value with a comma in it must be in quotes, for example
 | A row that was skipped named an unknown supplier                   | That name is **not** listed                                                                                                        |
 | The name matches a supplier you switched off                       | The item is linked to that supplier                                                                                                |
 | The file is very large                                             | It is refused. Split it into smaller files                                                                                         |
+| _(2026-12-05)_ A value is longer than its field holds              | The row is skipped, for example "Name is longer than 255 characters", or "… is too long to store" for a long description or note   |
+| _(2026-12-05)_ A quantity of more than 2,147,483,647               | The row is skipped: "Quantity is too large"                                                                                        |
+| _(2026-12-05)_ A purchase price of 100,000,000 or more             | The row is skipped: "Purchase price is too large"                                                                                  |
+
+_(2026-12-05)_ The check under the preview now skips the same over-long or
+too-large values that **Import** does. Before, such a row passed the check and
+then failed at **Import** with "An unexpected error occurred"; the result now
+names the field and its limit.
 
 > **Tip.** Start with a small test import (5 to 10 items) before a large one.
 
@@ -1817,6 +1825,13 @@ Items assigned or lent to a member, lost, stolen or retired are not expected on
 a shelf, so they are never reported missing. **Recent audits** lists past
 audits; **View** opens one.
 
+> **If a list cannot load** _(2026-12-05)_. **Recent audits**, the **NFC
+> Tags** card on an item and **Tag Items in Bulk** now say so, with the error
+> and **Try again**, in place of the list. Before, a failed load read as
+> "No shelves audited yet.", "No NFC tags are linked to this item." or "Every
+> matching item already has a working tag.", which could send you to tag an
+> item that already had one.
+
 > **Tip.** Audit one shelf or bin at a time. An audit covers exactly the area you
 > tapped, not the bins inside it.
 
@@ -1987,7 +2002,10 @@ by status (**Active and lost**, **Active** or **Lost**), or search. Then:
 - **Move** a tag onto another target **of the same kind**: an item tag to
   another item, a compartment tag to another compartment. **Move tag …1234**
   opens a search for the new target. To put a tag on something of a different
-  kind, unlink it and link it again there.
+  kind, unlink it and link it again there. _(2026-12-05)_ If you pick a target
+  and then search again, your pick is kept only if the new results still list
+  it; otherwise nothing is picked, so **Move tag** cannot send the tag to
+  something no longer on the screen.
 - **Unlink** a tag. The register asks **Unlink this NFC tag?** first.
 - **CSV** downloads the register as filtered.
 
