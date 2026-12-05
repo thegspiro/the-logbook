@@ -384,9 +384,7 @@ class TestAssigningAMemberWhoHasLeft:
         assert president["user_id"] == member
         assert president["source"] == "assigned"
 
-    async def test_a_member_of_another_department_is_still_refused(
-        self, db_session
-    ):
+    async def test_a_member_of_another_department_is_still_refused(self, db_session):
         org_id = await _insert_org(db_session)
         other = await _insert_member(
             db_session, await _insert_org(db_session), "active"

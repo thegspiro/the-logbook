@@ -1716,9 +1716,7 @@ class TestPushDelivery:
             reviewer_notice(box.name, suggestion.id, reply=False),
         )
 
-        assert sorted(call["user_id"] for call in queued_pushes) == sorted(
-            recipients
-        )
+        assert sorted(call["user_id"] for call in queued_pushes) == sorted(recipients)
         assert {call["organization_id"] for call in queued_pushes} == {dept["org"]}
         assert all(call["tag"] == "suggestions" for call in queued_pushes)
         assert all(
