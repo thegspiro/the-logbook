@@ -152,20 +152,49 @@ describe('documentsService', () => {
 
   // --- downloadDocument ---
   describe('downloadDocument', () => {
-    it('should GET /documents/:id/download as a blob', async () => {
+    it('should GET /documents/:id/download as a blob named as the server named it', async () => {
       const blob = new Blob(['file bytes'], { type: 'application/pdf' });
-      mockGet.mockResolvedValueOnce({ data: blob });
+      mockGet.mockResolvedValueOnce({
+        data: blob,
+        headers: { 'content-disposition': 'attachment; filename="2026-10-08_SOP-101.pdf"' },
+      });
 
-      const result = await documentsService.downloadDocument('d1');
+      const result = await documentsService.downloadDocument('d1', 'sop.pdf');
 
       expect(mockGet).toHaveBeenCalledWith('/documents/d1/download', { responseType: 'blob' });
-      expect(result).toBe(blob);
+      expect(result).toEqual({ blob, filename: '2026-10-08_SOP-101.pdf' });
+    });
+
+    it('falls back to the name it was given when the server names nothing', async () => {
+      const blob = new Blob(['file bytes'], { type: 'application/pdf' });
+      mockGet.mockResolvedValueOnce({ data: blob, headers: {} });
+
+      const result = await documentsService.downloadDocument('d1', 'sop.pdf');
+
+      expect(result).toEqual({ blob, filename: 'sop.pdf' });
     });
 
     it('should propagate errors (e.g. a document with no file, or cross-org 404)', async () => {
       mockGet.mockRejectedValueOnce(new Error('Not Found'));
 
-      await expect(documentsService.downloadDocument('d1')).rejects.toThrow('Not Found');
+      await expect(documentsService.downloadDocument('d1', 'sop.pdf')).rejects.toThrow('Not Found');
+    });
+  });
+
+  describe('downloadPublishedMinutesAttachment', () => {
+    it('keeps the filename the server sends', async () => {
+      const blob = new Blob(['%PDF'], { type: 'application/pdf' });
+      mockGet.mockResolvedValueOnce({
+        data: blob,
+        headers: { 'content-disposition': "attachment; filename*=UTF-8''Treasurer%20report.pdf" },
+      });
+
+      const result = await documentsService.downloadPublishedMinutesAttachment('doc-1', 'att-1', 'treasurer.pdf');
+
+      expect(mockGet).toHaveBeenCalledWith('/documents/doc-1/minutes-attachments/att-1/file', {
+        responseType: 'blob',
+      });
+      expect(result).toEqual({ blob, filename: 'Treasurer report.pdf' });
     });
   });
 

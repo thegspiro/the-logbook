@@ -118,10 +118,19 @@ class DocumentService:
                 self.db.add(folder)
             await self.db.commit()
 
-        return await self.list_folders(organization_id)
+        # A locking read for the same reason as the slug read above: when a
+        # concurrent request created every folder first, nothing was missing,
+        # nothing was committed, and a plain read would answer from a snapshot
+        # taken before those folders existed -- publish_minutes then found no
+        # meeting-minutes folder in the list.
+        return await self.list_folders(organization_id, for_update=True)
 
     async def list_folders(
-        self, organization_id: UUID | str, parent_id: Optional[str] = None
+        self,
+        organization_id: UUID | str,
+        parent_id: Optional[str] = None,
+        *,
+        for_update: bool = False,
     ) -> List[DocumentFolder]:
         """List folders for an organization"""
         query = select(DocumentFolder).where(
@@ -133,6 +142,8 @@ class DocumentService:
             query = query.where(DocumentFolder.parent_id.is_(None))
 
         query = query.order_by(DocumentFolder.sort_order, DocumentFolder.name)
+        if for_update:
+            query = query.with_for_update()
         result = await self.db.execute(query)
         return list(result.scalars().all())
 

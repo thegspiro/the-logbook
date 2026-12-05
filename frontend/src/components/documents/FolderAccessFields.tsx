@@ -11,8 +11,10 @@
  * and refuses settings that would shut the editor out of the folder.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { documentsService, roleService } from '../../services/api';
+import { LoadFailedNotice } from '../training/LoadFailedNotice';
+import { getLoadFailureMessage } from '../../utils/errorHandling';
 import type { FolderRoleOption } from '../../services/documentsService';
 import type { PermissionCategory } from '../../types/role';
 import { folderAccessIncomplete, type FolderAccess, type FolderAccessValue } from './folderAccess';
@@ -36,6 +38,8 @@ export const FolderAccessFields: React.FC<FolderAccessFieldsProps> = ({ value, o
   const [roleOptions, setRoleOptions] = useState<FolderRoleOption[] | null>(null);
   const [removedStale, setRemovedStale] = useState(0);
   const [categories, setCategories] = useState<PermissionCategory[] | null>(null);
+  const [categoriesError, setCategoriesError] = useState<string | null>(null);
+  const [categoriesLoad, setCategoriesLoad] = useState(0);
   const [filter, setFilter] = useState('');
   const isSystem = moduleRights !== undefined;
 
@@ -49,18 +53,30 @@ export const FolderAccessFields: React.FC<FolderAccessFieldsProps> = ({ value, o
       .catch(() => {
         if (!cancelled) setRoleOptions([]);
       });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // A failed load is reported as such: an empty list here read "No permissions
+  // match", which says the department has none rather than that none arrived.
+  useEffect(() => {
+    let cancelled = false;
+    setCategories(null);
+    setCategoriesError(null);
     roleService
       .getPermissionsByCategory()
       .then((list) => {
         if (!cancelled) setCategories(list);
       })
-      .catch(() => {
-        if (!cancelled) setCategories([]);
+      .catch((err: unknown) => {
+        if (!cancelled) setCategoriesError(getLoadFailureMessage(err, 'the permissions'));
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [categoriesLoad]);
+  const retryCategories = useCallback(() => setCategoriesLoad((n) => n + 1), []);
 
   // A folder can still name a position that no longer exists: one deleted
   // before folders stored ids, kept by migration 5b2e9c7d4a18 so the folder
@@ -206,7 +222,9 @@ export const FolderAccessFields: React.FC<FolderAccessFieldsProps> = ({ value, o
             onChange={(event) => setFilter(event.target.value)}
           />
           <div className="border-theme-surface-border max-h-56 overflow-y-auto rounded-md border p-3">
-            {categories === null ? (
+            {categoriesError ? (
+              <LoadFailedNotice message={categoriesError} onRetry={retryCategories} />
+            ) : categories === null ? (
               <p className="text-theme-text-muted text-sm">Loading permissions…</p>
             ) : visibleCategories.length === 0 ? (
               <p className="text-theme-text-muted text-sm">No permissions match.</p>
