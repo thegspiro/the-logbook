@@ -5,7 +5,7 @@
  * approve/reject/edit functionality per entry and bulk selection.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Check, X, Pencil, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAdminHoursStore } from '../store/adminHoursStore';
 import { formatDuration } from '../utils/formatDuration';
@@ -18,6 +18,7 @@ import toast from 'react-hot-toast';
 import { addHoursExact, syncEndToStartExact, resolveEndUtc, type DerivedEndTime } from '../utils/entryTimes';
 import QuickDurationButtons from './QuickDurationButtons';
 import { entryMethodLabel } from '../utils/entryMethod';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const PendingReviewTab: React.FC = () => {
   const tz = useTimezone();
@@ -27,6 +28,7 @@ const PendingReviewTab: React.FC = () => {
   const allEntries = useAdminHoursStore((s) => s.allEntries);
   const allEntriesTotal = useAdminHoursStore((s) => s.allEntriesTotal);
   const entriesLoading = useAdminHoursStore((s) => s.entriesLoading);
+  const loadFailed = useAdminHoursStore((s) => s.allEntriesLoadFailed);
   const categories = useAdminHoursStore((s) => s.categories);
   const fetchAllEntries = useAdminHoursStore((s) => s.fetchAllEntries);
   const editEntry = useAdminHoursStore((s) => s.editEntry);
@@ -50,10 +52,13 @@ const PendingReviewTab: React.FC = () => {
   // changed).
   const [editOriginalCategory, setEditOriginalCategory] = useState<string | null>(null);
 
-  // Fetch pending entries when page changes
-  useEffect(() => {
+  const loadPage = useCallback(() => {
     void fetchAllEntries({ status: 'pending', skip: pendingPage * DEFAULT_PAGE_SIZE, limit: DEFAULT_PAGE_SIZE });
   }, [fetchAllEntries, pendingPage]);
+
+  useEffect(() => {
+    loadPage();
+  }, [loadPage]);
 
   // Clear selections when page changes
   useEffect(() => {
@@ -222,6 +227,9 @@ const PendingReviewTab: React.FC = () => {
       </div>
       {entriesLoading ? (
         <div className="text-theme-text-secondary py-8 text-center">Loading...</div>
+      ) : loadFailed ? (
+        // Not "nothing pending": that reads as a fact about the department.
+        <LoadFailedNotice message="The entries awaiting review could not be loaded." onRetry={loadPage} />
       ) : allEntries.length === 0 ? (
         <div className="bg-theme-surface rounded-lg py-12 text-center">
           <Check className="mx-auto mb-3 h-12 w-12 text-green-500" />

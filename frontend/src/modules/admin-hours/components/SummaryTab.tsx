@@ -2,13 +2,14 @@
  * Organization-wide reporting dashboard for completed admin-hours entries.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, Clock3, Info, ListChecks } from 'lucide-react';
 import { useAdminHoursStore } from '../store/adminHoursStore';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateCustom } from '../../../utils/dateFormatting';
 import { formatHours } from '../../../utils/hoursFormatting';
 import { endOfReportingDayUTC, startOfReportingDayUTC } from '../utils/reportingRange';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 type DatePreset = 'all' | '30-days' | 'year' | 'custom';
 
@@ -34,12 +35,13 @@ const dateRangeFor = (preset: DatePreset): { startDate?: string; endDate?: strin
 const SummaryTab: React.FC<SummaryTabProps> = ({ onNavigate }) => {
   const summary = useAdminHoursStore((s) => s.summary);
   const fetchSummary = useAdminHoursStore((s) => s.fetchSummary);
+  const loadFailed = useAdminHoursStore((s) => s.summaryLoadFailed);
   const timezone = useTimezone();
   const [preset, setPreset] = useState<DatePreset>('all');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
 
-  useEffect(() => {
+  const loadPreset = useCallback(() => {
     const range = dateRangeFor(preset);
     if (preset === 'custom') return;
     void fetchSummary({
@@ -47,6 +49,10 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ onNavigate }) => {
       ...(range.endDate ? { endDate: endOfReportingDayUTC(range.endDate, timezone) } : {}),
     });
   }, [fetchSummary, preset, timezone]);
+
+  useEffect(() => {
+    loadPreset();
+  }, [loadPreset]);
 
   const applyCustomRange = () => {
     void fetchSummary({
@@ -135,7 +141,14 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {!summary ? (
+      {loadFailed ? (
+        // A failed load used to read "Loading summary…" for ever. The figures
+        // of an earlier range are not shown under this one's label either.
+        <LoadFailedNotice
+          message="The summary could not be loaded."
+          onRetry={preset === 'custom' ? applyCustomRange : loadPreset}
+        />
+      ) : !summary ? (
         <div className="text-theme-text-secondary py-10 text-center" role="status">
           Loading summary…
         </div>
