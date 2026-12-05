@@ -168,10 +168,11 @@ class TestLinkingAnEventTwiceAtOnce:
         other_event_id = await _event(db_session, org_id, "Drill")
 
         with _link_lands_after_the_check(db_session, prospect_id, event_id):
-            with pytest.raises(ValueError) as raised:
+            with pytest.raises(
+                ValueError, match="^This event is already linked to the applicant$"
+            ):
                 await svc.link_event(prospect_id, event_id, org_id, admin_id)
 
-        assert str(raised.value) == "This event is already linked to the applicant"
         # The session survived the clash: it reads and writes as before.
         assert await _link_count(db_session, prospect_id) == 1
         await svc.link_event(prospect_id, other_event_id, org_id, admin_id)
