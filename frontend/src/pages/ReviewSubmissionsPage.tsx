@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import toast from 'react-hot-toast';
 import {
   Clock,
@@ -96,6 +96,7 @@ const ApplyToPipelinePicker: React.FC<{
   const [enrollmentId, setEnrollmentId] = useState('');
   const [requirements, setRequirements] = useState<RequirementProgressRecord[]>([]);
   const [requirementId, setRequirementId] = useState('');
+  const fieldId = useId();
 
   useEffect(() => {
     if (!enabled) return;
@@ -178,8 +179,11 @@ const ApplyToPipelinePicker: React.FC<{
           ) : (
             <>
               <div>
-                <label className="text-theme-text-muted text-xs">Program</label>
+                <label htmlFor={`${fieldId}-program`} className="text-theme-text-muted text-xs">
+                  Program
+                </label>
                 <select
+                  id={`${fieldId}-program`}
                   value={enrollmentId}
                   onChange={(e) => selectEnrollment(e.target.value)}
                   className="form-input-sm"
@@ -194,8 +198,11 @@ const ApplyToPipelinePicker: React.FC<{
               </div>
               {enrollmentId && (
                 <div>
-                  <label className="text-theme-text-muted text-xs">Requirement</label>
+                  <label htmlFor={`${fieldId}-requirement`} className="text-theme-text-muted text-xs">
+                    Requirement
+                  </label>
                   <select
+                    id={`${fieldId}-requirement`}
                     value={requirementId}
                     onChange={(e) => selectRequirement(e.target.value)}
                     className="form-input-sm"
@@ -284,6 +291,7 @@ const ReviewPanel: React.FC<{
   const [applyProgramId, setApplyProgramId] = useState<string | undefined>();
   const [applyRequirementId, setApplyRequirementId] = useState<string | undefined>();
   const [submitting, setSubmitting] = useState(false);
+  const fieldId = useId();
 
   const handleApplyTarget = useCallback((programId?: string, requirementId?: string) => {
     setApplyProgramId(programId);
@@ -380,8 +388,11 @@ const ReviewPanel: React.FC<{
           {showOverrides && (
             <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-theme-text-muted text-xs">Hours</label>
+                <label htmlFor={`${fieldId}-hours`} className="text-theme-text-muted text-xs">
+                  Hours
+                </label>
                 <input
+                  id={`${fieldId}-hours`}
                   type="number"
                   value={overrideHours ?? ''}
                   onChange={(e) => setOverrideHours(e.target.value ? parseFloat(e.target.value) : undefined)}
@@ -392,8 +403,11 @@ const ReviewPanel: React.FC<{
                 />
               </div>
               <div>
-                <label className="text-theme-text-muted text-xs">Training Type</label>
+                <label htmlFor={`${fieldId}-type`} className="text-theme-text-muted text-xs">
+                  Training Type
+                </label>
                 <select
+                  id={`${fieldId}-type`}
                   value={overrideType || ''}
                   onChange={(e) => setOverrideType((e.target.value as TrainingType) || undefined)}
                   className="form-input-sm"
@@ -439,6 +453,7 @@ const EditRecordPanel: React.FC<{
 }> = ({ recordId, submission, onSaved }) => {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const fieldId = useId();
   const [fields, setFields] = useState({
     course_name: submission.course_name,
     training_type: submission.training_type,
@@ -512,8 +527,11 @@ const EditRecordPanel: React.FC<{
       </h4>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
-          <label className="text-theme-text-muted text-xs">Course Name</label>
+          <label htmlFor={`${fieldId}-course`} className="text-theme-text-muted text-xs">
+            Course Name
+          </label>
           <input
+            id={`${fieldId}-course`}
             type="text"
             value={fields.course_name}
             onChange={(e) => setFields({ ...fields, course_name: e.target.value })}
@@ -521,8 +539,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Training Type</label>
+          <label htmlFor={`${fieldId}-type`} className="text-theme-text-muted text-xs">
+            Training Type
+          </label>
           <select
+            id={`${fieldId}-type`}
             value={fields.training_type}
             onChange={(e) => setFields({ ...fields, training_type: e.target.value as TrainingType })}
             className="form-input-sm"
@@ -535,8 +556,11 @@ const EditRecordPanel: React.FC<{
           </select>
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Hours Completed</label>
+          <label htmlFor={`${fieldId}-hours`} className="text-theme-text-muted text-xs">
+            Hours Completed
+          </label>
           <input
+            id={`${fieldId}-hours`}
             type="number"
             value={fields.hours_completed}
             onChange={(e) => setFields({ ...fields, hours_completed: parseFloat(e.target.value) || 0 })}
@@ -546,8 +570,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Completion Date</label>
+          <label htmlFor={`${fieldId}-completed`} className="text-theme-text-muted text-xs">
+            Completion Date
+          </label>
           <input
+            id={`${fieldId}-completed`}
             type="date"
             value={fields.completion_date}
             onChange={(e) => setFields({ ...fields, completion_date: e.target.value })}
@@ -555,8 +582,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Certification Number</label>
+          <label htmlFor={`${fieldId}-cert`} className="text-theme-text-muted text-xs">
+            Certification Number
+          </label>
           <input
+            id={`${fieldId}-cert`}
             type="text"
             value={fields.certification_number}
             onChange={(e) => setFields({ ...fields, certification_number: e.target.value })}
@@ -565,8 +595,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Issuing Agency</label>
+          <label htmlFor={`${fieldId}-agency`} className="text-theme-text-muted text-xs">
+            Issuing Agency
+          </label>
           <input
+            id={`${fieldId}-agency`}
             type="text"
             value={fields.issuing_agency}
             onChange={(e) => setFields({ ...fields, issuing_agency: e.target.value })}
@@ -575,8 +608,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Expiration Date</label>
+          <label htmlFor={`${fieldId}-expires`} className="text-theme-text-muted text-xs">
+            Expiration Date
+          </label>
           <input
+            id={`${fieldId}-expires`}
             type="date"
             value={fields.expiration_date}
             onChange={(e) => setFields({ ...fields, expiration_date: e.target.value })}
@@ -584,8 +620,11 @@ const EditRecordPanel: React.FC<{
           />
         </div>
         <div>
-          <label className="text-theme-text-muted text-xs">Instructor</label>
+          <label htmlFor={`${fieldId}-instructor`} className="text-theme-text-muted text-xs">
+            Instructor
+          </label>
           <input
+            id={`${fieldId}-instructor`}
             type="text"
             value={fields.instructor}
             onChange={(e) => setFields({ ...fields, instructor: e.target.value })}
