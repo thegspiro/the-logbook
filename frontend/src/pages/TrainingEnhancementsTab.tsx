@@ -34,6 +34,7 @@ import { MemberPickerModal } from '../components/MemberPickerModal';
 import { EffectivenessEvaluationModal } from '../components/training/EffectivenessEvaluationModal';
 import { EmptyState } from '../components/ux/EmptyState';
 import { CompetencyHeatmap } from '../components/training/CompetencyHeatmap';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import useLoadData from '../hooks/useLoadData';
 import { getErrorMessage } from '../utils/errorHandling';
 import { isForecastReport } from '../utils/complianceForecast';
@@ -1113,6 +1114,7 @@ const RecertificationSection: React.FC = () => {
   const {
     data,
     loading,
+    error: loadFailed,
     reload: loadData,
   } = useLoadData(loadRecertData, { pathways: [] as RecertificationPathway[], renewalTasks: [] as RenewalTask[] });
   const { pathways, renewalTasks } = data;
@@ -1168,7 +1170,9 @@ const RecertificationSection: React.FC = () => {
         </div>
       </div>
 
-      {pathways.length === 0 ? (
+      {loadFailed ? (
+        <LoadFailedNotice message="The recertification pathways could not be loaded." onRetry={loadData} />
+      ) : pathways.length === 0 ? (
         <EmptyState
           headingLevel={3}
           icon={Award}
@@ -1245,7 +1249,12 @@ const RecertificationSection: React.FC = () => {
 
 const CompetencySection: React.FC = () => {
   const loadMatricesData = useCallback(() => competencyService.getMatrices(), []);
-  const { data: matrices, loading, reload: loadData } = useLoadData(loadMatricesData, [] as CompetencyMatrix[]);
+  const {
+    data: matrices,
+    loading,
+    error: loadFailed,
+    reload: loadData,
+  } = useLoadData(loadMatricesData, [] as CompetencyMatrix[]);
   const [showAddModal, setShowAddModal] = useState(false);
 
   if (loading) {
@@ -1274,7 +1283,9 @@ const CompetencySection: React.FC = () => {
         </button>
       </div>
 
-      {matrices.length === 0 ? (
+      {loadFailed ? (
+        <LoadFailedNotice message="The competency matrices could not be loaded." onRetry={loadData} />
+      ) : matrices.length === 0 ? (
         <EmptyState
           headingLevel={3}
           icon={TrendingUp}
@@ -1312,6 +1323,7 @@ const InstructorsSection: React.FC = () => {
   const {
     data: qualifications,
     loading,
+    error: loadFailed,
     reload: loadData,
   } = useLoadData(loadQualData, [] as InstructorQualification[]);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -1341,7 +1353,9 @@ const InstructorsSection: React.FC = () => {
         </button>
       </div>
 
-      {qualifications.length === 0 ? (
+      {loadFailed ? (
+        <LoadFailedNotice message="The instructor qualifications could not be loaded." onRetry={loadData} />
+      ) : qualifications.length === 0 ? (
         <EmptyState
           headingLevel={3}
           icon={BookOpen}
@@ -1461,6 +1475,7 @@ const EffectivenessSection: React.FC = () => {
   const {
     data: evaluations,
     loading,
+    error: loadFailed,
     reload: reloadEvaluations,
   } = useLoadData(loadEvalData, [] as TrainingEffectivenessEvaluation[]);
   // Pick the member first, then record the evaluation for them, so the form
@@ -1520,82 +1535,92 @@ const EffectivenessSection: React.FC = () => {
         member={evaluatedMember}
       />
 
-      <StatGrid columns={4} gap={4}>
-        {KIRKPATRICK_LEVELS.map((item) => {
-          const Icon = item.icon;
-          const count = countByLevel(item.key);
-          const avg = avgRatingByLevel(item.key);
-          return (
-            <div key={item.level} className="card-secondary p-4 text-center">
-              <Icon className={`mx-auto mb-2 h-8 w-8 ${item.color}`} />
-              <h3 className="text-theme-text-primary text-sm font-medium">{item.level}</h3>
-              <p className="text-theme-text-muted mt-1 text-xs">{item.desc}</p>
-              <div className="border-theme-surface-border mt-2 border-t pt-2">
-                <span className="text-theme-text-primary text-lg font-semibold">{count}</span>
-                <span className="text-theme-text-muted ml-1 text-xs">evaluation{count !== 1 ? 's' : ''}</span>
-                {avg !== '-' && <p className="text-theme-text-muted mt-0.5 text-xs">Avg rating: {avg}/5</p>}
+      {/* The level tallies are counts of the list, so a failed load would
+          print a row of zeros as fact: the notice stands in for both. */}
+      {loadFailed ? (
+        <LoadFailedNotice message="The effectiveness evaluations could not be loaded." onRetry={reloadEvaluations} />
+      ) : (
+        <>
+          <StatGrid columns={4} gap={4}>
+            {KIRKPATRICK_LEVELS.map((item) => {
+              const Icon = item.icon;
+              const count = countByLevel(item.key);
+              const avg = avgRatingByLevel(item.key);
+              return (
+                <div key={item.level} className="card-secondary p-4 text-center">
+                  <Icon className={`mx-auto mb-2 h-8 w-8 ${item.color}`} />
+                  <h3 className="text-theme-text-primary text-sm font-medium">{item.level}</h3>
+                  <p className="text-theme-text-muted mt-1 text-xs">{item.desc}</p>
+                  <div className="border-theme-surface-border mt-2 border-t pt-2">
+                    <span className="text-theme-text-primary text-lg font-semibold">{count}</span>
+                    <span className="text-theme-text-muted ml-1 text-xs">evaluation{count !== 1 ? 's' : ''}</span>
+                    {avg !== '-' && <p className="text-theme-text-muted mt-0.5 text-xs">Avg rating: {avg}/5</p>}
+                  </div>
+                </div>
+              );
+            })}
+          </StatGrid>
+
+          {evaluations.length === 0 ? (
+            <EmptyState
+              headingLevel={3}
+              icon={BarChart3}
+              title="No effectiveness evaluations recorded yet."
+              description="Members can submit post-training surveys. Pre/post assessments measure knowledge gain."
+            />
+          ) : (
+            <div>
+              <h3 className="text-theme-text-primary mb-3 text-sm font-medium">Recent Evaluations</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-theme-text-muted border-theme-surface-border border-b text-left text-xs">
+                      <th scope="col" className="pr-4 pb-2">
+                        Level
+                      </th>
+                      <th scope="col" className="pr-4 pb-2">
+                        Rating
+                      </th>
+                      <th scope="col" className="pr-4 pb-2">
+                        Knowledge Gain
+                      </th>
+                      <th scope="col" className="pb-2">
+                        Date
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {evaluations.slice(0, 20).map((ev) => (
+                      <tr key={ev.id} className="border-theme-surface-border/50 border-b">
+                        <td className="text-theme-text-primary py-2 pr-4 capitalize">{ev.evaluation_level}</td>
+                        <td className="py-2 pr-4">{ev.overall_rating != null ? `${ev.overall_rating}/5` : '-'}</td>
+                        <td className="py-2 pr-4">
+                          {ev.knowledge_gain_percentage != null ? (
+                            <span
+                              className={
+                                ev.knowledge_gain_percentage >= 0
+                                  ? 'text-green-700 dark:text-green-600'
+                                  : 'text-red-600'
+                              }
+                            >
+                              {ev.knowledge_gain_percentage > 0 ? '+' : ''}
+                              {/* Computed as a ratio of two scores, so it arrives
+                              with full float precision (58.620689655…). */}
+                              {ev.knowledge_gain_percentage.toFixed(1)}%
+                            </span>
+                          ) : (
+                            '-'
+                          )}
+                        </td>
+                        <td className="text-theme-text-muted py-2">{formatDate(ev.created_at, tz)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
-          );
-        })}
-      </StatGrid>
-
-      {evaluations.length === 0 ? (
-        <EmptyState
-          headingLevel={3}
-          icon={BarChart3}
-          title="No effectiveness evaluations recorded yet."
-          description="Members can submit post-training surveys. Pre/post assessments measure knowledge gain."
-        />
-      ) : (
-        <div>
-          <h3 className="text-theme-text-primary mb-3 text-sm font-medium">Recent Evaluations</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-theme-text-muted border-theme-surface-border border-b text-left text-xs">
-                  <th scope="col" className="pr-4 pb-2">
-                    Level
-                  </th>
-                  <th scope="col" className="pr-4 pb-2">
-                    Rating
-                  </th>
-                  <th scope="col" className="pr-4 pb-2">
-                    Knowledge Gain
-                  </th>
-                  <th scope="col" className="pb-2">
-                    Date
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {evaluations.slice(0, 20).map((ev) => (
-                  <tr key={ev.id} className="border-theme-surface-border/50 border-b">
-                    <td className="text-theme-text-primary py-2 pr-4 capitalize">{ev.evaluation_level}</td>
-                    <td className="py-2 pr-4">{ev.overall_rating != null ? `${ev.overall_rating}/5` : '-'}</td>
-                    <td className="py-2 pr-4">
-                      {ev.knowledge_gain_percentage != null ? (
-                        <span
-                          className={
-                            ev.knowledge_gain_percentage >= 0 ? 'text-green-700 dark:text-green-600' : 'text-red-600'
-                          }
-                        >
-                          {ev.knowledge_gain_percentage > 0 ? '+' : ''}
-                          {/* Computed as a ratio of two scores, so it arrives
-                              with full float precision (58.620689655…). */}
-                          {ev.knowledge_gain_percentage.toFixed(1)}%
-                        </span>
-                      ) : (
-                        '-'
-                      )}
-                    </td>
-                    <td className="text-theme-text-muted py-2">{formatDate(ev.created_at, tz)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -1604,7 +1629,12 @@ const EffectivenessSection: React.FC = () => {
 const MultiAgencySection: React.FC = () => {
   const tz = useTimezone();
   const loadExerciseData = useCallback(() => multiAgencyService.getExercises(), []);
-  const { data: exercises, loading, reload: loadData } = useLoadData(loadExerciseData, [] as MultiAgencyTraining[]);
+  const {
+    data: exercises,
+    loading,
+    error: loadFailed,
+    reload: loadData,
+  } = useLoadData(loadExerciseData, [] as MultiAgencyTraining[]);
   const [showAddModal, setShowAddModal] = useState(false);
 
   if (loading) {
@@ -1633,7 +1663,9 @@ const MultiAgencySection: React.FC = () => {
         </button>
       </div>
 
-      {exercises.length === 0 ? (
+      {loadFailed ? (
+        <LoadFailedNotice message="The multi-agency exercises could not be loaded." onRetry={loadData} />
+      ) : exercises.length === 0 ? (
         <EmptyState
           headingLevel={3}
           icon={Globe}
