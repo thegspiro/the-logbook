@@ -20,11 +20,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Printer, Download, History as HistoryIcon, MoreVertical, Users } from 'lucide-react';
 import { getRSVPStatusLabel, getRSVPStatusColor, SHARED_REQUEST_NOTE } from '../../utils/eventHelpers';
 import { formatTime, formatDateTime } from '../../utils/dateFormatting';
-import {
-  ATTENDANCE_WAIVER_STATUS_COLORS,
-  EXCUSE_REQUEST_ROSTER_LABELS,
-  RSVPStatus as RSVPStatusEnum,
-} from '../../constants/enums';
+import { ATTENDANCE_WAIVER_STATUS_COLORS, RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
 import { Collapsible, EmptyState } from '../ux';
 import type { RSVP, RSVPHistory } from '../../types/event';
 
@@ -43,6 +39,19 @@ function rsvpStatusText(status: string | null): string {
   if (!status) return '';
   return isRSVPStatus(status) ? getRSVPStatusLabel(status) : status;
 }
+
+/**
+ * A decliner's request on the attendance roster (owner decision 2026-12-05),
+ * worded to stand alone beside a Not Going badge. Withdrawn and voided
+ * requests never reach the roster, so they have no label here. Kept here
+ * rather than in constants/enums, which is on the first load.
+ */
+const EXCUSE_REQUEST_ROSTER_LABELS: Record<string, string> = {
+  pending: 'Excuse pending',
+  approved: 'Excused',
+  denied: 'Excuse denied',
+  expired: 'Excuse expired',
+};
 
 const PAGE_SIZE = 25;
 /** Below this a roster is read at a glance and a search box is only clutter. */
