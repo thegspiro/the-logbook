@@ -1009,7 +1009,11 @@ async def _access_token(
         raise qbo.QuickBooksAuthError("QuickBooks is not connected")
     tokens = await qbo.refresh_tokens(http, credentials, refresh)
     connection = await load_connection(db, org_id, lock=True)
-    if connection is None:
+    # The lock was let go for the call to Intuit. A disconnect committed
+    # meanwhile discarded the tokens on purpose; writing these back would
+    # undo it (app review FIN2-40).
+    if connection is None or connection.status != CONNECTED:
+        await db.commit()
         raise qbo.QuickBooksAuthError("QuickBooks is not connected")
     connection.access_token = tokens.access_token
     connection.refresh_token = tokens.refresh_token
