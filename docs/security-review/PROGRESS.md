@@ -73,8 +73,12 @@ clean (0 errors/warnings). Full write-up:
 
 **Next feature:** 18 (Training extended) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19)** — to be recorded in a follow-up commit on this
-same branch once opened.
+**PR (this pass, pass 19)** —
+[#4971](https://github.com/thegspiro/the-logbook/pull/4971), branch
+`claude/security-review-training-core-p19` (the bare branch name and
+`-p12`/`-p14`/`-p15`/`-p16`/`-p18` already back closed/merged prior
+passes per Pitfall #24, so this pass used the next free `-p19`).
+Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 16, Events & requests,
