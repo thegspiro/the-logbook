@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { ReviewSuggestionDetail, ReviewSuggestionSummary } from '../types/suggestions';
@@ -298,5 +298,98 @@ describe('SuggestionReviewPanel intake answers', () => {
 
     expect(await screen.findByRole('heading', { name: 'Engine 2 bay door' })).toBeInTheDocument();
     expect(screen.queryByText(/Sent here from/)).not.toBeInTheDocument();
+  });
+});
+
+describe('SuggestionReviewPanel save answering after another is opened (MSG2-29)', () => {
+  beforeEach(() => {
+    mockList.mockReset();
+    mockGet.mockReset();
+    mockUpdate.mockReset();
+    mockList.mockResolvedValue({ items: [summary(), summary({ id: 's2', title: 'Hose tester' })], total: 2 });
+    mockGet.mockImplementation((id: string) =>
+      Promise.resolve(id === 's2' ? detail({ id: 's2', title: 'Hose tester' }) : detail())
+    );
+  });
+
+  it('keeps the newly opened submission on screen', async () => {
+    let resolveSave: (value: ReviewSuggestionDetail) => void = () => undefined;
+    mockUpdate.mockImplementation(
+      () =>
+        new Promise<ReviewSuggestionDetail>((resolve) => {
+          resolveSave = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    const { rerender } = renderWithRouter(<SuggestionReviewPanel boxes={[]} selectedId="s1" onSelect={vi.fn()} />);
+
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Disposition' }), 'under_review');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    rerender(<SuggestionReviewPanel boxes={[]} selectedId="s2" onSelect={vi.fn()} />);
+    expect(await screen.findByRole('heading', { name: 'Hose tester' })).toBeInTheDocument();
+
+    await act(async () => {
+      resolveSave(detail({ disposition: 'under_review' }));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole('heading', { name: 'Hose tester' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Engine 2 bay door' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SuggestionReviewPanel failed load (MSG2-28)', () => {
+  beforeEach(() => {
+    mockList.mockReset();
+    mockGet.mockReset();
+    mockList.mockRejectedValue(new Error('Network Error'));
+  });
+
+  it('offers a retry instead of "No submissions"', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<SuggestionReviewPanel boxes={[]} selectedId="" onSelect={vi.fn()} />);
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.queryByText('No submissions')).not.toBeInTheDocument();
+
+    mockList.mockResolvedValue({ items: [summary()], total: 1 });
+    await user.click(retry);
+
+    expect(await screen.findByRole('list', { name: 'Submissions' })).toBeInTheDocument();
+  });
+});
+
+describe('SuggestionReviewPanel overlapping list loads (MSG2-29)', () => {
+  beforeEach(() => {
+    mockList.mockReset();
+    mockGet.mockReset();
+  });
+
+  it('keeps the list for the current filter when an older answer arrives last', async () => {
+    const resolvers = new Map<string, (value: { items: ReviewSuggestionSummary[]; total: number }) => void>();
+    mockList.mockImplementation(
+      (params: { disposition: string }) =>
+        new Promise((resolve) => {
+          resolvers.set(params.disposition, resolve);
+        })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<SuggestionReviewPanel boxes={[]} selectedId="" onSelect={vi.fn()} />);
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'accepted');
+    await waitFor(() => expect(resolvers.has('accepted')).toBe(true));
+
+    await act(async () => {
+      resolvers.get('accepted')?.({ items: [summary({ id: 's3', title: 'Accepted idea' })], total: 1 });
+      await Promise.resolve();
+    });
+    expect(await screen.findByText('Accepted idea')).toBeInTheDocument();
+    await act(async () => {
+      resolvers.get('open')?.({ items: [summary({ id: 's4', title: 'Open idea' })], total: 1 });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('Accepted idea')).toBeInTheDocument();
+    expect(screen.queryByText('Open idea')).not.toBeInTheDocument();
   });
 });
