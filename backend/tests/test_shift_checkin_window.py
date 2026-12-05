@@ -115,3 +115,34 @@ class TestCheckInWindow:
         assert (
             SchedulingService._checkin_window_error(long_over, _settings()) is not None
         )
+
+
+class TestAnOutreachSheetIsCalledAnEvent:
+    """Owner decision, 2026-12-05: a station tour's volunteers are at an event."""
+
+    @staticmethod
+    def _tour(start_offset_hours: float):
+        sheet = _shift(start_offset_hours, duration_hours=1.0)
+        sheet.is_outreach = True
+        return sheet
+
+    def test_too_early_names_the_event(self):
+        error = SchedulingService._checkin_window_error(self._tour(24 * 8), _settings())
+        assert error == (
+            "This event has not started yet. "
+            "Check-in opens 2 hours before the event starts."
+        )
+
+    def test_too_late_names_the_event(self):
+        error = SchedulingService._checkin_window_error(self._tour(-48), _settings())
+        assert error == (
+            "This event ended too long ago to check in to. "
+            "Ask an officer to record your attendance."
+        )
+
+    def test_a_duty_shift_is_still_a_shift(self):
+        error = SchedulingService._checkin_window_error(_shift(24 * 8), _settings())
+        assert error == (
+            "This shift has not started yet. "
+            "Check-in opens 2 hours before the shift starts."
+        )

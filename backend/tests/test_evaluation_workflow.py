@@ -2731,6 +2731,33 @@ class TestDocumentBuildFailure:
 
 
 class TestAmending:
+    @pytest.mark.real_stepup
+    async def test_amending_requires_a_recent_re_verification(
+        self, dept: _Dept, make_client: ClientFactory, monkeypatch
+    ):
+        """Amending discards the signed PDF, the earlier parts and any member
+        response, so it asks the manager to confirm their identity again, as
+        deleting does (owner decision 2026-12-05). Nothing is reopened until
+        they have."""
+        from app.api import dependencies
+
+        # The member's acknowledgement that finalizes it is itself behind the
+        # gate; only the amendment is meant to meet it here.
+        verified = {"fresh": True}
+
+        async def _fresh(db, token):
+            return verified["fresh"]
+
+        monkeypatch.setattr(dependencies, "_stepup_is_fresh", _fresh)
+        url = await _finalized(dept, make_client)
+        verified["fresh"] = False
+        manager = await make_client(dept.manager)
+        response = await manager.post(f"{url}/amend", json={"reason": "Wrong year."})
+        assert response.status_code == 403
+        assert response.headers.get("x-stepup-required") == "true"
+        detail = (await manager.get(url)).json()
+        assert (detail["status"], detail["revision"]) == ("finalized", 1)
+
     async def test_an_amended_check_in_does_not_promise_an_acknowledgement(
         self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox
     ):

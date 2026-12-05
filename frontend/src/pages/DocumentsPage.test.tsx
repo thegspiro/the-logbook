@@ -10,6 +10,8 @@ const mockGetSummary = vi.fn();
 const mockDownloadDocument = vi.fn();
 const mockCreateFolder = vi.fn();
 const mockGetAdminOnlyFolders = vi.fn();
+const mockUploadDocument = vi.fn();
+const mockSaveFile = vi.fn();
 
 vi.mock('../services/api', () => ({
   documentsService: {
@@ -17,7 +19,7 @@ vi.mock('../services/api', () => ({
     getDocuments: (...args: unknown[]) => mockGetDocuments(...args) as unknown,
     getSummary: (...args: unknown[]) => mockGetSummary(...args) as unknown,
     downloadDocument: (...args: unknown[]) => mockDownloadDocument(...args) as unknown,
-    uploadDocument: vi.fn(),
+    uploadDocument: (...args: unknown[]) => mockUploadDocument(...args) as unknown,
     deleteDocument: vi.fn(),
     createFolder: (...args: unknown[]) => mockCreateFolder(...args) as unknown,
     getAdminOnlyFolders: (...args: unknown[]) => mockGetAdminOnlyFolders(...args) as unknown,
@@ -36,6 +38,10 @@ vi.mock('../stores/authStore', () => ({
   useAuthStore: vi.fn((selector?: (state: Record<string, unknown>) => unknown) =>
     selector ? selector(mockAuthState) : mockAuthState
   ),
+}));
+
+vi.mock('../utils/fileDownload', () => ({
+  saveFile: (...args: unknown[]) => mockSaveFile(...args) as unknown,
 }));
 
 vi.mock('../hooks/useTimezone', () => ({
@@ -74,6 +80,8 @@ beforeEach(() => {
   mockDownloadDocument.mockReset();
   mockCreateFolder.mockReset();
   mockGetAdminOnlyFolders.mockReset();
+  mockUploadDocument.mockReset();
+  mockSaveFile.mockReset();
   mockGetAdminOnlyFolders.mockResolvedValue([]);
   mockGetFolders.mockResolvedValue({
     folders: [{ id: 'f1', name: 'SOPs', document_count: 0 }],
@@ -200,10 +208,8 @@ describe('DocumentsPage', () => {
       skip: 0,
       limit: 20,
     });
-    mockDownloadDocument.mockResolvedValue(new Blob(['bytes'], { type: 'application/pdf' }));
-    // jsdom has no real object URL machinery for blobs.
-    URL.createObjectURL = vi.fn(() => 'blob:mock');
-    URL.revokeObjectURL = vi.fn();
+    const blob = new Blob(['bytes'], { type: 'application/pdf' });
+    mockDownloadDocument.mockResolvedValue({ blob, filename: '2026-08-01_SOPs_Roster.pdf' });
 
     renderWithRouter(<DocumentsPage />);
     const folderButton = await screen.findByRole('button', { name: /sops/i });
@@ -213,8 +219,30 @@ describe('DocumentsPage', () => {
     await user.click(downloadButton);
 
     await waitFor(() => {
-      expect(mockDownloadDocument).toHaveBeenCalledWith('d1');
+      expect(mockDownloadDocument).toHaveBeenCalledWith('d1', 'Roster.pdf');
     });
+    // Saved under the name the server chose, not the uploader's file name.
+    expect(mockSaveFile).toHaveBeenCalledWith({ blob, filename: '2026-08-01_SOPs_Roster.pdf' });
+  });
+
+  it('offers the document name as the fallback when the record has no file name', async () => {
+    const user = userEvent.setup();
+    mockGetDocuments.mockResolvedValue({
+      documents: [makeDocument({ id: 'd1', name: 'Pump manual', file_name: null })],
+      total: 1,
+      skip: 0,
+      limit: 20,
+    });
+    mockDownloadDocument.mockResolvedValue({ blob: new Blob(['x']), filename: 'Pump manual' });
+
+    renderWithRouter(<DocumentsPage />);
+    await user.click(await screen.findByRole('button', { name: /sops/i }));
+    await user.click(await screen.findByTitle('Download document'));
+
+    await waitFor(() => {
+      expect(mockDownloadDocument).toHaveBeenCalledWith('d1', 'Pump manual');
+    });
+    expect(screen.queryByText(/null/)).not.toBeInTheDocument();
   });
 
   it('retains the total and loads the next result set', async () => {
@@ -833,5 +861,68 @@ describe('DocumentsPage document type (W53-6)', () => {
     const table = screen.getByRole('table');
     expect(within(table).getByText('Word')).toBeInTheDocument();
     expect(within(table).queryByText(/application\//i)).not.toBeInTheDocument();
+  });
+});
+
+describe('DocumentsPage list view names (long names)', () => {
+  const longName = 'Standard Operating Guideline 214 — Hazardous Materials Decontamination Corridor Setup and Teardown';
+  const longDescription = 'Applies to every apparatus responding to a level A or level B hazardous materials incident.';
+
+  beforeEach(() => {
+    mockGetDocuments.mockReset();
+    mockGetDocuments.mockResolvedValue({
+      documents: [makeDocument({ id: 'd-long', name: longName, description: longDescription })],
+      total: 1,
+      skip: 0,
+      limit: 20,
+    });
+  });
+
+  it('gives a truncated name and description their full text as a title', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<DocumentsPage />);
+    await user.click(await screen.findByRole('button', { name: /sops/i }));
+    await screen.findByText(longName);
+    await user.click(screen.getByRole('button', { name: 'List view' }));
+
+    const table = screen.getByRole('table');
+    expect(within(table).getByText(longName)).toHaveAttribute('title', longName);
+    expect(within(table).getByText(longDescription)).toHaveAttribute('title', longDescription);
+  });
+});
+
+describe('DocumentsPage upload in flight', () => {
+  async function startUpload() {
+    const user = userEvent.setup();
+    let finish: (value: unknown) => void = () => undefined;
+    mockUploadDocument.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    renderWithRouter(<DocumentsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Upload Document' }));
+    const dialog = screen.getByRole('dialog', { name: 'Upload Document' });
+    await user.upload(
+      within(dialog).getByLabelText('Choose File'),
+      new File(['%PDF'], 'sop.pdf', { type: 'application/pdf' })
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(mockUploadDocument).toHaveBeenCalled());
+    return { user, dialog, finish: () => finish({ id: 'new' }) };
+  }
+
+  it('cannot be cancelled or closed while the file is uploading', async () => {
+    const { user, dialog, finish } = await startUpload();
+
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Close dialog' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Upload Document' })).toBeInTheDocument();
+    // No "discard changes?" question is put over an upload that cannot be recalled.
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    finish();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Upload Document' })).not.toBeInTheDocument());
   });
 });
