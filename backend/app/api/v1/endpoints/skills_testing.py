@@ -79,6 +79,7 @@ from app.services.skills_testing_service import (
     build_score_breakdown,
     build_template_snapshot,
     calculate_test_result,
+    candidate_result_view,
     is_pending_validation,
     lock_attempt_capacity,
     notify_candidate_result_available,
@@ -2804,6 +2805,15 @@ async def release_test_results(
             ),
         )
 
+    # Read before release changes it. Under on_completion a validated result
+    # was already the candidate's to read, and complete or validate told them
+    # so; release must not announce it a second time (app-review CS8-1). The
+    # notice belongs to the hidden-to-readable transition, whichever step makes it.
+    already_readable = candidate_result_view(test, template, org_config) in (
+        ResultDisclosure.SCORES.value,
+        ResultDisclosure.FULL.value,
+    )
+
     test.released_at = datetime.now(timezone.utc)
     test.released_by = str(current_user.id)
     test.version = (test.version or 1) + 1
@@ -2830,13 +2840,14 @@ async def release_test_results(
     # Releasing is the moment the member can read a result that was deliberately
     # held back, so it is the moment worth telling them about. Silent if the
     # test is still awaiting validation — there is no decided result to read.
-    await notify_candidate_result_available(
-        db,
-        test=test,
-        template=template,
-        org_config=org_config,
-        organization_id=current_user.organization_id,
-    )
+    if not already_readable:
+        await notify_candidate_result_available(
+            db,
+            test=test,
+            template=template,
+            org_config=org_config,
+            organization_id=current_user.organization_id,
+        )
 
     return _build_test_response(
         test, template, candidate, examiner, org_config=org_config
