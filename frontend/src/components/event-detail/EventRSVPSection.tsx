@@ -78,6 +78,8 @@ export interface EventRSVPSectionProps {
    * someone else vouches for them. Its check-in and row actions are hidden.
    */
   readOnlyUserId?: string | undefined;
+  /** Members whose check-in is on its way: their Check In is disabled. */
+  checkingInUserIds?: ReadonlySet<string> | undefined;
 }
 
 export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
@@ -94,6 +96,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
   attendanceFinalized = false,
   canCorrectTimes = true,
   readOnlyUserId,
+  checkingInUserIds,
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [query, setQuery] = useState('');
@@ -298,6 +301,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                           onClick={() => {
                             onCheckIn(rsvp.user_id);
                           }}
+                          disabled={checkingInUserIds?.has(rsvp.user_id) === true}
                           className="touch-target-phone text-xs text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
                         >
                           Check In
