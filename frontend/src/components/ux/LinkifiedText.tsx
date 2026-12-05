@@ -21,7 +21,9 @@ interface LinkifiedTextProps {
   linkClassName?: string;
 }
 
-const DEFAULT_LINK_CLASS = 'text-theme-alert-info-text underline underline-offset-2 hover:no-underline';
+// break-all: a pasted URL has no break opportunities, so it would run out of
+// a phone-width message bubble or feed card instead of wrapping.
+const DEFAULT_LINK_CLASS = 'text-theme-alert-info-text break-all underline underline-offset-2 hover:no-underline';
 
 export const LinkifiedText: React.FC<LinkifiedTextProps> = ({ text, linkClassName }) => {
   const nodes: React.ReactNode[] = [];

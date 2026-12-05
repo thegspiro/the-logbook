@@ -495,6 +495,10 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
 - **Tie policy** — Under `co_winners` tied candidates all win and the result
   is still flagged `is_tie`. The other policies declare no winner on a tie,
   flag it in results and the UI, and audit `election_tie_detected` at close.
+  _(2026-12-05, ELEC2-39)_ When `quorum_met` is false the tally has cleared
+  every winner, so the results banner reads "Tie for … — quorum was not met,
+  so no winner is declared and the tie is not resolved" instead of naming
+  co-winners or the tie policy.
 - **Write-ins** — Stored as typed. Spelling variants are consolidated under
   one candidate via an audited alias (`merged_into_candidate_id`,
   `POST /elections/{id}/write-ins/merge`); signed vote rows are never
@@ -688,6 +692,19 @@ with `{"receipt": …}` in the body verifies one publicly (rate-limited); the
   mark a token fully used while a ballot-item vote is outstanding.
 - **Voiding a vote.** `DELETE /elections/{id}/votes/{vote_id}` is scoped to
   the path's election and requires a `reason` of 3–500 characters.
+- _(2026-12-05, ELEC2-33)_ **The link vote reads the item's own method.**
+  `cast_vote_with_token` checked `vote_rank` against the election's method,
+  so a ranked item in a simple-majority election refused every rank and a
+  simple item in a ranked election demanded one. Both vote routes now share
+  `_vote_method_for_item`, and the token's "fully used" check counts an
+  item's ranked or approval override, so a ranked item's first rank no
+  longer closes the link.
+- _(2026-12-05, ELEC2-36–38)_ **Frontend.** A refused in-app ballot re-reads
+  the member's ballot in place (selections kept), so a retry sends only what
+  is still open; the results beside the ballot re-read after a vote
+  (`refreshKey`); an item with no title reads "Untitled item" everywhere it
+  is named (`utils/ballotItemLabel.ts`: `ballotItemTitle`, `contestName`),
+  including the minutes' **Election results** table.
 
 ### Voting Edge Cases
 
@@ -827,7 +844,11 @@ Results Report** / **Send Report** (only after close).
   ("… by Sam Ortiz", or "Automatic close"), per-item outcomes, tie wording
   ("Tie — co-winners per the election's tie policy" / "Tie — no winner
   declared; runoff round created") and recipient facts drawn from
-  `email_recipients` and `email_skipped_details`.
+  `email_recipients` and `email_skipped_details`. _(2026-12-05, ELEC2-34)_ An
+  Approve/Deny item's leading row reads "Winner" (not "Elected"), and the
+  item gets a "Motion passed" / "Motion failed" line from
+  `_motion_verdict`: passed exactly when the Approve row won, the rule
+  `_sync_package_statuses` applies; no line for a tie with no winner.
 - **Certified results package** (`GET /elections/{id}/certified-results`,
   closed elections only) is a formal PDF with tallies, turnout/quorum, the
   attestation trail, integrity verification and officer signature lines. Its
@@ -1145,6 +1166,14 @@ no meeting, and prints the time zone. An edited template keeps its own text.
   `eligible_item_ids`, so a member checked in after the send cannot vote an
   attendance-required item by link, and one removed from attendance after it
   still can.
+- **A tied motion carries under `co_winners`** (ELEC2-40). A single-seat
+  Approve/Deny item that ties marks both rows winners under the default
+  policy, so the report says "Motion passed" and the package sync marks the
+  applicant elected. Whether a tied motion always fails is an open owner
+  decision; so is whether a motion under a failed quorum reads "Motion
+  failed" or "No valid vote" (ELEC2-41). Both are in
+  `docs/KNOWN_LIMITATIONS.md` under "Elections — Decisions From App Review B5
+  Pass 9".
 - **An older election's quorum count ignores tier attendance** (ELEC2-32).
   With no frozen roll and no election rules, `_count_eligible_voters` leaves
   out a tier's attendance threshold, which the vote check enforces. Elections

@@ -10,7 +10,7 @@
  * status, which is also what the public form reads.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, PauseCircle, PlayCircle, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { FormField } from '../../../components/ux/FormField';
@@ -60,6 +60,11 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
   const [retentionDays, setRetentionDays] = useState('');
   const [retentionError, setRetentionError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<'save' | 'reopen' | null>(null);
+  // The section is reused when the officer picks another pipeline, and the
+  // pipeline list stays clickable while a pause or re-open is in flight. A
+  // late answer for the pipeline they left would otherwise be shown — and its
+  // mode, message and freeze saved — under the one they moved to.
+  const shownPipeline = useRef(pipelineId);
 
   const adopt = useCallback(
     (next: RecruitmentStatus) => {
@@ -76,8 +81,10 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
 
   useEffect(() => {
     let cancelled = false;
+    shownPipeline.current = pipelineId;
     setStatus(null);
     setLoadError(null);
+    setBusy(null);
     recruitmentService
       .getStatus(pipelineId)
       .then((next) => {
@@ -92,21 +99,24 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
   }, [pipelineId, adopt]);
 
   const submit = async (successMessage: string) => {
+    const requested = pipelineId;
     setBusy('save');
     try {
-      const next = await recruitmentService.pause(pipelineId, {
+      const next = await recruitmentService.pause(requested, {
         mode,
         freeze_applicants: freeze,
         message: blankToNull(message),
         reopens_at: localToUTC(reopensAt, tz) || null,
         retention_days: numberOrNull(retentionDays),
       });
+      if (shownPipeline.current !== requested) return;
       adopt(next);
       toast.success(successMessage);
     } catch (err: unknown) {
+      if (shownPipeline.current !== requested) return;
       toast.error(getErrorMessage(err, 'Failed to save the recruitment pause'));
     } finally {
-      setBusy(null);
+      if (shownPipeline.current === requested) setBusy(null);
     }
   };
 
@@ -169,14 +179,18 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
       variant: 'info',
     });
     if (!agreed) return;
+    const requested = pipelineId;
     setBusy('reopen');
     try {
-      adopt(await recruitmentService.reopen(pipelineId));
+      const next = await recruitmentService.reopen(requested);
+      if (shownPipeline.current !== requested) return;
+      adopt(next);
       toast.success(held > 0 ? 'Recruitment re-opened. Held applicants are being released.' : 'Recruitment re-opened');
     } catch (err: unknown) {
+      if (shownPipeline.current !== requested) return;
       toast.error(getErrorMessage(err, 'Failed to re-open recruitment'));
     } finally {
-      setBusy(null);
+      if (shownPipeline.current === requested) setBusy(null);
     }
   };
 
