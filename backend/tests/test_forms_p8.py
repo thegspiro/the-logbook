@@ -7,6 +7,8 @@
 - Two fields added at once took the same position: ``add_field`` placed a
   new field after the highest position in ``form.fields``, read without a
   lock, so both requests read the same highest one (pitfall #27).
+- Date, time and date-and-time answers were stored as sent, so "next
+  Tuesday" or 30 February was kept and shown as nothing or Invalid Date.
 """
 
 import uuid
@@ -204,3 +206,72 @@ class TestAnAddedFieldTakesTheNextFreePosition:
 
         assert error is None
         assert field.sort_order == 2
+
+
+def _typed(field_type: str):
+    return SimpleNamespace(
+        id="f1",
+        label="When",
+        field_type=field_type,
+        max_length=None,
+        min_length=None,
+        min_value=None,
+        max_value=None,
+        options=None,
+        validation_pattern=None,
+        condition_field_id=None,
+        condition_operator=None,
+        condition_value=None,
+    )
+
+
+@pytest.mark.unit
+class TestDateAndTimeAnswers:
+    @pytest.mark.parametrize(
+        ("field_type", "answer"),
+        [
+            ("date", "2026-12-05"),
+            ("date", "2028-02-29"),
+            ("time", "09:15"),
+            ("time", "23:45:30"),
+            ("datetime", "2026-12-05T09:15"),
+            ("datetime", "2026-12-05 09:15:30"),
+        ],
+    )
+    def test_what_the_pickers_send_is_kept(self, field_type, answer):
+        data, error = FormsService._sanitize_submission_data(
+            {"f1": answer}, [_typed(field_type)]
+        )
+
+        assert error is None
+        assert data == {"f1": answer}
+
+    @pytest.mark.parametrize(
+        ("field_type", "answer", "message"),
+        [
+            ("date", "next Tuesday", "Invalid date for 'When'"),
+            ("date", "12/05/2026", "Invalid date for 'When'"),
+            ("date", "2026-02-30", "Invalid date for 'When'"),
+            ("date", "20261205", "Invalid date for 'When'"),
+            ("time", "25:00", "Invalid time for 'When'"),
+            ("time", "9am", "Invalid time for 'When'"),
+            ("datetime", "2026-12-05", "Invalid date and time for 'When'"),
+            ("datetime", "2026-12-05T09:15Z", "Invalid date and time for 'When'"),
+            ("datetime", "2026-13-05T09:15", "Invalid date and time for 'When'"),
+        ],
+    )
+    def test_anything_else_is_refused(self, field_type, answer, message):
+        data, error = FormsService._sanitize_submission_data(
+            {"f1": answer}, [_typed(field_type)]
+        )
+
+        assert data == {}
+        assert error == message
+
+    def test_an_unanswered_optional_date_is_still_allowed(self):
+        data, error = FormsService._sanitize_submission_data(
+            {"f1": ""}, [_typed("date")]
+        )
+
+        assert error is None
+        assert data == {"f1": ""}
