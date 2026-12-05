@@ -307,7 +307,35 @@ percentage is the true one. A campaign with no goal has no goal line and no
 bar. Amounts are written in whole dollars where there are no cents. Campaigns
 are listed soonest to end first, at most twenty-four.
 
-Nothing about a donor is shown. The settings screen warns while there is
+What is said about donors is a fourth choice on the same dialog, and it starts
+at nothing:
+
+| Choice                               | What the page prints                                        |
+| ------------------------------------ | ----------------------------------------------------------- |
+| **Say nothing about donors**         | nothing                                                     |
+| **Show the number of gifts**         | "42 gifts so far": completed gifts, anonymous ones included |
+| **Show the names you have approved** | **With thanks to** and the approved names                   |
+
+A name is shown only after somebody with `fundraising.manage` approves it, in
+**Names to review** on the same dialog. A donor's name is free text, typed by
+whoever recorded the gift or by the donor at a payment provider, so nothing
+reaches the public unread. The list offers each completed gift that carries a
+name: the name typed on the gift, or the linked donor's where the gift has
+none. Each can be approved or declined, and an approved one can be taken down
+again with **Stop showing**. A decision is saved as it is made.
+
+- A gift marked anonymous, or from a donor marked anonymous, is never offered
+  for review and never named, including one approved before it was marked.
+- The decision is kept against the exact text reviewed. A name edited after
+  approval goes back to waiting and leaves the page until it is approved again.
+- Names are printed alphabetically, each once, with no amount and no date, so
+  the order says nothing about who gave what or when.
+- A refunded or pending gift is neither counted nor named.
+- While a campaign has only a few gifts, the amount raised beside a count or a
+  short list of names can tell a reader what one person gave. The dialog says
+  so when both are chosen; the department decides.
+
+The settings screen warns while there is
 nothing to list: "No active campaign is marked for the public website, so no
 goal is listed whatever this switch says. That is chosen on each campaign, in
 Fundraising." The goals live on the Support page, so they appear only while
@@ -400,8 +428,7 @@ Not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a hero photograph, a page for each event, a
 per-event "show on the website" switch, pictures in a news post, a post
 published at a set future time, a permission of its own for writing posts, an
-RSS feed, donor names or a count of gifts beside a fundraising goal (decided
-with the owner on 2026-12-05 and the next change), a page for each campaign,
+RSS feed, a page for each campaign,
 donations taken on the website itself, forms shown on the website itself
 rather than linked, and a preview of the website from inside the members'
 application.
