@@ -24,6 +24,7 @@ import {
   weightTotal,
 } from '../../utils/evaluationTemplate';
 import { ItemEditor } from './ItemEditor';
+import { DraftNumberInput } from './DraftNumberInput';
 
 /** The five grades' names, as the server's `OVERALL_LEVELS` gives them. */
 const GRADE_NAMES: Record<number, string> = {
@@ -249,16 +250,14 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
                   <label htmlFor="section-weight" className="form-label">
                     Section weight in overall (%)
                   </label>
-                  <input
+                  <DraftNumberInput
                     id="section-weight"
-                    type="number"
                     min={0}
                     max={100}
                     className="form-input w-32"
                     value={current.weight ?? 0}
-                    onChange={(e) =>
-                      setSection({ ...current, weight: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })
-                    }
+                    normalize={(n) => Math.max(0, Math.min(100, n))}
+                    onCommit={(weight) => setSection({ ...current, weight })}
                   />
                   <p
                     className={`mt-1 text-xs ${
