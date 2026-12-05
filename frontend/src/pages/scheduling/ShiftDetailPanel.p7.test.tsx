@@ -232,4 +232,16 @@ describe('ShiftDetailPanel edit form, app review B19 pass 8', () => {
     expect(screen.getByRole('textbox', { name: 'Notes' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Shift Officer' })).toBeInTheDocument();
   });
+
+  // SCH2-64: the owner decision of 2026-12-05 calls an outreach sheet an
+  // event in the edit form; its heading still said "Edit Shift".
+  it('heads the edit form of an outreach sheet Edit Event', async () => {
+    const user = userEvent.setup();
+    const tour = { ...shift, shift_date: '2099-01-01', is_outreach: true, outreach_title: 'Station Tour' };
+    renderWithRouter(<ShiftDetailPanel shift={tour as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /^Edit$/ }));
+
+    expect(screen.getByRole('heading', { name: 'Edit Event' })).toBeInTheDocument();
+  });
 });
