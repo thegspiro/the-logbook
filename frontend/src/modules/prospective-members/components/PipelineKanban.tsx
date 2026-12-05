@@ -269,8 +269,8 @@ export const PipelineKanban: React.FC<PipelineKanbanProps> = ({
               {/* Column Header */}
               <div className={`border-theme-surface-border border-t-2 border-b p-3 ${headerColor} rounded-t-lg`}>
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Icon className="text-theme-text-muted h-4 w-4" />
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Icon className="text-theme-text-muted h-4 w-4 shrink-0" />
                     <h3 className="text-theme-text-primary truncate text-sm font-medium">{stage.name}</h3>
                   </div>
                   <div className="text-theme-text-muted flex items-center gap-1 text-xs">
@@ -295,8 +295,8 @@ export const PipelineKanban: React.FC<PipelineKanbanProps> = ({
           <div role="group" aria-label="Unassigned applicants" className="drop-surface w-64 shrink-0 sm:w-72">
             <div className="border-theme-surface-border rounded-t-lg border-t-2 border-b p-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <HelpCircle className="text-theme-text-muted h-4 w-4" />
+                <div className="flex min-w-0 items-center gap-2">
+                  <HelpCircle className="text-theme-text-muted h-4 w-4 shrink-0" />
                   <h3
                     className="text-theme-text-primary truncate text-sm font-medium"
                     title="These applicants are not on any stage of this pipeline, so they cannot be advanced. Open one to place them on a stage."

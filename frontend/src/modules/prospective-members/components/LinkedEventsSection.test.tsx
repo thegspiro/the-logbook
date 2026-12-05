@@ -76,3 +76,33 @@ describe('LinkedEventsSection unlinking an event', () => {
     expect(screen.getByText('Open House')).toBeInTheDocument();
   });
 });
+
+describe('LinkedEventsSection switching applicant', () => {
+  beforeEach(() => {
+    mockGetLinkedEvents.mockReset();
+  });
+
+  it("does not show the previous applicant's events when their answer arrives late", async () => {
+    let resolveFirst: (links: ProspectEventLink[]) => void = () => undefined;
+    mockGetLinkedEvents.mockImplementation((id: string) =>
+      id === 'app-1'
+        ? new Promise<ProspectEventLink[]>((resolve) => {
+            resolveFirst = resolve;
+          })
+        : Promise.resolve([{ ...link, id: 'link-2', prospect_id: 'app-2', event_title: 'Drill Night' }])
+    );
+    const { rerender } = renderSection();
+    rerender(
+      <ConfirmProvider>
+        <LinkedEventsSection applicant={{ id: 'app-2', status: 'active' } as Applicant} tz="UTC" />
+      </ConfirmProvider>
+    );
+    expect(await screen.findByText('Drill Night')).toBeInTheDocument();
+
+    resolveFirst([link]);
+    await waitFor(() => expect(mockGetLinkedEvents).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByText('Open House')).not.toBeInTheDocument();
+    expect(screen.getByText('Drill Night')).toBeInTheDocument();
+  });
+});

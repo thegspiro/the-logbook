@@ -2880,7 +2880,7 @@ const IntegrationsPage: React.FC = () => {
                       >
                         {item.member_name}
                       </RouterLink>
-                      <p className="text-theme-text-secondary text-xs">
+                      <p className="text-theme-text-secondary text-xs wrap-break-word">
                         {item.label} · {item.primary_email}
                       </p>
                       {item.detail && <p className="text-theme-text-muted text-xs">{item.detail}</p>}
