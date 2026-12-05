@@ -2,9 +2,179 @@
 
 **Prefix:** `SEC2` · **Iteration:** B23 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-26 (pass 5), 2026-11-30 (pass 6)
+2026-10-26 (pass 5), 2026-11-30 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 ---
+
+## Pass 8 (2026-12-05) — an emptied chain, calendar-day filters, mapped addresses and stale answers (13 fixed, 1 flagged)
+
+### Scope
+
+Two in-scope commits landed since pass 7. `49ecf8772` adds `/physicals/<token>`
+to `TOKEN_PATH_PATTERNS` in `core/error_reporting.py`, which can only redact
+more. `dab7c7b66` adds `data-page-main` to the IP security, My IP Exceptions and
+member audit history pages for the page gutter. Neither changes behaviour.
+
+The pass then took pass 6 and 7's open items: the integrity check on an empty
+chain, the audit log's API date filters, IPv4-mapped peers against IP
+exceptions, stale answers on the security screens, and the lists capped without
+saying so. Both reads were delegated, and every fix was checked against the code
+before it was recorded. Each fix has a test committed before it and seen red on
+the unfixed code. No access or enforcement rule was loosened, and no fail-open
+or fail-closed direction changed.
+
+### Fixed — backend
+
+#### SEC8-1 — MED — Deleting the whole chain under a checkpoint verified clean — ✅ FIXED
+
+**Cause.** `verify_integrity` returned "verified" as soon as the walk found no
+sealed rows, before the tail-truncation check ran. A checkpoint vouching for ids
+1..N with every one of those rows deleted therefore passed: the largest
+truncation there is.
+
+**Fix.** The tail check is now `_check_tail` and also runs on an empty walk.
+With no row to measure, the floor is the highest `last_log_id` among archival
+checkpoints, because retention archival stamps only its boundary checkpoint, so
+a chain emptied by retention raises no false alarm. A window with `start_id`
+ignores ids below it, and an empty chain with no checkpoint still verifies
+(`test_security_audit_pass8_integration.py`).
+
+#### SEC8-2 — LOW/MED — The audit log's date filters were UTC instants and dropped the end day — ✅ FIXED
+
+**Cause.** `start_date` and `end_date` on `GET /security/audit-logs` were naive
+datetimes, so `end_date=2026-12-04` meant midnight UTC and excluded the whole of
+the 4th, and a department's evening rows fell on the next day.
+
+**Fix.** Both are now `date`, resolved to the department's local midnights
+through `resolve_local_range_utc` and compared half-open, with the end day
+included. An API caller sending a time of day now gets a 422; no screen sends
+these filters.
+
+#### SEC8-3 — LOW/MED — An IP exception missed the same peer seen IPv4-mapped — ✅ FIXED
+
+**Cause.** `ip_has_active_allowlist_exception` compared strings, so an
+exception for `203.0.113.7` did not match a peer reported as
+`::ffff:203.0.113.7`, or the reverse.
+
+**Fix.** The lookup matches the address as given, its canonical form and its
+IPv4 / IPv4-mapped twin: one host, so still exact-address equality, never a
+range. IPv4-compatible (`::a.b.c.d`) and NAT64 (`64:ff9b::`) spellings are other
+hosts and do not match; an unparseable value matches only itself. The tests
+include those negatives and a neighbouring address.
+
+### Fixed — frontend
+
+#### SEC8-F1 — MED — An older IP admin list answer could replace a newer one — ✅ FIXED
+
+The admin lists shared one loading flag and one error, and nothing numbered the
+loads. Changing the All Exceptions filter twice quickly let the slower
+unfiltered answer land under "approved"; a Pending failure after moving to
+Blocked Countries showed its error there; an admin load answering after
+sign-out put the queue back. Each list now keeps the number of its latest load,
+the flag and error belong to that load, and `reset` discards loads in flight.
+
+#### SEC8-F2 — LOW/MED — The Pending tab and its badge stopped at 50 without saying so — ✅ FIXED
+
+The endpoint returns no total, so with 80 requests waiting the badge read 50 and
+the list looked complete. The queue is now fetched one past the page, the badge
+reads "50+", and a note says only the 50 oldest are shown.
+
+#### SEC8-F3 — LOW — Unblock was a 28px button with no in-flight guard — ✅ FIXED
+
+It is now a `btn-icon` with an accessible name, disabled while the removal runs.
+Add Country and the dialog footer use the shared button utilities.
+
+#### SEC8-F4 — MED — The Audit Log could show an older answer under a newer filter — ✅ FIXED
+
+Picking Critical while the first load was pending put the slower unfiltered
+entries under Critical. Only the latest load now writes.
+
+#### SEC8-F5 — MED — Security Alerts could show an older answer under a newer filter — ✅ FIXED
+
+Switching Show to Resolved let the slower Open answer replace the list, and an
+alerts failure after switching tabs put its error over Data exports. One counter
+now covers both tabs.
+
+#### SEC8-F6 — LOW — Security Alerts' failed load had no Try again — ✅ FIXED
+
+#### SEC8-F7 — LOW — Security Alerts listed the newest 200 without saying so — ✅ FIXED
+
+It now says "Showing the newest 200 of N" when the tile's count is larger.
+
+#### SEC8-F8 — MED — The Error Monitor's refresh could undo a filter — ✅ FIXED
+
+The 10-second refresh's unfiltered answer, arriving after a filter change, put
+every type's errors back under the chosen one. Only the latest load now writes.
+
+#### SEC8-F9 — LOW/MED — The Error Monitor showed 100 rows under a larger total — ✅ FIXED
+
+`GET /errors` pages and returns the true total; the screen never paged. It now
+says "Showing the newest 100 of N errors", N taken from the stats it already
+loads. `errorTracking.ts` (first load) was not touched.
+
+#### SEC8-F10 — LOW — The Error Monitor's load failure was not announced — ✅ FIXED
+
+It now has `role="alert"`.
+
+### Flagged (owner decision, in `docs/KNOWN_LIMITATIONS.md`)
+
+- **SEC8-4 — LOW — `DELETE /errors` needs no step-up, while `/errors/export`
+  does.** Step-up use across delete routes is mixed, so this is not clearly an
+  omission, and adding it changes who can act and needs frontend step-up
+  handling.
+
+### Still hold
+
+SEC2-11, SEC2-12, SEC2-13, SEC2-14, SEC7-6 and SEC7-7 were re-read and are
+unchanged.
+
+### Open (LOW, recorded here only)
+
+- SEC8-5: `request_ip_exception`'s duplicate check still compares one
+  spelling, so a member can file a second request for the same host under its
+  mapped spelling. Enforcement is unaffected.
+- `/errors/export` stops at 1000 rows without saying it truncated.
+- `security_monitoring.py`'s severity filters still carry
+  `# type: ignore[arg-type]`; the clean fix is a typed `Query`, which turns an
+  invalid severity from an empty list into a 422.
+- Member Audit History (members review) has the same unsequenced loads and
+  no Try again; the IP exception request form's submit is still a 36px
+  hand-typed button.
+- From pass 7: the export route's `start_id`/`end_id` read 0 as no filter
+  (harmless, no anchors), and the expiry line in the IP table-fit spec was not
+  measured in WebKit.
+
+### Verified good ✅
+
+- Audit-log detail, stats and list are org-scoped, with an org-scoped actor
+  join; IP exception by-id and its history resolve through the org.
+- The suspicious-IP tracker, security-monitoring trackers, the GeoIP cache and
+  the exception cache are all bounded (Pitfall #9); blocks expire inside the
+  failure window.
+- Audit search uses `like_pattern` with `ESCAPE`. The exception lookup still
+  fails closed and is not cached on error; the error-log rate limit still fails
+  open, as documented.
+- My IP Exceptions loads are sequenced and reset at sign-out. Approve, Reject and
+  Revoke are disabled while saving and each dialog opens empty; unblock uses
+  `useConfirm`. `/security/`, `/audit-logs`, `/ip-security/` and `/errors` are
+  in `UNCACHEABLE_PREFIXES`. The IP security store is not on the first load.
+
+### Completion gate
+
+- Backend, from `backend/`: `flake8`, `black`, `isort` clean on the changed
+  files; `mypy_ratchet.py` 0 errors; `check_endpoint_permissions.py --strict` 0
+  errors, 0 warnings. Serial run of the new file plus every audit, IP security,
+  IP exception, GeoIP, retention, signing-key, security-monitoring and error-log
+  test file: 242 passed. (In parallel two tests collide on the shared audit
+  chain; both pass serially.) The new file collects nothing under the unit
+  job's marker expression.
+- Frontend, from `frontend/`: `npm run typecheck`, `npm run typecheck:tests`,
+  `eslint src --max-warnings 0` clean; prettier clean on changed files; 38
+  files, 410 tests passed; each new test passes alone with `-t`; the build is
+  clean. The first load measures 416,774 bytes here against 416,775 for main
+  built the same way, both a few bytes over the 416,768 budget in this sandbox;
+  CI measures main's PRs at 406.9 KB.
 
 ## Pass 7 (2026-12-01) — the blocking cache, checkpoints, export and the member's own screens (10 fixed, 2 flagged)
 
