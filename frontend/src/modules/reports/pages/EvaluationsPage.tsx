@@ -271,7 +271,7 @@ const EvaluationsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <EvaluationsPageHeader
           icon={Settings2}
           title={EVALUATION_SETUP_LABEL}

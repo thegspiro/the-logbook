@@ -232,6 +232,8 @@ export function scrubSensitive(text: string): string {
  * form's personal link token: the page is singular, the API it calls plural.
  * /shift-evaluation/ and /public/v1/shift-evaluations/ do the same for a
  * preceptor link; the signed-in /training/shift-evaluations/{id} keeps its id.
+ * /physicals/ redacts an applicant's physicals page link, which is spelled the
+ * same on the page and the public API.
  */
 export function sanitizePath(path: string): string {
   return path
@@ -244,7 +246,8 @@ export function sanitizePath(path: string): string {
     .replace(/(\/application-form\/)[^/?#]+/gi, '$1[REDACTED]')
     .replace(/(\/follow-up-forms\/)[^/?#]+/gi, '$1[REDACTED]')
     .replace(/(\/shift-evaluation\/)[^/?#]+/gi, '$1[REDACTED]')
-    .replace(/(\/public\/v1\/shift-evaluations\/)[^/?#]+/gi, '$1[REDACTED]');
+    .replace(/(\/public\/v1\/shift-evaluations\/)[^/?#]+/gi, '$1[REDACTED]')
+    .replace(/(\/physicals\/)[^/?#]+/gi, '$1[REDACTED]');
 }
 
 // ---------------------------------------------------------------------------

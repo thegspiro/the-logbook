@@ -1,7 +1,7 @@
 /**
- * Not going on a session that counts needs a note, which starts the member's
- * request to be excused (owner decision, 2026-11-29). The field says so, and
- * says who sees it, because the RSVP note is visible to the organizers.
+ * The RSVP note is optional and capped at what the server accepts. Since
+ * 2026-12-05 a reason for not attending goes into the request to be excused
+ * (EventRSVPModal.excuse.test.tsx), not this note, which organizers see.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { screen } from '@testing-library/react';
@@ -29,8 +29,6 @@ const event = {
 
 const renderModal = (props: {
   eventType?: string;
-  notesRequired?: boolean;
-  notesError?: string | null;
   allowGuests?: boolean;
   guestCount?: number;
   onSubmit?: (e: React.FormEvent) => void;
@@ -54,8 +52,6 @@ const renderModal = (props: {
       submitError={null}
       onSubmit={props.onSubmit ?? vi.fn()}
       onClose={vi.fn()}
-      notesRequired={props.notesRequired}
-      notesError={props.notesError}
     />
   );
 
@@ -66,33 +62,12 @@ describe('EventRSVPModal notes', () => {
     expect(notes).not.toHaveAttribute('aria-required');
     expect(screen.getByText('(optional)')).toBeInTheDocument();
   });
-
-  it('asks why, marks the field required and says who sees it', () => {
-    renderModal({ notesRequired: true });
-    const notes = screen.getByRole('textbox', { name: /Why can't you attend\?/ });
-    expect(notes).toHaveAttribute('aria-required', 'true');
-    expect(notes).toHaveAccessibleDescription(/seen by the event organizers/);
-  });
-
-  it('calls a business meeting a meeting', () => {
-    renderModal({ notesRequired: true, eventType: 'business_meeting' });
-    expect(screen.getByRole('textbox', { name: /Why can't you attend\?/ })).toHaveAccessibleDescription(
-      /This meeting counts toward your attendance/
-    );
-  });
-
-  it('shows and announces the refusal on the field', () => {
-    renderModal({ notesRequired: true, notesError: 'Say briefly why you cannot attend.' });
-    const notes = screen.getByRole('textbox', { name: /Why can't you attend\?/ });
-    expect(notes).toHaveAttribute('aria-invalid', 'true');
-    expect(notes).toHaveAccessibleDescription(/Say briefly why you cannot attend\./);
-  });
 });
 
 describe('EventRSVPModal limits', () => {
   it('caps the note at the 500 characters the server accepts', () => {
-    renderModal({ notesRequired: true });
-    expect(screen.getByRole('textbox', { name: /Why can't you attend\?/ })).toHaveAttribute('maxlength', '500');
+    renderModal({});
+    expect(screen.getByRole('textbox', { name: /^Notes/ })).toHaveAttribute('maxlength', '500');
   });
 
   it('lets the browser stop a guest count over 10 before anything is sent', async () => {

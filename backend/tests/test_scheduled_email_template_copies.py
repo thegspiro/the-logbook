@@ -110,3 +110,35 @@ class TestScheduledCopies:
 
         assert kwargs["cc_emails"] == ["typed@example.org"]
         assert kwargs["bcc_emails"] is None
+
+    async def test_a_waiver_template_keeps_only_the_typed_addresses(self):
+        """App review B10 pass 8, MSG2-34: the task decided copies with
+        ``is_always_sent`` alone, so a scheduled attendance-waiver email CC'd
+        the template's default copies on the message carrying the Approve and
+        Deny buttons. ``NO_TEMPLATE_COPY_TYPES`` governs, as on an immediate
+        send."""
+        kwargs = await _send(EmailTemplateType.MEETING_WAIVER_REQUESTED)
+
+        assert kwargs["cc_emails"] == ["typed@example.org"]
+        assert kwargs["bcc_emails"] is None
+
+    async def test_a_screening_template_keeps_only_the_typed_addresses(self):
+        # The template's default copies would name a member's medical
+        # screening to whoever holds the CC post. The scheduler's own typed
+        # addresses stay (owner decision): only the template's are dropped.
+        kwargs = await _send(EmailTemplateType.SCREENING_SCHEDULED)
+
+        assert kwargs["cc_emails"] == ["typed@example.org"]
+        assert kwargs["bcc_emails"] is None
+
+    async def test_a_custom_template_carries_its_own_copies(self):
+        # CUSTOM is outside the send layer's rule only because many custom
+        # rows share the type; here the template is the one row scheduled.
+        kwargs = await _send(EmailTemplateType.CUSTOM)
+
+        assert sorted(kwargs["cc_emails"]) == [
+            "holder@example.org",
+            "secretary@example.org",
+            "typed@example.org",
+        ]
+        assert kwargs["bcc_emails"] == ["records@example.org"]

@@ -49,7 +49,7 @@ interface Flow {
  * is open), false when the caller should save its one-tap decline. Render
  * `element` once, anywhere in the page.
  */
-export const useDeclineWithWaiver = (timezone: string, onSaved: () => void | Promise<void>) => {
+export const useDeclineWithWaiver = (onSaved: () => void | Promise<void>) => {
   const [flow, setFlow] = useState<Flow | null>(null);
 
   const start = useCallback(async (target: DeclineTarget): Promise<boolean> => {
@@ -77,7 +77,6 @@ export const useDeclineWithWaiver = (timezone: string, onSaved: () => void | Pro
         key={flow.event.id}
         event={flow.event}
         eligibility={flow.eligibility}
-        timezone={timezone}
         onSaved={onSaved}
         onDone={finish}
       />

@@ -2,7 +2,159 @@
 
 **Prefix:** `MSG2` · **Iteration:** B10 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4), 2026-08-13
-(pass 5, owner-requested docs/screenshots verification), 2026-11-26 (pass 6), 2026-11-30 (pass 7)
+(pass 5, owner-requested docs/screenshots verification), 2026-11-26 (pass 6), 2026-11-30 (pass 7),
+2026-12-05 (pass 8)
+
+---
+
+## Pass 8 (2026-12-05) — every endpoint again, pass 7's open list, and the screens: 10 fixed, 1 flagged
+
+**Backend:** `services/suggestion_service.py`, `services/scheduled_tasks.py`,
+`services/email_service.py`, `services/officer_service.py`
+**Frontend:** `modules/communications/` (Message History, the inbox, the
+messages admin page, message detail, the suggestion review panel, the
+officers store)
+
+### Scope
+
+Since pass 7, only a few commits touched this module: two suggestion-box push
+fixes (`422b6c854`, `bed52b6e0`), a push-service fix from the security review
+(`386ebf170`), and two new email template families (`16bf7887f`, `e91698e42`).
+This pass read those, then checked every one of the module's 70 routes again
+for its auth gate and org scoping. It also re-checked pass 7's open list,
+every item of which was still real. Each fix has a test that was seen to fail
+on the unfixed code; the test commits come before their fixes.
+
+### Fixed — backend
+
+#### MSG2-33 — LOW — One reviewer's database error stopped every later reviewer's push — ✅ FIXED
+
+`422b6c854` wrapped each reviewer's push in its own `try`. But
+`PushService.send_to_user` never raises, so that `try` could not fire. The
+failure that can happen is in pruning a dead endpoint: a failed delete or
+commit leaves the shared session in pending-rollback, and every later
+reviewer's subscription query then fails, so they get no push. Each
+reviewer's push now goes through `push_dispatch.schedule_push`, which gives
+each its own session behind the capped queue, after their email as before.
+The two unit tests that drove the old mechanism are replaced by integration
+tests through `send_suggestion_notice`; the test commit says why.
+
+#### MSG2-34 — LOW — Scheduled emails decided CC by the wrong rule — ✅ FIXED
+
+The scheduled sender used `is_always_sent`. The immediate path uses
+`NO_TEMPLATE_COPY_TYPES`, which also covers the waiver types and the
+recipient-only screening email. A scheduled waiver email CCed the template's
+default copies on the copy that carries Approve and Deny. That breaks owner
+decision D1, which mails copies separately without the buttons. The sender
+now applies the same rule, and CUSTOM templates keep their copies.
+
+#### MSG2-35 — LOW — A refused recipient's address reached the log — ✅ FIXED
+
+The single-recipient SMTP path redacted the address, then logged the raw
+exception. For `SMTPRecipientsRefused`, that exception's text is the address.
+It now logs `_smtp_replies(e)`, as the batch path does. Three handlers in
+`suggestion_service.py` now log the exception's type, not its text (pitfall
+#33).
+
+#### MSG2-36 — LOW — An office could be given to a member who had left — ✅ FIXED
+
+`set_officer` checked only the organization. Since MSG2-21, the directory
+resolves current members only, so the assignment answered 200 and was then
+ignored: the signature kept showing the auto-detected holder. A member who is
+not current is now refused, and a probationary member is still accepted
+(pitfall #32).
+
+### Fixed — frontend
+
+#### MSG2-27 — LOW — Message History searched per keystroke, and the last answer won — ✅ FIXED
+
+The search now waits 300 ms after typing, and only the newest request may fill
+the list. The page resets in the filter handlers, not in an effect, so a
+filter change on a later page sends one request instead of two. The messages
+admin page had the same race and the same double request; both are fixed
+there too.
+
+#### MSG2-28 — LOW — Failed loads read as empty — ✅ FIXED
+
+Message History, the inbox, the messages admin page and the suggestion review
+panel each showed their empty state, beside a toast or a banner, when the list
+failed to load. They now show `LoadFailedNotice` with Try again.
+
+#### MSG2-29 — LOW-MED — A save could land on the submission opened after it — ✅ FIXED
+
+A save, forward or publish answering after the reviewer had opened another
+submission replaced the detail. Submission A then showed under B's
+selection, and the next save went to A. The answer now replaces the detail
+only while that submission is still selected. The list load and Load more
+drop answers that started under an earlier filter.
+
+#### MSG2-30 — LOW — Acknowledged showed no date until reload — ✅ FIXED
+
+The acknowledge endpoint returns no body, so the page now sets
+`acknowledged_at` itself. Only the load for the message now in the URL may
+fill the page.
+
+#### MSG2-31 — LOW — Overlapping officer saves could show an older directory — ✅ FIXED
+
+An older save's answer could replace a newer one's, and the first save to
+finish cleared the saving state while another was still running. A save's
+answer is now applied only if no later save's answer has been. Only the
+latest write clears the saving state.
+
+#### MSG2-32 — LOW — Accessibility on the inbox and history — ✅ FIXED
+
+- Unread inbox rows now say "Unread" to a screen reader.
+- The history's page buttons are named, and its status filter is labelled.
+- The test-email labels are tied to their fields.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **MSG2-37 — LOW —** Scheduling a medical-screening email still accepts
+  CC and BCC addresses typed for that one email, while the editor says the
+  email "cannot be copied".
+
+### Open (LOW, not fixed this pass)
+
+- The push dispatcher's worker logs a failed push with `logger.exception`,
+  which includes the exception's text. `PushService` catches its own errors
+  first, so this rarely fires.
+- The footer save writes no audit event, and `to_emails` has no length cap.
+- Pass 7's MSG2-23 to MSG2-26 remain with the owner.
+
+### Verified good ✅
+
+- **Routes:** all 70 carry an auth dependency, and the admin routes use the
+  permission they document.
+- **Org scoping:** every by-id query is org-scoped, and client-supplied
+  foreign keys are checked in-org.
+- **Update paths:** messages and templates drop no explicit null, and the
+  editor refuses CC on recipient-only types.
+- **Member gates (#32):** push, suggestion and message targeting use
+  `User.is_active`.
+- **Suggestion notices:** email before push, and one recipient's failure
+  does not stop the rest.
+- **Searches (#25):** both pass `escape=`.
+- **Screens:**
+  - no browser dialogs or click-outside dismissal;
+  - dates go through the formatters with the department's time zone;
+  - casing matches each module's schema.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black --check` and `isort --check-only` on the 8 changed
+    files: clean.
+  - `pytest -k "message or suggestion or officer or scheduled_email or push or email_template"`:
+    2,488 passed, 1 skipped (`py_vapid`).
+  - Marker routing (#30b): the no-database selection collects no
+    database-backed class.
+- Frontend:
+  - `npm run typecheck`, `npm run typecheck:tests` and
+    `eslint src --max-warnings 0`: clean.
+  - `vitest src/modules/communications`: 345 passed.
+  - The source-scanning tests (`src/*.test.ts`): 189 passed.
+  - With the fixes removed, the 18 new tests failed.
+  - `npm run build` and `check-initial-bundle.mjs`: clean.
 
 ---
 

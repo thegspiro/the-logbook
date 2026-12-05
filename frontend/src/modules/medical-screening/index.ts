@@ -5,7 +5,7 @@
  * for both active members and prospective members.
  */
 
-export { getMedicalScreeningRoutes } from './routes';
+export { getMedicalScreeningRoutes, getMedicalScreeningPublicRoutes } from './routes';
 export { MedicalScreeningPage } from './pages/MedicalScreeningPage';
 export { PhysicalsInfoPage } from './pages/PhysicalsInfoPage';
 export { medicalScreeningService } from './services/api';

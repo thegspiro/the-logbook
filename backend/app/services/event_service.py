@@ -3705,7 +3705,80 @@ class EventService:
                 if not await self.promote_from_waitlist(event_id, organization_id):
                     break
 
+        if getattr(rsvp.status, "value", rsvp.status) in (
+            RSVPStatus.GOING.value,
+            RSVPStatus.WAITLISTED.value,
+        ):
+            if await self._withdraw_excuse_requests(event_id, user_id, organization_id):
+                # A failed withdrawal rolls back, which expires every loaded
+                # row; the caller reads this one after we return.
+                await self.db.refresh(rsvp)
+
         return rsvp, None
+
+    async def _withdraw_excuse_requests(
+        self,
+        event_id: UUID | str,
+        user_id: UUID | str,
+        organization_id: UUID | str,
+    ) -> bool:
+        """A member who now says they are coming no longer needs to be
+        excused: withdraw their pending request for this event (owner
+        decision 2026-12-05), as if they had withdrawn it themselves, so its
+        deciders' prompts are archived and the decision log says so.
+
+        After the RSVP has committed, and never allowed to undo it: a
+        failure here is logged and the request stays for the member to
+        withdraw. An approved request is left alone; reversing a decision is
+        the deciders' call. Safe to repeat: once withdrawn, nothing is
+        pending. Returns whether there was anything to withdraw.
+        """
+        from app.models.attendance_waiver import (
+            AttendanceWaiverRequest,
+            AttendanceWaiverStatus,
+        )
+        from app.services.attendance_waiver_service import AttendanceWaiverService
+
+        org_id = str(organization_id)
+        pending = (
+            await self.db.execute(
+                select(
+                    AttendanceWaiverRequest.id, AttendanceWaiverRequest.workflow
+                ).where(
+                    AttendanceWaiverRequest.organization_id == org_id,
+                    AttendanceWaiverRequest.event_id == str(event_id),
+                    AttendanceWaiverRequest.user_id == str(user_id),
+                    AttendanceWaiverRequest.status == AttendanceWaiverStatus.PENDING,
+                )
+            )
+        ).all()
+        if not pending:
+            return False
+        member = (
+            await self.db.execute(
+                select(User).where(
+                    User.id == str(user_id), User.organization_id == org_id
+                )
+            )
+        ).scalar_one_or_none()
+        if member is None:
+            return False
+        for request_id, workflow in pending:
+            try:
+                await AttendanceWaiverService(self.db, workflow).withdraw(
+                    org_id, member, str(request_id)
+                )
+            except Exception:
+                await self.db.rollback()
+                # Ids only (pitfall #33).
+                logger.exception(
+                    "Could not withdraw waiver request {} after member {} "
+                    "RSVPed to event {}",
+                    request_id,
+                    user_id,
+                    event_id,
+                )
+        return True
 
     async def get_rsvp_history(
         self,
