@@ -4404,7 +4404,7 @@ async def get_member_meetings(
         meeting_type,
         await resolve_org_today(db, str(current_user.organization_id)),
     )
-    return MemberMeetingsResponse.model_validate(
+    response = MemberMeetingsResponse.model_validate(
         await ElectionAttendanceService(db).member_meetings(
             member,
             str(current_user.organization_id),
@@ -4413,6 +4413,27 @@ async def get_member_meetings(
             types,
         )
     )
+    # A meeting waiver's reason may be medical: reading another member's is
+    # logged as waiver request reads are (owner decision 2026-11-30, HIPAA
+    # §164.312(b)). The member and meeting ids name the records; never the
+    # text.
+    waived = [m.meeting_id for m in response.meetings if m.waiver_reason]
+    if waived and str(member.id) != str(current_user.id):
+        await log_audit_event(
+            db=db,
+            event_type="meeting_attendance_waivers_read",
+            event_category="elections",
+            severity="info",
+            event_data={
+                "election_id": str(election_id),
+                "member_id": str(member.id),
+                "meeting_ids": waived,
+                "record_count": len(waived),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+    return response
 
 
 # ============================================

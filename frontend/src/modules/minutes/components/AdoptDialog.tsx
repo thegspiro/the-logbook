@@ -8,8 +8,9 @@
  * accepted — both of which the adopter can change.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Modal } from '../../../components/Modal';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 import DateTimeQuarterHour from '../../../components/ux/DateTimeQuarterHour';
 import { FormField } from '../../../components/ux/FormField';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
@@ -81,11 +82,25 @@ export const AdoptDialog: React.FC<AdoptDialogProps> = ({
   const [meetingId, setMeetingId] = useState('');
   const [asAmended, setAsAmended] = useState(hasAcceptedSuggestions);
   const [meetings, setMeetings] = useState<MinutesListItem[]>([]);
+  const [meetingsFailed, setMeetingsFailed] = useState(false);
   const [movedBy, setMovedBy] = useState('');
   const [secondedBy, setSecondedBy] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Partial<Record<AdoptField, string>>>({});
   const [initial, setInitial] = useState<AdoptValues | null>(null);
+
+  // A failed load is said, not shown as a list holding only "Not recorded",
+  // which would read as though there were no other minutes to choose from.
+  const loadMeetings = useCallback(() => {
+    setMeetingsFailed(false);
+    minutesService
+      .listAllMinutes()
+      .then((all) => setMeetings(all.filter((m) => m.id !== minutesId)))
+      .catch(() => {
+        setMeetings([]);
+        setMeetingsFailed(true);
+      });
+  }, [minutesId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -106,11 +121,8 @@ export const AdoptDialog: React.FC<AdoptDialogProps> = ({
     setInitial(seeded);
     setError(null);
     setErrors({});
-    minutesService
-      .listAllMinutes()
-      .then((all) => setMeetings(all.filter((m) => m.id !== minutesId)))
-      .catch(() => setMeetings([]));
-  }, [isOpen, minutesId, hasAcceptedSuggestions, proposal, tz]);
+    loadMeetings();
+  }, [isOpen, hasAcceptedSuggestions, proposal, tz, loadMeetings]);
 
   // Anything changed from what the dialog opened with is asked about before
   // Escape, the X or Cancel drops it.
@@ -228,6 +240,12 @@ export const AdoptDialog: React.FC<AdoptDialogProps> = ({
             </select>
           )}
         </FormField>
+        {meetingsFailed && (
+          <LoadFailedNotice
+            message="The list of meetings could not be loaded. You can still adopt without naming the meeting."
+            onRetry={loadMeetings}
+          />
+        )}
         <fieldset
           aria-invalid={errors.asAmended ? true : undefined}
           aria-describedby={errors.asAmended ? 'adopt-how-error' : undefined}

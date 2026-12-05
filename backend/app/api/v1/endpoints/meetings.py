@@ -644,10 +644,29 @@ async def list_attendance_waivers(
         )
 
     service = AttendanceDashboardService(db)
-    return await service.list_waivers(
+    waivers = await service.list_waivers(
         meeting_id=str(meeting_id),
         organization_id=str(current_user.organization_id),
     )
+    # The reason may be medical (see the grant above): reading another
+    # member's is logged as waiver request reads are (owner decision
+    # 2026-11-30, HIPAA §164.312(b)). Ids only, never the text.
+    read = [w["attendee_id"] for w in waivers if w["user_id"] != str(current_user.id)]
+    if read:
+        await log_audit_event(
+            db=db,
+            event_type="meeting_attendance_waivers_read",
+            event_category="meetings",
+            severity="info",
+            event_data={
+                "meeting_id": str(meeting_id),
+                "attendee_ids": read,
+                "record_count": len(read),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+    return waivers
 
 
 # ============================================
