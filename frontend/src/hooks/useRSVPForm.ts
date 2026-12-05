@@ -110,9 +110,12 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
   const withdrawsPendingRequest =
     rsvpStatus !== RSVPStatusEnum.NOT_GOING && excuseEligibility?.existing_request_status === 'pending';
 
+  // Any change to what the RSVP says ends the "send only the request" state:
+  // the stored RSVP no longer matches the form, so the next submit saves it.
   const changeRsvpStatus = useCallback(
     (status: RSVPStatus) => {
       setRsvpStatus(status);
+      setRsvpSavedAwaitingRequest(false);
       if (status === RSVPStatusEnum.NOT_GOING && declineNoteDefault) {
         // Only into an empty box: a note the member already wrote is theirs.
         setRsvpNotes((current) => (current.trim() ? current : declineNoteDefault));
@@ -123,16 +126,29 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
 
   const changeRsvpNotes = useCallback((value: string) => {
     setRsvpNotes(value);
+    setRsvpSavedAwaitingRequest(false);
+  }, []);
+
+  const changeGuestCount = useCallback((value: number) => {
+    setGuestCount(value);
+    setRsvpSavedAwaitingRequest(false);
+  }, []);
+
+  const changeRsvpApplyToSeries = useCallback((value: boolean) => {
+    setRsvpApplyToSeries(value);
+    setRsvpSavedAwaitingRequest(false);
   }, []);
 
   const setRsvpDietaryRestrictions = useCallback((value: string) => {
     setRsvpDietaryRestrictionsRaw(value);
     setDietaryTouched(true);
+    setRsvpSavedAwaitingRequest(false);
   }, []);
 
   const setRsvpAccessibilityNeeds = useCallback((value: string) => {
     setRsvpAccessibilityNeedsRaw(value);
     setAccessibilityTouched(true);
+    setRsvpSavedAwaitingRequest(false);
   }, []);
 
   const resetForm = useCallback(() => {
@@ -225,7 +241,10 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
   const closeModal = useCallback(() => {
     setShowRSVPModal(false);
     resetForm();
-  }, [resetForm]);
+    // The decline is stored even though its request was not sent; without a
+    // refresh the page keeps showing the answer it replaced.
+    if (rsvpSavedAwaitingRequest) void onSuccess();
+  }, [resetForm, rsvpSavedAwaitingRequest, onSuccess]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -382,7 +401,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
     rsvpStatus,
     setRsvpStatus: changeRsvpStatus,
     guestCount,
-    setGuestCount,
+    setGuestCount: changeGuestCount,
     rsvpNotes,
     setRsvpNotes: changeRsvpNotes,
     rsvpDietaryRestrictions,
@@ -390,7 +409,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
     rsvpAccessibilityNeeds,
     setRsvpAccessibilityNeeds,
     rsvpApplyToSeries,
-    setRsvpApplyToSeries,
+    setRsvpApplyToSeries: changeRsvpApplyToSeries,
     submitting,
     submitError,
     setSubmitError,

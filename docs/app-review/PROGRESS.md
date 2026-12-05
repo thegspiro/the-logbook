@@ -65,7 +65,7 @@ from its open list.
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
-| B27 | frontend shared            | FE2    | ⬜     |
+| B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
 
@@ -4567,6 +4567,18 @@ secrets redacted for non-admins. See
 
   Gate clean. See membership-pipeline.md → Pass 8. Next: B10 messaging &
   communications.
+
+- **B27 frontend shared ✅ (pass 8).** The shared layer's delta since pass 7
+  read against the backend, and pass 7's not-done item (already fixed by the
+  security review's pass 19). Fixed:
+  - FE2-22 (MED): after a partly saved decline, a changed answer was never saved.
+  - FE2-23: closing the form in that state left the page stale.
+  - FE8-C1: a tapped tooltip never dismissed itself.
+  - FE8-C2: DateRangePicker's label, Escape and touch targets (first-load budget
+    407 KB → 408 KB).
+  - FE8-C3: long links in minutes ran out of their card.
+
+  Nothing flagged. Gate clean. **The last Tier B item of pass 8.**
 
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
