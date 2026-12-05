@@ -97,7 +97,12 @@ from app.services.skills_testing_service import (
 )
 from app.services.training_module_config_service import get_practical_skills_method
 from app.utils.model_updates import apply_updates
-from app.utils.org_timezone import local_range_utc, resolve_scheduling_timezone
+from app.utils.org_timezone import (
+    local_day_start_utc,
+    local_range_utc,
+    resolve_scheduling_timezone,
+    today_in,
+)
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 router = APIRouter()
@@ -4148,9 +4153,11 @@ async def get_testing_summary(
     )
     total_tests = total_tests_result.scalar() or 0
 
-    # Tests this month (excluding practice and voided)
-    now = datetime.now(timezone.utc)
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    # Tests this month (excluding practice and voided). The department's month,
+    # not UTC's: from the first of the UTC month, a US department's last
+    # evening of a month was counted in the next one (app-review CS8-2).
+    tz = await resolve_scheduling_timezone(db, org_id)
+    month_start = local_day_start_utc(today_in(tz).replace(day=1), tz)
     tests_this_month_result = await db.execute(
         select(func.count(SkillTest.id)).where(
             SkillTest.organization_id == org_id,
