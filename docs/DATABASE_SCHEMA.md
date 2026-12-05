@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**441 tables · 6762 columns · 1456 foreign keys**
+**441 tables · 6763 columns · 1456 foreign keys**
 
 ---
 
@@ -627,7 +627,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`membership_pipeline_steps`](#membership_pipeline_steps) | `MembershipPipelineStep` | 17 | A single step within a membership pipeline. |
-| [`membership_pipelines`](#membership_pipelines) | `MembershipPipeline` | 23 | Pipeline definition for prospective member onboarding. |
+| [`membership_pipelines`](#membership_pipelines) | `MembershipPipeline` | 24 | Pipeline definition for prospective member onboarding. |
 | [`prospect_activity_log`](#prospect_activity_log) | `ProspectActivityLog` | 6 | Audit trail for prospect-related actions. |
 | [`prospect_assignments`](#prospect_assignments) | `ProspectAssignment` | 7 | A member assigned to one applicant, as case manager or interviewer. |
 | [`prospect_documents`](#prospect_documents) | `ProspectDocument` | 10 | Document uploaded for a prospective member. |
@@ -9964,6 +9964,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `recruitment_paused_at` | DATETIME | yes |  |  |  |
 | `recruitment_paused_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `recruitment_reopens_at` | DATETIME | yes |  |  |  |
+| `recruitment_hold_retention_days` | INTEGER | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE RESTRICT |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
