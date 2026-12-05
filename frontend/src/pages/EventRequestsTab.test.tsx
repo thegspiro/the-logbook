@@ -1114,3 +1114,55 @@ describe('EventRequestsTab moving from one request page to another', () => {
     expect(screen.getByRole('article', { name: 'Robin Second' })).toBeInTheDocument();
   });
 });
+
+// App review B17 pass 8 (EV2-55): the postpone date had a visible label tied
+// to nothing, its time selects all read "Time", and a time picked before a
+// date took the browser's today rather than the department's.
+describe('EventRequestsTab postpone date and comment box', () => {
+  beforeEach(() => {
+    listRequests.mockReset();
+    getRequest.mockReset();
+    postponeRequest.mockReset();
+    listRequests.mockResolvedValue([request]);
+    getRequest.mockResolvedValue({ ...request, activity_log: [] });
+    postponeRequest.mockResolvedValue({ status: 'postponed' });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const openPostpone = async (user: ReturnType<typeof userEvent.setup>) => {
+    renderBoard();
+    await user.click(await screen.findByRole('button', { name: /Pat Requester/ }));
+    await user.click(await screen.findByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('button', { name: 'Postpone' }));
+  };
+
+  it('names the date and the time controls', async () => {
+    const user = userEvent.setup();
+    await openPostpone(user);
+
+    expect(screen.getByLabelText(/New tentative date/)).toHaveAttribute('type', 'date');
+    expect(screen.getByRole('combobox', { name: 'New tentative time hour' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Add a comment' })).toBeInTheDocument();
+  });
+
+  it("dates a time picked first on the department's today", async () => {
+    // 04:30 UTC on 1 January is still 31 December in New York, the
+    // department's zone in this file.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-01T04:30:00Z'));
+    const user = userEvent.setup();
+    await openPostpone(user);
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'New tentative time hour' }), '9');
+    await user.click(screen.getByRole('button', { name: 'Confirm Postpone' }));
+
+    await waitFor(() => expect(postponeRequest).toHaveBeenCalledTimes(1));
+    expect(postponeRequest).toHaveBeenCalledWith(
+      'req-1',
+      expect.objectContaining({ new_event_date: expect.stringMatching(/^2026-12-31T14:00/) as unknown })
+    );
+  });
+});
