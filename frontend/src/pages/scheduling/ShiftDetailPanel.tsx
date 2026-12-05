@@ -2162,7 +2162,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               {isEditing && (
                 <div className="space-y-3 rounded-lg border border-violet-500/20 bg-violet-500/5 p-4">
                   <h4 className="text-theme-text-primary flex items-center gap-2 text-sm font-medium">
-                    <Pencil className="h-3.5 w-3.5" /> Edit Shift
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit {Noun}
                   </h4>
                   <div>
                     <label
