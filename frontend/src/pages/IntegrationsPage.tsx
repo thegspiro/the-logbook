@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import { McpServiceKeyPanel } from '../components/integrations/McpServiceKeyPanel';
 import { McpOAuthPanel } from '../components/integrations/McpOAuthPanel';
@@ -382,6 +382,18 @@ const ACTIVATION_TYPES = new Set(['nfc-id-cards']);
 
 const isActivation = (integrationType: string): boolean => ACTIVATION_TYPES.has(integrationType);
 
+// The return leg's ?salesforce_error= is not ours to print: the callback
+// passes Salesforce's own `error` parameter through, and anyone can send an
+// officer a link to /integrations with whatever text they like in it. So the
+// toast is chosen from codes we know, never echoed.
+const SALESFORCE_CONNECT_ERRORS: Record<string, string> = {
+  access_denied: 'Salesforce sign-in was cancelled or refused. Connect again to retry.',
+  invalid_state: 'The sign-in took too long or was finished in another browser. Connect again to retry.',
+};
+const salesforceConnectError = (code: string): string =>
+  SALESFORCE_CONNECT_ERRORS[code] ??
+  "Salesforce did not complete the connection. Connect again, and check the Connected App's settings if it fails again.";
+
 const inputClass = 'form-input';
 const labelClass = 'form-label';
 // A field Settings shows but will not change (Salesforce's org), so it does not
@@ -429,7 +441,15 @@ const IntegrationsPage: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [showConnectModal, setShowConnectModal] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
-  const [testing, setTesting] = useState(false);
+  // Which dialog is open when a save answers. The dialog can be closed while
+  // the save is in flight and another integration's opened, and closing and
+  // resetting then would discard that second form.
+  const openModalRef = useRef<string | null>(null);
+  useEffect(() => {
+    openModalRef.current = showConnectModal;
+  }, [showConnectModal]);
+  // Per card: one integration's test must not hold every other Test button.
+  const [testingIds, setTestingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [syncing, setSyncing] = useState<string | null>(null);
   const [showSyncPanel, setShowSyncPanel] = useState(false);
   const [showBookingsPanel, setShowBookingsPanel] = useState(false);
@@ -540,6 +560,9 @@ const IntegrationsPage: React.FC = () => {
   const [delegatedMcpError, setDelegatedMcpError] = useState<string | null>(null);
   const [delegatedMcpAttempt, setDelegatedMcpAttempt] = useState(0);
 
+  // Several loads can overlap (mount, the OAuth return leg, a finished
+  // Test); only the newest may write, or an older answer lands last.
+  const loadSeq = useRef(0);
   const loadIntegrations = useCallback(async () => {
     // Listing integrations needs integrations.manage; a delegated key
     // manager (key permission without it) would only ever get a 403 and an
@@ -549,16 +572,19 @@ const IntegrationsPage: React.FC = () => {
       setLoading(false);
       return;
     }
+    const seq = ++loadSeq.current;
     try {
       const data = await integrationsService.getIntegrations();
+      if (seq !== loadSeq.current) return;
       setIntegrations(data);
       setLoadFailed(false);
     } catch {
+      if (seq !== loadSeq.current) return;
       // Left as an empty list, a failure read "No integrations match your
       // search" with nothing to retry.
       setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [canManage, canIssueKeys]);
 
@@ -600,7 +626,7 @@ const IntegrationsPage: React.FC = () => {
       void loadIntegrations();
       void navigate('/integrations', { replace: true });
     } else if (sfError) {
-      toast.error(`Salesforce connection failed: ${sfError.replace(/_/g, ' ')}`);
+      toast.error(salesforceConnectError(sfError));
       void navigate('/integrations', { replace: true });
     }
   }, [location.search, navigate, loadIntegrations]);
@@ -865,8 +891,10 @@ const IntegrationsPage: React.FC = () => {
       const config = getConfigFromForm(integration.integration_type);
       const updated = await integrationsService.connectIntegration(integrationId, config);
       setIntegrations((prev) => prev.map((i) => (i.id === integrationId ? updated : i)));
-      setShowConnectModal(null);
-      resetFormState();
+      if (openModalRef.current === integrationId) {
+        setShowConnectModal(null);
+        resetFormState();
+      }
       toast.success(
         isActivation(integration.integration_type) ? `${integration.name} activated` : `${integration.name} connected`
       );
@@ -930,8 +958,10 @@ const IntegrationsPage: React.FC = () => {
         getConfigFromForm(integration.integration_type)
       );
       setIntegrations((prev) => prev.map((i) => (i.id === integrationId ? updated : i)));
-      setShowConnectModal(null);
-      resetFormState();
+      if (openModalRef.current === integrationId) {
+        setShowConnectModal(null);
+        resetFormState();
+      }
       setMcpConfigVersion((v) => v + 1);
       toast.success(`${integration.name} settings saved`);
     } catch (err: unknown) {
@@ -1026,7 +1056,8 @@ const IntegrationsPage: React.FC = () => {
   };
 
   const handleTestConnection = async (integrationId: string) => {
-    setTesting(true);
+    if (testingIds.has(integrationId)) return;
+    setTestingIds((prev) => new Set(prev).add(integrationId));
     try {
       const result = await integrationsService.testConnection(integrationId);
       if (result.success) {
@@ -1037,7 +1068,14 @@ const IntegrationsPage: React.FC = () => {
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Connection test failed'));
     } finally {
-      setTesting(false);
+      setTestingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(integrationId);
+        return next;
+      });
+      // The test is recorded as a run, so the card's health and last error
+      // have moved; the response carries only the message.
+      void loadIntegrations();
     }
   };
 
@@ -2736,8 +2774,8 @@ const IntegrationsPage: React.FC = () => {
                             void handleTestConnection(integration.id);
                           }}
                           aria-label={`Test ${integration.name}`}
-                          disabled={testing}
-                          className="bg-theme-surface-secondary text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 flex items-center space-x-1 rounded-lg px-3 py-1.5 text-sm transition-colors"
+                          disabled={testingIds.has(integration.id)}
+                          className="bg-theme-surface-secondary text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 flex items-center space-x-1 rounded-lg px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           <Bell className="h-3.5 w-3.5" />
                           <span>Test</span>
