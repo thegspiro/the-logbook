@@ -1279,8 +1279,11 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                           Event settings.
                         </p>
                         <div className="space-y-2">
+                          {/* Keyed by position, not by role: the role is what the
+                              row's select edits, and a key that changes with it
+                              rebuilt the row and dropped the select's focus. */}
                           {roleNeeds.map((need, idx) => (
-                            <div key={need.role} className="flex flex-wrap items-center gap-2">
+                            <div key={idx} className="flex flex-wrap items-center gap-2">
                               <select
                                 value={need.role}
                                 onChange={(e) => updateRoleNeed(idx, { role: e.target.value })}
