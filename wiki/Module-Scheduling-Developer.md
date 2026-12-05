@@ -368,7 +368,15 @@ POST   /outreach-credit                 # Credit them (scheduling.manage; audite
 title, else "<type> for <requester>". The client heads a sheet with
 `outreachTitle` / `shiftHeading` (`modules/scheduling/utils/shiftBoard.ts`)
 and the `OutreachTag` component; `buildSeats` gives each seat its role, and a
-board claim sends `outreach_role`. Every shift-hours total and shifts-worked
+board claim sends `outreach_role`. _(2026-12-05, #4951)_ Wording follows the
+same split: `shiftNoun` / `shiftNounTitle` / `shiftOfficerLabel` in
+`shiftBoard.ts` give "event" / "Event" / "Event lead" on a sheet and "shift" /
+"Shift" / "Shift Officer" otherwise (details panel, day panel, seat list,
+phone sheet, give-up dialog, Open Shifts, `signupClosedReason`), and
+`shift_noun` in `app/utils/duty_shifts.py` is the backend twin used by the
+check-in-window and signup-window messages in `scheduling_service.py`. It
+tests `is_outreach is True`, so a partial stand-in reads as a shift.
+Notification and email templates were not changed. Every shift-hours total and shifts-worked
 count applies `duty_shifts_only()` (`app/utils/duty_shifts.py`):
 `get_summary`, the admin hub tile, member hours, My Hours, position totals,
 shift compliance, `_credited_shift_hours`, `load_credited_shift_dates` and the

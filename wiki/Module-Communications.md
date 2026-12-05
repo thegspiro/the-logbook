@@ -276,6 +276,9 @@ scheduled emails; every immediate send dropped them (defect D1).
 **Medical Screening Scheduled** (`screening_scheduled`, under **Training &
 Certifications**) is emailed to a member when an officer saves their
 screening record as Scheduled for today or later, or moves it to a new date.
+_(2026-12-05)_ It also goes to an applicant still in the pipeline when their
+record is scheduled, at the address on the application; their copy links to
+a private public page (`/physicals/<token>`) rather than the members' page.
 It names the screening and the date, adds the office from the physicals
 information page, and links to that page (**Open the Information Page**).
 It never names a result, status or note, and the subject ("Your appointment
@@ -288,6 +291,20 @@ only: _"This email names a member's medical screening, so it goes to the
 member alone and is never copied to anyone."_ Saving copies on it through the
 API is refused. It is also sent without a message-history copy. Full rules:
 [Medical Screening](Module-Medical-Screening#5-the-scheduled-screening-email-2026-12-02).
+
+### Recruitment pause emails _(2026-12-04)_
+
+Two templates under **Prospective Members**, added with the per-pipeline
+recruitment pause (migration `2ab993dafede` adds the enum values):
+
+| Template                                         | Type                               | Sent to                                                                                  |
+| ------------------------------------------------ | ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| Application Received While Recruitment Is Paused | `application_recruitment_paused`   | An applicant whose application arrives while the pipeline keeps new applications on file |
+| Recruitment Re-opened                            | `application_recruitment_reopened` | Every applicant the pause held, when recruitment re-opens                                |
+
+Both close with the **Public** footer and can be reworded or switched off.
+Email only. See
+[Prospective Members](Module-Prospective-Members#pausing-recruitment).
 
 ### Election and minutes notices are templates _(2026-11-14)_
 

@@ -804,6 +804,19 @@ sections:
 | **Compliance**         | Compliance checklists for NFPA, OSHA, ADA, building and fire code, and other standards                                                                              |
 | **Files**              | Photos and documents for the facility. See [Facility Files](#facility-files)                                                                                        |
 
+**If a section cannot load** _(2026-12-04)_. Rooms, Building Systems,
+Emergency Contacts, Compliance, Files, utility readings and the other record
+sections now show an error with **Try again** in place of the list, and leave
+the count off the heading. Before, a failed load showed an empty list with
+"(0)" and only a passing pop-up said otherwise. If the whole facility cannot
+be loaded, the page says "This facility could not be loaded." with **Try
+again** and **Back to Facilities**; **Facility not found** now appears only
+when the facility really is gone.
+
+> **Screenshot needed** (`06-43-facility-section-load-failed.png`): a
+> facility's **Building Systems** section after a failed load, with the error
+> and **Try again** in place of the list and no count on the heading.
+
 ![Facility detail page with its sidebar navigation and content area](./images/06-11-facility-detail.png)
 
 **Sensitive sections.** **Utilities**, **Access Keys**, **Capital Projects**,
@@ -971,7 +984,8 @@ You can filter by **All**, **Pending**, **Due soon**, **Completed** or
 is not yet overdue, so every open record is in exactly one of the two. The
 dashboard's facilities **Maintenance due** tile opens **Due soon**, and
 **Urgent work orders** opens **Overdue**. Officers who can log maintenance can
-mark an open record done with **Mark completed**.
+mark an open record done with **Mark completed**. _(2026-12-04)_ The button is greyed
+out while the change is saving, so a double tap no longer sends it twice.
 
 Deleting a record needs **Delete facility records** (or **Full facility
 management**). A position with **Delete facility records** but not **Log and
@@ -1038,6 +1052,11 @@ time, with page controls under it when more match.
 1. Open the facility's **Inspections** section, or the department-wide
    **Inspections** page.
 2. Select **New Inspection**. The dialog opens over the middle of the screen.
+   _(2026-12-04)_ The button needs **Create new facility records** (or **Edit
+   facility records** or **Full facility management**). Before, a position
+   with only **Create new facility records** did not see it, although it was
+   allowed to record an inspection. Changing an existing inspection still
+   needs **Edit facility records**.
 3. Fill in **Title**, **Type**, **Result** (**Pending**, **Passed** or
    **Failed**) and **Inspection Date**.
 4. Add the **Next Inspection Date**, **Inspector Name** and **Inspector

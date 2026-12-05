@@ -547,14 +547,59 @@ did not give for a stated purpose."
 
 ![Fundraising campaign detail with the goal progress bar and donations](./images/12-09-campaign-detail.png)
 
+### Showing a campaign on the public website _(2026-12-05)_
+
+**Required Permission:** Manage fundraising
+
+If your department uses the Public Website, its Support page can list a
+campaign under **What we are raising for**. Nothing is listed until you choose
+it, campaign by campaign and figure by figure.
+
+1. On the campaign's card, select **Public website**.
+2. Tick **Show this campaign on the public website**. The campaign's name and
+   description will be listed.
+3. Under **Figures the public may see**, tick any you want shown:
+   - **Show the goal** — "The amount the campaign is trying to raise."
+   - **Show the amount raised** — "The total of completed donations, as this
+     page shows it."
+   - **Show a progress bar** — "How far along the campaign is, as a
+     percentage of its goal. Shows no dollar amount on its own."
+4. Select **Save**. The message **Campaign is marked for the public website**
+   confirms it.
+
+A marked campaign carries a **Marked for the public website** badge on its
+card.
+
+- **It is listed only while it is Active.** A draft, paused, completed or
+  cancelled campaign is not listed, and its card says "Listed there only while
+  the campaign is Active."
+- **The website must list goals too.** An officer with settings access turns
+  on **List fundraising goals** in the Public Website settings. See
+  [Administration → Fundraising goals on the Support page](./08-admin-reports.md#fundraising-goals-on-the-support-page-2026-12-05).
+- **The amount raised is the campaign's own total of completed donations**,
+  the figure on this screen. A pending donation is not counted.
+- **Nothing about a donor is shown**: no names, no amounts per gift, no
+  dedications.
+- **A campaign with no goal** shows no goal line and no progress bar. The
+  percentage is rounded down, so the bar reads 100% only once the goal is met.
+- To take a campaign off the website, select **Public website** again and
+  untick **Show this campaign on the public website**. The message reads
+  **Campaign is not on the public website**.
+
+> **Screenshot needed** (`12-22-campaign-public-website.png`): the **Public
+> website** dialog for a campaign, with **Show this campaign on the public
+> website** ticked and **Show the amount raised** and **Show a progress bar**
+> ticked under **Figures the public may see**.
+
 ### Edge Cases
 
-| Situation                                  | What happens                                                                                                                        |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| A campaign passes its goal or its end date | Nothing changes by itself. The campaign keeps its status                                                                            |
-| A campaign's status needs to change        | Use the **Status** list on the campaign's card (managers only). Nothing moves it by itself                                          |
-| A donation is not linked to a campaign     | It does not count toward any campaign's total                                                                                       |
-| The list cannot be loaded                  | _(2026-12-01)_ The page says _"The campaigns could not be loaded."_ with **Try again**. Before, it looked like you had no campaigns |
+| Situation                                  | What happens                                                                                                                                                                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A campaign passes its goal or its end date | Nothing changes by itself. The campaign keeps its status                                                                                                                                                          |
+| A campaign's status needs to change        | Use the **Status** list on the campaign's card (managers only). Nothing moves it by itself                                                                                                                        |
+| A donation is not linked to a campaign     | It does not count toward any campaign's total                                                                                                                                                                     |
+| The list cannot be loaded                  | _(2026-12-01)_ The page says _"The campaigns could not be loaded."_ with **Try again**. Before, it looked like you had no campaigns                                                                               |
+| A marked campaign is not on the website    | It must be **Active**, the website's **List fundraising goals** must be on, and the Support page must be on. See [Showing a campaign on the public website](#showing-a-campaign-on-the-public-website-2026-12-05) |
 
 ---
 

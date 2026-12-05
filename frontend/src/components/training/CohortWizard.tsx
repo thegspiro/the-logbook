@@ -732,7 +732,7 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
                   className="mt-1"
                 />
                 <span className="text-theme-text-primary text-sm">{formatMemberName(member)}</span>
-                <span className="text-theme-text-muted mt-0.5 text-xs">{member.email}</span>
+                <span className="text-theme-text-muted mt-0.5 min-w-0 text-xs break-all">{member.email}</span>
               </label>
             ))}
             {filteredMembers.length === 0 && (

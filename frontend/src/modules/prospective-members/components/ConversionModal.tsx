@@ -105,7 +105,7 @@ const GoogleOutcome: React.FC<{ outcome: ConvertGoogleAccountOutcome }> = ({ out
   const vendor = outcome.provider === 'microsoft' ? 'Microsoft' : 'Google';
   if (outcome.status === GoogleAccountStatus.CREATED && outcome.credentials_sent) {
     return (
-      <p className="text-theme-text-muted mb-4 text-center text-sm">
+      <p className="text-theme-text-muted mb-4 text-center text-sm wrap-break-word">
         {vendor} account {outcome.email} was created; its temporary password went to the member&apos;s personal email.
       </p>
     );
@@ -400,8 +400,8 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
-                    <Mail className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
-                    <span className="text-theme-text-secondary">{applicant.email}</span>
+                    <Mail className="text-theme-text-muted h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="text-theme-text-secondary min-w-0 break-all">{applicant.email}</span>
                   </div>
                   {applicant.phone && (
                     <div className="flex items-center gap-2 text-sm">
