@@ -21,7 +21,8 @@ import type {
   ScreeningSaveOptions,
 } from '../types';
 import { blankToNull } from '../../../utils/formValues';
-import { addCalendarMonths } from '../../../utils/dateFormatting';
+import { addCalendarMonths, getTodayLocalDate } from '../../../utils/dateFormatting';
+import { useTimezone } from '../../../hooks/useTimezone';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { medicalScreeningService } from '../services/api';
 
@@ -136,6 +137,8 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
   const [providerName, setProviderName] = useState(record?.provider_name ?? '');
   const [resultSummary, setResultSummary] = useState(record?.result_summary ?? '');
   const [notes, setNotes] = useState(record?.notes ?? '');
+  const [notifyMember, setNotifyMember] = useState(true);
+  const tz = useTimezone();
   const [isSaving, setIsSaving] = useState(false);
   // Create only: who the record is for. Exactly one member or one prospect —
   // the API rejects neither and both (MS-13), because compliance resolves a
@@ -230,6 +233,25 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
 
   const subjectOptions = subjectKind === 'member' ? (subjects?.members ?? []) : (subjects?.prospects ?? []);
 
+  // Offered only when this save would send a "your screening is scheduled"
+  // email: the backend sends one when a member's or an applicant's record
+  // becomes scheduled, or moves date or time, on a date that has not passed.
+  // Mirrors schedule_notice_due in screening_schedule_notice_service.py.
+  const isProspectRecord = record ? !record.user_id && Boolean(record.prospect_id) : subjectKind === 'prospect';
+  const recipient = isProspectRecord ? 'applicant' : 'member';
+  const schedulesNow =
+    recordStatus === ScreeningStatus.SCHEDULED &&
+    scheduledDate !== '' &&
+    scheduledDate >= getTodayLocalDate(tz) &&
+    (!record ||
+      record.status !== ScreeningStatus.SCHEDULED ||
+      record.scheduled_date !== scheduledDate ||
+      (record.scheduled_time ?? '').slice(0, 5) !== scheduledTime);
+  const offerNotify = (record ? Boolean(record.user_id || record.prospect_id) : true) && schedulesNow;
+  // Sent only when the box is shown and cleared; otherwise the server's
+  // default (send) applies and the key stays out of the payload.
+  const notifyField = offerNotify && !notifyMember ? { notify_member: false } : {};
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!record && !subjectId) {
@@ -255,6 +277,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
         scheduled_time: scheduledTime || null,
         completed_date: completedDate || null,
         expiration_date: expirationDate || null,
+        ...notifyField,
         // Left out entirely when the narrative is not shown: an omitted key
         // leaves the stored value alone (exclude_unset on the backend).
         ...(showNarrative
@@ -280,6 +303,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
         provider_name: showNarrative ? providerName.trim() || undefined : undefined,
         result_summary: showNarrative ? resultSummary.trim() || undefined : undefined,
         notes: showNarrative ? notes.trim() || undefined : undefined,
+        ...notifyField,
       };
       await save(data);
     }
@@ -495,7 +519,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
             <FormField
               label="Appointment time"
               optional
-              hint="Puts the time in the member's confirmation and calendar invite."
+              hint="Puts the time in the confirmation email and its calendar invite."
               error={errors.scheduled_time}
               id="rec-scheduled-time"
             >
@@ -527,6 +551,23 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
                 </div>
               )}
             </FormField>
+          )}
+
+          {offerNotify && (
+            <label className="touch:min-h-11 flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="form-checkbox mt-0.5"
+                checked={notifyMember}
+                onChange={(e) => setNotifyMember(e.target.checked)}
+              />
+              <span>
+                <span className="text-theme-text-primary">Email the {recipient} a confirmation</span>
+                <span className="text-theme-text-muted block text-xs">
+                  Clear this for an appointment the {recipient} booked and already knows about.
+                </span>
+              </span>
+            </label>
           )}
 
           <FormField

@@ -61,7 +61,7 @@ const EmergencyContactsSection: React.FC<EmergencyContactsSectionProps> = ({
                 </div>
                 <p className="text-theme-text-secondary mt-1 text-xs">{ec.relationship}</p>
                 <p className="text-theme-text-secondary text-xs">{ec.phone}</p>
-                {ec.email && <p className="text-theme-text-secondary text-xs">{ec.email}</p>}
+                {ec.email && <p className="text-theme-text-secondary text-xs break-all">{ec.email}</p>}
               </div>
             ))
           ) : (

@@ -76,6 +76,18 @@ describe('ScreeningRecordForm — appointment time', () => {
     expect(period()).toHaveValue('AM');
   });
 
+  it('offers the confirmation when an edit moves only the time, which emails again', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ScreeningRecordForm record={timed} requirements={[]} onSave={vi.fn()} onClose={vi.fn()} />);
+
+    await screen.findByLabelText('Scheduled Date');
+    expect(screen.queryByRole('checkbox', { name: /confirmation/ })).not.toBeInTheDocument();
+    await user.selectOptions(hour(), '1');
+    await user.selectOptions(period(), 'PM');
+
+    expect(screen.getByRole('checkbox', { name: /Email the member a confirmation/ })).toBeChecked();
+  });
+
   it('sends null when the time is cleared on an edit', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);

@@ -146,6 +146,10 @@ class ScreeningRecordCreate(ScreeningRecordBase):
     requirement_id: Optional[str] = None
     user_id: Optional[str] = None
     prospect_id: Optional[str] = None
+    # Not stored: whether this save emails the member a "your screening is
+    # scheduled" confirmation, when it schedules them. Off for an appointment
+    # the member booked and already knows about.
+    notify_member: bool = True
 
     @field_validator("screening_type")
     @classmethod
@@ -199,6 +203,10 @@ class ScreeningRecordUpdate(BaseModel):
     result_summary: Optional[str] = None
     result_data: Optional[Dict[str, Any]] = None
     notes: Optional[str] = None
+    # Not stored: whether this save emails the member a "your screening is
+    # scheduled" confirmation, when it schedules them. Off for an appointment
+    # the member booked and already knows about.
+    notify_member: bool = True
 
     @field_validator("screening_type")
     @classmethod

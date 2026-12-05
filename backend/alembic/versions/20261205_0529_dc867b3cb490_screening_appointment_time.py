@@ -25,7 +25,7 @@ previous release has no way to tell apart. Then the column, and the record's
 time, are dropped; any times entered are lost.
 
 Revision ID: dc867b3cb490
-Revises: 7a728051b4e5
+Revises: b911b3aee4e7
 Create Date: 2026-12-05 05:45:00.000000
 """
 
@@ -36,7 +36,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "dc867b3cb490"
-down_revision: Union[str, None] = "7a728051b4e5"
+down_revision: Union[str, None] = "b911b3aee4e7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

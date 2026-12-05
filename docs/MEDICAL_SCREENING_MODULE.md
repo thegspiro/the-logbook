@@ -26,23 +26,25 @@ The Medical Screening module provides a centralized system for managing regulato
 ```
 frontend/src/modules/medical-screening/
 ├── index.ts                    # Module barrel export
-├── routes.tsx                  # Route definitions (/medical-screening, /medical-screening/info)
+├── routes.tsx                  # Route definitions (/medical-screening, /medical-screening/info; public /physicals/:token)
 ├── paths.ts                    # SCREENING_INFO_PATH, kept out of types/ for the first-load bundle
 ├── utils/
 │   └── infoPagePayload.ts      # Info page form values -> PUT payload (blanks to null)
 ├── types/
 │   └── index.ts                # TypeScript types and enums
 ├── services/
-│   └── api.ts                  # API service layer
+│   └── api.ts                  # API service layer; publicScreeningInfoService (no session) for the applicant page
 ├── store/
-│   ├── medicalScreeningStore.ts     # Zustand store
+│   ├── medicalScreeningStore.ts     # Zustand store: a loading flag and error per list; only the latest request for a list may write it
 │   └── medicalScreeningStore.test.ts # Store tests
 ├── components/
 │   ├── ComplianceDashboard.tsx      # Compliance overview dashboard
+│   ├── PhysicalsInfoContent.tsx     # The Physicals page body, shared by the members' and the applicant's page
 │   ├── ScreeningInfoPageForm.tsx    # The Info Page tab's editor
 │   ├── ScreeningRecordForm.tsx      # Create/edit screening records
 │   └── ScreeningRequirementForm.tsx # Create/edit requirements
 └── pages/
+    ├── ApplicantPhysicalsPage.tsx   # The same page for an applicant, by private link (/physicals/:token)
     ├── MedicalScreeningPage.tsx     # Main module page
     └── PhysicalsInfoPage.tsx        # The Physicals page every member reads
 ```
@@ -274,6 +276,7 @@ Create/edit form with:
 - Member or prospect selector
 - Requirement and screening type
 - Scheduled and completed dates
+- "Email the member a confirmation", when the save schedules a member
 - Provider name
 - Result summary and structured data
 - Notes field
@@ -315,7 +318,10 @@ organization (unique `organization_id`): the office (`office_name`,
 `address_line1`/`2`, `city`, `state`, `zip_code`, `phone`, `email`, `hours`),
 `scheduling_instructions`, `preparation_instructions`, `general_information`
 and `faq_entries` (JSON list of `{question, answer}`, at most 50, assigned
-whole, read defensively). The save locks the row.
+whole, read defensively: a stored entry longer than the response limits is
+left out rather than truncated, MS2-26). The save locks the row. The office
+`email` refuses `?`, a space, `<`, `>` and `"`, and since 2026-12-05 accepts
+`'` and `&` (`o'brien@…`, MS2-25).
 
 The listed forms are the `ACTIVE` documents in the system root whose slug is
 `medical-screening` (`MEDICAL_SCREENING_FOLDER_SLUG`, added to
@@ -344,15 +350,37 @@ save made it so (a new record, a status changed to scheduled, or a new date).
   and cannot be copied to anyone"). Sent without `db`, so no message-history
   copy is kept.
 - **Gates:** a current member with an address, and the member's
-  `EmailKind.TRAINING_REMINDERS` choice. Email only.
+  `EmailKind.TRAINING_REMINDERS` choice; or, since 2026-12-05, an applicant
+  with an address still in the pipeline (see below). Email only.
 - **Runs twice, sends once:** the claim is a `screening_schedule_notices` row
   unique on `(screening_record_id, scheduled_date)`; inserted, sent, then
   committed. A failed send deletes the claim, but nothing re-tries until a
   later save changes the status or date (the module docstring's "the next save
   that schedules the record tries again" holds only for such a save).
+- **One row per record** _(2026-12-05, MS2-23)_: claiming a new date deletes
+  the record's rows for any other date, and a save that takes the record out of
+  `scheduled` deletes them all. So A → B → A, or waived → rescheduled on the
+  same date, sends again; before, the old row for A was still there and the
+  member was left holding B.
+- **Error path** _(2026-12-05, MS2-24)_: a send that raises releases only the
+  claim this call made; any other failure rolls back what this call left
+  uncommitted and never deletes a claim an earlier save committed.
+- **Dashboard link** _(2026-12-05)_: `DashboardReadiness` shows **Physicals:
+  where to go and what to bring** under the readiness card while
+  `screeningsNeedAction` (an overdue or expiring-soon count) and the module is
+  on. A member with no certifications on record who taps the card goes to
+  `SCREENING_INFO_PATH` instead of the notifications inbox.
 
 Migration `dc1577ba3a1d` adds the enum value and both tables; it touches no
 existing row.
+
+**Skipping the confirmation** _(2026-12-05)_. The record create and update
+requests take `notify_member` (default `true`, never stored). `false` skips
+that save's confirmation — for an appointment the member booked themselves.
+The record form shows **Email the member a confirmation** (**the applicant**
+on a prospect's record), ticked, only when the save would send one, and sends
+`notify_member: false` only when it is cleared. The day-before reminder below
+is for members only.
 
 **Appointment time and calendar invite** _(2026-12-05)_.
 `screening_records.scheduled_time` (`TIME NULL`, migration `dc867b3cb490`)
@@ -375,6 +403,30 @@ offers it, with **Clear time**, once a scheduled date is set.
   `(screening_record_id, scheduled_date, scheduled_time_key)`, where
   `scheduled_time_key` is `HH:MM` or empty (empty for every row written
   before times existed).
+
+### Day-before appointment reminder _(2026-12-05)_
+
+`screening_appointment_reminder_service.py`, run daily by the scheduled task
+`medical_screening_appointment_reminders` (06:20). A member whose screening is
+`scheduled` for tomorrow, in the organization's timezone, is emailed once.
+
+- **Template:** `screening_appointment_reminder` ("Medical Screening
+  Appointment Reminder"), with the same variables as the confirmation, so
+  `{{scheduled_date}}` carries the time when one is set. It attaches no
+  invite: the confirmation already did. Never
+  copied (`RECIPIENT_ONLY_TYPES`), sent without `db`. Switched off, nothing is
+  claimed: it only looks one day ahead, so there is no backlog.
+- **Gates:** the module is on; a current member with an address; the member's
+  `EmailKind.TRAINING_REMINDERS` choice. Skipped when a confirmation for that
+  date was sent in the last 24 hours (an appointment booked today for
+  tomorrow).
+- **Runs twice, sends once:** `(screening_record_id, scheduled_date)` is
+  unique on `screening_appointment_reminder_sends`. A run claims, sends and
+  commits one at a time; a failed send rolls its claim back, so a later run
+  the same day retries.
+
+Migration `b911b3aee4e7` adds the enum value and the table; it touches no
+existing row.
 
 ### Applicants' private link _(2026-12-05)_
 

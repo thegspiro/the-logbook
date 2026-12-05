@@ -6,11 +6,15 @@ Default Email Templates — Medical Screening
   to a new date. Points the member at the department's physicals information
   page, where the office, what to bring and the forms to fill in are posted.
   Sent by ``ScreeningScheduleNotices``; see ``screening_schedule_notice_service``.
+- **Screening Appointment Reminder** — to the member the day before a
+  screening they are scheduled for, in the department's timezone. Sent by
+  the daily ``medical_screening_appointment_reminders`` task; see
+  ``screening_appointment_reminder_service``.
 
 What it may say is narrower than most notices, because a screening is PHI:
 the requirement's name and the date, never a result, status or note. The
 subject names neither the member nor the screening, since subjects reach mail
-previews and logs. It is never copied to anyone (``RECIPIENT_ONLY_TYPES`` in
+previews and logs. Neither is ever copied to anyone (``RECIPIENT_ONLY_TYPES`` in
 ``email_template_service``).
 """
 
@@ -134,6 +138,39 @@ def office_details(page: Optional[Mapping[str, Optional[str]]]) -> Tuple[str, st
     return facts(rows), "\n" + "\n".join(text_lines) + "\n"
 
 
+APPOINTMENT_SUBJECT = "Reminder: your appointment is tomorrow"
+
+APPOINTMENT_HTML = build_shell(
+    "Your Screening Is Tomorrow",
+    """        <p>Hello {{recipient_name}},</p>
+        <p>A reminder that your <strong>{{screening_name}}</strong> is
+        scheduled for tomorrow, <strong>{{scheduled_date}}</strong>.</p>
+"""
+    + facts([[fact("Date", "{{scheduled_date}}")]])
+    + """{{office_details_html}}
+        <p>Check the information page for the forms to bring and how to
+        prepare. If you cannot make it, contact your department's medical
+        officer.</p>
+"""
+    + action("{{info_url}}", "Open the Information Page"),
+    accent=ACCENT_BLUE,
+    chip=_CHIP,
+)
+
+APPOINTMENT_TEXT = """Your Screening Is Tomorrow
+
+Hello {{recipient_name}},
+
+A reminder that your {{screening_name}} is scheduled for tomorrow,
+{{scheduled_date}}.
+{{office_details_text}}
+Check the information page for the forms to bring and how to prepare. If you
+cannot make it, contact your department's medical officer.
+
+Information page: {{info_url}}
+
+{{footer_text}}"""
+
 # ----------------------------------------------------------------------
 # Editor catalogue and samples
 # ----------------------------------------------------------------------
@@ -171,6 +208,11 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
     ],
 }
 
+# Same variables as the confirmation: both describe one appointment.
+TEMPLATE_VARIABLES[_T.SCREENING_APPOINTMENT_REMINDER.value] = TEMPLATE_VARIABLES[
+    _T.SCREENING_SCHEDULED.value
+]
+
 _SAMPLE_PAGE = {
     "office_name": "Northside Occupational Health",
     "address_line1": "250 Hospital Drive, Suite 4",
@@ -194,15 +236,21 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
         "info_url": "https://example.org/medical-screening/info",
     },
 }
+SAMPLE_CONTEXT[_T.SCREENING_APPOINTMENT_REMINDER.value] = dict(
+    SAMPLE_CONTEXT[_T.SCREENING_SCHEDULED.value]
+)
 
 # The test send greets the admin it goes to.
 TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
     _T.SCREENING_SCHEDULED.value: {"recipient_name": "first"},
+    _T.SCREENING_APPOINTMENT_REMINDER.value: {"recipient_name": "first"},
 }
 
 # Days from today a test send places the appointment at: two weeks out.
 SAMPLE_DAYS: Dict[str, Dict[str, int]] = {
     _T.SCREENING_SCHEDULED.value: {"scheduled_date": 14},
+    # Tomorrow, as the real reminder is.
+    _T.SCREENING_APPOINTMENT_REMINDER.value: {"scheduled_date": 1},
 }
 
 DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
@@ -217,6 +265,19 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
             "screening, or moves it to a new date. Links to the physicals "
             "information page. Names the screening and the date only, and is "
             "never copied to anyone."
+        ),
+    },
+    {
+        "type": _T.SCREENING_APPOINTMENT_REMINDER,
+        "name": "Medical Screening Appointment Reminder",
+        "subject": APPOINTMENT_SUBJECT,
+        "html": APPOINTMENT_HTML,
+        "text": APPOINTMENT_TEXT,
+        "description": (
+            "Sent to a member the day before a medical screening they are "
+            "scheduled for. Skipped when the confirmation went out in the last "
+            "24 hours. Names the screening and the date only, and is never "
+            "copied to anyone."
         ),
     },
 ]

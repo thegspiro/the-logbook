@@ -1356,7 +1356,17 @@ and `docs/UPGRADING.md`.
   This applies to the voting check, the attendance dashboard and the
   evaluation's business-meeting figure.
 - **Secretary's grant** — `POST /meetings/{id}/attendance-waiver` reads
-  `user_id` and `reason` from a JSON body.
+  `user_id` and `reason` from a JSON body. _(2026-12-05, #4939, MM8-5)_ The
+  reason may be medical, so reading another member's is audited:
+  `GET /meetings/{id}/attendance-waivers` and
+  `GET /elections/{id}/attendance/{user_id}/meetings` write
+  `meeting_attendance_waivers_read` with ids only. A member's own waiver is
+  not logged.
+- **Declining with a request** _(2026-12-05, #4958)_ — the RSVP form at Not
+  going carries the request (ticked by default); unticked, it calls
+  `POST /meetings/waiver-requests/declined-without-asking` so no decline
+  reminder follows, and a going or waitlisted RSVP withdraws a pending
+  request (`EventService._withdraw_excuse_requests`).
 - **Member requests** — `/api/v1/meetings/waiver-requests` (policy, eligibility,
   `mine`, the queue, and per-request withdraw, confirm, approve, deny, override
   and respond). The router is registered ahead of `/meetings` so its paths are
