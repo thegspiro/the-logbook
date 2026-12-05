@@ -18,6 +18,16 @@ import type {
 import { asArray } from '../../../utils/asArray';
 import { registerSessionReset } from '../../../utils/sessionReset';
 
+interface AllEntriesQuery {
+  status?: string | undefined;
+  categoryId?: string | undefined;
+  userId?: string | undefined;
+  startDate?: string | undefined;
+  endDate?: string | undefined;
+  skip?: number | undefined;
+  limit?: number | undefined;
+}
+
 interface AdminHoursState {
   // Categories
   categories: AdminHoursCategory[];
@@ -31,6 +41,9 @@ interface AdminHoursState {
   allEntries: AdminHoursEntry[];
   allEntriesTotal: number;
   entriesLoading: boolean;
+  /** The last load of each list failed: an empty list is then not "nothing to show". */
+  myEntriesLoadFailed: boolean;
+  allEntriesLoadFailed: boolean;
 
   // Active session (personal)
   activeSession: AdminHoursActiveSession | null;
@@ -39,9 +52,11 @@ interface AdminHoursState {
   // Active sessions (admin view - all org)
   activeSessions: AdminHoursActiveSessionAdmin[];
   activeSessionsLoading: boolean;
+  activeSessionsLoadFailed: boolean;
 
   // Summary (organization-wide reporting view)
   summary: AdminHoursSummary | null;
+  summaryLoadFailed: boolean;
 
   // Summary scoped to the signed-in member. Kept separate from `summary`
   // because the org view and the personal view are live at different routes
@@ -49,6 +64,7 @@ interface AdminHoursState {
   // under the "My Admin Hours" headings until the personal fetch resolved.
   mySummary: AdminHoursSummary | null;
   mySummaryLoading: boolean;
+  mySummaryLoadFailed: boolean;
 
   // Pending count (for badge)
   pendingCount: number;
@@ -77,15 +93,7 @@ interface AdminHoursState {
     skip?: number | undefined;
     limit?: number | undefined;
   }) => Promise<void>;
-  fetchAllEntries: (params?: {
-    status?: string | undefined;
-    categoryId?: string | undefined;
-    userId?: string | undefined;
-    startDate?: string | undefined;
-    endDate?: string | undefined;
-    skip?: number | undefined;
-    limit?: number | undefined;
-  }) => Promise<void>;
+  fetchAllEntries: (params?: AllEntriesQuery) => Promise<void>;
   editEntry: (entryId: string, data: AdminHoursEntryEdit) => Promise<void>;
   reviewEntry: (entryId: string, action: 'approve' | 'reject', reason?: string) => Promise<void>;
   bulkApprove: (entryIds: string[]) => Promise<number>;
@@ -115,6 +123,14 @@ interface AdminHoursState {
 // arriving after a fast later one would overwrite the selected range's data.
 let summaryRequestToken = 0;
 let mySummaryRequestToken = 0;
+// The same for the entry lists. Pending Review and All Entries share
+// `allEntries`, so a slow answer for the tab just left landed under the other.
+let myEntriesRequestToken = 0;
+let allEntriesRequestToken = 0;
+// The officer list's current query. A review re-reads it, so the officer stays
+// on the page and filter they are looking at rather than being shown page 1 at
+// the server's default size under a pager that still reads page 3.
+let lastAllEntriesQuery: AllEntriesQuery = { status: 'pending' };
 
 /** The store's data, without its actions: everything `reset()` must restore. */
 type AdminHoursData = {
@@ -134,13 +150,18 @@ const makeInitialState = (): AdminHoursData => ({
   allEntries: [],
   allEntriesTotal: 0,
   entriesLoading: false,
+  myEntriesLoadFailed: false,
+  allEntriesLoadFailed: false,
   activeSession: null,
   activeSessionLoading: false,
   activeSessions: [],
   activeSessionsLoading: false,
+  activeSessionsLoadFailed: false,
   summary: null,
+  summaryLoadFailed: false,
   mySummary: null,
   mySummaryLoading: false,
+  mySummaryLoadFailed: false,
   pendingCount: 0,
   error: null,
 });
@@ -259,9 +280,11 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
   // =========================================================================
 
   fetchMyEntries: async (params) => {
+    const requestToken = ++myEntriesRequestToken;
     set({ entriesLoading: true, error: null });
     try {
       const result = await adminHoursEntryService.listMy(params);
+      if (requestToken !== myEntriesRequestToken) return;
       // Envelope response: the array sits below the top level, out of reach
       // of the service-boundary asArray guard, and the page reads .length
       // off it unchecked.
@@ -269,28 +292,37 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
         myEntries: asArray(result.entries),
         myEntriesTotal: result.total ?? 0,
         entriesLoading: false,
+        myEntriesLoadFailed: false,
       });
     } catch (error) {
+      if (requestToken !== myEntriesRequestToken) return;
       set({
         error: handleStoreError(error, 'Failed to load entries'),
         entriesLoading: false,
+        myEntriesLoadFailed: true,
       });
     }
   },
 
   fetchAllEntries: async (params) => {
+    const requestToken = ++allEntriesRequestToken;
+    lastAllEntriesQuery = params ?? {};
     set({ entriesLoading: true, error: null });
     try {
       const result = await adminHoursEntryService.listAll(params);
+      if (requestToken !== allEntriesRequestToken) return;
       set({
         allEntries: asArray(result.entries),
         allEntriesTotal: result.total ?? 0,
         entriesLoading: false,
+        allEntriesLoadFailed: false,
       });
     } catch (error) {
+      if (requestToken !== allEntriesRequestToken) return;
       set({
         error: handleStoreError(error, 'Failed to load entries'),
         entriesLoading: false,
+        allEntriesLoadFailed: true,
       });
     }
   },
@@ -299,7 +331,7 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
     set({ error: null });
     try {
       await adminHoursEntryService.editEntry(entryId, data);
-      await get().fetchAllEntries({ status: 'pending' });
+      await get().fetchAllEntries(lastAllEntriesQuery);
     } catch (error) {
       set({ error: handleStoreError(error, 'Failed to update entry') });
       throw error;
@@ -310,7 +342,7 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
     set({ error: null });
     try {
       await adminHoursEntryService.review(entryId, action, reason);
-      await get().fetchAllEntries({ status: 'pending' });
+      await get().fetchAllEntries(lastAllEntriesQuery);
       await get().fetchPendingCount();
     } catch (error) {
       set({ error: handleStoreError(error, 'Failed to review entry') });
@@ -322,7 +354,7 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
     set({ error: null });
     try {
       const result = await adminHoursEntryService.bulkApprove(entryIds);
-      await get().fetchAllEntries({ status: 'pending' });
+      await get().fetchAllEntries(lastAllEntriesQuery);
       await get().fetchPendingCount();
       return result.approvedCount;
     } catch (error) {
@@ -339,10 +371,10 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
       // Only the latest request may write; a stale response would replace the
       // summary for the range the user has since selected.
       if (requestToken !== summaryRequestToken) return;
-      set({ summary });
+      set({ summary, summaryLoadFailed: false });
     } catch (error) {
       if (requestToken !== summaryRequestToken) return;
-      set({ error: handleStoreError(error, 'Failed to load summary') });
+      set({ error: handleStoreError(error, 'Failed to load summary'), summaryLoadFailed: true });
     }
   },
 
@@ -352,10 +384,14 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
     try {
       const mySummary = await adminHoursEntryService.getSummary(params);
       if (requestToken !== mySummaryRequestToken) return;
-      set({ mySummary, mySummaryLoading: false });
+      set({ mySummary, mySummaryLoading: false, mySummaryLoadFailed: false });
     } catch (error) {
       if (requestToken !== mySummaryRequestToken) return;
-      set({ error: handleStoreError(error, 'Failed to load summary'), mySummaryLoading: false });
+      set({
+        error: handleStoreError(error, 'Failed to load summary'),
+        mySummaryLoading: false,
+        mySummaryLoadFailed: true,
+      });
     }
   },
 
@@ -376,11 +412,12 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
     set({ activeSessionsLoading: true });
     try {
       const sessions = await adminHoursEntryService.listActiveSessions();
-      set({ activeSessions: sessions, activeSessionsLoading: false });
+      set({ activeSessions: sessions, activeSessionsLoading: false, activeSessionsLoadFailed: false });
     } catch (error) {
       set({
         error: handleStoreError(error, 'Failed to load active sessions'),
         activeSessionsLoading: false,
+        activeSessionsLoadFailed: true,
       });
     }
   },
@@ -400,9 +437,12 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
   clearError: () => set({ error: null }),
 
   reset: () => {
-    // A summary request still in flight belongs to the previous member.
+    // A request still in flight belongs to the previous member.
     summaryRequestToken += 1;
     mySummaryRequestToken += 1;
+    myEntriesRequestToken += 1;
+    allEntriesRequestToken += 1;
+    lastAllEntriesQuery = { status: 'pending' };
     set(makeInitialState());
   },
 }));
