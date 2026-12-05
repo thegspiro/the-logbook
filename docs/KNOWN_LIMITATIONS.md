@@ -14957,6 +14957,39 @@ inactive.
 **The decision:** whether a page view counts as activity. If not, the link's
 timestamp can be written without touching `updated_at`.
 
+## Events — Decisions From App Review B17 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/events.md` → Pass 8.
+
+### EV2-44 (LOW) — Members can see each attachment's storage path
+
+`GET /events/{id}/attachments` and `EventResponse.attachments` return each
+file's internal `file_path` to every member who can view the event. The create,
+update and series paths validate `attachments[].file_path`, and the duplicate
+and series-from-event flows send the list back. So removing the field from
+responses would break those flows.
+
+**The decision:** a separate member-facing shape without the path, or a split
+between what organizers and members see.
+
+### EV2-45 (LOW) — "Declined without asking" accepts either event type
+
+The training and meeting `declined-without-asking` routes each take any event
+id. A member can record the claim for a meeting through the training route,
+and the reverse. The only effect is on that member's own reminder.
+
+**The decision:** refuse an event of the other type on each route, or leave
+both routes accepting either.
+
+### EV2-59 (LOW) — A series decline asks to be excused from one session only
+
+With "Apply to all future events in this series" ticked, Not going and "Ask to
+be excused" decline every session in the series. The excuse request still
+covers only the session the form was opened on.
+
+**The decision:** refuse that combination, warn about it, or send a request
+for each session.
+
 ## Events — Decisions From App Review B17 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/events.md` → Pass 7.

@@ -2,7 +2,8 @@
 
 **Prefix:** `EV2` · **Iteration:** B17 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-22 (pass 5), 2026-11-26 (pass 6)
+2026-10-22 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 **Backend:** `endpoints/events.py` (2,931 L, 53 endpoints), `endpoints/event_requests.py`
 (1,658 L, 18), `services/event_service.py` (3,097 L), model `models/event.py`
@@ -13,6 +14,178 @@ EV-5 (public-intake opt-in), EV-6 (RSVP to draft/past), EV-7 (rate-limit +
 TypeError) left open.
 
 ---
+
+## Pass 8 (2026-12-05) — the decline-and-excuse form, pass 7's open list, and stale event screens: 10 fixed, 3 flagged
+
+### Scope
+
+New since pass 7:
+
+- `3d5d50597`: one form to decline and ask to be excused, and Going takes a
+  pending request back;
+- `3e8e75e46`: the RSVP form asks about food only where it is served and
+  saves a member's needs;
+- `da8467f5b`: waiver requests closed by a session's move or cancellation
+  name the officer;
+- `07625f1c3` and `5ee7caf9e`: members on leave;
+- `70c581875`: photo metadata stripped from uploads.
+
+The pass read these first, then re-checked pass 7's open list. Both reads were
+delegated, and every finding was re-checked against the code before it was
+recorded. Each fix has a test that was red on the unfixed code. Ids run
+EV2-42 to EV2-45 for the backend read and EV2-51 to EV2-59 for the frontend
+read; EV2-46 to EV2-50 are unused.
+
+### Fixed — backend
+
+#### EV2-42 — MED-LOW — An RSVP that saved answered 500 — ✅ FIXED
+
+**Where:** `event_service._withdraw_excuse_requests`.
+
+**What happened:** Going withdraws the member's pending excuse request after
+the RSVP commits. When that withdrawal failed, for example because an officer
+decided the request in the same moment, the service rolled the session back.
+The rollback expired the member row, which is the signed-in user the endpoint
+reads to build its response. The member got a 500 for an RSVP that had saved.
+A second pending request in the same loop failed on the same expired row.
+
+**Fix:** the member is refreshed after the rollback.
+
+**Test:** `test_rsvp_withdraws_excuse.py`.
+
+#### EV2-43 — LOW — The public request status page had no rate limit — ✅ FIXED
+
+This was pass 7's open item. `GET /event-requests/status/{token}` now allows
+30 lookups a minute per address, refused before the database is read. It uses
+its own counter, so a requester reloading their page does not spend the
+allowance that cancel and feedback share. This is defence in depth: the token
+is 256 bits.
+
+**Test:** `test_event_request_status_rate_limit.py`.
+
+### Fixed — frontend
+
+#### EV2-51 — MED-LOW — A change of mind after a partial save was not saved — ✅ FIXED
+
+**When it happened:** a member declined and asked to be excused. The decline
+saved but the request failed, so the form stayed open.
+
+**What went wrong:** every later submit skipped the RSVP. Choosing Going then
+closed the form with nothing saved, and an edited note was dropped too.
+
+**Fix:** the RSVP is skipped only while the form still carries the saved
+decline and its request.
+
+#### EV2-52 — LOW — Leaving that form showed the old answer — ✅ FIXED
+
+Cancel after the partial save did not refresh the page behind the form, which
+kept showing Going. Closing now refreshes the page when a decline was saved.
+
+#### EV2-53 — MED-LOW — The detail page kept the previous event — ✅ FIXED
+
+This item was open in passes 6 and 7. Moving between `/events/:id` addresses
+(the next occurrence, or the back button) reused the page. If the earlier
+event's response arrived last, it was shown at the new address, where every
+action targets the new event. The route now keys the page by event id.
+
+#### EV2-54 — LOW-MED — The requests page kept typed text and stale responses — ✅ FIXED
+
+This was pass 7's open item. Moving to another request kept a typed comment,
+schedule details or postpone reason. A late response for the previous request
+replaced the new one. The tab is now keyed by request id.
+
+#### EV2-55 — LOW — The request postpone picker was unnamed and used the browser's day — ✅ FIXED
+
+This was pass 7's open item.
+
+- **Names:** the date label was tied to no control, the time selects read
+  "Time hour", and the comment box had only a placeholder. All three now have
+  names.
+- **Date:** a time picked before a date was dated on the browser's today
+  rather than the department's. It now uses the department's timezone.
+
+#### EV2-56 — LOW — The event form's pickers were unnamed or on the browser's clock — ✅ FIXED
+
+This was pass 7's open item. The RSVP deadline's time selects are named. The
+deadline, start and end pickers now take the department's timezone.
+
+#### EV2-57 — LOW — Editing a signup role dropped keyboard focus — ✅ FIXED
+
+This was pass 7's open item, and it applied to both the request form and the
+staffing card. Rows were keyed by role, so changing a row's role remounted the
+row. Rows are now keyed by position; every control in them is controlled.
+
+#### EV2-58 — LOW-MED — Officer Check In had no in-flight guard — ✅ FIXED
+
+This item was open in passes 6 and 7. A double tap sent two check-ins, and the
+second's "already checked in" error showed after the success toast. This
+applied to the roster and the check-in dialog. Each member's button is now
+held until their check-in settles.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **EV2-44 (LOW) —** The attachment list and the event response return each
+  file's internal `file_path` to every member who can view the event. The
+  create, duplicate and series paths send that list back, so removing the
+  field needs a separate response shape.
+- **EV2-45 (LOW) —** The training and meeting "declined without asking" routes
+  each accept an event of the other type. The only effect is on the member's
+  own reminder.
+- **EV2-59 (LOW) —** "Apply to all future events" with Not going and "Ask to be
+  excused" declines every session in the series, but asks to be excused from
+  this one only.
+- EV2-38 to EV2-41 are unchanged.
+
+### Open (LOW, recorded here only)
+
+- The request form's remove-role button is about 32px on a phone, and its only
+  name is a `title`.
+- The roster's Check In buttons do not name the member.
+- "Respond anyway" on an on-leave card does not name the event.
+
+### Verified good ✅
+
+- **Decline-and-excuse:**
+  - A "declined without asking" claim is scoped to the member and department,
+    is written only while the RSVP says Not going, and is idempotent on its
+    unique key.
+  - The withdrawal runs only on the member's own path.
+- **Saved needs:**
+  - An unasked need is dropped from the payload rather than cleared.
+  - Needs are copied only when sent, are encrypted, are redacted from MCP and
+    are cleared on anonymization.
+  - `/users/me/event-needs` is uncached.
+- **Waiver requests closed by a session's move or cancellation:** the officer
+  is read in the department only, and an actor from another department is
+  ignored.
+- **Members on leave:**
+  - The member queries use `User.is_active`, which covers probationary members
+    (pitfall #32).
+  - A member on leave who answered Going or Maybe is still reminded.
+- **Photo metadata:** the event attachment upload strips it.
+- **The frontend:**
+  - The form follows the empty-string rules (pitfall #1), with notes sent as
+    an explicit null.
+  - There are no `window.*` dialogs; the series gate uses `useConfirm`.
+  - Submit buttons are held while sending.
+  - Errors go through `FormField`, `ErrorSummary` and `setFromApiError`.
+  - The CSV of member requests neutralises spreadsheet formulas.
+
+### Completion gate
+
+- **Backend:**
+  - `flake8`, `black` and `isort` are clean on the changed files.
+  - `mypy_ratchet.py` reports 0 errors.
+  - `check_endpoint_permissions.py --strict` reports 0 errors.
+  - Every `test_event*`, `test_rsvp*` and `test_attendance_waiver_*` file:
+    1490 passed.
+  - The pitfall sweep tests: 107 passed.
+- **Frontend:**
+  - `typecheck`, `typecheck:tests` and `eslint src --max-warnings 0` are
+    clean.
+  - The events, event detail, event form, RSVP, dashboard and integrity tests:
+    70 files, 1007 tests passed.
+  - The build is clean. The initial bundle is 407.0 KB, the same as main.
 
 ## Pass 7 (2026-12-01) — CSV import, notices on drafts, attachments, the event form and the request status page: 9 fixed, 4 flagged
 
