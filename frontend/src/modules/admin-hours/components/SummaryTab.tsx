@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, Clock3, Info, ListChecks } from 'lucide-react';
 import { useAdminHoursStore } from '../store/adminHoursStore';
 import { useTimezone } from '../../../hooks/useTimezone';
-import { formatDateCustom } from '../../../utils/dateFormatting';
+import { addCalendarDays, formatDateCustom, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { formatHours } from '../../../utils/hoursFormatting';
 import { endOfReportingDayUTC, startOfReportingDayUTC } from '../utils/reportingRange';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
@@ -17,19 +17,13 @@ interface SummaryTabProps {
   onNavigate?: (tab: 'pending' | 'all') => void;
 }
 
-const toDateInput = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const dateRangeFor = (preset: DatePreset): { startDate?: string; endDate?: string } => {
+// "Today" is the department's calendar date, not the browser's: an officer's
+// device in another timezone otherwise asks for the wrong year around New Year.
+const dateRangeFor = (preset: DatePreset, timezone: string): { startDate?: string; endDate?: string } => {
   if (preset === 'all' || preset === 'custom') return {};
-  const today = new Date();
-  const start = preset === 'year' ? new Date(today.getFullYear(), 0, 1) : new Date(today);
-  if (preset === '30-days') start.setDate(today.getDate() - 29);
-  return { startDate: toDateInput(start), endDate: toDateInput(today) };
+  const today = getTodayLocalDate(timezone);
+  const startDate = preset === 'year' ? `${today.slice(0, 4)}-01-01` : addCalendarDays(today, -29);
+  return { startDate, endDate: today };
 };
 
 const SummaryTab: React.FC<SummaryTabProps> = ({ onNavigate }) => {
@@ -42,7 +36,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ onNavigate }) => {
   const [customEnd, setCustomEnd] = useState('');
 
   const loadPreset = useCallback(() => {
-    const range = dateRangeFor(preset);
+    const range = dateRangeFor(preset, timezone);
     if (preset === 'custom') return;
     void fetchSummary({
       ...(range.startDate ? { startDate: startOfReportingDayUTC(range.startDate, timezone) } : {}),
