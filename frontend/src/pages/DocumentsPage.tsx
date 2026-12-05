@@ -992,9 +992,9 @@ const DocumentsPage: React.FC = () => {
                           className="border-theme-surface-border hover:bg-theme-surface-hover border-b transition-colors"
                         >
                           <td data-label="Name" className="rwd-table-lead px-4 py-3">
-                            <div className="flex items-center space-x-2">
+                            <div className="flex min-w-0 items-center space-x-2">
                               <File className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
-                              <div>
+                              <div className="min-w-0">
                                 <p className="text-theme-text-primary max-w-xs truncate text-sm font-medium">
                                   {doc.name}
                                 </p>
