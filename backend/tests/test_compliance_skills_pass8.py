@@ -11,9 +11,11 @@ from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from app.api.v1.endpoints import skills_testing as endpoint
 from app.models.skills_testing import ResultRelease
+from app.schemas.skills_testing import SkillTestViewerCreate
 from app.services import skills_testing_service
 from tests.test_skill_test_return import QueuedSession, _scalar, _template, _test
 
@@ -82,3 +84,72 @@ class TestReleaseNotifiesOnlyWhenItRevealsTheResult:
         sent, _session = await _release(test, template, monkeypatch)
 
         sent.assert_awaited_once()
+
+
+class _GrantRaceSession(QueuedSession):
+    """A session whose insert loses to a concurrent grant of the same viewer."""
+
+    def __init__(self, results):
+        super().__init__(results)
+        self.added = []
+
+    def add(self, obj):
+        self.added.append(obj)
+
+    def begin_nested(self):
+        session = self
+
+        class _Savepoint:
+            async def __aenter__(self):
+                return session
+
+            async def __aexit__(self, *_exc):
+                return False
+
+        return _Savepoint()
+
+    async def flush(self):
+        if self.added:
+            raise IntegrityError(
+                "INSERT INTO skill_test_viewers", {}, Exception("1062 Duplicate")
+            )
+
+    async def commit(self):
+        # The pending insert is flushed at commit, where it collides.
+        await self.flush()
+        self.committed = True
+
+
+class TestGrantingAViewerTwiceAtOnce:
+    """CS8-3. Two grants of the same viewer at once (a double tap on Add) both
+    missed the existing-grant lookup; the loser's insert hit
+    ``uq_skill_test_viewer`` and answered 500. It now answers with the grant
+    the winner made, as a re-grant does."""
+
+    async def test_the_losing_insert_answers_with_the_winners_grant(self, monkeypatch):
+        test = _test()
+        officer = _officer(test.organization_id)
+        viewer = N(id=str(uuid4()), first_name="Ana", last_name="Lee", username="al")
+        winner = N(
+            id=str(uuid4()),
+            test_id=test.id,
+            user_id=viewer.id,
+            granted_by=str(uuid4()),
+            granted_at=VALIDATED,
+        )
+        session = _GrantRaceSession(
+            [_scalar(test), _scalar(viewer), _scalar(None), _scalar(winner)]
+        )
+        audit = AsyncMock()
+        monkeypatch.setattr(endpoint, "log_audit_event", audit)
+
+        response = await endpoint.add_test_viewer(
+            test_id=UUID(test.id),
+            viewer_data=SkillTestViewerCreate(user_id=UUID(viewer.id)),
+            db=session,
+            current_user=officer,
+        )
+
+        assert str(response.id) == winner.id
+        assert str(response.user_id) == viewer.id
+        audit.assert_not_awaited()
