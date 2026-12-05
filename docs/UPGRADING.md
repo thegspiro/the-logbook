@@ -1195,6 +1195,33 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### Seat emails open the right tab; a report column and a chat line count completed training only (2026-12-05)
+
+Nothing blocks a restart and no migration is involved. Fixes to defects the
+November 26 – 28 documentation pass recorded:
+
+- **The open-seats email and the seat-request emails link to the event page's
+  Staffing & outreach tab** (`?tab=staffing`), where the seats are. They
+  linked to the event page, which opens on Overview. Emails already sent keep
+  the old link.
+- **The Training & Program Progress Summary's per-course Total Hours counts
+  completed records only**, as the per-member hours beside it have since
+  #4746. The column can read lower than on an older copy; a scheduled report
+  email shows the new figure from its next run.
+- **A bulk add of training records posts "_N_ completed training record(s)
+  were added." to chat**, counting the completed ones, and posts nothing when
+  none is completed. It read "_N_ training record(s) were added." and counted
+  every record.
+- **A department message is still emailed to the rest of its audience when
+  one member's delivery was already recorded.** Before, on a retry or a second
+  worker, the members after that one could be skipped and their delivery rows
+  left pending with no retry scheduled, with "Department message email
+  escalation failed: greenlet_spawn has not been called" in the log. Rows
+  left pending that way are picked up by the existing stranded-delivery
+  recovery task.
+- **Add to Calendar** carries a listed location from **More** and from the
+  Events list too, and a draft event no longer offers the two reminders.
+
 ### Dietary questions, a new screening email and three website pages (2026-12-03)
 
 Nothing here blocks a restart. Five migrations run on startup
@@ -1256,8 +1283,8 @@ restore the old behaviour. They come from the application reviews merged
   fires for a draft; it fires when the draft is published (an event created
   already published fires at once, as before). `training.recorded` fires only
   for a completed record, so a receiving system that counted every record
-  will see fewer. The one-line chat summary of a bulk add still counts every
-  record.
+  will see fewer. The one-line chat summary of a bulk add counted every record
+  until 2026-12-05; see the entry for that date.
 - **A scheduled department message that fails to publish stays scheduled**
   and is retried on the next 15-minute run (#4736). Editing a published
   message no longer re-sends it or changes who has it.
