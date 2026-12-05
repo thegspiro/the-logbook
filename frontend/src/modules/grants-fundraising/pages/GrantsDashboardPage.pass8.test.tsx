@@ -115,8 +115,8 @@ describe('GrantsDashboardPage (pass 8)', () => {
       ...storeState.current,
       dashboard: dashboard({
         pipelineSummary: [
-          { status: 'internal_review', count: 2, totalRequested: 0 },
-          { status: 'denied', count: 3, totalRequested: 0 },
+          { status: 'internal_review', count: 2, total_requested: 0 },
+          { status: 'denied', count: 3, total_requested: 0 },
         ],
       }),
     };
