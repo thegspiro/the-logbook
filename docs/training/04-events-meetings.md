@@ -261,10 +261,10 @@ A cancelled event has no buttons beside its title.
    and on **Not Going** the guest, dietary and accessibility boxes are hidden
    and not sent. Both needs start filled in from your profile and are saved
    back to it when you send them, so you type them once; see
-   [Saved event needs](#saved-event-needs-2026-12-02). _(2026-11-30)_ **Not Going**
+   [Saved event needs](#saved-event-needs-2026-12-02). _(2026-12-05)_ **Not Going**
    to a training session or business meeting you could ask to be excused
-   from usually makes **Notes** required, as **Why can't you attend?**, and
-   then offers the request to be excused; **Not Going** on the event card or
+   from adds an **Ask to be excused** section to the form, so one Submit
+   saves your answer and sends the request; **Not Going** on the event card or
    **Can't** on the dashboard opens this form for such an event instead of
    saving at once. See
    [Declining a business meeting that counts](#declining-a-business-meeting-that-counts-2026-11-30).
@@ -3295,34 +3295,27 @@ going** does not excuse you from a meeting. When you could ask to be excused
 from it (the meeting's page offers **Request to be excused**: the waiver
 policy is on, the deadline is open, you have not asked, checked in or been
 excused by the Secretary, no leave covers the meeting, and you have waivers
-left) and **Written explanation** in **Waiver settings** is **Optional** or
-**Required** (it starts at **Required**), the RSVP form's **Notes** box
-becomes **Why can't you attend?** and the form will not save without an
-answer (up to 500 characters); the organizers see that note. Once the RSVP
-saves, the **Ask to be excused** dialog opens, saying your RSVP is saved as
-Not going and that this does not excuse you, with your note as the
-explanation, which you can edit before **Send request**, or **Cancel** and
-ask from the meeting's page later. With **Written explanation** set to **Not
-asked**, the note stays optional and the dialog opens without an explanation
-box. _(2026-11-30)_ When a leave of absence covers the meeting you cannot ask,
-because the leave already excuses it; on the meeting's page, the **Notes** box
-then starts filled in with _"On an approved leave of absence"_, which you can
-change, and no note is required. The **Can't** button on the Dashboard and **Not Going** on an Events list
-card open the same form, set to Not going, for such a meeting instead of
-saving at once; on any other event they still save in one tap, and **Leave
-Waitlist** always does. The full walk-through, written for training sessions, is under **Declining a
-session that counts** in
+left), the RSVP form at **Not Going** has an **Ask to be excused** section
+_(2026-12-05)_: **Ask to be excused from this meeting**, ticked to start with,
+the waivers you have left, and the reason category and explanation the
+**Waiver settings** ask for (meeting requests take no documents). One
+**Submit RSVP** saves your answer and sends the request; your reason goes
+only to the officers who decide it, and the **Notes** box is for the
+organizers. Untick the box to decline without asking, and no reminder to ask
+follows. Answering **Going** while your request waits withdraws it. When a
+leave of absence covers the meeting you cannot ask, because the leave already
+excuses it; the **Notes** box then starts filled in with _"On an approved
+leave of absence"_, which you can change. The **Can't** button on the
+Dashboard and **Not Going** on an Events list card open the same form, set to
+Not going, for such a meeting instead of saving at once; on any other event
+they still save in one tap, and **Leave Waitlist** always does. The full
+walk-through, written for training sessions, is under **Declining a session
+that counts** in
 [Training → Asking to be excused from a training session](./02-training.md#asking-to-be-excused-from-a-training-session-2026-11-11).
 
-> **Screenshot needed** (`04-137-meeting-rsvp-decline-note.png`): a business
-> meeting's RSVP dialog with **Not Going** chosen and the note box labelled
-> **Why can't you attend?**, its hint reading "This meeting counts toward your
-> attendance…".
-
-> **Screenshot needed** (`04-138-meeting-waiver-dialog-after-decline.png`):
-> the **Ask to be excused** dialog for a business meeting, opened straight
-> after the RSVP saved, with the RSVP note in the explanation and no
-> supporting-document field.
+> **Screenshot needed** (`04-141-meeting-rsvp-ask-to-be-excused.png`): a
+> business meeting's RSVP form at **Not Going** with the **Ask to be excused
+> from this meeting** section ticked and no documents field.
 
 ### A reminder when you declined a meeting and have not asked _(2026-11-30)_
 

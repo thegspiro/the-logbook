@@ -436,7 +436,7 @@ export const EventsPage: React.FC = () => {
   // Pull-to-refresh is a deliberate reload, so it keeps the full-load UI.
   useRegisterPullToRefresh(() => fetchEvents());
 
-  const declineWithWaiver = useDeclineWithWaiver(tz, () => fetchEvents(true));
+  const declineWithWaiver = useDeclineWithWaiver(() => fetchEvents(true));
   const startDeclineWithWaiver = declineWithWaiver.start;
 
   const handleQuickRSVP = useCallback(

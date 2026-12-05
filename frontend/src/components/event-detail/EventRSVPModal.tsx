@@ -6,6 +6,19 @@ import type { Event } from '../../types/event';
 import type { RSVPStatus } from '../../constants/enums';
 import { EventType, RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
 import { getRSVPStatusLabel } from '../../utils/eventHelpers';
+import { ExcuseRequestFields } from './ExcuseRequestFields';
+import type { ExcuseRequestForm } from '../../hooks/useExcuseRequestForm';
+
+/** What the form needs to offer a request to be excused. */
+export interface RsvpExcuseView {
+  form: ExcuseRequestForm;
+  /** The server says the member may ask about this session. */
+  offered: boolean;
+  ask: boolean;
+  setAsk: (ask: boolean) => void;
+  /** Saying anything but Not going takes back their pending request. */
+  withdrawsPendingRequest: boolean;
+}
 
 /** The server refuses a longer RSVP note (schemas/event.py, RSVP notes). */
 const RSVP_NOTES_MAX_LENGTH = 500;
@@ -18,9 +31,11 @@ interface EventRSVPModalProps {
   onGuestCountChange: (count: number) => void;
   rsvpNotes: string;
   onRsvpNotesChange: (notes: string) => void;
-  /** Not going on a session that counts: the note is required. */
-  notesRequired?: boolean | undefined;
-  notesError?: string | null | undefined;
+  /**
+   * Asking to be excused from a session that counts, in this same form
+   * (owner decision 2026-12-05); from `useRSVPForm().excuse`.
+   */
+  excuse?: RsvpExcuseView | undefined;
   rsvpDietaryRestrictions: string;
   onRsvpDietaryRestrictionsChange: (value: string) => void;
   rsvpAccessibilityNeeds: string;
@@ -41,8 +56,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
   onGuestCountChange,
   rsvpNotes,
   onRsvpNotesChange,
-  notesRequired = false,
-  notesError,
+  excuse,
   rsvpDietaryRestrictions,
   onRsvpDietaryRestrictionsChange,
   rsvpAccessibilityNeeds,
@@ -55,6 +69,8 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
   onClose,
 }) => {
   const attending = rsvpStatus !== RSVPStatusEnum.NOT_GOING;
+  const declining = !attending;
+  const sessionWord = event.event_type === EventType.BUSINESS_MEETING ? 'meeting' : 'session';
   return (
     <Modal
       isOpen
@@ -131,15 +147,13 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
 
         <FormField
           id="notes"
-          label={notesRequired ? "Why can't you attend?" : 'Notes'}
-          required={notesRequired}
-          optional={!notesRequired}
-          error={notesError}
+          label="Notes"
+          optional
           maxLength={RSVP_NOTES_MAX_LENGTH}
           count={rsvpNotes.length}
           hint={
-            notesRequired
-              ? `This ${event.event_type === EventType.BUSINESS_MEETING ? 'meeting' : 'session'} counts toward your attendance. Your note is seen by the event organizers and starts your request to be excused, where you can edit it before sending.`
+            declining && excuse?.offered
+              ? 'Seen by the event organizers. Your reason for not attending goes in the request below, which only you and the officers who decide it see.'
               : undefined
           }
           labelClassName="text-theme-text-secondary block text-sm font-medium"
@@ -151,10 +165,53 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
               value={rsvpNotes}
               onChange={(e) => onRsvpNotesChange(e.target.value)}
               className="form-input mt-1 shadow-xs sm:text-sm"
-              placeholder={notesRequired ? undefined : 'Any special requests or comments'}
+              placeholder="Any special requests or comments"
             />
           )}
         </FormField>
+
+        {/* Owner decisions 2026-12-05: declining a session that counts asks
+            to be excused here, ticked by default; saying you are coming takes
+            a pending request back. */}
+        {declining && excuse?.offered && (
+          <section
+            aria-labelledby="rsvp-excuse-heading"
+            className="border-theme-surface-border space-y-3 border-t pt-4"
+          >
+            <h3 id="rsvp-excuse-heading" className="text-theme-text-primary text-sm font-semibold">
+              Ask to be excused
+            </h3>
+            <p className="text-theme-text-secondary text-sm">
+              Not going does not excuse you: this {sessionWord} counts toward your attendance unless an officer approves
+              a request.
+            </p>
+            {excuse.form.eligibility?.leave_notice && (
+              <p className="alert-warning rounded-md p-3 text-sm">{excuse.form.eligibility.leave_notice}</p>
+            )}
+            <label className="touch-target-phone flex items-start gap-2">
+              <input
+                type="checkbox"
+                checked={excuse.ask}
+                onChange={(e) => excuse.setAsk(e.target.checked)}
+                className="focus:ring-theme-focus-ring border-theme-surface-border mt-0.5 h-4 w-4 rounded text-blue-600"
+                aria-describedby={excuse.form.cap ? 'rsvp-excuse-cap' : undefined}
+              />
+              <span className="text-theme-text-primary text-sm">Ask to be excused from this {sessionWord}</span>
+            </label>
+            {excuse.form.cap && (
+              <p id="rsvp-excuse-cap" className="text-theme-text-secondary text-sm">
+                {excuse.form.cap} Only approved requests count.
+              </p>
+            )}
+            {excuse.ask && <ExcuseRequestFields form={excuse.form} disabled={submitting} />}
+          </section>
+        )}
+
+        {!declining && excuse?.withdrawsPendingRequest && (
+          <p className="alert-info rounded-md p-3 text-sm" role="note">
+            Your request to be excused from this {sessionWord} will be withdrawn when you save.
+          </p>
+        )}
 
         {/* Owner decision 2026-12-02: a member who is not going is not asked
             what they need, dietary restrictions are asked only where the event

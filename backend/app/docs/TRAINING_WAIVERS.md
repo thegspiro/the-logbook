@@ -238,24 +238,34 @@ counts toward (or is null), is still allowed: the grader reduces the period's
 target by leave months rather than dropping the session, so a request may
 still matter. Eligibility carries `on_leave: true` and `leave_notice`, the
 warning to show (worded for a leave or a training waiver, and naming the cap
-when there is one). The frontend then asks
-no note on a decline, prefills the RSVP note "On an approved leave of
-absence", and opens no request dialog; the decline reminder skips the member.
+when there is one). The frontend then
+prefills the RSVP note "On an approved leave of absence" on a decline and
+starts "Ask to be excused" unticked; the decline reminder skips the member.
 A business meeting on leave is refused (`on_leave`), as before: the meeting
 tally excludes it.
 
-**Declining from the RSVP** _(owner decisions, 2026-11-29 and 2026-11-30;
-frontend only)_. Both workflows. On a training session or business meeting
-the eligibility answer allows the member to ask about, a change of RSVP to
-Not going requires the RSVP note unless the policy's `reason_text` is `off`
-(`declineNeedsNote` in `frontend/src/utils/attendanceWaivers.ts`), and once
-the RSVP saves the request dialog opens with the note as its explanation
-(dropped when `reason_text` is `off`). The Dashboard's **Can't** and the
-events grid's **Not Going** / **Leave Waitlist** route through the same form
-(`useDeclineWithWaiver`, `DeclineWithWaiverFlow`) when eligibility says
+**Declining from the RSVP** _(owner decisions 2026-11-30 and 2026-12-05)_.
+Both workflows. On a training session or business meeting the eligibility
+answer allows the member to ask about, the RSVP form at Not going carries the
+request: an "Ask to be excused" checkbox, ticked by default, and the request's
+fields (`useExcuseRequestForm`, `ExcuseRequestFields`, shared with the card's
+dialog). One submit checks the request, saves the RSVP, then sends the
+request through the ordinary submit endpoint; if only the request fails the
+form stays open and a second submit sends just the request. The reason lives
+only on the request: the RSVP note is for organizers and is never copied into
+it. Unticked, the form calls `POST .../declined-without-asking`, which records
+a reminder claim with `sent_at` NULL (`record_declined_without_asking`), so no
+reminder is sent; it is a no-op unless the caller's own RSVP says Not going.
+The Dashboard's **Can't** and the events grid's **Not Going** open the same
+form (`useDeclineWithWaiver`, `DeclineWithWaiverFlow`) when eligibility says
 `allowed`; when it is not, or cannot be read, they save the one-tap decline
-(failing open). The RSVP endpoint itself does not require the note: a
-client that bypasses the form can still decline without one.
+(failing open).
+
+**Back to Going** _(owner decision 2026-12-05)_. An RSVP saved as going or
+waitlisted withdraws the member's pending request for that event, as their
+own withdrawal (`EventService._withdraw_excuse_requests`, after the RSVP
+commits; a failure is logged and never undoes the RSVP). An approved request
+is left for the deciders.
 
 **Reminder after a decline** _(owner decisions, 2026-11-29 and 2026-11-30)_. A
 member whose RSVP says Not going, and whom the eligibility answer above allows
@@ -265,7 +275,8 @@ in the `attendance_waiver_decline_reminder` category and an email under
 `training_reminders` (`event_reminders` for business meetings), both linking to
 the event page. Only departments whose policy for that workflow is enabled;
 cancelled and draft events and members outside `ACTIVE_ACCOUNT_STATUSES` are
-skipped. Once per member, session and workflow, enforced by the unique key on
+skipped, as are members who declined without asking (above). Once per
+member, session and workflow, enforced by the unique key on
 `attendance_waiver_decline_reminders`; claimed before sending, so a crash loses
 a reminder rather than repeating one, and a session whose deadline later moves
 is not reminded about again. Members who never answered are not reminded. The
