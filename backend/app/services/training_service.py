@@ -259,8 +259,7 @@ class TrainingService:
             )
             graded_member = member_result.scalar_one_or_none()
             if graded_member is not None and (
-                not is_current_member(graded_member)
-                or graded_member.compliance_exempt
+                not is_current_member(graded_member) or graded_member.compliance_exempt
             ):
                 graded_member = None
 
