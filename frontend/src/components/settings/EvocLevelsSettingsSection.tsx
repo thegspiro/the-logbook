@@ -60,6 +60,7 @@ const EvocLevelsSettingsSection: React.FC = () => {
   const [levels, setLevels] = useState<EvocLevel[]>([]);
   const [programs, setPrograms] = useState<TrainingProgram[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [editingLevel, setEditingLevel] = useState<EvocLevel | null>(null);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<LevelForm>(EMPTY_FORM);
@@ -73,23 +74,30 @@ const EvocLevelsSettingsSection: React.FC = () => {
     setLevels([...data].sort((a, b) => a.levelNumber - b.levelNumber));
   }, []);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        await Promise.all([
-          loadLevels(),
-          trainingProgramService.getPrograms().then((data) => {
-            setPrograms(data.filter((program) => !program.is_template));
-          }),
-        ]);
-      } catch (err) {
-        toast.error(getErrorMessage(err, 'Failed to load EVOC levels'));
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
+  // Either half failing is a failed load. Without the levels the screen would
+  // say none are configured and suggest adding level 1 again; without the
+  // programs it would call every linked level uncertified.
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      await Promise.all([
+        loadLevels(),
+        trainingProgramService.getPrograms().then((data) => {
+          setPrograms(data.filter((program) => !program.is_template));
+        }),
+      ]);
+    } catch {
+      setLevels([]);
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, [loadLevels]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const resetForm = () => {
     setEditingLevel(null);
@@ -194,7 +202,7 @@ const EvocLevelsSettingsSection: React.FC = () => {
           no <h2> above it — a heading-order jump the accessibility pass counts,
           which is what it did on the rank ladder beside it. */}
       <div className="flex items-center justify-end gap-3">
-        {!adding && !editingLevel && (
+        {!adding && !editingLevel && !loading && !loadFailed && (
           <button
             type="button"
             onClick={() => {
@@ -345,6 +353,15 @@ const EvocLevelsSettingsSection: React.FC = () => {
       {loading ? (
         <div className="flex justify-center py-8" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
+        </div>
+      ) : loadFailed ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p className="text-theme-text-primary text-sm">
+            Could not load the EVOC levels, so the ladder is not shown and no level can be added.
+          </p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+            Try again
+          </button>
         </div>
       ) : levels.length === 0 ? (
         <p className="text-theme-text-muted py-8 text-center text-sm">
