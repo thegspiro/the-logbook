@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import type { InboxMessage } from '../../../services/adminServices';
 
@@ -100,5 +100,64 @@ describe('MessageDetailPage', () => {
 
     expect(await screen.findByText(/Message unavailable/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Messages$/i })).toHaveAttribute('href', '/messages');
+  });
+});
+
+describe('MessageDetailPage acknowledgement time (MSG2-30)', () => {
+  beforeEach(() => {
+    mockGetInboxMessage.mockReset();
+    mockMarkAsRead.mockReset();
+    mockAcknowledge.mockReset();
+    mockGetInboxMessage.mockResolvedValue(msg({ is_read: true }));
+    mockMarkAsRead.mockResolvedValue(undefined);
+    mockAcknowledge.mockResolvedValue(undefined);
+  });
+
+  it('shows when the message was acknowledged without a reload', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: /acknowledge/i }));
+
+    expect(await screen.findByText(/Acknowledged on /)).toBeInTheDocument();
+  });
+});
+
+describe('MessageDetailPage moving between messages (MSG2-30)', () => {
+  beforeEach(() => {
+    mockGetInboxMessage.mockReset();
+    mockMarkAsRead.mockReset();
+    mockAcknowledge.mockReset();
+    mockMarkAsRead.mockResolvedValue(undefined);
+  });
+
+  it('keeps the message now in the URL when the previous one answers last', async () => {
+    let resolveFirst: (value: InboxMessage) => void = () => undefined;
+    mockGetInboxMessage.mockImplementation((id: string) =>
+      id === 'm1'
+        ? new Promise<InboxMessage>((resolve) => {
+            resolveFirst = resolve;
+          })
+        : Promise.resolve(msg({ id: 'm2', title: 'Second message', is_read: true }))
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/messages/m1']}>
+        <Link to="/messages/m2">Go to second</Link>
+        <Routes>
+          <Route path="/messages/:messageId" element={<MessageDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('link', { name: 'Go to second' }));
+    expect(await screen.findByRole('heading', { name: 'Second message' })).toBeInTheDocument();
+    await act(async () => {
+      resolveFirst(msg({ is_read: true }));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole('heading', { name: 'Second message' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'New Building Code' })).not.toBeInTheDocument();
   });
 });

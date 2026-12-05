@@ -8,7 +8,7 @@
  * where reading and acknowledging now happen.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Megaphone, Pin, CheckCheck, ChevronRight, AlertCircle, Loader2 } from 'lucide-react';
 import { Breadcrumbs, EmptyState, SkeletonPage } from '../../../components/ux';
@@ -17,32 +17,45 @@ import type { InboxMessage } from '../../../services/adminServices';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime } from '../../../utils/dateFormatting';
 import { MESSAGE_PRIORITY_BADGE } from '../constants/messages';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const MessagesInboxPage: React.FC = () => {
   const pageSize = 20;
   const tz = useTimezone();
   const [messages, setMessages] = useState<InboxMessage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // A failed first page replaces the list; a failed "load more" keeps what is
+  // already shown and says so above it.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [includeRead, setIncludeRead] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
 
+  // Bumped by every first-page load, so an answer for the previous "Show
+  // read" setting, or a "load more" begun under it, cannot land on this one.
+  const requestIdRef = useRef(0);
+
   const load = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setIsLoading(true);
+    setLoadFailed(false);
     setError(null);
     try {
       const data = await messagesService.getInbox({ include_read: includeRead, skip: 0, limit: pageSize });
+      if (requestId !== requestIdRef.current) return;
       setMessages(data);
       setHasMore(data.length === pageSize);
     } catch {
-      setError('Unable to load your messages. Try again.');
+      if (requestId !== requestIdRef.current) return;
+      setLoadFailed(true);
     } finally {
-      setIsLoading(false);
+      if (requestId === requestIdRef.current) setIsLoading(false);
     }
   }, [includeRead]);
 
   const loadMore = async () => {
+    const requestId = requestIdRef.current;
     setIsLoadingMore(true);
     setError(null);
     try {
@@ -51,9 +64,11 @@ const MessagesInboxPage: React.FC = () => {
         skip: messages.length,
         limit: pageSize,
       });
+      if (requestId !== requestIdRef.current) return;
       setMessages((current) => [...current, ...data]);
       setHasMore(data.length === pageSize);
     } catch {
+      if (requestId !== requestIdRef.current) return;
       setError('Unable to load more messages. Try again.');
     } finally {
       setIsLoadingMore(false);
@@ -97,7 +112,14 @@ const MessagesInboxPage: React.FC = () => {
         </div>
       )}
 
-      {messages.length === 0 ? (
+      {loadFailed ? (
+        <LoadFailedNotice
+          message="Unable to load your messages."
+          onRetry={() => {
+            void load();
+          }}
+        />
+      ) : messages.length === 0 ? (
         <EmptyState
           icon={Megaphone}
           title={includeRead ? 'No messages' : 'No unread messages'}
@@ -119,6 +141,8 @@ const MessagesInboxPage: React.FC = () => {
                     <span className={`text-theme-text-primary font-semibold ${msg.is_read ? '' : 'font-bold'}`}>
                       {msg.title}
                     </span>
+                    {/* The unread bar and bold title are visual only. */}
+                    {!msg.is_read && <span className="sr-only">Unread</span>}
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
                         MESSAGE_PRIORITY_BADGE[msg.priority] ?? MESSAGE_PRIORITY_BADGE.normal
@@ -149,7 +173,7 @@ const MessagesInboxPage: React.FC = () => {
         </ul>
       )}
 
-      {messages.length > 0 && hasMore && (
+      {!loadFailed && messages.length > 0 && hasMore && (
         <div className="mt-6 flex justify-center">
           <button
             type="button"

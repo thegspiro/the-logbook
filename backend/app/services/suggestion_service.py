@@ -2162,9 +2162,11 @@ async def send_suggestion_notice(
             await _email(session, org, users, notice)
             # _push catches and logs its own failures, so a push that fails
             # cannot take anything after it down.
-            await _push(session, str(organization_id), users, notice)
+            await _push(str(organization_id), users, notice)
     except Exception as exc:  # pragma: no cover - defensive
-        logger.warning("Suggestion box notification failed: {}", exc)
+        # The type only: a database error's text can carry the statement's
+        # parameters, member ids and addresses among them (pitfall #33).
+        logger.warning("Suggestion box notification failed: {}", type(exc).__name__)
 
 
 # A bell entry about a suggestion is a pointer, not a record; the suggestion
@@ -2201,31 +2203,40 @@ async def _record_in_app(
         # The email below still carries the notice; a failed bell insert must
         # not take it down too.
         await session.rollback()
-        logger.warning("Suggestion box in-app notification failed: {}", exc)
+        logger.warning(
+            "Suggestion box in-app notification failed: {}", type(exc).__name__
+        )
 
 
 async def _push(
-    session: AsyncSession,
     organization_id: str,
     users: Sequence[User],
     notice: Dict[str, str],
 ) -> None:
+    """Queue a web push to each member in ``users``.
+
+    Queued rather than sent on the notice's session: ``PushService`` prunes
+    and commits on the session it is given and swallows its own failures, so
+    one reviewer's failed prune left a shared session pending rollback and
+    every later reviewer's push failed with nothing logged. The dispatcher
+    opens a session per push, behind its capped queue.
+    """
+    from app.services.push_dispatch import schedule_push
     from app.services.push_service import PushService
 
     try:
-        push = PushService(session)
-        if not push.is_configured():
+        if not PushService.is_configured():
             return
     except Exception as exc:
         logger.warning("Suggestion box web push failed: {}", type(exc).__name__)
         return
-    # Each member on their own: one stale subscription must not stop the push
-    # to every reviewer after them.
+    # Each member on their own: one failure must not stop the push to every
+    # reviewer after them.
     for user in users:
         try:
-            await push.send_to_user(
-                organization_id=uuid.UUID(organization_id),
-                user_id=uuid.UUID(str(user.id)),
+            schedule_push(
+                organization_id=str(organization_id),
+                user_id=str(user.id),
                 title=notice["subject"],
                 body=notice.get("message") or "",
                 url=notice.get("action_path") or "/notifications?tab=inbox",
@@ -2281,4 +2292,7 @@ async def _email(
                 )
         except Exception as exc:
             # One bad address must not stop the rest of the reviewers hearing.
-            logger.warning("Suggestion box email to a recipient failed: {}", exc)
+            # The type only: a refused recipient's error text is the address.
+            logger.warning(
+                "Suggestion box email to a recipient failed: {}", type(exc).__name__
+            )
