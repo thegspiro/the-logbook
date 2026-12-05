@@ -426,6 +426,7 @@ describe('TemplatePreviewPanel', () => {
       renderWithRouter(
         <TemplatePreviewPanel
           definition={{ ...definition, sections: [] }}
+          templateId="tpl-1"
           workflow={workflow}
           templateName="Operational Annual"
         />
