@@ -734,7 +734,8 @@ class MedicalScreeningService:
         # screening_type and status are NOT NULL columns; an explicit null on
         # either used to reach db.flush() unguarded and 500 as a raw
         # IntegrityError instead of the clean 400 apply_updates raises.
-        changes = data.model_dump(exclude_unset=True)
+        # notify_member is an instruction to the endpoint, not a column.
+        changes = data.model_dump(exclude_unset=True, exclude={"notify_member"})
         # The link decides which requirement the record satisfies (owner
         # decision 2026-11-01), so an officer can now set or correct it on an
         # existing record — the way to file a record the upgrade could not link

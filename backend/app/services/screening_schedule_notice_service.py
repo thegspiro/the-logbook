@@ -143,6 +143,30 @@ def schedule_notice_due(
     )
 
 
+async def screening_display_name(db: AsyncSession, record: ScreeningRecord) -> str:
+    """What a member's email calls the screening ``record`` is for.
+
+    The linked requirement's name when it has one (in the record's own
+    organization), else a plain name for the screening type. Shared by every
+    email about one appointment, so the confirmation and the day-before
+    reminder name it the same way.
+    """
+    if record.requirement_id:
+        result = await db.execute(
+            select(ScreeningRequirement.name).where(
+                ScreeningRequirement.id == str(record.requirement_id),
+                ScreeningRequirement.organization_id == str(record.organization_id),
+            )
+        )
+        name = result.scalar_one_or_none()
+        if name:
+            return name
+    try:
+        return _TYPE_NAMES[ScreeningType(_status(record.screening_type))]
+    except (KeyError, ValueError):
+        return "medical screening"
+
+
 class ScreeningScheduleNotices:
     """Sends the confirmation for one record, when it is due."""
 
@@ -150,21 +174,7 @@ class ScreeningScheduleNotices:
         self.db = db
 
     async def _screening_name(self, record: ScreeningRecord) -> str:
-        if record.requirement_id:
-            result = await self.db.execute(
-                select(ScreeningRequirement.name).where(
-                    ScreeningRequirement.id == str(record.requirement_id),
-                    ScreeningRequirement.organization_id == str(record.organization_id),
-                )
-            )
-            name = result.scalar_one_or_none()
-            if name:
-                return name
-        screening_type = record.screening_type
-        try:
-            return _TYPE_NAMES[ScreeningType(_status(screening_type))]
-        except (KeyError, ValueError):
-            return "medical screening"
+        return await screening_display_name(self.db, record)
 
     async def _member(self, organization_id: str, user_id: str) -> Optional[User]:
         result = await self.db.execute(
