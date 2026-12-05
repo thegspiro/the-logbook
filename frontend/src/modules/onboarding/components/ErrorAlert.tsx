@@ -71,7 +71,7 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
                   onClick={() => {
                     void onRetry?.();
                   }}
-                  className="inline-flex items-center rounded-sm bg-red-800 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-900"
+                  className="touch-target-phone inline-flex items-center rounded-sm bg-red-800 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-900"
                   aria-label="Retry"
                 >
                   <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
@@ -82,7 +82,7 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
               {onDismiss && (
                 <button
                   onClick={onDismiss}
-                  className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:text-red-800 dark:text-red-300 dark:hover:text-red-100"
+                  className="touch-target-phone inline-flex items-center px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:text-red-800 dark:text-red-300 dark:hover:text-red-100"
                   aria-label="Dismiss error"
                 >
                   Dismiss
@@ -102,7 +102,7 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
         {onDismiss && (
           <button
             onClick={onDismiss}
-            className="text-red-700 transition-colors hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+            className="touch-target-phone inline-flex items-center justify-center text-red-700 transition-colors hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
             aria-label="Close error message"
           >
             <X className="h-4 w-4" />
