@@ -936,7 +936,7 @@ const Dashboard: React.FC = () => {
    * page and back. Simpler than the shift case — there is no position to
    * choose, so there is no expand step.
    */
-  const declineWithWaiver = useDeclineWithWaiver(tz, () => {
+  const declineWithWaiver = useDeclineWithWaiver(() => {
     void runFresh('events', () => loadUpcomingEvents(true));
   });
 

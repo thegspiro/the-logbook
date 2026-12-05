@@ -3354,30 +3354,47 @@ Requests".
    decide can see them.
 3. Select **Send request**.
 
-**Declining a session that counts** _(2026-11-29)_. Answering **Not going**
-on the session's RSVP does not excuse you. When you could ask to be excused
-(the card above offers **Request to be excused**) and **Written explanation**
-is **Optional** or **Required**, the RSVP form's **Notes** box becomes **Why
-can't you attend?**, with the hint that the event organizers see the note and
-that it starts your request to be excused. The form will not save without an
-answer (up to 500 characters): it says _"Say briefly why you cannot
-attend."_ Once the RSVP saves, the **Ask to be excused** dialog opens, saying
-_"Your RSVP is saved as Not going. That does not excuse you"_, with your note
-as the **Explanation**; edit it if it says more than the officers who decide
-need, then **Send request**, or **Cancel** and use the card later. When
-**Written explanation** is **Not asked**, the note stays optional and the
-dialog still opens, without an **Explanation** box. The dialog opens only
-when your answer changes to **Not going**: saving the form again while it
-already says Not going opens nothing. Declining a whole series opens the
-dialog for the session you are on; ask about the others from their own
-pages. The **Can't** button on the Dashboard and **Not Going** on an Events
-list card do the same _(2026-11-30)_: on a session you could ask to be excused
-from they open this RSVP form, set to Not going, rather than saving at once.
-On any other event, or if the app cannot tell whether the session counts, they
-still save in one tap, and so does **Leave Waitlist** on every event: a member
-on the waitlist never held a seat, so leaving it asks for nothing. Business meetings
-work the same way _(2026-11-30)_: see
+**Declining a session that counts** _(2026-12-05, replacing the two-step
+form of 2026-11-29)_. Answering **Not going** on the session's RSVP does not
+excuse you, so when you could ask to be excused (the card above offers
+**Request to be excused**), the RSVP form itself grows an **Ask to be excused**
+section. It says that Not going does not excuse you, has a checkbox **Ask to
+be excused from this session**, ticked to start with, shows how many waivers
+you have left (_"You have used 0 of 3 waivers for 2026 (3 left)"_, when your
+department sets a limit), and below it the request's own fields: **Reason
+category**, **Explanation** and documents, whichever your department asks
+for. One **Submit RSVP** saves your answer and sends the request. Nothing is
+saved until the request is complete: a missing category or explanation is
+pointed out first. If the RSVP saves but the request does not, the form stays
+open and says _"Your RSVP is saved as Not going, but your request to be
+excused was not sent"_; submit again to send just the request.
+
+- **Your reason is private.** It goes only into the request, which you and
+  the officers who decide it see. The RSVP's **Notes** box is for the event's
+  organizers, and its hint says so: write there only what they need to know,
+  such as _"Covering at Station 2"_. Before this change the note was the
+  reason, and organizers could read it; a decline saved that way keeps its
+  note until you change it.
+- **Not asking.** Untick the box to decline without asking; the request
+  fields disappear and no reminder to ask is sent to you.
+- **Changing your mind.** Answering **Going** (or joining the waitlist) while
+  your request is waiting withdraws it; the form says _"Your request to be
+  excused from this session will be withdrawn when you save."_ An approved
+  request is left for the officers.
+- **A series.** Declining a whole series asks about the session you are on;
+  ask about the others from their own pages.
+
+The **Can't** button on the Dashboard and **Not Going** on an Events list card
+open this same form, set to Not going, on a session you could ask to be
+excused from _(2026-11-30)_. On any other event, or if the app cannot tell
+whether the session counts, they still save in one tap, and so does **Leave
+Waitlist** on every event: a member on the waitlist never held a seat, so
+leaving it asks for nothing. Business meetings work the same way: see
 [Events & Meetings](./04-events-meetings.md#declining-a-business-meeting-that-counts-2026-11-30).
+
+> **Screenshot needed** (`02-190-rsvp-ask-to-be-excused.png`): a training
+> session's RSVP form at **Not Going**, the **Ask to be excused** section
+> ticked, the waivers-left line and the category and explanation fields.
 
 **Already on leave** _(2026-11-30)_. When a leave of absence covers the
 session's day, or a training waiver covers every requirement the session
@@ -3387,10 +3404,10 @@ Asking to be excused may count against your limit of 3 waivers in 2026."_
 (the limit sentence appears only when your department sets one). When it is
 a training waiver rather than a leave, it starts _"A training waiver already
 covers this training session."_ Answering
-**Not going** then needs no note: the **Notes** box starts filled in with
-_"On an approved leave of absence"_, which you can change, and no **Ask to be
-excused** dialog opens after the RSVP saves. The Dashboard's **Can't** and the
-Events list's **Not Going** open the same pre-filled form. A business meeting
+**Not going** then starts with the **Notes** box filled in with _"On an
+approved leave of absence"_, which you can change, and with **Ask to be
+excused** unticked; tick it if you want to ask anyway. The Dashboard's
+**Can't** and the Events list's **Not Going** open the same form. A business meeting
 works differently: a leave already excuses it, so you cannot ask, and the RSVP
 note starts with the same text.
 
@@ -3402,7 +3419,7 @@ note starts with the same text.
 
 > **Screenshot needed** (`02-188-rsvp-on-leave-prefilled.png`): the same
 > member's RSVP dialog at **Not Going**, the **Notes** box filled with _"On an
-> approved leave of absence"_ and no error under it.
+> approved leave of absence"_ and **Ask to be excused** unticked.
 
 **The On leave badge** _(2026-12-01)_. On the Events list, the Dashboard and
 the session's own page, a session on a day your leave covers shows **On
@@ -3412,16 +3429,6 @@ For the badge, a training waiver counts when it covers every requirement or
 names at least one the session counts toward, which is wider than the warning
 above: a waiver naming only some of them shows the badge, while the card still
 offers **Request to be excused** without the warning.
-
-> **Screenshot needed** (`02-182-rsvp-decline-note-required.png`): a training
-> session's RSVP dialog with **Not Going** chosen and the note box labelled
-> **Why can't you attend?** with its hint, showing _"Say briefly why you
-> cannot attend."_ under the empty box.
-
-> **Screenshot needed** (`02-183-waiver-dialog-after-decline.png`): the **Ask
-> to be excused** dialog opened straight after the RSVP saved, reading
-> _"Your RSVP is saved as Not going. That does not excuse you…"_, with the
-> RSVP note already in **Explanation**.
 
 > **Screenshot needed** (`02-184-dashboard-cant-opens-rsvp.png`): the
 > Dashboard timeline after **Can't** on a counting training session: the RSVP
@@ -3534,8 +3541,8 @@ deadline, how many waivers you have left (when your department sets a
 limit) and an **Ask to Be Excused** button that opens the session's event
 page. Decline later than that, while requests are still open, and the
 reminder comes within 15 minutes. You are reminded once per session, and
-never if you change your answer, ask to be excused, check in, have no
-waivers left, are already on leave for the session _(2026-11-30)_, or the
+never if you change your answer, ask to be excused, untick **Ask to be
+excused** when you decline _(2026-12-05)_, check in, have no waivers left, are already on leave for the session _(2026-11-30)_, or the
 deadline has passed, or while the department has session waivers turned off. A member who never answered the RSVP is not
 reminded. The email is a **Training and certification reminders** email, so
 you can turn it off under **Settings → Notifications** unless your
