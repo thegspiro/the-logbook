@@ -1,6 +1,6 @@
 # Security Review 13 — Apparatus & NFC
 
-**Prefix:** `AP` · **Iteration:** 13 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-28 (pass 2), 2026-09-03 (pass 3), 2026-09-03 (pass 4), 2026-09-03 (pass 5), 2026-09-03 (pass 6), 2026-09-03 (pass 7), 2026-09-03 (pass 8), 2026-09-03 (pass 9), 2026-09-03 (pass 10), 2026-09-09 (pass 11), 2026-09-15 (pass 12), 2026-09-17 (pass 13), 2026-10-06 (pass 14), 2026-10-13 (pass 15), 2026-10-15 (pass 16), 2026-10-19 (pass 17), 2026-10-23 (pass 18), 2026-10-26 (pass 19), 2026-10-29 (pass 20), 2026-11-02 (pass 21), 2026-11-06 (pass 22), 2026-11-20 (pass 23), 2026-11-25 (pass 24), 2026-11-29 (pass 25), 2026-12-03 (pass 26) · **PR:** [#1838](https://github.com/thegspiro/the-logbook/pull/1838) (pass 1), [#2199](https://github.com/thegspiro/the-logbook/pull/2199) (passes 3–8, merged), [#2200](https://github.com/thegspiro/the-logbook/pull/2200) (passes 9–10, merged), [#2428](https://github.com/thegspiro/the-logbook/pull/2428) (pass 11 — rotation pass 4, merged), [#2565](https://github.com/thegspiro/the-logbook/pull/2565) (pass 12 — rotation pass 5, merged), [#2623](https://github.com/thegspiro/the-logbook/pull/2623) (pass 13 — rotation pass 6, merged), [#2969](https://github.com/thegspiro/the-logbook/pull/2969) (pass 14 — rotation pass 7, 0 fixed, 0 new findings), [#3185](https://github.com/thegspiro/the-logbook/pull/3185) (pass 15 — watchdog pickup, 1 fixed, 0 new findings), [#3289](https://github.com/thegspiro/the-logbook/pull/3289) (pass 16 — watchdog pickup, 0 fixed, 0 new findings), [#3434](https://github.com/thegspiro/the-logbook/pull/3434) (pass 17 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3589](https://github.com/thegspiro/the-logbook/pull/3589) (pass 18 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3740](https://github.com/thegspiro/the-logbook/pull/3740) (pass 19 — watchdog pickup, 0 fixed, 0 new findings, merged), pass 20 (no PR — committed directly to `main` as `b6a86b4d4`, bypassing the branch/PR flow; its "Open PR" row said "PR (pending)" and the rotation table's row 13 was never flipped to ✅, which this pass corrects), [#3924](https://github.com/thegspiro/the-logbook/pull/3924) (pass 21, merged), [#4109](https://github.com/thegspiro/the-logbook/pull/4109) (pass 22, merged), [#4452](https://github.com/thegspiro/the-logbook/pull/4452) (pass 23, merged; #4450 was an earlier, duplicate attempt of the same pass, closed in #4452's favor), [#4684](https://github.com/thegspiro/the-logbook/pull/4684) (pass 24, merged), [#4775](https://github.com/thegspiro/the-logbook/pull/4775) (pass 25, watchdog pickup, 0 fixed, 0 new findings, merged), pass 26 (this PR — watchdog pickup, new rotation lap, 0 fixed, 0 new findings)
+**Prefix:** `AP` · **Iteration:** 13 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-28 (pass 2), 2026-09-03 (pass 3), 2026-09-03 (pass 4), 2026-09-03 (pass 5), 2026-09-03 (pass 6), 2026-09-03 (pass 7), 2026-09-03 (pass 8), 2026-09-03 (pass 9), 2026-09-03 (pass 10), 2026-09-09 (pass 11), 2026-09-15 (pass 12), 2026-09-17 (pass 13), 2026-10-06 (pass 14), 2026-10-13 (pass 15), 2026-10-15 (pass 16), 2026-10-19 (pass 17), 2026-10-23 (pass 18), 2026-10-26 (pass 19), 2026-10-29 (pass 20), 2026-11-02 (pass 21), 2026-11-06 (pass 22), 2026-11-20 (pass 23), 2026-11-25 (pass 24), 2026-11-29 (pass 25), 2026-12-03 (pass 26), 2026-12-05 (pass 27) · **PR:** [#1838](https://github.com/thegspiro/the-logbook/pull/1838) (pass 1), [#2199](https://github.com/thegspiro/the-logbook/pull/2199) (passes 3–8, merged), [#2200](https://github.com/thegspiro/the-logbook/pull/2200) (passes 9–10, merged), [#2428](https://github.com/thegspiro/the-logbook/pull/2428) (pass 11 — rotation pass 4, merged), [#2565](https://github.com/thegspiro/the-logbook/pull/2565) (pass 12 — rotation pass 5, merged), [#2623](https://github.com/thegspiro/the-logbook/pull/2623) (pass 13 — rotation pass 6, merged), [#2969](https://github.com/thegspiro/the-logbook/pull/2969) (pass 14 — rotation pass 7, 0 fixed, 0 new findings), [#3185](https://github.com/thegspiro/the-logbook/pull/3185) (pass 15 — watchdog pickup, 1 fixed, 0 new findings), [#3289](https://github.com/thegspiro/the-logbook/pull/3289) (pass 16 — watchdog pickup, 0 fixed, 0 new findings), [#3434](https://github.com/thegspiro/the-logbook/pull/3434) (pass 17 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3589](https://github.com/thegspiro/the-logbook/pull/3589) (pass 18 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3740](https://github.com/thegspiro/the-logbook/pull/3740) (pass 19 — watchdog pickup, 0 fixed, 0 new findings, merged), pass 20 (no PR — committed directly to `main` as `b6a86b4d4`, bypassing the branch/PR flow; its "Open PR" row said "PR (pending)" and the rotation table's row 13 was never flipped to ✅, which this pass corrects), [#3924](https://github.com/thegspiro/the-logbook/pull/3924) (pass 21, merged), [#4109](https://github.com/thegspiro/the-logbook/pull/4109) (pass 22, merged), [#4452](https://github.com/thegspiro/the-logbook/pull/4452) (pass 23, merged; #4450 was an earlier, duplicate attempt of the same pass, closed in #4452's favor), [#4684](https://github.com/thegspiro/the-logbook/pull/4684) (pass 24, merged), [#4775](https://github.com/thegspiro/the-logbook/pull/4775) (pass 25, watchdog pickup, 0 fixed, 0 new findings, merged), [#4879](https://github.com/thegspiro/the-logbook/pull/4879) (pass 26, watchdog pickup, new rotation lap, 0 fixed, 0 new findings, merged), pass 27 (this PR — rotation pickup, 0 fixed, 0 new findings; re-verified app-review's own B2 pass 8 fixes)
 
 **Backend:** `api/v1/endpoints/apparatus.py` (94 routes), `services/apparatus_service.py`,
 `evoc_level_service.py`, `services/driver_exception_service.py`,
@@ -30,6 +30,146 @@ outside `modules/apparatus/` too — not found by diff as of pass 23)
 `a8c3b50b6d9b_nfc_card_taps_and_auto_suspend`; pass 24 reviews
 `3f8a1c6e2b94` (tables + grants), `3daf47506e9e` (seat calls),
 `5c8e1f3a9d27` (signup approval), `bbb6eac6ae34` (essential seats)
+
+---
+
+## Pass 27 (2026-12-05) — real delta is app-review's own B2 pass 8 (night-unit swap fix, edit-night dialog, touch targets), re-verified sound rather than re-implemented; 0 fixed, 0 new findings
+
+A fresh GitHub PR list for head branches starting with `claude/security-review-`
+returned zero open results, and PR #4938 (Feature 12, Facilities, pass 20) had
+already merged. `PROGRESS.md`'s rotation table had rows 00–12 `✅` and row 13
+(this feature) as the next `⬜`, now `🔄`.
+
+### Prior art loaded (not re-derived)
+
+`CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md` re-read directly.
+`docs/module-audit/apparatus.md`'s one item (AP-1, FK validation) is `✅ FIXED`.
+`docs/app-review/apparatus.md` gained a new **Pass 8** section since this
+file's pass 26 — its five fixes (AP2-26–29, one finding filed under two
+symptoms) and one owner-decision flag (AP2-30, audit-trail parity between
+claim/release and assign/clear, already mirrored into `KNOWN_LIMITATIONS.md`
+by that commit, confirmed present there this pass) are the window's only real
+content. This file's own pass 1–26 history carries nothing `OPEN` or
+`FLAGGED` (re-grepped for `🚩`/`OPEN`/`FLAGGED`, zero hits); AP2-4 remains
+resolved since pass 21.
+
+### Scope and delta
+
+Baseline: pass 26's merge commit (PR #4879, `a78ee0522`) to current `main`/HEAD
+(`71a9f5556`) — 299 commits. `git diff --stat` against this feature's full
+declared file set (every backend and frontend path this file's header names)
+shows **exactly 4 files touched**: `apparatus_event_service.py`,
+`EventApparatusCrewCard.tsx`, `EditNightDialog.tsx`, and
+`EditNightDialog.test.tsx` (new). `apparatus.py`/`nfc_tags.py`/
+`apparatus_events.py` (route files) are 0 diff; route counts re-confirmed by
+a fresh AST walk (not compared by eye against the prior write-up): **94 / 11
+/ 23**, unchanged from pass 26. `nfc_tag_service.py` and every other
+declared service/model/schema file are 0 diff.
+
+Three commits carry the delta, all from the same app-review PR (#4930, "App
+review pass 8 — B2 apparatus: 5 fixed, 1 flagged"):
+
+- `0cee81396` — `update_night_plan`'s unit-matching rewrite (the 500 on a
+  unit swap, and a moved seat cascade-deleted with its old unit) — AP2-26.
+- `6ab008fc4` — `EditNightDialog`'s `isDirty` fix and a confirm-before-decline
+  warning when a save removes a seat someone has requested — AP2-27/28.
+- `725a5253d` — `touch:min-h-11` / `touch-target-phone` added to the crew
+  card's, `VolunteerSeatBoard`'s and `CrewBoardSlot`'s seat-action buttons —
+  AP2-29.
+
+Each was read against this feature's checklist rather than trusted from the
+commit message or the app-review PR's own "Risk checks" section:
+
+- **Tenant isolation (XC-1/XC-3) — unaffected.** `update_night_plan`'s new
+  `_unit_for` helper (`apparatus_event_service.py:1891-1909`) only re-matches
+  rows already loaded from `plan.units` — itself produced by
+  `get_plan(event_id, organization_id)`, which is org- and event-scoped — so
+  no new by-id lookup was introduced and no client-supplied id reaches a query
+  this change didn't already reach. The call that validates every incoming
+  apparatus id against the org (`self._assert_apparatus(...,
+already_on_night=[str(unit.apparatus_id) for unit in plan.units])` at
+  `apparatus_event_service.py:1858-1862`) is untouched by this diff — re-read
+  directly at `apparatus_event_service.py:192-222` and confirmed still
+  unconditional on `organization_id` with `kept` still drawn only from the
+  org's own persisted `plan.units`, never from the client payload — so
+  pass 26's AP2-17 finding (the archived-apparatus allowance cannot reach
+  across tenants) still holds unchanged.
+- **Capacity/locking (Pitfall #27) — unaffected.** `update_night_plan`'s call
+  order (`_get_event(..., lock=True)` then `_lock_night_seats(...)`,
+  `apparatus_event_service.py:1850` / `:1857`) is unchanged by this diff; the
+  new unit-matching logic runs entirely after both locks are held, so it
+  cannot introduce a new read-then-write window. No new "is anyone seated"
+  decision was added — the existing filled-seat guard (raises `ValueError`
+  for any seat with a `user_id` whose id is not in the incoming payload,
+  `apparatus_event_service.py:1875-1882`) is untouched and still the backstop
+  against a member being silently dropped, independent of which unit row
+  their seat ends up re-pointed to.
+- **Correctness of the swap fix itself — traced by hand.** `_unit_for` takes,
+  for each incoming unit spec, the existing row already holding that
+  apparatus (`holding.get(apparatus_id)`); failing that, it may rename a row
+  the client named by id _only if_ that row's current apparatus is not
+  requested by any other spec in the same payload (`own.apparatus_id not in
+wanted`), and never reuses a row already claimed by an earlier spec in the
+  same loop. Traced a two-unit swap (A↔B's apparatus) by hand: both specs
+  resolve to the row that already holds the apparatus they ask for, so no
+  row is renamed and no unique-constraint collision reaches the flush;
+  traced the "replace with a wholly new apparatus" case too (orphaned row
+  renamed onto it, since nothing else wants its old apparatus). Every seat is
+  re-pointed through the relationship (`seat_row.unit = unit`, not
+  `seat_row.unit_id = unit.id`) before a dropped unit is deleted, which is
+  what keeps a moved seat out of its old unit's ORM collection and out of
+  the cascade. No path found where a filled seat loses its occupant without
+  going through the existing refusal at line 1875.
+- **Frontend fixes — no auth/tenancy/data-exposure surface.** `EditNightDialog`'s
+  new confirm-before-decline flow uses `useConfirm()` (Pitfall #16-compliant,
+  no `window.confirm`); the member names it surfaces
+  (`r.user_name ?? 'A member'`) are of people already shown as seat occupants
+  or requesters elsewhere on the same dialog the coordinator already has open,
+  so no new disclosure. The touch-target changes are pure Tailwind class
+  additions (`touch:min-h-11`, the width-and-pointer compound variant
+  CLAUDE.md's Pitfall #17/mobile-utilities section calls for, not
+  `max-md:min-h-[44px]`) with no logic change.
+- **AP2-30 (audit-trail parity for claim/release) — confirmed a product
+  decision, not re-filed here.** Already present in `KNOWN_LIMITATIONS.md`
+  under "Apparatus — Decisions From App Review B2 Pass 8"; it asks whether
+  self-serve seat claims/releases should be audited the same as a
+  coordinator's assign/clear, which is a logging-coverage policy choice, not
+  a vulnerability — consistent with how AP2-22–25 (pass 26) and AP2-13–15
+  (pass 25) were dispositioned.
+
+### Standing findings re-verified
+
+No open finding exists for this feature entering or leaving this pass. AP2-4
+remains resolved at pass 21. The NFC check-in resolution chain and the full
+`apparatus.py`/`apparatus_events.py` route-by-route permission sensitivity
+pass 25/26 traced in full were not re-read line-by-line this pass (zero diff
+in every file those passes covered) — re-confirmed by diff absence, not
+re-derived from scratch, per the skill's instruction not to re-review what a
+diff shows is unchanged.
+
+### Findings (pass 27)
+
+**0 fixed, 0 new findings.** The only in-scope delta since pass 26 is
+app-review's own already-fixed, already-tested B2 pass 8 work, re-verified
+sound against this feature's checklist: no tenant-isolation or capacity-
+locking regression in the night-unit-swap fix, and no auth/tenancy/data-
+exposure surface in the dialog and touch-target fixes. AP2-30 remains an
+owner decision, not a security finding, and is already tracked in
+`KNOWN_LIMITATIONS.md`.
+
+## Completion gate (pass 27)
+
+| Check                                                                                           | Result                                  |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.5.0, CI-pinned; a stray 7.4.1 earlier on `PATH` was corrected) | ✅ 0 violations                         |
+| `black --check app/ tests/ alembic/` (26.10.1)                                                  | ✅ clean (3,694 files unchanged)        |
+| `isort --check-only app/ tests/ alembic/` (9.0.2)                                               | ✅ clean                                |
+| `python3 scripts/validate_migrations.py --strict`                                               | ✅ single head (860 migrations)         |
+| `python3 scripts/check_route_permissions.py --strict`                                           | ✅ 0 errors/warnings (350 routes)       |
+| Scoped backend pytest (`-k "apparatus or nfc or evoc or driver_exception or external_agency"`)  | ✅ 1,669 passed, 1 skipped (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                              | ✅ 0 errors                             |
+| `cd frontend && npm run lint`                                                                   | ✅ 0 errors/warnings                    |
+| `npx vitest run` (`EditNightDialog`, `apparatusCrewTouchTargets`, `EventApparatusCrewCard`)     | ✅ 33 passed                            |
 
 ---
 

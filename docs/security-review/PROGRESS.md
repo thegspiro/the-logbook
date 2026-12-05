@@ -16,6 +16,62 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR [#4940](https://github.com/thegspiro/the-logbook/pull/4940)
+(this pass, pass 27) — branch `claude/security-review-apparatus-nfc-p27`
+(the bare branch name's remote ref is stale, backing several
+closed/merged prior passes, so this pass used the next free `-pN` per
+Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
+
+PR [#4938](https://github.com/thegspiro/the-logbook/pull/4938) (Feature 12,
+Facilities, pass 20) merged — confirmed via the current `main` history's
+merge commit before this pass started. Step 0 confirmed fresh via `gh api
+repos/thegspiro/the-logbook/pulls?state=open` returning zero
+`claude/security-review-*` results (only #4937 and #4939, two unrelated
+app-review passes), so this iteration continued to Step 1: row 13 (Apparatus
+& NFC) was the next `⬜`.
+
+This iteration worked **13 (Apparatus & NFC), pass 27** — 0 fixed, 0 new
+findings. Prior art (`CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+`docs/module-audit/apparatus.md`, `docs/app-review/apparatus.md`) loaded
+directly; the module-audit item is `✅ FIXED` and this file's own pass 1–26
+history carries nothing `OPEN`/`FLAGGED`. The only in-scope delta since pass
+26's merge (PR #4879, `a78ee0522`, 299 commits to current `main`) is
+app-review's own already-tested B2 pass 8 work (PR #4930, "5 fixed, 1
+flagged") touching `apparatus_event_service.py`'s `update_night_plan` (a
+unit-swap 500 and a cascade-deleted seat, AP2-26), `EditNightDialog.tsx`
+(dirty-state and decline-warning fixes, AP2-27/28), and three crew-board
+components' touch targets (AP2-29) — re-verified sound against this
+feature's checklist rather than re-implemented: the new unit-matching helper
+only re-matches rows already loaded through the org-and-event-scoped
+`plan.units`, introduces no new by-id query, and runs entirely after both
+locks `update_night_plan` already held (Pitfall #27, unaffected); the
+unconditional `organization_id` filter and client-independent `kept` set in
+`_assert_apparatus` (pass 26's AP2-17 finding) are untouched by this diff;
+the existing filled-seat-removal guard remains the backstop against a
+member silently losing their seat, independent of this change. AP2-30
+(claim/release seats write no audit row, though assign/clear does) is
+already an owner-decision flag in `KNOWN_LIMITATIONS.md`, not a security
+finding, consistent with how AP2-13–25 were dispositioned at passes 25–26.
+Fresh AST route enumeration: 94 / 11 / 23 routes across `apparatus.py` /
+`nfc_tags.py` / `apparatus_events.py`, unchanged from pass 26, re-confirmed
+by `check_route_permissions.py --strict` (350 routes repo-wide, 0
+errors/warnings). Completion gate green: flake8 (7.5.0 — a stray 7.4.1
+earlier on `PATH` was upgraded to the CI-pinned version first) / black
+(26.10.1) / isort (9.0.2) clean on `app/ tests/ alembic/`,
+`validate_migrations.py --strict` (860 revisions, single head
+`d4e371e0032e`), scoped backend suite (`-k "apparatus or nfc or evoc or
+driver_exception or external_agency"`: 1,669 passed, 1 pre-existing
+environment-only skip (`py_vapid`), 0 failed), frontend typecheck clean (0
+errors), frontend lint clean (0 errors/warnings), `vitest run`
+(`EditNightDialog`, `apparatusCrewTouchTargets`, `EventApparatusCrewCard`:
+33 passed). Full write-up:
+[`AP-13-apparatus-nfc.md`](./AP-13-apparatus-nfc.md) (Pass 27 section).
+
+**Next feature:** 14 (Equipment check & shifts) — ⬜, once this PR merges.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 12, Facilities, pass 20, PR #4938, merged), preserved for history</summary>
+
 **None.** PR [#4938](https://github.com/thegspiro/the-logbook/pull/4938)
 (this pass, pass 20) — branch `claude/security-review-facilities-p20` (the
 bare branch name's remote ref is stale — it carries an old pass-12 commit
@@ -68,6 +124,8 @@ passed, 29 files). Full write-up:
 [`FAC-12-facilities.md`](./FAC-12-facilities.md) (Pass 20 section).
 
 **Next feature:** 13 (Apparatus & NFC) — ⬜, once this PR merges.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 11, Inventory, pass 20, PR #4936, merged), preserved for history</summary>
@@ -32503,7 +32561,7 @@ repeated here.
 | 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ✅     |
 | 11  | Inventory                 | INV    | `endpoints/inventory.py` (7969 L, 152 routes), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12), `inventory_service.py` (14467 L)                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅     |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅     |
-| 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                                                      | ⬜     |
+| 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 94 routes), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes, +29 L pass 27's AP2-26 unit-swap fix), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                | ✅     |
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,209 L), `shift_completion_service.py` (2,626 L)                                                                                                                                                                                                                                                                                                                                                                                                                                       | ⬜     |
 | 15  | Scheduling                | SCH    | `scheduling.py` (115 routes), `scheduling_module_config.py` (3 routes), `calcom_sync.py` (1 route) — 119 total, re-enumerated by AST pass 18 (unchanged from pass 17); `scheduling_service.py`, `shift_eligibility_service.py`, `pre_shift_work_service.py`, `outreach_sheet_credit.py` (added pass 16)                                                                                                                                                                                                                                                                                                                        | ⬜     |
 | 16  | Events & requests         | EV     | `events.py` (71 routes), `event_requests.py` (31 routes, +3 pass 18 — feedback follow-up; public submission + feedback paths), `event_attendance_petitions.py` (7), `api/public/event_guest.py` (4) — 113 total; `event_service.py`, `event_request_service.py`, `outreach_feedback_service.py`, `outreach_feedback_reminder_service.py` (added pass 17), `event_leave.py` (added pass 18, shared with Training)                                                                                                                                                                                                               | ⬜     |
