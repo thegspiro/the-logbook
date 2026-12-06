@@ -112,7 +112,7 @@ describe('StartSkillTestPage when Try again recovers the published templates', (
       await Promise.resolve();
     });
 
-    expect(await screen.findByRole('button', { name: 'Change' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Change template' })).toBeInTheDocument();
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
