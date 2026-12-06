@@ -209,6 +209,16 @@ describe('EventRSVPSection attendee rows', () => {
     expect(screen.getAllByText('Going')).toHaveLength(1);
     expect(screen.getByText('Maybe')).toBeInTheDocument();
   });
+
+  it.each(['checked_out_at', 'override_check_out_at'] as const)('shows Checked Out when %s is set', (timeField) => {
+    setupRoster([
+      attendee(1, { checked_in: true, checked_in_at: '2026-03-15T17:55:00Z', [timeField]: '2026-03-15T19:00:00Z' }),
+    ]);
+
+    expect(screen.getByText('Checked Out')).toBeInTheDocument();
+    expect(screen.getByText(/^Out:/)).toBeInTheDocument();
+    expect(screen.queryByText('Checked In')).not.toBeInTheDocument();
+  });
 });
 
 describe('EventRSVPSection search and filters', () => {
