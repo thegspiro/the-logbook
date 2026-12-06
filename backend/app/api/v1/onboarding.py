@@ -853,14 +853,26 @@ async def _carry_row_step_ids(
     await db.commit()
 
 
+class _RowConflict(ValueError):
+    """A submitted station or unit that cannot be saved without deleting a
+    saved one it does not name. Its message is composed here, from the
+    department's own station names and numbers, for the wizard to show."""
+
+
+def _norm(value: Optional[str]) -> str:
+    return (value or "").strip().casefold()
+
+
 async def _previous_row_ids(
     db: AsyncSession,
     organization_id: str,
     record: dict[str, Any],
     ids_key: str,
     model: type[Facility] | type[BasicApparatus],
-    submitted_ids: list[str | None],
-    matches: list[tuple[Any, list[str | None]]],
+    submitted: list[tuple[Optional[str], list[Optional[str]]]],
+    keys: list[tuple[Any, str]],
+    guarded_key: int,
+    noun: str,
 ) -> tuple[list[str], list[str]]:
     """Split a step's recorded ids into the ones this save replaces and the
     carried ones it must keep.
@@ -869,43 +881,124 @@ async def _previous_row_ids(
     Rows carried from an earlier session (``carried_ids``) were never loaded
     into this session's form, which may be a stale or empty draft in another
     tab, so deleting them would remove a station or unit the owner never saw
-    or chose to drop. One is replaced only when the submission identifies it:
+    or chose to drop. Each submitted row -- ``(record_id, values)``, with a
+    value for each of ``keys`` -- resolves to the carried rows it replaces,
+    and to no other:
 
-    * by record id -- the draft keeps the ids each save returns, so a row
-      edited and resent after the session renewed (renamed, renumbered) is
-      recognised. A client id counts only if it is one of this session's
-      carried ids in this organization; any other id is ignored (Pitfall
-      #14c), and the row is saved as new.
-    * by a matching value in ``matches`` -- a column and the submitted values
-      for it, compared ignoring case and surrounding space. This covers a
-      draft written before the ids were returned (ONB2-12). A station number
-      is unique in the organization, so a resent number is the same station.
+    * A record id is the row's identity when it is one of this session's
+      carried ids in this organization (the draft keeps the ids each save
+      returns, so an edit after a renewal is recognised). Any other client id
+      is ignored (Pitfall #14c). The row's values then match nothing more: a
+      unit renumbered onto another unit's number does not claim that unit.
+    * Without one, a carried row whose value for a key matches the row's,
+      ignoring case and surrounding space, is the identity (a draft written
+      before the ids were returned, ONB2-12). When different keys point at
+      different carried rows -- the name at North, the station number at
+      South -- the row is refused, not resolved to both.
+
+    A row whose ``guarded_key`` value is held by a carried row this save keeps
+    is refused too, rather than deleting that row to make room.
+
+    Raises:
+        _RowConflict: for either refusal, before anything is deleted.
     """
     recorded = [str(i) for i in record.get(ids_key) or []]
-    carried = {str(i) for i in record.get("carried_ids") or []}
-    previous = [i for i in recorded if i not in carried]
-    if not carried:
+    carried_ids = {str(i) for i in record.get("carried_ids") or []}
+    previous = [i for i in recorded if i not in carried_ids]
+    if not carried_ids:
         return previous, []
 
-    named = {str(i) for i in submitted_ids if i}
-    wanted = [
-        {value.strip().casefold() for value in values if value and value.strip()}
-        for _, values in matches
-    ]
-    rows = await db.execute(
-        select(model.id, *(column for column, _ in matches)).where(
+    result = await db.execute(
+        select(model.id, *(column for column, _ in keys)).where(
             model.organization_id == organization_id,
-            model.id.in_(carried),
+            model.id.in_(carried_ids),
         )
     )
-    kept: list[str] = []
-    for row_id, *values in rows.all():
-        identified = str(row_id) in named or any(
-            (value or "").strip().casefold() in submitted
-            for value, submitted in zip(values, wanted)
-        )
-        (previous if identified else kept).append(str(row_id))
-    return previous, kept
+    carried: dict[str, list[Optional[str]]] = {
+        str(row_id): list(values) for row_id, *values in result.all()
+    }
+
+    def label(row_id: str) -> str:
+        return str(carried[row_id][0] or "")
+
+    replaced: set[str] = set()
+    for record_id, values in submitted:
+        if record_id and str(record_id) in carried:
+            replaced.add(str(record_id))
+            continue
+        by_key = [
+            {
+                row_id
+                for row_id, saved in carried.items()
+                if _norm(values[k]) and _norm(saved[k]) == _norm(values[k])
+            }
+            for k in range(len(keys))
+        ]
+        matched = set().union(*by_key)
+        pointing = [keys[k][1] for k, ids in enumerate(by_key) if ids]
+        if len(pointing) > 1 and len(matched) > 1:
+            names = ", ".join(f'"{label(i)}"' for i in sorted(matched, key=label))
+            raise _RowConflict(
+                f'"{values[0]}" matches more than one {noun} saved earlier in '
+                f"setup ({names}): its {' and its '.join(pointing)} point at "
+                f"different ones. Change the {keys[guarded_key][1]} so it "
+                f"matches one {noun}, or choose a new one."
+            )
+        replaced |= matched
+
+    kept = [row_id for row_id in carried if row_id not in replaced]
+    guard_label = keys[guarded_key][1]
+    for _record_id, values in submitted:
+        wanted = _norm(values[guarded_key])
+        for row_id in kept:
+            if wanted and _norm(carried[row_id][guarded_key]) == wanted:
+                raise _RowConflict(
+                    f'{guard_label.capitalize()} "{values[guarded_key]}" is '
+                    f'already used by "{label(row_id)}", a {noun} saved earlier '
+                    f"in setup. Choose a different {guard_label}."
+                )
+
+    return previous + sorted(replaced), kept
+
+
+async def _refuse_taken_station_numbers(
+    db: AsyncSession,
+    organization_id: str,
+    stations: list["StationRequest"],
+    replaced_ids: list[str],
+) -> None:
+    """A station number is unique within the organization
+    (``idx_facilities_org_number``). Refuse a clash as a 409 the wizard can
+    show, rather than letting the insert fail as a 500: two rows sharing a
+    number, or a number held by a station this save does not replace -- the
+    headquarters, or one added under Facilities.
+    """
+    numbers: dict[str, str] = {}
+    for station in stations:
+        number = (station.station_number or "").strip()
+        if not number:
+            continue
+        if _norm(number) in numbers:
+            raise _RowConflict(
+                f'Two stations have station number "{number}". Give each '
+                "station its own number."
+            )
+        numbers[_norm(number)] = number
+    if not numbers:
+        return
+    query = select(Facility.name, Facility.facility_number).where(
+        Facility.organization_id == organization_id,
+        Facility.facility_number.in_(list(numbers.values())),
+    )
+    if replaced_ids:
+        query = query.where(Facility.id.not_in(replaced_ids))
+    for taken_name, taken_number in (await db.execute(query)).all():
+        if _norm(taken_number) in numbers:
+            raise _RowConflict(
+                f'Station number "{taken_number}" is already used by '
+                f'"{taken_name}". '
+                "Choose a different station number."
+            )
 
 
 async def _require_owner_authority(
@@ -2376,18 +2469,25 @@ async def save_session_stations(
             error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
         )
 
-    previous_ids, kept_ids = await _previous_row_ids(
-        db,
-        organization_id,
-        (session.data or {}).get("stations") or {},
-        "facility_ids",
-        Facility,
-        [s.record_id for s in data.stations],
-        [
-            (Facility.name, [s.name for s in data.stations]),
-            (Facility.facility_number, [s.station_number for s in data.stations]),
-        ],
-    )
+    # The messages are composed from the department's own station names, for
+    # the wizard's error banner; safe_error_detail would log each at ERROR.
+    try:
+        previous_ids, kept_ids = await _previous_row_ids(
+            db,
+            organization_id,
+            (session.data or {}).get("stations") or {},
+            "facility_ids",
+            Facility,
+            [(s.record_id, [s.name, s.station_number]) for s in data.stations],
+            [(Facility.name, "name"), (Facility.facility_number, "station number")],
+            guarded_key=1,
+            noun="station",
+        )
+        await _refuse_taken_station_numbers(
+            db, organization_id, data.stations, previous_ids
+        )
+    except _RowConflict as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
     try:
         created_ids = await service.replace_onboarding_stations(
@@ -2537,15 +2637,21 @@ async def save_session_apparatus(
             error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
         )
 
-    previous_ids, kept_ids = await _previous_row_ids(
-        db,
-        organization_id,
-        (session.data or {}).get("apparatus") or {},
-        "apparatus_ids",
-        BasicApparatus,
-        [a.record_id for a in data.apparatus],
-        [(BasicApparatus.unit_number, [a.unit_number for a in data.apparatus])],
-    )
+    try:
+        previous_ids, kept_ids = await _previous_row_ids(
+            db,
+            organization_id,
+            (session.data or {}).get("apparatus") or {},
+            "apparatus_ids",
+            BasicApparatus,
+            [(a.record_id, [a.unit_number]) for a in data.apparatus],
+            [(BasicApparatus.unit_number, "unit number")],
+            guarded_key=0,
+            noun="unit",
+        )
+    except _RowConflict as e:
+        # See save_session_stations.
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
     try:
         created_ids = await service.replace_onboarding_apparatus(

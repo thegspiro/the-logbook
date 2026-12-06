@@ -55,6 +55,19 @@ additions are optional fields, so an older draft still saves. Endpoint tests
 rename a numbered and an unnumbered station and renumber a unit across a
 renewal, and the page tests check the id is kept and sent back.
 
+**Third follow-up (PR #4984 review).** Matching on name _or_ number could
+resolve one row to two saved stations: North saved as station 1, South added as
+station 2 in another tab, then North resent as station 2 after a renewal matched
+North by name and South by number, deleting South. Each submitted row now
+resolves to at most one carried row before anything is deleted. A valid record
+id is the identity and nothing else is matched. Without one, a name and number
+that point at different stations are refused with a 409 naming both. A station
+or unit number held by a carried row the save keeps is refused rather than
+deleting that row. Stations also refuse two rows with one number, or a number
+held by any station the save does not replace (the headquarters, one added under
+Facilities), as a 409 instead of the index's 500. The wizard shows the server's
+sentence in its error banner and keeps the draft.
+
 ### Fixed — frontend
 
 #### ONB2-21 — LOW — Retry after a failed Skip ran Continue — ✅ FIXED
