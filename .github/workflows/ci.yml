@@ -974,7 +974,7 @@ jobs:
       group: ${{ github.workflow }}-frontend-checks-${{ strategy.job-index }}-${{ github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: frontend
@@ -995,6 +995,7 @@ jobs:
 
       # Also the typecheck: `npm run build` runs tsc-native before vite build.
       - name: Build (runs tsc, then bundles)
+        id: build
         if: "!cancelled()"
         run: npm run build
 
@@ -1024,6 +1025,26 @@ jobs:
         if: "!cancelled()"
         run: npm audit --omit=dev --audit-level=high
 
+      # Share the headless shell cache with frontend-e2e.
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium headless shell
+        if: "!cancelled() && steps.build.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true'"
+        run: npx playwright install chromium-headless-shell
+
+      # Smoke-test this job's fresh production artifacts, not a second build.
+      - name: Run production PWA smoke test
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        env:
+          PWA_TEST_PREBUILT: "1"
+        run: npm run test:pwa
+
   # Vitest, in two shards. As one job it ran 1,441 test files for about 25
   # minutes, and since 2026-11-19 it runs on every pull request, prose-only
   # ones included, so it had become the longest job most pull requests wait
@@ -1033,7 +1054,7 @@ jobs:
   # nothing to fix in the suite itself; the threads pool made no difference.
   #
   # Each shard writes a blob report that carries its coverage data, and
-  # `frontend-coverage` below merges the two and applies the thresholds.
+  # `ci-success` merges the two and applies the thresholds.
   frontend-test:
     name: Frontend Tests (${{ matrix.shard }}/2)
     concurrency:
@@ -1066,8 +1087,8 @@ jobs:
 
       # The thresholds are zeroed here and nowhere else. Half the tests cover
       # about half the code, so a shard held to the floor in vitest.config.ts
-      # would fail on every run; `frontend-coverage` applies that floor to the
-      # two shards together. Do not copy these flags into that job.
+      # would fail on every run; `ci-success` applies that floor to the
+      # two shards together. Do not copy these flags into the merge command.
       #
       # `--outputFile.junit=` (not `--outputFile=`) is required once more than
       # one reporter is configured; with the bare form vitest has no idea which
@@ -1091,7 +1112,7 @@ jobs:
             --title "Frontend Tests (${{ matrix.shard }}/2)" \
             reports/junit-frontend-${{ matrix.shard }}.xml
 
-      # The blob is what `frontend-coverage` merges, so it is uploaded only
+      # The blob is what `ci-success` merges, so it is uploaded only
       # from a shard that passed; the JUnit report is kept either way.
       - name: Upload test report
         if: "!cancelled()"
@@ -1109,60 +1130,6 @@ jobs:
           path: frontend/reports/blob-${{ matrix.shard }}.json
           retention-days: 1
           if-no-files-found: error
-
-  # The coverage floor, applied to both Vitest shards together. It re-runs no
-  # test: `--merge-reports` reads the two blob reports and reports coverage as
-  # one run would, against the thresholds in vitest.config.ts. When a shard
-  # fails this job is skipped, which `ci-success` counts as a failure of its
-  # own; the shard is the one to read.
-  frontend-coverage:
-    name: Frontend Coverage
-    needs: frontend-test
-    concurrency:
-      group: ${{ github.workflow }}-frontend-coverage-${{ strategy.job-index }}-${{ github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Download blob reports
-        uses: actions/download-artifact@v8
-        with:
-          pattern: frontend-test-blob-*
-          path: frontend/reports/blobs
-          merge-multiple: true
-
-      # `text` and `lcov` only: the config also lists html and json, which
-      # nothing reads here and which were 90 MB of the old coverage directory.
-      - name: Check coverage thresholds across both shards
-        run: |
-          npx vitest run --merge-reports=reports/blobs --coverage \
-            --coverage.reporter=text --coverage.reporter=lcov \
-            --reporter=default
-
-      - name: Upload coverage report
-        if: "!cancelled()"
-        uses: actions/upload-artifact@v7
-        with:
-          name: frontend-coverage
-          # lcov is what a diff-coverage tool reads, which is the point of
-          # keeping it.
-          path: frontend/coverage/lcov.info
-          retention-days: 7
-          if-no-files-found: warn
 
   frontend-e2e:
     name: Frontend E2E (${{ matrix.leg.name }})
@@ -1504,56 +1471,6 @@ jobs:
           path: frontend/playwright-report/
           retention-days: 7
 
-  # Its own job rather than a step on one of the legs above. It builds and
-  # serves dist — service-worker registration is deliberately disabled on
-  # Vite's development server — so it shares nothing with them but the install,
-  # and hanging it off an arbitrary leg would run it five times or make that
-  # one leg the odd one out.
-  frontend-pwa:
-    name: Frontend PWA Smoke Test
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
-    concurrency:
-      group: ${{ github.workflow }}-frontend-pwa-${{ strategy.job-index }}-${{ github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      # Same cache key and the same headless-shell-only install as
-      # frontend-e2e — see the notes on those steps for why neither
-      # `--with-deps` nor the full Chromium build is wanted. The key being
-      # identical means this job warms the cache the legs read, or reads
-      # theirs, rather than fetching a second copy.
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright Chromium headless shell
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install chromium-headless-shell
-
-      # playwright.pwa.config.ts runs `npm run build` itself via webServer,
-      # with a 180s budget for the build and preview server.
-      - name: Run production PWA smoke test
-        run: npm run test:pwa
-
   # ──────────────────────────────────────────────
   # Documentation
   # ──────────────────────────────────────────────
@@ -1665,13 +1582,11 @@ jobs:
       - docker-build
       - frontend-checks
       - frontend-test
-      - frontend-coverage
       - frontend-e2e
       - frontend-e2e-safari
-      - frontend-pwa
       - docs-links
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -1687,9 +1602,52 @@ jobs:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: python3 scripts/ci_gate_verdict.py
 
-      # `!cancelled()` so an incomplete gate is reported even when the run is
-      # already failing for another reason — the two problems are independent
-      # and a reviewer needs to see both.
+      # Check the gate even when an upstream job failed.
       - name: Verify this gate requires every job
         if: "!cancelled()"
         run: python3 scripts/check_ci_gate.py
+
+      # Merge in the gate's runner to avoid a second queue after the Vitest
+      # shards. The verdict already rejects failed shards; unrelated job
+      # failures do not suppress the coverage check.
+      - uses: actions/setup-node@v7
+        id: setup-node
+        if: "!cancelled() && needs.frontend-test.result == 'success'"
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install frontend dependencies
+        id: install-frontend
+        if: "!cancelled() && steps.setup-node.outcome == 'success'"
+        working-directory: frontend
+        run: npm ci
+
+      - name: Download blob reports
+        id: download-blobs
+        if: "!cancelled() && steps.install-frontend.outcome == 'success'"
+        uses: actions/download-artifact@v8
+        with:
+          pattern: frontend-test-blob-*
+          path: frontend/reports/blobs
+          merge-multiple: true
+
+      # `text` and `lcov` only: the config also lists html and json, which
+      # nothing reads here and which were 90 MB of the old coverage directory.
+      - name: Check coverage thresholds across both shards
+        if: "!cancelled() && steps.download-blobs.outcome == 'success'"
+        working-directory: frontend
+        run: |
+          npx vitest run --merge-reports=reports/blobs --coverage \
+            --coverage.reporter=text --coverage.reporter=lcov \
+            --reporter=default
+
+      - name: Upload coverage report
+        if: "!cancelled() && needs.frontend-test.result == 'success'"
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: warn
