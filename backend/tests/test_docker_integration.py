@@ -1054,3 +1054,87 @@ class TestDockerComposeConfig:
         assert (
             result.returncode == 0
         ), f"ARM compose override failed validation:\n{result.stderr}"
+
+    @pytest.mark.skipif(
+        not _compose_available,
+        reason="docker compose not available",
+    )
+    def test_prod_compose_validates_and_enforces_mysql_durability(self):
+        result = _run(
+            [
+                "docker",
+                "compose",
+                "-f",
+                "docker-compose.yml",
+                "-f",
+                "docker-compose.prod.yml",
+                "config",
+                "--format",
+                "json",
+            ],
+            timeout=30,
+            cwd=str(ROOT_DIR),
+            env=self._env(),
+        )
+        assert (
+            result.returncode == 0
+        ), f"Production compose override failed validation:\n{result.stderr}"
+
+        rendered = json.loads(result.stdout)
+        mysql_command = rendered["services"]["mysql"]["command"]
+        flags = (
+            mysql_command.split()
+            if isinstance(mysql_command, str)
+            else list(mysql_command)
+        )
+        assert "--innodb_flush_log_at_trx_commit=1" in flags
+        assert "--innodb_flush_log_at_trx_commit=2" not in flags
+        assert "--skip-log-bin" not in flags
+        assert "--disable-log-bin" not in flags
+        assert "--sync_binlog=1" in flags
+        assert any(
+            f.startswith("--binlog_expire_logs_seconds=") for f in flags
+        ), f"Expected --binlog_expire_logs_seconds in merged mysql command: {flags}"
+
+    @pytest.mark.skipif(
+        not _compose_available,
+        reason="docker compose not available",
+    )
+    def test_minimal_prod_compose_preserves_mysql_durability(self):
+        result = _run(
+            [
+                "docker",
+                "compose",
+                "-f",
+                "docker-compose.yml",
+                "-f",
+                "docker-compose.prod.yml",
+                "-f",
+                "docker-compose.minimal.yml",
+                "config",
+                "--format",
+                "json",
+            ],
+            timeout=30,
+            cwd=str(ROOT_DIR),
+            env=self._env(),
+        )
+        assert (
+            result.returncode == 0
+        ), f"Minimal production compose failed validation:\n{result.stderr}"
+
+        rendered = json.loads(result.stdout)
+        mysql_command = rendered["services"]["mysql"]["command"]
+        flags = (
+            mysql_command.split()
+            if isinstance(mysql_command, str)
+            else list(mysql_command)
+        )
+        assert "--innodb_flush_log_at_trx_commit=1" in flags
+        assert "--innodb_flush_log_at_trx_commit=2" not in flags
+        assert "--skip-log-bin" not in flags
+        assert "--disable-log-bin" not in flags
+        assert "--sync_binlog=1" in flags
+        assert any(
+            f.startswith("--binlog_expire_logs_seconds=") for f in flags
+        ), f"Expected --binlog_expire_logs_seconds in merged minimal prod command: {flags}"
