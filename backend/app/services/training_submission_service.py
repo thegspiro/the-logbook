@@ -591,8 +591,12 @@ class TrainingSubmissionService:
 
         # Held to the limits filing it was (TR2-30): otherwise 3 hours of an
         # allowed type could be edited, once filed, to 40 hours of one the
-        # department does not take by self-report.
-        if "hours_completed" in kwargs or "training_type" in kwargs:
+        # department does not take by self-report. Not on a draft: saving a
+        # draft never refuses (owner decision 2026-11-05), and submit_draft
+        # applies the limits in force when it is filed.
+        if submission.status != SubmissionStatus.DRAFT and (
+            "hours_completed" in kwargs or "training_type" in kwargs
+        ):
             self._assert_within_department_limits(
                 config,
                 kwargs.get("training_type") or submission.training_type,
