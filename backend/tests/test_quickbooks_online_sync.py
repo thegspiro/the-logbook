@@ -26,7 +26,7 @@ import jwt
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user
@@ -1105,6 +1105,46 @@ class TestKeepingTheConnection:
             return tokens
 
         monkeypatch.setattr(sync.qbo, "refresh_tokens", disconnected_meanwhile)
+
+        await _run(db_session, books["org_id"], intuit)
+
+        assert intuit.refresh_count == 1
+        connection = await _connection(db_session, books["org_id"])
+        assert connection.status == sync.DISCONNECTED
+        assert connection.access_token is None
+        assert connection.refresh_token is None
+
+    async def test_a_disconnect_from_another_session_during_a_refresh_keeps_no_tokens(
+        self, db_session, books, configured, intuit, monkeypatch
+    ):
+        """App review B20 pass 8, follow-up to FIN2-40: the Treasurer's
+        disconnect runs in its own request and session. The sync's session
+        does not expire objects on commit, so re-locking the row returned the
+        cached connection still reading ``connected``, and the guard let the
+        refreshed tokens be written back. The disconnect here is written
+        straight to the row, as another session's commit would be, leaving
+        the sync's cached object untouched."""
+        await _connect(db_session, books["org_id"], expires_in=timedelta(minutes=1))
+        original = sync.qbo.refresh_tokens
+
+        async def disconnected_elsewhere(http, credentials, refresh_token):
+            tokens = await original(http, credentials, refresh_token)
+            await db_session.execute(
+                update(QuickBooksConnection)
+                .where(QuickBooksConnection.organization_id == books["org_id"])
+                .values(
+                    status=sync.DISCONNECTED,
+                    access_token=None,
+                    refresh_token=None,
+                    access_token_expires_at=None,
+                    refresh_token_expires_at=None,
+                )
+                .execution_options(synchronize_session=False)
+            )
+            await db_session.commit()
+            return tokens
+
+        monkeypatch.setattr(sync.qbo, "refresh_tokens", disconnected_elsewhere)
 
         await _run(db_session, books["org_id"], intuit)
 
