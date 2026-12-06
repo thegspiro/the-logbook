@@ -99,6 +99,16 @@ if settings.SENTRY_ENABLED and settings.SENTRY_DSN:
 # ============================================
 # Startup Status Tracking
 # ============================================
+SCHEMA_RECOVERY_GUIDANCE = (
+    "Stop application writes. Preserve the database and uploads and verify a "
+    "backup before attempting repair. Check the backend logs, Alembic revision, "
+    "and schema differences. Repair the schema only if it is safe to do so; "
+    "otherwise restore a verified pre-upgrade backup. See docs/BACKUP.md "
+    "(Recover from a failed upgrade). Deleting volumes is destructive and is "
+    "only a last resort for a verified disposable installation."
+)
+
+
 class StartupStatus:
     """Tracks startup progress for the health endpoint"""
 
@@ -1235,7 +1245,7 @@ def run_migrations():
                     + "\n".join(f"  - {e}" for e in schema_errors)
                     + "\n\n"
                     "Automatic repair was attempted but could not resolve all issues.\n"
-                    "TO FIX: docker compose down -v && docker compose up --build"
+                    + SCHEMA_RECOVERY_GUIDANCE
                 )
                 logger.error(error_msg)
                 raise RuntimeError(error_msg)
@@ -1351,14 +1361,14 @@ def run_migrations():
                 + "\n".join(f"  - {e}" for e in schema_errors)
                 + "\n\n"
                 "Automatic repair was attempted but could not resolve all issues.\n"
-                "TO FIX: docker compose down -v && docker compose up --build"
+                + SCHEMA_RECOVERY_GUIDANCE
             )
             logger.error(error_msg)
 
             if schema_was_stamped:
                 logger.critical(
                     "CRITICAL: Schema stamped to head but validation failed. "
-                    "Database must be reset with 'docker compose down -v'"
+                    + SCHEMA_RECOVERY_GUIDANCE
                 )
 
             raise RuntimeError(error_msg)
@@ -2679,10 +2689,7 @@ async def health_check():
         "schema" in e.lower() for e in startup_status.errors
     ):
         overall_status = "unhealthy"
-        schema_error = (
-            "Database schema is inconsistent. "
-            "Run 'docker compose down -v' then 'docker compose up --build' to fix."
-        )
+        schema_error = "Database schema is inconsistent. " + SCHEMA_RECOVERY_GUIDANCE
 
     # Check database connectivity
     try:

@@ -53,6 +53,13 @@ const CONDITION_OPERATORS = [
   { value: 'at_most', label: 'Is at most' },
 ];
 
+/** The stored value derived from an option's label: "Full Time" → "full_time". */
+const optionValueFromLabel = (label: string): string =>
+  label
+    .toLowerCase()
+    .replace(/\s+/g, '_')
+    .replace(/[^a-z0-9_]/g, '');
+
 const NEEDS_OPTIONS = ['select', 'multiselect', 'checkbox', 'radio'];
 
 /** Common validation pattern presets. */
@@ -192,16 +199,19 @@ const FieldEditor = ({
   };
 
   const updateOption = (index: number, key: 'value' | 'label', val: string) => {
-    const updated = [...options];
-    updated[index] = { ...updated[index], [key]: val } as FormFieldOption;
-    // Auto-generate value from label if value is empty
-    if (key === 'label' && !updated[index]?.value) {
-      updated[index].value = val
-        .toLowerCase()
-        .replace(/\s+/g, '_')
-        .replace(/[^a-z0-9_]/g, '');
+    const current = options[index] ?? { value: '', label: '' };
+    const next: FormFieldOption = { ...current, [key]: val };
+    // A new option's value follows its label for as long as it is still the
+    // one derived from it. Deriving it only while it was empty froze it at the
+    // first letter typed: "Yes" was stored as "y". A saved option's value is
+    // never rewritten from here: stored answers and branching conditions
+    // name it.
+    const saved = !!current.value && (field?.options ?? []).some((o) => o.value === current.value);
+    const derived = !current.value || current.value === optionValueFromLabel(current.label);
+    if (key === 'label' && derived && !saved) {
+      next.value = optionValueFromLabel(val);
     }
-    setOptions(updated);
+    setOptions(options.map((opt, i) => (i === index ? next : opt)));
   };
 
   const validate = (): boolean => {

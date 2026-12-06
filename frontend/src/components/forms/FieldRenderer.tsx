@@ -216,6 +216,9 @@ const FieldRenderer = ({
   const [memberQuery, setMemberQuery] = useState('');
   const [searchingMembers, setSearchingMembers] = useState(false);
   const latestMemberSearch = useRef(0);
+  // A refused file is said here: the parent validates answers, not the files
+  // that never became one.
+  const [fileError, setFileError] = useState<string | null>(null);
 
   const isDark = theme === 'dark';
   const errorId = `field-error-${field.id}`;
@@ -374,10 +377,12 @@ const FieldRenderer = ({
         return (
           <TimeQuarterHour
             id={`field-${field.id}`}
+            aria-label={field.label}
             className={inputClass}
             value={value}
             onChange={(e) => onChange(field.id, e.target.value)}
             required={field.required}
+            {...ariaProps}
           />
         );
 
@@ -385,10 +390,12 @@ const FieldRenderer = ({
         return (
           <DateTimeQuarterHour
             id={`field-${field.id}`}
+            timeLabel={field.label}
             className={inputClass}
             value={value}
             onChange={(val) => onChange(field.id, val)}
             required={field.required}
+            {...ariaProps}
           />
         );
 
@@ -555,8 +562,12 @@ const FieldRenderer = ({
 
         const handleFileSelect = (file: File) => {
           if (file.size > MAX_FILE_SIZE) {
-            return; // silently reject; the error prop can be set by the parent
+            setFileError(
+              `${file.name} is ${formatFileSize(file.size)}. Files can be up to ${formatFileSize(MAX_FILE_SIZE)}.`
+            );
+            return;
           }
+          setFileError(null);
           const reader = new FileReader();
           reader.onload = () => {
             onChange(
@@ -684,6 +695,11 @@ const FieldRenderer = ({
         </p>
       )}
       {renderInput()}
+      {fileError && field.field_type === FieldType.FILE && (
+        <p className="mt-1 text-xs text-red-700 dark:text-red-400" role="alert">
+          {fileError}
+        </p>
+      )}
       {error && (
         <p id={errorId} className="mt-1 text-xs text-red-700 dark:text-red-400" role="alert" aria-live="assertive">
           {error}

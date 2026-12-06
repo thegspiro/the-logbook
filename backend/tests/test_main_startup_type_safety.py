@@ -19,7 +19,7 @@ These pin the behaviour that now replaces each accident.
 
 import json
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.responses import JSONResponse
@@ -63,6 +63,86 @@ class TestNoHeadRevision:
         upgrade.assert_not_called()
 
 
+def _assert_backup_first(message: str) -> None:
+    guidance = message.lower()
+    steps = [
+        "stop application writes",
+        "verify a backup",
+        "alembic revision",
+        "schema differences",
+        "restore a verified pre-upgrade backup",
+        "deleting volumes is destructive",
+        "last resort for a verified disposable installation",
+    ]
+    positions = [guidance.index(step) for step in steps]
+    assert positions == sorted(positions)
+    assert "docs/BACKUP.md" in message
+    assert "down -v" not in message
+
+
+@pytest.mark.parametrize("path", ["fresh", "upgrade", "stamped_upgrade"])
+def test_failed_schema_repair_preserves_backup_recovery(path: str) -> None:
+    current_revision = main.INITIAL_SQL_REVISION if path == "fresh" else "old"
+    script_dir = MagicMock()
+    script_dir.walk_revisions.return_value = []
+    script_dir.get_current_head.return_value = "new"
+    engine = MagicMock()
+    revision_query = engine.connect.return_value.__enter__.return_value.execute
+    revision_query.return_value.fetchone.return_value = (current_revision,)
+    engine.connect.return_value.execute.return_value.scalar.return_value = 1
+    skipped = [SimpleNamespace(revision="new")] if path == "stamped_upgrade" else []
+
+    with (
+        patch.object(main, "_cleanup_duplicate_revisions"),
+        patch.object(main, "startup_status", main.StartupStatus()),
+        patch("alembic.script.ScriptDirectory.from_config", return_value=script_dir),
+        patch("sqlalchemy.create_engine", return_value=engine),
+        patch.object(main, "_wait_for_mysql"),
+        patch.object(main, "_fast_path_init") as initialize,
+        patch.object(
+            main, "upgrade_skipping_duplicates", return_value=skipped
+        ) as upgrade,
+        patch.object(main, "validate_schema", return_value=(False, ["missing table"])),
+        patch.object(
+            main, "_attempt_schema_repair", return_value=(False, ["missing table"])
+        ),
+        patch.object(main, "logger") as logger,
+    ):
+        with pytest.raises(RuntimeError, match="SCHEMA INCONSISTENCY") as raised:
+            main.run_migrations()
+
+    if path == "fresh":
+        initialize.assert_called_once()
+        upgrade.assert_not_called()
+    else:
+        upgrade.assert_called_once()
+        initialize.assert_not_called()
+    _assert_backup_first(str(raised.value))
+    logger.error.assert_called_once_with(str(raised.value))
+    if path == "stamped_upgrade":
+        logger.critical.assert_called_once()
+        _assert_backup_first(logger.critical.call_args.args[0])
+
+
+async def test_startup_schema_health_error_points_to_backup_recovery() -> None:
+    startup = main.StartupStatus()
+    startup.add_error("Schema validation failed")
+    database = MagicMock(is_connected=True)
+    database.session_factory.return_value.__aenter__.return_value.execute = AsyncMock()
+    cache = MagicMock(is_connected=True)
+    cache.redis.ping = AsyncMock()
+
+    with (
+        patch.object(main, "startup_status", startup),
+        patch("app.core.database.database_manager", database),
+        patch("app.core.cache.cache_manager", cache),
+    ):
+        response = await main.health_check()
+
+    assert response.status_code == 503
+    _assert_backup_first(json.loads(response.body)["schema_error"])
+
+
 class TestHealthCheckWithoutAClient:
     @staticmethod
     def _startup_status():
@@ -78,7 +158,9 @@ class TestHealthCheckWithoutAClient:
         ):
             response = await main.health_check()
         assert isinstance(response, JSONResponse)
-        return json.loads(response.body)
+        body: object = json.loads(bytes(response.body))
+        assert isinstance(body, dict)
+        return body
 
     async def test_connected_database_without_a_session_factory_is_disconnected(self):
         body = await self._check(

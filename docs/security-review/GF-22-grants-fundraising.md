@@ -5,7 +5,8 @@
 (pass 5), 2026-10-03 (pass 6), 2026-10-07 (pass 7), 2026-10-16 (pass 8),
 2026-10-20 (pass 9), 2026-10-24 (pass 10), 2026-10-27 (pass 11), 2026-10-30
 (pass 12), 2026-11-02 (pass 13), 2026-11-10 (pass 14), 2026-11-21 (pass 15),
-2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-03 (pass 18) · **PR:**
+2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-03 (pass 18), 2026-12-06
+(pass 19) · **PR:**
 [#1904](https://github.com/thegspiro/the-logbook/pull/1904)
 (pass 1), pass 7 merged as commit `9da13118` (no PR — pushed directly), pass
 6 merged as PR [#2875](https://github.com/thegspiro/the-logbook/pull/2875),
@@ -19,7 +20,244 @@ pass 14 merged as PR [#4226](https://github.com/thegspiro/the-logbook/pull/4226)
 pass 15 merged as PR [#4503](https://github.com/thegspiro/the-logbook/pull/4503),
 pass 16 merged as PR [#4697](https://github.com/thegspiro/the-logbook/pull/4697),
 pass 17 merged as PR [#4794](https://github.com/thegspiro/the-logbook/pull/4794),
-pass 18 (this PR)
+pass 18 merged as PR [#4900](https://github.com/thegspiro/the-logbook/pull/4900),
+pass 19 (this PR)
+
+---
+
+## Pass 19 (2026-12-06) — watchdog pickup, 0 fixed, 0 new findings; real delta is a new public surface (campaign fundraising goals on the Support page), already shipped and tested by app-review B14's own pass 8, re-verified good against all seven dimensions
+
+**Watchdog pickup.** Step 0: a fresh `gh api -X GET
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` for a head ref
+starting `claude/security-review-` returned zero rows. PR #4998 (Feature 21,
+Admin hours, pass 19) had already merged as `98b6dca5c`.
+`docs/security-review/PROGRESS.md`'s rotation table showed row 22 (Grants &
+fundraising) as the next `⬜` — confirmed directly against the table, not
+the (by-design, stale) "Open PR" narrative. A never-before-used branch name
+was picked (`claude/security-review-grants-fundraising-p19`) rather than
+reusing `claude/security-review-grants-fundraising`, an existing but already
+merged-and-superseded branch name from an earlier pass (CLAUDE.md Pitfall
+#24).
+
+**Backend (declared scope, re-enumerated, not assumed):**
+`app/api/v1/endpoints/grants.py` (46 routes, AST-walked — unchanged from
+pass 18), `app/api/v1/endpoints/zeffy.py` (9 routes, unchanged),
+`app/api/public/zeffy_webhook.py` (1 route, unchanged),
+`app/services/grant_service.py`, `app/services/fundraising_service.py`,
+`app/services/grant_federal_programs.py`,
+`app/services/integration_services/zeffy_service.py`,
+`app/services/zeffy_sync_service.py`, `app/models/grant.py`,
+`app/models/zeffy.py`, `app/schemas/grant.py`, `app/schemas/zeffy.py`, plus
+the window's one genuinely new file, `app/services/public_site_fundraising.py`
+(reviewed below — it reads `FundraisingCampaign` and feeds the public
+Support page, so it is this feature's own service even though the page
+route it feeds, `/public-site/support`, lives in Feature 03's `site.py`).
+**Frontend:** `frontend/src/modules/grants-fundraising/`.
+
+### Diff-scoping methodology
+
+Baseline `ca780060b` (pass 18's merge commit — confirmed via `git
+merge-base --is-ancestor ca780060b HEAD`). `git diff ca780060b..HEAD --stat`
+against each file in the declared scope individually found the backend
+surface touched by exactly **two** real-work commits:
+
+- `88ba4f44d` ("Public website: fundraising goals on the Support page",
+  2026-12-05) — the new `public_site_fundraising.py` service, three new
+  `FundraisingCampaign` columns (`public_show_goal`, `public_show_raised`,
+  `public_show_progress`), a new `public_site_settings.show_fundraising`
+  switch, two migrations, `fundraising_service.update_campaign`'s new
+  public-website-choice audit event, and a one-line `grants.py` change
+  (passing `user_id` through to that audit call). This is **app-review
+  B14's own pass 8** fix (`docs/app-review/grants-fundraising.md` → GF2-31),
+  already shipped with its own tests
+  (`backend/tests/test_public_site_fundraising.py`, 28 tests;
+  `CampaignPublicWebsiteControl.test.tsx`) and its own findings-file update
+  before this pass began.
+- `dfd7d4946` ("fix: six defects the November documentation pass recorded",
+  2026-12-05) — its only grants-adjacent change is a cosmetic placeholder
+  string on `GrantOpportunitiesPage.tsx`'s search box; no backend change, no
+  security surface.
+
+`grants.py` (aside from the one-line passthrough above), `zeffy.py`,
+`zeffy_webhook.py`, `zeffy_service.py`, `grant_federal_programs.py`,
+`grant_service.py`, `models/zeffy.py`, `schemas/zeffy.py` are all
+byte-identical to pass 18 — confirmed by an empty `git diff
+ca780060b..HEAD -- <path>` for each. `app/api/public/site.py` (the Support
+page's router — Feature 03's file) grew by ~1000 lines in this window from
+unrelated Feature-03 work landing between passes 18 and 19 (the website's
+own Minutes/History pages, per `PROGRESS.md`'s row 03); only its `support()`
+handler's four-line addition (`website_goals(...)` call) belongs to this
+feature, reviewed below, and is not a new route — `/support` already
+existed.
+
+### New surface: fundraising goals on the public Support page
+
+`app/services/public_site_fundraising.py` (new, 87 L) exports `goal_view()`
+and `website_goals()`. `website_goals(db, organization_id, enabled_modules)`
+is called from `app/api/public/site.py`'s existing, already-reviewed
+`/support` handler, and only when the website's own `show_fundraising`
+switch is on (`site.row.show_fundraising`); `organization_id` is
+`str(site.org.id)`, resolved inside `_site()` from the single-organization
+deployment lookup (`select(Organization).limit(2)`, the same mechanism
+every other page on this router uses — never client input, so there is no
+cross-tenant or IDOR surface here by construction, consistent with the
+"one department per installation" owner policy).
+
+Checked against all seven dimensions:
+
+1. **Auth coverage.** Intentionally public — this is the existing,
+   documented `/public-site/support` route, gated the same way as every
+   other page on this router: `_page()` wires `Depends(_rate_limit_site)`
+   (240 req/min per client IP, `app/core/security_middleware.py`'s
+   `public_rate_limit`) before the handler body runs, responses carry
+   `Cache-Control: no-store`, and the whole site answers a bare,
+   nobody-naming 404 until the website itself is switched on
+   (`PublicSiteSettings.enabled`). No new route was added; the compensating
+   controls are unchanged from the router's own standing review.
+2. **Authorization.** N/A — anonymous surface by design, no permission
+   string. The campaign fields it reads (`public_show_goal`,
+   `public_show_raised`, `public_show_progress`, `public_page_enabled`) are
+   each a separate `fundraising.manage`-gated choice on the campaign
+   (`update_campaign`, unchanged permission string), all off by migration
+   default, so nothing is listed until an officer opts in.
+3. **Tenant isolation.** `website_goals`'s org id comes from `_site()`'s
+   internal single-org lookup, never a client-supplied value or path
+   parameter — no by-id read exists on this path at all, so XC-3 does not
+   apply and there is no FK to validate (no XC-1 surface either). The query
+   itself (`select(FundraisingCampaign).where(organization_id == ...,
+public_page_enabled.is_(True), active.is_(True), status ==
+CampaignStatus.ACTIVE.value)`) carries the org filter directly.
+4. **Injection & untrusted output.** No raw SQL, no `.ilike()`/`.like()` on
+   this path. `goal_view()`'s `name`/`description` are rendered through
+   `support.html`'s Jinja2 template, which inherits the router's
+   environment-wide `autoescape=True` (confirmed at
+   `app/api/public/site.py:102-108`) — no `|safe` filter anywhere in
+   `support.html` (grepped), unlike the three allowlisted exceptions the
+   module's own docstring names for other pages. The only text source is a
+   campaign's own officer-entered name/description
+   (`fundraising.manage`-gated to write), not donor- or visitor-supplied
+   input.
+5. **Data exposure.** `website_goals`/`goal_view` read only
+   `FundraisingCampaign.name`, `.description`, `.goal_amount`,
+   `.current_amount` — no `Donor`/`Donation` table is queried on this path
+   at all (grepped `public_site_fundraising.py` for `Donor`/`Donation`:
+   zero hits), so GF-8/GF-9's donor-privacy masking has nothing to protect
+   against here; "nothing about a donor is read" is true by the code never
+   reaching that table, not by a filter that could be bypassed. `_money()`
+   and `_percent()` only ever format/round already-aggregate figures the
+   campaign's own `fundraising.manage` audience already sees on the
+   dashboard.
+6. **Abuse resistance.** Rate-limited before the handler runs (see #1,
+   unchanged, pre-existing mechanism). The query itself is bounded by
+   `MAX_GOALS = 24` (`.limit(24)`) — not `all()` over the org's campaign
+   table — so an organization with more than 24 Active, publicly-marked
+   campaigns truncates rather than growing the response unboundedly; 24 is
+   generous for a single department's own goals page and well short of
+   anything a public GET could be used to pull a large payload through.
+7. **Schema & migration.** Two migrations
+   (`20261205_1000_a3d7e1c5f9b2_public_site_fundraising.py`,
+   `20261205_1010_b6e2f8a4d1c7_campaign_public_figures.py`): each adds
+   `nullable=False` boolean columns with `server_default="0"` (no backfill
+   needed — every existing row/campaign is correctly "off", Pitfall #35),
+   guards `upgrade()`/`downgrade()` on `inspector.has_table(...)` first
+   (Pitfall #26 — both target tables are Alembic-managed, not
+   `create_all`-only, but the guard is cheap and consistent with the
+   module's existing migrations), and is idempotent (`if switch not in
+present`). Chain re-validated: 866 revisions, single head
+   `1a54c458c998`, no duplicate ids.
+
+**The frontend side of this delta** (`CampaignPublicWebsiteControl.tsx`, new
+component; `CampaignsPage.tsx`, +7 L wiring it in; `PublicWebsiteSettingsPage.tsx`,
++26 L for the new `show_fundraising` toggle — the latter two outside this
+feature's own module but reviewed for completeness since they drive this
+feature's new fields) sends every one of the four choices on every save
+(`{ ...choices }`, not a partial patch), matching Pitfall #1's update-path
+rule and avoiding the stale-field bug a partial save would risk. No new
+route, no `window.confirm`/`alert`/`prompt`, no `dangerouslySetInnerHTML`
+(grepped both new/changed files).
+
+### Re-confirmed unchanged (not re-derived)
+
+- **GF-1 through GF-9, GF-14, GF-15, GF-24a, GF-27a, GF-33, GF-35, GF-36**
+  — all unchanged since pass 18; `docs/module-audit/grants-fundraising.md`
+  and `docs/app-review/grants-fundraising.md` re-read in full (Step 2),
+  both current. `docs/app-review/grants-fundraising.md`'s Pass 8 items
+  (GF2-31 through GF2-44, fixed; GF2-32 through GF2-35, flagged) are all
+  correctness/UX or owner-decision items; GF2-31 (auditing the public
+  website choices) is the one item with a security-adjacent shape
+  (visibility of department data) and is reviewed above rather than merely
+  cited — found sound. Already mirrored into `KNOWN_LIMITATIONS.md`'s
+  "Grants & Fundraising — Decisions From App Review B14 Pass 8" section by
+  that rotation itself, so nothing new to mirror here.
+- **Donor privacy (GF-8/GF-9)** — `app/services/donor_privacy.py` is
+  byte-identical to pass 18 (confirmed via `git diff ca780060b..HEAD`); the
+  new public surface never queries `Donor`/`Donation` (see dimension 5
+  above), so there is no second path for this masking to have missed.
+- **LIKE escaping** — no new `.ilike()` call site this window; all five
+  existing ones (`fundraising_service.py` ×3, `grant_service.py` ×2) still
+  carry `escape=LIKE_ESCAPE_CHAR` via `like_pattern()`.
+- **CSV export** — still n/a; grepped the full declared scope (including
+  the new service file) for `csv`, no hit anywhere in this module.
+- **Cache exclusion** — `apiCache.ts`'s bare `/grants` entry
+  (`UNCACHEABLE_PREFIXES`, no trailing slash) still covers every route in
+  this module by prefix, including `/grants/donors`; this module's own
+  axios instance never consults the cache either way (unchanged from pass
+  16's finding).
+
+### Route surface — re-enumerated from scratch, not carried forward
+
+AST-walked (not grepped) with a script that parses each file and records
+every `@router.<verb>` decorator plus every `require_permission(...)` /
+`require_all_permissions(...)` call inside that handler's body: **46**
+routes in `grants.py` (unchanged from pass 18), each with exactly one
+`require_permission(...)` call (19 `fundraising.view`, 27
+`fundraising.manage` — 19+27=46, matching pass 18's own count exactly).
+**9** routes in `zeffy.py` (unchanged), permission strings: 3
+`fundraising.view`, 4 `fundraising.manage`, 2 `finance.manage`. **1** route
+in `zeffy_webhook.py` (the public, signature-verified webhook — unchanged,
+no `require_permission` call, by design). No new route was added to
+`public_site_fundraising.py` itself — it is a plain service module with no
+`@router` decorator; the one route it feeds (`/public-site/support`)
+already existed and is counted under Feature 03's own inventory, not here.
+`scripts/check_route_permissions.py --strict` (run from the repo root):
+**351** routes repo-wide (up from pass 18's 348 — the increase is outside
+this feature, confirmed by the unchanged 46+9+1 count above), 0 errors, 0
+warnings. `scripts/check_endpoint_permissions.py --strict`: 2414 documented
+handlers repo-wide (up from pass 18's — not previously recorded at this
+granularity in this file; 0 errors, 0 warnings either way), confirming no
+grants/fundraising docstring drifted from its enforced permission string.
+
+### Schema & migration notes
+
+Two migrations this window, both reviewed under dimension 7 above:
+`a3d7e1c5f9b2` (public_site_settings.show_fundraising) and `b6e2f8a4d1c7`
+(three `fundraising_campaigns.public_show_*` switches). Both are
+additive-only, `nullable=False` with a `server_default`, and need no
+backfill. Chain re-validated: 866 revisions, single head `1a54c458c998`, no
+duplicate ids.
+
+### Completion gate (pass 19)
+
+| Check                                                                                                                             | Result                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, matching CI's pin)                                                                | ✅ 0 violations                                                                                                                                                         |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`)                                                                           | ✅ clean, 3725 files unchanged                                                                                                                                          |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`)                                                                        | ✅ clean                                                                                                                                                                |
+| `python3 scripts/validate_migrations.py --strict`                                                                                 | ✅ 866 revisions, single head `1a54c458c998`                                                                                                                            |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                 | ✅ `DATABASE_SCHEMA.md` up to date                                                                                                                                      |
+| `python3 -m pytest tests/ -q -k "grant or fundraising or donor or pledge or zeffy or federal_program or public_site_fundraising"` | ✅ 1713 passed, 1 pre-existing environment skip (`py_vapid`), up from 1689 at pass 18                                                                                   |
+| `python3 scripts/check_route_permissions.py --strict`                                                                             | ✅ 351 routes, 0 errors, 0 warnings                                                                                                                                     |
+| `python3 scripts/check_endpoint_permissions.py --strict`                                                                          | ✅ 2414 handlers, 0 errors, 0 warnings                                                                                                                                  |
+| `npm run typecheck`                                                                                                               | ✅ 0 errors                                                                                                                                                             |
+| `npm run lint`                                                                                                                    | ✅ exit 0 — 5 pre-existing warnings in an unrelated file (`ShiftBoard.test.tsx`, scheduling module), under the `--max-warnings 10` budget; none in this feature's files |
+| `npx vitest run src/modules/grants-fundraising`                                                                                   | ✅ 247 passed (48 files, up from 217/43 at pass 18)                                                                                                                     |
+| `npx vitest run src/modules/testing/testingRegistry.test.ts`                                                                      | ✅ 12 passed (unchanged — no new page route)                                                                                                                            |
+
+No source file was changed by this pass — the window's real delta (the
+public fundraising-goals surface) had already landed correctly, with its
+own tests and gate run, under the app-review rotation, before this pass
+began. This pass's own diff is documentation-only (this file +
+`PROGRESS.md`).
 
 ---
 

@@ -51,7 +51,7 @@ from its open list.
 | B10 | messaging & communications | MSG2   | ✅     |
 | B11 | notifications              | NOTIF2 | ✅     |
 | B12 | integrations               | INT2   | ✅     |
-| B13 | forms                      | FORM2  | ⬜     |
+| B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
@@ -4590,6 +4590,14 @@ secrets redacted for non-admins. See
   authorize refusals return to the screen) and INT2-32 to INT2-40 on the
   connections screens. Flagged INT2-13, INT2-41 and INT2-42. Gate clean. Next:
   B13 forms.
+
+- **B13 forms ✅ (pass 8).** Fixed FORM2-40 (a submission is found only
+  through its own form's URL), FORM2-41 (locked field positions), FORM2-42
+  (date and time answers checked), FORM2-43 (comma and duplicate option values
+  refused on write) and FORM2-44 to FORM2-53 on the builder, viewer, public
+  page and embed, including a full CSV export and a builder that no longer
+  reads a failed load as an empty form. No new flags. Gate clean. Next: B14
+  grants & fundraising.
 
 - **B15 admin-hours ✅ (pass 8).** Fixed AH2-30 to AH2-34 (offset date
   filters, retiring via PATCH, the force clock-out cap, blank rejections, zero

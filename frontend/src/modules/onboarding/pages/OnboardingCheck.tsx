@@ -281,7 +281,7 @@ const OnboardingCheck: React.FC = () => {
 
     if (health.schema_error) {
       setSchemaError(health.schema_error);
-      setError('Database schema is inconsistent and requires a reset.');
+      setError('The database schema is inconsistent.');
       return 'unhealthy';
     }
 
@@ -493,31 +493,21 @@ const OnboardingCheck: React.FC = () => {
         <div className="card w-full max-w-md p-8 text-center">
           <div className="text-theme-accent-red mb-4 text-6xl">{schemaError ? '🔧' : '⚠️'}</div>
           <h2 className="text-theme-text-primary mb-4 text-2xl font-bold">
-            {schemaError ? 'Database Reset Required' : 'Connection Error'}
+            {schemaError ? 'Database Recovery Needed' : 'Connection Error'}
           </h2>
           <p className="text-theme-text-secondary mb-6">{error}</p>
 
           {/* Schema error specific instructions */}
           {schemaError && (
             <div className="alert-warning mb-6 text-left">
-              <p className="text-theme-alert-warning-title mb-2 text-sm font-semibold">To Fix This Issue:</p>
-              <ol className="text-theme-text-secondary list-inside list-decimal space-y-2 text-sm">
-                <li>
-                  Stop all containers:
-                  <code className="bg-theme-alert-warning-bg text-theme-alert-warning-title mt-1 block rounded-sm px-2 py-1 font-mono text-xs">
-                    docker compose down -v
-                  </code>
-                </li>
-                <li>
-                  Rebuild and start:
-                  <code className="bg-theme-alert-warning-bg text-theme-alert-warning-title mt-1 block rounded-sm px-2 py-1 font-mono text-xs">
-                    docker compose up --build
-                  </code>
-                </li>
-              </ol>
-              <p className="text-theme-text-muted mt-3 text-xs">
-                The <code className="text-theme-alert-warning-text">-v</code> flag removes database volumes for a fresh
-                start. Since onboarding hasn't completed, no data will be lost.
+              <p className="text-theme-alert-warning-title mb-2 text-sm font-semibold">Preserve Your Data</p>
+              <p className="text-theme-text-secondary text-sm">
+                Ask your administrator to stop application writes, preserve the database and uploads, and verify a
+                backup before attempting repair. Check the backend logs, Alembic revision, and schema differences. If
+                repair is not possible, restore a verified pre-upgrade backup.
+              </p>
+              <p className="text-theme-text-secondary mt-3 text-sm">
+                Deleting volumes is destructive and is only a last resort for a verified disposable installation.
               </p>
             </div>
           )}
