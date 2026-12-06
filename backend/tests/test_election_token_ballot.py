@@ -1621,6 +1621,51 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
         assert other["verified"] is True
         assert other.get("voided", False) is False
 
+    @pytest.mark.parametrize("closed", [True, False], ids=["closed", "live-results"])
+    async def test_receipt_void_refused_when_results_are_visible(
+        self, db_session: AsyncSession, setup_ballot_election, closed
+    ):
+        from app.api.v1.endpoints.elections import (
+            VoidVoteByReceiptRequest,
+            void_vote_by_receipt,
+        )
+
+        data = setup_ballot_election
+        _, raw_token = await self._issue_token(db_session, data)
+        ballot = await self._submit(db_session, raw_token)
+        receipt = ballot["receipt_hashes"][0]
+        election_id = uuid.UUID(data["election_id"])
+        org_id = uuid.UUID(data["org_id"])
+        service = ElectionService(db_session)
+        if closed:
+            _, error = await service.close_election(election_id, org_id)
+            assert error is None
+        else:
+            await db_session.execute(
+                text(
+                    "UPDATE elections SET results_visible_immediately = 1 WHERE id = :id"
+                ),
+                {"id": data["election_id"]},
+            )
+        assert await service.get_election_results(election_id, org_id) is not None
+
+        with pytest.raises(HTTPException) as exc:
+            await void_vote_by_receipt(
+                election_id,
+                VoidVoteByReceiptRequest(receipt=receipt, reason="duplicate ballot"),
+                db_session,
+                SimpleNamespace(id=data["user_id"], organization_id=org_id),
+            )
+        assert exc.value.status_code == 400
+        assert "open and results are hidden" in exc.value.detail
+        deleted_at = (
+            await db_session.execute(
+                text("SELECT deleted_at FROM votes WHERE receipt_hash = :r"),
+                {"r": receipt},
+            )
+        ).scalar_one()
+        assert deleted_at is None
+
     async def test_named_election_token_ballot_audit_carries_vote_ids(
         self, db_session: AsyncSession, setup_ballot_election
     ):

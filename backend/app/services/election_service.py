@@ -3163,10 +3163,26 @@ class ElectionService:
         lives in another election is not found rather than voided under the
         wrong URL, so the audit trail matches the screen the officer used.
         """
+        election = None
         if receipt is not None:
             if vote_id is not None or not organization_id or not election_id:
                 raise ValueError(
                     "Voiding by receipt requires an organization and election"
+                )
+            # Serialize with close so the tally cannot become visible
+            # between checking election status and removing the vote.
+            election = await self.get_election(
+                election_id, organization_id, for_update=True
+            )
+            if election is None:
+                return None
+            if (
+                election.status != ElectionStatus.OPEN
+                or election.results_visible_immediately
+            ):
+                raise ValueError(
+                    "A receipt can only be used to void a vote while the election "
+                    "is open and results are hidden."
                 )
             reference = Vote.receipt_hash == receipt
         elif vote_id is not None:
@@ -3183,16 +3199,19 @@ class ElectionService:
             query = query.where(Election.organization_id == str(organization_id))
         if election_id:
             query = query.where(Vote.election_id == str(election_id))
+        if receipt is not None:
+            query = query.with_for_update().execution_options(populate_existing=True)
         result = await self.db.execute(query)
         vote: Optional[Vote] = result.scalar_one_or_none()
         if not vote:
             return None
 
-        election = (
-            await self.db.execute(
-                select(Election).where(Election.id == vote.election_id)
-            )
-        ).scalar_one()
+        if election is None:
+            election = (
+                await self.db.execute(
+                    select(Election).where(Election.id == vote.election_id)
+                )
+            ).scalar_one()
         await self._record_results_revision(election, "vote_voided", deleted_by, reason)
 
         vote.deleted_at = datetime.now(timezone.utc)

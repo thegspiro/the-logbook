@@ -98,7 +98,11 @@ describe('ElectionDetailPage voiding a vote', () => {
     softDeleteVote.mockResolvedValue({ message: 'Vote voided' });
   });
 
-  it.each(['v-9', 'a'.repeat(64)])('re-reads the election after voiding by %s', async (reference) => {
+  it.each([
+    ['closed', 'v-9'],
+    ['open', 'a'.repeat(64)],
+  ])('re-reads the %s election after voiding by %s', async (status, reference) => {
+    getElection.mockResolvedValue({ ...election, status });
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/elections/e-1/integrity');
     renderWithRouter(<ElectionDetailPage />);

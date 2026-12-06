@@ -1143,14 +1143,14 @@ New ordinary anonymous electronic votes store a UTC hour bucket (represented
 by the start of that hour), not the instant the vote arrived. Forensics
 converts the bucket to local time, so in a time zone offset from UTC by a
 fractional hour a ballot can count toward the preceding local hour, not a
-later one. New
-anonymous link-open and link-use timestamps are bucketed too. Ballot
+later one. New anonymous link-open and link-use timestamps are bucketed too. Ballot
 submission access lines are omitted by the bundled proxies and the backend;
 errors are still logged. Successful anonymous vote audits no longer name
 individual vote IDs, but audit events still record activity and when it
-happened. An officer can void an anonymous vote by entering the receipt
-voluntarily provided by the voter. Existing signed votes and audit rows
-are not rewritten.
+happened. An officer can void an anonymous vote using a receipt the voter
+voluntarily provides, but only while the election is open and results are
+hidden. Otherwise the change in the tally could reveal the voter's choice.
+Existing signed votes and audit rows are not rewritten.
 
 This reduces timing linkability; it does not promise anonymity against an
 operator who can combine raw stores with attendance records, outside access
