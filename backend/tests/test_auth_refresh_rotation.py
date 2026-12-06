@@ -9,9 +9,11 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
 from sqlalchemy.engine import CursorResult
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, StatementError
 
 from app.api.v1.endpoints import auth
+from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.error_reporting import format_traceback
 from app.core.security import create_refresh_token
 from app.models.user import Session as UserSession
 from app.services.auth_service import AuthService, RefreshTokenSuperseded
@@ -167,6 +169,42 @@ async def test_refresh_http_returns_503_then_rotates_the_same_cookie():
             rotated_token = recovered.cookies.get("refresh_token")
             assert rotated_token
             assert rotated_token != token
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("error_type", "status", "code"),
+    [
+        (OperationalError, 503, ErrorCode.SYS_DB_UNAVAILABLE),
+        (StatementError, 500, ErrorCode.SYS_INTERNAL_ERROR),
+    ],
+)
+async def test_refresh_database_errors_do_not_report_token_parameters(
+    monkeypatch, error_type, status, code
+):
+    monkeypatch.setattr(auth.settings, "ENVIRONMENT", "development")
+    token = create_refresh_token({"sub": "user-123"})
+    db = _live_session_mocks(token, rowcount=1)
+
+    async def fail_execute(statement):
+        compiled = statement.compile()
+        args = (str(compiled), compiled.params, OSError("Query failed"))
+        if error_type is OperationalError:
+            raise OperationalError(*args)
+        raise StatementError("Query failed", *args)
+
+    db.execute = AsyncMock(side_effect=fail_execute)
+    with patch.object(auth.logger, "error") as log_error:
+        with pytest.raises(CodedHTTPException) as exc:
+            await auth.refresh_token(refresh_token_cookie=token, db=db)
+
+    assert exc.value.status_code == status
+    assert exc.value.error_code == code
+    rendered_traceback = format_traceback(exc.value)
+    assert rendered_traceback is not None
+    assert token not in rendered_traceback
+    log_error.assert_called_once()
+    assert token not in repr(log_error.call_args)
 
 
 @pytest.mark.unit
