@@ -302,6 +302,26 @@ describe('onboarding API client transport', () => {
     });
   });
 
+  describe('health checks', () => {
+    const schemaFailure = { status: 'unhealthy', ready: false, schema_error: 'Restore a verified backup' };
+
+    it('returns schema recovery details from a 503 response', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(schemaFailure, { status: 503 })));
+
+      expect(await (await freshClient()).checkHealth()).toEqual({ data: schemaFailure, statusCode: 503 });
+    });
+
+    it.each([
+      ['503 without a backend health payload', 503, JSON.stringify({ detail: 'Service unavailable' })],
+      ['503 with a non-JSON body', 503, '<html>Service unavailable</html>'],
+      ['502 with a schema error', 502, JSON.stringify(schemaFailure)],
+    ] as const)('keeps the generic health check failure for %s', async (_description, status, body) => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status })));
+
+      expect(await (await freshClient()).checkHealth()).toEqual({ error: 'Health check failed', statusCode: status });
+    });
+  });
+
   describe('network failures', () => {
     it('names the backend as unreachable when fetch cannot connect', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
