@@ -44,6 +44,68 @@ def _lines(pdf: bytes) -> List[str]:
     return lines
 
 
+@pytest.mark.parametrize(
+    ("report_type", "data", "figures"),
+    [
+        (
+            "admin_hours",
+            {"summary": {"total_hours": 0.75, "total_entries": 3}},
+            ["0.75 Total Hours"],
+        ),
+        (
+            "annual_training",
+            {
+                "summary": {"total_combined_hours": 19.5},
+                "entries": [
+                    {"training_hours": 0.25, "shift_hours": 1.5},
+                    {"training_hours": 2.25, "shift_hours": 3.5},
+                ],
+            },
+            ["7.5 Total Hours"],
+        ),
+        (
+            "training_summary",
+            {"entries": [{}, {}]},
+            ["2 Members Tracked"],
+        ),
+        (
+            "compliance_status",
+            {"not_applicable_count": 3, "overall_compliance_rate": 62.5},
+            ["3 Not Applicable", "62.5% Overall Program Progress"],
+        ),
+        (
+            "event_attendance",
+            {"events": [{"attended": 4}, {"attended": 5}]},
+            ["9 Total Attended"],
+        ),
+        (
+            "pipeline_overview",
+            {
+                "rejected_count": 3,
+                "withdrawn_count": 4,
+                "on_hold_count": 5,
+                "avg_days_to_convert": 6.5,
+            },
+            ["3 Rejected", "4 Withdrawn", "5 On Hold", "6.5 Avg Days to Convert"],
+        ),
+    ],
+)
+def test_pdf_prints_the_report_dialogs_headline_figures(report_type, data, figures):
+    text = "".join("".join(_lines(_render(report_type, data))).split())
+    for figure in figures:
+        assert "".join(figure.split()) in text
+
+
+def test_program_progress_omits_not_applicable_when_everyone_is_graded():
+    lines = _lines(
+        _render(
+            "compliance_status",
+            {"not_applicable_count": 0, "overall_compliance_rate": 91.5},
+        )
+    )
+    assert "NotApplicable" not in "".join("".join(lines).split())
+
+
 def test_a_long_address_breaks_after_its_punctuation():
     markup = fit_token(EMAIL, 70, BODY_FONT, 8.5)
     pieces = markup.split("<br/>")
