@@ -449,3 +449,86 @@ class TestAttemptCap:
             attempts = (await client.get(f"/kt/{test['id']}/attempts")).json()
         assert refused.status_code == 409
         assert [a["user_name"] for a in attempts] == [dept["member"].display_name]
+
+
+class TestLinkedDepartmentRequirement:
+    """Department requirements linked into a program (owns_requirement=False)
+    project compliance rather than mutating progress_notes directly."""
+
+    async def _link_requirement(self, db_session: AsyncSession, dept):
+        from app.models.training import ProgramRequirement
+
+        enrollment = await db_session.get(
+            ProgramEnrollment, dept["progress"].enrollment_id
+        )
+        link = ProgramRequirement(
+            program_id=enrollment.program_id,
+            requirement_id=dept["requirement"].id,
+            is_required=True,
+            owns_requirement=False,
+        )
+        db_session.add(link)
+        await db_session.flush()
+        return enrollment
+
+    async def test_passing_online_test_credits_linked_enrollment_and_compliance(
+        self, db_session, dept
+    ):
+        from app.services.training_service import TrainingService
+
+        enrollment = await self._link_requirement(db_session, dept)
+        test = await _published_test(db_session, dept)
+        bank = {q["id"]: q for q in test["questions"]}
+
+        async with _client(db_session, dept["member"]) as client:
+            attempt = (await client.post(f"/kt/{test['id']}/attempts")).json()
+            answers = {
+                q["id"]: [o["id"] for o in bank[q["id"]]["options"] if o["correct"]]
+                for q in attempt["questions"]
+            }
+            await client.put(
+                f"/kt/attempts/{attempt['id']}/answers", json={"answers": answers}
+            )
+            done = (await client.post(f"/kt/attempts/{attempt['id']}/submit")).json()
+
+        assert done["passed"] is True
+        assert done["credited"] is True
+
+        await db_session.refresh(dept["progress"])
+        await db_session.refresh(enrollment)
+        assert dept["progress"].status == RequirementProgressStatus.COMPLETED
+        assert dept["progress"].progress_percentage == 100.0
+        assert enrollment.progress_percentage == 100.0
+
+        svc = TrainingService(db_session)
+        req_progress = await svc.check_requirement_progress(
+            dept["member"].id,
+            dept["requirement"].id,
+            dept["org_id"],
+        )
+        assert req_progress.is_complete is True
+        assert req_progress.percentage_complete == 100.0
+        assert req_progress.completed_hours == 1.0
+        assert req_progress.required_hours == 1.0
+
+    async def test_max_attempts_enforced_on_linked_department_requirement(
+        self, db_session, dept
+    ):
+        await self._link_requirement(db_session, dept)
+        dept["requirement"].max_attempts = 1
+        await db_session.flush()
+        test = await _published_test(db_session, dept)
+
+        async with _client(db_session, dept["member"]) as client:
+            first = (await client.post(f"/kt/{test['id']}/attempts")).json()
+            done = (await client.post(f"/kt/attempts/{first['id']}/submit")).json()
+            assert done["passed"] is False
+            assert done["credited"] is True
+
+            second = await client.post(f"/kt/{test['id']}/attempts")
+
+        assert second.status_code == 400
+        assert "Maximum attempts" in second.json()["detail"]
+
+        await db_session.refresh(dept["progress"])
+        assert dept["progress"].status == RequirementProgressStatus.IN_PROGRESS

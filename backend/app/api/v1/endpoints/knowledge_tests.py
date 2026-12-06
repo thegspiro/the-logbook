@@ -1011,9 +1011,12 @@ async def _assert_attempts_remaining(
 ) -> None:
     """Refuse to start an attempt the requirement's cap would not credit.
 
-    Attempts are counted where an officer-entered score counts them — on the
-    member's requirement progress — so the online test and the officer's typed
-    score draw on one allowance. A satisfied requirement is not rationed.
+    Attempts are counted across both submitted online ``KnowledgeTestAttempt``
+    rows and officer-entered scores on the member's requirement progress, so
+    linked department requirements (whose progress rows do not store
+    ``progress_notes``) and program-owned requirements enforce ``max_attempts``
+    identically without double-counting online attempts. A satisfied
+    requirement is not rationed.
     """
     if requirement is None or not requirement.max_attempts:
         return
@@ -1039,9 +1042,36 @@ async def _assert_attempts_remaining(
         .scalars()
         .all()
     )
-    if not rows or any(r.status in _SATISFIED for r in rows):
+    submitted = (
+        await db.execute(
+            select(KnowledgeTestAttempt.id, KnowledgeTestAttempt.passed)
+            .where(
+                KnowledgeTestAttempt.organization_id
+                == str(requirement.organization_id),
+                KnowledgeTestAttempt.user_id == str(user_id),
+                KnowledgeTestAttempt.requirement_id == str(requirement.id),
+                KnowledgeTestAttempt.status == KnowledgeAttemptStatus.SUBMITTED.value,
+            )
+            .with_for_update()
+        )
+    ).all()
+    if any(r.status in _SATISFIED for r in rows) or any(
+        passed for _, passed in submitted
+    ):
         return
-    spent = max(len((r.progress_notes or {}).get("test_attempts", [])) for r in rows)
+    submitted_ids = {str(attempt_id) for attempt_id, _ in submitted}
+    officer_only = max(
+        (
+            sum(
+                1
+                for entry in (r.progress_notes or {}).get("test_attempts", [])
+                if str(entry.get("attempt_id") or "") not in submitted_ids
+            )
+            for r in rows
+        ),
+        default=0,
+    )
+    spent = len(submitted_ids) + officer_only
     if spent >= requirement.max_attempts:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
