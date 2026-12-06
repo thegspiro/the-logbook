@@ -2,7 +2,184 @@
 
 **Prefix:** `MP2` · **Iteration:** B9 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-06 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-15 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7)
+2026-10-15 (pass 5), 2026-11-26 (pass 6), 2026-11-30 (pass 7),
+2026-12-05 (pass 8)
+
+---
+
+## Pass 8 (2026-12-05) — the recruitment pause, and pass 7's open list: 12 fixed, 3 flagged
+
+**Backend:** `services/membership_pipeline_service.py`, `services/recruitment_pause_service.py`
+**Frontend:** `modules/prospective-members/` (store, `RecruitmentPauseSection`,
+`PipelineTable`, `ApplicantDetailDialog` and its sections,
+`PipelineSettingsPage`)
+
+### Scope
+
+Since pass 7, `16bf7887f` added pausing and re-opening recruitment per
+pipeline: about 4,000 lines across a service, three endpoints, a scheduled
+task, two email templates, the public form and a settings section. This pass
+read all of it, and re-checked every item pass 7 left open. Each fix has a
+test that was seen to fail on the unfixed code; the test commits come before
+their fixes.
+
+### Fixed — backend
+
+#### MP2-34 — MED — Two event links racing answered 500 — ✅ FIXED
+
+`link_event` checked for a duplicate, then added and committed with no
+savepoint. A double-click, or two coordinators linking the same event, hit
+`idx_prospect_event_link_unique` and answered 500. The insert now runs in
+`begin_nested()`. A duplicate answers 400 "This event is already linked to the
+applicant", and any other integrity error still raises. `_auto_link_event_for_step`
+does the same and returns False, so a link racing a kiosk check-in no longer
+fails the advance it rides on. Tests: `test_pipeline_link_release_convert.py`.
+
+#### MP2-35 — LOW — A release kept releasing after the pipeline was paused again — ✅ FIXED
+
+`release_held_applicants` checked the pause once, at the start. An officer who
+paused again while the release was running saw the remaining applicants
+released, emailed "we've re-opened" and started into a paused pipeline.
+`release_recruitment_hold` now re-reads the pause with a shared lock and leaves
+the applicant held if the pipeline is paused, or if the applicant has moved to
+another pipeline. It takes the pipeline lock before the prospect's, the order
+`pause()` uses, so the two cannot deadlock.
+
+#### MP2-36 — LOW — An application could miss a pause committed after its first read — ✅ FIXED
+
+`create_prospect` read the pause flag with a plain SELECT. Under REPEATABLE READ
+that answers from the transaction's snapshot (pitfall #27), so an application
+could enter a pipeline whose pause, and freeze, had just committed.
+`paused_pipeline(lock=True)` makes it a shared locking read. The public form's
+display check stays unlocked, because it does not act on the answer.
+
+#### MP2-37 — LOW-MED — A manually converted applicant kept an in-progress final stage — ✅ FIXED
+
+`_do_transfer` worked out the stage being completed but never recorded it, so
+the converted record, its history and per-stage reports showed the convert
+stage IN_PROGRESS. A manual Convert now marks that stage COMPLETED, with the
+converting user and the transfer time, creating the row as `complete_step`
+does. A completed or skipped row is left alone, and the automatic path is
+unchanged, because `complete_step` records it there.
+
+#### MP2-38 — MED — A held application resumed through the generic update was never started — ✅ FIXED
+
+`PUT /prospects/{id}` with `status: "active"` cleared a "new" recruitment hold
+but never called `_start_if_taken_off_pause_hold`. `set_prospect_status` does
+call it. The applicant sat on the form stage with their answers stored and no
+stage email. `update_prospect` now calls the same helper when it writes a
+status.
+
+### Fixed — frontend
+
+#### MP2-39 — MED — A pause answer for the pipeline just left was shown under the next — ✅ FIXED
+
+The pause section is reused across pipelines, and the pipeline list stays
+clickable while a pause runs. Pausing A and then picking B showed A's banner,
+counts and settings under B, and left B busy. A Save then sent A's settings to
+B. A late answer for a pipeline no longer shown is now dropped, and a pipeline
+change clears `busy`.
+
+#### MP2-40 — LOW — The table advanced an applicant on the convert stage — ✅ FIXED
+
+This is the problem MP2-26 fixed on the board. For an applicant on the convert
+stage, the table now offers Convert to Member, which opens their record. The
+row's action button also gains an accessible name and `aria-expanded`.
+
+#### MP2-41 — MED — The drawer showed a stale applicant, and reopened when closed — ✅ FIXED
+
+`fetchApplicant` had no stale guard and opened the drawer on every call,
+including the re-read after each action. A slow answer for the applicant just
+left replaced the one opened next, and a re-read landing after the drawer
+closed reopened it. `fetchApplicant` now carries a request token. Re-reads go
+through a new `refreshApplicant`, which never opens the drawer and applies only
+while the drawer still shows that applicant. Tests: `store/applicantDetail.test.ts`.
+
+#### MP2-42 — MED — The activity log showed the previous applicant's entries — ✅ FIXED
+
+A late answer for applicant A landed after the reset. Because the log was then
+not empty, opening B's log never fetched and showed A's. It now loads in a
+cancelled effect keyed on the applicant. The refresh-on-open effect fires on
+the closed-to-open change only, which removes its `exhaustive-deps`
+suppression.
+
+#### MP2-43 — LOW — Documents and linked events could show the previous applicant's — ✅ FIXED
+
+Both sections now ignore a late answer for an applicant no longer shown.
+
+#### MP2-44 — LOW — A settings toggle discarded unsaved edits — ✅ FIXED
+
+Each toggle saves and hands back the server's pipeline, and the page re-seeded
+its name, description and inactivity form from it, discarding an unsaved
+change. The form now seeds only when another pipeline is picked. Stage counts
+still refresh on every change.
+
+#### MP2-45 — LOW — A failed pipeline load read "No pipelines yet" — ✅ FIXED
+
+It now shows `LoadFailedNotice` with Try again.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **MP2-46 — MED —** A held new application is released, committed, and only
+  then started. If the start fails, the applicant is left active on the form
+  stage, and nothing retries it, because the hourly task looks only for holds.
+  The re-open release and the manual resume both have this gap.
+- **MP2-47 — LOW —** Closed mode and the form's application path disagree:
+  - An application form submitted while signed in has no pre-check, so in
+    closed mode the submission is stored with no applicant and an error log.
+  - A visitor who passes the public check just as "closed" commits is told
+    "Thank you" with no applicant created.
+- **MP2-48 — LOW —** Saving on a pause screen that has gone stale pauses
+  recruitment again, with no confirmation, after another officer re-opened it.
+  It also re-freezes the released applicants. A guard needs an API addition
+  (an `expect_paused` flag answered with 409).
+
+### Open (LOW, not fixed this pass)
+
+- Once the re-open time passes, Save Pause Settings is refused ("must be in
+  the future") until the hourly task re-opens the pipeline. Meanwhile the
+  banner names a time already past.
+- Convert and Back are judged against the board's pipeline for an applicant
+  shown from another pipeline (from pass 7).
+- `handleAddStage` builds from the stages captured at call time (from pass 7).
+- The stage editor's form check has no stale guard (from pass 7).
+
+### Verified correct
+
+- **Pause endpoints:** gated on `members.manage`/`prospective_members.manage`,
+  fetch the pipeline by id and organization, and write audit events.
+- **Pause and re-open:** both lock the pipeline. The freeze uses a locking read
+  and commits with the pause. Templates are refused.
+- **Releases:** safe to run twice. They lock the prospect, commit before the
+  email, and handle a duplicate-email `IntegrityError` in a savepoint.
+- **Scheduled task:** runs per organization, catches failures per applicant,
+  and emails applicants only, through templates that can be switched off.
+- **Re-open dates:** stored as UTC, entered with `localToUTC`, and shown in the
+  department's time zone.
+- **Public form:**
+  - Closed mode refuses with 409 before storing anything.
+  - Hold mode holds on the server.
+  - The page shows the department's message, cleaned.
+- **Migration:** server defaults on NOT NULL columns, guarded steps, and a
+  nullable SET NULL foreign key.
+- **Casing:** snake_case on both sides; `schemas/membership_pipeline.py` has no
+  alias generator.
+
+### Completion gate
+
+- Backend:
+  - `flake8`, `black`, `isort` and `mypy` on the changed files: clean.
+  - The new tests with `test_recruitment_pause`, the pause migration test and
+    `test_capacity_locking`: 126 passed.
+  - `pytest -k "pipeline or prospect or event_link"`: 986 passed, 1 skipped
+    (`py_vapid`).
+  - Marker routing (#30b): the unit filter collects only the two lock tests.
+- Frontend:
+  - `npm run typecheck`, `npm run typecheck:tests` and
+    `eslint --max-warnings 0`: clean.
+  - `vitest` on `modules/prospective-members` and `pages`: 4,899 passed. With
+    the fixes removed, the 12 new tests failed.
+  - `npm run build` and `check-initial-bundle.mjs`: clean.
 
 ---
 

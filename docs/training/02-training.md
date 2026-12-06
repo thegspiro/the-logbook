@@ -3399,7 +3399,7 @@ excused was not sent"_; submit again to send just the request.
   deadline, but asking does not: until your department's request deadline,
   use **Request to be excused** on the session's card, as in the steps above.
 
-> **Screenshot needed** (`02-197-rsvp-ask-to-be-excused-series.png`): a
+> **Screenshot needed** (`02-198-rsvp-ask-to-be-excused-series.png`): a
 > recurring training session's RSVP form at **Not Going** with **Apply to all
 > future events in this series** ticked, the **Ask to be excused from each
 > session in this series** checkbox, the "This sends 3 requests" line and the
@@ -6598,6 +6598,11 @@ dialog says so with **Try again**.
   link or the sidebar) still does not ask about any unsaved change, so save
   first (RPT2-61 in `docs/KNOWN_LIMITATIONS.md`, awaiting the owner).
 
+_(2026-12-05)_ The preview PDF lets a section run on to the next page between
+two items, instead of moving the whole section and leaving most of a page
+blank. An item is never split, and a section's heading stays with its first
+item. A signed evaluation's PDF still keeps each section on one page.
+
 ![The New template dialog with Annual Evaluation with Officer Sections chosen as the starter: the Officer ranks tick boxes, none ticked yet, and Create and open builder greyed out until one is](./images/02-147-evaluation-officer-starter.png)
 
 ### How an evaluation moves
@@ -6672,7 +6677,11 @@ dialog says so with **Try again**.
    part returns as a draft with their earlier answers, and calibration,
    approvals and acknowledgement run again. The earlier text and PDF are
    **not kept**; the reason and who amended it are shown on the evaluation and
-   printed in the next PDF.
+   printed in the next PDF. _(2026-12-05)_ Because amending throws away the
+   signed PDF and any response, you are asked to confirm your identity
+   (password, passkey or authenticator) before it goes ahead, as for
+   deleting. A manager who signs in only through Google or Microsoft and has
+   no password or MFA cannot confirm, and must enroll in MFA first.
 6. **Deleting.** Only the Chief (`evaluations.delete`) can delete, with a reason
    and a re-verified session. A record of who, when and why is kept and shown
    under **Removed evaluations**; the member is emailed without the reason.
@@ -6802,6 +6811,12 @@ result. If the item is in the self-evaluation, the member rates them too.
   sentence above when there is none, as on a first review. With sample
   figures it shows one example goal. A form that has not been saved yet has no
   earlier reviews, so every member shows the sentence.
+
+> **Screenshot needed** (`02-197-evaluation-preview-goal-review-member.png`):
+> the template builder's **Preview** tab with a member chosen under **Figures
+> from** whose first review this is, the **Last year's goals** item reading
+> "There are no goals from an earlier review on this form, so there is nothing
+> to rate here."
 
 ### Period results and export _(2026-11-20)_
 

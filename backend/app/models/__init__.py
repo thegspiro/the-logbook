@@ -422,6 +422,7 @@ from app.models.location import Location
 from app.models.mcp_oauth import McpOAuthAuthorization, McpOAuthClient, McpOAuthGrant
 from app.models.mcp_service_key import McpServiceKey
 from app.models.medical_screening import (
+    ScreeningAppointmentReminderSend,
     ScreeningInfoPage,
     ScreeningRecord,
     ScreeningReminderSend,
@@ -1077,6 +1078,7 @@ __all__ = [
     "ScreeningRequirement",
     "ScreeningRecord",
     "ScreeningReminderSend",
+    "ScreeningAppointmentReminderSend",
     "ScreeningInfoPage",
     "ScreeningScheduleNotice",
     "ScreeningType",

@@ -1,5 +1,40 @@
 # Screenshot currency
 
+## Queued by the December 4 – 5 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-4--5-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide. The ids were checked against `images/`,
+every guide and this file before they were used. #4958 had given the meeting
+RSVP shot `04-141`, which the on-leave shot already holds; it is `04-147` now,
+in the guide and in the row further down.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | A meeting's RSVP form at **Going** with "Your request to be excused from this meeting will be withdrawn when you save." (#4958) | Create `04-148-meeting-rsvp-going-withdraws` |
+| 14 | A closed election, quorum not met, with the tied-race line "…quorum was not met, so no winner is declared and the tie is not resolved." (#4937) | Create `14-36-tie-quorum-not-met` |
+| 02 | Evaluation template builder **Preview** with a member on a first review under **Figures from**: the **Last year's goals** empty sentence (#4948) | Create `02-197-evaluation-preview-goal-review-member` |
+| 03 | A community outreach sheet's details as an officer: **Event lead**, **Cancel event**, **Close out event** (#4951) | Create `03-165-outreach-sheet-event-wording` |
+| 06 | A facility's **Building Systems** section after a failed load, with **Try again** (#4935) | Create `06-43-facility-section-load-failed` |
+| 08 | **Short Links** list as a `links.manage` holder, one active, one expired and one switched-off link (#4924) | Create `08-161-short-links-list` |
+| 08 | The **New short link** dialog (#4924) | Create `08-162-short-link-form` |
+| 08 | A link's click report: **Clicks**, **Visitors**, **Automated visits**, the daily chart and breakdowns (#4924) | Create `08-163-short-link-clicks` |
+| 08 | The public **Support** page with **What we are raising for** and a campaign's progress bar (#4949) | Create `08-164-public-website-fundraising-goals` |
+| 12 | A campaign's **Public website** dialog with **Show the goal**, **Show the amount raised** and **Show a progress bar** (#4949) | Create `12-22-campaign-public-website` |
+| 13 | The applicant's public Physicals page at `/physicals/<link>` (#4963) | Create `13-15-applicant-physicals-page` |
+| 13 | Dashboard readiness card with **Physicals: where to go and what to bring** (#4963) | Create `13-16-dashboard-physicals-link` |
+| 15 | Pipeline Settings, **Pause Recruitment** card while paused (#4920) | Create `15-48-pause-recruitment-card` |
+| 15 | The public application form reading **Applications are closed for now** (#4920) | Create `15-49-public-form-recruitment-closed` |
+| 04 | `04-102-event-request-page`: the page no longer has its own **All requests** link; the way back is **Outreach Requests** in the trail (#4950). Update its alt text, which still names **All requests** | Replace |
+| 04 | `04-09-rsvp-modal`: on a session or meeting that counts, **Not Going** now adds the **Ask to be excused** section and the **Notes** hint says organizers see the note (#4958) | Check |
+| 04 | `04-06-check-in-monitoring` and the Events admin hub shots: one side gutter per page shifts the content by about 32px at desktop width (#4950) | Check |
+| 12 | `12-09-campaign-detail`: a campaign card now has **Public website** and a badge when shown (#4949) | Check |
+| 08 | `08-32-module-management`: the additional modules include **Short Links** (#4924) | Check |
+| 08 | Placeholder `08-142-public-website-minutes-history-support`: the Support section now also has **List fundraising goals**; update the description when captured (#4949) | Check |
+| 00 | `00-26-sidebar-officer-operations`: **Short Links** shows in the sidebar for `links.view` holders when the module is on (#4924) | Check |
+| 15 | `15-20-auto-transfer-card`: the **Pause Recruitment** card now sits above it on Pipeline Settings (#4920) | Check |
+| 03 | Placeholder `03-156-outreach-sheet-details`: when captured, officer controls read "event", not "shift" (#4951) | Check |
+
 ## Queued by the December 3 – 4 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-3--4-2026).
@@ -141,11 +176,11 @@ needed**` placeholder in its guide. Ids were checked against `images/` and the g
 | 04    | **Youth Firesetter Cases → Open a case** dialog, made-up child (#4793)                                                                                                                                           | Create `04-132-youth-firesetter-open-case`          |
 | 04    | A case's dialog: **Sessions** and **Close the case** (#4793)                                                                                                                                                     | Create `04-133-youth-firesetter-case-sessions`      |
 | 04    | The **Juvenile firesetter** section on Outreach Impact (#4793)                                                                                                                                                   | Create `04-134-youth-firesetter-impact`             |
-| 04 | A business meeting's RSVP form at **Not Going** with its **Ask to be excused from this meeting** section (2026-12-05) | Create `04-141-meeting-rsvp-ask-to-be-excused` |
+| 04 | A business meeting's RSVP form at **Not Going** with its **Ask to be excused from this meeting** section (2026-12-05) | Create `04-147-meeting-rsvp-ask-to-be-excused` (renumbered by the December 4 – 5 pass: `04-141` is the on-leave shot) |
 | 04    | The Waiver Reminder email for a meeting (#4801)                                                                                                                                                                  | Create `04-139-meeting-decline-reminder-email`      |
 | 02 | A counting session's RSVP form at **Not Going** with the **Ask to be excused** section, waivers left and fields (2026-12-05) | Create `02-190-rsvp-ask-to-be-excused` |
-| 02 | A recurring session's RSVP form declining the series, with **Ask to be excused from each session in this series** and the requests count (2026-12-05) | Create `02-197-rsvp-ask-to-be-excused-series` |
-| 04 | The **Attendance** tab with **Excuse pending** and **Excused** beside **Not Going** lines (2026-12-05) | Create `04-147-attendance-excuse-status` |
+| 02 | A recurring session's RSVP form declining the series, with **Ask to be excused from each session in this series** and the requests count (2026-12-05) | Create `02-198-rsvp-ask-to-be-excused-series` |
+| 04 | The **Attendance** tab with **Excuse pending** and **Excused** beside **Not Going** lines (2026-12-05) | Create `04-149-attendance-excuse-status` |
 | 02    | Dashboard **Can't** on a counting session opening the RSVP form (#4788)                                                                                                                                          | Create `02-184-dashboard-cant-opens-rsvp`           |
 | 02    | The bell row for the decline reminder (#4801)                                                                                                                                                                    | Create `02-185-decline-reminder-notification`       |
 | 02    | The Waiver Reminder email for a training session (#4801)                                                                                                                                                         | Create `02-186-decline-reminder-email`              |

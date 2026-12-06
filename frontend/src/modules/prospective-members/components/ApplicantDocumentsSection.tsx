@@ -97,12 +97,24 @@ const ApplicantDocumentsSection: React.FC<ApplicantDocumentsSectionProps> = ({ a
       setDocuments([]);
       return;
     }
+    // The drawer reuses this section when another applicant is opened; a
+    // late answer for the previous one would otherwise replace this one's.
+    let cancelled = false;
     setIsLoading(true);
     applicantService
       .getDocuments(applicant.id)
-      .then(setDocuments)
-      .catch(() => setDocuments([]))
-      .finally(() => setIsLoading(false));
+      .then((rows) => {
+        if (!cancelled) setDocuments(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setDocuments([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [applicant.id]);
 
   const handleUpload = useCallback(
