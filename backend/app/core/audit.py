@@ -617,7 +617,9 @@ class AuditLogger:
             # for rows in this window, and deleting every one of them is the
             # largest truncation there is.
             if end_id is None:
-                await self._check_tail(db, empty, None, start_id)
+                keyring = _AuditKeyring()
+                await self._check_tail(db, empty, None, start_id, keyring, None)
+                keyring.warn_if_legacy_used("archive attestations")
             return empty
 
         results: dict[str, Any] = {
@@ -797,17 +799,26 @@ class AuditLogger:
         if end_id is None:
             # Checkpoints record row ids, and the last row on the chain need
             # not hold the highest id.
-            await self._check_tail(db, results, max(log.id for log in logs), start_id)
+            await self._check_tail(
+                db,
+                results,
+                max(log.id for log in logs),
+                start_id,
+                keyring,
+                cutover_id,
+            )
 
         keyring.warn_if_legacy_used("audit entries or archive attestations")
         return results
 
-    @staticmethod
     async def _check_tail(
+        self,
         db: AsyncSession,
         results: dict[str, Any],
         current_max_id: int | None,
         start_id: int | None,
+        keyring: _AuditKeyring,
+        cutover_id: int | None,
     ) -> None:
         """Fail ``results`` if a checkpoint vouches for rows past the chain end.
 
@@ -817,28 +828,52 @@ class AuditLogger:
         them: archival stamps only its boundary (newest purged) checkpoint
         ``archived_at``, so the earlier checkpoints of a purged range keep it
         NULL and are covered by the boundary's ``last_log_id`` instead.
+
+        A marker counts as archival only when its attestation verifies, as
+        ``_is_archived_boundary`` requires of the head. ``archived_at`` alone
+        is writable by anyone with database access, and trusting it would let
+        that writer stamp the checkpoints over deleted rows and hide them.
         """
-        cp_result = await db.execute(
-            select(AuditLogCheckpoint)
-            .where(AuditLogCheckpoint.archived_at.is_(None))
-            .order_by(AuditLogCheckpoint.last_log_id.desc())
-            .limit(1)
-        )
-        latest_cp = cp_result.scalar_one_or_none()
+        latest_cp = (
+            await db.execute(
+                select(AuditLogCheckpoint)
+                .order_by(AuditLogCheckpoint.last_log_id.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
         if latest_cp is None:
+            return
+        # A genuine marker as the newest checkpoint means archival purged
+        # everything any checkpoint vouches for; nothing past it is missing.
+        if latest_cp.archived_at is not None and self._attestation_holds(
+            latest_cp, keyring, cutover_id
+        ):
             return
         if current_max_id is not None:
             floor = current_max_id
         else:
-            archived_to = (
-                await db.execute(
-                    select(func.max(AuditLogCheckpoint.last_log_id)).where(
-                        AuditLogCheckpoint.archived_at.isnot(None)
+            # Archival stamps one boundary per run, so markers are few.
+            markers = (
+                (
+                    await db.execute(
+                        select(AuditLogCheckpoint).where(
+                            AuditLogCheckpoint.archived_at.isnot(None)
+                        )
                     )
                 )
-            ).scalar()
+                .scalars()
+                .all()
+            )
+            archived_to = max(
+                (
+                    cp.last_log_id
+                    for cp in markers
+                    if self._attestation_holds(cp, keyring, cutover_id)
+                ),
+                default=0,
+            )
             below_window = start_id - 1 if start_id is not None else 0
-            floor = max(archived_to or 0, below_window)
+            floor = max(archived_to, below_window)
         if latest_cp.last_log_id <= floor:
             return
         results["verified"] = False
@@ -1014,26 +1049,42 @@ class AuditLogger:
             .where(AuditLogCheckpoint.last_log_hash == previous_hash)
             .where(AuditLogCheckpoint.last_log_id < head_id)
         )
-        for cp in result.scalars().all():
-            # last_log_hash is matched against previous_hash above, so it is
-            # never NULL here; the check narrows the column's Optional type.
-            if not cp.archive_attestation or cp.last_log_hash is None:
-                continue
-            expected = self.compute_archive_attestation(
-                cp.first_log_id, cp.last_log_id, cp.last_log_hash, keyring.current
-            )
-            if hmac.compare_digest(cp.archive_attestation, expected):
-                return True
-            if keyring.legacy is None or (
-                cutover_id is not None and cp.last_log_id >= cutover_id
-            ):
-                continue
-            legacy = self.compute_archive_attestation(
-                cp.first_log_id, cp.last_log_id, cp.last_log_hash, keyring.legacy
-            )
-            if hmac.compare_digest(cp.archive_attestation, legacy):
-                keyring.legacy_rows.append(cp.last_log_id)
-                return True
+        return any(
+            self._attestation_holds(cp, keyring, cutover_id)
+            for cp in result.scalars().all()
+        )
+
+    @classmethod
+    def _attestation_holds(
+        cls,
+        cp: AuditLogCheckpoint,
+        keyring: _AuditKeyring,
+        cutover_id: int | None,
+    ) -> bool:
+        """Whether ``cp`` carries a valid keyed archival attestation.
+
+        ``archived_at`` is a plain column any database writer can set; only
+        the attestation proves the retention job purged the range. An
+        attestation made with SECRET_KEY is accepted only for a range that
+        ends before ``cutover_id``.
+        """
+        if not cp.archive_attestation or cp.last_log_hash is None:
+            return False
+        expected = cls.compute_archive_attestation(
+            cp.first_log_id, cp.last_log_id, cp.last_log_hash, keyring.current
+        )
+        if hmac.compare_digest(cp.archive_attestation, expected):
+            return True
+        if keyring.legacy is None or (
+            cutover_id is not None and cp.last_log_id >= cutover_id
+        ):
+            return False
+        legacy = cls.compute_archive_attestation(
+            cp.first_log_id, cp.last_log_id, cp.last_log_hash, keyring.legacy
+        )
+        if hmac.compare_digest(cp.archive_attestation, legacy):
+            keyring.legacy_rows.append(cp.last_log_id)
+            return True
         return False
 
     async def _is_chain_prefix(self, db: AsyncSession, end_id: int) -> bool:
