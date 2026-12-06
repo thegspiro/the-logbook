@@ -1014,9 +1014,6 @@ const InventoryMaintenancePage: React.FC = () => {
             className="text-theme-text-primary rounded-md border border-orange-500/30 bg-orange-500/10 p-3 text-sm"
             role="status"
           >
-            {/* A passed inspection leaves the status where it was: an item in
-                service stays in service. The old wording, shared with Complete
-                work, told the officer an assigned coat would stay out of service. */}
             {formData.operation === 'repair' || (formData.operation === 'inspection' && formData.passed === 'fail')
               ? 'This will mark the item out of service.'
               : formData.operation === 'inspection' && formData.passed === 'pass'
@@ -1024,7 +1021,9 @@ const InventoryMaintenancePage: React.FC = () => {
                 : formData.operation === 'inspection'
                   ? 'Choose pass or fail. A failed inspection marks the item out of service.'
                   : formData.operation === 'complete'
-                    ? 'The item will remain out of service until you deliberately return it to service.'
+                    ? modalItem?.status === 'in_maintenance'
+                      ? 'The item will remain out of service until you deliberately return it to service.'
+                      : 'This will record the completed work.'
                     : 'This will schedule work without changing the item status.'}
           </div>
         </div>

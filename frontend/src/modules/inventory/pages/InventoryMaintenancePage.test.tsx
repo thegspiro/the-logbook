@@ -361,6 +361,32 @@ describe('InventoryMaintenancePage — opened for one named item', () => {
     await waitFor(() => expect(mockToastError).toHaveBeenCalled());
   });
 
+  it.each([
+    { status: 'available', warningCount: 0 },
+    { status: 'in_maintenance', warningCount: 1 },
+  ] as const)(
+    'shows the Complete work out-of-service warning $warningCount times for $status',
+    async ({ status, warningCount }) => {
+      mockGetItem.mockResolvedValue(makeItem({ id: 'far-off', status }));
+      const cleaning = makeRecord({
+        item_id: 'far-off',
+        maintenance_type: 'cleaning',
+        description: 'Clean the nozzle',
+        is_completed: false,
+      });
+      delete cleaning.passed;
+      delete cleaning.completed_date;
+      mockGetOpenMaintenanceRecords.mockResolvedValue([cleaning]);
+      window.history.pushState({}, '', '/inventory/admin/maintenance?item=far-off');
+      const user = userEvent.setup();
+      renderWithRouter(<InventoryMaintenancePage />);
+
+      await user.click(await screen.findByRole('button', { name: 'Complete work' }));
+      expect(await screen.findByText(/completes the open cleaning/)).toBeInTheDocument();
+      expect(screen.queryAllByText(/will remain out of service/)).toHaveLength(warningCount);
+    }
+  );
+
   it('does not offer Retired as the condition after work', async () => {
     // Retiring is the item's own retire action; the API refuses a maintenance
     // record that would write RETIRED onto the item (MSUP-25).
