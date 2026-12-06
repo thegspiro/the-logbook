@@ -80,6 +80,12 @@ preflight there uses `--build` for source deployments; use the pull and
    docker compose run --rm -e RUN_ONCE=1 -e VERIFY_EVERY_N_BACKUPS=1 backup
    ```
 
+   Look for `RESTORE VERIFICATION PASSED`; a successful sidecar exit alone
+   does not confirm the drill. It loads the dump into a scratch schema on
+   the same MySQL server. In the candidate rehearsal the drill hit MySQL's
+   1 GiB container limit and passed with 2 GiB; allow headroom and test
+   with a department-sized backup.
+
    Save the previous checkout, image references, Compose configuration and
    encryption keys. Copy the archive and key material off the host separately
    as described in the backup guide.
