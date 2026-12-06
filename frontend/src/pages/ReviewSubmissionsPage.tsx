@@ -486,6 +486,19 @@ const ReviewPanel: React.FC<{
 
 // ==================== Edit Record Panel ====================
 
+/** The record editor's boxes, as text, filled from a stored record. */
+const editorFieldsFrom = (stored: TrainingRecord) => ({
+  course_name: stored.course_name,
+  training_type: stored.training_type,
+  hours_completed: String(stored.hours_completed),
+  completion_date: stored.completion_date || '',
+  certification_number: stored.certification_number || '',
+  issuing_agency: stored.issuing_agency || '',
+  expiration_date: stored.expiration_date || '',
+  instructor: stored.instructor || '',
+  location: stored.location || '',
+});
+
 const EditRecordPanel: React.FC<{
   recordId: string;
   submission: TrainingSubmission;
@@ -537,17 +550,7 @@ const EditRecordPanel: React.FC<{
         return;
       }
       setRecord(stored);
-      setFields({
-        course_name: stored.course_name,
-        training_type: stored.training_type,
-        hours_completed: String(stored.hours_completed),
-        completion_date: stored.completion_date || '',
-        certification_number: stored.certification_number || '',
-        issuing_agency: stored.issuing_agency || '',
-        expiration_date: stored.expiration_date || '',
-        instructor: stored.instructor || '',
-        location: stored.location || '',
-      });
+      setFields(editorFieldsFrom(stored));
       setHoursError(null);
       setEditing(true);
     } catch (err: unknown) {
@@ -567,6 +570,9 @@ const EditRecordPanel: React.FC<{
     const hoursInvalid = hoursText === '' || !Number.isFinite(hours) || hours < 0;
     setHoursError(hoursInvalid ? 'Enter the hours completed (0 or more).' : null);
     setSaving(true);
+    // The boxes as they were sent, to tell the officer's later typing from
+    // what the response says is stored now.
+    const sent = fields;
     try {
       const updates: TrainingRecordUpdate = {};
       if (fields.course_name !== record.course_name) updates.course_name = fields.course_name;
@@ -599,6 +605,20 @@ const EditRecordPanel: React.FC<{
         // The editor stays open, so the next save is measured against what
         // this one stored; the inputs and the hours flag are left as they are.
         setRecord(saved);
+        // The response can carry another officer's correction. A box left
+        // alone since the request takes the stored value, or the next save
+        // would send the old one back as an edit; a box typed in since keeps
+        // the typing, and the refused hours keep what was typed and the flag.
+        const stored = editorFieldsFrom(saved);
+        setFields((current) => {
+          const next = { ...current };
+          for (const key of Object.keys(stored) as Array<keyof typeof stored>) {
+            if (key !== 'hours_completed' && current[key] === sent[key]) {
+              Object.assign(next, { [key]: stored[key] });
+            }
+          }
+          return next;
+        });
         toast.success('Training record saved, except the hours. Fix them and save again.');
       } else {
         toast.success('Training record updated');
