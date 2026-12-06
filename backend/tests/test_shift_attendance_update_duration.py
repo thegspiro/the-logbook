@@ -123,6 +123,83 @@ class TestClearingOneEnd:
         assert updated.duration_minutes == 600
 
 
+class TestManualCloseOutHours:
+    """Close-out credits hours to a member with no attendance row, and stores
+    them beside the shift's scheduled start and end. That pair did not produce
+    the figure, so breaking it after a reopen must not erase it."""
+
+    async def _credited_then_reopened(self, attended, hours: float):
+        svc, org_id, existing_att_id, _ = attended
+        shift_id = (
+            await svc.db.execute(
+                text("SELECT shift_id FROM shift_attendance WHERE id = :id"),
+                {"id": existing_att_id},
+            )
+        ).scalar_one()
+        credited_id = _uid()
+        await svc.db.execute(
+            text(
+                "INSERT INTO users (id, organization_id, username, first_name, "
+                "last_name, email, password_hash, status) VALUES "
+                "(:id, :org, 'ff2', 'C', 'D', :em, 'hashed', 'active')"
+            ),
+            {"id": credited_id, "org": org_id, "em": f"ff2-{credited_id[:6]}@t.com"},
+        )
+        await svc.db.flush()
+
+        officer_id = (
+            await svc.db.execute(
+                text(
+                    "SELECT id FROM users "
+                    "WHERE organization_id = :org AND username = 'officer1'"
+                ),
+                {"org": org_id},
+            )
+        ).scalar_one()
+
+        _, err = await svc.finalize_shift(
+            uuid.UUID(shift_id),
+            uuid.UUID(org_id),
+            finalized_by_user_id=officer_id,
+            manual_hours=[{"user_id": credited_id, "hours": hours}],
+        )
+        assert err is None, err
+        _, err = await svc.reopen_shift(uuid.UUID(shift_id), uuid.UUID(org_id))
+        assert err is None, err
+
+        att_id = (
+            await svc.db.execute(
+                text(
+                    "SELECT id FROM shift_attendance "
+                    "WHERE shift_id = :s AND user_id = :u"
+                ),
+                {"s": shift_id, "u": credited_id},
+            )
+        ).scalar_one()
+        return svc, org_id, att_id
+
+    async def test_clearing_the_check_out_keeps_credited_hours(self, attended):
+        svc, org_id, att_id = await self._credited_then_reopened(attended, 8)
+
+        updated, err = await svc.update_attendance(
+            uuid.UUID(att_id), uuid.UUID(org_id), {"checked_out_at": None}
+        )
+
+        assert err is None
+        assert updated.checked_out_at is None
+        assert updated.duration_minutes == 480
+
+    async def test_clearing_the_check_in_keeps_credited_hours(self, attended):
+        svc, org_id, att_id = await self._credited_then_reopened(attended, 8)
+
+        updated, err = await svc.update_attendance(
+            uuid.UUID(att_id), uuid.UUID(org_id), {"checked_in_at": None}
+        )
+
+        assert err is None
+        assert updated.duration_minutes == 480
+
+
 class TestTheShiftIsLocked:
     async def test_the_finalized_check_reads_a_locked_shift(self, attended):
         svc, org_id, att_id, start = attended
