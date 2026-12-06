@@ -501,6 +501,18 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
     onVisibleDateChange(next);
   };
 
+  const handleViewChange = (nextView: BoardView) => {
+    if (
+      view === 'week' &&
+      nextView === 'month' &&
+      selectedDate.getMonth() !== visibleDate.getMonth() &&
+      weekStartKey(selectedDate) === weekStartKey(visibleDate)
+    ) {
+      onVisibleDateChange(selectedDate);
+    }
+    onViewChange(nextView);
+  };
+
   const openGiveUp = (shift: ShiftRecord, choice: 'drop' | 'trade' = 'drop') => {
     setGiveUp({ shift, choice });
   };
@@ -737,7 +749,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
                 key={option}
                 type="button"
                 role="tab"
-                onClick={() => onViewChange(option)}
+                onClick={() => handleViewChange(option)}
                 aria-selected={view === option}
                 className={`touch:min-h-[44px] min-h-[30px] rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
                   view === option ? 'bg-red-800 text-white' : 'text-theme-text-secondary hover:bg-theme-surface-hover'

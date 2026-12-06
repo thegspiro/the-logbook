@@ -124,10 +124,11 @@ const renderBoard = (props: Partial<React.ComponentProps<typeof ShiftBoard>> = {
     />
   );
 
-function NavigableBoard({ view, start }: { view: 'month' | 'week'; start: Date }) {
+function NavigableBoard({ view: initialView, start }: { view: 'month' | 'week'; start: Date }) {
+  const [view, setView] = useState(initialView);
   const [visibleDate, setVisibleDate] = useState(start);
   return (
-    <ShiftBoard view={view} visibleDate={visibleDate} onVisibleDateChange={setVisibleDate} onViewChange={vi.fn()} />
+    <ShiftBoard view={view} visibleDate={visibleDate} onVisibleDateChange={setVisibleDate} onViewChange={setView} />
   );
 }
 
@@ -213,6 +214,34 @@ describe('ShiftBoard', () => {
     await user.click(screen.getByRole('button', { name: 'Previous week' }));
     const originalDay = await screen.findAllByRole('heading', { name: 'Wednesday, December 9' });
     for (const heading of originalDay) expect(heading.parentElement).toHaveTextContent('1 shift');
+  });
+
+  it('shows the selected day and its shifts when a week crosses into the next month', async () => {
+    const septemberShift = shift({ id: 'sep-01', shift_date: '2026-09-01' });
+    mockGetWeek.mockImplementation((start: string) =>
+      Promise.resolve(start === '2026-08-30' ? [septemberShift] : [SHORT_DAY])
+    );
+    mockGetMonth.mockImplementation((_year: number, month: number) =>
+      Promise.resolve(month === 9 ? [septemberShift] : [SHORT_DAY])
+    );
+    render(<NavigableBoard view="week" start={new Date(2026, 7, 23)} />);
+    const user = userEvent.setup();
+
+    await screen.findByText(/open seats this week/i);
+    await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
+    await user.click(screen.getByRole('button', { name: 'Next week' }));
+    const dayHeading = 'Tuesday, September 1';
+    for (const heading of await screen.findAllByRole('heading', { name: dayHeading })) {
+      expect(heading.parentElement).toHaveTextContent('1 shift');
+    }
+
+    await user.click(screen.getByRole('tab', { name: 'Month' }));
+
+    await screen.findByText(/open seats this month/i);
+    for (const heading of screen.getAllByRole('heading', { name: dayHeading })) {
+      expect(heading.parentElement).toHaveTextContent('1 shift');
+    }
+    expect(mockGetMonth).toHaveBeenCalledWith(2026, 9, undefined);
   });
 
   it('selects the last day when paging into a shorter month', async () => {
