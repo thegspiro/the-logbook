@@ -2660,8 +2660,10 @@ async def health_check():
     """
     Minimal health check endpoint for load balancers and Docker healthchecks.
 
-    SEC: Returns only status and ready flag — no version, environment, or
-    internal service state that could help attackers fingerprint the system.
+    Use the ready flag for readiness; the process can answer during startup.
+
+    SEC: After startup, returns only status and ready flag — no version,
+    environment, or internal service state that could help fingerprint the system.
     Use /health/detailed (unauthenticated, ENVIRONMENT=development only) for
     diagnostics.
     """
@@ -2694,7 +2696,8 @@ async def health_check():
                 await session.execute(sa_text("SELECT 1"))
         else:
             db_status = "disconnected"
-            overall_status = "degraded"
+            if overall_status == "healthy":
+                overall_status = "degraded"
     except Exception as e:
         logger.error(f"Health check - database error: {e}")
         db_status = "error"
@@ -2717,16 +2720,22 @@ async def health_check():
         if overall_status == "healthy":
             overall_status = "degraded"
 
+    startup_complete = startup_status.ready
+    if startup_complete and (
+        db_status != "connected"
+        or (settings.REDIS_REQUIRED and redis_status != "connected")
+    ):
+        overall_status = "unhealthy"
+
     body: dict = {
         "status": overall_status,
-        "ready": startup_status.ready,
+        "ready": startup_complete and overall_status != "unhealthy",
     }
 
     # SEC: Expose detailed service state only during startup (for the
     # onboarding UI which displays startup progress).  Once the app is
-    # ready, the endpoint returns only status + ready flag to prevent
-    # information leakage about internal services and configuration.
-    if not startup_status.ready:
+    # started, a dependency failure must not re-expose those details.
+    if not startup_complete:
         body["version"] = settings.VERSION
         body["startup"] = startup_status.to_dict()
         body["checks"] = {
