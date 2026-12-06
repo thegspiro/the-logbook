@@ -4,7 +4,9 @@
  *
  * Shown on each campaign card. A `fundraising.manage` holder marks a campaign
  * for the website and chooses, separately, its goal, the amount raised and a
- * progress bar; none is shown until it is chosen. The website lists a marked
+ * progress bar; none is shown until it is chosen. What is said about donors
+ * is a fourth choice: nothing, the number of gifts, or names approved one by
+ * one (CampaignPublicNamesReview). The website lists a marked
  * campaign only while it is Active and the website's own fundraising switch
  * is on (Public website settings), which this control does not change.
  */
@@ -15,7 +17,9 @@ import { Globe } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { fundraisingService } from '../services/api';
+import { PublicDonorDisplay } from '../types';
 import type { FundraisingCampaign } from '../types';
+import { CampaignPublicNamesReview } from './CampaignPublicNamesReview';
 
 interface CampaignPublicWebsiteControlProps {
   campaign: FundraisingCampaign;
@@ -28,9 +32,10 @@ interface Choices {
   publicShowGoal: boolean;
   publicShowRaised: boolean;
   publicShowProgress: boolean;
+  publicDonorDisplay: PublicDonorDisplay;
 }
 
-type Figure = Exclude<keyof Choices, 'publicPageEnabled'>;
+type Figure = 'publicShowGoal' | 'publicShowRaised' | 'publicShowProgress';
 
 const FIGURES: readonly { name: Figure; label: string; hint: string }[] = [
   { name: 'publicShowGoal', label: 'Show the goal', hint: 'The amount the campaign is trying to raise.' },
@@ -46,11 +51,26 @@ const FIGURES: readonly { name: Figure; label: string; hint: string }[] = [
   },
 ];
 
+const DONOR_CHOICES: readonly { value: PublicDonorDisplay; label: string; hint: string }[] = [
+  { value: PublicDonorDisplay.OFF, label: 'Say nothing about donors', hint: 'No count and no names.' },
+  {
+    value: PublicDonorDisplay.COUNT,
+    label: 'Show the number of gifts',
+    hint: 'How many completed gifts the campaign has received. Names nobody.',
+  },
+  {
+    value: PublicDonorDisplay.NAMES,
+    label: 'Show the names you have approved',
+    hint: 'Each name is shown only after it is approved below. Never an amount, and never a gift marked anonymous.',
+  },
+];
+
 const choicesOf = (campaign: FundraisingCampaign): Choices => ({
   publicPageEnabled: campaign.publicPageEnabled,
   publicShowGoal: campaign.publicShowGoal ?? false,
   publicShowRaised: campaign.publicShowRaised ?? false,
   publicShowProgress: campaign.publicShowProgress ?? false,
+  publicDonorDisplay: campaign.publicDonorDisplay ?? PublicDonorDisplay.OFF,
 });
 
 export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControlProps> = ({
@@ -136,8 +156,8 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
         <div className="space-y-4">
           <p className="text-theme-text-secondary text-sm">
             A marked campaign is listed on the website&rsquo;s Support page with its name and description, while it is
-            Active and the website lists fundraising goals. Each figure below is a separate choice. Nothing about a
-            donor is shown.
+            Active and the website lists fundraising goals. Each figure below is a separate choice, and so is what is
+            said about donors.
           </p>
           <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm font-medium">
             <input
@@ -169,6 +189,36 @@ export const CampaignPublicWebsiteControl: React.FC<CampaignPublicWebsiteControl
               </div>
             ))}
           </fieldset>
+          <fieldset className="space-y-3" disabled={saving || !choices.publicPageEnabled}>
+            <legend className="text-theme-text-primary text-sm font-semibold">Donors</legend>
+            {DONOR_CHOICES.map(({ value, label, hint }) => (
+              <div key={value}>
+                <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    className="form-checkbox rounded-full"
+                    name={`campaign-${campaign.id}-donors`}
+                    checked={choices.publicDonorDisplay === value}
+                    aria-describedby={`campaign-${campaign.id}-donors-${value}-hint`}
+                    onChange={() => setChoices((prev) => ({ ...prev, publicDonorDisplay: value }))}
+                  />
+                  {label}
+                </label>
+                <p id={`campaign-${campaign.id}-donors-${value}-hint`} className="text-theme-text-secondary text-sm">
+                  {hint}
+                </p>
+              </div>
+            ))}
+            {choices.publicDonorDisplay !== PublicDonorDisplay.OFF && choices.publicShowRaised && (
+              <p className="text-theme-text-secondary text-sm">
+                While a campaign has only a few gifts, the amount raised beside a count or a short list of names can
+                tell a reader what one person gave.
+              </p>
+            )}
+          </fieldset>
+          {open && choices.publicDonorDisplay === PublicDonorDisplay.NAMES && (
+            <CampaignPublicNamesReview campaignId={campaign.id} />
+          )}
         </div>
       </Modal>
     </div>
