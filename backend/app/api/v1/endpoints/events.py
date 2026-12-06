@@ -1888,7 +1888,8 @@ async def get_event(
         ),
         user_attended=user_attended,
         user_checked_out=bool(
-            user_rsvp
+            user_attended
+            and user_rsvp
             and (
                 user_rsvp.checked_out_at is not None
                 or user_rsvp.override_check_out_at is not None

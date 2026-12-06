@@ -993,8 +993,8 @@ class TestEventAttendance:
             event_id=event.id,
             user_id=user_id,
             status=RSVPStatus.GOING,
-            checked_in=True,
-            checked_in_at=now,
+            checked_in=False,
+            override_check_out_at=now,
         )
         db_session.add(rsvp)
         await db_session.flush()
@@ -1002,6 +1002,15 @@ class TestEventAttendance:
         member = await load(db_session, user_id)
         other = await load(db_session, other_id)
         event_id = uuid.UUID(event.id)
+        checkout_only = await get_event(event_id, db=db_session, current_user=member)
+        assert checkout_only.user_attended is False
+        assert checkout_only.user_checked_out is False
+
+        rsvp.override_check_out_at = None
+        rsvp.checked_in = True
+        rsvp.checked_in_at = now
+        await db_session.flush()
+
         checked_in = await get_event(event_id, db=db_session, current_user=member)
         assert checked_in.user_attended is True
         assert checked_in.user_checked_out is False

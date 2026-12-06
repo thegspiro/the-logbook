@@ -1105,7 +1105,7 @@ export const EventDetailPage: React.FC = () => {
     !event.is_cancelled &&
     !event.is_draft &&
     !isAttendanceFinalized;
-  const showSelfCheckIn = checkInOpen && !event.user_attended && !event.user_checked_out;
+  const showSelfCheckIn = checkInOpen && !event.user_attended;
   // Asking to be marked present opens where checking in closes. The member's
   // own eligibility (the 30-day window, already present) is the server's call;
   // the page only decides whether to ask.
@@ -1351,7 +1351,7 @@ export const EventDetailPage: React.FC = () => {
                     Check In
                   </Link>
                 )}
-                {(event.user_attended || event.user_checked_out) && (
+                {event.user_attended && (
                   <span className="badge inline-flex items-center gap-1.5 bg-green-500/10 text-sm text-green-800 dark:text-green-300">
                     <CheckCircle className="h-4 w-4" aria-hidden="true" />
                     {event.user_checked_out ? "You're checked out" : "You're checked in"}
