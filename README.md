@@ -43,7 +43,7 @@ Unified location management that serves as the single source of truth for rooms,
 - **Facility Bridge** — Facility Rooms own and synchronize their linked Location records for shared scheduling and check-in. Standalone Locations may optionally reference a Facility for context, but they do not create or update Facility Rooms.
 - **Universal Picker** — Events, Training, and Meetings all reference the same `locations` table. Turning Facilities on or off never breaks location references.
 
-### Training & Certification Tracking ([Documentation](docs/TRAINING_PROGRAMS.md))
+### Training & Certification Tracking ([Training Guide](docs/training/02-training.md))
 
 - Multi-type requirements (hours, shifts, calls, skills, checklists)
 - Phase-based program progression with manual and automatic advancement
@@ -341,7 +341,8 @@ ARMv7 (32-bit) hosts cannot run the stack: the ClamAV image every profile requir
 
 ### Modules & Features
 
-- [Training Programs](docs/TRAINING_PROGRAMS.md) — Training management, requirements, certifications
+- [Training & Certification Guide](docs/training/02-training.md) — Day-to-day workflows for members and training officers
+- [Training Programs](docs/TRAINING_PROGRAMS.md) — Program, cohort and requirement configuration
 - [Training Module Backend](backend/app/docs/TRAINING_MODULE.md) — Backend API for training
 - [Meeting Minutes](docs/MEETING_MINUTES_MODULE.md) — Minutes management, templates, document publishing
 - [Custom Forms](docs/FORMS_MODULE.md) — Form builder, public forms, cross-module integrations

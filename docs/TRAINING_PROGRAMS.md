@@ -479,7 +479,7 @@ every confusion below comes from that one distinction.
 | **A blackout date is skipped even with the roll policy off**       | Yes. "Keep the computed date" governs weekends; a blackout date is an explicit _not this day_ and always applies.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **You generate a second cohort of the same course**                | It reuses the pipeline the first cohort built (recorded on `training_courses.program_id`) rather than creating a duplicate. A member already enrolled keeps that enrollment **and their existing progress** — right for someone repeating a course, surprising if you expected a clean slate. Use **Start new cycle** on their enrollment to reset.                                                                                                                                                                                                                                                  |
 | **A member can't be enrolled (unmet prerequisite)**                | They are still added to the roster, but not enrolled in the pipeline, and the reason ("must first complete: …") comes back as a warning. The officer knows their department better than the eligibility rules do; losing an entire generation over one member would be worse. A member already enrolled in the pipeline keeps that enrollment.                                                                                                                                                                                                                                                       |
-| **You add a member half-way through the course**                   | They are RSVP'd only to classes that **have not started**. Past classes are never backfilled — that would put finished sessions on their calendar and list them as an expected no-show for training they could not have attended. **The cohort's Roster tab has no Add control** — `POST /training/cohorts/{id}/members` has no caller in the UI, so this is API-only today (workflow review W27-3, KNOWN_LIMITATIONS).                                                                                                                                                                              |
+| **You add a member half-way through the course**                   | Open the cohort and choose **Roster → Add member**. They are RSVP'd only to classes that have not started. For classes already held, review the missed-class options that open after you add them.                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **You withdraw a member**                                          | Their enrollment, training records, and any class they already checked into are kept. Their RSVPs on classes still to come are removed, so the course drops off their calendar and they stop counting as an expected attendee.                                                                                                                                                                                                                                                                                                                                                                       |
 | **"Shift remaining" doesn't move everything**                      | By default it moves only classes that haven't started — past classes are anchored to their attendance records. Cancelled classes never move. Set a starting position explicitly to shift from a specific class onward.                                                                                                                                                                                                                                                                                                                                                                               |
 | **"Shift remaining" across a DST change** _(fixed 2026-10-04)_     | The class keeps its local wall-clock time. `_shift_local_days` converts to the organization's zone (via `resolve_scheduling_timezone`), adds the days there, and converts back. Before, the shift added days to the stored UTC instant, so a 19:00 class on 29 October (America/New_York) moved to 18:00 on 5 November and `_sync_event` pushed that onto the linked event's RSVP and check-in window (app-review A5, CC-5).                                                                                                                                                                         |
@@ -488,7 +488,7 @@ every confusion below comes from that one distinction.
 | **A class's catalog course was archived**                          | The preview warns, but generation still proceeds — archiving is a soft delete and the officer may well intend it. Reactivate the course or point the class at a different one.                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **Some classes shouldn't count toward a certificate**              | Set **Counts toward certification requirements** off on that syllabus class. Attendance still creates the training record and hours (counting toward general compliance), but the class won't advance the linked certificate requirements — the standard use for an informal in-house drill inside an otherwise certification-grade school.                                                                                                                                                                                                                                                          |
 | **The syllabus is very long**                                      | A course is capped at 200 classes, and a cohort at 200 generated classes. Past that it's a data-entry mistake, not a course.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| **A student wants to see their own schedule**                      | Roster members can read their own cohort (`GET /training/cohorts/{id}`, and `GET /training/cohorts/mine` for the list). Everything else needs `training.manage`.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **A student wants to see their own schedule**                      | Open the cohort under **My classes** on **My Training**. The member sees the class timeline and description, not the roster or other members' progress.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | **Generating a cohort for a course with no classes**               | Rejected with a clear error before anything is written. Build the syllabus first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 > **Cohort vs. recurring session — which do I want?** A _recurring training
@@ -705,7 +705,9 @@ rollup, and phase state unwind automatically. Both are audit-logged.
 
 ## External Training Integration
 
-The External Training Integration feature allows organizations to connect to external training platforms and automatically import completed training records into The Logbook.
+External training integrations pull completions from connected providers.
+Only Target Solutions automatically credits completions when the member is
+matched; other providers' completions wait for officer review.
 
 ### Supported Providers
 
@@ -719,7 +721,7 @@ The External Training Integration feature allows organizations to connect to ext
 
 ### Setting Up an Integration
 
-1. Navigate to **Training Admin** → **Setup** → **Integrations**
+1. Navigate to **Training Admin → Settings & Data → Integrations**
 2. Click **Add Provider**
 3. Select the provider type
 4. Enter connection details:
@@ -744,44 +746,13 @@ The External Training Integration feature allows organizations to connect to ext
 
 ### Sync Workflow
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  1. Configure Provider with API credentials                 │
-└─────────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────────┐
-│  2. Test Connection to verify API access                    │
-└─────────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────────┐
-│  3. Trigger Sync (manual or automatic)                      │
-│     - Full: All records from past year                      │
-│     - Incremental: Only new records since last sync         │
-└─────────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────────┐
-│  4. Records fetched and stored as External Training Imports │
-│     - Course title, duration, completion date               │
-│     - External user and category information                │
-└─────────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────────┐
-│  5. Auto-Mapping attempts to match:                         │
-│     - Users by email address                                │
-│     - Categories by name                                    │
-└─────────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────────┐
-│  6. Review and fix unmapped users/categories                │
-└─────────────────────────────────────────────────────────────┘
-                            ↓
-┌─────────────────────────────────────────────────────────────┐
-│  7. Import records as Training Records                      │
-│     - Creates official training history                     │
-│     - Links to mapped user and category                     │
-│     - Advances matching pipeline requirements (by category) │
-└─────────────────────────────────────────────────────────────┘
-```
+| Step                                             | What to check                                                                                                                                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Test** the connection                          | Scheduled pulls need an active, verified provider with auto-sync enabled.                                                                                                            |
+| Select **Sync Now** or wait for a scheduled pull | **Sync Now** requests an incremental pull. **Sync History** shows what was fetched, updated or skipped.                                                                              |
+| Check **Mappings**                               | Review matches for members, categories and library courses. Target Solutions matches by email first, then by Employee ID against the Logbook membership number.                      |
+| Check **Import Queue**                           | Target Solutions automatically credits matched members. Other providers stage completions; use **Import matching pending records** to credit records whose member is already mapped. |
+| Verify the member's history                      | Check what was credited, then check any applicable requirements.                                                                                                                     |
 
 > **Imported courses can feed training pipelines — when you opt a requirement in.**
 > Each requirement has an **"Accept external / imported training credit"** toggle
@@ -809,10 +780,9 @@ After syncing, you may need to map external users and categories to your interna
 - Unmapped users appear in the **Users** tab under the provider's **Mappings**
 - Once mapped, all training for that external user will apply to the member
 - For **Target Solutions**, users are matched on the completions report's
-  **Email** column against the member's email (case and spaces ignored, deleted
-  members skipped). An unmatched user is retried on every later sync, so adding
-  the member's email to their profile is usually the fix — unless an officer has
-  set or cleared that mapping by hand
+  **Email** column, then by **Employee ID** against the member's Logbook
+  membership number. An unmatched user is retried on later syncs unless an
+  officer has set or cleared that mapping by hand.
 - **Map a user by hand** _(2026-10-04)_ from the **Users** tab under Mappings:
   each external user has a dropdown of your members, and picking one saves
   immediately. The user's completions still waiting under Imports move to that
@@ -832,14 +802,11 @@ After syncing, you may need to map external users and categories to your interna
 
 ### Import Queue
 
-The Import Queue shows all fetched records pending import:
-
-- **Pending**: Ready to import (user mapped)
-- **Skipped**: No user mapping available
-- **Imported**: Successfully created TrainingRecord
-- **Failed**: Error during import
-
-Use **Bulk Import** to import all pending records at once, or import individual records selectively.
+**Import Queue** shows each provider's pending and failed imports. Use
+**Open mappings** to resolve unmatched users, or select **Import matching
+pending records** to credit the provider's pending completions whose member
+is already mapped. Use **Sync History** to see records that were added,
+skipped, or already on file.
 
 ### Sync History
 

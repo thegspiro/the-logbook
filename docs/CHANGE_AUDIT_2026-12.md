@@ -5,6 +5,14 @@ section at the top of the current month's file, and a new month starts a
 new file. The plain-language handoff for each pass is in
 [`wiki/Recent-Changes-2026-12.md`](../wiki/Recent-Changes-2026-12.md).
 
+## Training guide review: December 6, 2026
+
+| Area                      | What was checked and changed                                                                                                                                                                                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Getting started           | Linked the member and officer lessons and added a task-based workflow finder to the [Training & Certification guide](training/02-training.md#find-the-right-training-workflow), using the current Training Admin destinations.                                                |
+| Crew training and cohorts | Documented separate recorder and reviewer roles, batch approval and its self-approval guard. Corrected the claim that late roster additions were API-only and the cohort detail route was officer-only. Checked the crew submissions service, cohort API and frontend routes. |
+| Provider imports          | Distinguished sync from awarding credit, clarified Target Solutions matching and documented when waiting completions are imported. Corrected navigation and aligned the technical reference with the external training router.                                                |
+
 ## Change audit: December 4 – 5, 2026
 
 The 41 first-parent merges after `1a2d1695` through `c2ec241e` (2026-12-05
