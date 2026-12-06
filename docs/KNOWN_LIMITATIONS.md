@@ -412,14 +412,12 @@ correction to wording. The guides describe what the server does.
   allowed answers include Maybe. **Decision needed:** whether Maybe should
   withdraw the request (change the server) or leave it (narrow the warning to
   Going and the waitlist). Guides 02 and 04 follow the server.
-- **Three scheduled equipment-check tasks still commit once per
-  organization** (#4942). `run_post_shift_validation`, the event-reminder
-  runner and `run_end_of_shift_summary` commit their stamps once per
-  organization, so an error on one shift rolls back the stamps of every other
-  shift in that organization and the next run can send their notices again.
-  #4942 fixed exactly this for shift reminders. Recorded as open in Pass 8 of
-  `docs/app-review/equipment-check.md`; listed here because the effect is a
-  repeated email (Pitfall #36).
+- **Scheduled reminder delivery is not atomic with its database stamp.**
+  Event reminders, post-shift validation, and end-of-shift summaries commit
+  their delivery stamps per event or shift, so a later item cannot roll back
+  an earlier item's stamp. If a worker crashes or the stamp cannot be committed
+  after an email goes out, a retry can still resend the email for that same
+  event or shift (Pitfall #36).
 - **An applicant's private Physicals link cannot be sent again** (#4963).
   The link to `/physicals/<link>` goes out only in the **Medical Screening
   Scheduled** email, which is sent when a screening date is saved, and it
@@ -14796,6 +14794,32 @@ no system folder to upload them to. New organizations do get it.
 **The decision:** add a data migration that creates the folder for every
 organization, as `20260215_0200_add_apparatus_system_folder.py` did for
 Apparatus, or have the information page create it on first use.
+
+## Notifications — Decisions From App Review B11 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/notifications.md` → Pass 8.
+
+### NOTIF2-37 — Recertification resets still run for departed members
+
+`run_due_recert_resets` and `run_due_expirations` act on every enrollment that
+is due, whoever holds it. Leaving the department does not withdraw a member's
+enrollments, so a departed member's recertification is still reset and they
+receive an enrollment-expired bell notice.
+
+**The decision:** skip members who are not current in those two runs, or
+withdraw a member's enrollments when they leave. The second changes records an
+officer may want kept.
+
+### NOTIF2-38 — The end-of-shift summary can be sent repeatedly
+
+The summary run stamps shifts as summarized and commits once per
+organization. An error on a later shift rolls back the stamps for the earlier
+ones, so the next run emails those members again — up to about eight times
+before the shifts age out.
+
+**The decision:** commit per shift (a crash then sends at most once more), or
+stamp before sending (a crash then sends nothing). Decide together with
+NOTIF2-27, which has the same shape for reminders.
 
 ## Notifications — Decisions From App Review B11 Pass 7 (2026-12-01)
 

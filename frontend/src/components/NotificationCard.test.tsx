@@ -10,6 +10,17 @@ function makeNotification(overrides: Partial<NotificationLogRecord> = {}): Notif
   return {
     id: 'notif-1',
     organization_id: 'org-1',
+    rule_id: null,
+    rule_name: null,
+    recipient_id: null,
+    recipient_email: null,
+    recipient_name: null,
+    category: null,
+    read_at: null,
+    error: null,
+    action_url: null,
+    metadata: null,
+    expires_at: null,
     channel: 'in_app',
     sent_at: '2026-08-11T16:31:00Z',
     created_at: '2026-08-11T16:31:00Z',
@@ -239,5 +250,23 @@ describe('NotificationCard collapsed body', () => {
     await expand(user);
 
     expect(body).not.toHaveAttribute('inert');
+  });
+});
+
+// NOTIF2-31: unread was told by colour and weight alone, which a screen
+// reader does not announce.
+describe('NotificationCard unread state', () => {
+  it('names an unread card as unread', () => {
+    renderWithRouter(<NotificationCard notification={makeNotification()} onMarkRead={vi.fn()} onTogglePin={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: /unread/i, expanded: false })).toBeInTheDocument();
+  });
+
+  it('does not call a read card unread', () => {
+    renderWithRouter(
+      <NotificationCard notification={makeNotification({ read: true })} onMarkRead={vi.fn()} onTogglePin={vi.fn()} />
+    );
+
+    expect(screen.getByRole('button', { expanded: false })).not.toHaveAccessibleName(/unread/i);
   });
 });

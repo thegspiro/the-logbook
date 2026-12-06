@@ -50,7 +50,8 @@ startup is described in
 ### Universal installer
 
 For Debian/Ubuntu/Raspberry Pi OS, Fedora/RHEL/Rocky/Alma/Amazon Linux, Alpine,
-Arch, macOS and WSL2, on x86_64, ARM64 or ARMv7. It has no interactive prompts,
+Arch, macOS and WSL2, on x86_64 or ARM64. The stack does not support 32-bit
+ARM. The installer has no interactive prompts,
 so it can be piped to `bash`:
 
 ```bash

@@ -67,7 +67,9 @@ Tables:
 
 ### 1. Authentication
 
-- **API Key Authentication**: Every request must include a valid API key
+- **API Key Authentication**: The organization, event and published History
+  data endpoints require a valid API key. The health check does not, and the
+  application-status endpoints use the emailed token instead.
 - **No User Sessions**: Public API is completely stateless
 - **Key Rotation**: API keys can be rotated/revoked at any time
 - **Key Expiration**: Optional expiration dates for API keys

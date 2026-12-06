@@ -1154,7 +1154,7 @@ const CrewGroup: React.FC<{
   );
 };
 
-const ReviewSubmissionsPage: React.FC = () => {
+const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQueueChanged }) => {
   const [activeView, setActiveView] = useState<ActiveView>('pending');
   const [submissions, setSubmissions] = useState<TrainingSubmission[]>([]);
   const [config, setConfig] = useState<SelfReportConfig | null>(null);
@@ -1226,6 +1226,7 @@ const ReviewSubmissionsPage: React.FC = () => {
         review.action === 'approve' ? 'approved' : review.action === 'reject' ? 'rejected' : 'sent back for revision';
       toast.success(`Submission ${actionLabel}`);
       void loadData();
+      onQueueChanged?.();
     } catch (err: unknown) {
       const msg = getErrorDetail(err) || 'Failed to review submission';
       toast.error(msg);
@@ -1240,6 +1241,7 @@ const ReviewSubmissionsPage: React.FC = () => {
         toast(`${skipped.member_name || 'One entry'}: ${skipped.reason}`);
       }
       void loadData();
+      onQueueChanged?.();
     } catch (err: unknown) {
       toast.error(getErrorDetail(err) || 'Failed to approve crew training');
     }

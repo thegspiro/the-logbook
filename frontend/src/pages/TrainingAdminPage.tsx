@@ -108,7 +108,7 @@ const TabContent: React.FC<{
     case 'waivers':
       return <TrainingWaiversTab />;
     case 'submissions':
-      return <ReviewSubmissionsPage />;
+      return <ReviewSubmissionsPage onQueueChanged={onQueueChanged} />;
     case 'waiver-requests':
       return <AttendanceWaiverQueuePage embedded />;
     case 'sessions':
@@ -173,8 +173,7 @@ const TabContent: React.FC<{
 
 export const TrainingAdminPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  // Bumped when the metrics settings tab saves, so the row above it reflects
-  // the new selection without a page reload.
+  // Refresh the summary when a tab saves metrics settings or changes its queue.
   const [frameToken, setFrameToken] = useState(0);
   const [attentionCounts, setAttentionCounts] = useState<Record<string, number>>({});
 

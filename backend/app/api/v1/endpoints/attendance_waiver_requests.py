@@ -16,6 +16,7 @@ GET    /training/waivers/requests/policy/alternate   - Who may be the officers'
 GET    /training/waivers/requests/policy/positions   - The positions to choose
                                                        from (training.manage)
 GET    /training/waivers/requests/eligibility        - May I ask about this session?
+GET    /training/waivers/requests/series-eligibility - ...about each one in its series?
 POST   /training/waivers/requests                    - Ask to be excused
 POST   /training/waivers/requests/with-attachments   - Ask, filing documents
 GET    /training/waivers/requests/attention          - Do I decide any? How many wait?
@@ -83,6 +84,7 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverPositionOptions,
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
+    AttendanceWaiverSeriesEligibilityResponse,
     AttendanceWaiverSubmit,
     QueueState,
     member_policy,
@@ -237,6 +239,34 @@ async def get_attendance_waiver_eligibility(
             str(current_user.organization_id), current_user, event_id
         )
     return AttendanceWaiverEligibilityResponse(**result.as_response())
+
+
+@router.get(
+    "/series-eligibility", response_model=AttendanceWaiverSeriesEligibilityResponse
+)
+async def get_attendance_waiver_series_eligibility(
+    event_id: str = Query(..., min_length=1, max_length=36),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The eligibility answer for each future occurrence of this session's
+    series, oldest first, for asking to be excused from all of them in one
+    form: one request each. Marks the occurrences that would take the caller
+    past their limit. Scoped to the caller.
+
+    **Authentication required**
+    """
+    with _refusals():
+        answers = await AttendanceWaiverService(db).series_eligibility(
+            str(current_user.organization_id), current_user, event_id
+        )
+    return AttendanceWaiverSeriesEligibilityResponse(
+        occurrences=[
+            AttendanceWaiverEligibilityResponse(**answer.as_response())
+            for answer in answers
+        ]
+    )
 
 
 @router.post(

@@ -4,7 +4,7 @@
  * Manages RSVP modal form state and submission logic for EventDetailPage.
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { eventService, userService } from '../services/api';
 import type { RSVPStatus, Event } from '../types/event';
@@ -16,11 +16,12 @@ import {
   type PhaseGateOccurrence,
 } from '../utils/errorHandling';
 import { useTimezone } from './useTimezone';
-import { formatDateTime } from '../utils/dateFormatting';
+import { formatDate, formatDateTime } from '../utils/dateFormatting';
 
 import { useConfirm } from '../contexts/ConfirmContext';
 import { useExcuseRequestForm } from './useExcuseRequestForm';
-import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
+import { getSeriesEligibility } from '../services/attendanceWaiverSeriesService';
+import type { AttendanceWaiverEligibility, AttendanceWaiverSeriesOccurrence } from '../types/attendanceWaiver';
 import { TRAINING_WAIVER_WORKFLOW, type AttendanceWaiverWorkflow } from '../utils/attendanceWaiverWorkflows';
 
 /**
@@ -31,6 +32,27 @@ import { TRAINING_WAIVER_WORKFLOW, type AttendanceWaiverWorkflow } from '../util
 export interface RsvpExcuseSource {
   eligibility: AttendanceWaiverEligibility | null;
   workflow: AttendanceWaiverWorkflow;
+}
+
+/**
+ * Asking to be excused from every future occurrence of a series at once
+ * (owner decision 2026-12-05): one request per occurrence, each decided on
+ * its own. What the form shows before sending.
+ */
+export interface RsvpExcuseSeries {
+  status: 'loading' | 'ready' | 'error';
+  /** The occurrences a request will be sent for, oldest first. */
+  allowed: AttendanceWaiverSeriesOccurrence[];
+  /** The occurrences the member cannot ask about, each with the reason. */
+  refused: AttendanceWaiverSeriesOccurrence[];
+  /** How many of `allowed` would be past the member's limit if all were approved. */
+  beyondCap: number;
+}
+
+interface SeriesAnswer {
+  eventId: string;
+  status: RsvpExcuseSeries['status'];
+  occurrences: AttendanceWaiverSeriesOccurrence[];
 }
 
 interface UseRSVPFormOptions {
@@ -110,6 +132,48 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
   const withdrawsPendingRequest =
     rsvpStatus !== RSVPStatusEnum.NOT_GOING && excuseEligibility?.existing_request_status === 'pending';
 
+  // A decline applied to the series asks about each of its occurrences.
+  const isSeries = Boolean(event && (event.is_recurring || event.recurrence_parent_id));
+  const seriesWorkflow = excuse?.workflow;
+  const excuseSeriesApplies =
+    showRSVPModal &&
+    rsvpApplyToSeries &&
+    isSeries &&
+    rsvpStatus === RSVPStatusEnum.NOT_GOING &&
+    excuseOffered &&
+    Boolean(seriesWorkflow);
+  const [seriesAnswer, setSeriesAnswer] = useState<SeriesAnswer | null>(null);
+  // Occurrences whose request went through, so submitting again after one
+  // failed sends only the rest.
+  const [seriesSent, setSeriesSent] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!excuseSeriesApplies || !eventId || !seriesWorkflow) return undefined;
+    let cancelled = false;
+    setSeriesAnswer({ eventId, status: 'loading', occurrences: [] });
+    getSeriesEligibility(seriesWorkflow.key, eventId).then(
+      (occurrences) => {
+        if (!cancelled) setSeriesAnswer({ eventId, status: 'ready', occurrences });
+      },
+      () => {
+        if (!cancelled) setSeriesAnswer({ eventId, status: 'error', occurrences: [] });
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [excuseSeriesApplies, eventId, seriesWorkflow]);
+
+  const excuseSeries: RsvpExcuseSeries | null =
+    excuseSeriesApplies && seriesAnswer && seriesAnswer.eventId === eventId
+      ? {
+          status: seriesAnswer.status,
+          allowed: seriesAnswer.occurrences.filter((o) => o.allowed),
+          refused: seriesAnswer.occurrences.filter((o) => !o.allowed),
+          beyondCap: seriesAnswer.occurrences.filter((o) => o.allowed && o.beyond_cap).length,
+        }
+      : null;
+
   const changeRsvpStatus = useCallback(
     (status: RSVPStatus) => {
       setRsvpStatus(status);
@@ -146,6 +210,8 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
     setRsvpApplyToSeries(false);
     setSubmitError(null);
     setRsvpSavedAwaitingRequest(false);
+    setSeriesAnswer(null);
+    setSeriesSent([]);
     resetExcuse();
   }, [resetExcuse]);
 
@@ -213,6 +279,8 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       setRsvpApplyToSeries(false);
       setSubmitError(null);
       setRsvpSavedAwaitingRequest(false);
+      setSeriesAnswer(null);
+      setSeriesSent([]);
       resetExcuse();
     } else {
       resetForm();
@@ -237,6 +305,25 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       // category does not leave a decline saved without its request.
       if (asking && !excuseForm.validate()) return;
       const newlyDeclined = declining && event?.user_rsvp?.status !== RSVPStatusEnum.NOT_GOING;
+
+      // A decline for the whole series asks about each occurrence. Which ones
+      // is settled before anything is saved, so a failed check leaves no
+      // decline saved without its requests.
+      let seriesOccurrences: AttendanceWaiverSeriesOccurrence[] | null = null;
+      if (rsvpApplyToSeries && isSeries && declining && excuseOffered && excuse) {
+        if (seriesAnswer?.eventId === eventId && seriesAnswer.status === 'ready') {
+          seriesOccurrences = seriesAnswer.occurrences;
+        } else {
+          try {
+            seriesOccurrences = await getSeriesEligibility(excuse.workflow.key, eventId);
+          } catch {
+            if (asking) {
+              setSubmitError('The sessions in this series could not be checked. Try again.');
+              return;
+            }
+          }
+        }
+      }
 
       try {
         setSubmitting(true);
@@ -325,7 +412,27 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
           }
         }
 
-        if (asking) {
+        if (asking && seriesOccurrences && excuse) {
+          const label = excuse.workflow.sessionLabel;
+          const targets = seriesOccurrences
+            .filter((o) => o.allowed && !seriesSent.includes(o.event_id))
+            .map((o) => ({ event_id: o.event_id, label: `${label} on ${formatDate(o.session_date, tz)}` }));
+          const { sent, complete } = await excuseForm.sendEach(targets);
+          const sentSoFar = [...seriesSent, ...sent];
+          setSeriesSent(sentSoFar);
+          if (!complete) {
+            // The form shows why; the RSVP is saved, so the next submit sends
+            // only the requests that have not gone.
+            setRsvpSavedAwaitingRequest(true);
+            setSubmitError(
+              `Your RSVP is saved as Not going and ${sentSoFar.length} of your requests to be excused were sent, but not all of them. Correct it below and submit again to send the rest.`
+            );
+            return;
+          }
+          if (sentSoFar.length > 0) {
+            toast.success(sentSoFar.length === 1 ? 'Request sent' : `${sentSoFar.length} requests sent`);
+          }
+        } else if (asking) {
           try {
             await excuseForm.send();
           } catch {
@@ -338,10 +445,17 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
             return;
           }
           toast.success('Request sent');
-        } else if (newlyDeclined && excuseOffered && excuse) {
-          // Chose not to ask: no reminder to ask (owner decision 2026-12-05).
-          // Best effort; a missed call costs one reminder email.
-          void excuse.workflow.service.declinedWithoutAsking(eventId).catch(() => undefined);
+        } else if ((newlyDeclined || seriesOccurrences) && excuseOffered && excuse) {
+          // Chose not to ask: no reminder to ask (owner decision 2026-12-05),
+          // for each occurrence they could have asked about when declining the
+          // series. Best effort; a missed call costs one reminder email. The
+          // server records it only where the member's RSVP says Not going.
+          const declined = seriesOccurrences
+            ? seriesOccurrences.filter((o) => o.allowed).map((o) => o.event_id)
+            : [eventId];
+          for (const id of declined) {
+            void excuse.workflow.service.declinedWithoutAsking(id).catch(() => undefined);
+          }
         }
 
         setShowRSVPModal(false);
@@ -373,6 +487,9 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       excuseOffered,
       askToBeExcused,
       rsvpSavedAwaitingRequest,
+      isSeries,
+      seriesAnswer,
+      seriesSent,
     ]
   );
 
@@ -403,6 +520,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       ask: askToBeExcused,
       setAsk: setAskToBeExcused,
       withdrawsPendingRequest,
+      series: excuseSeries,
     },
   };
 };

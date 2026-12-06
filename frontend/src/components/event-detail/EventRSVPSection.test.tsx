@@ -323,3 +323,36 @@ describe('EventRSVPSection member requests', () => {
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
   });
 });
+
+// Owner decision 2026-12-05: whoever runs the roster sees, beside a Not going
+// reply, whether the member asked to be excused and where that stands. The
+// reason is never on the roster; the server does not send it.
+describe('EventRSVPSection excuse requests', () => {
+  it('shows where each decliner’s request stands', () => {
+    setupRoster([
+      attendee(1, { status: 'not_going', excuse_request_status: 'pending' }),
+      attendee(2, { status: 'not_going', excuse_request_status: 'approved' }),
+      attendee(3, { status: 'not_going', excuse_request_status: 'denied' }),
+      attendee(4, { status: 'not_going', excuse_request_status: 'expired' }),
+      attendee(5, { status: 'not_going' }),
+    ]);
+
+    expect(screen.getByText('Excuse pending')).toBeInTheDocument();
+    expect(screen.getByText('Excused')).toBeInTheDocument();
+    expect(screen.getByText('Excuse denied')).toBeInTheDocument();
+    expect(screen.getByText('Excuse expired')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Excuse|^Excused$/)).toHaveLength(4);
+  });
+
+  it('says nothing on a row that is not a decline', () => {
+    setupRoster([attendee(1, { status: 'going', excuse_request_status: 'approved' })]);
+
+    expect(screen.queryByText('Excused')).not.toBeInTheDocument();
+  });
+
+  it('shows a status it does not know as it is rather than dropping it', () => {
+    setupRoster([attendee(1, { status: 'not_going', excuse_request_status: 'escalated' })]);
+
+    expect(screen.getByText('Excuse: escalated')).toBeInTheDocument();
+  });
+});

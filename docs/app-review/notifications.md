@@ -2,9 +2,115 @@
 
 **Prefix:** `NOTIF2` · **Iteration:** B11 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-15 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7)
+2026-10-15 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 ---
+
+## Pass 8 (2026-12-05) — in-flight saves, screen-reader state, erasure and bulk writes: 9 fixed, 2 flagged
+
+### Scope
+
+Pass 8 re-read the notifications module end to end, frontend and backend:
+the admin notifications page, the scheduling notifications panel, the member
+inbox and its send log, the admin service types, the erasure and anonymization
+paths, the struggling-member alert, and the mark-all-read endpoints. Every
+finding was re-checked against the code before it was recorded, and each fix
+has a test that was seen red on the unfixed code before the fix was applied.
+
+### Fixed
+
+#### NOTIF2-28 — MED-LOW — A scheduling notification section could be edited while it saved — ✅ FIXED
+
+`SchedulingNotificationsPanel` left every control live during a save, so a
+second change made mid-save was sent with the first section's stale state and
+one of the two writes was lost. Each section is now a `<fieldset>` disabled
+while that section saves.
+
+#### NOTIF2-29 — MED-LOW — Toggling a rule twice quickly sent two writes and miscounted — ✅ FIXED
+
+`NotificationsPage` did not track an in-flight rule toggle, so a double tap
+sent two opposite writes and the active-rule count moved twice. In-flight
+toggles are held in a `Set`, a second tap on the same rule is ignored, and the
+count change is worked out from the server's `updated.enabled` rather than from
+the request.
+
+#### NOTIF2-30 — LOW — A pin could be sent twice — ✅ FIXED
+
+The pin action had no in-flight guard. A `pinningIds` ref now drops a repeat
+request for a notification already being pinned.
+
+#### NOTIF2-31 — LOW — State shown only by colour or styling — ✅ FIXED
+
+- An unread card was marked only by its styling; it now carries an sr-only
+  "Unread".
+- The send log showed delivery by icon alone; it now reads "Delivered" or
+  "Not delivered: <error>" to a screen reader.
+- The role filter buttons carry `aria-pressed` and `type="button"`.
+
+#### NOTIF2-32 — LOW — Nullable API fields typed as always present — ✅ FIXED
+
+`adminServices.ts` typed fields the backend sends as `null` (optional ids,
+timestamps, error text) as plain strings. They are now `| null`; three
+formatting helpers accept `null`, and the fixtures in eleven test files were
+updated to match the real wire shape.
+
+#### NOTIF2-33 — LOW — Erasure could write a subject longer than its column — ✅ FIXED
+
+`notification_erasure.py` built the replacement subject without bounding it, so
+a long prefix overflowed the column under strict `sql_mode`. It is truncated to
+`_SUBJECT_LENGTH`.
+
+#### NOTIF2-34 — LOW — The struggling-member alert named a requirement by its id — ✅ FIXED
+
+The alert text read "Requirement <uuid> has had no progress update". It now
+reads "Requirement 'Name' has had no progress update in N days", or "A
+requirement …" when the name cannot be resolved.
+
+#### NOTIF2-35 — LOW — Mark-all-read loaded and saved every row — ✅ FIXED
+
+`mark_all_user_notifications_read` and `mark_all_logs_read` loaded each unread
+row and set it in Python. Both are now single bulk `UPDATE`s, scoped exactly as
+before. Test: `test_notification_mark_all_read_bulk.py`.
+
+#### NOTIF2-36 — MED-LOW — Anonymizing a member left their push subscriptions — ✅ FIXED
+
+`member_anonymization_service.py` cleared the member's record but kept their
+`PushSubscription` rows, so a device endpoint still identified the anonymized
+member and could still be sent to. The rows are deleted and counted in
+`push_subscriptions_deleted`.
+
+### Flagged
+
+- **NOTIF2-37 — departed members' recertification resets.** See
+  `docs/KNOWN_LIMITATIONS.md`.
+- **NOTIF2-38 — end-of-shift summary re-sends.** See
+  `docs/KNOWN_LIMITATIONS.md`; decide with NOTIF2-27.
+
+### Open (LOW)
+
+- A departed member receives one enrollment-expired bell notice. The run is
+  daily, so it is a single notice; NOTIF2-37 decides whether it should go at
+  all.
+- The CC box loses focus while its section saves, a side effect of the
+  NOTIF2-28 fieldset.
+
+### Verified
+
+- Every endpoint in the module keeps its permission gate and org scoping.
+- The bulk updates filter the same user and organization the per-row code did.
+- Anonymization's returned counts are internal; the endpoint reads named keys
+  only, so the new key changes no response.
+
+### Gate
+
+- Backend `pytest -k "notification or erasure or anonymi or struggling or push"`:
+  567 passed, 1 skipped (py_vapid not installed).
+- `flake8` (with flake8-pytest-style) and `black --check` on changed files:
+  clean.
+- Frontend Vitest for the module: 76 files, 772 tests passed.
+- `npm run typecheck`, `npm run typecheck:tests`, `eslint src --max-warnings 0`,
+  `npm run build` and the initial-bundle check: clean.
 
 ## Pass 7 (2026-12-01) — the remaining senders, the bell's own transaction, and pass 6's open list: 9 fixed, 2 flagged
 

@@ -307,9 +307,18 @@ restore drill **at least quarterly**:
 
 Set these deliberately and write them down; auditors and insurers ask.
 
-- **RPO (max acceptable data loss)** = your backup interval. The default
+- **Commit durability and binary logging (`docker-compose.prod.yml`)**: The
+  production Compose overlay overrides the development MySQL flags with
+  `innodb_flush_log_at_trx_commit=1`, `sync_binlog=1`, and binary logging
+  enabled (retaining local binlogs for 7 days by default via
+  `MYSQL_BINLOG_EXPIRE_SECONDS=604800`). Committed transactions are flushed to
+  disk before acknowledgment, and local binlogs allow point-in-time recovery
+  after a logical error when the MySQL data volume is intact.
+- **RPO (max acceptable data loss)** = your offsite backup interval for total
+  host or volume loss (unless you also ship binary logs offsite). The default
   nightly cron gives RPO ≈ 24h. If a day of lost check-ins, training records,
-  or form submissions is unacceptable, run the script more often.
+  or form submissions is unacceptable, run the script more often or ship
+  binlogs offsite.
 - **RTO (max acceptable downtime)** = your measured restore-drill time plus
   host-provisioning time. For a single-node Docker deployment, a practiced
   restore is typically under an hour once hardware is available.
