@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { organizationService } from '../services/api';
+import { subscribeToEnabledModules, type EnabledModulesResponse } from '../services/userServices';
 
 export interface EnabledModules {
   /**
@@ -37,31 +38,29 @@ export function useEnabledModules(): EnabledModules {
 
   useEffect(() => {
     let cancelled = false;
+    let receivedUpdate = false;
+    const apply = (res: EnabledModulesResponse) => {
+      // An essentials-only list can be deliberately configured; only the
+      // backend's configured flag distinguishes it from the permissive case.
+      setEnabledModules(res.configured ? new Set(res.enabled_modules) : null);
+      setIsLoading(false);
+    };
+    const unsubscribe = subscribeToEnabledModules((res) => {
+      receivedUpdate = true;
+      apply(res);
+    });
     organizationService
       .getEnabledModules()
       .then((res) => {
-        if (cancelled) return;
-        // Read the answer rather than infer it. This used to conclude
-        // "unconfigured" from an enabled list carrying nothing but the
-        // essentials — which is exactly what an organization that has
-        // deliberately switched every optional module off also returns. That
-        // department got the permissive branch: every gate passed, every
-        // disabled route rendered, and the requests behind them failed
-        // against the backend gate instead, so the switches appeared to do
-        // nothing. The backend now says which case it is.
-        setEnabledModules(res.configured ? new Set(res.enabled_modules) : null);
+        if (!cancelled && !receivedUpdate) apply(res);
       })
       .catch(() => {
-        /* default to null = show all */
-      })
-      .finally(() => {
-        // Settles on failure too: a module flag is not an access control, so a
-        // failed lookup has to fall through to "show it" rather than strand a
-        // route gate on a spinner forever.
+        // Without an answer, leave gates permissive rather than loading forever.
         if (!cancelled) setIsLoading(false);
       });
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, []);
 
