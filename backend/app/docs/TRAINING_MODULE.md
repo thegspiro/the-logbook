@@ -1443,7 +1443,10 @@ Recommended for:
 
 ### Overview
 
-The external training integration system allows organizations to connect to external training platforms (Vector Solutions, Target Solutions, Lexipol, etc.) and automatically import completed training records into The Logbook.
+Training managers connect providers in **Training Admin → Settings & Data →
+Integrations**. A sync stages completions; only Target Solutions automatically
+credits completions with a matched member. Other providers' completions wait
+in **Import Queue** for an officer to import.
 
 ### Supported Providers
 
@@ -1453,7 +1456,7 @@ The external training integration system allows organizations to connect to exte
 | Target Solutions | `target_solutions` | Public safety training and compliance    |
 | Lexipol          | `lexipol`          | Policy acknowledgment and training       |
 | I Am Responding  | `i_am_responding`  | Response tracking with training features |
-| Custom API       | `custom_api`       | Generic adapter for any compatible API   |
+| Custom API       | `custom_api`       | Pulls from a compatible REST endpoint    |
 
 #### Target Solutions _(2026-09-29)_
 
@@ -1475,8 +1478,9 @@ authenticated by `key` and `secret` query parameters, returning a CSV.
   up. The staged import records the hours it took from the course
   (`course_hours_credited`), and re-mapping compares a record against that
   rather than the course's current settings, so editing a course's hours
-  after crediting does not strand the hours it gave. Members are matched on the `Email` column against the
-  member's email, case- and whitespace-insensitive, skipping deleted members. An
+  after crediting does not strand the hours it gave. Members are matched on
+  the `Email` column first, then by `Employee ID` against the member's
+  membership number, skipping deleted members. An
   unmatched member stays in the user mappings and is auto-matched on a later
   sync unless an officer has set or cleared that mapping by hand.
 - **Credentials.** `api_secret` is required for this provider. Because key and
@@ -1650,6 +1654,9 @@ Bulk imports multiple external training records. Returns counts of imported, fai
 
 ### API Endpoints
 
+All endpoints below require `training.manage`. A sync request queues
+background work; read sync logs to see the result.
+
 #### Providers
 
 ```
@@ -1660,6 +1667,8 @@ PATCH  /api/v1/training/external/providers/{id}         # Update provider
 DELETE /api/v1/training/external/providers/{id}         # Delete provider
 POST   /api/v1/training/external/providers/{id}/test    # Test connection
 POST   /api/v1/training/external/providers/{id}/sync    # Trigger sync
+POST   /api/v1/training/external/providers/{id}/sync-categories  # Fetch provider categories
+POST   /api/v1/training/external/providers/{id}/upload-report   # Upload a Target Solutions completions CSV
 GET    /api/v1/training/external/providers/{id}/sync-logs  # Sync history
 ```
 
@@ -1668,6 +1677,8 @@ GET    /api/v1/training/external/providers/{id}/sync-logs  # Sync history
 ```
 GET    /api/v1/training/external/providers/{id}/category-mappings
 PATCH  /api/v1/training/external/providers/{id}/category-mappings/{mapping_id}
+GET    /api/v1/training/external/providers/{id}/course-mappings
+PATCH  /api/v1/training/external/providers/{id}/course-mappings/{mapping_id}
 GET    /api/v1/training/external/providers/{id}/user-mappings
 PATCH  /api/v1/training/external/providers/{id}/user-mappings/{mapping_id}
 ```
@@ -1675,7 +1686,7 @@ PATCH  /api/v1/training/external/providers/{id}/user-mappings/{mapping_id}
 #### Imports
 
 ```
-GET    /api/v1/training/external/providers/{id}/imports
+GET    /api/v1/training/external/providers/{id}/imports  # Optional sync_log_id filters by latest sync
 POST   /api/v1/training/external/providers/{id}/imports/{import_id}/import
 POST   /api/v1/training/external/providers/{id}/imports/bulk
 POST   /api/v1/training/external/providers/{id}/imports/import-matched

@@ -608,23 +608,23 @@ Shift remaining control]**
 
 ### EXTERNAL TRAINING (11:15 – 11:45)
 
-**[SCREEN: Training Admin → Records → Submissions (Review Submissions)]**
+**[SCREEN: Training Admin → Records → Submissions to Review]**
 
 > "Training taken outside the department — courses at the fire academy,
 > conferences, mutual aid training — reaches you two ways. Members submit it
-> themselves with **Submit Training**, and it waits for you on **Review
-> Submissions**. Once approved, it counts toward their compliance requirements
+> themselves with **Submit Training**, and it waits for you on **Submissions
+> to Review**. Once approved, it counts toward any requirements it matches,
 > just like internal training."
 
-**[SCREEN: Training Admin → Setup → Integrations (External Training
+**[SCREEN: Training Admin → Settings & Data → Integrations (External Training
 Integrations): a provider card with Sync Now and Mappings, then the Import
 Queue]**
 
 > "Or, if your members train on a platform like Target Solutions or Vector
-> Solutions, connect it under **Integrations**. Completed courses sync in on
-> their own and land in the **Import Queue** for you to check, and every so
-> often it re-reads the last thirty days so a late correction on their side
-> isn't missed."
+> Solutions, connect it under **Integrations** and verify the connection to
+> use scheduled sync. Target Solutions credits matched members automatically
+> and rechecks the last thirty days daily for backdated completions. With
+> other providers, new completions wait in the **Import Queue** for review."
 
 **[SCREEN: Mappings window, matching an external user to a member; then the
 provider's Import Queue with the **Import matching pending records** button]**

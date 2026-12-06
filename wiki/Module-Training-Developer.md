@@ -6,37 +6,40 @@ training module. What the module does and how departments use it is on
 
 ## Pages
 
-| URL                                             | Page                                         | Permission                               |
-| ----------------------------------------------- | -------------------------------------------- | ---------------------------------------- |
-| `/training`                                     | My Training                                  | Authenticated                            |
-| `/training/my-training`                         | My Training (alias)                          | Authenticated                            |
-| `/training/submit`                              | Submit Training                              | Authenticated                            |
-| `/training/courses`                             | Course Library                               | Authenticated                            |
-| `/training/programs`                            | Training Programs                            | Authenticated                            |
-| `/training/programs/:programId`                 | Program Detail                               | Authenticated                            |
-| `/training/my-progress/:enrollmentId`           | My Program Progress (read-only student view) | Authenticated                            |
-| `/training/my-skill-tests/:testId`              | My Skill Test result (read-only)             | Authenticated                            |
-| `/training/knowledge-tests`                     | My Knowledge Tests                           | Authenticated                            |
-| `/training/knowledge-tests/attempts/:attemptId` | Knowledge Test attempt                       | Authenticated                            |
-| `/training/cohorts`                             | Course Cohorts                               | `training.manage`                        |
-| `/training/cohorts/:cohortId`                   | Cohort Detail                                | `training.manage`                        |
-| `/training/admin`                               | Training Admin Hub                           | `training.manage`                        |
-| `/training/skills-testing`                      | Skills Testing Hub                           | Authenticated                            |
-| `/training/skills-testing/templates/new`        | Template Builder (new)                       | `training.manage`                        |
-| `/training/skills-testing/templates/:id`        | Template Builder (view)                      | `training.manage`                        |
-| `/training/skills-testing/templates/:id/edit`   | Template Builder (edit)                      | `training.manage`                        |
-| `/training/skills-testing/test/new`             | Start Skill Test                             | Authenticated                            |
-| `/training/skills-testing/test/:testId`         | Active Skill Test                            | Authenticated                            |
-| `/training/skills-testing/test/:testId/active`  | Active Skill Test (alias)                    | Authenticated                            |
-| `/training/skills-testing/print/template`       | Skill sheet print                            | Authenticated                            |
-| `/training/skills-testing/print/scorecard`      | Skill test scorecard print                   | Authenticated                            |
-| `/training/log-shift`                           | Manual Shift Report                          | `training.manage`                        |
-| `/training/approve/:token`                      | Approve training credit (emailed link)       | `training.manage`                        |
-| `/training/compliance-config`                   | Compliance Requirements Config               | `compliance.manage` or `settings.manage` |
-| `/training/print/member`                        | Member Training History print                | Authenticated                            |
-| `/training/print/program`                       | Training Program print                       | Authenticated                            |
-| `/training/print/compliance`                    | Compliance Matrix print                      | `training.manage`                        |
-| `/members/:userId/training`                     | Member Training History                      | Authenticated                            |
+| URL                                             | Page                                         | Permission                                                                                     |
+| ----------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `/training`                                     | My Training                                  | Authenticated                                                                                  |
+| `/training/my-training`                         | My Training (alias)                          | Authenticated                                                                                  |
+| `/training/submit`                              | Submit Training                              | Authenticated                                                                                  |
+| `/training/record-crew`                         | Record Crew Training                         | Authenticated; recording requires `training.manage` or eligibility to serve as a shift officer |
+| `/training/courses`                             | Course Library                               | Authenticated                                                                                  |
+| `/training/programs`                            | Training Programs                            | Authenticated                                                                                  |
+| `/training/programs/:programId`                 | Program Detail                               | Authenticated                                                                                  |
+| `/training/my-progress/:enrollmentId`           | My Program Progress (read-only student view) | Authenticated                                                                                  |
+| `/training/my-skill-tests/:testId`              | My Skill Test result (read-only)             | Authenticated                                                                                  |
+| `/training/knowledge-tests`                     | My Knowledge Tests                           | Authenticated                                                                                  |
+| `/training/knowledge-tests/attempts/:attemptId` | Knowledge Test attempt                       | Authenticated                                                                                  |
+| `/training/cohorts`                             | Course Cohorts                               | `training.manage`                                                                              |
+| `/training/cohorts/:cohortId`                   | Cohort Detail                                | Authenticated; the API checks roster membership or officer access                              |
+| `/training/admin`                               | Training Admin Hub                           | `training.manage`                                                                              |
+| `/attendance-waivers`                           | Session Waiver Request Queue                 | Authenticated; API limits the queue to requests the caller may decide                          |
+| `/attendance-waivers/:id`                       | Session Waiver Request                       | Authenticated; API checks requester or decider access                                          |
+| `/training/skills-testing`                      | Skills Testing Hub                           | Authenticated                                                                                  |
+| `/training/skills-testing/templates/new`        | Template Builder (new)                       | `training.manage`                                                                              |
+| `/training/skills-testing/templates/:id`        | Template Builder (view)                      | `training.manage`                                                                              |
+| `/training/skills-testing/templates/:id/edit`   | Template Builder (edit)                      | `training.manage`                                                                              |
+| `/training/skills-testing/test/new`             | Start Skill Test                             | Authenticated                                                                                  |
+| `/training/skills-testing/test/:testId`         | Active Skill Test                            | Authenticated                                                                                  |
+| `/training/skills-testing/test/:testId/active`  | Active Skill Test (alias)                    | Authenticated                                                                                  |
+| `/training/skills-testing/print/template`       | Skill sheet print                            | Authenticated                                                                                  |
+| `/training/skills-testing/print/scorecard`      | Skill test scorecard print                   | Authenticated                                                                                  |
+| `/training/log-shift`                           | Manual Shift Report                          | `training.manage`                                                                              |
+| `/training/approve/:token`                      | Approve training credit (emailed link)       | `training.manage`                                                                              |
+| `/training/compliance-config`                   | Compliance Requirements Config               | `compliance.manage` or `settings.manage`                                                       |
+| `/training/print/member`                        | Member Training History print                | Authenticated                                                                                  |
+| `/training/print/program`                       | Training Program print                       | Authenticated                                                                                  |
+| `/training/print/compliance`                    | Compliance Matrix print                      | `training.manage`                                                                              |
+| `/members/:userId/training`                     | Member Training History                      | Authenticated                                                                                  |
 
 All routes also require the Training module to be enabled for the
 organization.
@@ -400,6 +403,12 @@ POST   /api/v1/training/cohorts/{id}/members/{user_id}/missed-classes/{class_id}
 DELETE /api/v1/training/cohorts/{id}/members/{user_id}     # Withdraw a member; clears their upcoming RSVPs
 ```
 
+**Cohort detail access.** A caller with `training.manage` or
+`training.view_all` can read the roster and attendance data for their
+organization's cohorts. Other callers can read only the class schedule of a
+cohort they are on; non-roster members get a 404. The frontend shows officer
+controls only with `training.manage`.
+
 **Syllabus classes.** `class_course_id` is **required** — every class teaches
 a real catalog course, which supplies its credit hours, certification
 settings and categories; title, credit hours and instructor default from it.
@@ -466,6 +475,19 @@ POST   /api/v1/training/submissions/{id}/review            # Review submission (
 POST   /api/v1/training/submissions/{id}/reverse-approval  # Undo an approval (voids record, un-applies credit, reopens) (training.manage)
 ```
 
+**Crew submissions.** These use the same submissions router and module gate:
+
+```
+GET    /api/v1/training/submissions/crew/context             # Recording eligibility and member picker
+GET    /api/v1/training/submissions/crew/shifts              # Shifts and crew suggestions (eligible recorders)
+POST   /api/v1/training/submissions/crew                     # One pending_review submission per attendee (eligible recorders)
+POST   /api/v1/training/submissions/crew/{batch_id}/approve  # Approve pending entries as recorded (training.manage)
+```
+
+The recorder cannot approve the batch or any entry they recorded. A
+reviewer who attended can approve their crewmates in the batch, but the
+service skips their own submission.
+
 **Attachments.** PDF, JPG or PNG, at most 10 MB, type checked by content,
 stored under a server-generated name in the organization's self-reports
 storage area. `with-attachment` sends the certificate with the submission so
@@ -516,6 +538,10 @@ for a waiver named by `member_leaves_of_absence.linked_training_waiver_id`.
 returns another member's waiver.
 
 ### External Training Integration
+
+All of these endpoints require `training.manage`. A manual sync request
+queues background work; poll sync logs for the result. Filter the imports
+list by `sync_log_id` to see the completions whose latest sync was that run.
 
 ```
 GET    /api/v1/training/external/providers                 # List providers

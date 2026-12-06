@@ -48,8 +48,9 @@ and confirm that approved credit appears in history and compliance.
    date, hours, notes and evidence.
 3. Approve only when the evidence supports the record. Otherwise send it back
    or reject it with a useful reason.
-4. Confirm that an approval updates the member's history and their
-   [compliance](#compliance-matrix).
+4. Confirm that the approved record appears in the member's history. If it
+   matches an active requirement and its counting window, verify the credit
+   on the [Compliance Matrix](#compliance-matrix).
 
 ### Try It: Submission to Credit
 
@@ -61,6 +62,24 @@ and confirm that approved credit appears in history and compliance.
   hours — not only a pop-up success message.
 - **Variation:** The certificate shows a different date than the submission.
   What should the reviewer check before deciding?
+
+## Find the Right Training Workflow
+
+| What you need to do                                          | Where to start                                                                                                                                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check what you owe or what has already been credited         | **Training → My Training**; see [My Training](#my-training-dashboard) and [History](#the-history-tab).                                                                                         |
+| Log a class you took outside the department                  | **Training → Submit Training**; see [Submitting Training Records](#submitting-training-records).                                                                                               |
+| Log an on-shift drill for everyone who attended              | **Training → Submit Training → Record crew training**, if you can serve as a shift officer or manage training records; see [Recording Crew Training](#recording-crew-training).                |
+| Record credit for a scheduled Training event                 | [Finalize the session](#finalizing-a-training-session) instead of submitting the drill again.                                                                                                  |
+| Ask to miss a session that counts toward attendance          | Open the event and [ask to be excused](#asking-to-be-excused-from-a-training-session-2026-11-11). This is separate from an officer-granted [training waiver](#waivers).                        |
+| Schedule a course made up of several classes                 | **Training Admin → Records → Course Cohorts**; see [Multi-Class Courses & Cohorts](#multi-class-courses--cohorts).                                                                             |
+| Set a member obligation or build a phased path toward a role | **Training Admin → Curriculum → Requirements** or **Programs**; see [Training Requirements](#training-requirements) or [Training Pipelines](#training-pipelines).                              |
+| Review credit or investigate a compliance shortfall          | **Training Admin → Records → Submissions to Review** or **Overview → Compliance Matrix**; see [Reviewing Submissions](#reviewing-submissions) and the [Compliance Matrix](#compliance-matrix). |
+| Bring in training from another system                        | **Training Admin → Settings & Data**: [Integrations](#external-training-integrations) for a connected provider, or [Import History](#historical-import) for a file of historical records.      |
+
+If a page or action is missing, check whether the training module is enabled,
+whether you have the required permission, and whether your department has
+enabled that feature or chosen that practical-skills method.
 
 ---
 
@@ -411,8 +430,8 @@ else. The page is titled **Submit External Training**.
    where asked.
 6. If the training earned a certification, tick **This training earned a
    certification** and fill in its details.
-7. Attach the certificate on the same form. It can be a PDF, JPG or PNG, up to
-   10 MB.
+7. If required, or if you have supporting evidence, attach it on the same
+   form. It can be a PDF, JPG or PNG, up to 10 MB.
 8. Select **Submit Training**.
 
 Your department decides which fields are required. Required fields are marked
@@ -433,21 +452,6 @@ with a red asterisk.
 > Training with the officer's note. It says "Your hours are not counted yet".
 > Select **Fix and Resubmit** to correct it, or **Withdraw** to remove it.
 
-> **Ran a drill on shift?** If you can serve as a shift officer, Submit
-> Training shows "Ran a drill on shift? Record it once for everyone who was
-> there." Select **Record crew training** to log the drill once for the whole
-> crew. Each member present gets an entry waiting for a training officer's
-> approval; nobody is credited until it is approved.
->
-> _(2026-11-23)_ **Record Crew Training** flags every problem at once, each on
-> its own field: a blank topic ("Enter what the training covered."), no date
-> or a date in the future, no length, or nobody ticked under **Members
-> present**. **Fix these before sending** at the top lists them and takes the
-> focus. Before, it showed one message at a time at the foot of the page.
-> Nothing is sent until every field is fixed, and a field the server refuses is
-> marked the same way. Reloading or closing the tab with a drill typed in makes
-> the browser ask first.
-
 > **Hint:** If you are submitting for a certification, attach the certificate.
 > It helps officers check and approve your record faster.
 
@@ -458,6 +462,23 @@ time shows the start time as blank.
 ![The member's inbox with the training-submission stack open: "Training submission approved with changes", the Hours 3 → 2 line, the officer's notes and View My Submissions](./images/02-109-approved-with-changes-notice.png)
 
 ![Submit External Training with a returned submission at the top: the officer's note, "Returned … · Your hours are not counted yet", and Fix and Resubmit / Withdraw](./images/02-110-returned-submission.png)
+
+### Recording Crew Training
+
+If you can serve as a shift officer, or have **Manage training records**,
+open **Training → Submit Training → Record crew training**. You do not
+have to be the officer assigned to that shift.
+
+1. Enter the drill's topic, date and length.
+2. If you link a shift, check the people selected from its crew. Under
+   **Members present**, keep only the people who actually trained.
+3. Select **Send for review**. **Sent for review** confirms how many member
+   entries were created. None counts as credit yet.
+
+If **Fix these before sending** appears, use the messages beside the fields
+to correct the topic, date, length or attendance before trying again. If
+you leave the page with unsaved changes, the browser asks before closing
+or reloading it.
 
 ### What Records Officers Should Know About Certificate Files
 
@@ -2322,6 +2343,12 @@ could not be loaded."_ appears with its own **Try again**.
 > **You cannot approve your own submission.** If you submit your own training,
 > a **different** officer must approve it. You can still reject your own
 > submission or send it back.
+
+**Crew drills are grouped.** Find the **Crew training: [topic]** card to
+check who attended. Open a member's entry to adjust their hours or reject it, then
+select **Approve all N** to accept the remaining pending entries as recorded.
+The person who recorded the drill cannot approve it. If the reviewing
+officer attended, their own entry stays pending for a different officer.
 
 ### Who Is Told, In-App
 
@@ -4858,6 +4885,12 @@ training providers. You can:
 - match the provider's courses to your library courses;
 - see sync history and imported records.
 
+**Syncing is not the same as awarding credit.** Target Solutions adds
+completions to training history automatically when the member is matched.
+Other providers stage their completions for an officer to import. Check
+**Sync History** to see what a run did and **Import Queue** for anything still
+waiting.
+
 The page has four tabs:
 
 - **Providers** — one card per provider, with its name and platform, whether
@@ -4891,8 +4924,9 @@ For a **Target Solutions** provider, the sync line reads "Every 1h · review
 daily at 02:00". That is a frequent pull of new completions plus a daily
 re-check of the last 30 days, because Target Solutions lets a completion be
 recorded for a past date. Its setup form asks for an **API Key** and an **API
-Secret** (both required). Members are matched by the email on the completions
-report. See
+Secret** (both required for API pulls). The sync tries the email on the
+completions report, then the Employee ID against the Logbook membership
+number. See
 [Integrations › Setting up Target Solutions](./16-integrations.md#setting-up-target-solutions).
 
 **Zero-hour completions take the course's hours** _(2026-11-08)_. A provider
@@ -4932,7 +4966,7 @@ and **Edit Provider** name each problem under its field and list them in
 **Check these fields** at the top, instead of the browser's pop-up bubbles.
 **Add Provider** still needs a name, the API address, the key (the AccessToken
 for Vector Solutions) and, for Target Solutions, the API secret, and the
-address must be a full one starting with `https://` (or `http://`). A new
+address must be a full one starting with `https://` in production. A new
 provider is added only once nothing is flagged. Editing saves everything else
 and says, for example, _"Provider saved, except name. Fix it and save
 again."_; the refused field keeps its stored value. The name (255 characters)
