@@ -86,6 +86,14 @@ The arithmetic ran on timestamps read in the department's zone, so in Berlin
 January was compared with 2 December – 1 January. It uses `addCalendarDays`
 and `calendarDaysBetween`.
 
+Follow-up (PR review): a report run with either date left blank runs
+open-ended, so there is no previous period of the same length, and Compare
+stayed offered and ignored the click. Compare now reads the period the open
+report was run for (`activeReportExport`), not the picker's current dates; when
+either end is missing it is disabled and a line beneath it, linked by
+`aria-describedby`, says a start and an end date are needed.
+`ReportsPage.comparison.test.tsx` covers it.
+
 #### RPT2-72 — LOW-MED — A failed comparison was invisible — ✅ FIXED
 
 Its error went to the page banner, hidden while a report is open. It shows in
