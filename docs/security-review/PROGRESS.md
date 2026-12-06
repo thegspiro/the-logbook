@@ -82,9 +82,12 @@ section).
 
 **Next feature:** 21 (Admin hours) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19)** — see this row once the PR is opened (this
-pass's own commit records the branch/PR number here in a follow-up commit
-on the same branch, per the skill's Step 8/10 — never a separate PR).
+**PR (this pass, pass 19)** —
+[#4989](https://github.com/thegspiro/the-logbook/pull/4989), branch
+`claude/security-review-compliance-p19` (prior pass 15 used
+`claude/security-review-compliance-p15`; this is a new, never-before-used
+branch name per Pitfall #24). Subscribed to PR activity; awaiting CI and
+merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing,
