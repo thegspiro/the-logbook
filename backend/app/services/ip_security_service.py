@@ -33,29 +33,25 @@ from app.services.separation_of_duties import assert_different_person
 MAX_EXCEPTION_DURATION_DAYS = 90
 
 
-def address_spellings(ip_address: str) -> Set[str]:
-    """Every stored spelling that names exactly the host ``ip_address`` names.
+def host_identity(ip_address: str) -> str:
+    """One string per host, whatever spelling of its address is given.
 
-    A dual-stack listener reports an IPv4 peer as ``::ffff:a.b.c.d``, and an
-    exception requested from either spelling is stored as typed, so an
-    approval for one never matched a peer seen as the other. The set holds the
-    address as given, its canonical form, and for an IPv4 address or an
-    IPv4-mapped IPv6 address the other of that pair -- the same host under
-    RFC 4291 section 2.5.5.2, never a different one. Other IPv6 prefixes that
+    A dual-stack listener reports an IPv4 peer as ``::ffff:a.b.c.d``, and
+    before W74 an exception was stored exactly as typed, so a stored approval
+    can hold any of the many spellings of one address: ``::ffff:c633:64d1``,
+    ``0:0:0:0:0:ffff:c633:64d1``, upper case, leading zeros. They are reduced
+    to the canonical form, with an IPv4-mapped IPv6 address (RFC 4291 section
+    2.5.5.2) reduced to the IPv4 address it is. Other IPv6 prefixes that
     embed IPv4 bits (``::a.b.c.d``, NAT64's ``64:ff9b::/96``) are other hosts
-    and are not added. Unparseable input matches only itself.
+    and keep their IPv6 form. Unparseable input is its own identity.
     """
-    spellings = {ip_address}
     try:
         parsed = ipaddress.ip_address(ip_address.strip())
     except ValueError:
-        return spellings
-    spellings.add(str(parsed))
-    if isinstance(parsed, ipaddress.IPv4Address):
-        spellings.add(str(ipaddress.IPv6Address(f"::ffff:{parsed}")))
-    elif parsed.ipv4_mapped is not None:
-        spellings.add(str(parsed.ipv4_mapped))
-    return spellings
+        return ip_address
+    if isinstance(parsed, ipaddress.IPv6Address) and parsed.ipv4_mapped is not None:
+        return str(parsed.ipv4_mapped)
+    return str(parsed)
 
 
 def _live_or_pending() -> Any:
@@ -124,10 +120,10 @@ class IPSecurityService:
             ValueError: If validation fails
         """
         # W74: any string was accepted ("999.1.1.1", "not-an-ip"), and an
-        # approved one could never match: exceptions are found by exact
-        # comparison with the request's client address
-        # (ip_has_active_allowlist_exception), so only a single address, in
-        # its canonical spelling, can work.
+        # approved one could never match: exceptions are found by the host
+        # the request's client address names
+        # (ip_has_active_allowlist_exception), so only a single address can
+        # work. It is stored in its canonical spelling.
         try:
             ip_address = str(ipaddress.ip_address(ip_address.strip()))
         except ValueError:
@@ -595,16 +591,20 @@ class IPSecurityService:
         department's.
         """
         now = datetime.now(timezone.utc)
+        # Compared by host identity rather than in SQL: the stored spelling is
+        # whatever was typed before W74, and no finite set of spellings covers
+        # them all. Approvals in date are few -- each lasts at most
+        # MAX_EXCEPTION_DURATION_DAYS -- and this runs only for a request a
+        # country block has already stopped.
         result = await db.execute(
-            select(IPException.id)
-            .where(IPException.ip_address.in_(address_spellings(ip_address)))
+            select(IPException.ip_address)
             .where(IPException.exception_type == IPExceptionType.ALLOWLIST)
             .where(IPException.approval_status == IPExceptionApprovalStatus.APPROVED)
             .where(IPException.valid_from <= now)
             .where(IPException.valid_until > now)
-            .limit(1)
         )
-        return result.first() is not None
+        peer = host_identity(ip_address)
+        return any(host_identity(stored) == peer for stored in result.scalars())
 
     # ============================================
     # Maintenance: Expire Old Exceptions
