@@ -16,11 +16,16 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from pydantic import TypeAdapter
-from sqlalchemy import delete
+from sqlalchemy import delete, text
 
+from app.api.dependencies import get_current_user
+from app.api.v1.endpoints import audit_logs as audit_logs_endpoints
 from app.api.v1.endpoints.audit_logs import list_audit_logs
 from app.core.audit import audit_logger
+from app.core.database import get_db
 from app.models.audit import AuditLog, AuditLogCheckpoint
 from app.models.ip_security import (
     IPException,
@@ -124,8 +129,7 @@ async def test_a_chain_emptied_by_archival_still_verifies(db_session):
     first, last = await _two_sealed_rows_on_an_empty_chain(db_session)
     await audit_logger.create_checkpoint(db_session, first.id, first.id)
     boundary = await audit_logger.create_checkpoint(db_session, last.id, last.id)
-    boundary.archived_at = datetime.now(timezone.utc)
-    boundary.last_log_hash = last.current_hash
+    _mark_archived(boundary, last.current_hash, signed=True)
     await db_session.flush()
 
     await _delete_every_row(db_session)
@@ -133,6 +137,76 @@ async def test_a_chain_emptied_by_archival_still_verifies(db_session):
 
     assert result["errors"] == []
     assert result["verified"] is True
+
+
+def _mark_archived(checkpoint, last_hash, *, signed, attestation=None):
+    """Stamp ``checkpoint`` the way retention archival does.
+
+    ``signed`` attaches the keyed attestation archival computes; otherwise the
+    marker carries ``attestation`` as given -- what a database writer without
+    the signing key can produce.
+    """
+    checkpoint.archived_at = datetime.now(timezone.utc)
+    checkpoint.last_log_hash = last_hash
+    checkpoint.archive_attestation = (
+        audit_logger.compute_archive_attestation(
+            checkpoint.first_log_id, checkpoint.last_log_id, last_hash
+        )
+        if signed
+        else attestation
+    )
+
+
+@pytest.mark.parametrize("attestation", [None, "0" * 64])
+async def test_an_unattested_archive_marker_does_not_hide_a_deleted_chain(
+    db_session, attestation
+):
+    """Archival's markers are signed so that database access alone cannot
+    sanction a deletion; an unsigned or forged one is no marker at all."""
+    first, last = await _two_sealed_rows_on_an_empty_chain(db_session)
+    await audit_logger.create_checkpoint(db_session, first.id, first.id)
+    boundary = await audit_logger.create_checkpoint(db_session, last.id, last.id)
+    _mark_archived(boundary, last.current_hash, signed=False, attestation=attestation)
+    await db_session.flush()
+
+    await _delete_every_row(db_session)
+    result = await audit_logger.verify_integrity(db_session)
+
+    assert result["verified"] is False
+    assert _tail_errors(result), result["errors"]
+
+
+async def test_marking_the_only_checkpoint_archived_does_not_hide_its_rows(
+    db_session,
+):
+    first, last = await _two_sealed_rows_on_an_empty_chain(db_session)
+    checkpoint = await audit_logger.create_checkpoint(db_session, first.id, last.id)
+    _mark_archived(checkpoint, last.current_hash, signed=False)
+    await db_session.flush()
+
+    await _delete_every_row(db_session)
+    result = await audit_logger.verify_integrity(db_session)
+
+    assert result["verified"] is False
+    assert _tail_errors(result), result["errors"]
+
+
+async def test_an_unsigned_marker_on_the_tail_does_not_hide_a_truncation(
+    db_session,
+):
+    """Rows remain, the newest is deleted, and its checkpoint is stamped
+    archived to drop it out of the tail check."""
+    first, last = await _two_sealed_rows_on_an_empty_chain(db_session)
+    checkpoint = await audit_logger.create_checkpoint(db_session, first.id, last.id)
+    _mark_archived(checkpoint, last.current_hash, signed=False)
+    await db_session.execute(delete(AuditLog).where(AuditLog.id == last.id))
+    await db_session.flush()
+    db_session.expunge_all()
+
+    result = await audit_logger.verify_integrity(db_session)
+
+    assert result["verified"] is False
+    assert _tail_errors(result), result["errors"]
 
 
 async def test_a_chain_with_no_checkpoint_and_no_rows_verifies(db_session):
@@ -206,6 +280,125 @@ async def test_date_filters_are_the_departments_calendar_days(db_session):
     assert body["total"] == 2
 
 
+async def _http_client(db, user):
+    """The audit-log router over HTTP, so FastAPI parses the query string."""
+    position_id = str(uuid.uuid4())
+    await db.execute(
+        text(
+            "INSERT INTO positions (id, organization_id, name, slug, permissions) "
+            "VALUES (:id, :org, 'Auditor', :slug, :permissions)"
+        ),
+        {
+            "id": position_id,
+            "org": user.organization_id,
+            "slug": f"aud-{position_id[:8]}",
+            "permissions": '["audit.view"]',
+        },
+    )
+    await db.execute(
+        text("INSERT INTO user_positions (user_id, position_id) VALUES (:u, :p)"),
+        {"u": user.id, "p": position_id},
+    )
+    await db.refresh(user, ["positions"])
+
+    async def same_session():
+        yield db
+
+    app = FastAPI()
+    app.include_router(audit_logs_endpoints.router, prefix="/audit-logs")
+    app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[get_db] = same_session
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+
+async def _stamped_rows(db, org, user, stamps):
+    for event_type, stamp in stamps.items():
+        row = await audit_logger.create_log_entry(
+            db,
+            event_type=event_type,
+            event_category="p8_dates",
+            severity="info",
+            event_data={},
+            user_id=user.id,
+            organization_id=org.id,
+        )
+        assert row is not None
+        row.timestamp = stamp
+    await db.flush()
+
+
+async def _listed(client, **params):
+    response = await client.get(
+        "/audit-logs", params={"event_category": "p8_dates", **params}
+    )
+    assert response.status_code == 200, response.text
+    return sorted(row["event_type"] for row in response.json()["logs"])
+
+
+async def test_timestamp_filters_are_exact_instants_over_http(db_session):
+    """The documented form: a full timestamp is the instant it names, both
+    bounds inclusive, whatever the department's timezone."""
+    org, user = await _seed(db_session, tz="America/New_York")
+    await _stamped_rows(
+        db_session,
+        org,
+        user,
+        {
+            "p8_jan_31_late": datetime(2026, 1, 31, 23, 0, tzinfo=timezone.utc),
+            "p8_feb_1_midnight": datetime(2026, 2, 1, 0, 0, tzinfo=timezone.utc),
+            "p8_feb_1_noon": datetime(2026, 2, 1, 12, 0, tzinfo=timezone.utc),
+            "p8_feb_1_evening": datetime(2026, 2, 1, 18, 0, tzinfo=timezone.utc),
+        },
+    )
+    async with await _http_client(db_session, user) as client:
+        assert await _listed(
+            client, start_date="2026-01-01T00:00:00Z", end_date="2026-02-01T00:00:00Z"
+        ) == ["p8_feb_1_midnight", "p8_jan_31_late"]
+        assert await _listed(
+            client, start_date="2026-02-01T00:00:00Z", end_date="2026-02-01T12:00:00Z"
+        ) == ["p8_feb_1_midnight", "p8_feb_1_noon"]
+        # An offset is honoured: 07:00 in New York is noon UTC.
+        assert await _listed(
+            client,
+            start_date="2026-02-01T00:00:01Z",
+            end_date="2026-02-01T07:00:00-05:00",
+        ) == ["p8_feb_1_noon"]
+        # No offset reads as UTC, as the stored timestamps are.
+        assert await _listed(client, start_date="2026-02-01T12:00:00") == [
+            "p8_feb_1_evening",
+            "p8_feb_1_noon",
+        ]
+        bad = await client.get("/audit-logs", params={"end_date": "yesterday"})
+        assert bad.status_code == 422, bad.text
+
+
+async def test_bare_dates_are_department_days_over_http(db_session):
+    org, user = await _seed(db_session, tz="America/New_York")
+    await _stamped_rows(
+        db_session,
+        org,
+        user,
+        {
+            # 22:00 on 3 December in New York.
+            "p8_day_before": datetime(2026, 12, 4, 3, 0, tzinfo=timezone.utc),
+            "p8_day_mid": datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc),
+            # 23:30 on 4 December in New York, already 5 December in UTC.
+            "p8_day_late": datetime(2026, 12, 5, 4, 30, tzinfo=timezone.utc),
+            # 00:30 on 5 December in New York.
+            "p8_day_after": datetime(2026, 12, 5, 5, 30, tzinfo=timezone.utc),
+        },
+    )
+    async with await _http_client(db_session, user) as client:
+        assert await _listed(
+            client, start_date="2026-12-04", end_date="2026-12-04"
+        ) == ["p8_day_late", "p8_day_mid"]
+        # One bound of each form: a day from its local midnight, an instant
+        # exactly.
+        assert await _listed(
+            client, start_date="2026-12-04", end_date="2026-12-04T15:00:00Z"
+        ) == ["p8_day_mid"]
+
+
 # --- SEC8-3: an IPv4-mapped peer matches its IPv4 exception, and only it ----
 
 
@@ -252,3 +445,41 @@ async def test_an_ipv4_peer_matches_a_mapped_exception(db_session):
     has = ip_security_service.ip_has_active_allowlist_exception
     assert await has(db_session, "198.51.100.209") is True
     assert await has(db_session, "198.51.100.210") is False
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        "0:0:0:0:0:ffff:c633:64d1",
+        "0000:0000:0000:0000:0000:FFFF:C633:64D1",
+        "::ffff:c633:64d1",
+        "0:0:0:0:0:ffff:198.51.100.209",
+    ],
+)
+async def test_a_legacy_mapped_spelling_matches_the_same_host(db_session, stored):
+    """Before W74 an exception was stored as typed, so an approval can hold
+    any spelling of the address; each names the one host it always did."""
+    org, user = await _seed(db_session)
+    db_session.add(_approved(org, user, stored))
+    await db_session.flush()
+
+    has = ip_security_service.ip_has_active_allowlist_exception
+    assert await has(db_session, "198.51.100.209") is True
+    assert await has(db_session, "::ffff:198.51.100.209") is True
+    assert await has(db_session, "198.51.100.210") is False
+
+
+async def test_a_legacy_ipv6_spelling_matches_and_other_prefixes_do_not(db_session):
+    org, user = await _seed(db_session)
+    db_session.add(_approved(org, user, "2001:DB8:0:0:0:0:0:1"))
+    # IPv4-compatible (deprecated) and NAT64 embed the same bits under other
+    # prefixes: different hosts from 198.51.100.211.
+    db_session.add(_approved(org, user, "0:0:0:0:0:0:c633:64d3"))
+    db_session.add(_approved(org, user, "64:ff9b:0:0:0:0:c633:64d3"))
+    await db_session.flush()
+
+    has = ip_security_service.ip_has_active_allowlist_exception
+    assert await has(db_session, "2001:db8::1") is True
+    assert await has(db_session, "2001:db8::2") is False
+    assert await has(db_session, "198.51.100.211") is False
+    assert await has(db_session, "::ffff:198.51.100.211") is False
