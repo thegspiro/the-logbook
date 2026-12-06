@@ -28,7 +28,7 @@ This guide provides step-by-step instructions for deploying The Logbook platform
 1. **Download the Platform**
 
    ```bash
-   git clone https://github.com/your-org/the-logbook.git
+   git clone https://github.com/thegspiro/the-logbook.git
    cd the-logbook
    ```
 
@@ -50,14 +50,16 @@ This guide provides step-by-step instructions for deploying The Logbook platform
      - Set up the database
      - Start all services
 
-4. **Access Your Application**
-   - Frontend: http://your-server-ip:3000
-   - Backend API: http://your-server-ip:3000/api/v1 — the frontend's nginx
-     proxies `/api` to the backend; the production override does not publish
-     port 3001 on the host
-   - First-time setup wizard will guide you through initial configuration
-
-**That's it!** You're up and running! 🎉
+4. **Set Up HTTPS and Open the Application**
+   - Put an [HTTPS reverse proxy](../wiki/Deployment-Production.md#https-and-reverse-proxy)
+     in front of port 3000.
+   - Set `ALLOWED_ORIGINS` in the root `.env` to the same public HTTPS origin
+     as `FRONTEND_URL` (just the scheme, hostname and optional port), and run
+     `docker compose up -d` to apply it. The installer leaves the example's
+     localhost origins in place.
+   - Open the public HTTPS URL to complete onboarding. The API is at
+     `/api/v1` on the same origin; the production override does not publish
+     the backend port.
 
 ---
 
@@ -203,31 +205,9 @@ confirm with `node --version` and `npm --version`.
 
 #### AWS Deployment
 
-1. **Launch EC2 Instance**
-   - Ubuntu 22.04 LTS
-   - t3.medium or larger
-   - Security group: Allow ports 22, 80, 443
-
-2. **Connect and Install**
-
-   ```bash
-   ssh ubuntu@your-ec2-ip
-   git clone https://github.com/your-org/the-logbook.git
-   cd the-logbook
-   ./install.sh --docker
-   ```
-
-3. **Configure Domain**
-   - Point your domain's A record to the EC2 IP
-   - Run SSL setup:
-     ```bash
-     sudo ./scripts/setup-ssl.sh yourdomain.com admin@yourdomain.com
-     ```
-
-To use Amazon RDS and ElastiCache (or any MySQL and Redis outside the stack)
-instead of the bundled containers, layer `docker-compose.external-services.yml`
-after the production override; see Method 2 of the
-[AWS Deployment Guide](deployment/aws.md#method-2-ec2--rds--elasticache-production).
+Follow the [AWS Deployment Guide](deployment/aws.md) for an EC2 installation,
+including DNS and HTTPS. It covers both the bundled database and Redis and
+[Amazon RDS with ElastiCache](deployment/aws.md#method-2-ec2--rds--elasticache-production).
 
 #### Azure Deployment
 
@@ -741,9 +721,8 @@ sudo nginx -t
 ### Getting Help
 
 - 📖 Read the [Troubleshooting Guide](./TROUBLESHOOTING.md)
-- 🐛 Report issues on [GitHub Issues](https://github.com/your-org/the-logbook/issues)
-- 💬 Join our [Community Forum](https://community.yourorg.com)
-- 📧 Email support: support@yourorg.com
+- 🐛 Report issues on [GitHub Issues](https://github.com/thegspiro/the-logbook/issues)
+- 💬 Ask questions in [GitHub Discussions](https://github.com/thegspiro/the-logbook/discussions)
 
 ---
 
