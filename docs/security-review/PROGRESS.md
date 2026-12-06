@@ -79,9 +79,12 @@ src/utils/apiCache.test.ts` (629 passed, 65 files),
 
 **Next feature:** 25 (Messaging & notifications) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19)** — recorded in a follow-up commit on this same
-branch once opened (per the rotation's own "never a separate PR for
-bookkeeping" rule).
+**PR (this pass, pass 19)** —
+[#5011](https://github.com/thegspiro/the-logbook/pull/5011), branch
+`claude/security-review-meetings-minutes-p19` (the prior
+`claude/security-review-meetings-minutes-p18`/`-p17`/etc. branches from
+earlier, already-merged passes were not reused, per Pitfall #24).
+Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 23, Medical supplies,
@@ -33475,8 +33478,8 @@ budget); `npx vitest run src/modules/minutes src/utils/apiCache.test.ts`
 (629 passed, 65 files); `testingRegistry.test.ts` (12 passed);
 `mobile-route-integrity.spec.ts --project=chromium` (1 passed).
 
-PR: opened against `main` from `claude/security-review-meetings-minutes-p19`,
-recorded in the Open PR row above in a follow-up commit once created.
+PR: [#5011](https://github.com/thegspiro/the-logbook/pull/5011), opened
+against `main` from `claude/security-review-meetings-minutes-p19`.
 
 Next feature: **25 (Messaging & notifications)** — `⬜` in the table above,
 once this PR merges.
