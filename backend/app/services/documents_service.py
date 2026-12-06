@@ -10,7 +10,7 @@ and HTTPException-style error handling rather than tuple returns).
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from uuid import UUID
 
 from loguru import logger
@@ -53,9 +53,14 @@ from app.models.finance import (
     PurchaseRequestStatus,
 )
 from app.models.minute import MeetingMinutes
+from app.models.pending_file_deletion import PendingDeletionReason
 from app.models.user import Organization, Position, User
 from app.services import file_storage_service as file_storage
+from app.services import pending_file_deletions
 from app.services.file_storage_service import StorageArea
+from app.services.pending_file_deletions import (
+    enqueue as enqueue_pending_file_deletions,
+)
 from app.utils.document_locks import read_referencing_rows_nowait
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -1252,26 +1257,14 @@ class DocumentsService:
         _document_ids, file_paths = await self._delete_folder_subtree(
             folder, organization_id, current_user
         )
+        queued_ids = self._queue_document_files(
+            file_paths,
+            organization_id,
+            context=f"deleted folder {folder_id}",
+        )
         await self.db.commit()
 
-        # Best-effort file cleanup — a missing file is not an error, and the DB
-        # rows are already gone. Only paths inside this organization's upload
-        # subtree are ever unlinked (same boundary as the download, DOC-24).
-        for file_path in file_paths:
-            confined = file_storage.resolve(
-                file_path, organization_id, StorageArea.DOCUMENTS
-            )
-            if confined is None:
-                logger.warning(
-                    "Not removing a backing file outside the organization's "
-                    f"upload storage for deleted folder {folder_id}"
-                )
-                continue
-            if not await file_storage.delete(confined):
-                logger.warning(
-                    "Could not remove backing file for a document in deleted "
-                    f"folder {folder_id}: {file_path}"
-                )
+        await self._remove_queued_files(queued_ids, organization_id)
         return True
 
     async def _delete_folder_subtree(
@@ -2108,28 +2101,81 @@ class DocumentsService:
         await self._delete_facility_document_references(
             {str(document_id)}, organization_id, current_user
         )
+        queued_ids = self._queue_document_files(
+            [file_path] if file_path else [],
+            organization_id,
+            context=f"deleted document {document_id}",
+        )
         await self.db.delete(document)
         await self.db.commit()
 
-        # Remove the backing file so a delete doesn't leave the (potentially
-        # sensitive) upload orphaned on disk. Best-effort — a missing file is
-        # not an error, and the DB row is already gone.
-        # Only paths inside this organization's upload subtree are ever
-        # unlinked (same boundary as the download, DOC-24).
-        confined = file_storage.resolve(
-            file_path, organization_id, StorageArea.DOCUMENTS
-        )
-        if file_path and confined is None:
-            logger.warning(
-                f"Not removing backing file for deleted document {document_id}: "
-                "stored path is outside the organization's upload storage"
-            )
-        elif confined and not await file_storage.delete(confined):
-            logger.warning(
-                f"Could not remove backing file for deleted document "
-                f"{document_id}: {file_path}"
-            )
+        await self._remove_queued_files(queued_ids, organization_id)
         return True
+
+    def _queue_document_files(
+        self,
+        file_paths: Iterable[Optional[str]],
+        organization_id: UUID | str,
+        *,
+        context: str,
+    ) -> List[str]:
+        """Queue confined backing files for removal in the caller's transaction.
+
+        Only paths inside this organization's upload storage are queued (same
+        boundary as download, DOC-24); unconfined paths are logged and left
+        untouched. Rows commit atomically with the delete so a refused or
+        rolled-back delete leaves none, and a crash or storage outage leaves
+        a durable retry record for the hourly sweep.
+        """
+        paths: Dict[str, StorageArea] = {}
+        for file_path in file_paths:
+            if not file_path:
+                continue
+            confined = file_storage.resolve(
+                file_path, organization_id, StorageArea.DOCUMENTS
+            )
+            if confined is None:
+                logger.warning(
+                    "Not removing a backing file outside the organization's "
+                    "upload storage for {}",
+                    context,
+                )
+                continue
+            paths[confined] = StorageArea.DOCUMENTS
+        if not paths:
+            return []
+        return enqueue_pending_file_deletions(
+            self.db,
+            str(organization_id),
+            paths,
+            PendingDeletionReason.DOCUMENT_DELETED,
+        )
+
+    async def _remove_queued_files(
+        self, ids: List[str], organization_id: UUID | str
+    ) -> None:
+        """Remove the files *ids* queued once the delete has committed.
+
+        Never raises: any file that cannot be deleted stays queued for the
+        hourly ``PendingFileDeletionSweep``, and a failure here must not turn
+        an already-committed delete into an error response.
+        """
+        if not ids:
+            return
+        await pending_file_deletions.process(
+            self.db,
+            str(organization_id),
+            ids,
+            areas=(StorageArea.DOCUMENTS,),
+        )
+        try:
+            await self.db.commit()
+        except Exception:
+            await self.db.rollback()
+            logger.exception(
+                "Could not record the file removals after deleting documents in {}",
+                organization_id,
+            )
 
     # ============================================
     # Per-Member Folder Management
