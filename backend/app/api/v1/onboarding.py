@@ -49,10 +49,12 @@ from app.core.permissions import (
 )
 from app.core.security_middleware import check_rate_limit, get_client_ip
 from app.core.utils import safe_error_detail
+from app.models.facilities import Facility
 from app.models.onboarding import (
     OnboardingSessionModel,
     OnboardingStatus,
 )
+from app.models.training import BasicApparatus
 from app.models.user import User, UserStatus
 from app.schemas.organization import OrganizationSetupCreate, OrganizationSetupResponse
 from app.schemas.system_notices import KeyCustodyConfirm, KeyCustodyStatus
@@ -786,7 +788,7 @@ async def _rehydrate_department_org_id(
 # ids they recorded in the session. Only this bookkeeping crosses into a fresh
 # session: the configuration other steps saved (some of it encrypted
 # credentials) does not, which is ONB2-11 and an owner decision.
-_ROW_STEP_KEYS = ("stations", "apparatus")
+_ROW_STEP_KEYS = {"stations": "facility_ids", "apparatus": "apparatus_ids"}
 
 
 async def _carry_row_step_ids(
@@ -802,6 +804,11 @@ async def _carry_row_step_ids(
 
     The newest earlier session of the same organization that saved the step
     holds the live ids: each save deletes the rows its predecessor recorded.
+
+    The ids arrive marked ``carried_ids``. This session's form never loaded
+    those rows -- it may be a second tab with a stale or empty draft -- so a
+    save replaces a carried row only when it names that row again (the re-save
+    above); otherwise the row is kept (``_previous_row_ids``).
     """
     data = session.data or {}
     organization_id = (data.get("department") or {}).get("organization_id")
@@ -825,7 +832,9 @@ async def _carry_row_step_ids(
             continue
         for key in missing:
             if key not in carried and isinstance(earlier_data.get(key), dict):
-                carried[key] = copy.deepcopy(earlier_data[key])
+                record = copy.deepcopy(earlier_data[key])
+                record["carried_ids"] = list(record.get(_ROW_STEP_KEYS[key]) or [])
+                carried[key] = record
         if len(carried) == len(missing):
             break
     if not carried:
@@ -833,6 +842,47 @@ async def _carry_row_step_ids(
 
     session.data = {**data, **carried}
     await db.commit()
+
+
+async def _previous_row_ids(
+    db: AsyncSession,
+    organization_id: str,
+    record: dict[str, Any],
+    ids_key: str,
+    model: type[Facility] | type[BasicApparatus],
+    name_column: Any,
+    submitted_names: list[str],
+) -> tuple[list[str], list[str]]:
+    """Split a step's recorded ids into the ones this save replaces and the
+    carried ones it must keep.
+
+    Rows this session wrote itself are always replaced: its form showed them.
+    Rows carried from an earlier session (``carried_ids``) were never loaded
+    into this session's form, which may be a stale or empty draft in another
+    tab, so deleting them would remove a station or unit the owner never saw
+    or chose to drop. One is replaced only when the submission names it again,
+    which is the re-save that would otherwise stack a duplicate (ONB2-12).
+    """
+    recorded = [str(i) for i in record.get(ids_key) or []]
+    carried = {str(i) for i in record.get("carried_ids") or []}
+    previous = [i for i in recorded if i not in carried]
+    if not carried:
+        return previous, []
+
+    wanted = {name.strip().casefold() for name in submitted_names}
+    rows = await db.execute(
+        select(model.id, name_column).where(
+            model.organization_id == organization_id,
+            model.id.in_(carried),
+        )
+    )
+    kept: list[str] = []
+    for row_id, name in rows.all():
+        if (name or "").strip().casefold() in wanted:
+            previous.append(str(row_id))
+        else:
+            kept.append(str(row_id))
+    return previous, kept
 
 
 async def _require_owner_authority(
@@ -2303,7 +2353,15 @@ async def save_session_stations(
             error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
         )
 
-    previous_ids = (session.data or {}).get("stations", {}).get("facility_ids", [])
+    previous_ids, kept_ids = await _previous_row_ids(
+        db,
+        organization_id,
+        (session.data or {}).get("stations") or {},
+        "facility_ids",
+        Facility,
+        Facility.name,
+        [s.name for s in data.stations],
+    )
 
     try:
         created_ids = await service.replace_onboarding_stations(
@@ -2318,8 +2376,9 @@ async def save_session_stations(
 
     session.data = session.data or {}
     session.data["stations"] = {
-        "facility_ids": created_ids,
-        "count": len(created_ids),
+        "facility_ids": created_ids + kept_ids,
+        "carried_ids": kept_ids,
+        "count": len(created_ids) + len(kept_ids),
         "saved_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -2451,7 +2510,15 @@ async def save_session_apparatus(
             error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
         )
 
-    previous_ids = (session.data or {}).get("apparatus", {}).get("apparatus_ids", [])
+    previous_ids, kept_ids = await _previous_row_ids(
+        db,
+        organization_id,
+        (session.data or {}).get("apparatus") or {},
+        "apparatus_ids",
+        BasicApparatus,
+        BasicApparatus.unit_number,
+        [a.unit_number for a in data.apparatus],
+    )
 
     try:
         created_ids = await service.replace_onboarding_apparatus(
@@ -2466,8 +2533,9 @@ async def save_session_apparatus(
 
     session.data = session.data or {}
     session.data["apparatus"] = {
-        "apparatus_ids": created_ids,
-        "count": len(created_ids),
+        "apparatus_ids": created_ids + kept_ids,
+        "carried_ids": kept_ids,
+        "count": len(created_ids) + len(kept_ids),
         "saved_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -3225,7 +3293,6 @@ async def reset_onboarding(
     await validate_session(request, db)
 
     # Import models for deletion
-    from app.models.facilities import Facility
     from app.models.location import Location
 
     # OnboardingStatus and OnboardingSessionModel are already imported at module level

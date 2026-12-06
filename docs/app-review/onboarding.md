@@ -27,6 +27,19 @@ Nothing else crosses over; the configuration other steps saved is ONB2-11. The
 test also proves another organization's session is not adopted
 (`test_onboarding_session_step_carryover.py`).
 
+**Follow-up (PR #4984 review).** Adopting the ids let a stale draft delete saved
+rows: the new session's form never loads them, so a second tab opened before the
+first saved North Station, then continued with its empty (or older) draft,
+deleted North Station without the owner seeing it. Carried ids are now recorded
+as `carried_ids` and replaced only when the submission names that station or
+unit again (by name or unit number, ignoring case), which is the duplicate
+ONB2-12 is about. Every other carried row is kept, and stays protected on later
+saves in the same session; rows the session wrote itself are still replaced, so
+Skip still clears them. No schema or frontend change. The limit: a station saved
+before a lapse cannot be removed from the wizard afterwards, as before ONB2-12;
+it is removed under Facilities. The endpoint tests in the same file save an
+empty and a stale draft against real carried rows.
+
 ### Fixed — frontend
 
 #### ONB2-21 — LOW — Retry after a failed Skip ran Continue — ✅ FIXED
