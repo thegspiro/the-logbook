@@ -178,10 +178,9 @@ export const UserSettingsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const initialTab: TabType = TAB_IDS.includes(requestedTab as TabType) ? (requestedTab as TabType) : 'account';
-  const [selectedTab, setActiveTab] = useState<TabType>(
+  const [activeTab, setActiveTab] = useState<TabType>(
     forcePasswordChange ? 'password' : forceMfaSetup ? 'security' : initialTab
   );
-  const activeTab = selectedTab === 'notifications' && !notificationsOn ? 'account' : selectedTab;
 
   // `?tab=` is not only an initial value. The update banner links to
   // /account?tab=app from anywhere in the app, including from this page with
@@ -319,7 +318,7 @@ export const UserSettingsPage: React.FC = () => {
 
   // Load notification preferences from backend
   useEffect(() => {
-    if (!user?.id || !notificationsOn) return;
+    if (!user?.id) return;
     const loadPreferences = async () => {
       setLoadingPreferences(true);
       try {
@@ -342,7 +341,7 @@ export const UserSettingsPage: React.FC = () => {
       }
     };
     void loadPreferences();
-  }, [user?.id, notificationsOn]);
+  }, [user?.id]);
 
   const handleSaveProfile = async () => {
     if (!user?.id) return;
@@ -801,7 +800,7 @@ export const UserSettingsPage: React.FC = () => {
   return (
     <div className="min-h-screen">
       <SettingsLayout<TabType>
-        sections={notificationsOn ? SECTIONS : SECTIONS.filter((section) => section.key !== 'notifications')}
+        sections={SECTIONS}
         activeSection={activeTab}
         onSectionChange={selectTab}
         navLabel="Account sections"

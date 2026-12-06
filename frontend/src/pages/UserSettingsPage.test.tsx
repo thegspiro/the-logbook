@@ -175,26 +175,34 @@ describe('UserSettingsPage', () => {
     });
   });
 
-  it('does not load notification settings or push when Notifications is off', async () => {
+  it('loads and saves email and SMS preferences without push when Notifications is off', async () => {
     mockGetEnabledModules.mockResolvedValue({ configured: true, enabled_modules: [] });
     window.history.replaceState({}, '', '/account?tab=notifications');
+    const user = userEvent.setup();
     renderWithRouter(<UserSettingsPage />);
 
-    expect(usePushNotifications).toHaveBeenCalledWith(false);
-    expect(await screen.findByDisplayValue('John')).toBeInTheDocument();
+    const shiftNotices = await screen.findByRole('switch', { name: 'Shift notices' });
+    expect(screen.getByRole('switch', { name: 'Email Notifications' })).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Push notifications on this device' })).not.toBeInTheDocument();
+    expect(usePushNotifications).toHaveBeenLastCalledWith(false);
     expect(usePushNotifications).not.toHaveBeenCalledWith(true);
-    expect(userService.getNotificationPreferences).not.toHaveBeenCalled();
-    expect(userService.getMyEmailChoices).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: /^notifications$/i })).not.toBeInTheDocument();
+    expect(userService.getNotificationPreferences).toHaveBeenCalledWith('user-123');
+    expect(userService.getMyEmailChoices).toHaveBeenCalled();
+
+    await user.click(shiftNotices);
+    await user.click(screen.getByRole('button', { name: 'Save Preferences' }));
+    expect(userService.updateNotificationPreferences).toHaveBeenCalledWith('user-123', {
+      email_notifications: true,
+      sms_notifications: true,
+      email_kinds: { event_reminders: true, shift_notices: true },
+    });
   });
 
   it('enables push requests once Notifications is known to be on', async () => {
     renderWithRouter(<UserSettingsPage />);
 
     expect(usePushNotifications).toHaveBeenCalledWith(false);
-    expect(userService.getNotificationPreferences).not.toHaveBeenCalled();
     await waitFor(() => expect(usePushNotifications).toHaveBeenLastCalledWith(true));
-    expect(userService.getNotificationPreferences).toHaveBeenCalled();
   });
 
   describe('Password Tab', () => {
