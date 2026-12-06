@@ -2407,7 +2407,9 @@ class ElectionService:
         )
 
         # Sign the vote for tampering detection
-        signature = self._apply_vote_signature(vote)
+        signature = self._apply_vote_signature(
+            vote, anonymous=election.anonymous_voting
+        )
 
         # Sequential chain hash — links this vote to the previous one
         vote.chain_hash = self._compute_chain_hash(election.last_chain_hash, signature)
@@ -2429,6 +2431,12 @@ class ElectionService:
         audit_user = self._audit_voter(election, user_id)
         audit_ip = self._audit_ip(election, ip_address)
         election_org_id = str(election.organization_id)
+        audit_data: Dict[str, Any] = {
+            "election_id": str(election_id),
+            "anonymous": anonymous,
+        }
+        if not anonymous:
+            audit_data.update(vote_id=str(vote.id), position=effective_position)
 
         # SECURITY: Database-level unique constraint on vote_dedup_hash
         # prevents double-voting even if race condition bypasses application checks
@@ -2439,13 +2447,7 @@ class ElectionService:
             await self.db.flush()
             await self._audit(
                 "vote_cast",
-                {
-                    "election_id": str(election_id),
-                    "vote_id": str(vote.id),
-                    "position": effective_position,
-                    "anonymous": election.anonymous_voting,
-                    "bulk": True,
-                },
+                {**audit_data, "bulk": True},
                 user_id=self._audit_voter(election, user_id),
                 ip_address=self._audit_ip(election, ip_address),
                 organization_id=str(election.organization_id),
@@ -2486,18 +2488,14 @@ class ElectionService:
             )
 
         # Audit & log the successful vote
-        logger.info(
-            f"Vote cast | election={election_id} position={effective_position} "
-            f"anonymous={election.anonymous_voting} vote_id={vote.id}"
-        )
+        if not anonymous:
+            logger.info(
+                f"Vote cast | election={election_id} position={effective_position} "
+                f"anonymous={anonymous} vote_id={vote.id}"
+            )
         await self._audit(
             "vote_cast",
-            {
-                "election_id": str(election_id),
-                "vote_id": str(vote.id),
-                "position": effective_position,
-                "anonymous": election.anonymous_voting,
-            },
+            audit_data,
             user_id=self._audit_voter(election, user_id),
             ip_address=self._audit_ip(election, ip_address),
             organization_id=str(election.organization_id),
@@ -2792,20 +2790,32 @@ class ElectionService:
             return None
         return secret
 
-    def _apply_vote_signature(self, vote: Vote) -> str:
+    _HOURLY_VOTE_SIGNATURE = "hour:"
+
+    @staticmethod
+    def _ballot_hour_end(voted_at: datetime) -> datetime:
+        return voted_at.replace(minute=59, second=59, microsecond=0)
+
+    def _apply_vote_signature(self, vote: Vote, *, anonymous: bool = False) -> str:
         """Sign ``vote``, record which key signed it, and return the signature.
 
         The signature is returned so the chain and receipt hashes are fed the
         value just computed rather than re-reading a nullable column.
         """
         signing_key = self._get_vote_signing_key()
+        if anonymous:
+            # The end of the UTC hour is an upper bound, so a new bucketed
+            # vote cannot move the signing-key cutover before a legacy vote
+            # actually cast before it.
+            vote.voted_at = self._ballot_hour_end(vote.voted_at)
+            vote.vote_signature = self._HOURLY_VOTE_SIGNATURE
         signature = self._sign_vote(vote, signing_key)
         vote.vote_signature = signature
         vote.signing_key_id = vote_signing_key_id(signing_key)
         return signature
 
     async def _vote_key_cutover(self, current_key_id: str) -> Optional[datetime]:
-        """When the first vote recording the dedicated key was cast.
+        """Upper bound on when the first vote recording the dedicated key was cast.
 
         Deliberately not scoped to one organization: the signing key is a
         deployment setting, so the moment it took effect is a fact about the
@@ -2866,11 +2876,20 @@ class ElectionService:
         paper_ballot_id = getattr(vote, "paper_ballot_id", None)
         if paper_ballot_id:
             data += f":paper_ballot:{paper_ballot_id}"
-        return hmac.new(
-            key=signing_key.encode(),
-            msg=data.encode(),
-            digestmod=hashlib.sha256,
-        ).hexdigest()
+        # Authenticate the version too; stripping the stored marker must not
+        # make a bucketed ballot verify as a second-resolution historical vote.
+        hourly = (getattr(vote, "vote_signature", None) or "").startswith(
+            self._HOURLY_VOTE_SIGNATURE
+        )
+        prefix = self._HOURLY_VOTE_SIGNATURE if hourly else ""
+        return (
+            prefix
+            + hmac.new(
+                key=signing_key.encode(),
+                msg=(prefix + data).encode(),
+                digestmod=hashlib.sha256,
+            ).hexdigest()
+        )
 
     async def verify_vote_integrity(
         self,
@@ -2931,8 +2950,9 @@ class ElectionService:
         legacy_key = self._legacy_vote_signing_key(current_key)
         legacy_id = vote_signing_key_id(legacy_key) if legacy_key else None
         # SECRET_KEY verifies a ballot only if it was cast no later than the
-        # first ballot signed with the dedicated key, so it cannot become a
-        # permanent second key. voted_at is inside the signature, so moving
+        # first ballot signed with the dedicated key (up to its hour's end
+        # if bucketed), so it cannot become a permanent second key.
+        # voted_at is inside the signature, so moving
         # it earlier needs a key that signs. Looked up only when needed.
         cutover: Optional[datetime] = None
         cutover_loaded = False
@@ -2966,6 +2986,12 @@ class ElectionService:
                 cutover = await self._vote_key_cutover(current_id)
                 cutover_loaded = True
             voted_at = self._ensure_utc(vote.voted_at)
+            if voted_at is not None and vote.vote_signature.startswith(
+                self._HOURLY_VOTE_SIGNATURE
+            ):
+                # A fallback ballot could have arrived at any second in
+                # its signed hour; compare its lower bound to the cutover.
+                voted_at = voted_at.replace(minute=0, second=0)
             if cutover is not None and (voted_at is None or voted_at > cutover):
                 tampered.append(str(vote.id))
                 continue
@@ -2984,10 +3010,8 @@ class ElectionService:
 
         # Verify the sequential vote chain by RECONSTRUCTING the order from
         # the hashes themselves: from prev_chain, exactly one remaining vote
-        # can satisfy chain_hash == H(prev_chain, signature). voted_at cannot
-        # order the walk — it has second precision, so votes cast within the
-        # same second sort ambiguously and a time-ordered walk reports a
-        # false break.
+        # can satisfy chain_hash == H(prev_chain, signature). A time-ordered
+        # walk can report a false break when votes share a second or an hour.
         chain_broken = False
         chain_break_at = None
         remaining = {str(v.id): v for v in all_votes if v.chain_hash}
@@ -10925,17 +10949,6 @@ class ElectionService:
         if voting_token.used:
             return None, None, "This ballot has already been fully submitted"
 
-        # Record the first open only. ``access_count`` is incremented on a
-        # successful submit, not here: every ballot page load and every
-        # refused submit re-enters this lookup, so a member whose ballot
-        # was rejected six times read as seven "accesses" in forensics and
-        # a single successful ballot was indistinguishable from a replayed
-        # link (W50-54).
-        if not voting_token.first_accessed_at:
-            voting_token.first_accessed_at = datetime.now(timezone.utc)
-            await self.db.commit()
-
-        # Get the election
         election_result = await self.db.execute(
             select(Election).where(Election.id == voting_token.election_id)
         )
@@ -10943,6 +10956,19 @@ class ElectionService:
 
         if not election:
             return None, None, "Election not found"
+
+        # Record the first open only. ``access_count`` is incremented on a
+        # successful submit, not here: every ballot page load and every
+        # refused submit re-enters this lookup, so a member whose ballot
+        # was rejected six times read as seven "accesses" in forensics and
+        # a single successful ballot was indistinguishable from a replayed
+        # link (W50-54).
+        if not voting_token.first_accessed_at:
+            now = datetime.now(timezone.utc)
+            voting_token.first_accessed_at = (
+                self._ballot_hour_end(now) if election.anonymous_voting else now
+            )
+            await self.db.commit()
 
         # Check if election is still open. This runs before the frozen-roll
         # compare: closing destroys the anonymity salt, so after close every
@@ -11287,7 +11313,9 @@ class ElectionService:
         )
 
         # Sign the vote for tampering detection
-        signature = self._apply_vote_signature(vote)
+        signature = self._apply_vote_signature(
+            vote, anonymous=election.anonymous_voting
+        )
 
         # Sequential chain hash and voter receipt
         vote.chain_hash = self._compute_chain_hash(election.last_chain_hash, signature)
@@ -11359,14 +11387,22 @@ class ElectionService:
             if not required_labels:
                 # Nothing owed in either scope — token used after first vote.
                 voting_token.used = True
-                voting_token.used_at = datetime.now(timezone.utc)
+                voting_token.used_at = (
+                    vote.voted_at
+                    if election.anonymous_voting
+                    else datetime.now(timezone.utc)
+                )
             else:
                 # Multi-scope — check if every owed position AND item has
                 # now been covered.
                 remaining = required_labels - set(positions_voted)
                 if not remaining:
                     voting_token.used = True
-                    voting_token.used_at = datetime.now(timezone.utc)
+                    voting_token.used_at = (
+                        vote.voted_at
+                        if election.anonymous_voting
+                        else datetime.now(timezone.utc)
+                    )
 
         voting_token.access_count += 1
 
@@ -11404,16 +11440,15 @@ class ElectionService:
                 "Database integrity check: You have already voted in this election",
             )
 
-        logger.info(
-            f"Token vote cast | election={election.id} position={position} vote_id={vote.id}"
-        )
+        audit_data: Dict[str, Any] = {"election_id": str(election.id)}
+        if not election.anonymous_voting:
+            logger.info(
+                f"Token vote cast | election={election.id} position={position} vote_id={vote.id}"
+            )
+            audit_data.update(vote_id=str(vote.id), position=position)
         await self._audit(
             "vote_cast_token",
-            {
-                "election_id": str(election.id),
-                "vote_id": str(vote.id),
-                "position": position,
-            },
+            audit_data,
             ip_address=self._audit_ip(election, ip_address),
         )
 
@@ -11505,6 +11540,7 @@ class ElectionService:
         # Named elections record who cast a link vote (W50-3); None on an
         # anonymous election.
         token_voter_id = await self._token_voter_id(election, voting_token)
+        submitted_at = datetime.now(timezone.utc).replace(microsecond=0)
 
         def _create_token_vote(
             cand_id, vote_position: str, rank: Optional[int], discriminator: str
@@ -11531,7 +11567,7 @@ class ElectionService:
                 vote_rank=rank,
                 ip_address=ip_address,
                 user_agent=user_agent,
-                voted_at=datetime.now(timezone.utc).replace(microsecond=0),
+                voted_at=submitted_at,
                 is_test=voting_token.is_test,
                 vote_dedup_hash=self._compute_vote_dedup_hash(
                     election.id,
@@ -11540,7 +11576,9 @@ class ElectionService:
                     discriminator=discriminator,
                 ),
             )
-            signature = self._apply_vote_signature(new_vote)
+            signature = self._apply_vote_signature(
+                new_vote, anonymous=election.anonymous_voting
+            )
             new_vote.chain_hash = self._compute_chain_hash(
                 election.last_chain_hash, signature
             )
@@ -11886,7 +11924,11 @@ class ElectionService:
 
         # Mark token as fully used
         voting_token.used = True
-        voting_token.used_at = datetime.now(timezone.utc)
+        voting_token.used_at = (
+            self._ballot_hour_end(submitted_at)
+            if election.anonymous_voting
+            else datetime.now(timezone.utc)
+        )
         voting_token.access_count += 1
         positions_voted: List[str] = []
         for v in votes:

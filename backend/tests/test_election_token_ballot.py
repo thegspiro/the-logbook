@@ -1630,11 +1630,23 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
         self, db_session: AsyncSession, setup_ballot_election
     ):
         data = setup_ballot_election
-        _, raw_token = await self._issue_token(db_session, data)
+        token, raw_token = await self._issue_token(db_session, data)
         await self._submit(db_session, raw_token)
 
         event_data = await self._ballot_audit_data(db_session, data["election_id"])
         assert "vote_ids" not in event_data
+
+        await db_session.refresh(token)
+        assert token.first_accessed_at is not None
+        assert token.used_at is not None
+        assert token.first_accessed_at.minute == token.first_accessed_at.second == 59
+        retained_times = await db_session.execute(
+            text("SELECT voted_at FROM votes WHERE election_id = :id"),
+            {"id": data["election_id"]},
+        )
+        assert [
+            ElectionService._ensure_utc(value) for value in retained_times.scalars()
+        ] == [ElectionService._ensure_utc(token.used_at)] * 2
 
     async def test_access_count_counts_only_successful_submits(
         self, db_session: AsyncSession, setup_ballot_election

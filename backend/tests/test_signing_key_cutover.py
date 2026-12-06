@@ -9,6 +9,8 @@ SECRET_KEY is accepted only for rows before the first one recording the
 dedicated key (the cut-over).
 """
 
+import hashlib
+import hmac
 import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -448,6 +450,43 @@ class TestVoteKeyCutover:
         assert result["integrity_status"] == "PASS"
         assert result["valid_signatures"] == 2
         assert result["chain_verified"] is True
+
+    async def test_second_resolution_ballot_verifies_beside_hourly_cutover_vote(self):
+        legacy_at = _T0 + timedelta(seconds=17)
+        legacy, hourly = _vote(legacy_at), _vote(legacy_at + timedelta(seconds=30))
+        service = _vote_service([hourly, legacy], cutover=_T0 + timedelta(seconds=3599))
+
+        # The pre-bucketing payload, independent of the current signer.
+        payload = (
+            f"{legacy.id}:election-1:cand-1:{legacy.voter_hash}"
+            ":Chief:None:False:None:2026-10-01T12:00:17:False"
+        )
+        legacy.vote_signature = hmac.new(
+            _SECRET.encode(), payload.encode(), hashlib.sha256
+        ).hexdigest()
+        legacy.chain_hash = service._compute_chain_hash(None, legacy.vote_signature)
+        hourly_sig = service._apply_vote_signature(hourly, anonymous=True)
+        hourly.chain_hash = service._compute_chain_hash(legacy.chain_hash, hourly_sig)
+
+        result = await _verify(service)
+
+        assert result["integrity_status"] == "PASS"
+        assert result["valid_signatures"] == 2
+        assert result["chain_verified"] is True
+        assert legacy.voted_at == legacy_at
+
+    async def test_hourly_legacy_ballot_can_precede_precise_cutover_in_same_hour(self):
+        vote = _vote(_T0 + timedelta(seconds=17))
+        service = _vote_service([vote], cutover=_T0 + timedelta(seconds=30))
+        service._get_vote_signing_key = lambda: _SECRET
+        signature = service._apply_vote_signature(vote, anonymous=True)
+        vote.chain_hash = service._compute_chain_hash(None, signature)
+        del service._get_vote_signing_key
+
+        result = await _verify(service)
+
+        assert result["integrity_status"] == "PASS"
+        assert result["valid_signatures"] == 1
 
     async def test_ballot_recording_dedicated_key_but_signed_with_secret_fails(
         self,

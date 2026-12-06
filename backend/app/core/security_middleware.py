@@ -1658,8 +1658,7 @@ class IPLoggingMiddleware:
     Middleware for logging all request IP addresses and geo information.
 
     Provides comprehensive request logging for security auditing, except for
-    the anonymous suggestion-box routes (``UNLOGGED_PATH`` in
-    ``app.core.logging``), which are served but never logged.
+    the anonymous suggestion-box and ballot submission routes.
     Also assigns a unique request ID (UUID4-hex) for log correlation,
     logs request method/path/status/duration at INFO level, and
     binds the request_id to the Loguru context for the duration of
@@ -1682,12 +1681,12 @@ class IPLoggingMiddleware:
         from app.core.geoip import get_geoip_service
         from app.core.logging import (
             generate_request_id,
-            is_unlogged_path,
+            is_unlogged_access_path,
             request_id_ctx,
         )
 
         request = Request(scope)
-        unlogged = is_unlogged_path(request.url.path)
+        unlogged = is_unlogged_access_path(request.url.path)
 
         # Reuse an incoming request ID only if it matches the format we
         # generate (16 lowercase hex chars) — an unvalidated client-supplied

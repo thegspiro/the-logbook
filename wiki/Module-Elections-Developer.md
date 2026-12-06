@@ -314,6 +314,15 @@ for paper votes, `is_proxy_vote` / `proxy_voter_id` /
 `ip_address` / `user_agent` (purged at close on anonymous elections), and
 soft-delete fields `deleted_at` / `deleted_by` / `deletion_reason`.
 
+New ordinary anonymous electronic votes store the end of their UTC hour in
+`voted_at`. Their `hour:` signature authenticates both the version and the
+bucket; legacy signatures still authenticate their original second-resolution
+timestamp. If the signing-key cutover falls in a bucket, the integrity check
+accepts legacy votes whose known time range overlaps the possible cutover, but
+not ones from later hours. Existing votes, chain links and receipts are not
+rewritten. Deploy the updated verifying code together with the casting code;
+older versions cannot verify the new signature format.
+
 ---
 
 ## Frontend Architecture

@@ -1130,6 +1130,31 @@ and an in-flight nomination phase must always be closeable.
   issued / used / superseded / expired / live.
 - **Integrity chain**: votes are signed and hash-chained;
   `GET /elections/{id}/integrity` verifies signatures.
+
+**What anonymity protects.** Ordinary anonymous ballots hide voter identity
+from other members and from the normal results and forensics interfaces.
+Close removes the salt, IP addresses and user agents from the live database,
+not from copies already taken. Anyone with access to the open election's raw
+data or a pre-close backup, replica, transaction log or snapshot may still
+have the salt and network metadata needed to re-identify ballots. Restrict
+access to those copies and expire them under the deployment's retention policy.
+
+New ordinary anonymous electronic votes store a UTC hour bucket (represented
+by the last second of that hour), not the instant the vote arrived. New
+anonymous link-open and link-use timestamps are bucketed too. Ballot
+submission access lines are omitted by the bundled proxies and the backend;
+errors are still logged. Successful anonymous vote audits no longer name
+individual vote IDs, but audit events still record activity and when it
+happened. Existing signed votes and audit rows are not rewritten.
+
+This reduces timing linkability; it does not promise anonymity against an
+operator who can combine raw stores with attendance records, outside access
+logs, or live observation. In a sparse election even one hour can identify a
+submission, and the integrity chain can reveal vote order within the hour.
+The protection does not apply to named votes, paper entry or identified proxy
+voting. Configure any additional CDN, proxy or load balancer to omit ballot
+submission access logs as well, and limit access to raw votes and audit logs.
+
 - **Audit logging**: every state change (create, open, close, extend,
   rollback, delete, nominations, paper batches, overrides, proxies) is
   audit-logged with actor and metadata. The Audit Log page resolves
