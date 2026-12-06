@@ -412,7 +412,8 @@ async def create_record(
     await service.try_advance_pipeline_stage(
         record, current_user.organization_id, str(current_user.id)
     )
-    await ScreeningScheduleNotices(db).notify(record)
+    if data.notify_member:
+        await ScreeningScheduleNotices(db).notify(record)
     await service.attach_record_names(current_user.organization_id, [record])
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.
@@ -465,7 +466,8 @@ async def update_record(
     await service.try_advance_pipeline_stage(
         record, current_user.organization_id, str(current_user.id)
     )
-    await ScreeningScheduleNotices(db).notify(record, before)
+    if data.notify_member:
+        await ScreeningScheduleNotices(db).notify(record, before)
     await service.attach_record_names(current_user.organization_id, [record])
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.

@@ -135,6 +135,27 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Medical screening: a day-before appointment reminder (2026-12-05)
+
+Nothing blocks a restart. Migration `b911b3aee4e7` creates an empty table,
+`screening_appointment_reminder_sends`, and lets
+`email_templates.template_type` hold `screening_appointment_reminder`. No
+existing row changes.
+
+- **Members start receiving an email.** A new daily scheduled task,
+  `medical_screening_appointment_reminders` (06:20 in the external crontab,
+  and in the in-process scheduler), emails a member the day before a medical
+  screening they are scheduled for. The first run after the upgrade reminds
+  only appointments on the next day. The subject is "Reminder: your
+  appointment is tomorrow"; the body names the requirement and the date,
+  nothing about the result.
+- **On by default** for every department with the Medical Screening module
+  switched on. To turn it off, switch off **Medical Screening Appointment
+  Reminder** under Communications → Email Templates.
+- **External crontab.** An installation that runs scheduled tasks from its own
+  crontab rather than the in-process scheduler should add the line from the
+  header of `backend/app/services/scheduled_tasks.py`.
+
 ### Short Links: a new module, a `/go/` location and a daily clean-up task (2026-12-04)
 
 Nothing here stops a deployment from starting, and nothing changes until a

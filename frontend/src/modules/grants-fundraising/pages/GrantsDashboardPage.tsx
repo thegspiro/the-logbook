@@ -6,7 +6,7 @@
  * recent donations.
  */
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import {
   DollarSign,
@@ -22,7 +22,9 @@ import {
   ClipboardCheck,
 } from 'lucide-react';
 import { useGrantsStore } from '../store/grantsStore';
-import type { GrantOpportunity, GrantComplianceTask, Donation, PipelineSummaryItem } from '../types';
+import type { GrantOpportunity, GrantComplianceTask, Donation, Donor, PipelineSummaryItem } from '../types';
+import { fundraisingService } from '../services/api';
+import { donorDisplayName } from '../utils/labels';
 import { APPLICATION_STATUS_COLORS, COMPLIANCE_STATUS_COLORS } from '../types';
 import { Skeleton, SkeletonRow } from '../../../components/ux/Skeleton';
 import { KpiTile } from '../../../components/ux/KpiTile';
@@ -46,6 +48,9 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   other: 'Other',
 };
 
+/** The API's page ceiling, as the Donations page reads the directory. */
+const DONOR_LIST_LIMIT = 1000;
+
 // =============================================================================
 // Pipeline Status Labels
 // =============================================================================
@@ -61,9 +66,11 @@ const COMPLIANCE_STATUS_LABELS: Record<string, string> = {
 const PIPELINE_STATUS_LABELS: Record<string, string> = {
   researching: 'Researching',
   preparing: 'Preparing',
+  internal_review: 'Internal Review',
   submitted: 'Submitted',
   under_review: 'Under Review',
   awarded: 'Awarded',
+  denied: 'Denied',
   active: 'Active',
   reporting: 'Reporting',
   closed: 'Closed',
@@ -141,7 +148,7 @@ const DashboardSkeleton: React.FC = () => (
     <div className="card p-4">
       <Skeleton className="mb-3 h-5 w-40" />
       <div className="flex flex-wrap gap-2">
-        {Array.from({ length: 8 }).map((_, i) => (
+        {Array.from({ length: 10 }).map((_, i) => (
           <Skeleton key={`pipe-${String(i)}`} className="h-7 w-24" rounded="full" />
         ))}
       </div>
@@ -194,12 +201,15 @@ interface PipelineSummaryProps {
 }
 
 const PipelineSummary: React.FC<PipelineSummaryProps> = ({ items }) => {
+  // Every status an application can hold, so each one is counted somewhere.
   const orderedStatuses = [
     'researching',
     'preparing',
+    'internal_review',
     'submitted',
     'under_review',
     'awarded',
+    'denied',
     'active',
     'reporting',
     'closed',
@@ -231,8 +241,8 @@ const PipelineSummary: React.FC<PipelineSummaryProps> = ({ items }) => {
               to={`/grants/applications?status=${status}`}
               className={`touch-target-phone inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-opacity hover:opacity-80 ${colorClass}`}
             >
-              <span>{PIPELINE_STATUS_LABELS[status] ?? status}</span>
-              <span className="font-bold">{count}</span>
+              {/* The space keeps the link's name "Submitted 3" rather than "Submitted3". */}
+              <span>{PIPELINE_STATUS_LABELS[status] ?? status}</span> <span className="font-bold">{count}</span>
             </Link>
           );
         })}
@@ -374,9 +384,11 @@ const ComplianceTasksDue: React.FC<ComplianceTasksProps> = ({ tasks, timezone })
 interface RecentDonationsProps {
   donations: Donation[];
   timezone: string;
+  /** Directory donors' names by id; a gift from one stores only the id. */
+  donorNames: ReadonlyMap<string, string>;
 }
 
-const RecentDonationsTable: React.FC<RecentDonationsProps> = ({ donations, timezone }) => (
+const RecentDonationsTable: React.FC<RecentDonationsProps> = ({ donations, timezone, donorNames }) => (
   <div className="card">
     <div className="border-theme-surface-border flex items-center justify-between border-b p-4">
       <div className="flex items-center gap-2">
@@ -441,7 +453,11 @@ const RecentDonationsTable: React.FC<RecentDonationsProps> = ({ donations, timez
                   {formatDate(donation.donationDate, timezone)}
                 </td>
                 <td data-label="Donor" className="text-theme-text-primary px-3 py-3 text-sm font-medium">
-                  {donation.isAnonymous ? 'Anonymous' : (donation.donorName ?? 'Unknown')}
+                  {donation.isAnonymous
+                    ? 'Anonymous'
+                    : (donation.donorName ??
+                      (donation.donorId ? donorNames.get(donation.donorId) : undefined) ??
+                      'Unknown')}
                 </td>
                 <td
                   data-label="Amount"
@@ -488,10 +504,39 @@ const GrantsDashboardPage: React.FC = () => {
   // is gated only at fundraising.view, so a viewer can reach this dashboard.
   const canManage = useAuthStore((s) => s.checkPermission)('fundraising.manage');
   const { dashboard, isLoading, error, fetchDashboard, clearError } = useGrantsStore();
+  // Set once a load has finished, so a dashboard that never arrived is said
+  // to have failed rather than drawn as zeros (the error banner clears itself).
+  const [loadSettled, setLoadSettled] = useState(false);
+  const [donors, setDonors] = useState<Donor[]>([]);
+
+  const load = useCallback(() => {
+    void fetchDashboard().finally(() => setLoadSettled(true));
+  }, [fetchDashboard]);
 
   useEffect(() => {
-    void fetchDashboard();
-  }, [fetchDashboard]);
+    load();
+  }, [load]);
+
+  const recentDonations = useMemo(() => (dashboard?.recentDonations ?? []).slice(0, 10), [dashboard]);
+  // A gift from a directory donor stores only donor_id, as on the Donations
+  // page; the directory is read only when a recent gift needs a name from it.
+  // The donor list is masked for a view-only caller (GF-8), so naming from it
+  // cannot reveal an anonymous donor.
+  const needsDonorNames = recentDonations.some((d) => !d.isAnonymous && !d.donorName && d.donorId);
+  useEffect(() => {
+    if (!needsDonorNames) return undefined;
+    let cancelled = false;
+    fundraisingService
+      .listDonors({ limit: DONOR_LIST_LIMIT })
+      .then((list) => {
+        if (!cancelled) setDonors(list);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [needsDonorNames]);
+  const donorNames = useMemo(() => new Map(donors.map((d) => [d.id, donorDisplayName(d)])), [donors]);
 
   useEffect(() => {
     if (error) {
@@ -504,7 +549,21 @@ const GrantsDashboardPage: React.FC = () => {
     return undefined;
   }, [error, clearError]);
 
-  if (isLoading && !dashboard) {
+  if (!dashboard && !isLoading && loadSettled) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-theme-text-primary text-2xl font-bold">Grants & Fundraising</h1>
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The dashboard could not be loaded.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={load}>
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!dashboard) {
     return (
       <div className="space-y-6">
         <div>
@@ -622,7 +681,7 @@ const GrantsDashboardPage: React.FC = () => {
       </div>
 
       {/* Recent Donations */}
-      <RecentDonationsTable donations={(dashboard?.recentDonations ?? []).slice(0, 10)} timezone={tz} />
+      <RecentDonationsTable donations={recentDonations} timezone={tz} donorNames={donorNames} />
     </div>
   );
 };

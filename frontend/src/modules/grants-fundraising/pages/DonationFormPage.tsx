@@ -24,7 +24,7 @@
  * so every field the form owns is sent there, with an emptied one as null.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -125,6 +125,10 @@ const DonationFormPage: React.FC = () => {
   // The donor and pledge the edited gift was saved with, so the pledge
   // picker can keep that link while the donor is unchanged.
   const [savedLink, setSavedLink] = useState<{ donorId: string; pledgeId: string } | null>(null);
+  // The amount and payment status as loaded. A Zeffy refund, or another
+  // officer's correction, can move either while this form is open; an edit
+  // sends each only when it was changed here, so it cannot undo that.
+  const loadedMoney = useRef<{ amount: string; paymentStatus: string } | null>(null);
 
   const [donorId, setDonorId] = useState(searchParams.get('donorId') ?? '');
   const [campaignId, setCampaignId] = useState(searchParams.get('campaignId') ?? '');
@@ -187,6 +191,7 @@ const DonationFormPage: React.FC = () => {
       setTaxDeductible(d.taxDeductible);
       setNotes(d.notes ?? '');
       setSavedLink({ donorId: d.donorId ?? '', pledgeId: d.pledgeId ?? '' });
+      loadedMoney.current = { amount: Number(d.amount).toFixed(2), paymentStatus: d.paymentStatus };
     };
     fundraisingService
       .getDonation(donationId)
@@ -301,10 +306,8 @@ const DonationFormPage: React.FC = () => {
     setSaving(true);
     try {
       const payload: Parameters<typeof fundraisingService.updateDonation>[1] = {
-        amount: Number(Number(amount).toFixed(2)),
         donationDate: localToUTC(`${donationDate}T00:00`, tz),
         paymentMethod: paymentMethod as Donation['paymentMethod'],
-        paymentStatus,
         donorId: blankToNull(donorId),
         campaignId: blankToNull(campaignId),
         // null unlinks the gift from its pledge, which gives the amount back.
@@ -318,6 +321,9 @@ const DonationFormPage: React.FC = () => {
         taxDeductible,
         notes: blankToNull(notes),
       };
+      const typedAmount = Number(amount).toFixed(2);
+      if (typedAmount !== loadedMoney.current?.amount) payload.amount = Number(typedAmount);
+      if (paymentStatus !== loadedMoney.current?.paymentStatus) payload.paymentStatus = paymentStatus;
       let refused: Partial<Record<DonationField, string>> = {};
       try {
         await fundraisingService.updateDonation(id, payload);

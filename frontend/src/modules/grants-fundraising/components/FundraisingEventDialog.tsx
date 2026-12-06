@@ -97,6 +97,12 @@ export const FundraisingEventDialog: React.FC<FundraisingEventDialogProps> = ({
   const [eventType, setEventType] = useState<string>(event?.eventType ?? FundraisingEventType.DINNER);
   const [eventDate, setEventDate] = useState(event ? formatForDateTimeInput(event.eventDate, tz) : '');
   const [location, setLocation] = useState(event?.location ?? '');
+  // An event can be linked to a campaign the list does not hold (removed
+  // since, or the list failed to load). Without an option of its own the
+  // picker showed "No campaign" while saving kept the link, and picking that
+  // option changed nothing, so the link could not be removed.
+  const unlistedCampaignId =
+    event?.campaignId && !campaigns.some((c) => c.id === event.campaignId) ? event.campaignId : null;
   const [campaignId, setCampaignId] = useState(event?.campaignId ?? '');
   const [ticketPrice, setTicketPrice] = useState(moneyText(event?.ticketPrice));
   const [maxAttendees, setMaxAttendees] = useState(moneyText(event?.maxAttendees));
@@ -391,6 +397,7 @@ export const FundraisingEventDialog: React.FC<FundraisingEventDialogProps> = ({
                 onChange={(e) => change('campaignId', setCampaignId)(e.target.value)}
               >
                 <option value="">No campaign</option>
+                {unlistedCampaignId && <option value={unlistedCampaignId}>Linked campaign (not in this list)</option>}
                 {campaigns.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}

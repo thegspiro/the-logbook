@@ -126,7 +126,6 @@ describe('Editing a donation (W69)', () => {
       amount: 150,
       donationDate: '2026-10-04T00:00:00.000Z',
       paymentMethod: 'check',
-      paymentStatus: 'completed',
       donorId: null,
       campaignId: 'camp-1',
       pledgeId: null,
@@ -139,6 +138,37 @@ describe('Editing a donation (W69)', () => {
       notes: null,
     });
     expect(createDonation).not.toHaveBeenCalled();
+  });
+
+  // A Zeffy refund (or another officer's correction) can move the amount or
+  // payment status while this form is open. Echoing the loaded values back
+  // would undo it, so an unchanged one is left out, as the pledge dialog does.
+  it('leaves the amount and payment status out when neither was changed', async () => {
+    const user = userEvent.setup();
+    renderAt('/grants/donations/don-1/edit');
+
+    const notes = await screen.findByLabelText(/^Notes/);
+    await user.type(notes, ' by the chief');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(updateDonation).toHaveBeenCalledTimes(1));
+    const sent = updateDonation.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(sent).not.toHaveProperty('amount');
+    expect(sent).not.toHaveProperty('paymentStatus');
+    expect(sent.notes).toBe('Left at the station by the chief');
+  });
+
+  it('sends the payment status once it is changed', async () => {
+    const user = userEvent.setup();
+    renderAt('/grants/donations/don-1/edit');
+
+    await user.selectOptions(await screen.findByLabelText(/^Payment status/), 'refunded');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(updateDonation).toHaveBeenCalledTimes(1));
+    const sent = updateDonation.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(sent.paymentStatus).toBe('refunded');
+    expect(sent).not.toHaveProperty('amount');
   });
 
   it('shows a message rather than a blank form when the gift cannot be loaded', async () => {

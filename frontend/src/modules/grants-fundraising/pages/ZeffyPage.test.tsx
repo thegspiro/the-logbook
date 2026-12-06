@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '@/test/utils';
 import type { ZeffyCampaign, ZeffyDuesMatch, ZeffyPayment, ZeffyStatus } from '../types';
@@ -593,5 +593,63 @@ describe('ZeffyPage — confirming a held membership payment (ADV2-11)', () => {
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('You cannot record a payment on your own dues.');
     expect(toastSuccess).not.toHaveBeenCalled();
+  });
+});
+
+// App review B14 pass 8: a payments load that failed could be wiped by the
+// connection load succeeding after it, leaving "No Zeffy payments"; a failed
+// reload kept the previous filter's rows; and an earlier filter's slower
+// answer could replace a later one.
+describe('ZeffyPage — loading the payments (pass 8)', () => {
+  beforeEach(() => {
+    resetMocks();
+    granted = new Set(['fundraising.view']);
+  });
+
+  it('says the payments could not be loaded, even once the connection has loaded', async () => {
+    let releaseStatus: (value: ZeffyStatus) => void = () => undefined;
+    getStatus.mockReturnValue(new Promise<ZeffyStatus>((resolve) => (releaseStatus = resolve)));
+    listPayments.mockRejectedValue(new Error('offline'));
+    renderWithRouter(<ZeffyPage />);
+    await waitFor(() => expect(listPayments).toHaveBeenCalledTimes(1));
+
+    await act(async () => releaseStatus(connected));
+
+    expect(await screen.findByText('The Zeffy payments could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('No Zeffy payments')).not.toBeInTheDocument();
+  });
+
+  it("does not keep the last filter's payments when a reload fails", async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ZeffyPage />);
+    await screen.findByText('Pat Donor');
+
+    listPayments.mockRejectedValueOnce(new Error('offline'));
+    await user.click(screen.getByRole('button', { name: 'Needs review' }));
+
+    expect(await screen.findByText('The Zeffy payments could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('Pat Donor')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Pat Donor')).toBeInTheDocument();
+  });
+
+  it('shows the newest filter when an earlier answer lands last', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ZeffyPage />);
+    await screen.findByText('Pat Donor');
+
+    let releaseFirst: (value: { items: ZeffyPayment[]; total: number }) => void = () => undefined;
+    const first = new Promise<{ items: ZeffyPayment[]; total: number }>((resolve) => (releaseFirst = resolve));
+    listPayments.mockReturnValueOnce(first).mockResolvedValueOnce({ items: [], total: 0 });
+    await user.click(screen.getByRole('button', { name: 'Needs review' }));
+    await user.click(screen.getByRole('button', { name: 'Applied' }));
+    expect(await screen.findByText('No Zeffy payments')).toBeInTheDocument();
+
+    await act(async () => {
+      releaseFirst({ items: [payment()], total: 1 });
+      await first;
+    });
+    expect(screen.queryByText('Pat Donor')).not.toBeInTheDocument();
   });
 });
