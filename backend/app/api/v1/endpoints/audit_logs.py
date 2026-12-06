@@ -97,8 +97,11 @@ def _parse_bound(name: str, raw: str | None) -> date | datetime | None:
     bound, left the named day out. An instant without an offset is UTC, as
     the stored timestamps are.
     """
-    if raw is None or not raw.strip():
+    if raw is None:
         return None
+    # A blank bound is refused rather than read as omitted: dropping it would
+    # answer a wider question than the caller asked. No screen sends one --
+    # the client omits an unset filter.
     value = raw.strip()
     try:
         if _BARE_DATE.fullmatch(value):
