@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**441 tables · 6767 columns · 1456 foreign keys**
+**442 tables · 6772 columns · 1458 foreign keys**
 
 ---
 
@@ -570,6 +570,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
+| [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 18 | The department's physicals information page, one per organization. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 19 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
@@ -3371,7 +3372,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|---|---|
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
-| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `custom`) | no |  |  |  |
+| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `screening_appointment_reminder`, `custom`) | no |  |  |  |
 | `name` | VARCHAR(255) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
 | `subject` | VARCHAR(500) | no |  |  |  |
@@ -3435,7 +3436,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `template_id` | VARCHAR(36) | yes | FK |  | → `email_templates.id` ON DELETE SET NULL |
-| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `custom`) | no |  |  |  |
+| `template_type` | ENUM(`welcome`, `password_reset`, `event_cancellation`, `event_reminder`, `training_approval`, `ballot_notification`, `member_dropped`, `inventory_change`, `cert_expiration`, `post_event_validation`, `post_shift_validation`, `property_return_reminder`, `inactivity_warning`, `election_report`, `ballot_eligibility_summary`, `election_rollback`, `election_deleted`, `member_archived`, `event_request_status`, `it_password_notification`, `duplicate_application`, `series_end_reminder`, `shift_decline`, `shift_assignment`, `shift_reminder`, `storefront_order_confirmation`, `storefront_new_order_admin`, `storefront_order_update`, `storefront_order_cancelled`, `storefront_payment_reminder`, `storefront_payment_received`, `storefront_window_open`, `storefront_window_closing`, `storefront_window_closed`, `storefront_vendor_order_placed`, `application_withdrawn`, `suggestion_submitted`, `equipment_request_update`, `external_course_match`, `training_record_voided`, `training_record_changed`, `event_waitlist_promotion`, `application_step_completed`, `application_status_link`, `application_going_inactive`, `application_follow_up_form`, `application_contact_changed`, `application_follow_up_reminder`, `application_follow_up_submitted`, `application_assigned`, `application_needs_attention`, `evaluation_step_waiting`, `evaluation_deadline_reminder`, `evaluation_overdue`, `evaluation_finalized`, `evaluation_deleted`, `evaluation_amended`, `evaluation_response`, `application_interview_requested`, `session_waiver_requested`, `session_waiver_decided`, `session_waiver_withdrawn`, `meeting_waiver_requested`, `meeting_waiver_decided`, `meeting_waiver_withdrawn`, `shift_evaluation_preceptor_link`, `election_nominations_open`, `election_nominated`, `election_nomination_accepted_for_you`, `election_proxy_authorized`, `pre_meeting_package`, `minutes_circulated`, `minutes_action_items`, `minutes_action_item_reminder`, `minutes_open_items_digest`, `meeting_action_item_reminder`, `leave_of_absence_notice`, `leave_ending_reminder`, `leave_ending_officer_notice`, `open_ended_leave_digest`, `leave_request_submitted`, `leave_request_denied`, `leave_request_for_member`, `leave_request_update`, `leave_request_reminder`, `leave_request_escalation`, `leave_ended_early`, `leave_cover_named`, `leave_cover_cleared`, `leave_cover_ended`, `guest_headcount_reminder`, `outreach_feedback_received`, `outreach_feedback_reminder`, `program_requirement_reopened`, `training_approval_reminder`, `screening_scheduled`, `application_recruitment_paused`, `application_recruitment_reopened`, `screening_appointment_reminder`, `custom`) | no |  |  |  |
 | `to_emails` | TEXT | no |  |  |  |
 | `cc_emails` | TEXT | yes |  |  |  |
 | `bcc_emails` | TEXT | yes |  |  |  |
@@ -9236,6 +9237,28 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_mcp_service_keys_organization_id` (`organization_id`)
 
 ## Medical Screening
+
+### `screening_appointment_reminder_sends`
+
+**ScreeningAppointmentReminderSend** · `app/models/medical_screening.py`
+
+> One day-before reminder sent for one record and appointment date. The unique key ``(screening_record_id, scheduled_date)`` is what makes a second daily run, or two runs at once, send it once (pitfall #36). The date is in the key so a rescheduled appointment is reminded again. Holds no PHI beyond what ``screening_records`` already keeps in plaintext: the record id and the scheduled date.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `screening_record_id` | VARCHAR(36) | no | FK |  | → `screening_records.id` ON DELETE CASCADE |
+| `scheduled_date` | DATE | no |  |  |  |
+| `sent_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `idx_screening_appointment_reminder_org` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_screening_appointment_reminder` (`screening_record_id`, `scheduled_date`)
 
 ### `screening_info_pages`
 
@@ -15305,7 +15328,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (354 references)
+### → `organizations` (355 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15584,6 +15607,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `saved_reports` | `organization_id` | CASCADE | no |
 | `scheduled_emails` | `organization_id` | CASCADE | no |
 | `scheduling_module_configs` | `organization_id` | CASCADE | no |
+| `screening_appointment_reminder_sends` | `organization_id` | CASCADE | no |
 | `screening_info_pages` | `organization_id` | CASCADE | no |
 | `screening_records` | `organization_id` | CASCADE | no |
 | `screening_reminder_sends` | `organization_id` | CASCADE | no |
@@ -16394,6 +16418,14 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `public_portal_api_keys` | `config_id` | CASCADE | no |
 | `public_portal_data_whitelist` | `config_id` | CASCADE | no |
 
+### → `screening_records` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `screening_appointment_reminder_sends` | `screening_record_id` | CASCADE | no |
+| `screening_reminder_sends` | `screening_record_id` | CASCADE | no |
+| `screening_schedule_notices` | `screening_record_id` | CASCADE | no |
+
 ### → `shift_evaluation_templates` (3 references)
 
 | From table | Column | On delete | Nullable |
@@ -16635,13 +16667,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `program_milestone_achievements` | `milestone_id` | CASCADE | no |
 | `program_milestone_items` | `milestone_id` | CASCADE | no |
-
-### → `screening_records` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `screening_reminder_sends` | `screening_record_id` | CASCADE | no |
-| `screening_schedule_notices` | `screening_record_id` | CASCADE | no |
 
 ### → `shift_equipment_checks` (2 references)
 

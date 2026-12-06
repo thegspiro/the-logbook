@@ -61,6 +61,16 @@ def _json_safe_amounts(data: Dict[str, Any]) -> Dict[str, Any]:
     return {**data, "suggested_amounts": [str(amount) for amount in amounts]}
 
 
+#: A campaign's choices about the department's public website: whether it is
+#: listed on the Support page, and which of its figures are printed there.
+PUBLIC_WEBSITE_FIELDS = (
+    "public_page_enabled",
+    "public_show_goal",
+    "public_show_raised",
+    "public_show_progress",
+)
+
+
 def pledge_share(pledge_id: Any, amount: Any, payment_status: Any) -> Decimal:
     """What a donation counts toward its pledge: its amount once completed.
 
@@ -181,10 +191,14 @@ class FundraisingService:
         campaign_id: str,
         organization_id: str,
         data: Dict[str, Any],
+        user_id: Optional[str] = None,
     ) -> Optional[FundraisingCampaign]:
         campaign = await self.get_campaign(campaign_id, organization_id)
         if not campaign:
             return None
+        public_before = {
+            field: bool(getattr(campaign, field)) for field in PUBLIC_WEBSITE_FIELDS
+        }
         # A restricted fund that payments are charged to stays restricted:
         # unmarking it would drop those charges out of every fund balance
         # while the donors' restriction still binds the money.
@@ -205,6 +219,25 @@ class FundraisingService:
         if campaign.is_restricted and not (campaign.restriction_purpose or "").strip():
             raise ValueError("A restricted fund needs the purpose it is for.")
         await self.db.flush()
+        # Listing a campaign on the public website, or printing one of its
+        # figures there, publishes the department's data to anyone; the
+        # website's own switch is audited, so the per-campaign choices are
+        # too. The values only, never the campaign's text.
+        changed = {
+            field: {"from": before, "to": bool(getattr(campaign, field))}
+            for field, before in public_before.items()
+            if bool(getattr(campaign, field)) != before
+        }
+        if changed:
+            await log_audit_event(
+                db=self.db,
+                event_type="campaign_public_website_changed",
+                event_category="fundraising",
+                severity="info",
+                event_data={"campaign_id": campaign.id, "changed": changed},
+                user_id=user_id,
+                organization_id=organization_id,
+            )
         await reload_updated_at(self.db, campaign)
         return campaign
 

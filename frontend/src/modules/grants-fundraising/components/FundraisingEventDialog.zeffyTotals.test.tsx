@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
-import type { FundraisingEvent } from '../types';
+import type { FundraisingCampaign, FundraisingEvent } from '../types';
 
 const updateFundraisingEvent = vi.fn();
 vi.mock('../services/api', () => ({
@@ -86,5 +86,42 @@ describe('FundraisingEventDialog totals on edit', () => {
     const payload = updateFundraisingEvent.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(payload.actualRevenue).toBe('150');
     expect(payload).not.toHaveProperty('currentAttendees');
+  });
+});
+
+// App review B14 pass 8: an event linked to a campaign the picker does not list
+// showed "No campaign" while saving kept the link, and it could not be unlinked.
+describe('FundraisingEventDialog campaign the picker does not list', () => {
+  const linked: FundraisingEvent = { ...gala, campaignId: 'camp-gone' };
+
+  beforeEach(() => {
+    updateFundraisingEvent.mockReset();
+    updateFundraisingEvent.mockResolvedValue({});
+  });
+
+  const renderLinked = () =>
+    render(
+      <FundraisingEventDialog
+        event={linked}
+        campaigns={[{ id: 'camp-1', name: 'New Engine Fund' } as unknown as FundraisingCampaign]}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+      { wrapper: ConfirmProvider }
+    );
+
+  it('shows the link and lets it be taken off', async () => {
+    const user = userEvent.setup();
+    renderLinked();
+
+    const campaign = screen.getByLabelText(/^Campaign/);
+    expect(campaign).toHaveValue('camp-gone');
+    expect(campaign).toHaveDisplayValue('Linked campaign (not in this list)');
+
+    await user.selectOptions(campaign, '');
+    await user.click(screen.getByRole('button', { name: 'Save event' }));
+
+    await waitFor(() => expect(updateFundraisingEvent).toHaveBeenCalledTimes(1));
+    expect((updateFundraisingEvent.mock.calls[0]?.[1] as Record<string, unknown>).campaignId).toBeNull();
   });
 });

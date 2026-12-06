@@ -4681,3 +4681,170 @@ sandbox, confirmed by running both and comparing `pip show black`'s reported
 version against each binary's own `--version`).
 
 ---
+
+## Pass 19 (2026-12-05) — watchdog pickup, real delta ("decline without asking" + RSVP-form merge), 0 fixed, 0 new findings
+
+**Prefix:** `TRX19` · **PR:** see `PROGRESS.md`'s **Open PR** row
+
+**Watchdog note.** The dedicated `/loop 30m /security-review` session remains
+unreachable; this pass continues the same pattern already used through
+Features 15–18 in this rotation lap. A fresh GitHub PR listing for head
+branches starting with `claude/security-review-` returned none before this
+pass started (`gh api repos/thegspiro/the-logbook/pulls?state=open` → no
+`claude/security-review-*` head). Feature 17 (Training core, pass 19, PR
+#4971) had just merged, closing out the prior Open PR.
+
+Baseline `fe319bbd` (pass 18's own commit, PR #4890's merge). Head: current
+`main` at the start of this pass (`f0047a9e`, PR #4971's merge).
+
+### Route re-enumeration
+
+AST-walked `@router.get/post/put/patch/delete` decorators directly in all
+eight declared endpoint files: `training_submissions.py` 22,
+`training_waivers.py` 5, `training_enhancements.py` 31,
+`external_training.py` 20, `course_cohorts.py` 17, `course_syllabus.py` 6,
+`training_module_config.py` 8, `attendance_waiver_requests.py` **22** (up
+from 21 at pass 18 — the new `declined-without-asking` route) — **131
+routes total**, up from 130. Every one of the 131 still carries
+`Depends(get_current_user)` or `Depends(require_permission(...))`, checked
+programmatically (no decorated function found with no `Depends` argument),
+not sampled. `python3 scripts/check_route_permissions.py --strict` (repo
+root): **351 total application routes** (up from 348 at pass 18 — other
+features' merges since then), 0 errors, 0 warnings.
+
+### Real delta since pass 18 (baseline `fe319bbd`)
+
+`git diff --stat` across this feature's declared endpoint/service/model/
+schema files found real changes in exactly 3 backend files (90 insertions,
+0 deletions): `attendance_waiver_requests.py` (+28), `models/
+attendance_waiver.py` (+5, docstring only), `schemas/attendance_waiver.py`
+(+6), plus `services/attendance_waiver_decline_reminders.py` (+51). One
+genuinely new piece, read end to end against all seven checklist
+dimensions rather than accepted from the commit message:
+
+- **`POST /attendance-waiver-requests/declined-without-asking`** (owner
+  decision 2026-12-05): a member who answers Not going to a session that
+  counts and un-ticks "Ask to be excused" is recorded as settled, so the
+  decline-reminder sweep (TRX18's own `AttendanceWaiverDeclineReminders`,
+  pass 7/18) stops nudging them to ask.
+  - **Auth** — `Depends(get_current_user)`, confirmed by the AST sweep
+    above; no permission needed beyond sign-in, since the write is
+    self-scoped.
+  - **Authorization / self-scoping** — the body carries only `event_id`;
+    `user_id` is always `current_user.id`, never client-supplied, so there
+    is no id parameter through which one member could record this against
+    another (`attendance_waiver_requests.py:305-326`,
+    `meeting_waiver_requests.py:217-236` for the business-meeting mirror —
+    checked directly since both routes were added by the same commit and
+    share `record_declined_without_asking`, even though the meeting file
+    is Feature 24's own declared scope and not re-reviewed here beyond
+    this one function).
+  - **Tenancy (XC-3/XC-1)** — `record_declined_without_asking`
+    (`attendance_waiver_decline_reminders.py:353-403`) filters
+    `EventRSVP.organization_id == org_id`, `Event.organization_id ==
+org_id` and `EventRSVP.user_id == member.id` together, where `org_id`
+    is always `current_user.organization_id` threaded from the router, not
+    client-supplied; the client-supplied `event_id` is implicitly
+    validated in-org by the same query — a cross-org or nonexistent
+    `event_id` simply finds no matching RSVP (`declined is None`) and the
+    function returns `False`, writing nothing. No information is returned
+    to the client either way (route returns 204 with no body), so the
+    call gives no oracle for probing which events exist in another
+    organization.
+  - **Idempotency (Pitfall #36)** — the write re-uses the existing
+    `AttendanceWaiverDeclineReminder.sent_at`-nullable row shape and its
+    `UniqueConstraint("event_id", "user_id", "workflow")`; a second call
+    hits `IntegrityError`, which is caught, rolled back, and returns
+    `False` rather than raising (`:395-403`). Traced the consuming side
+    too, not just the write: the sweep's own candidate query
+    (`_candidates`, same file, `:216-218`) excludes any `(event, member,
+workflow)` with **any** existing row via `reminded.id.is_(None)`,
+    regardless of `sent_at` — so the claim this endpoint writes (`sent_at`
+    permanently `NULL`) permanently removes the member from that session's
+    candidate list, which is the intended effect ("You will not be
+    reminded about this session again"), not an accident of a shared
+    column.
+  - **Data exposure** — the function takes no free-text field at all (the
+    body schema, `AttendanceWaiverDeclinedWithoutAsking`, is `event_id`
+    only); nothing is logged with a format-string/argument mismatch
+    (Pitfall #33 — no logging call in the new function).
+  - **Schema (dimension 7)** — no migration, because none was needed:
+    `sent_at` was already `nullable=True` on the existing table (confirmed
+    by reading the column definition directly, `models/
+attendance_waiver.py:417-419`), and no new column or table was added —
+    only a docstring addition and a new module-level function reusing the
+    existing model.
+  - **Frontend wiring** — traced end to end rather than assumed correct
+    because it is new, security-adjacent plumbing: `useRSVPForm.ts`'s
+    `handleSubmit` calls `excuse.workflow.service.declinedWithoutAsking
+(eventId)` only when `newlyDeclined && excuseOffered`, where
+    `eventId` is the same id the RSVP itself was just saved against (not
+    a value read from elsewhere), and `excuse.workflow` is either
+    `TRAINING_WAIVER_WORKFLOW` or `MEETING_WAIVER_WORKFLOW` depending on
+    `event.event_type` (`DeclineWithWaiverFlow.tsx`) — each workflow's
+    `.service` is a distinct `createAttendanceWaiverService(...)`
+    instance bound to that workflow's own API base
+    (`attendanceWaiverService.ts`), so a business-meeting decline posts to
+    `meeting_waiver_requests.py`'s mirror route, not training's — verified
+    by reading `meeting_waiver_requests.py:217-236` directly rather than
+    assuming the two files were kept in sync, since a missing mirror route
+    would have silently 404'd behind the call's `.catch(() => undefined)`
+    and left meeting decliners reminded despite opting out. Both exist and
+    both pass the correct `AttendanceWaiverWorkflow` enum member.
+
+The rest of this delta (90 lines across `useRSVPForm.ts`, `EventRSVPModal.tsx`,
+`DeclineWithWaiverFlow.tsx`, `AttendanceWaiverRequestDialog.tsx`, the new
+`useExcuseRequestForm.ts`, and `attendanceWaivers.ts`) is a frontend-only
+consolidation: the previously separate "ask to be excused" dialog shown
+after a decline is merged into the RSVP form itself as one "Ask to be
+excused" section (owner decision 2026-12-05), built from the same
+`useExcuseRequestForm` hook the standalone waiver-card dialog now also
+uses, so the two cannot drift into asking for different fields. The actual
+request-submission call (`workflow.service.submit`/`submitWithAttachments`)
+is unchanged — already reviewed in prior passes — and the new hook's
+`send()` still uses `|| undefined` to omit blank optional fields (Pitfall
+#1), sourcing `event_id` from the server's own `eligibility.event_id`
+rather than any client-local value.
+
+**0 fixed, 0 new findings.**
+
+### Standing findings re-verified
+
+TRX-1 through TRX-10, TRX2-1, TRX3-1/TRX4-1, and TRX14-1 re-read directly at
+their current citation; none reopened. No OPEN or FLAGGED item existed
+entering this pass, and none is added by it.
+
+## Flagged, not fixed
+
+Nothing this pass.
+
+## Schema & migration notes
+
+No migration this pass — the one new write path reuses
+`attendance_waiver_decline_reminders`' existing nullable `sent_at` column
+and existing unique constraint; no new column, table, or constraint.
+
+## Completion gate (pass 19)
+
+| Check                                                                                                                                                                                                  | Result                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                                                                        | ✅ 0 violations                                                   |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                                                               | ✅ clean, 3713 files unchanged                                    |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                                                            | ✅ clean                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                      | ✅ 863 revisions, single head `7a728051b4e5`                      |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                      | ✅ 351 routes, 0 errors, 0 warnings                               |
+| `python3.13 scripts/generate_schema_docs.py --check` (backend)                                                                                                                                         | ✅ up to date                                                     |
+| `pytest tests/ -q -k "training_submission or training_waiver or training_enhancement or external_training or course_cohort or course_syllabus or attendance_waiver"`                                   | ✅ 1092 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                                                                                                     | ✅ 0 errors                                                       |
+| `cd frontend && npm run lint`                                                                                                                                                                          | ✅ 0 errors (`--max-warnings 10`)                                 |
+| Targeted frontend tests (`EventRSVPModal.*`, `useRSVPForm.*`, `AttendanceWaiverCard.reload`, `useDeclineWithWaiver`, `AttendanceWaiverDecisionPage`, `AttendanceWaiverQueuePage`, `attendanceWaivers`) | ✅ 85 passed (12 files)                                           |
+
+Backend linters (`flake8==7.4.1`, `black==26.10.1`, `isort==9.0.2`) were run
+against their CI-pinned binaries explicitly (`/usr/local/bin/black` and
+`/usr/local/bin/isort`, not whichever resolves first on `PATH` — the same
+stray `black` 26.5.1 / uv-tool shadow noted at pass 18 is still ahead of
+the pinned one on bare `PATH` in this sandbox, confirmed the same way:
+`pip show black` reports `26.10.1` while the bare `black` binary on `PATH`
+reports `26.5.1`).
+
+---

@@ -581,3 +581,105 @@ class TestFundraisingReportIsExact:
         # 0.015 is half a cent: half-up gives 0.02, where float rounding of
         # an inexact 0.015 can give 0.01.
         assert out["average_gift"] == 0.02
+
+
+class TestPublicWebsiteChoicesAreAudited:
+    """GF2-31: listing a campaign on the department's public website, or
+    printing one of its figures there, is recorded in the audit log, as the
+    website's own switches are."""
+
+    @staticmethod
+    def _campaign(**fields):
+        from app.models.grant import FundraisingCampaign
+
+        values = {
+            "id": "c1",
+            "organization_id": "org-1",
+            "name": "A new engine",
+            "is_restricted": False,
+            "public_page_enabled": False,
+            "public_show_goal": False,
+            "public_show_raised": False,
+            "public_show_progress": False,
+            **fields,
+        }
+        return FundraisingCampaign(**values)
+
+    @pytest.fixture
+    def audit(self, monkeypatch):
+        recorder = AsyncMock()
+        monkeypatch.setattr(
+            "app.services.fundraising_service.log_audit_event", recorder
+        )
+        return recorder
+
+    async def test_listing_a_campaign_and_a_figure_is_recorded(self, audit):
+        campaign = self._campaign()
+        db = _db([_one(campaign)])
+
+        await FundraisingService(db).update_campaign(
+            "c1",
+            "org-1",
+            {"public_page_enabled": True, "public_show_raised": True},
+            user_id="u1",
+        )
+
+        audit.assert_awaited_once()
+        kwargs = audit.await_args.kwargs
+        assert kwargs["event_type"] == "campaign_public_website_changed"
+        assert kwargs["user_id"] == "u1"
+        assert kwargs["organization_id"] == "org-1"
+        assert kwargs["event_data"] == {
+            "campaign_id": "c1",
+            "changed": {
+                "public_page_enabled": {"from": False, "to": True},
+                "public_show_raised": {"from": False, "to": True},
+            },
+        }
+
+    async def test_taking_a_campaign_off_the_website_is_recorded(self, audit):
+        campaign = self._campaign(public_page_enabled=True, public_show_goal=True)
+        db = _db([_one(campaign)])
+
+        await FundraisingService(db).update_campaign(
+            "c1", "org-1", {"public_page_enabled": False}, user_id="u1"
+        )
+
+        audit.assert_awaited_once()
+        assert audit.await_args.kwargs["event_data"]["changed"] == {
+            "public_page_enabled": {"from": True, "to": False}
+        }
+
+    async def test_an_edit_that_leaves_the_choices_alone_records_nothing(self, audit):
+        campaign = self._campaign(public_page_enabled=True)
+        db = _db([_one(campaign)])
+
+        await FundraisingService(db).update_campaign(
+            "c1",
+            "org-1",
+            {"name": "A newer engine", "public_page_enabled": True},
+            user_id="u1",
+        )
+
+        audit.assert_not_awaited()
+
+    async def test_the_endpoint_names_who_made_the_change(self, monkeypatch):
+        from uuid import uuid4
+
+        from app.api.v1.endpoints import grants
+        from app.schemas.grant import CampaignUpdate
+
+        seen: dict = {}
+
+        async def update_campaign(self, **kwargs):
+            seen.update(kwargs)
+            return SimpleNamespace()
+
+        monkeypatch.setattr(FundraisingService, "update_campaign", update_campaign)
+        user = SimpleNamespace(id="u1", organization_id="org-1")
+
+        await grants.update_campaign(
+            uuid4(), CampaignUpdate(public_page_enabled=True), MagicMock(), user
+        )
+
+        assert seen["user_id"] == "u1"
