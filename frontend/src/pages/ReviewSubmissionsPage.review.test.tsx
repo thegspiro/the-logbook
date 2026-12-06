@@ -141,6 +141,8 @@ describe('ReviewSubmissionsPage — record editor', () => {
   // (and the credit hours derived from them) are kept, and the box stays
   // flagged with the editor open.
   it('saves the other corrections when the hours box is blank, and keeps it flagged', async () => {
+    // What the server answers: the stored record with the correction applied.
+    updateRecord.mockResolvedValueOnce({ ...correctedRecord, instructor: 'Casey' });
     const user = await openEditor();
 
     await user.clear(await screen.findByLabelText('Hours Completed'));
