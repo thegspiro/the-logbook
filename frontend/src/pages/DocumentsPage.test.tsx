@@ -201,6 +201,14 @@ describe('DocumentsPage', () => {
     await user.click(screen.getByRole('button', { name }));
     const dialog = await screen.findByRole('dialog', { name });
     const preview = await within(dialog).findByTitle(`Preview of ${name}`);
+    const headerClose = within(dialog).getByRole('button', { name: 'Close modal' });
+    const footerClose = within(dialog).getByRole('button', { name: /^Close$/ });
+    headerClose.focus();
+    await user.tab();
+    expect(preview).toHaveFocus();
+    footerClose.focus();
+    await user.tab();
+    expect(headerClose).toHaveFocus();
     expect(preview).toHaveAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
     expect(preview).toHaveAttribute('srcdoc', expect.stringContaining(`<base target="_blank">${html}`));
     expect(preview).toHaveAttribute(

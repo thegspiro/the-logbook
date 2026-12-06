@@ -74,7 +74,7 @@ describe('useFocusTrap', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
   });
 
-  it('includes focusable iframes but respects an iframe that opts out of tab order', async () => {
+  it('includes an iframe in the trap only when it explicitly opts in', async () => {
     const user = userEvent.setup();
     function FrameDialog() {
       const ref = useFocusTrap<HTMLDivElement>(true);
@@ -84,7 +84,8 @@ describe('useFocusTrap', () => {
             Close
           </button>
           <iframe title="Not tabbable" tabIndex={-1} />
-          <iframe title="Preview document" />
+          <iframe title="Preview document" tabIndex={0} />
+          <iframe title="Default iframe" />
         </div>
       );
     }
