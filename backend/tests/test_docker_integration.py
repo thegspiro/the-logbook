@@ -398,6 +398,39 @@ class TestBackendImageBuild:
         finally:
             _docker_rm_image(tag)
 
+    @pytest.mark.parametrize("target", ["development", "production"])
+    def test_fresh_upload_volume_is_writable(self, target):
+        tag = f"{_TAG_PREFIX}-backend-upload-{target}"
+        try:
+            build = _docker_build(BACKEND_DIR, target=target, tag=tag)
+            assert build.returncode == 0, build.stderr[-2000:]
+            cmd = [
+                "docker",
+                "run",
+                "--rm",
+                "--network=none",
+                "--cap-drop=ALL",
+                "--mount",
+                "type=volume,dst=/app/uploads",
+            ]
+            if target == "development":
+                cmd += ["--mount", f"type=bind,src={BACKEND_DIR},dst=/app"]
+            result = _run(
+                cmd
+                + [
+                    "--entrypoint",
+                    "sh",
+                    tag,
+                    "-ec",
+                    'test "$(id -u)" -ne 0; mkdir /app/uploads/test-org; '
+                    "touch /app/uploads/test-org/document",
+                ],
+                timeout=30,
+            )
+            assert result.returncode == 0, result.stderr
+        finally:
+            _docker_rm_image(tag)
+
     def test_production_image_has_healthcheck(self):
         tag = f"{_TAG_PREFIX}-backend-hc"
         try:

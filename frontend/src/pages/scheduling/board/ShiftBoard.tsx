@@ -488,8 +488,16 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
 
   const step = (direction: number) => {
     const next = new Date(visibleDate);
-    if (view === 'week') next.setDate(next.getDate() + direction * 7);
-    else next.setMonth(next.getMonth() + direction);
+    if (view === 'week') {
+      next.setDate(next.getDate() + direction * 7);
+      setSelectedDate(weekDates(next)[selectedDate.getDay()] ?? next);
+    } else {
+      next.setMonth(next.getMonth() + direction, 1);
+      const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
+      next.setDate(Math.min(selectedDate.getDate(), lastDay));
+      setSelectedDate(next);
+    }
+    setConfirmedShift(null);
     onVisibleDateChange(next);
   };
 
