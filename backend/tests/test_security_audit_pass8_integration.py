@@ -176,6 +176,32 @@ async def test_an_unattested_archive_marker_does_not_hide_a_deleted_chain(
     assert _tail_errors(result), result["errors"]
 
 
+@pytest.mark.parametrize("attestation", ["\u00e9" * 64, "\u0430" * 64])
+async def test_a_non_ascii_attestation_is_tamper_evidence_not_a_crash(
+    db_session, attestation
+):
+    """``hmac.compare_digest`` raises on non-ASCII text; a database writer
+    must not be able to turn the verifier into an exception instead of a
+    verdict."""
+    first, last = await _two_sealed_rows_on_an_empty_chain(db_session)
+    await audit_logger.create_checkpoint(db_session, first.id, first.id)
+    boundary = await audit_logger.create_checkpoint(db_session, last.id, last.id)
+    _mark_archived(boundary, last.current_hash, signed=False, attestation=attestation)
+    await db_session.flush()
+    assert (
+        await audit_logger._is_archived_boundary(
+            db_session, last.id + 1, last.current_hash
+        )
+        is False
+    )
+
+    await _delete_every_row(db_session)
+    result = await audit_logger.verify_integrity(db_session)
+
+    assert result["verified"] is False
+    assert _tail_errors(result), result["errors"]
+
+
 async def test_marking_the_only_checkpoint_archived_does_not_hide_its_rows(
     db_session,
 ):
@@ -370,6 +396,12 @@ async def test_timestamp_filters_are_exact_instants_over_http(db_session):
         ]
         bad = await client.get("/audit-logs", params={"end_date": "yesterday"})
         assert bad.status_code == 422, bad.text
+        # A blank bound is a malformed one, not an omitted one: dropping it
+        # would widen the result past what the caller asked for.
+        for name in ("start_date", "end_date"):
+            for blank in ("", "   "):
+                response = await client.get("/audit-logs", params={name: blank})
+                assert response.status_code == 422, (name, blank, response.text)
 
 
 async def test_bare_dates_are_department_days_over_http(db_session):
