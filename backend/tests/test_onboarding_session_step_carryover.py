@@ -425,12 +425,13 @@ class TestAnEditedDraftAfterRenewal:
         assert await _stations_named(db_session, org_id, f"North {marker}") == 0
         assert await _stations_named(db_session, org_id, f"Northside {marker}") == 1
 
-    async def test_a_renumbered_station_without_its_id_still_saves(
+    async def test_a_renamed_station_without_its_id_is_refused(
         self, db_session: AsyncSession
     ):
-        """A draft from before this change carries no record ids. A station
-        number is unique within the organization, so a renamed station that
-        kept its number is the same station, not a constraint failure."""
+        """A draft from before this change carries no record ids. Without one
+        the edit cannot be told from a stale tab overwriting the saved station
+        (Devin 4818913633), so it is refused -- with a reload, not a 500 on the
+        number index -- and the saved station is left as it was."""
         org_id, marker = await self._first_session(db_session)
         first = await _lapsed_session(
             db_session, {"department": {"organization_id": org_id}}
@@ -443,14 +444,16 @@ class TestAnEditedDraftAfterRenewal:
         )
         fresh = await self._renew(db_session, first)
 
-        await _post_stations(
-            db_session,
-            fresh,
-            StationRequest(name=f"Northside {marker}", station_number=f"N{marker}"),
-        )
+        with pytest.raises(HTTPException) as refused:
+            await _post_stations(
+                db_session,
+                fresh,
+                StationRequest(name=f"Northside {marker}", station_number=f"N{marker}"),
+            )
 
-        assert await _stations_named(db_session, org_id, f"North {marker}") == 0
-        assert await _stations_named(db_session, org_id, f"Northside {marker}") == 1
+        assert refused.value.status_code == 409
+        assert await _stations_named(db_session, org_id, f"North {marker}") == 1
+        assert await _stations_named(db_session, org_id, f"Northside {marker}") == 0
 
     async def test_renumbering_an_apparatus_replaces_it(self, db_session: AsyncSession):
         org_id, marker = await self._first_session(db_session)
@@ -695,3 +698,124 @@ class TestSharedStationNames:
 
         assert refused.value.status_code == 409
         assert await _stations_named(db_session, org_id, f"North {marker}") == 2
+
+
+class TestARowWithoutAnIdOnlyReplays:
+    """PR #4984 review (Devin 4818913633). A stale tab without ids sent
+    "North #2, 40 Oak St"; after a renewal it matched the saved "North #2,
+    20 Main St" by name and number, and that station was overwritten. The rule
+    now: only a carried record id gives leave to edit a carried row. A row
+    without one is "the same row" only as an unchanged replay, which leaves
+    the saved row as it is; one that shares a name or number with a saved row
+    but differs in any field it saves is refused."""
+
+    async def _renewed_after(self, db: AsyncSession, *rows):
+        org_id = await _setup_org_id(db)
+        first = await _lapsed_session(db, {"department": {"organization_id": org_id}})
+        first.expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        if isinstance(rows[0], ApparatusRequest):
+            saved = await _post_apparatus(db, first, *rows)
+        else:
+            saved = await _post_stations(db, first, *rows)
+        first.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        await db.flush()
+        return org_id, saved.record_ids, await _mint(db)
+
+    async def test_a_changed_address_without_an_id_is_refused(
+        self, db_session: AsyncSession
+    ):
+        marker = uuid.uuid4().hex[:6]
+        org_id, saved_ids, renewed = await self._renewed_after(
+            db_session,
+            StationRequest(
+                name=f"North {marker}",
+                station_number=f"2-{marker}",
+                address="20 Main St",
+            ),
+        )
+
+        with pytest.raises(HTTPException) as refused:
+            await _post_stations(
+                db_session,
+                renewed,
+                StationRequest(
+                    name=f"North {marker}",
+                    station_number=f"2-{marker}",
+                    address="40 Oak St",
+                ),
+            )
+
+        assert refused.value.status_code == 409
+        assert "reload" in refused.value.detail.lower()
+        stored = await db_session.execute(
+            select(Facility.id, Facility.address_line1).where(
+                Facility.organization_id == org_id,
+                Facility.name == f"North {marker}",
+            )
+        )
+        assert stored.all() == [(saved_ids[0], "20 Main St")]
+
+    async def test_an_unchanged_replay_leaves_both_norths_untouched(
+        self, db_session: AsyncSession
+    ):
+        marker = uuid.uuid4().hex[:6]
+        rows = (
+            StationRequest(
+                name=f"North {marker}",
+                station_number=f"1-{marker}",
+                address="20 Main St",
+            ),
+            StationRequest(name=f"North {marker}", station_number=f"2-{marker}"),
+        )
+        org_id, saved_ids, renewed = await self._renewed_after(db_session, *rows)
+
+        response = await _post_stations(db_session, renewed, *rows)
+
+        # The same records, not deleted and created again; and the draft is
+        # handed their ids, so a later edit is allowed.
+        assert response.record_ids == saved_ids
+        stored = await db_session.execute(
+            select(Facility.id).where(
+                Facility.organization_id == org_id,
+                Facility.name == f"North {marker}",
+            )
+        )
+        assert sorted(stored.scalars()) == sorted(saved_ids)
+
+    async def test_a_changed_unit_without_an_id_is_refused(
+        self, db_session: AsyncSession
+    ):
+        marker = uuid.uuid4().hex[:6]
+        org_id, saved_ids, renewed = await self._renewed_after(
+            db_session, ApparatusRequest(unit_number=f"E{marker}", min_staffing=4)
+        )
+
+        with pytest.raises(HTTPException) as refused:
+            await _post_apparatus(
+                db_session,
+                renewed,
+                ApparatusRequest(unit_number=f"E{marker}", min_staffing=2),
+            )
+
+        assert refused.value.status_code == 409
+        stored = await db_session.execute(
+            select(BasicApparatus.id, BasicApparatus.min_staffing).where(
+                BasicApparatus.organization_id == org_id,
+                BasicApparatus.unit_number == f"E{marker}",
+            )
+        )
+        assert stored.all() == [(saved_ids[0], 4)]
+
+    async def test_an_unchanged_unit_replay_leaves_the_unit_untouched(
+        self, db_session: AsyncSession
+    ):
+        marker = uuid.uuid4().hex[:6]
+        row = ApparatusRequest(
+            unit_number=f"E{marker}", min_staffing=3, positions=["officer", "driver"]
+        )
+        org_id, saved_ids, renewed = await self._renewed_after(db_session, row)
+
+        response = await _post_apparatus(db_session, renewed, row)
+
+        assert response.record_ids == saved_ids
+        assert await _units_numbered(db_session, org_id, f"E{marker}") == 1
