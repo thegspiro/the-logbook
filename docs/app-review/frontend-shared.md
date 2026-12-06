@@ -41,10 +41,8 @@ records:
   not put it away; Escape now closes it and returns focus to the button;
 - the preset items were about 32px tall on touch and now carry `touch:min-h-11`.
 
-`DateRangePicker` is in the entry chunk, so this adds 99 bytes to every first
-load. Escape is handled inline rather than through `useEscapeToClose`, which cost
-another 102. The first-load budget moves from 407 KB to 408 KB in its own commit,
-as the two before it did.
+`DateRangePicker` is in the entry chunk. Escape is handled inline rather than
+through `useEscapeToClose` to keep the first-load cost down.
 
 #### FE8-C3 — LOW — A long link or path in minutes ran out of its card on a phone — ✅ FIXED
 
@@ -97,8 +95,8 @@ write the previous examiner's test to the offline copy.
   contexts, event detail: 226 files / 2980 tests passed; `components/ux`,
   `components/layout` and the integrity tests: 127 files / 1223 passed; each new
   test passes alone with `-t`.
-- The build is clean; `check-initial-bundle.mjs` passes at 416,872 bytes under the
-  408 KB budget.
+- After rebasing, the build and `check-initial-bundle.mjs` pass at 403.1 KB
+  gzipped under the existing 407 KB budget.
 - `check_route_permissions.py --strict`: 351 routes, 0 errors. No backend change.
 
 ## Pass 7 (2026-12-03) — an RSVP that erased its accommodation, sessions that outlived sign-out, and what pass 6 left undone (8 fixed, 0 flagged)

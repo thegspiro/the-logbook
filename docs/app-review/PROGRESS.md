@@ -4603,8 +4603,7 @@ secrets redacted for non-admins. See
   read against the backend, and pass 7's not-done item (already fixed by the
   security review's pass 19). Fixed:
   - FE8-C1: a tapped tooltip never dismissed itself.
-  - FE8-C2: DateRangePicker's label, Escape and touch targets (first-load budget
-    407 KB → 408 KB).
+  - FE8-C2: DateRangePicker's label, Escape and touch targets.
   - FE8-C3: long links in minutes ran out of their card.
 
   FE2-22 and FE2-23 are covered by B17 Events (EV2-51 and EV2-52).
