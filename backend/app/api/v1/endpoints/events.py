@@ -1887,6 +1887,13 @@ async def get_event(
             db, event, organization, str(current_user.id)
         ),
         user_attended=user_attended,
+        user_checked_out=bool(
+            user_rsvp
+            and (
+                user_rsvp.checked_out_at is not None
+                or user_rsvp.override_check_out_at is not None
+            )
+        ),
         credited_hours=credited_hours,
         hour_category_label=hour_category_label,
         can_view_attendees=_may_view_attendees(

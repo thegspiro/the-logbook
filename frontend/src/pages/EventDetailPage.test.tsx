@@ -3152,6 +3152,18 @@ describe('EventDetailPage', () => {
       expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
     });
 
+    it('shows that the member checked out rather than that they are still checked in', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(
+        withoutKeys({ ...happeningNow, user_attended: true, user_checked_out: true }, 'rsvp_deadline')
+      );
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText(/you're checked out/i)).toBeInTheDocument();
+      expect(screen.queryByText(/you're checked in/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /check in/i })).not.toBeInTheDocument();
+    });
+
     it('states the credit the list card states', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue({
         ...mockEvent,

@@ -97,6 +97,7 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
   onCancelChangeRsvp,
 }) => {
   const presentation = getUrgencyPresentation(urgency);
+  const checkInOpen = urgency === 'live' || urgency === 'check_in_open';
   const StripIcon = presentation?.icon ?? null;
   const rosterFull = isRosterFull(event);
 
@@ -120,7 +121,7 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
   const showRsvpPair = rsvpAvailable && (!event.user_rsvp_status || isChangingRsvp);
 
   const stripMeta = ((): string | null => {
-    if (urgency === 'live' && event.check_in_closes_at) {
+    if (checkInOpen && event.check_in_closes_at) {
       return `Check-in closes ${formatTime(event.check_in_closes_at, timezone)}`;
     }
     if (urgency === 'action' && event.rsvp_deadline) {
@@ -366,7 +367,7 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
 
       {/* Outside the anchor above, or every button press would also navigate. */}
       <div className="border-theme-surface-border bg-theme-surface-secondary flex flex-wrap items-center gap-2 border-t px-5 py-3 @max-[18rem]:gap-1.5 @max-[18rem]:px-4">
-        {urgency === 'live' ? (
+        {checkInOpen ? (
           <Link to={`/events/${event.id}/check-in`} className={`btn-success ${FOOTER_BUTTON_CLASS}`}>
             <QrCode className="h-4 w-4" aria-hidden="true" />
             Check In

@@ -212,6 +212,31 @@ describe('EventsPage', () => {
         );
       });
     });
+
+    it('offers early check-in without calling the event live', async () => {
+      const now = Date.now();
+      const early: EventListItem = {
+        id: 'evt-early',
+        title: 'Early Check-in Drill',
+        event_type: 'training',
+        start_datetime: new Date(now + 1_800_000).toISOString(),
+        end_datetime: new Date(now + 3_600_000).toISOString(),
+        check_in_opens_at: new Date(now - 1_800_000).toISOString(),
+        check_in_closes_at: new Date(now + 3_600_000).toISOString(),
+        requires_rsvp: false,
+        is_mandatory: false,
+        is_cancelled: false,
+      };
+      vi.mocked(eventService.getEvents).mockResolvedValue([early]);
+
+      renderWithRouter(<EventsPage />);
+
+      expect(await screen.findByText('Check-in open')).toBeInTheDocument();
+      expect(screen.getByText('Check-in is open for Early Check-in Drill')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Check-in is open for Early Check-in Drill.');
+      expect(screen.queryByText(/happening now/i)).not.toBeInTheDocument();
+      expect(screen.getAllByRole('link', { name: /^check in$/i })).toHaveLength(2);
+    });
   });
 
   describe('Events List', () => {

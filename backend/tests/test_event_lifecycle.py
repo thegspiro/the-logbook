@@ -16,9 +16,12 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.events import get_event
+from app.models.event import EventRSVP, RSVPStatus
 from app.schemas.event import EventCreate, EventUpdate, RSVPCreate
 from app.services import file_storage_service
 from app.services.event_service import EventService
+from tests.waiver_request_support import load
 
 pytestmark = [pytest.mark.integration]
 
@@ -974,6 +977,44 @@ class TestEventRSVP:
 
 
 class TestEventAttendance:
+
+    async def test_event_detail_distinguishes_check_in_and_checkout(
+        self, db_session, setup_org_and_users
+    ):
+        org_id, user_id, other_id = setup_org_and_users
+        event = await EventService(db_session).create_event(
+            event_data=_make_event_create(),
+            organization_id=uuid.UUID(org_id),
+            created_by=uuid.UUID(user_id),
+        )
+        now = datetime.now(timezone.utc)
+        rsvp = EventRSVP(
+            organization_id=org_id,
+            event_id=event.id,
+            user_id=user_id,
+            status=RSVPStatus.GOING,
+            checked_in=True,
+            checked_in_at=now,
+        )
+        db_session.add(rsvp)
+        await db_session.flush()
+
+        member = await load(db_session, user_id)
+        other = await load(db_session, other_id)
+        event_id = uuid.UUID(event.id)
+        checked_in = await get_event(event_id, db=db_session, current_user=member)
+        assert checked_in.user_attended is True
+        assert checked_in.user_checked_out is False
+
+        rsvp.checked_out_at = now + timedelta(minutes=30)
+        await db_session.flush()
+
+        checked_out = await get_event(event_id, db=db_session, current_user=member)
+        assert checked_out.user_attended is True
+        assert checked_out.user_checked_out is True
+        assert (
+            await get_event(event_id, db=db_session, current_user=other)
+        ).user_checked_out is False
 
     async def test_check_in_attendee(self, db_session, setup_org_and_users):
         """RSVP then check in within the check-in window."""
