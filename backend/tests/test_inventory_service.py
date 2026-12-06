@@ -17,6 +17,7 @@ Covers:
   - Status transition matrix
 """
 
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
@@ -200,6 +201,32 @@ class TestStateInvariantRepair:
             condition_after=ItemCondition.GOOD,
         )
 
+        assert item.status == ItemStatus.RETIRED
+        assert item.condition == ItemCondition.RETIRED
+        assert item.active is False
+
+    @pytest.mark.parametrize("passed", [True, False])
+    def test_retired_inspection_updates_dates_without_changing_retirement(self, passed):
+        item = _make_item(
+            status=ItemStatus.RETIRED,
+            condition=ItemCondition.RETIRED,
+            active=False,
+            last_inspection_date=date(2026, 1, 1),
+            next_inspection_due=date(2026, 1, 31),
+            inspection_interval_days=30,
+        )
+
+        InventoryService._apply_completion_to_item(
+            item,
+            maintenance_type="inspection",
+            completed=date(2026, 2, 1),
+            next_due_date=None,
+            passed=passed,
+            condition_after=ItemCondition.GOOD,
+        )
+
+        assert item.last_inspection_date == date(2026, 2, 1)
+        assert item.next_inspection_due == date(2026, 3, 3)
         assert item.status == ItemStatus.RETIRED
         assert item.condition == ItemCondition.RETIRED
         assert item.active is False
