@@ -5,7 +5,7 @@
  * session and starts another.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -30,6 +30,7 @@ vi.mock('../services/api', () => ({
 }));
 
 import AdminHoursClockInPage from './AdminHoursClockInPage';
+import { formatTime } from '../../../utils/dateFormatting';
 
 const RADIO_ROOM = {
   categoryId: 'cat-radio',
@@ -175,5 +176,87 @@ describe('AdminHoursClockInPage when the session already ended', () => {
 
     expect(await screen.findByText('Category is no longer active')).toBeInTheDocument();
     expect(screen.queryByText(/had already ended/)).not.toBeInTheDocument();
+  });
+});
+
+// App review B15 pass 8: the page's error boxes were not announced, "Started
+// At" printed the phone's clock rather than the server's, and a clock-in
+// refused as a duplicate whose session lookup then failed showed nothing.
+describe('AdminHoursClockInPage outcomes (pass 8)', () => {
+  const serverError = {
+    isAxiosError: true,
+    response: { status: 500, data: { detail: 'The server could not record that.' } },
+    message: 'Request failed',
+  };
+  const conflict = {
+    isAxiosError: true,
+    response: { status: 409, data: { detail: 'Already clocked in to this category.' } },
+    message: 'Request failed',
+  };
+
+  beforeEach(() => {
+    for (const fn of [getQRData, getActiveSession, clockIn, clockOut, clockOutByCategory]) fn.mockReset();
+    getQRData.mockResolvedValue(RADIO_ROOM);
+    getActiveSession.mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('announces a refused clock-in', async () => {
+    const user = userEvent.setup();
+    clockIn.mockRejectedValue(serverError);
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Clock In' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server could not record that.');
+  });
+
+  it('announces a refused clock-out', async () => {
+    const user = userEvent.setup();
+    getActiveSession.mockResolvedValue({ ...TRUCK_CHECK_SESSION, id: 'entry-radio', categoryId: 'cat-radio' });
+    clockOutByCategory.mockRejectedValue(serverError);
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Clock Out' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server could not record that.');
+  });
+
+  it("shows the server's start time, not the phone's", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-06T09:47:00Z'));
+    const user = userEvent.setup();
+    clockIn.mockResolvedValue({
+      id: 'entry-radio',
+      categoryId: 'cat-radio',
+      categoryName: 'Radio room',
+      clockInAt: '2026-11-06T09:00:00Z',
+      status: 'active',
+      message: 'Clocked in',
+    });
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Clock In' }));
+
+    const started = await screen.findByText(
+      (_, element) => element?.tagName === 'P' && (element.textContent ?? '').startsWith('Started At:')
+    );
+    expect(started).toHaveTextContent(formatTime('2026-11-06T09:00:00Z', 'UTC'));
+    expect(started).not.toHaveTextContent(formatTime('2026-11-06T09:47:00Z', 'UTC'));
+  });
+
+  it('says so when a duplicate clock-in cannot find the session it collided with', async () => {
+    const user = userEvent.setup();
+    clockIn.mockRejectedValue(conflict);
+    getActiveSession.mockResolvedValueOnce(null).mockRejectedValue(serverError);
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Clock In' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Already clocked in to this category.');
+    expect(screen.getByRole('button', { name: 'Clock In' })).toBeEnabled();
   });
 });
