@@ -14,6 +14,7 @@ import type { ScreeningInfoDocument, ScreeningInfoPage } from '../types';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { Collapsible } from '../../../components/ux/Collapsible';
 import { LinkifiedText } from '../../../components/ux/LinkifiedText';
+import { RichText } from '../../../components/ux/RichText';
 import { fileTypeLabel } from '../../../utils/fileTypeLabel';
 
 function addressLines(page: ScreeningInfoPage): string[] {
@@ -29,11 +30,19 @@ const TEXT_SECTIONS = [
   { key: 'general_information', title: 'More information' },
 ] as const;
 
-const Paragraphs: React.FC<{ text: string }> = ({ text }) => (
-  <p className="text-theme-text-secondary text-sm break-words whitespace-pre-line">
-    <LinkifiedText text={text} />
-  </p>
-);
+/**
+ * One instruction or FAQ answer. Formatted pages hold the rich-text subset,
+ * which RichText cleans again before it reaches the page; plain ones (every
+ * page saved before formatting) keep their line breaks and clickable links.
+ */
+const Paragraphs: React.FC<{ text: string; format: ScreeningInfoPage['content_format'] }> = ({ text, format }) =>
+  format === 'html' ? (
+    <RichText content={text} format="html" className="text-theme-text-secondary text-sm break-words" />
+  ) : (
+    <p className="text-theme-text-secondary text-sm break-words whitespace-pre-line">
+      <LinkifiedText text={text} />
+    </p>
+  );
 
 interface PhysicalsInfoContentProps {
   page: ScreeningInfoPage;
@@ -84,9 +93,9 @@ export const PhysicalsInfoContent: React.FC<PhysicalsInfoContentProps> = ({
                   </div>
                 )}
                 {page.phone && (
-                  <div className="flex gap-3">
+                  <div className="flex items-center gap-3">
                     <dt>
-                      <Phone className="text-theme-text-muted mt-0.5 h-4 w-4" aria-hidden="true" />
+                      <Phone className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
                       <span className="sr-only">Phone</span>
                     </dt>
                     <dd>
@@ -100,9 +109,9 @@ export const PhysicalsInfoContent: React.FC<PhysicalsInfoContentProps> = ({
                   </div>
                 )}
                 {page.email && (
-                  <div className="flex gap-3">
+                  <div className="flex items-center gap-3">
                     <dt>
-                      <Mail className="text-theme-text-muted mt-0.5 h-4 w-4" aria-hidden="true" />
+                      <Mail className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
                       <span className="sr-only">Email</span>
                     </dt>
                     <dd className="break-all">
@@ -133,7 +142,7 @@ export const PhysicalsInfoContent: React.FC<PhysicalsInfoContentProps> = ({
               <h2 id={`physicals-${section.key}`} className="text-theme-text-primary mb-2 text-lg font-semibold">
                 {section.title}
               </h2>
-              <Paragraphs text={page[section.key] ?? ''} />
+              <Paragraphs text={page[section.key] ?? ''} format={page.content_format} />
             </section>
           ))}
 
@@ -196,7 +205,7 @@ export const PhysicalsInfoContent: React.FC<PhysicalsInfoContentProps> = ({
               <div className="space-y-2">
                 {page.faq_entries.map((entry, index) => (
                   <Collapsible key={`${index}-${entry.question}`} title={entry.question} className="card">
-                    <Paragraphs text={entry.answer} />
+                    <Paragraphs text={entry.answer} format={page.content_format} />
                   </Collapsible>
                 ))}
               </div>

@@ -869,7 +869,7 @@ async def bulk_approve_entries(
     """Approve multiple pending entries at once."""
     service = AdminHoursService(db)
     try:
-        count = await service.bulk_approve(
+        count, skipped_self = await service.bulk_approve(
             entry_ids=data.entry_ids,
             organization_id=str(current_user.organization_id),
             approver_id=str(current_user.id),
@@ -882,12 +882,13 @@ async def bulk_approve_entries(
             event_data={
                 "requested_entry_ids": [str(i) for i in data.entry_ids],
                 "approved_count": count,
+                "skipped_self": skipped_self,
             },
             user_id=str(current_user.id),
             username=current_user.username,
             organization_id=str(current_user.organization_id),
         )
-        return {"approved_count": count}
+        return {"approved_count": count, "skipped_self": skipped_self}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:

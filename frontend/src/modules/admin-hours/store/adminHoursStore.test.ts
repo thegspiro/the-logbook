@@ -522,14 +522,14 @@ describe('adminHoursStore', () => {
   });
 
   describe('bulkApprove', () => {
-    it('should bulk approve entries and return the approved count', async () => {
-      mockBulkApprove.mockResolvedValue({ approvedCount: 3 });
+    it('should bulk approve entries and return the approved and skipped counts', async () => {
+      mockBulkApprove.mockResolvedValue({ approvedCount: 3, skippedSelf: 0 });
       mockListAll.mockResolvedValue({ entries: [], total: 0, skip: 0, limit: 50 });
       mockGetPendingCount.mockResolvedValue(0);
 
       const result = await getState().bulkApprove(['e1', 'e2', 'e3']);
 
-      expect(result).toBe(3);
+      expect(result).toEqual({ approvedCount: 3, skippedSelf: 0 });
       expect(mockBulkApprove).toHaveBeenCalledWith(['e1', 'e2', 'e3']);
       expect(mockListAll).toHaveBeenCalledWith({ status: 'pending' });
       expect(mockGetPendingCount).toHaveBeenCalledWith();

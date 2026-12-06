@@ -67,26 +67,10 @@ Feature suggestions are welcome! Please:
 
 ### Quick Start
 
-```bash
-# Clone your fork
-git clone https://github.com/YOUR_USERNAME/the-logbook.git
-cd the-logbook
-
-# Install dependencies
-make setup
-
-# Copy environment variables
-cp .env.example .env
-
-# Edit .env with your local settings
-nano .env
-
-# Start with Docker
-make docker-up
-
-# OR start services manually
-npm run dev
-```
+Clone your fork, then choose the [Docker local trial](Deployment-Docker#install-manually)
+or [native development setup](Installation#development-setup). If you want to
+run the application without installing Python, Node.js, MySQL or Redis on
+your host, use Docker.
 
 ### Project Structure
 

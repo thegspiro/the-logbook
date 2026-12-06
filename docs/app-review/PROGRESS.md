@@ -49,8 +49,8 @@ from its open list.
 | B8  | documents                  | DOC2   | ✅     |
 | B9  | membership pipeline        | MP2    | ✅     |
 | B10 | messaging & communications | MSG2   | ✅     |
-| B11 | notifications              | NOTIF2 | ⬜     |
-| B12 | integrations               | INT2   | ⬜     |
+| B11 | notifications              | NOTIF2 | ✅     |
+| B12 | integrations               | INT2   | ✅     |
 | B13 | forms                      | FORM2  | ⬜     |
 | B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ✅     |
@@ -4574,6 +4574,22 @@ secrets redacted for non-admins. See
   Zeffy refund), GF2-38 (deadlines on the department's calendar) and GF2-39 to
   GF2-44 (dashboard, stale lists, failed-load states, pickers). Flagged GF2-32
   to GF2-35. Gate clean. Next: B15 admin-hours.
+
+- **B11 notifications ✅ (pass 8).** Fixed NOTIF2-28 to NOTIF2-36: in-flight
+  locks on scheduling sections, rule toggles and pins; screen-reader text for
+  unread, delivery and pressed state; nullable API types; erasure subject
+  truncation; the struggling-member alert names the requirement; bulk
+  mark-all-read; anonymization deletes push subscriptions. Flagged NOTIF2-37
+  (departed members' recert resets) and NOTIF2-38 (end-of-shift summary
+  re-sends). Gate clean. Next: B12 integrations.
+
+- **B12 integrations ✅ (pass 8).** Fixed INT2-29 (a calendar sync pass
+  re-reads the row under a lock and writes back only what it owns, so a
+  disconnect is no longer undone), INT2-14 (stranded pushes keep the card
+  failing), INT2-30 (webhook delivery id), INT2-31 in part (Salesforce
+  authorize refusals return to the screen) and INT2-32 to INT2-40 on the
+  connections screens. Flagged INT2-13, INT2-41 and INT2-42. Gate clean. Next:
+  B13 forms.
 
 - **B15 admin-hours ✅ (pass 8).** Fixed AH2-30 to AH2-34 (offset date
   filters, retiring via PATCH, the force clock-out cap, blank rejections, zero

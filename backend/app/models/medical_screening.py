@@ -8,7 +8,7 @@ pipeline stages, etc.).
 """
 
 import enum
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
@@ -22,6 +22,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    Time,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -196,6 +197,10 @@ class ScreeningRecord(Base):
         default=ScreeningStatus.SCHEDULED,
     )
     scheduled_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # The appointment's time of day, as the department's clock reads it — a
+    # wall-clock time in its scheduling timezone, not UTC — when one is known.
+    # Only meaningful with scheduled_date; plaintext like the date (2026-12-05).
+    scheduled_time: Mapped[Optional[time]] = mapped_column(Time, nullable=True)
     completed_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     expiration_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     # PHI (MS-1): provider identity, free-text summaries, structured results and
@@ -320,15 +325,15 @@ class ScreeningReminderSend(Base):
 
 
 class ScreeningScheduleNotice(Base):
-    """One "your screening is scheduled" email sent for one record and date.
+    """One "your screening is scheduled" email sent for one appointment.
 
-    The unique key ``(screening_record_id, scheduled_date)`` is what makes a
-    retried save, or two saves racing, send the confirmation once (pitfall
-    #36). The date is part of the key so a rescheduled appointment gets a
-    confirmation for its new date.
+    The unique key ``(screening_record_id, scheduled_date, scheduled_time_key)``
+    is what makes a retried save, or two saves racing, send the confirmation
+    once (pitfall #36). The date and time are in the key so a rescheduled
+    appointment — a new day or a new hour — gets a confirmation of its own.
 
     Holds no PHI beyond what ``screening_records`` already keeps in plaintext:
-    the record id and the scheduled date.
+    the record id and the appointment's date and time.
     """
 
     __tablename__ = "screening_schedule_notices"
@@ -349,6 +354,17 @@ class ScreeningScheduleNotice(Base):
         nullable=False,
         comment="The appointment date the confirmation was about.",
     )
+    # "HH:MM", or "" for an appointment with no time. A string with an empty
+    # value rather than a nullable TIME: MySQL treats NULLs as distinct in a
+    # unique key, so a NULL here would let a date-only appointment be claimed
+    # twice. Every row written before times existed is "".
+    scheduled_time_key: Mapped[str] = mapped_column(
+        String(5),
+        nullable=False,
+        default="",
+        server_default="",
+        comment="The appointment time the confirmation was about, HH:MM or empty.",
+    )
     sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -357,7 +373,8 @@ class ScreeningScheduleNotice(Base):
         UniqueConstraint(
             "screening_record_id",
             "scheduled_date",
-            name="uq_screening_schedule_notice",
+            "scheduled_time_key",
+            name="uq_screening_schedule_notice_at",
         ),
         Index("idx_screening_schedule_notice_org", "organization_id"),
     )
@@ -440,6 +457,12 @@ class ScreeningInfoPage(Base):
     # by ScreeningInfoPageUpdate on every write.
     faq_entries: Mapped[Optional[list[dict[str, str]]]] = mapped_column(
         JSON, nullable=True
+    )
+    # "html" when the three instruction fields and the FAQ answers hold the
+    # rich-text subset of app/utils/rich_text.py, cleaned on write; "text"
+    # when they are plain, as every page saved before 2026-12-05 is.
+    content_format: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="text", server_default="text"
     )
     updated_by: Mapped[Optional[str]] = mapped_column(
         String(36),

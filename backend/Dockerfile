@@ -43,6 +43,9 @@ RUN useradd -m -u 1000 appuser
 # Set work directory
 WORKDIR /app
 
+# Docker copies this directory's ownership into a new uploads volume.
+RUN install -d -o appuser -g appuser /app/uploads
+
 # ============================================
 # Stage 2: Dependencies
 # ============================================

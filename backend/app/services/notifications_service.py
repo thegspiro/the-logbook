@@ -524,20 +524,17 @@ class NotificationsService:
 
         Returns the number of notifications marked as read.
         """
-        now = datetime.now(timezone.utc)
         result = await self.db.execute(
-            select(NotificationLog)
+            update(NotificationLog)
             .where(NotificationLog.organization_id == str(organization_id))
             .where(NotificationLog.recipient_id == str(user_id))
             .where(NotificationLog.channel == NotificationChannel.IN_APP)
             .where(NotificationLog.read.is_(False))
+            .values(read=True, read_at=datetime.now(timezone.utc))
+            .execution_options(synchronize_session=False)
         )
-        logs = list(result.scalars().all())
-        for log in logs:
-            log.read = True
-            log.read_at = now
         await self.db.commit()
-        return len(logs)
+        return rows_affected(result) or 0
 
     async def mark_all_logs_read(
         self,
@@ -557,21 +554,24 @@ class NotificationsService:
 
         Returns the number of logs marked as read.
         """
-        now = datetime.now(timezone.utc)
-        query = (
-            select(NotificationLog)
+        # One UPDATE: the org-wide sweep can match every row the department
+        # has ever sent, which is not a set to load into the session.
+        statement = (
+            update(NotificationLog)
             .where(NotificationLog.organization_id == str(organization_id))
             .where(NotificationLog.read.is_(False))
         )
         if recipient_id is not None:
-            query = query.where(NotificationLog.recipient_id == str(recipient_id))
-        result = await self.db.execute(query)
-        logs = list(result.scalars().all())
-        for log in logs:
-            log.read = True
-            log.read_at = now
+            statement = statement.where(
+                NotificationLog.recipient_id == str(recipient_id)
+            )
+        result = await self.db.execute(
+            statement.values(
+                read=True, read_at=datetime.now(timezone.utc)
+            ).execution_options(synchronize_session=False)
+        )
         await self.db.commit()
-        return len(logs)
+        return rows_affected(result) or 0
 
     async def mark_as_read(
         self,

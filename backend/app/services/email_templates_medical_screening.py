@@ -10,6 +10,10 @@ Default Email Templates — Medical Screening
   screening they are scheduled for, in the department's timezone. Sent by
   the daily ``medical_screening_appointment_reminders`` task; see
   ``screening_appointment_reminder_service``.
+- **Screening Due Reminder** — to the member 90, 60, 30 and 7 days before a
+  screening falls due. Built in code until 2026-12-05; the default keeps that
+  wording and subject, and now points at the information page rather than
+  the dashboard. Sent by ``ScreeningReminderService``.
 
 What it may say is narrower than most notices, because a screening is PHI:
 the requirement's name and the date, never a result, status or note. The
@@ -19,10 +23,18 @@ previews and logs. Neither is ever copied to anyone (``RECIPIENT_ONLY_TYPES`` in
 """
 
 import html
+from datetime import date, time
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from app.models.email_template import EmailTemplateType
-from app.services.email_theme import ACCENT_BLUE, action, build_shell, fact, facts
+from app.services.email_theme import (
+    ACCENT_AMBER,
+    ACCENT_BLUE,
+    action,
+    build_shell,
+    fact,
+    facts,
+)
 
 _CHIP = "Medical screening"
 
@@ -62,6 +74,23 @@ department's medical officer.
 Information page: {{info_url}}
 
 {{footer_text}}"""
+
+
+def time_label(at: Optional[time]) -> str:
+    """``9:30 AM`` for an appointment time, ``""`` for none."""
+    if at is None:
+        return ""
+    return at.strftime("%I:%M %p").lstrip("0")
+
+
+def appointment_when(on: date, at: Optional[time]) -> str:
+    """The ``scheduled_date`` variable: the date, and the time when set.
+
+    The time rides in the same variable so a template a department saved
+    before times existed shows it without being edited.
+    """
+    day = on.strftime("%B %d, %Y")
+    return f"{day} at {time_label(at)}" if at is not None else day
 
 
 def _address_lines(page: Mapping[str, Optional[str]]) -> List[str]:
@@ -153,6 +182,43 @@ Information page: {{info_url}}
 
 {{footer_text}}"""
 
+
+# The subject the reminder has always had; screening_reminder_service exports
+# it as SUBJECT. It names no screening, for the reason in the module docstring.
+REMINDER_SUBJECT = "A medical screening is due soon"
+
+REMINDER_HTML = build_shell(
+    "Medical Screening Due",
+    """        <p>Hello {{recipient_name}},</p>
+        <p>Your <strong>{{screening_name}}</strong> is due on
+        <strong>{{due_date}}</strong> ({{due_when}}). Please arrange it before
+        then so you stay compliant.</p>
+"""
+    + facts([[fact("Due", "{{due_date}}")]])
+    + """{{office_details_html}}
+        <p>The information page says where to go, how to book and what to
+        bring. Your department's medical officer can help with anything it
+        does not answer.</p>
+"""
+    + action("{{info_url}}", "Open the Information Page"),
+    accent=ACCENT_AMBER,
+    chip=_CHIP,
+)
+
+REMINDER_TEXT = """Medical Screening Due
+
+Hello {{recipient_name}},
+
+Your {{screening_name}} is due on {{due_date}} ({{due_when}}). Please arrange
+it before then so you stay compliant.
+{{office_details_text}}
+The information page says where to go, how to book and what to bring. Your
+department's medical officer can help with anything it does not answer.
+
+Information page: {{info_url}}
+
+{{footer_text}}"""
+
 # ----------------------------------------------------------------------
 # Editor catalogue and samples
 # ----------------------------------------------------------------------
@@ -166,7 +232,36 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
             "name": "screening_name",
             "description": "The screening requirement, e.g. Annual Physical",
         },
-        {"name": "scheduled_date", "description": "The appointment date"},
+        {
+            "name": "scheduled_date",
+            "description": "The appointment date, with its time when one is set",
+        },
+        {
+            "name": "scheduled_time",
+            "description": "The appointment time on its own; empty if none is set",
+        },
+        {"name": "office_name", "description": "Office from the information page"},
+        {"name": "office_address", "description": "Office address, on one line"},
+        {"name": "office_phone", "description": "Office phone number"},
+        {"name": "office_hours", "description": "Office hours"},
+        {
+            "name": "office_details_html",
+            "description": "Office, address, phone and hours as a block; empty if none posted",
+        },
+        {
+            "name": "office_details_text",
+            "description": "The same block for the plain-text version",
+        },
+        {"name": "info_url", "description": "Link to the physicals information page"},
+    ],
+    _T.SCREENING_EXPIRY_REMINDER.value: [
+        {"name": "recipient_name", "description": "The member"},
+        {
+            "name": "screening_name",
+            "description": "The screening requirement, e.g. Annual Physical",
+        },
+        {"name": "due_date", "description": "When the screening falls due"},
+        {"name": "due_when", "description": "How far off that is, e.g. in 30 days"},
         {"name": "office_name", "description": "Office from the information page"},
         {"name": "office_address", "description": "Office address, on one line"},
         {"name": "office_phone", "description": "Office phone number"},
@@ -203,7 +298,18 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
     _T.SCREENING_SCHEDULED.value: {
         "recipient_name": "Alex",
         "screening_name": "Annual Physical",
-        "scheduled_date": "January 12, 2027",
+        "scheduled_date": "January 12, 2027 at 9:30 AM",
+        "scheduled_time": "9:30 AM",
+        **office_variables(_SAMPLE_PAGE),
+        "office_details_html": _SAMPLE_HTML,
+        "office_details_text": _SAMPLE_TEXT,
+        "info_url": "https://example.org/medical-screening/info",
+    },
+    _T.SCREENING_EXPIRY_REMINDER.value: {
+        "recipient_name": "Alex",
+        "screening_name": "Annual Physical",
+        "due_date": "January 12, 2027",
+        "due_when": "in 30 days",
         **office_variables(_SAMPLE_PAGE),
         "office_details_html": _SAMPLE_HTML,
         "office_details_text": _SAMPLE_TEXT,
@@ -218,6 +324,7 @@ SAMPLE_CONTEXT[_T.SCREENING_APPOINTMENT_REMINDER.value] = dict(
 TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
     _T.SCREENING_SCHEDULED.value: {"recipient_name": "first"},
     _T.SCREENING_APPOINTMENT_REMINDER.value: {"recipient_name": "first"},
+    _T.SCREENING_EXPIRY_REMINDER.value: {"recipient_name": "first"},
 }
 
 # Days from today a test send places the appointment at: two weeks out.
@@ -225,6 +332,8 @@ SAMPLE_DAYS: Dict[str, Dict[str, int]] = {
     _T.SCREENING_SCHEDULED.value: {"scheduled_date": 14},
     # Tomorrow, as the real reminder is.
     _T.SCREENING_APPOINTMENT_REMINDER.value: {"scheduled_date": 1},
+    # Thirty days out, one of the real reminder's tiers.
+    _T.SCREENING_EXPIRY_REMINDER.value: {"due_date": 30},
 }
 
 DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
@@ -252,6 +361,19 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
             "scheduled for. Skipped when the confirmation went out in the last "
             "24 hours. Names the screening and the date only, and is never "
             "copied to anyone."
+        ),
+    },
+    {
+        "type": _T.SCREENING_EXPIRY_REMINDER,
+        "name": "Medical Screening Due Reminder",
+        "subject": REMINDER_SUBJECT,
+        "html": REMINDER_HTML,
+        "text": REMINDER_TEXT,
+        "description": (
+            "Sent to a member 90, 60, 30 and 7 days before a medical screening "
+            "falls due (only the most urgent tier reached). Links to the "
+            "physicals information page. Names the screening and the date "
+            "only, and is never copied to anyone."
         ),
     },
 ]

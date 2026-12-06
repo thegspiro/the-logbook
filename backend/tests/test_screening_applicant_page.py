@@ -114,9 +114,10 @@ async def _form(db, org_id, folder_id, path, status=DocumentStatus.ACTIVE) -> Do
 async def _scene(db, tmp_path, monkeypatch, **folder_overrides):
     monkeypatch.setattr(file_storage_service, "UPLOADS_ROOT", str(tmp_path))
     org_id = await _org(db)
+    page_id = _uid()
     db.add(
         ScreeningInfoPage(
-            id=_uid(), organization_id=org_id, office_name="Northside Health"
+            id=page_id, organization_id=org_id, office_name="Northside Health"
         )
     )
     applicant = await _applicant(db, org_id)
@@ -124,6 +125,7 @@ async def _scene(db, tmp_path, monkeypatch, **folder_overrides):
     form = await _form(db, org_id, folder.id, _stored(tmp_path, org_id))
     return SimpleNamespace(
         org_id=org_id,
+        page_id=page_id,
         applicant=applicant,
         folder=folder,
         form=form,
@@ -201,6 +203,20 @@ class TestThePage:
         token = links.sign(org_id, applicant.id)
 
         assert await _refused(_page(db_session, token)) == 404
+
+    async def test_a_formatted_page_reaches_the_applicant_formatted(
+        self, db_session, tmp_path, monkeypatch
+    ):
+        scene = await _scene(db_session, tmp_path, monkeypatch)
+        stored = await db_session.get(ScreeningInfoPage, scene.page_id)
+        stored.content_format = "html"
+        stored.preparation_instructions = "<p>Bring <strong>photo ID</strong>.</p>"
+        await db_session.flush()
+
+        page = await _page(db_session, scene.token)
+
+        assert page.content_format == "html"
+        assert page.preparation_instructions == stored.preparation_instructions
 
     async def test_a_restricted_forms_folder_shows_no_forms(
         self, db_session, tmp_path, monkeypatch
@@ -352,3 +368,29 @@ class TestTheApplicantsEmail:
 
         assert outcome is NoticeOutcome.NO_MEMBER
         mailer.assert_not_awaited()
+
+
+async def test_an_applicants_calendar_invite_links_to_their_private_page(
+    db_session, mailer
+):
+    """The invite's link must open for someone with no account: the members'
+    page needs a sign-in, so it carries the applicant's private link."""
+    bodies = []
+
+    async def send(**kwargs):
+        bodies.extend(
+            open(path, encoding="utf-8").read()
+            for path in kwargs.get("attachment_paths") or []
+        )
+        return (1, 0)
+
+    mailer.side_effect = send
+    org_id = await _org(db_session)
+    applicant = await _applicant(db_session, org_id)
+    record = await _scheduled_for(db_session, org_id, applicant.id)
+
+    await ScreeningScheduleNotices(db_session).notify(record)
+
+    ics = bodies[0].replace("\r\n ", "")
+    assert "/physicals/" in ics
+    assert "/medical-screening/info" not in ics

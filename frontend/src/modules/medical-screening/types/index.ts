@@ -102,6 +102,8 @@ export interface ScreeningRecord {
   screening_type: ScreeningType;
   status: ScreeningStatus;
   scheduled_date?: string | undefined;
+  /** Wall-clock "HH:MM" (or "HH:MM:SS") in the department's timezone. */
+  scheduled_time?: string | undefined;
   completed_date?: string | undefined;
   expiration_date?: string | undefined;
   provider_name?: string | undefined;
@@ -127,6 +129,8 @@ export interface ScreeningRecordCreate {
   screening_type: ScreeningType;
   status?: ScreeningStatus | undefined;
   scheduled_date?: string | undefined;
+  /** Wall-clock "HH:MM" (or "HH:MM:SS") in the department's timezone. */
+  scheduled_time?: string | undefined;
   completed_date?: string | undefined;
   expiration_date?: string | undefined;
   provider_name?: string | undefined;
@@ -146,6 +150,7 @@ export interface ScreeningRecordUpdate {
   // (CLAUDE.md pitfall #1 — omitting the key on an update leaves the old
   // value, including PHI, in place), so the type has to accept null too.
   scheduled_date?: string | null | undefined;
+  scheduled_time?: string | null | undefined;
   completed_date?: string | null | undefined;
   expiration_date?: string | null | undefined;
   provider_name?: string | null | undefined;
@@ -304,6 +309,12 @@ export interface ScreeningInfoPage {
   preparation_instructions: string | null;
   general_information: string | null;
   faq_entries: ScreeningFaqEntry[];
+  /**
+   * How the instructions and FAQ answers are written: `html` is the rich-text
+   * subset (shown through RichText), `text` is plain, as every page saved
+   * before formatting existed is.
+   */
+  content_format: 'text' | 'html';
   updated_at: string | null;
   documents: ScreeningInfoDocument[];
   documents_folder_id: string | null;
@@ -327,6 +338,7 @@ export interface ScreeningInfoPageUpdate {
   preparation_instructions: string | null;
   general_information: string | null;
   faq_entries: ScreeningFaqEntry[];
+  content_format: 'text' | 'html';
 }
 
 /** The text fields of the page, in the order the form lays them out. */

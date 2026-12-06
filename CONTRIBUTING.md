@@ -71,31 +71,28 @@ Feature suggestions are welcome! Please:
 ### Quick Start
 
 ```bash
-# Clone your fork
 git clone https://github.com/YOUR_USERNAME/the-logbook.git
 cd the-logbook
-
-# Install dependencies
-make setup
-
-# Copy environment variables
-# Use .env.example for quick setup (~30 vars)
-# Use .env.example.full for all options (~100+ vars, includes OAuth, LDAP, S3, HIPAA tuning, etc.)
-cp .env.example .env
-
-# Edit .env with your local settings
-nano .env
-
-# Start with Docker
-make docker-up
-
-# OR start services manually
-# Backend (main.py is at the top of backend/, so the app is main:app):
-cd backend && pip install -r requirements.txt && uvicorn main:app --reload --host 0.0.0.0 --port 3001
-# Frontend — run npm install from the repo root; the root package-lock.json
-# is the single lockfile for both workspaces:
-npm install && npm run dev:frontend
 ```
+
+**Docker (Compose v2.24.4 or later):**
+
+```bash
+cp .env.example .env
+# Replace all CHANGE_ME values before starting.
+docker compose up -d
+```
+
+Use the [manual Docker setup](wiki/Deployment-Docker.md#install-manually)
+for the commands to generate secrets. You do not need to install the app's
+Python or Node.js dependencies, MySQL, or Redis on the host.
+
+**Native development:** see [Development Setup](wiki/Installation.md#development-setup)
+for the virtual environment, root npm workspace install, and `backend/.env`
+configuration. The native server does not read the root Compose `.env`.
+
+Open `http://localhost:3000`. In either development setup, the backend API
+docs are available at `http://localhost:3001/docs` by default.
 
 ### Project Structure
 

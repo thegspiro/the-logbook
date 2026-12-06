@@ -9,11 +9,13 @@ nothing, so a deployment with a misconfigured managed Redis ran indefinitely on
 per-process rate limiting with caching off.
 """
 
+import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 import main
+from app.core import cache, database
 
 pytestmark = pytest.mark.unit
 
@@ -69,6 +71,63 @@ class TestConnectRedisAtStartup:
             patch.object(main.settings, "REDIS_REQUIRED", True),
         ):
             assert await main.connect_redis_at_startup() is None
+
+
+class TestReadinessAfterStartup:
+    @pytest.fixture(autouse=True)
+    def _dependencies(self, monkeypatch):
+        self.database = MagicMock()
+        self.session = (
+            self.database.session_factory.return_value.__aenter__.return_value
+        )
+        self.session.execute = AsyncMock()
+        self.cache = _cache_manager(AsyncMock(), connected=True)
+        self.cache.redis.ping = AsyncMock()
+        monkeypatch.setattr(database, "database_manager", self.database)
+        monkeypatch.setattr(cache, "cache_manager", self.cache)
+        monkeypatch.setattr(main, "cache_manager", self.cache)
+        self.startup = main.StartupStatus()
+        monkeypatch.setattr(main, "startup_status", self.startup)
+        monkeypatch.setattr(main.settings, "REDIS_REQUIRED", False)
+
+    async def test_optional_redis_unavailable_at_startup_is_ready_but_degraded(self):
+        self.cache.is_connected = False
+        self.cache.redis = None
+        await main.connect_redis_at_startup()
+        self.startup.set_ready()
+
+        response = await main.health_check()
+
+        assert response.status_code == 200
+        assert json.loads(response.body) == {"status": "degraded", "ready": True}
+        self.cache.connect.assert_awaited_once()
+
+    @pytest.mark.parametrize(
+        ("failed_dependency", "redis_required", "status_code", "status", "ready"),
+        [
+            ("database", False, 503, "unhealthy", False),
+            ("redis", True, 503, "unhealthy", False),
+            ("redis", False, 200, "degraded", True),
+        ],
+    )
+    async def test_dependency_loss_changes_readiness_without_exposing_details(
+        self, monkeypatch, failed_dependency, redis_required, status_code, status, ready
+    ):
+        monkeypatch.setattr(main.settings, "REDIS_REQUIRED", redis_required)
+        self.startup.set_ready()
+        initial = await main.health_check()
+        assert initial.status_code == 200
+        assert json.loads(initial.body) == {"status": "healthy", "ready": True}
+
+        if failed_dependency == "database":
+            self.session.execute.side_effect = ConnectionError("database down")
+        else:
+            self.cache.redis.ping.side_effect = ConnectionError("redis down")
+
+        response = await main.health_check()
+
+        assert response.status_code == status_code
+        assert json.loads(response.body) == {"status": status, "ready": ready}
 
 
 async def _run_startup() -> None:

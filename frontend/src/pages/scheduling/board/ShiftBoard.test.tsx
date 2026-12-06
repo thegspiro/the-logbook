@@ -64,6 +64,7 @@ vi.mock('../../../stores/authStore', () => {
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import type { ShiftRecord } from '../../../modules/scheduling';
 import ShiftBoard from './ShiftBoard';
@@ -122,6 +123,14 @@ const renderBoard = (props: Partial<React.ComponentProps<typeof ShiftBoard>> = {
       {...props}
     />
   );
+
+function NavigableBoard({ view: initialView, start }: { view: 'month' | 'week'; start: Date }) {
+  const [view, setView] = useState(initialView);
+  const [visibleDate, setVisibleDate] = useState(start);
+  return (
+    <ShiftBoard view={view} visibleDate={visibleDate} onVisibleDateChange={setVisibleDate} onViewChange={setView} />
+  );
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -183,6 +192,72 @@ describe('ShiftBoard', () => {
 
     expect((await screen.findAllByText('2 of 4 seats open')).length).toBeGreaterThan(0);
     expect(mockGetMonth).not.toHaveBeenCalled();
+  });
+
+  it('shows the same weekday and its shifts after advancing and going back a week', async () => {
+    mockGetWeek.mockImplementation((start: string) =>
+      Promise.resolve([shift({ id: start, shift_date: start === '2026-12-06' ? '2026-12-09' : '2026-12-16' })])
+    );
+    render(<NavigableBoard view="week" start={new Date(2026, 11, 6)} />);
+    const user = userEvent.setup();
+
+    await screen.findByText(/open seats this week/i);
+    await user.click(grid().getByRole('gridcell', { name: /Wednesday, December 9/ }));
+    expect(screen.getAllByRole('heading', { name: 'Wednesday, December 9' })).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: 'Next week' }));
+
+    const nextDay = await screen.findAllByRole('heading', { name: 'Wednesday, December 16' });
+    for (const heading of nextDay) expect(heading.parentElement).toHaveTextContent('1 shift');
+    expect(mockGetWeek).toHaveBeenCalledWith('2026-12-13', undefined);
+
+    await user.click(screen.getByRole('button', { name: 'Previous week' }));
+    const originalDay = await screen.findAllByRole('heading', { name: 'Wednesday, December 9' });
+    for (const heading of originalDay) expect(heading.parentElement).toHaveTextContent('1 shift');
+  });
+
+  it('shows the selected day and its shifts when a week crosses into the next month', async () => {
+    const septemberShift = shift({ id: 'sep-01', shift_date: '2026-09-01' });
+    mockGetWeek.mockImplementation((start: string) =>
+      Promise.resolve(start === '2026-08-30' ? [septemberShift] : [SHORT_DAY])
+    );
+    mockGetMonth.mockImplementation((_year: number, month: number) =>
+      Promise.resolve(month === 9 ? [septemberShift] : [SHORT_DAY])
+    );
+    render(<NavigableBoard view="week" start={new Date(2026, 7, 23)} />);
+    const user = userEvent.setup();
+
+    await screen.findByText(/open seats this week/i);
+    await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
+    await user.click(screen.getByRole('button', { name: 'Next week' }));
+    const dayHeading = 'Tuesday, September 1';
+    for (const heading of await screen.findAllByRole('heading', { name: dayHeading })) {
+      expect(heading.parentElement).toHaveTextContent('1 shift');
+    }
+
+    await user.click(screen.getByRole('tab', { name: 'Month' }));
+
+    await screen.findByText(/open seats this month/i);
+    for (const heading of screen.getAllByRole('heading', { name: dayHeading })) {
+      expect(heading.parentElement).toHaveTextContent('1 shift');
+    }
+    expect(mockGetMonth).toHaveBeenCalledWith(2026, 9, undefined);
+  });
+
+  it('selects the last day when paging into a shorter month', async () => {
+    mockGetMonth.mockImplementation((_year: number, month: number) =>
+      Promise.resolve([shift({ shift_date: month === 8 ? '2026-08-31' : '2026-09-30' })])
+    );
+    render(<NavigableBoard view="month" start={new Date(2026, 7, 31)} />);
+    const user = userEvent.setup();
+
+    await screen.findByText(/open seats this month/i);
+    await user.click(grid().getByRole('gridcell', { name: /Monday, August 31/ }));
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+
+    const nextDay = await screen.findAllByRole('heading', { name: 'Wednesday, September 30' });
+    for (const heading of nextDay) expect(heading.parentElement).toHaveTextContent('1 shift');
+    expect(mockGetMonth).toHaveBeenCalledWith(2026, 9, undefined);
   });
 
   it('claims a seat and re-reads the roster from the server', async () => {

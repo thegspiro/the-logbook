@@ -374,7 +374,11 @@ export const SchedulingNotificationsPanel: React.FC = () => {
             <Loader2 className="h-4 w-4 animate-spin" /> Loading settings...
           </div>
         ) : (
-          <div className="space-y-3">
+          // Every control here saves the whole section, built from the state the
+          // last save wrote. A second change made while one is in flight would
+          // be built from that stale state and drop the first, so the section is
+          // locked until its save settles.
+          <fieldset disabled={savingDecline} className="min-w-0 space-y-3">
             {/* Master toggle */}
             <label className="mobile-touch-row flex cursor-pointer items-center gap-3">
               <input
@@ -410,6 +414,8 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                     {AVAILABLE_ROLES.map((role) => (
                       <button
                         key={role.value}
+                        type="button"
+                        aria-pressed={declineSettings.notify_roles.includes(role.value)}
                         onClick={() => toggleRole(role.value)}
                         className={`mobile-touch-target rounded-lg border px-2.5 text-xs transition-colors ${
                           declineSettings.notify_roles.includes(role.value)
@@ -444,7 +450,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                 )}
               </>
             )}
-          </div>
+          </fieldset>
         )}
       </div>
 
@@ -462,7 +468,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
             <Loader2 className="h-4 w-4 animate-spin" /> Loading settings...
           </div>
         ) : (
-          <div className="space-y-3">
+          <fieldset disabled={savingAssignment} className="min-w-0 space-y-3">
             {/* Master toggle */}
             <label className="mobile-touch-row flex cursor-pointer items-center gap-3">
               <input
@@ -499,7 +505,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                 )}
               </>
             )}
-          </div>
+          </fieldset>
         )}
       </div>
 
@@ -522,7 +528,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
             <Loader2 className="h-4 w-4 animate-spin" /> Loading settings...
           </div>
         ) : (
-          <div className="space-y-3">
+          <fieldset disabled={savingReminder} className="min-w-0 space-y-3">
             {/* Master toggle */}
             <label className="mobile-touch-row flex cursor-pointer items-center gap-3">
               <input
@@ -592,7 +598,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                 )}
               </>
             )}
-          </div>
+          </fieldset>
         )}
       </section>
 
@@ -613,7 +619,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
             <Loader2 className="h-4 w-4 animate-spin" /> Loading settings...
           </div>
         ) : (
-          <div className="space-y-3">
+          <fieldset disabled={savingEquipAlerts} className="min-w-0 space-y-3">
             {/* Master toggle */}
             <label className="mobile-touch-row flex cursor-pointer items-center gap-3">
               <input
@@ -655,6 +661,8 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                     {AVAILABLE_ROLES.map((role) => (
                       <button
                         key={role.value}
+                        type="button"
+                        aria-pressed={equipAlertSettings.notify_roles.includes(role.value)}
                         onClick={() => toggleEquipRole(role.value)}
                         className={`mobile-touch-target rounded-lg border px-2.5 text-xs transition-colors ${
                           equipAlertSettings.notify_roles.includes(role.value)
@@ -692,7 +700,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                 )}
               </>
             )}
-          </div>
+          </fieldset>
         )}
       </div>
     </div>

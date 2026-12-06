@@ -275,6 +275,29 @@ own withdrawal (`EventService._withdraw_excuse_requests`, after the RSVP
 commits; a failure is logged and never undoes the RSVP). An approved request
 is left for the deciders.
 
+**A whole series** _(owner decision 2026-12-05)_. Both workflows. When the RSVP
+form's decline applies to the series, the form asks `GET
+.../series-eligibility?event_id=` (`series_eligibility`): the eligibility
+answer for each occurrence the series RSVP covers (parent and children, still
+to start, not cancelled, not drafts), oldest first. An allowed occurrence
+carries `beyond_cap` when approving it and every earlier allowed one would
+pass the member's limit; that is a warning on the form, never a refusal,
+since the cap is enforced at approval. The form then sends one ordinary
+request per allowed occurrence with the same fields (`sendEach`), stopping at
+the first refusal and naming its date; a second submit sends only the
+occurrences not yet sent. Unticked, it records "declined without asking" for
+each allowed occurrence.
+
+**On the attendance roster** _(owner decision 2026-12-05)_. `GET
+/events/{id}/rsvps` reports `excuse_request_status` per line: the status of
+the member's newest request for that event (`excuse_request_statuses`),
+ignoring withdrawn and voided ones. The reason is never included. The roster
+shows it beside Not going lines only.
+
+**After the RSVP closes.** Nothing changes: the event page's request card is
+offered whatever the member's RSVP, until the policy's deadline, so a member
+can still ask once the RSVP deadline has passed.
+
 **Reminder after a decline** _(owner decisions, 2026-11-29 and 2026-11-30)_. A
 member whose RSVP says Not going, and whom the eligibility answer above allows
 to ask, is reminded 24 hours before the deadline, or on the next 15-minute

@@ -123,80 +123,59 @@ Reports catalog with member, training, event, and compliance report categories.
 
 ## Quick Start
 
-### One-Line Install (Any Platform)
+### One-Line Install (Production)
 
-Works on Linux (Ubuntu, Debian, Fedora, CentOS, Alpine, Arch), macOS, and Raspberry Pi:
+On a supported 64-bit Docker host, use the universal installer to generate
+secrets, build and start the production stack. Replace the example URL with
+the HTTPS address members will use, and run this from an empty directory or
+an existing Logbook checkout:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/thegspiro/the-logbook/main/scripts/universal-install.sh | bash -s -- --public-url https://logbook.example.org
 ```
 
-This automatically:
-
-- ✅ Detects your OS and architecture (x86_64, ARM64, ARMv7)
-- ✅ Installs Docker if needed
-- ✅ Generates secure secrets
-- ✅ Configures optimal settings for your hardware
-- ✅ Starts all services
-
-**Access:** `http://localhost:3000`
+The installer does not set up HTTPS for you. Put an
+[HTTPS reverse proxy](wiki/Deployment-Production.md#https-and-reverse-proxy)
+in front of port 3000, then open the public HTTPS address to complete
+onboarding. For a local trial without HTTPS, use the Docker steps below.
 
 ### Installation Profiles
 
-Choose a profile based on your hardware:
-
-| Profile    | RAM  | Best For                          |
-| ---------- | ---- | --------------------------------- |
-| `minimal`  | 3GB  | Raspberry Pi, small VPS           |
-| `standard` | 4GB  | Most deployments (default)        |
-| `full`     | 8GB+ | Large organizations, all features |
-
-```bash
-# Raspberry Pi / Low memory
-curl -sSL .../universal-install.sh | bash -s -- --public-url https://logbook.example.org --profile minimal
-
-# Standard (default)
-curl -sSL .../universal-install.sh | bash -s -- --public-url https://logbook.example.org
-
-# Full with Elasticsearch, S3 storage
-curl -sSL .../universal-install.sh | bash -s -- --public-url https://logbook.example.org --profile full
-```
+Plan for at least 4 GB of RAM for a standard installation. The installer
+defaults to `--profile standard`; `--profile full` adds Elasticsearch and
+MinIO. `--profile minimal` does not apply the low-memory Compose override.
+See [Memory Profiles](wiki/Deployment-Docker.md#memory-profiles) for that
+override and [ARM and Raspberry Pi](wiki/Deployment-Docker.md#arm-and-raspberry-pi)
+for a 64-bit Pi.
 
 ### Platform-Specific Guides
 
 <details>
-<summary><strong>🐳 Docker (Manual)</strong></summary>
+<summary><strong>🐳 Docker Compose (Local Trial)</strong></summary>
+
+Use Docker Compose v2.24.4 or later.
 
 ```bash
 git clone https://github.com/thegspiro/the-logbook.git
 cd the-logbook
 cp .env.example .env
 
-# Generate secrets (copy output to .env)
-openssl rand -hex 32  # SECRET_KEY (64 hex chars)
-openssl rand -hex 32  # ENCRYPTION_KEY (64 hex chars)
-openssl rand -hex 16  # ENCRYPTION_SALT (32 hex chars)
-
+# Replace all CHANGE_ME values in .env using the instructions in that file.
 docker compose up -d
+docker compose ps
 ```
 
-> **Which `.env` file?** `.env.example` is the quick-start config (~30 variables) — fill in your secrets and go. If you need cloud storage (S3, Azure, GCS), OAuth/SSO (Google, Microsoft), SMS (Twilio), HIPAA tuning, or advanced security settings, copy `.env.example.full` instead. See [Choosing Your Configuration File](#choosing-your-configuration-file) below for details.
+Open `http://localhost:3000` once the services are healthy. This is the
+development configuration, not a production deployment. For a manual
+production install, follow the [Docker deployment guide](wiki/Deployment-Docker.md#install-manually).
 
 </details>
 
 <details>
 <summary><strong>🍓 Raspberry Pi</strong></summary>
 
-```bash
-# Automatic (recommended)
-curl -sSL https://raw.githubusercontent.com/thegspiro/the-logbook/main/scripts/universal-install.sh | bash -s -- --public-url https://logbook.example.org --profile minimal
-
-# Manual with ARM + minimal profiles
-git clone https://github.com/thegspiro/the-logbook.git
-cd the-logbook
-cp .env.example .env
-docker compose -f docker-compose.yml -f docker-compose.minimal.yml -f docker-compose.arm.yml up -d
-```
+Use a Raspberry Pi 4 or 5 with at least 4 GB of RAM and a 64-bit OS. Follow the
+[ARM Compose setup](wiki/Deployment-Docker.md#arm-and-raspberry-pi).
 
 </details>
 
@@ -225,7 +204,8 @@ See [AWS Deployment Guide](docs/deployment/aws.md) for detailed AWS instructions
 curl -sSL https://raw.githubusercontent.com/thegspiro/the-logbook/main/unraid/unraid-setup.sh | bash
 ```
 
-Access: `http://YOUR-UNRAID-IP:7880`
+Open the HTTPS URL you gave the installer. Port 7880 is the default upstream
+port for your reverse proxy.
 
 See [Unraid Quick Start](unraid/QUICK-START.md) for details.
 
@@ -240,16 +220,10 @@ curl -fsSL https://get.docker.com | sh
 git clone https://github.com/thegspiro/the-logbook.git /opt/the-logbook
 cd /opt/the-logbook
 cp .env.example .env
-# Edit .env with your settings (set strong secrets + ENVIRONMENT=production)
-# The bundled MySQL/Redis speak plaintext, and the production override refuses
-# to boot against them unless you accept that explicitly (as the installers do):
-echo "SECURITY_REQUIRE_TLS=false" >> .env
-# Layer the production override so the deployment is hardened (no --reload,
-# docs disabled, HTTPS enforced) instead of the base development posture:
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 ```
 
-Access: `http://YOUR-LXC-IP:3000`
+Then complete the [manual production setup](wiki/Deployment-Docker.md#install-manually),
+including the public HTTPS URL and reverse proxy.
 
 See [Proxmox Deployment Guide](docs/deployment/proxmox.md) for details.
 
@@ -264,15 +238,10 @@ sudo mkdir -p /volume1/docker/the-logbook
 cd /volume1/docker/the-logbook
 sudo git clone https://github.com/thegspiro/the-logbook.git .
 sudo cp .env.example .env
-# Edit .env with your settings (set strong secrets + ENVIRONMENT=production)
-# The bundled MySQL/Redis speak plaintext, and the production override refuses
-# to boot against them unless you accept that explicitly (as the installers do):
-echo "SECURITY_REQUIRE_TLS=false" | sudo tee -a .env
-# Layer the production override for a hardened deployment:
-sudo docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 ```
 
-Access: `http://YOUR-NAS-IP:3000`
+Then complete the [manual production setup](wiki/Deployment-Docker.md#install-manually),
+including the public HTTPS URL and reverse proxy.
 
 See [Synology Deployment Guide](docs/deployment/synology.md) for details.
 
@@ -293,43 +262,24 @@ Installs directly with systemd services (Ubuntu/Debian only).
 
 ### Choosing Your Configuration File
 
-Two environment templates are provided. Choose the one that fits your deployment:
-
-|                 | `.env.example`                | `.env.example.full`                         |
-| --------------- | ----------------------------- | ------------------------------------------- |
-| **Best for**    | Quick setup, most deployments | Production hardening, advanced integrations |
-| **Variables**   | ~30                           | ~100+                                       |
-| **Default env** | `development`                 | `development`                               |
-| **Setup time**  | 5 minutes                     | 15–30 minutes                               |
-
-**Use `.env.example` (recommended start)** if you want to get running quickly with sensible defaults. It covers security keys, database, Redis, CORS, ports, timezone, basic module toggles, email, and backups. This is sufficient for most single-server deployments.
+Start from [`.env.example`](.env.example). It covers security keys, database,
+Redis, public URL, allowed origins, ports, timezone, email, and backups.
+Enable modules in the app's settings, not in `.env`.
 
 ```bash
 cp .env.example .env
 ```
 
-**Use `.env.example.full`** if you need any of the following:
-
-- Cloud file storage (AWS S3, Azure Blob, Google Cloud Storage)
-- OAuth / SSO providers (Microsoft Azure AD, Google OAuth)
-- SMS notifications (Twilio)
-- Fine-grained HIPAA controls (session timeout, password age, audit retention)
-- Advanced security (IP whitelisting, geofencing, account lockout tuning, cookie settings)
-- Feature flags, compliance toggles (GDPR, CCPA, Section 508)
-- Infrastructure ports (Nginx, Elasticsearch, MinIO, MailHog)
-- Development tools (database seeding, profiling, mock email/SMS)
-
-```bash
-cp .env.example.full .env
-```
-
-Both files include inline comments explaining every variable and commands to generate required secrets. You can always start with `.env.example` and add variables from `.env.example.full` later as your needs grow — they are fully compatible.
+Copy individual options from [`.env.example.full`](.env.example.full) as
+needed for storage, SSO or advanced security. Do not replace the Compose
+template wholesale: the full example assumes local database and Redis
+addresses. See [Environment Variables](wiki/Configuration-Environment.md).
 
 ### First Time Setup
 
 After starting the containers:
 
-1. Open `http://localhost:3000` in your browser
+1. Open your public HTTPS URL in production, or `http://localhost:3000` for a local trial
 2. Complete the onboarding wizard (organization setup, admin account)
 3. Configure modules and settings as needed
 4. Add locations via the Location Setup Wizard (enables kiosk displays)

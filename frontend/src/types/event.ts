@@ -564,6 +564,11 @@ export interface RSVP {
   /** Where the check-in came from, on the roster listing: "Imported" or "The Logbook". */
   source?: string | null;
   source_label?: string | null;
+  /**
+   * The member's latest request to be excused from this event, on the
+   * roster listing only: pending, approved, denied or expired. Never the reason.
+   */
+  excuse_request_status?: string | null;
   status: RSVPStatus;
   guest_count: number;
   notes?: string;

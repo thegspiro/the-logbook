@@ -53,7 +53,7 @@ export interface OnboardingKeyCustody {
 
 interface HealthStatus {
   status: 'healthy' | 'degraded' | 'unhealthy';
-  ready?: boolean | undefined;
+  ready: boolean;
   version?: string | undefined;
   environment?: string | undefined;
   timestamp?: string | undefined;
@@ -384,7 +384,7 @@ class SecureApiClient {
 
   /**
    * Check backend health status
-   * Returns status of database, redis, and configuration
+   * Dependency details are only included during backend startup.
    */
   async checkHealth(): Promise<ApiResponse<HealthStatus>> {
     try {
@@ -398,14 +398,28 @@ class SecureApiClient {
         credentials: 'include',
       });
 
-      if (!response.ok) {
-        return {
-          error: 'Health check failed',
-          statusCode: response.status,
-        };
+      const failedCheck = { error: 'Health check failed', statusCode: response.status };
+      if (!response.ok && response.status !== 503) {
+        return failedCheck;
       }
 
-      const data: unknown = await response.json();
+      const data: unknown = await response.json().catch(() => null);
+      if (
+        typeof data !== 'object' ||
+        data === null ||
+        !('ready' in data) ||
+        typeof data.ready !== 'boolean' ||
+        !('status' in data) ||
+        (data.status !== 'healthy' && data.status !== 'degraded' && data.status !== 'unhealthy')
+      ) {
+        return failedCheck;
+      }
+      // A proxy can also answer 503; only the backend health payload means
+      // the API answered but is not ready.
+      if (!response.ok && data.status !== 'unhealthy') {
+        return failedCheck;
+      }
+
       return {
         data: data as HealthStatus,
         statusCode: response.status,

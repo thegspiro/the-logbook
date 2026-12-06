@@ -7,7 +7,8 @@
 
 ## One-Line Installation
 
-SSH into your Unraid server and run:
+Set up an [HTTPS reverse proxy](../wiki/Deployment-Unraid.md#https-reverse-proxy)
+first. Then SSH into your Unraid server and run:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/thegspiro/the-logbook/main/unraid/unraid-setup.sh | bash
@@ -66,7 +67,9 @@ Choose option:
 
 ### 4. Access Application
 
-Open browser: `http://YOUR-UNRAID-IP:7880`
+Open the public HTTPS URL you entered during setup. Configure your reverse
+proxy to forward to `http://YOUR-UNRAID-IP:7880`; signing in directly over
+plain HTTP does not work. See [Unraid deployment](../wiki/Deployment-Unraid.md#https-reverse-proxy).
 
 ---
 

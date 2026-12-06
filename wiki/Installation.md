@@ -65,7 +65,8 @@ first. Full procedure: [Unraid Deployment](Deployment-Unraid).
 ```bash
 git clone https://github.com/thegspiro/the-logbook.git
 cd the-logbook
-cp .env.example .env    # then edit it — see the full guide
+cp .env.example .env
+# Replace all CHANGE_ME values using the instructions in .env.
 docker compose up -d
 ```
 
@@ -89,20 +90,29 @@ Redis are supported through an override. See
 ## Development Setup
 
 For contributors, running the backend and frontend directly on the host.
-Prerequisites: Python 3.13+, Node.js 22.22.1+ with npm 10+, MySQL 8.0 and Redis 7 reachable from
-the host.
+Prerequisites: Python 3.13+, Node.js 22.22.1+ with npm 10+, and a MySQL
+database and Redis instance reachable from the host. Create the database
+and a user with permission to migrate its schema before starting the app.
 
 ```bash
 git clone https://github.com/thegspiro/the-logbook.git
 cd the-logbook
-npm run setup             # npm install + backend pip install + frontend npm install
+python3.13 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+npm ci                    # Install from the root lockfile
 
-# The backend reads .env from its working directory (backend/)
+# The backend reads .env from its working directory (backend/).
 cp .env.example backend/.env
-# edit backend/.env: secrets, DB_HOST=localhost, REDIS_HOST=localhost
+# Set the security keys and actual MySQL and Redis connection settings.
 
 npm run dev               # backend on :3001 (uvicorn --reload), frontend on :3000 (Vite)
 ```
+
+For MySQL and Redis on the host, set `DB_HOST=127.0.0.1` and
+`REDIS_HOST=127.0.0.1` in `backend/.env` instead of the container names from
+the template. Use the ports and credentials of the running services, not
+the template placeholders.
 
 Open `http://localhost:3000`; Vite proxies `/api` to the backend
 (`VITE_BACKEND_URL`, default `http://localhost:3001`). API docs are at

@@ -123,8 +123,14 @@ const PendingReviewTab: React.FC = () => {
   const handleBulkApprove = async () => {
     if (selectedIds.length === 0) return;
     await runReview(async () => {
-      const count = await bulkApprove(selectedIds);
-      toast.success(`Approved ${count} ${count === 1 ? 'entry' : 'entries'}`);
+      const { approvedCount, skippedSelf } = await bulkApprove(selectedIds);
+      const approvedText = `Approved ${approvedCount} ${approvedCount === 1 ? 'entry' : 'entries'}`;
+      // AH2-4: a self-owned entry is skipped, not approved, unless the
+      // department has turned self-approval on — say so, or "Approved 3"
+      // reads as the whole selection when 2 more were quietly left pending.
+      toast.success(
+        skippedSelf > 0 ? `${approvedText} (${skippedSelf} of your own left for another approver)` : approvedText
+      );
       setSelectedEntryIds(new Set());
     });
   };

@@ -72,20 +72,38 @@ def _quiet_notifications(monkeypatch):
     )
 
 
+def _froms(statement):
+    get_froms = getattr(statement, "get_final_froms", None)
+    return {getattr(f, "name", None) for f in (get_froms() if get_froms else [])}
+
+
 class TestDetectAndNotify:
-    def _db_for(self, enrollment, in_progress=None):
+    def _db_for(
+        self, enrollment, in_progress=None, officers=None, requirement_names=None
+    ):
         user = SimpleNamespace(full_name="Jane Smith", display_name="Jane Smith")
         program = SimpleNamespace(name="FF1 Program")
+        queue = [
+            _scalars([enrollment]),
+            _scalars(in_progress or []),
+            _one(user),
+            _one(program),
+            _scalars(officers or []),  # _get_training_officers roster
+        ]
         db = MagicMock()
-        db.execute = AsyncMock(
-            side_effect=[
-                _scalars([enrollment]),
-                _scalars(in_progress or []),
-                _one(user),
-                _one(program),
-                _scalars([]),  # _get_training_officers roster
-            ]
-        )
+        db.requirement_queries = []
+
+        # The requirement-name lookup is answered wherever it falls in the
+        # sequence, so the other tests do not depend on whether it runs.
+        async def execute(statement, *args, **kwargs):
+            if "training_requirements" in _froms(statement):
+                db.requirement_queries.append(statement)
+                return MagicMock(
+                    all=MagicMock(return_value=list(requirement_names or []))
+                )
+            return queue.pop(0)
+
+        db.execute = AsyncMock(side_effect=execute)
         db.commit = AsyncMock()
         return db
 
@@ -131,6 +149,68 @@ class TestDetectAndNotify:
         assert any(i["type"] == "stalled_requirement" for i in member["issues"])
         # Info-only issues don't trigger notifications.
         assert out["notifications_sent"] == 0
+
+    async def test_a_stalled_requirement_is_named_not_shown_as_its_id(
+        self, monkeypatch
+    ):
+        # NOTIF2-34: the stalled-requirement line went into the member's and
+        # the officers' notifications with the requirement's UUID in it.
+        import app.services.notifications_service as notifications_service
+
+        log_notification = AsyncMock()
+        monkeypatch.setattr(
+            notifications_service,
+            "NotificationsService",
+            MagicMock(return_value=MagicMock(log_notification=log_notification)),
+        )
+        requirement_id = "6f0c2d4e-1b7a-4c55-9e0f-3a8d2b1c7e90"
+        stalled = SimpleNamespace(
+            requirement_id=requirement_id,
+            updated_at=datetime.now(timezone.utc) - timedelta(days=40),
+            created_at=None,
+        )
+        officer = SimpleNamespace(
+            id="officer-1", roles=[SimpleNamespace(slug="training_officer")]
+        )
+        enrollment = _enrollment(target=date.today() + timedelta(days=10), progress=40)
+        db = self._db_for(
+            enrollment,
+            [stalled],
+            officers=[officer],
+            requirement_names=[(requirement_id, "Hose Advancement")],
+        )
+
+        out = await StrugglingMemberService(db).detect_and_notify("org-7")
+
+        assert out["notifications_sent"] == 1
+        messages = [
+            call.kwargs["log_data"]["message"]
+            for call in log_notification.await_args_list
+        ]
+        assert len(messages) == 2  # the member and the officer
+        for message in messages:
+            assert "Hose Advancement" in message
+            assert requirement_id not in message
+        (lookup,) = db.requirement_queries
+        compiled = str(lookup.compile(compile_kwargs={"literal_binds": True}))
+        assert "training_requirements.organization_id = 'org-7'" in compiled
+
+    async def test_a_stalled_requirement_with_no_name_reads_neutrally(self):
+        requirement_id = "0d9e8f7a-6b5c-4d3e-2f1a-0b9c8d7e6f5a"
+        stalled = SimpleNamespace(
+            requirement_id=requirement_id,
+            updated_at=datetime.now(timezone.utc) - timedelta(days=40),
+            created_at=None,
+        )
+        enrollment = _enrollment(target=None)
+        db = self._db_for(enrollment, [stalled])
+
+        out = await StrugglingMemberService(db).detect_and_notify("org")
+
+        (issue,) = out["flagged_members"][0]["issues"]
+        assert issue["detail"] == (
+            "A requirement has had no progress update in 40 days"
+        )
 
     async def test_healthy_enrollment_not_flagged(self):
         enrollment = _enrollment(target=date.today() + timedelta(days=120), progress=80)
