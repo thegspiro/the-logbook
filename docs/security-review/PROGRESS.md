@@ -87,12 +87,12 @@ vitest run src/modules/medical-supplies` (210 passed, 10 files).
 
 **Next feature:** 24 (Meetings & minutes) — ⬜, once this PR merges.
 
-**PR (this pass, pass 25)** — pending (opened right after this commit;
-recorded in a follow-up commit on this same branch per the rotation's own
-rule, never as a separate PR). Branch
+**PR (this pass, pass 25)** —
+[#5002](https://github.com/thegspiro/the-logbook/pull/5002), branch
 `claude/security-review-medical-supplies-p25` (the prior
 `claude/security-review-medical-supplies-p24`/`-p23`/etc. branches from
 earlier, already-merged passes were not reused, per Pitfall #24).
+Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 22, Grants & fundraising,
