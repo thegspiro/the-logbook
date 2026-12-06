@@ -25,6 +25,7 @@ from app.core.security import (
     create_refresh_token,
     decode_token,
     email_fingerprints,
+    hash_data_sha256,
     hash_password,
     validate_password_strength,
     verify_password,
@@ -244,7 +245,7 @@ class AuthService:
     async def get_session_for_token(self, token: str) -> Optional[UserSession]:
         """The session row an access token belongs to, if any."""
         result = await self.db.execute(
-            select(UserSession).where(UserSession.token == token)
+            select(UserSession).where(UserSession.token == hash_data_sha256(token))
         )
         return result.scalar_one_or_none()
 
@@ -506,8 +507,8 @@ class AuthService:
         session = UserSession(
             id=str(uuid4()),
             user_id=str(user.id),
-            token=access_token,
-            refresh_token=refresh_token,
+            token=hash_data_sha256(access_token),
+            refresh_token=hash_data_sha256(refresh_token),
             ip_address=ip_address,
             user_agent=user_agent,
             expires_at=datetime.now(timezone.utc)
@@ -562,8 +563,9 @@ class AuthService:
             user_id = payload.get("sub")
 
             # Look up the session by refresh token
+            refresh_digest = hash_data_sha256(refresh_token)
             result = await self.db.execute(
-                select(UserSession).where(UserSession.refresh_token == refresh_token)
+                select(UserSession).where(UserSession.refresh_token == refresh_digest)
             )
             session = result.scalar_one_or_none()
 
@@ -644,11 +646,11 @@ class AuthService:
                 update(UserSession)
                 .where(
                     UserSession.id == session.id,
-                    UserSession.refresh_token == refresh_token,
+                    UserSession.refresh_token == refresh_digest,
                 )
                 .values(
-                    token=new_access_token,
-                    refresh_token=new_refresh_token,
+                    token=hash_data_sha256(new_access_token),
+                    refresh_token=hash_data_sha256(new_refresh_token),
                     expires_at=now
                     + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
                     # Set in Python (UTC) to avoid a timezone mismatch with
@@ -838,10 +840,7 @@ class AuthService:
             True if successful, False otherwise
         """
         try:
-            result = await self.db.execute(
-                select(UserSession).where(UserSession.token == token)
-            )
-            session = result.scalar_one_or_none()
+            session = await self.get_session_for_token(token)
 
             if session:
                 await self.db.delete(session)
@@ -998,12 +997,7 @@ class AuthService:
             # This ensures logged-out or revoked tokens are rejected immediately.
             # Query by token alone (unique index) to avoid type-mismatch issues
             # between Python UUID objects and MySQL VARCHAR columns.
-            session_result = await self.db.execute(
-                select(UserSession).where(
-                    UserSession.token == token,
-                )
-            )
-            session = session_result.scalar_one_or_none()
+            session = await self.get_session_for_token(token)
 
             if not session:
                 logger.warning(

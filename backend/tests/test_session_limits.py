@@ -15,7 +15,11 @@ import pytest
 
 from app.api.dependencies import get_current_user
 from app.core.config import settings
-from app.core.security import create_access_token, create_refresh_token
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    hash_data_sha256,
+)
 from app.services.auth_service import (
     AuthService,
     session_end_reason,
@@ -267,8 +271,8 @@ class TestIdleExpiryDoesNotSignTheMemberOutEverywhere:
             refresh = create_refresh_token(data)
             row = Session(
                 user_id=str(user.id),
-                token=access,
-                refresh_token=refresh,
+                token=hash_data_sha256(access),
+                refresh_token=hash_data_sha256(refresh),
                 expires_at=datetime.now(timezone.utc) + timedelta(minutes=20),
                 last_activity=datetime.now(timezone.utc)
                 - timedelta(minutes=idle_minutes),
@@ -296,7 +300,7 @@ class TestIdleExpiryDoesNotSignTheMemberOutEverywhere:
         # ...but its row is still there for the refresh that follows.
         assert (
             await db_session.execute(
-                select(Session).where(Session.token == tablet_access)
+                select(Session).where(Session.token == hash_data_sha256(tablet_access))
             )
         ).scalar_one_or_none() is not None
 
@@ -312,7 +316,7 @@ class TestIdleExpiryDoesNotSignTheMemberOutEverywhere:
             .scalars()
             .all()
         )
-        assert remaining == [laptop_access]
+        assert remaining == [hash_data_sha256(laptop_access)]
         assert await service.get_user_from_token(laptop_access) is not None
 
 

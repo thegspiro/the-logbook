@@ -87,7 +87,7 @@ run_backup() {
     if ! MYSQL_PWD="$DB_PASSWORD" mysqldump \
         -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" \
         ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
-        "$DB_NAME" \
+        --ignore-table="${DB_NAME}.sessions" "$DB_NAME" \
         --single-transaction --quick --lock-tables=false \
         --routines --triggers --no-tablespaces \
         > "$work/database.sql"; then
@@ -97,6 +97,15 @@ run_backup() {
     fi
     if [[ ! -s "$work/database.sql" ]]; then
         echo "[backup] ERROR: mysqldump produced an empty dump — nothing published, nothing pruned" >&2
+        rm -rf "$workroot"
+        return 1
+    fi
+    if ! MYSQL_PWD="$DB_PASSWORD" mysqldump \
+        -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" \
+        ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
+        --single-transaction --quick --lock-tables=false --no-tablespaces \
+        --no-data "$DB_NAME" sessions >> "$work/database.sql"; then
+        echo "[backup] ERROR: dumping the sessions schema failed — nothing published, nothing pruned" >&2
         rm -rf "$workroot"
         return 1
     fi
