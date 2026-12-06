@@ -186,6 +186,33 @@ describe('ReviewSubmissionsPage — record editor', () => {
     await waitFor(() => expect(updateRecord).toHaveBeenCalledTimes(2));
     expect(updateRecord).toHaveBeenNthCalledWith(2, 'rec-1', { instructor: 'Capt. Reyes' });
   });
+
+  // Devin review 4818820815: a partial save's response can carry another
+  // officer's correction. Adopting it only as the baseline left the box
+  // showing the old value, and the next save sent that back as an edit.
+  it('takes up a correction the partial save returned into a box the officer left alone', async () => {
+    updateRecord.mockResolvedValueOnce({ ...correctedRecord, course_name: 'EMT Refresher', instructor: 'Casey' });
+    const user = await openEditor();
+
+    await user.clear(await screen.findByLabelText('Hours Completed'));
+    const instructor = screen.getByLabelText('Instructor');
+    await user.clear(instructor);
+    await user.type(instructor, 'Casey');
+    getPendingSubmissions.mockReturnValue(deferred<unknown[]>().promise);
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => expect(updateRecord).toHaveBeenCalledTimes(1));
+
+    expect(screen.getByLabelText('Course Name')).toHaveValue('EMT Refresher');
+    expect(screen.getByLabelText('Hours Completed')).toHaveValue(null);
+    expect(screen.getByLabelText('Hours Completed')).toHaveAttribute('aria-invalid', 'true');
+
+    await user.type(screen.getByLabelText('Hours Completed'), '20');
+    await user.type(screen.getByLabelText('Location'), 'Station 2');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(updateRecord).toHaveBeenCalledTimes(2));
+    expect(updateRecord).toHaveBeenNthCalledWith(2, 'rec-1', { location: 'Station 2' });
+  });
 });
 
 describe('ReviewSubmissionsPage — reviewing a pending submission', () => {
