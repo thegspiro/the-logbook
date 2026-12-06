@@ -19,14 +19,18 @@ from unittest.mock import AsyncMock, MagicMock
 
 import jwt
 import pytest
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from httpx import ASGITransport, AsyncClient
+from redis.asyncio import Redis
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.api.public.display as display
+from app.core import security_middleware
+from app.core.cache import cache_manager
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.error_codes import CodedHTTPException, ErrorCode
 from app.core.security import create_access_token, email_fingerprint
 from app.models.event import (
     CheckInWindowType,
@@ -47,6 +51,79 @@ EVENT_ID = str(uuid.uuid4())
 LOC_ID = str(uuid.uuid4())
 ORG_ID = str(uuid.uuid4())
 PROSPECT_ID = str(uuid.uuid4())
+
+
+@pytest.fixture
+def lookup_request(monkeypatch):
+    request = Request({"type": "http", "client": (uuid.uuid4().hex, 12345)})
+    monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", True)
+    monkeypatch.setattr(
+        security_middleware, "rate_limiter", security_middleware.RateLimiter()
+    )
+    return request
+
+
+async def _assert_lookup_rate_limited(request):
+    with pytest.raises(CodedHTTPException) as exc:
+        await display._rate_limit_guest_lookup(request)
+    assert exc.value.status_code == 429
+    assert exc.value.error_code == ErrorCode.SYS_RATE_LIMITED
+    assert exc.value.detail == (
+        "Too many sign-in attempts. Please try again in a few minutes."
+    )
+
+
+@pytest.mark.integration
+async def test_kiosk_lookup_redis_cooldown_outlives_window(monkeypatch, lookup_request):
+    key = f"public:pub_guest_lookup:{lookup_request.client.host}"
+    window_key = f"rate_limit:{key}"
+    lockout_key = f"rate_limit_lockout:{key}"
+    async with Redis.from_url(settings.REDIS_URL, socket_timeout=2) as redis:
+        assert await redis.ping()
+        monkeypatch.setattr(cache_manager, "redis_client", redis)
+        monkeypatch.setattr(cache_manager, "_connected", True)
+        try:
+            for _ in range(10):
+                await display._rate_limit_guest_lookup(lookup_request)
+            await _assert_lookup_rate_limited(lookup_request)
+
+            # Advance past the short Redis window without making CI wait a minute.
+            await redis.delete(window_key)
+            await _assert_lookup_rate_limited(lookup_request)
+            assert 590_000 <= await redis.pttl(lockout_key) <= 600_000
+
+            # A request late in the lockout must not restart the ten-minute TTL.
+            assert await redis.pexpire(lockout_key, 60_000)
+            await _assert_lookup_rate_limited(lookup_request)
+            assert 0 < await redis.pttl(lockout_key) <= 60_000
+            await redis.pexpire(lockout_key, 0)
+            await display._rate_limit_guest_lookup(lookup_request)
+        finally:
+            await redis.delete(window_key, lockout_key)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("redis_connected", [False, True])
+async def test_kiosk_lookup_memory_cooldown_outlives_window(
+    monkeypatch, lookup_request, redis_connected
+):
+    now = 10_000.0
+    redis = SimpleNamespace(eval=AsyncMock(side_effect=TimeoutError("Redis timed out")))
+    monkeypatch.setattr(
+        cache_manager, "redis_client", redis if redis_connected else None
+    )
+    monkeypatch.setattr(cache_manager, "_connected", redis_connected)
+    monkeypatch.setattr(security_middleware, "time", SimpleNamespace(time=lambda: now))
+
+    for _ in range(10):
+        await display._rate_limit_guest_lookup(lookup_request)
+    await _assert_lookup_rate_limited(lookup_request)
+    now += 61
+    await _assert_lookup_rate_limited(lookup_request)
+    now += 538
+    await _assert_lookup_rate_limited(lookup_request)
+    now += 1
+    await display._rate_limit_guest_lookup(lookup_request)
 
 
 def _token(**overrides):
