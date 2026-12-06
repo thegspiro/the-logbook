@@ -501,6 +501,17 @@ const EditRecordPanel: React.FC<{
   // its old values here and, on save, compared against the wrong baseline.
   const [record, setRecord] = useState<TrainingRecord | null>(null);
   const [hoursError, setHoursError] = useState<string | null>(null);
+  // A save that left the hours out keeps the editor open. The queue reload
+  // that onSaved sets off replaces the list with a spinner, which would
+  // close it and drop the flag, so the reload waits for the editor to close.
+  const savedWhileOpen = useRef(false);
+  const closeEditor = () => {
+    setEditing(false);
+    if (savedWhileOpen.current) {
+      savedWhileOpen.current = false;
+      onSaved();
+    }
+  };
   const [fields, setFields] = useState({
     course_name: '',
     training_type: submission.training_type,
@@ -550,17 +561,17 @@ const EditRecordPanel: React.FC<{
     if (!record) return;
     const hoursText = fields.hours_completed.trim();
     const hours = Number(hoursText);
-    if (hoursText === '' || !Number.isFinite(hours) || hours < 0) {
-      setHoursError('Enter the hours completed (0 or more).');
-      return;
-    }
-    setHoursError(null);
+    // Single-save rule (owner decision 2026-11-05): unusable hours are left
+    // out, with the credit hours derived from them, so the record keeps its
+    // stored hours while the other corrections save; the box stays flagged.
+    const hoursInvalid = hoursText === '' || !Number.isFinite(hours) || hours < 0;
+    setHoursError(hoursInvalid ? 'Enter the hours completed (0 or more).' : null);
     setSaving(true);
     try {
       const updates: TrainingRecordUpdate = {};
       if (fields.course_name !== record.course_name) updates.course_name = fields.course_name;
       if (fields.training_type !== record.training_type) updates.training_type = fields.training_type;
-      if (hours !== record.hours_completed) {
+      if (!hoursInvalid && hours !== record.hours_completed) {
         updates.hours_completed = hours;
         updates.credit_hours = hours;
       }
@@ -578,14 +589,18 @@ const EditRecordPanel: React.FC<{
       if (fields.location !== (record.location || '')) updates.location = blankToNull(fields.location);
 
       if (Object.keys(updates).length === 0) {
-        setEditing(false);
+        if (!hoursInvalid) closeEditor();
         return;
       }
 
       await trainingService.updateRecord(recordId, updates);
-      toast.success('Training record updated');
-      setEditing(false);
-      onSaved();
+      savedWhileOpen.current = true;
+      if (hoursInvalid) {
+        toast.success('Training record saved, except the hours. Fix them and save again.');
+      } else {
+        toast.success('Training record updated');
+        closeEditor();
+      }
     } catch {
       toast.error('Failed to update training record');
     } finally {
@@ -746,7 +761,7 @@ const EditRecordPanel: React.FC<{
           <span>{saving ? 'Saving...' : 'Save Changes'}</span>
         </button>
         <button
-          onClick={() => setEditing(false)}
+          onClick={closeEditor}
           className="bg-theme-surface text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg px-3 py-1.5 text-sm"
         >
           Cancel
