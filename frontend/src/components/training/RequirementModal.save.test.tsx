@@ -181,6 +181,42 @@ describe('RequirementModal save (training forms batch 1)', () => {
     expect(body.year).toBeNull();
   });
 
+  // Devin review 4817788526: the server refuses a period boundary moved onto
+  // a day the month lacks on the half that moved. The pair is one value, so
+  // the edit is resent without either half and the stored boundary is kept.
+  it('resends an edit without a period end the server refuses, and flags it', async () => {
+    onSave.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed with status code 422'), {
+        isAxiosError: true,
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'period_end_day', message: 'April has no day 31 (end of the period)' }] },
+        },
+      })
+    );
+    const user = userEvent.setup();
+    renderModal({ ...existing, period_end_month: 4, period_end_day: 30 }, onSave);
+
+    const description = screen.getByLabelText(/^Description/);
+    await user.clear(description);
+    await user.type(description, 'Reworded');
+    const endDay = screen.getByLabelText(/^Period End Day/);
+    await user.clear(endDay);
+    await user.type(endDay, '31');
+    await user.click(screen.getByRole('button', { name: 'Update Requirement' }));
+    await user.click(screen.getByRole('button', { name: 'Save for everyone' }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    const [resent] = onSave.mock.calls[1] as [Record<string, unknown>];
+    expect(resent).not.toHaveProperty('period_end_month');
+    expect(resent).not.toHaveProperty('period_end_day');
+    expect(resent.period_start_month).toBe(1);
+    expect(resent.description).toBe('Reworded');
+    expect(screen.getByLabelText(/^Period End Day/)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/^Period End Day/)).toHaveAccessibleDescription(/April has no day 31/);
+    expect(screen.getByText(/Requirement saved, except period end/)).toBeInTheDocument();
+  });
+
   it('asks before discarding a changed form', async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
