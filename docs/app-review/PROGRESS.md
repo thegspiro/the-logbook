@@ -53,7 +53,7 @@ from its open list.
 | B12 | integrations               | INT2   | ✅     |
 | B13 | forms                      | FORM2  | ✅     |
 | B14 | grants & fundraising       | GF2    | ✅     |
-| B15 | admin-hours                | AH2    | ⬜     |
+| B15 | admin-hours                | AH2    | ✅     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ⬜     |
 | B18 | training                   | TR2    | ⬜     |
@@ -4598,6 +4598,14 @@ secrets redacted for non-admins. See
   page and embed, including a full CSV export and a builder that no longer
   reads a failed load as an empty form. No new flags. Gate clean. Next: B14
   grants & fundraising.
+
+- **B15 admin-hours ✅ (pass 8).** Fixed AH2-30 to AH2-34 (offset date
+  filters, retiring via PATCH, the force clock-out cap, blank rejections, zero
+  credit) and AH2-37 to AH2-46 (failed loads read as empty, stale and
+  page-1 reloads after a review, Pending Review's pickers and counts, the QR
+  pages, re-reads, department dates, times re-sent on edit). No new flags.
+  Gate clean. Next: B16 reports & analytics.
+
 - **B21 orgs, roles & users ✅ (pass 8).** The Short Links grants were
   verified, and no permission check was changed. Fixed:
   - ORU2-37: a double-tapped consent.

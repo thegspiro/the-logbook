@@ -19,6 +19,7 @@ import { organizationService } from '../../../services/api';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import type { AdminHoursReviewSettings } from '../types';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const ReviewRulesTab: React.FC = () => {
   const checkPermission = useAuthStore((s) => s.checkPermission);
@@ -29,11 +30,13 @@ const ReviewRulesTab: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
+  // `keepGrowthDraft`: a re-read after saving the other rule must not replace
+  // a threshold the reviewer has typed and not yet saved.
+  const load = useCallback(async (keepGrowthDraft = false) => {
     try {
       const next = await adminHoursEntryService.getReviewSettings();
       setSettings(next);
-      setGrowthDraft(String(next.resyncRequeueGrowthPercent));
+      if (!keepGrowthDraft) setGrowthDraft(String(next.resyncRequeueGrowthPercent));
       setLoadError(null);
     } catch (err: unknown) {
       setLoadError(getErrorMessage(err, 'Failed to load the review rules'));
@@ -50,7 +53,7 @@ const ReviewRulesTab: React.FC = () => {
       await organizationService.updateSettings({ admin_hours: update });
       // Re-read rather than trusting the value sent, so the screen shows what
       // the approval path will actually enforce.
-      await load();
+      await load(update.resync_requeue_growth_percent === undefined);
       toast.success('Review rules saved');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to save the review rules'));
@@ -64,7 +67,14 @@ const ReviewRulesTab: React.FC = () => {
     growthDraft.trim() !== '' && Number.isInteger(growthValue) && growthValue >= 0 && growthValue <= 1000;
 
   if (loadError) {
-    return <div className="alert-danger">{loadError}</div>;
+    return (
+      <LoadFailedNotice
+        message={loadError}
+        onRetry={() => {
+          void load();
+        }}
+      />
+    );
   }
   if (!settings) {
     return (
