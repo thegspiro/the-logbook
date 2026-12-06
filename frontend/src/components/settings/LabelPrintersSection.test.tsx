@@ -457,6 +457,29 @@ describe('LabelPrintersSection', () => {
       expect(screen.getByRole('checkbox', { name: /Use as the default printer/ })).not.toBeChecked();
     });
 
+    it('does not pre-tick Default when Add is opened while a retry is still loading', async () => {
+      // The retry clears the error before the list arrives, so the empty
+      // in-flight list once read as a confirmed empty one.
+      const user = userEvent.setup();
+      mockList.mockRejectedValueOnce(new Error('boom'));
+      let releaseRetry: (printers: (typeof zebra)[]) => void = () => undefined;
+      mockList.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            releaseRetry = resolve;
+          })
+      );
+      render(<LabelPrintersSection />);
+
+      await user.click(await screen.findByRole('button', { name: /Try again/ }));
+      await screen.findByText(/Loading printers/);
+      await user.click(screen.getByRole('button', { name: /Add a printer/ }));
+      releaseRetry([zebra]);
+
+      expect(await screen.findByText('Quartermaster Zebra')).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: /Use as the default printer/ })).not.toBeChecked();
+    });
+
     it('still pre-ticks Default for the first printer of a list that loaded empty', async () => {
       const user = userEvent.setup();
       mockList.mockResolvedValue([]);
