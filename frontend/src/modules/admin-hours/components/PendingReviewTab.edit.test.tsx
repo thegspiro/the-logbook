@@ -97,7 +97,26 @@ describe('Pending review edit', () => {
     await waitFor(() => expect(editEntry).toHaveBeenCalledTimes(1));
     const payload = editEntry.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(payload).not.toHaveProperty('category_id');
-    expect(payload).toHaveProperty('clock_in_at');
+    // Unchanged times are not re-sent either (pass 8): the form holds them to
+    // the minute, so re-sending moved a clocked entry's seconds.
+    expect(payload).not.toHaveProperty('clock_in_at');
+    expect(payload).not.toHaveProperty('clock_out_at');
+  });
+
+  // App review B15 pass 8: a description fix re-sent both times at minute
+  // precision, so a QR entry clocked at 09:00:40 was rewritten to 09:00 and
+  // its duration could move by a minute.
+  it('sends only the time that was changed', async () => {
+    renderWithRouter(<PendingReviewTab />);
+
+    fireEvent.click(screen.getByRole('button', { name: `Edit ${who}` }));
+    fireEvent.click(screen.getByRole('button', { name: '1 hour' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+
+    await waitFor(() => expect(editEntry).toHaveBeenCalledTimes(1));
+    const payload = editEntry.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty('clock_in_at');
+    expect(payload.clock_out_at).toBe('2026-10-15T00:30:00.000Z');
   });
 });
 
