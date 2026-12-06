@@ -746,7 +746,8 @@ class TestARowWithoutAnIdOnlyReplays:
             )
 
         assert refused.value.status_code == 409
-        assert "reload" in refused.value.detail.lower()
+        assert "remove this row" in refused.value.detail.lower()
+        assert "reload" not in refused.value.detail.lower()
         stored = await db_session.execute(
             select(Facility.id, Facility.address_line1).where(
                 Facility.organization_id == org_id,
