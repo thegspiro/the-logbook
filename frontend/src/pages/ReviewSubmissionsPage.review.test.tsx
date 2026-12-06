@@ -207,11 +207,13 @@ describe('ReviewSubmissionsPage — record editor', () => {
     expect(screen.getByLabelText('Hours Completed')).toHaveAttribute('aria-invalid', 'true');
 
     await user.type(screen.getByLabelText('Hours Completed'), '20');
-    await user.type(screen.getByLabelText('Location'), 'Station 2');
+    const agency = screen.getByLabelText('Issuing Agency');
+    await user.clear(agency);
+    await user.type(agency, 'NREMT');
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     await waitFor(() => expect(updateRecord).toHaveBeenCalledTimes(2));
-    expect(updateRecord).toHaveBeenNthCalledWith(2, 'rec-1', { location: 'Station 2' });
+    expect(updateRecord).toHaveBeenNthCalledWith(2, 'rec-1', { issuing_agency: 'NREMT' });
   });
 });
 
