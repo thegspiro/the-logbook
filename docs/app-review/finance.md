@@ -57,6 +57,14 @@ it. The locked read in `load_connection` now refreshes the row
 (`populate_existing`), and a second test writes the disconnect straight to the
 row, as another session's commit would.
 
+Refreshing the row exposed a second race, also from a Devin review: a
+finance manager connecting another company after a run had read the first one
+handed the run the new company's token, which went to the old company, was
+refused twice and marked the new connection for reconnecting. `_access_token`
+now takes the company the caller will send to, checks it and the refreshed
+tokens against the row under the lock, and stops the run without touching the
+new connection when they differ.
+
 #### Test collection under xdist — ✅ FIXED
 
 `test_finance_approver_enforcement.py` built one parameter with `uuid4()` at

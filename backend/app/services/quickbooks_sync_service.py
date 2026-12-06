@@ -988,18 +988,35 @@ async def _release_lease(db: AsyncSession, org_id: str, error: Optional[str]) ->
     await db.commit()
 
 
+class _GrantChanged(qbo.QuickBooksError):
+    """Another company was connected while this run held the old one.
+
+    Not an authorization failure: the new connection is valid, so the run
+    stops without marking it for reconnecting, and the next run picks it up.
+    """
+
+
 async def _access_token(
     db: AsyncSession,
     http: httpx.AsyncClient,
     credentials: qbo.Credentials,
     org_id: str,
     *,
+    realm: Optional[str] = None,
     force: bool = False,
 ) -> str:
+    """A current access token for ``realm``, the company the caller will
+    send it to. The token and the company are read under the same lock, so
+    a company connected since the caller read ``realm`` is refused rather
+    than handed the other company's token."""
     connection = await load_connection(db, org_id, lock=True)
     if connection is None or connection.status != CONNECTED:
         await db.commit()
         raise qbo.QuickBooksAuthError("QuickBooks is not connected")
+    granted_realm = connection.realm_id
+    if realm is not None and granted_realm != realm:
+        await db.commit()
+        raise _GrantChanged("Another QuickBooks company was connected")
     expires = _aware(connection.access_token_expires_at)
     token = connection.access_token
     if (
@@ -1022,6 +1039,11 @@ async def _access_token(
     if connection is None or connection.status != CONNECTED:
         await db.commit()
         raise qbo.QuickBooksAuthError("QuickBooks is not connected")
+    # The same window: these tokens belong to the grant read above, and
+    # must not be stored over another company's (FIN2-40).
+    if connection.realm_id != granted_realm:
+        await db.commit()
+        raise _GrantChanged("Another QuickBooks company was connected")
     connection.access_token = tokens.access_token
     connection.refresh_token = tokens.refresh_token
     connection.access_token_expires_at = tokens.access_expires_at
@@ -1172,7 +1194,7 @@ async def _send_due(
     if not realm or not environment:
         return "QuickBooks is not connected"
     try:
-        token = await _access_token(db, http, credentials, org_id)
+        token = await _access_token(db, http, credentials, org_id, realm=realm)
     except qbo.QuickBooksAuthError as exc:
         await _mark_reconnect(db, org_id, str(exc))
         return str(exc)
@@ -1236,7 +1258,7 @@ async def _send_due(
                 refreshed = True
                 try:
                     token = await _access_token(
-                        db, http, credentials, org_id, force=True
+                        db, http, credentials, org_id, realm=realm, force=True
                     )
                 except qbo.QuickBooksAuthError as refresh_exc:
                     await _mark_reconnect(db, org_id, str(refresh_exc))
