@@ -33,6 +33,7 @@ import {
   clearCache,
 } from '../utils/apiCache';
 import { decodeBlobErrorBody } from '../utils/decodeBlobErrorBody';
+import { isRefreshAuthFailure } from '../utils/errorHandling';
 
 /**
  * `_skipCache` is read by the request interceptor below to bypass the GET
@@ -407,18 +408,7 @@ api.interceptors.response.use(
         await performSharedRefresh();
         return api(originalRequest);
       } catch (refreshError) {
-        // Refresh failed — clear session flag and redirect to login.
-        // Not reported to error monitoring: an expired session is routine and
-        // logging every one would bury real failures.
-        // Skip the hard redirect during onboarding: the onboarding flow
-        // manages its own session and auth cookies may not be fully
-        // established yet. A hard redirect here would kick the user out
-        // of onboarding and lose their progress.
-        // SEC: Purge cached responses now. The non-onboarding branch gets a
-        // full reload (which clears the in-memory cache), but the onboarding
-        // branch skips the redirect — without this, cached data would survive
-        // the lost session there.
-        await handleExpiredSession();
+        if (isRefreshAuthFailure(refreshError)) await handleExpiredSession();
         return Promise.reject(refreshError instanceof Error ? refreshError : new Error(String(refreshError)));
       }
     }

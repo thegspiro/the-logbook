@@ -385,6 +385,15 @@ export function isNonRetryableHttpError(error: unknown): boolean {
   );
 }
 
+export function isRefreshAuthFailure(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const response = (error as Partial<HttpErrorResponse>).response;
+  if (response?.status === 401) return true;
+  // CSRF is checked before refresh credentials; its 403 does not prove expiry.
+  const code = response?.data?.code;
+  return response?.status === 403 && code !== 'LB-AUTH-008' && code !== 'LB-AUTH-009';
+}
+
 /**
  * Detect the soft training-pipeline phase gate (HTTP 409 with a structured
  * `phase_gate` detail) that RSVP / self check-in return when a session is ahead

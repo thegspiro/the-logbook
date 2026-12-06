@@ -2,12 +2,16 @@
 
 import uuid
 from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
 from sqlalchemy.engine import CursorResult
+from sqlalchemy.exc import OperationalError
 
+from app.api.v1.endpoints import auth
 from app.core.security import create_refresh_token
 from app.models.user import Session as UserSession
 from app.services.auth_service import AuthService, RefreshTokenSuperseded
@@ -116,6 +120,61 @@ def _live_session_mocks(token: str, rowcount: int) -> MagicMock:
     db.flush = AsyncMock()
     db.commit = AsyncMock()
     return db
+
+
+@pytest.mark.unit
+async def test_refresh_propagates_db_outage_without_consuming_valid_token():
+    token = create_refresh_token({"sub": "user-123"})
+    db = _live_session_mocks(token, rowcount=1)
+    outage = OperationalError(None, None, OSError("Database unavailable"))
+
+    with patch.object(db, "execute", AsyncMock(side_effect=outage)):
+        with pytest.raises(OperationalError) as exc:
+            await AuthService(db).refresh_access_token(token)
+        assert exc.value is outage
+
+    db.commit.assert_not_awaited()
+    access_token, refresh_token = await AuthService(db).refresh_access_token(token)
+    assert access_token
+    assert refresh_token
+    assert refresh_token != token
+    db.commit.assert_awaited_once()
+
+
+@pytest.mark.unit
+async def test_refresh_http_returns_503_then_rotates_the_same_cookie():
+    token = create_refresh_token({"sub": "user-123"})
+    db = _live_session_mocks(token, rowcount=1)
+    app = FastAPI()
+    app.include_router(auth.router, prefix="/api/v1/auth")
+    app.dependency_overrides[auth.get_db] = lambda: db
+
+    with patch("app.core.security_middleware.check_rate_limit", new=AsyncMock()):
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="https://testserver"
+        ) as client:
+            client.cookies.set("refresh_token", token, path="/api/v1/auth/")
+            outage = OperationalError(None, None, OSError("Database unavailable"))
+            with patch.object(db, "execute", AsyncMock(side_effect=outage)):
+                unavailable = await client.post("/api/v1/auth/refresh")
+
+            assert unavailable.status_code == 503
+            assert "set-cookie" not in unavailable.headers
+
+            recovered = await client.post("/api/v1/auth/refresh")
+            assert recovered.status_code == 200
+            assert recovered.cookies.get("access_token")
+            rotated_token = recovered.cookies.get("refresh_token")
+            assert rotated_token
+            assert rotated_token != token
+
+
+@pytest.mark.unit
+async def test_refresh_rejects_malformed_token_without_querying_db():
+    db = _live_session_mocks("invalid-token", rowcount=1)
+
+    assert await AuthService(db).refresh_access_token("invalid-token") == (None, None)
+    db.execute.assert_not_awaited()
 
 
 @pytest.mark.unit

@@ -170,7 +170,7 @@ describe('apiClient — 401 handling on auth-flow endpoints', () => {
     expect(window.location.href).toBe('');
   });
 
-  it('still signs out on any other 409 from the refresh', async () => {
+  it('rejects any other 409 from the refresh without retrying or signing out', async () => {
     mockAxiosPost.mockRejectedValue(
       Object.assign(new Error('Request failed with status code 409'), {
         isAxiosError: true,
@@ -178,19 +178,22 @@ describe('apiClient — 401 handling on auth-flow endpoints', () => {
         response: { status: 409, data: { detail: 'something else' } },
       })
     );
-    withAdapter(failThenOkAdapter(401, 99, []));
+    const seen: InternalAxiosRequestConfig[] = [];
+    withAdapter(failThenOkAdapter(401, 99, seen));
 
-    await api.get('/inventory').catch(() => undefined);
+    await expect(api.get('/inventory')).rejects.toMatchObject({ response: { status: 409 } });
 
-    expect(window.location.href).toBe('/login');
+    expect(seen).toHaveLength(1);
+    expect(mockPurgeLocalMemberData).not.toHaveBeenCalled();
+    expect(window.location.href).toBe('');
   });
 
-  it('purges local data and redirects when a protected-endpoint refresh fails', async () => {
+  it.each([401, 403])('purges local data and redirects when refresh rejects the session (%s)', async (status) => {
     mockAxiosPost.mockRejectedValue(
       Object.assign(new Error('refresh failed'), {
         isAxiosError: true,
         config: { url: '/auth/refresh' },
-        response: { status: 401 },
+        response: { status },
       })
     );
     withAdapter(failThenOkAdapter(401, 99, []));
@@ -199,6 +202,35 @@ describe('apiClient — 401 handling on auth-flow endpoints', () => {
 
     expect(mockPurgeLocalMemberData).toHaveBeenCalledTimes(1);
     expect(window.location.href).toBe('/login');
+  });
+
+  it.each([
+    { status: 503, data: { code: 'LB-SYS-002' } },
+    { status: 500 },
+    { status: 403, data: { code: 'LB-AUTH-008' } },
+    { status: 403, data: { code: 'LB-AUTH-009' } },
+    undefined,
+  ])('preserves the session and allows a later refresh after %j', async (response) => {
+    localStorage.setItem('has_session', '1');
+    const refreshFailure = Object.assign(new Error('refresh failed'), {
+      isAxiosError: true,
+      config: { url: '/auth/refresh' },
+      response,
+    });
+    mockAxiosPost.mockRejectedValueOnce(refreshFailure);
+    const seen: InternalAxiosRequestConfig[] = [];
+    withAdapter(failThenOkAdapter(401, 2, seen));
+
+    await expect(api.get('/inventory')).rejects.toBe(refreshFailure);
+
+    expect(seen).toHaveLength(1);
+    expect(localStorage.getItem('has_session')).toBe('1');
+    expect(mockPurgeLocalMemberData).not.toHaveBeenCalled();
+    expect(window.location.href).toBe('');
+
+    const recovered = await api.get('/inventory');
+    expect(recovered.data).toEqual({ retried: true });
+    expect(mockAxiosPost).toHaveBeenCalledTimes(2);
   });
 
   // LOC-37: a member taps a room's NFC tag on a phone whose session lapsed
