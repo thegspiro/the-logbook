@@ -35,31 +35,31 @@ export const MemberScanPage: React.FC = () => {
 
   const [error, setError] = useState<string | null>(null);
   const [lastScan, setLastScan] = useState<string | null>(null);
+  const [manualCode, setManualCode] = useState('');
   const [lookingUp, setLookingUp] = useState(false);
   const handledRef = useRef(false);
   const { flashing, signalScanSuccess } = useScanFeedback();
 
-  /** Try to resolve the scanned value to a member and navigate. */
-  const handleScanResult = useCallback(
-    async (decoded: string) => {
+  const lookupMember = useCallback(
+    async (code: string, scanned: boolean) => {
       if (handledRef.current) return;
       handledRef.current = true;
-      signalScanSuccess();
+      if (scanned) signalScanSuccess();
 
-      setLastScan(decoded);
+      setLastScan(scanned ? code : null);
       setLookingUp(true);
       setError(null);
 
       try {
-        const match = await memberBadgeService.resolve(decoded);
+        const match = await memberBadgeService.resolve(code);
         if (match) {
           void navigate(`/members/${match.user_id}`);
         } else {
-          setError(`No member found for "${decoded}"`);
+          setError(`No member found for "${code}"`);
           handledRef.current = false;
         }
       } catch (err: unknown) {
-        setError(getErrorMessage(err, 'Unable to look up this member. Try scanning again.'));
+        setError(getErrorMessage(err, 'Unable to look up this member. Try again.'));
         handledRef.current = false;
       } finally {
         setLookingUp(false);
@@ -70,9 +70,9 @@ export const MemberScanPage: React.FC = () => {
 
   const onScan = useCallback(
     (decodedText: string) => {
-      void handleScanResult(decodedText);
+      void lookupMember(decodedText, true);
     },
-    [handleScanResult]
+    [lookupMember]
   );
 
   const { scanning, startScanner, stopScanner, flashlightSupported, flashlightOn, toggleFlashlight } = useHtml5Scanner({
@@ -151,15 +151,43 @@ export const MemberScanPage: React.FC = () => {
         )}
       </div>
 
+      <form
+        className="mb-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const code = manualCode.trim();
+          if (code) void lookupMember(code, false);
+        }}
+      >
+        <label htmlFor="member-id-code" className="form-label">
+          Member ID code
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <input
+            id="member-id-code"
+            type="text"
+            value={manualCode}
+            onChange={(event) => setManualCode(event.target.value)}
+            className="form-input min-w-0 flex-1 font-mono"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={lookingUp}
+          />
+          <button type="submit" className="btn-secondary btn-auto" disabled={lookingUp || !manualCode.trim()}>
+            Look up member
+          </button>
+        </div>
+      </form>
+
       {/* Status Messages */}
       {lookingUp && (
-        <div className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/10 p-4 text-center">
+        <div role="status" className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/10 p-4 text-center">
           <p className="text-sm text-blue-700 dark:text-blue-400">Looking up member...</p>
         </div>
       )}
 
       {error && (
-        <div className="mb-4 flex items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
+        <div role="alert" className="mb-4 flex items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
           <div>
             <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
