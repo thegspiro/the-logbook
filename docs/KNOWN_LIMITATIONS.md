@@ -15237,6 +15237,47 @@ The historical import already truncates to 5,000 characters.
 
 **The decision:** the limit. A limit refuses input that is accepted today.
 
+## Grants & Fundraising — Decisions From App Review B14 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/grants-fundraising.md` → Pass 8.
+
+### GF2-32 — Ended campaigns stay on the public Support page
+
+`website_goals` lists every Active campaign marked for the website and does not
+read `start_date` or `end_date`, and nothing moves a campaign to Completed on
+its own. A campaign past its end date stays listed, and sorts first in "soonest
+to end". The dashboard widget does respect the dates, so the two disagree.
+
+**The decision:** hide campaigns outside their dates on the public page, close
+them automatically at their end date, or keep "while it is Active" as the rule.
+
+### GF2-33 — A pledge's donor can change under linked gifts
+
+`update_pledge` lets the donor change while donations from the old donor stay
+linked, which the donation side refuses ("pledge was made by a different
+donor"). Refusing the change could stop an officer correcting a mistake.
+
+**The decision:** refuse it, refuse it only while gifts are linked, or allow it
+and relink.
+
+### GF2-34 — Two "awarded" updates can each generate compliance tasks
+
+The `compliance_tasks_generated` guard is read without a row lock, so two
+updates arriving together can both generate a set. The fix is a `FOR UPDATE`
+read on a path with eager loads.
+
+**The decision:** whether to take that change now; a duplicate set is
+removable by hand.
+
+### GF2-35 — View-only users can tie some anonymous gifts to donors
+
+Free-text `notes` on donations and pledges are not masked for
+`fundraising.view`, and the pledge list shows the donor of a pledge that an
+anonymous donation pays toward. Related to GF2-28.
+
+**The decision:** mask notes and the pledge's donor for view-only users, or
+accept the exposure.
+
 ## Grants & Fundraising — Decisions From App Review B14 Pass 7 (2026-12-01)
 
 Details in `docs/app-review/grants-fundraising.md` → Pass 7.

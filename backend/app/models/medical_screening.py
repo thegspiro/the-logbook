@@ -363,6 +363,49 @@ class ScreeningScheduleNotice(Base):
     )
 
 
+class ScreeningAppointmentReminderSend(Base):
+    """One day-before reminder sent for one record and appointment date.
+
+    The unique key ``(screening_record_id, scheduled_date)`` is what makes a
+    second daily run, or two runs at once, send it once (pitfall #36). The
+    date is in the key so a rescheduled appointment is reminded again.
+
+    Holds no PHI beyond what ``screening_records`` already keeps in plaintext:
+    the record id and the scheduled date.
+    """
+
+    __tablename__ = "screening_appointment_reminder_sends"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    screening_record_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("screening_records.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    scheduled_date: Mapped[date] = mapped_column(
+        Date,
+        nullable=False,
+        comment="The appointment date the reminder was about.",
+    )
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "screening_record_id",
+            "scheduled_date",
+            name="uq_screening_appointment_reminder",
+        ),
+        Index("idx_screening_appointment_reminder_org", "organization_id"),
+    )
+
+
 class ScreeningInfoPage(Base):
     """The department's physicals information page, one per organization.
 
