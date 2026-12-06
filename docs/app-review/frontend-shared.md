@@ -44,6 +44,13 @@ records:
 `DateRangePicker` is in the entry chunk. Escape is handled inline rather than
 through `useEscapeToClose` to keep the first-load cost down.
 
+Follow-up (PR review): on a narrow Equipment Check Reports screen the picker
+sits inside a `Modal`, and `useDialog` listens for Escape on the document in the
+bubble phase. The menu's Escape bubbled on to it, so it closed the whole date
+dialog instead of just the menu. The handler now stops propagation, and only
+when it is closing an open menu, so a second Escape still closes the dialog.
+`DateRangePicker.test.tsx` covers both presses inside a real `Modal`.
+
 #### FE8-C3 — LOW — A long link or path in minutes ran out of its card on a phone — ✅ FIXED
 
 `RichText` let no unbroken token wrap, in either branch: Minutes detail, public

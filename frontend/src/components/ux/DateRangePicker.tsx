@@ -147,11 +147,15 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
         {/* Escape closes the menu from its button or any preset: the scrim
             behind it answers only a click, so a keyboard user who opened it
             had no way to put it away. Handled here rather than with
-            useEscapeToClose, which would add a module to the first load. */}
+            useEscapeToClose, which would add a module to the first load.
+            It stops there: useDialog listens on the document in the bubble
+            phase, so an Escape let through would also close a dialog the
+            picker sits in (the narrow Equipment Check Reports filter). */}
         <div
           className="relative"
           onKeyDown={(e) => {
             if (e.key !== 'Escape' || !showPresets) return;
+            e.stopPropagation();
             setShowPresets(false);
             presetsButtonRef.current?.focus();
           }}
