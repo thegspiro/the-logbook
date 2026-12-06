@@ -8,7 +8,7 @@ message history, and naming no result.
 
 import json
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -92,6 +92,7 @@ async def _scene(
     status: ScreeningStatus = ScreeningStatus.SCHEDULED,
     module_on: bool = True,
     member_kwargs=None,
+    scheduled_time=None,
 ):
     org_id = await _org(db, module_on=module_on)
     member_id = await _member(db, org_id, **(member_kwargs or {}))
@@ -112,6 +113,7 @@ async def _scene(
         screening_type=ScreeningType.PHYSICAL_EXAM,
         status=status,
         scheduled_date=on,
+        scheduled_time=scheduled_time,
         notes="Hypertension follow-up",
     )
     db.add(record)
@@ -290,6 +292,15 @@ class TestTheEmail:
         for body in (kwargs["html_body"], kwargs["text_body"], kwargs["subject"]):
             assert "Hypertension" not in body
         assert "Annual Physical" not in kwargs["subject"]
+
+    async def test_gives_the_appointment_time_when_one_is_set(self, db_session, mailer):
+        scene = await _scene(db_session, scheduled_time=time(9, 30))
+
+        await ScreeningAppointmentReminderService(db_session).process_reminders(
+            scene.org_id
+        )
+
+        assert "December 06, 2026 at 9:30 AM" in mailer.await_args.kwargs["text_body"]
 
     async def test_is_never_copied_nor_written_to_history(self, db_session, mailer):
         scene = await _scene(db_session)
