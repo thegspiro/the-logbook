@@ -184,8 +184,14 @@ class TestSelfApprovalToggle:
         )
         svc = AdminHoursService(db_session)
 
-        assert await svc.bulk_approve([off_entry.id], off_org.id, off_officer.id) == 0
-        assert await svc.bulk_approve([on_entry.id], on_org.id, on_officer.id) == 1
+        assert await svc.bulk_approve([off_entry.id], off_org.id, off_officer.id) == (
+            0,
+            1,
+        )
+        assert await svc.bulk_approve([on_entry.id], on_org.id, on_officer.id) == (
+            1,
+            0,
+        )
         assert off_entry.status == AdminHoursEntryStatus.PENDING
         assert on_entry.status == AdminHoursEntryStatus.APPROVED
 
