@@ -52,8 +52,8 @@ export function DocumentPreview({ document, onClose }: DocumentPreviewProps) {
         <iframe
           title={`Preview of ${document.name}`}
           tabIndex={0}
-          sandbox=""
-          srcDoc={`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">${html}`}
+          sandbox="allow-popups allow-popups-to-escape-sandbox"
+          srcDoc={`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><base target="_blank">${html}`}
           className="h-[60dvh] w-full rounded-sm bg-white"
         />
       )}

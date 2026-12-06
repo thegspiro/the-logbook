@@ -174,7 +174,7 @@ describe('DocumentsPage', () => {
   it.each(['Grid view', 'List view'])('opens and downloads filed minutes in %s', async (view) => {
     const user = userEvent.setup();
     const name = 'September meeting minutes';
-    const html = '<h1>Adopted minutes</h1>';
+    const html = '<h1>Adopted minutes</h1><p><a href="/events">Meeting event</a></p>';
     const file = { blob: { text: async () => html }, filename: '2026-09-15_September-meeting-minutes.html' };
     mockDownloadDocument.mockResolvedValue(file);
     mockGetDocuments.mockResolvedValue({
@@ -201,8 +201,12 @@ describe('DocumentsPage', () => {
     await user.click(screen.getByRole('button', { name }));
     const dialog = await screen.findByRole('dialog', { name });
     const preview = await within(dialog).findByTitle(`Preview of ${name}`);
-    expect(preview).toHaveAttribute('sandbox', '');
-    expect(preview).toHaveAttribute('srcdoc', expect.stringContaining(html));
+    expect(preview).toHaveAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
+    expect(preview).toHaveAttribute('srcdoc', expect.stringContaining(`<base target="_blank">${html}`));
+    expect(preview).toHaveAttribute(
+      'srcdoc',
+      expect.stringContaining("default-src 'none'; style-src 'unsafe-inline'; img-src data:")
+    );
     expect(mockDownloadDocument).toHaveBeenCalledWith('filed-minutes', name);
     expect(mockSaveFile).not.toHaveBeenCalled();
 
