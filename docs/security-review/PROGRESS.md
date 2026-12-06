@@ -16,6 +16,88 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR #4999 (Feature 22, Grants & fundraising, pass 19) merged into
+`main` as `2512d97c6` — confirmed via the task brief's own Step 0 check
+(`gh api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`,
+2026-12-06, run before this iteration started) returning zero
+`claude/security-review-*` results. Row 23 (Medical supplies) confirmed as
+the first `⬜` row in `PROGRESS.md`'s rotation table on a freshly fetched
+`origin/main` (head `2512d97c6`, carrying PR #4999's merge). See the
+superseded block below for pass 19's own Feature 22 write-up (0 fixed, 0
+new findings).
+
+This iteration worked **23 (Medical supplies), pass 25** — a watchdog
+pickup, 0 fixed, 0 new findings. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`, and `MSUP-23-medical-supplies.md`'s own
+24-pass history (MSUP-1 through MSUP-27, only MSUP-4 and MSUP-11 still
+open, both owner-accepted 2026-10-05). No `docs/module-audit/` or
+`docs/app-review/` write-up exists for medical supplies specifically (only
+`medical-screening.md`, a different feature, and `inventory.md`, a
+different rotation sharing code with this one).
+
+**Scope check — re-enumerated by AST, not diffed.** 29 routes in
+`medical_supplies.py`, unchanged from pass 24, every one carrying
+`Depends(require_permission(...))` with the router's usual `.view`/
+`.manage` sensitivity split. `permissionless_route_baseline.txt`: 0 entries
+for this file.
+
+**Real delta since pass 24: none in this feature's own files.**
+`git diff --stat 3daa487ce..origin/main` (pass 24's own merge, PR #4901)
+restricted to `medical_supplies.py`, `app/mcp/tools/medical_supplies.py`,
+`models/inventory.py`, `schemas/inventory.py`, `inventory_service.py`,
+`equipment_check_service.py`, `scheduled_tasks.py` and
+`frontend/src/modules/medical-supplies/` found the first six byte-identical
+(empty diffstat). The only two files with changes belong to other,
+already-✅ features: `equipment_check_service.py`'s "last check" prefill
+rework (every hunk sits well above the two methods
+(`apparatus_expiring_stock`, `get_item_deployments`) this router actually
+calls — Equipment check & shifts, Feature 14) and `scheduled_tasks.py`'s
+new day-before medical-_screening_-appointment reminder task (Feature 09,
+PHI — a different feature; 0 hits for `medical_suppl`/`lot_recall` in that
+file's diff text). Ten new migrations landed in the window; none touch a
+medical-supplies table (checked by name and by grep, 0 hits).
+
+**Re-verified directly against current code:** `record_lot_recall`/
+`lift_lot_recall` (tenant isolation + Pitfall #27 locking, unchanged);
+MSUP-4 (`list_lots`, `inventory_service.py:9912-9925`) and MSUP-11
+(`get_expiring_lots`, `:10504-10547`) both re-read at their current lines —
+still no row cap, still correctly org-filtered on every branch, both still
+owner-accepted and recorded in `docs/KNOWN_LIMITATIONS.md`; `SafeCsvWriter`
+on all 3 export/import-template call sites; the four MCP tools still
+read-only/org-scoped; `UNCACHEABLE_PREFIXES` still excludes
+`/medical-screening/` and not `/medical-supplies/`; no
+`window.confirm`/`alert`/`prompt` or `dangerouslySetInnerHTML` anywhere in
+the frontend module.
+
+**0 new findings.** MSUP-1 through MSUP-27 all re-verified intact. MSUP-4
+and MSUP-11 remain the only open, owner-accepted items. Full write-up:
+[`MSUP-23-medical-supplies.md`](./MSUP-23-medical-supplies.md) (Pass 25
+section).
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`, `validate_migrations.py --strict` (866
+revisions, single head `1a54c458c998`), `check_route_permissions.py
+--strict` (351 routes, 0 errors/warnings), `generate_schema_docs.py
+--check` (up to date), scoped backend suite (`-k "medical_supplies or
+medical_supply or lot_recall"`: 216 passed, 1 pre-existing
+environment-only skip `py_vapid`), frontend typecheck clean (0 errors),
+frontend lint clean (exit 0 — 5 pre-existing warnings in an unrelated
+file, `ShiftBoard.test.tsx`, under the `--max-warnings 10` budget), `npx
+vitest run src/modules/medical-supplies` (210 passed, 10 files).
+
+**Next feature:** 24 (Meetings & minutes) — ⬜, once this PR merges.
+
+**PR (this pass, pass 25)** —
+[#5002](https://github.com/thegspiro/the-logbook/pull/5002), branch
+`claude/security-review-medical-supplies-p25` (the prior
+`claude/security-review-medical-supplies-p24`/`-p23`/etc. branches from
+earlier, already-merged passes were not reused, per Pitfall #24).
+Subscribed to PR activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 22, Grants & fundraising,
+pass 19, PR #4999, merged), preserved for history</summary>
+
 **None.** PR #4998 (Feature 21, Admin hours, pass 19) merged into `main`
 as `98b6dca5c` — confirmed via a fresh
 `gh api -X GET "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
@@ -33136,7 +33218,7 @@ repeated here.
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                               | ✅     |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 19, unchanged from pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                | ✅     |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 19 — unchanged from pass 18); `services/public_site_fundraising.py` (added pass 19 — feeds Feature 03's `site.py` `/support` route; no new route of its own); frontend `modules/grants-fundraising`                                                                                                   | ✅     |
-| 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
+| 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 25, unchanged from pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                              | ✅     |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 18 (unchanged from pass 17); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                                                                                               | ⬜     |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 17 (unchanged since pass 14); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                | ⬜     |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 17 (unchanged from pass 16); `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                      | ⬜     |
