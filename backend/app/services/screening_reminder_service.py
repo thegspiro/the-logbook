@@ -17,6 +17,12 @@ What decides who is reminded, and what each piece reuses:
   switched off. With no rule they are on: the owner decided screenings get
   reminders, so absence means the decided behaviour, the same reading
   ``NotificationRuleResolver`` gives every trigger (pitfall #19).
+* **What it says** — the "Medical Screening Due Reminder" email template
+  (``EmailTemplateType.SCREENING_EXPIRY_REMINDER``), which a department can
+  reword or switch off. Switched off, a reminder is spent unsent, as a
+  switched-off certification reminder is, so switching it back on does not
+  send a backlog. The email links to the physicals information page and
+  carries the office posted there.
 * **Whether the member gets the email** — ``EmailKind.TRAINING_REMINDERS``,
   the choice certification reminders honour ("Training and certification
   reminders"), so a member who muted those is not emailed about screenings.
@@ -37,7 +43,6 @@ day: at least once, which is right for a reminder, where a duplicate is a
 nuisance and a missed one is a lapsed screening.
 """
 
-import html
 from dataclasses import dataclass
 from datetime import date
 from typing import Dict, List, Optional, Set, Tuple
@@ -49,24 +54,31 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.models.email_template import EmailTemplateType
 from app.models.medical_screening import ScreeningReminderSend
 from app.models.notification import NotificationTrigger
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.services import email_templates_medical_screening as templates
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
     member_receives_email,
 )
-from app.services.email_service import EmailService, wrap_email_body
+from app.services.email_service import EmailService
+from app.services.email_template_service import EmailTemplateService
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.notification_rules import NotificationRuleResolver
 from app.services.organization_service import OrganizationService
+from app.services.screening_info_page_service import ScreeningInfoPageService
 from app.utils.org_timezone import org_today
 
 #: Days before the due date at which a reminder goes out, as for certifications.
 REMINDER_TIERS: Tuple[int, ...] = (90, 60, 30, 7)
 
-SUBJECT = "A medical screening is due soon"
+#: The default subject. A department's own template may reword it.
+SUBJECT = templates.REMINDER_SUBJECT
+TEMPLATE = EmailTemplateType.SCREENING_EXPIRY_REMINDER
+INFO_PAGE_PATH = "/medical-screening/info"
 
 
 @dataclass(frozen=True)
@@ -175,31 +187,21 @@ class ScreeningReminderService:
         await self.db.rollback()
         await self.db.refresh(org)
 
-    def _email(self, org: Organization, item: _Due, days_until: int) -> Tuple[str, str]:
-        when = _due_when(days_until)
-        due_text = item.due.strftime("%B %d, %Y")
-        link = f"{settings.FRONTEND_URL}/dashboard"
-        name = item.member_name
-        greeting = f"Hi {name}," if name else "Hello,"
-        html_body = wrap_email_body(
-            org,
-            "Medical screening due",
-            f"<p>{html.escape(greeting)}</p>"
-            f"<p>Your <strong>{html.escape(item.requirement_name)}</strong> is "
-            f"due on <strong>{due_text}</strong> ({when}). Please arrange it "
-            "before then so you stay compliant.</p>"
-            "<p>Your department's medical officer can tell you how.</p>"
-            f'<p><a href="{html.escape(link)}">Open The Logbook</a></p>',
-            chip="Due soon",
-        )
-        text_body = (
-            f"{greeting}\n\n"
-            f"Your {item.requirement_name} is due on {due_text} ({when}). "
-            "Please arrange it before then so you stay compliant.\n\n"
-            "Your department's medical officer can tell you how.\n\n"
-            f"{link}\n"
-        )
-        return html_body, text_body
+    def _context(
+        self, item: _Due, days_until: int, office: Dict[str, Optional[str]]
+    ) -> Dict[str, str]:
+        details_html, details_text = templates.office_details(office)
+        return {
+            # A member with no name on file is greeted "Hello there,".
+            "recipient_name": item.member_name or "there",
+            "screening_name": item.requirement_name,
+            "due_date": item.due.strftime("%B %d, %Y"),
+            "due_when": _due_when(days_until),
+            **templates.office_variables(office),
+            "office_details_html": details_html,
+            "office_details_text": details_text,
+            "info_url": f"{settings.FRONTEND_URL}{INFO_PAGE_PATH}",
+        }
 
     async def process_reminders(self, organization_id: UUID | str) -> Dict[str, int]:
         """Send this organization's due reminders.
@@ -207,7 +209,12 @@ class ScreeningReminderService:
         Returns ``{"reminders_sent", "skipped_opted_out", "errors"}``.
         """
         org_id = str(organization_id)
-        counts = {"reminders_sent": 0, "skipped_opted_out": 0, "errors": 0}
+        counts = {
+            "reminders_sent": 0,
+            "skipped_opted_out": 0,
+            "skipped_switched_off": 0,
+            "errors": 0,
+        }
         org: Optional[Organization] = await self.db.get(Organization, org_id)
         if org is None or not await self._enabled(org_id):
             return counts
@@ -243,6 +250,10 @@ class ScreeningReminderService:
                 )
             )
         email_service = EmailService(org)
+        template_service = EmailTemplateService(self.db)
+        switched_off = await template_service.is_switched_off(org_id, TEMPLATE)
+        # Read once: the page is the department's, the same for every member.
+        office = await ScreeningInfoPageService(self.db).office_fields(org_id)
 
         for item in items:
             days_until = (item.due - today).days
@@ -253,19 +264,30 @@ class ScreeningReminderService:
             if not await self._claim(org_id, item.record_id, unspent, item.due):
                 continue
             try:
+                if switched_off:
+                    # Spent unsent: the department switched the email off.
+                    counts["skipped_switched_off"] += 1
+                    await self.db.commit()
+                    continue
                 if not item.member_email or not item.receives_email:
                     # Spent all the same: the member chose not to receive it.
                     counts["skipped_opted_out"] += 1
                     await self.db.commit()
                     continue
-                html_body, text_body = self._email(org, item, days_until)
+                subject, html_body, text_body = (
+                    await template_service.render_stored_or_default(
+                        org, TEMPLATE, self._context(item, days_until, office)
+                    )
+                )
                 # No db=: the message-history copy would keep the body, and
-                # with it the member's screening, in plaintext.
+                # with it the member's screening, in plaintext. Without it no
+                # template copies are looked up either, on top of
+                # RECIPIENT_ONLY_TYPES refusing them.
                 accepted, _failed = await email_service.send_email(
                     to_emails=[item.member_email],
-                    subject=SUBJECT,
+                    subject=subject,
                     html_body=html_body,
-                    text_body=text_body,
+                    text_body=text_body or None,
                 )
                 if accepted > 0:
                     await self.db.commit()
@@ -282,10 +304,12 @@ class ScreeningReminderService:
                 counts["errors"] += 1
 
         logger.info(
-            "Screening reminders | org={} sent={} opted_out={} errors={}",
+            "Screening reminders | org={} sent={} opted_out={} switched_off={} "
+            "errors={}",
             org_id,
             counts["reminders_sent"],
             counts["skipped_opted_out"],
+            counts["skipped_switched_off"],
             counts["errors"],
         )
         return counts
