@@ -243,6 +243,12 @@ class AdminHoursBulkApproveResponse(BaseModel):
     model_config = _RESPONSE_CONFIG
 
     approved_count: int
+    # AH2-4: entries the caller owns are skipped, not approved, unless the
+    # department has turned self-approval on. Surfacing the count lets the
+    # UI say why a selection of 5 approved only 3, instead of going quiet
+    # about the other 2 (the service always computed this; only the wire
+    # response was dropping it).
+    skipped_self: int = 0
 
 
 class AdminHoursReviewSettingsResponse(BaseModel):
