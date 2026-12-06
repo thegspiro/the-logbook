@@ -4160,10 +4160,7 @@ settings?**: _"This replaces the department's custom positions and apparatus
 and resource defaults with the built-in ones, for everyone."_ Choose **Reset
 settings** to go ahead, or **Keep settings**. Before, one tap reset them.
 
-> **Screenshot needed** (`03-164-settings-reset-confirm.png`): Scheduling
-> Settings on **General**, as a scheduling officer, with the **Reset shift
-> settings?** dialog open over the page, showing its message and the **Keep
-> settings** and **Reset settings** buttons.
+![Scheduling General settings with the Reset shift settings confirmation and the Keep settings and Reset settings buttons](./images/03-164-settings-reset-confirm.png)
 
 ### What is in General
 

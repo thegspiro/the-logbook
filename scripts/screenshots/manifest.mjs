@@ -4997,7 +4997,278 @@ async function openInternshipShiftReport(page) {
   await page.waitForTimeout(1200);
 }
 
+function failedLoadShot({
+  id,
+  doc,
+  line,
+  route,
+  apiPath,
+  alt,
+  expect,
+  allowPageError,
+  detail,
+  prepare,
+  ...options
+}) {
+  return {
+    id,
+    doc,
+    line,
+    route,
+    anchor: id + ".png",
+    alt,
+    expect,
+    allowPageError,
+    allowEmptyState: true,
+    prepare: async (page, context) => {
+      await prepare?.(page, context);
+      if (typeof expect === "string") {
+        await page.getByRole("alert").filter({ hasText: expect }).waitFor({ timeout: 12000 });
+      }
+    },
+    beforeNavigate: (page) =>
+      page.route(
+        (url) => url.pathname === "/api/v1" + apiPath,
+        (request) =>
+          request.request().method() === "GET"
+            ? request.fulfill({ status: 503, json: { detail } })
+            : request.fallback(),
+      ),
+    ...options,
+  };
+}
+
+const suppressPrintDialog = (page) =>
+  page.addInitScript(() => {
+    if (location.pathname.startsWith("/training/print/")) {
+      window.print = () => {};
+    }
+  });
+
 export const SHOTS = [
+  {
+    id: "training-member-print",
+    wiki: true,
+    route: "/members",
+    alt: "The printable member training record with summary counts, program enrollments, certifications and training history",
+    selector: ".member-training-print",
+    expect: "Training History",
+    beforeNavigate: suppressPrintDialog,
+    prepare: async (page) => {
+      const { body } = await apiFromPage(page, "GET", "/users?limit=100");
+      const members = Array.isArray(body) ? body : body.items;
+      for (const member of members) {
+        const { body: records } = await apiFromPage(page, "GET", `/training/records?user_id=${member.id}`);
+        if (!Array.isArray(records)) continue;
+        if (!records.some((row) => row.certification_number || row.training_type === "certification")) continue;
+        if (!records.some((row) => row.training_type !== "certification")) continue;
+        const { body: enrollments } = await apiFromPage(page, "GET", `/training/programs/enrollments/user/${member.id}`);
+        if (!Array.isArray(enrollments) || !enrollments.length) continue;
+        const search = new URLSearchParams({
+          id: member.id,
+          name: `${member.first_name} ${member.last_name}`,
+        });
+        await page.goto(new URL(`/training/print/member?${search}`, page.url()).href);
+        await page.locator("#training-history-heading").waitFor();
+        return;
+      }
+      throw new Error("No demo member has a certification, a training record and a program enrollment");
+    },
+  },
+  {
+    id: "training-program-print",
+    wiki: true,
+    route: "/training/programs",
+    alt: "A printable phase-based Training Program with its program phases, requirements and enrolled members",
+    selector: 'div[class~="max-w-[8.5in]"]',
+    expect: "Enrolled Members",
+    beforeNavigate: suppressPrintDialog,
+    prepare: async (page) => {
+      const id = await backlog02ProgramId(page, BACKLOG02_INTERNSHIP);
+      await page.goto(new URL(`/training/print/program?id=${id}`, page.url()).href);
+    },
+  },
+  {
+    id: "training-compliance-print",
+    wiki: true,
+    route: "/training/print/compliance",
+    alt: "The landscape Training Compliance Report with summary counts, the member-by-requirement grid, its legend and signature lines",
+    selector: 'div[class~="max-w-[11in]"]',
+    expect: "Training Compliance Report",
+    beforeNavigate: suppressPrintDialog,
+  },
+  {
+    id: "inventory-nfc-shelf-audit-schedule",
+    wiki: true,
+    route: "/inventory/storage-areas",
+    alt: "An active shelf with the NFC Tags card and its monthly shelf audit schedule",
+    expect: "Shelf audit schedule",
+    selector: '[data-testid="modal-panel"]',
+    allowEmptyState: true,
+    viewport: { width: 1440, height: 1440 },
+    prepare: withInventoryNfc(async (page) => {
+      const { body: areas } = await apiFromPage(page, "GET", "/inventory/storage-areas?flat=true");
+      const shelf = areas.find((area) => area.name === "Top Shelf");
+      if (!shelf) throw new Error("Top Shelf is missing from the demo");
+      await page.goto(new URL(`/inventory/storage-areas?area=${shelf.id}`, page.url()).href);
+      await page.getByRole("button", { name: "Edit Top Shelf", exact: true }).click();
+      await page.getByText(/Last audited|Overdue since/).first().waitFor();
+    }),
+    cleanup: disableInventoryNfc,
+  },
+  failedLoadShot({
+    id: "02-193-compliance-config-load-failed",
+    doc: "02-training.md",
+    line: 3139,
+    route: "/training/compliance-config",
+    apiPath: "/compliance/config",
+    alt: "The Thresholds tab shows Failed to load compliance configuration and a Try again button in place of the form",
+    expect: "Failed to load compliance configuration",
+    allowPageError: "Failed to load",
+    prepare: (page) => page.getByRole("button", { name: "Try again" }).waitFor(),
+  }),
+  failedLoadShot({
+    id: "02-194-annual-report-load-failed",
+    doc: "02-training.md",
+    line: 5566,
+    route: "/training/admin?page=compliance&tab=annual-report",
+    apiPath: "/compliance/annual-report",
+    selector: '[role="tabpanel"]',
+    alt: "Annual Compliance Report with the Report year picker and Export CSV above the failed-load notice and Try again",
+    expect: "Failed to load annual compliance report",
+    allowPageError: "Failed to load",
+    prepare: (page) => page.getByRole("button", { name: "Try again" }).waitFor(),
+  }),
+  {
+    id: "03-164-settings-reset-confirm",
+    doc: "03-scheduling.md",
+    line: 4163,
+    anchor: "03-164-settings-reset-confirm.png",
+    alt: "Scheduling General settings with the Reset shift settings confirmation and the Keep settings and Reset settings buttons",
+    route: "/scheduling/admin/settings/general",
+    expect: "Reset shift settings?",
+    prepare: (page) => page.getByRole("button", { name: "Reset to defaults" }).click(),
+  },
+  {
+    id: "04-144-account-event-needs",
+    doc: "04-events-meetings.md",
+    line: 307,
+    anchor: "04-144-account-event-needs.png",
+    alt: "The Event Needs tab with dietary and accessibility requests filled in, the sharing note, and Save",
+    route: "/account?tab=events",
+    auth: "member",
+    expect: "Shared with the people running an event",
+    prepare: async (page) => {
+      await page.getByRole("textbox", { name: "Dietary restrictions" }).fill("Gluten-free meals, please.");
+      await page.getByRole("textbox", { name: "Accessibility needs" }).fill("Step-free access to the meeting room.");
+    },
+  },
+  {
+    id: "04-142-csv-import-dialog",
+    doc: "04-events-meetings.md",
+    line: 2548,
+    anchor: "04-142-csv-import-dialog.png",
+    alt: "Import Events from CSV shows the department time zone, Download Template, Cancel and Import",
+    route: "/events",
+    expect: "America/New_York",
+    selector: '[role="dialog"]',
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "More event actions" }).click();
+      await page.getByRole("button", { name: "Import from CSV" }).click();
+    },
+  },
+  failedLoadShot({
+    id: "05-160-fleet-board-load-failed",
+    doc: "05-inventory.md",
+    line: 3417,
+    route: "/inventory/checklists",
+    apiPath: "/equipment-checks/fleet",
+    alt: "Fleet Readiness reports that no apparatus can be shown after its load failed, with a Try again button",
+    expect: "Fleet readiness could not be loaded, so no apparatus is shown.",
+    allowPageError: "could not be loaded",
+  }),
+  failedLoadShot({
+    id: "06-42-facilities-dashboard-load-failed",
+    doc: "06-apparatus-facilities.md",
+    line: 560,
+    route: "/facilities",
+    apiPath: "/facilities/dashboard",
+    alt: "The Facilities dashboard omits its counts and shows a failed-load notice with Try again",
+    expect: "The facilities dashboard could not be loaded, so its counts are not shown.",
+    allowPageError: "could not be loaded",
+  }),
+  {
+    id: "08-137-public-website-news-editor",
+    doc: "08-admin-reports.md",
+    line: 1844,
+    anchor: "08-137-public-website-news-editor.png",
+    alt: "The New post dialog with a demo title and two paragraphs, the address hint and Draft status",
+    route: "/admin/public-website/news",
+    expect: "The post’s address is made from this title",
+    selector: '[role="dialog"]',
+    allowEmptyState: true,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "New post" }).first().click();
+      await page.getByRole("textbox", { name: "Title" }).fill("Open house at Station 1");
+      await page.getByRole("textbox", { name: "Text" }).fill(
+        "Join us at Station 1 next Saturday to meet the crew and tour the trucks.\n\nBring the family for hands-on activities and learn how to make a home escape plan.",
+      );
+    },
+  },
+  {
+    id: "08-140-portal-access-logs-not-flagged",
+    doc: "08-admin-reports.md",
+    line: 1542,
+    anchor: "08-140-portal-access-logs-not-flagged.png",
+    alt: "Public Portal Access Logs with the Suspicious Activity filter set to Not Flagged",
+    route: "/admin/public-portal",
+    expect: { selector: 'select:has(option[value="false"]:checked)' },
+    allowEmptyState: true,
+    prepare: async (page) => {
+      await clickByName(/^Access Logs$/)(page);
+      await page.getByRole("combobox", { name: "Suspicious Activity" }).selectOption("false");
+    },
+  },
+  {
+    id: "08-162-short-link-form",
+    doc: "08-admin-reports.md",
+    line: 1489,
+    anchor: "08-162-short-link-form.png",
+    alt: "New short link with a destination, a label, the custom name open-house and its resulting address, and no expiry",
+    route: "/links",
+    expect: "Your link will be",
+    selector: '[role="dialog"]',
+    allowEmptyState: true,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "New link" }).first().click();
+      await page.getByRole("textbox", { name: "Goes to" }).fill("https://oakvillefd.example.org/open-house");
+      await page.getByRole("textbox", { name: /^Label/ }).fill("Station open house");
+      await page.getByRole("textbox", { name: /^Short name/ }).fill("open-house");
+    },
+  },
+  {
+    id: "18-10-window-auto-open-close",
+    doc: "18-storefront.md",
+    line: 578,
+    anchor: "18-10-window-auto-open-close.png",
+    alt: "The order window form with opening and closing times and both automatic schedule switches on",
+    route: "/inventory/admin/store?tab=windows",
+    expect: "Close automatically at the scheduled time",
+    selector: '[data-testid="modal-panel"]',
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "New order window" }).click();
+      const opens = page.getByLabel(/^Opens/);
+      const closes = page.getByLabel(/^Closes/);
+      await opens.fill("2027-01-10T09:00");
+      await closes.fill("2027-01-31T17:00");
+      for (const name of [
+        "Open automatically at the scheduled time",
+        "Close automatically at the scheduled time",
+      ]) {
+        await page.getByRole("checkbox", { name }).check();
+      }
+    },
+  },
   {
     id: "03-63-batch-report-form",
     doc: "03-scheduling.md",
@@ -8672,12 +8943,12 @@ export const SHOTS = [
   },
   {
     id: "00-09-account-settings",
-    expect: "Account Information",
+    expect: "Event Needs",
     doc: "00-getting-started.md",
     line: 206,
     anchor:
       "Screenshot of the Account Settings page showing the profile section, notification preferences",
-    alt: "My Account on its Account tab — the tab row leads to Password, Security, Privacy, Emergency Contacts, Appearance, Notifications and App",
+    alt: "My Account on its Account tab — the tab row leads to Password, Security, Privacy, Emergency Contacts, Event Needs, Appearance, Notifications and App",
     route: "/account",
     fullPage: true,
   },

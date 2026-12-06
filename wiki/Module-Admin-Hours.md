@@ -85,8 +85,9 @@ finding AH-1). The form says so above its fields.
 3. **Withdraw** asks first ("Withdraw these hours?", **Keep it** / **Withdraw**)
    and keeps the entry in the member's history as _withdrawn_
 
-> **Screenshot needed:**
-> _[Member (no admin_hours.manage), /admin-hours, My Hours list with one pending row and one rejected row showing "Rejected: <reason> — edit and resubmit it, or withdraw it." and the Edit & resubmit / Withdraw buttons; a second capture with the inline edit form open on the rejected row showing "Returned with:" and the Resubmit button. Use demo data only.]_
+![My Hours showing pending and rejected entries, the rejection reason, and the Edit & resubmit and Withdraw actions](./images/admin-hours-rejected-entry.png)
+
+![The rejected entry's inline editor with the Returned with reason and the Resubmit button](./images/admin-hours-resubmit-entry.png)
 
 ### Approval
 

@@ -3136,10 +3136,7 @@ thresholds (100% and 75%) as if they were your department's, and saving would
 have written them over the real ones. **Report History** reads its own list
 and still works.
 
-> **Screenshot needed** (`02-193-compliance-config-load-failed.png`): the
-> **Thresholds** tab of Compliance Requirements Configuration after a failed
-> load, showing _"Failed to load compliance configuration"_ and **Try again**
-> where the form would be.
+![The Thresholds tab shows Failed to load compliance configuration and a Try again button in place of the form](./images/02-193-compliance-config-load-failed.png)
 
 **Emailing a stored report.** On **Report History**, the send icon on a stored
 report (**Email report**) opens an **Email Report** dialog: type
@@ -5563,10 +5560,7 @@ year** picker stay on screen above _"Failed to load annual compliance
 report"_ and a **Try again** button, so you can retry or pick another year.
 Before, the error replaced the whole section, picker included.
 
-> **Screenshot needed** (`02-194-annual-report-load-failed.png`): the Annual
-> Compliance Report section after a failed load: the heading, the year picker
-> and Export CSV still at the top, and the red _"Failed to load annual
-> compliance report"_ box with **Try again** beneath.
+![Annual Compliance Report with the Report year picker and Export CSV above the failed-load notice and Try again](./images/02-194-annual-report-load-failed.png)
 
 A requirement nobody is held to — usually one used only inside a training
 program — reads **Not applicable** in the breakdown, not "0/0 — 0%".

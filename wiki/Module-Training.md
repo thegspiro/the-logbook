@@ -1385,7 +1385,7 @@ the compliance row, which come from their own endpoints.
 > number. Two combinations satisfy both and print twice: a certification
 > recorded without a number, and a non-certification record that carries one.
 
-> **[SCREENSHOT NEEDED]:** _Screenshot of the Member Training Print Page showing the letter-size layout: the "Training Record" heading with the member's name beneath it and the generated date and `Compliance: <label>` line at the top right; the four stat tiles (Total Hours, Hours This Year, Active Certifications, Completed Courses); the Requirements Met / Expiring Soon / Expired summary row; and the Program Enrollments, Certifications and Training History tables. Shoot a member with an enrollment, a certification, **and at least one non-certification record** — each of those three tables is omitted when it has no rows, and Training History takes only records that are not a numbered certification, so a member holding nothing but numbered certifications prints without it._
+![A printable member Training Record with summary counts, program enrollments, certifications, and training history](./images/training-member-print.png)
 
 ### Training Program Print Page
 
@@ -1413,7 +1413,7 @@ sheet; the strip reads `Enrolled: —` and no Enrolled Members table prints. The
 Phases, Requirements and Enrolled Members tables are each omitted when empty,
 and Milestones are not printed.
 
-> **[SCREENSHOT NEEDED]:** _Screenshot of the Program Print Page, taken as a training officer, showing the "Training Program" heading with the program name and description, and the generated date, code and version at the top right; the Structure / Target Position / Time Limit / Enrolled strip; the Program Phases table (number, name, description, time limit, requirement count); the Program Requirements table (requirement, phase, required, description); and the Enrolled Members table. Shoot a phase-based program with at least one enrolled member — the Program Phases table is not rendered for a program with no phases._
+![The printable EMT Field Internship showing its phase, requirements, and enrolled members](./images/training-program-print.png)
 
 ### Compliance Matrix Print Page
 
@@ -1459,7 +1459,7 @@ as a printable grid:
   the right edge of the sheet
 - Designed for annual reviews, regulatory audits, and compliance filing
 
-> **[SCREENSHOT NEEDED]:** _Screenshot of the Compliance Print Page in landscape, as a training officer (training.manage), showing the four summary counts (Compliant, At Risk, Non-Compliant, Requirements); the grid with member names down the left, a colour-coded Completion percentage beside each, and one column per requirement — headings wrapped to the full name, cells carrying `✓`, `◐`, `✗`, `Exp` or `—`; the legend under the table; and the Training Officer / Chief signature block at the foot. Use a demo department with few enough requirements that the grid fits the sheet; past roughly twenty the columns run off the right edge._
+![The landscape Training Compliance Report with summary counts, member-by-requirement grids, a legend, and signature lines](./images/training-compliance-print.png)
 
 ### Members on leave
 

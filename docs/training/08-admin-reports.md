@@ -1486,9 +1486,7 @@ Every create, edit and delete is written to the audit log.
 > **Expired**), each with its click count and the **Copy short link**, **QR
 > code**, **Clicks**, **Edit** and **Delete** buttons.
 
-> **Screenshot needed** (`08-162-short-link-form.png`): the **New short link**
-> dialog with **Goes to**, **Label** and **Short name** filled in, showing the
-> finished address under **Short name**, and **Expires** blank.
+![New short link with a destination, a label, the custom name open-house and its resulting address, and no expiry](./images/08-162-short-link-form.png)
 
 > **Screenshot needed** (`08-163-short-link-clicks.png`): a link's click
 > report on **Last 30 days**, with **Clicks**, **Visitors** and **Automated
@@ -1539,8 +1537,7 @@ tabs:
   it. It still counts towards the suspicious-activity check, so a run of failed
   keys from one address is flagged.
 
-  > **Screenshot needed** (`08-140-portal-access-logs-not-flagged.png`):
-  > **Access Logs** with **Suspicious Activity** set to **Not Flagged**.
+  ![Public Portal Access Logs with the Suspicious Activity filter set to Not Flagged](./images/08-140-portal-access-logs-not-flagged.png)
 
 - **Statistics** — traffic over the last 24 hours and 7 days, error rate,
   rate-limit hits and suspicious requests. An **Attention Required** banner
@@ -1841,9 +1838,7 @@ out. Typing the address here does not change where the website is served.
 > its `/news/...` address and the **Edit**, **Publish** / **Take back to
 > draft** and **Delete** buttons.
 
-> **Screenshot needed** (`08-137-public-website-news-editor.png`): the **New
-> post** dialog with a title and two paragraphs typed, the hint saying the
-> address is made from the title, and **Status** on **Draft**.
+![The New post dialog with a demo title and two paragraphs, the address hint and Draft status](./images/08-137-public-website-news-editor.png)
 
 > **Screenshot needed** (`08-138-public-website-news-page.png`): the
 > published News page in the Classic look, listing two posts newest first with

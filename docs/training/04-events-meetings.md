@@ -304,9 +304,7 @@ profiles began holding these. If you answered an event before then and later
 changed your RSVP, check with its organizer that your request is still on it.
 On **Event Needs**, a box left empty and saved clears that need.
 
-> **Screenshot needed** (`04-144-account-event-needs.png`): **My Account →
-> Event Needs** with both boxes filled in, the **Shared with the people
-> running an event** note above them, and **Save**, as any member.
+![The Event Needs tab with dietary and accessibility requests filled in, the sharing note, and Save](./images/04-144-account-event-needs.png)
 
 ![RSVP modal with its dietary and accessibility fields](./images/04-09-rsvp-modal.png)
 
@@ -2545,10 +2543,7 @@ title over 200 characters or a location over 300 is named: "title is longer
 than 200 characters". Any other row the database refuses reads "This row could
 not be saved."
 
-> **Screenshot needed** (`04-142-csv-import-dialog.png`): the **Import from
-> CSV** dialog, its date line ending "and are read as the department's local
-> time (America/New_York)", with **Download Template**, **Cancel** and
-> **Import**.
+![Import Events from CSV shows the department time zone, Download Template, Cancel and Import](./images/04-142-csv-import-dialog.png)
 
 ### Saved filter presets
 

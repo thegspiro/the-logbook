@@ -354,6 +354,10 @@ declines to guess if two placeholders match it.
 
 ### `expect` — the assertion that the shot landed where it says
 
+Manifest entries with `wiki: true` write PNGs to `wiki/images/` instead of
+`docs/training/images/`. After inspecting a wiki capture, link it directly
+from the wiki page; the placeholder applier only rewrites training guides.
+
 `expect` is checked at capture time, and it checks two things at once, because
 both have shipped a wrong image:
 
