@@ -60,7 +60,7 @@ export function useLearningProgress(): LearningProgress {
   const completed = isCurrentMember ? storedCompleted : NO_PROGRESS;
   const promptDismissed = isCurrentMember ? storedDismissed : false;
 
-  const visiblePaths = learningPaths.filter((path) => !path.module || isModuleOn(path.module));
+  const visiblePaths = learningPaths.filter((path) => !path.module || (!modulesLoading && isModuleOn(path.module)));
 
   // Only steps the member can actually reach count toward the total. A step
   // behind a disabled module is not work they are failing to do.

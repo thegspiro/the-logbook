@@ -17,8 +17,9 @@ const ALL = taskCount();
 const WITHOUT_SCHEDULING_AND_INVENTORY = taskCount(['scheduling', 'inventory']);
 
 const isModuleOn = vi.fn((_module: string) => true);
+let modulesLoading = false;
 vi.mock('../../hooks/useEnabledModules', () => ({
-  useEnabledModules: () => ({ isModuleOn, enabledModules: null, isLoading: false }),
+  useEnabledModules: () => ({ isModuleOn, enabledModules: null, isLoading: modulesLoading }),
 }));
 
 vi.mock('../../stores/authStore', () => ({
@@ -42,6 +43,7 @@ describe('LearningCenterPage', () => {
     localStorage.clear();
     useLearningProgressStore.setState({ userId: null, completed: {}, promptDismissed: false });
     isModuleOn.mockImplementation(() => true);
+    modulesLoading = false;
   });
 
   it('lists a lesson per path with a link into it', () => {
@@ -67,6 +69,38 @@ describe('LearningCenterPage', () => {
     // A step behind a disabled module is not work the member is failing to do,
     // so it leaves the denominator too.
     expect(screen.getByText(`0 of ${WITHOUT_SCHEDULING_AND_INVENTORY} tasks`)).toBeInTheDocument();
+  });
+
+  it('does not show provisional lesson cards or counts while modules are loading', () => {
+    modulesLoading = true;
+
+    renderPage();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading available lessons');
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Training: Submission to Credit' })).not.toBeInTheDocument();
+  });
+
+  it('links the overall resume action and each in-progress lesson to the first unfinished task', () => {
+    useLearningProgressStore.getState().loadFor('member-a');
+    useLearningProgressStore.getState().setStepComplete('getting-started', 'dashboard', true);
+    useLearningProgressStore.getState().setStepComplete('getting-started', 'notifications', true);
+    useLearningProgressStore.getState().setStepComplete('mobile', 'install', true);
+
+    renderPage();
+
+    expect(screen.getByRole('link', { name: 'Continue learning' })).toHaveAttribute(
+      'href',
+      '/learning/getting-started#step-account'
+    );
+    expect(screen.getByRole('link', { name: /Continue lesson: Getting Started/ })).toHaveAttribute(
+      'href',
+      '/learning/getting-started#step-account'
+    );
+    expect(screen.getByRole('link', { name: /Continue lesson: Put The Logbook on Your Phone/ })).toHaveAttribute(
+      'href',
+      '/learning/mobile#step-offline'
+    );
   });
 
   it('reflects stored progress and resets it once the member confirms', async () => {

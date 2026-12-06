@@ -1,13 +1,18 @@
-import { BookOpenCheck, CheckCircle2, Circle, RotateCcw } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, CheckCircle2, Circle, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { LoadingSpinner } from '../../components/LoadingSpinner';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useLearningProgress } from '../../hooks/useLearningProgress';
-import { stepKey } from './learningPaths';
+import { learningResumeUrl, stepKey } from './learningPaths';
 
 export default function LearningCenterPage() {
-  const { visiblePaths, completed, completedCount, totalCount, percent, reset } = useLearningProgress();
+  const { visiblePaths, modulesLoading, completed, completedCount, totalCount, percent, reset } = useLearningProgress();
   const { confirm } = useConfirm();
+
+  if (modulesLoading) return <LoadingSpinner message="Loading available lessons…" />;
+
+  const resumeUrl = completedCount > 0 ? learningResumeUrl(visiblePaths, completed) : undefined;
 
   // Progress lives only in this browser, so a reset has no copy anywhere to
   // restore from — ask before discarding every tick at once.
@@ -64,12 +69,22 @@ export default function LearningCenterPage() {
         >
           <div className="h-full rounded-full bg-cyan-600 transition-all" style={{ width: `${percent}%` }} />
         </div>
+        {resumeUrl && (
+          <Link
+            to={resumeUrl}
+            className="btn-primary mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+          >
+            Continue learning
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {visiblePaths.map((path) => {
           const done = path.steps.filter((step) => completed[stepKey(path.id, step.id)]).length;
           const finished = done === path.steps.length;
+          const lessonUrl = `/learning/${path.id}`;
           return (
             <section key={path.id} className="card flex flex-col p-5">
               <div className="mb-4">
@@ -111,7 +126,7 @@ export default function LearningCenterPage() {
               </ul>
 
               <Link
-                to={`/learning/${path.id}`}
+                to={done > 0 ? (learningResumeUrl([path], completed) ?? lessonUrl) : lessonUrl}
                 className="btn-primary mt-auto inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold"
               >
                 {finished ? 'Review lesson' : done > 0 ? 'Continue lesson' : 'Start lesson'}

@@ -638,3 +638,16 @@ export const findLearningPath = (pathId: string | undefined): LearningPath | und
   learningPaths.find((path) => path.id === pathId);
 
 export const stepKey = (pathId: string, stepId: string): string => `${pathId}.${stepId}`;
+
+export const learningStepAnchor = (stepId: string): string => `step-${stepId}`;
+
+export function learningResumeUrl(
+  paths: readonly LearningPath[],
+  completed: Readonly<Record<string, boolean>>
+): string | undefined {
+  for (const path of paths) {
+    const step = path.steps.find(({ id }) => !completed[stepKey(path.id, id)]);
+    if (step) return `/learning/${path.id}#${learningStepAnchor(step.id)}`;
+  }
+  return undefined;
+}

@@ -19,15 +19,16 @@ vi.mock('../../stores/authStore', () => ({
   },
 }));
 
-const renderPath = (pathId: string) =>
-  render(
-    <MemoryRouter initialEntries={[`/learning/${pathId}`]}>
-      <Routes>
-        <Route path="/learning/:pathId" element={<LearningPathPage />} />
-        <Route path="/learning" element={<h1>Learning Center</h1>} />
-      </Routes>
-    </MemoryRouter>
-  );
+const lessonRoute = (pathId: string) => (
+  <MemoryRouter initialEntries={[`/learning/${pathId}`]}>
+    <Routes>
+      <Route path="/learning/:pathId" element={<LearningPathPage />} />
+      <Route path="/learning" element={<h1>Learning Center</h1>} />
+    </Routes>
+  </MemoryRouter>
+);
+
+const renderPath = (pathId: string) => render(lessonRoute(pathId));
 
 describe('LearningPathPage', () => {
   beforeEach(() => {
@@ -100,10 +101,31 @@ describe('LearningPathPage', () => {
     // useEnabledModules is permissive until it settles, so redirecting on the
     // first paint would throw the member out of a lesson they can use.
     modulesLoading = true;
-    isModuleOn.mockImplementation(() => false);
 
-    renderPath('scheduling');
+    const { rerender } = renderPath('scheduling#step-open-shifts');
 
+    expect(screen.getByRole('status')).toHaveTextContent('Loading lesson');
     expect(screen.queryByRole('heading', { name: 'Learning Center' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Scheduling: Cover a Vacancy' })).not.toBeInTheDocument();
+
+    modulesLoading = false;
+    rerender(lessonRoute('scheduling#step-open-shifts'));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Scheduling: Cover a Vacancy' })).toBeInTheDocument();
+    const target = screen.getByRole('heading', { level: 2, name: 'Find an open shift you are eligible for' });
+    expect(target).toHaveAttribute('id', 'step-open-shifts');
+    expect(target).toHaveFocus();
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(target);
+  });
+
+  it('redirects only after the module lookup reports the lesson is unavailable', () => {
+    modulesLoading = true;
+    const { rerender } = renderPath('scheduling#step-open-shifts');
+
+    modulesLoading = false;
+    isModuleOn.mockImplementation((module: string) => module !== 'scheduling');
+    rerender(lessonRoute('scheduling#step-open-shifts'));
+
+    expect(screen.getByRole('heading', { name: 'Learning Center' })).toBeInTheDocument();
   });
 });
