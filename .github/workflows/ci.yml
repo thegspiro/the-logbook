@@ -28,13 +28,13 @@ on:
 permissions:
   contents: read
 
-# Only the newest main push needs a run. Keep full scheduled/manual runs
-# separate so a busy merge train cannot starve them. PR jobs replace each
+# Only fresh main pushes replace each other: a rerun may be for an older
+# commit. Keep full scheduled/manual runs separate too. PR jobs replace each
 # other individually; a workflow group would make the new PR run wait for
 # the old run's unconditional CI Success job to finish.
 concurrency:
-  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'ci-main' || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && 'ci-main' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' }}
 
 # Every job below sets timeout-minutes. GitHub's default is 360 minutes, which
 # is not a safety net — on 2026-08-17 the MariaDB contract job hung in

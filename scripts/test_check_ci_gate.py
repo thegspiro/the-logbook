@@ -177,6 +177,17 @@ class PullRequestsReplacePerJob(unittest.TestCase):
 
 
 class MainRunsOneAtATime(unittest.TestCase):
+    def test_a_rerun_of_an_older_main_push_cannot_join_the_latest_push_group(self):
+        wf = concurrent_workflow()
+        for key in ("group", "cancel-in-progress"):
+            with self.subTest(key=key):
+                original = wf["concurrency"][key]
+                wf["concurrency"][key] = original.replace(
+                    " && github.run_attempt == '1'", ""
+                )
+                assert len(concurrency_problems(wf)) == 1
+                wf["concurrency"][key] = original
+
     def test_full_main_runs_cannot_share_push_groups(self):
         wf = concurrent_workflow()
         wf["concurrency"]["group"] = (

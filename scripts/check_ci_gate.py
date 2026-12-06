@@ -32,9 +32,9 @@ cancellation and then queues for a runner, and on 2026-11-17 that held
 cannot be relaxed to avoid it, because a gate a cancel could skip would report
 "skipped", which branch protection counts as a pass.
 
-Main pushes share a workflow-level group and replace the running push.
-Nightly and manual full CI must never share that group or the per-job groups
-of main pushes, so a busy merge train cannot prevent a full result.
+First attempts of main pushes share a workflow-level group and replace each
+other. A rerun must not join it: that run may be for an older commit. Nightly
+and manual full CI also stay separate so a busy merge train cannot starve them.
 
 JOBS MAY BE SKIPPED ONLY BY AREA
 --------------------------------
@@ -74,13 +74,12 @@ CONCURRENCY_GROUP = (
 )
 CANCEL_IN_PROGRESS = "${{ github.ref != 'refs/heads/main' }}"
 
-WORKFLOW_GROUP = (
-    "${{ github.event_name == 'push' && github.ref == 'refs/heads/main'"
-    " && 'ci-main' || github.run_id }}"
+FRESH_MAIN_PUSH = (
+    "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    " && github.run_attempt == '1'"
 )
-WORKFLOW_CANCEL_IN_PROGRESS = (
-    "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}"
-)
+WORKFLOW_GROUP = "${{ " + FRESH_MAIN_PUSH + " && 'ci-main' || github.run_id }}"
+WORKFLOW_CANCEL_IN_PROGRESS = "${{ " + FRESH_MAIN_PUSH + " }}"
 
 
 def load_workflow(workflow_path):
