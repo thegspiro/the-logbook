@@ -40,6 +40,17 @@ a chain emptied by retention raises no false alarm. A window with `start_id`
 ignores ids below it, and an empty chain with no checkpoint still verifies
 (`test_security_audit_pass8_integration.py`).
 
+**Follow-up (review of #4982).** `_check_tail` trusted `archived_at` alone,
+both to raise that floor and to drop a checkpoint out of the tail comparison.
+`archived_at` is a plain column, so a database writer without the signing key
+could delete the chain, or only its tail, and stamp the checkpoints over it
+archived. A marker now counts only when its keyed attestation verifies, through
+the same check `_is_archived_boundary` applies to the chain head (factored out
+as `_attestation_holds`; SECRET_KEY is still accepted only before the
+cut-over). Tests: an unsigned and a forged marker over a deleted chain, the only
+checkpoint stamped archived, and an unsigned marker over a truncated tail all
+fail verification; a chain emptied by genuine, attested archival still verifies.
+
 #### SEC8-2 — LOW/MED — The audit log's date filters were UTC instants and dropped the end day — ✅ FIXED
 
 **Cause.** `start_date` and `end_date` on `GET /security/audit-logs` were naive
@@ -50,6 +61,17 @@ the 4th, and a department's evening rows fell on the next day.
 through `resolve_local_range_utc` and compared half-open, with the end day
 included. An API caller sending a time of day now gets a 422; no screen sends
 these filters.
+
+**Follow-up (review of #4982).** That broke the documented contract:
+`wiki/Security-Audit-Logging.md` shows full timestamps, which name exact
+instants, and typing the parameters as `date` refused a time of day and widened
+a midnight timestamp to a whole department day. The endpoint is
+`GET /api/v1/audit-logs`. Its bounds are read as strings now: a bare
+`YYYY-MM-DD` keeps the department-calendar day above (through
+`local_range_utc`, end day included), and any other value is an ISO 8601
+instant compared exactly, both ends inclusive, as before. An instant without an
+offset is UTC, and an unparseable value is a 422. Both forms are tested over
+HTTP, one bound of each form included, and the wiki explains the difference.
 
 #### SEC8-3 — LOW/MED — An IP exception missed the same peer seen IPv4-mapped — ✅ FIXED
 
@@ -62,6 +84,16 @@ IPv4 / IPv4-mapped twin: one host, so still exact-address equality, never a
 range. IPv4-compatible (`::a.b.c.d`) and NAT64 (`64:ff9b::`) spellings are other
 hosts and do not match; an unparseable value matches only itself. The tests
 include those negatives and a neighbouring address.
+
+**Follow-up (review of #4982).** A generated set of spellings could not cover
+an approval stored before W74, which kept whatever was typed:
+`0:0:0:0:0:ffff:c633:64d1`, upper case or leading zeros still missed
+`198.51.100.209`. The lookup now loads the approved, in-date allowlist rows and
+compares by host identity (`host_identity`: the canonical address, with an
+IPv4-mapped one reduced to its IPv4), so any stored spelling of the same host
+matches and no backfill is needed. The negatives for IPv4-compatible and NAT64
+prefixes and a neighbouring address still hold, and new tests cover four legacy
+mapped spellings and an expanded IPv6 one.
 
 ### Fixed — frontend
 
