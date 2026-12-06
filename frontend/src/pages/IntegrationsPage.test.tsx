@@ -1272,6 +1272,25 @@ describe('IntegrationsPage', () => {
       expect(mockGetIcalFeed).toHaveBeenCalledWith('ical-1');
     });
 
+    it('says the feed link could not be loaded, and asks again, rather than showing no link', async () => {
+      const user = userEvent.setup();
+      mockGetIntegrations.mockResolvedValue([calendarRow('ical', 'iCalendar (ICS)', 'connected')]);
+      mockGetIcalFeed.mockReset();
+      mockGetIcalFeed
+        .mockRejectedValueOnce(new Error('Server error'))
+        .mockResolvedValue({ token: 'first-token', feed_path: firstPath });
+
+      renderPage();
+      const card = await screen.findByTestId('integration-card-ical');
+      expect(await within(card).findByText('Could not load the calendar feed link')).toBeInTheDocument();
+
+      await user.click(within(card).getByRole('button', { name: 'Try again' }));
+      expect(await within(card).findByLabelText('Department events feed URL')).toHaveValue(
+        `${window.location.origin}${firstPath}`
+      );
+      expect(mockGetIcalFeed).toHaveBeenCalledTimes(2);
+    });
+
     it('resets the feed link only after confirmation', async () => {
       const user = userEvent.setup();
       mockGetIntegrations.mockResolvedValue([calendarRow('ical', 'iCalendar (ICS)', 'connected')]);
@@ -2596,5 +2615,117 @@ describe('IntegrationsPage', () => {
         );
       });
     });
+  });
+});
+
+describe('IntegrationsPage — app review pass 8', () => {
+  beforeEach(() => {
+    mockGetIntegrations.mockReset();
+    mockConnectIntegration.mockReset();
+    mockTestConnection.mockReset();
+    mockCheckPermission.mockReset();
+    vi.mocked(toast.success).mockReset();
+    vi.mocked(toast.error).mockReset();
+    mockGetIntegrations.mockResolvedValue(mockIntegrations);
+    mockCheckPermission.mockReturnValue(true);
+  });
+
+  const renderAt = (entry: string) =>
+    render(
+      <MemoryRouter initialEntries={[entry]}>
+        <ConfirmProvider>
+          <IntegrationsPage />
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+
+  it('does not print the text a Salesforce error link carries', async () => {
+    renderAt('/integrations?salesforce_error=Call%20555-0100%20to%20restore%20access');
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(toast.error).toHaveBeenCalledWith(
+      "Salesforce did not complete the connection. Connect again, and check the Connected App's settings if it fails again."
+    );
+    expect(toast.error).not.toHaveBeenCalledWith(expect.stringMatching(/555-0100|restore access/));
+  });
+
+  it('explains a refused Salesforce sign-in in words', async () => {
+    renderAt('/integrations?salesforce_error=access_denied');
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Salesforce sign-in was cancelled or refused. Connect again to retry.')
+    );
+  });
+
+  it('keeps the other Test buttons usable while one integration is tested, and refreshes the card after', async () => {
+    const user = userEvent.setup();
+    const epcr = { ...(mockIntegrations[2] ?? {}), id: 'int-3' };
+    const slack = { ...(mockIntegrations[0] ?? {}), status: 'connected' as const, enabled: true };
+    mockGetIntegrations.mockResolvedValueOnce([slack, epcr]).mockResolvedValue([slack, { ...epcr, health: 'failing' }]);
+    let finishTest: (value: { success: boolean; message: string }) => void = () => undefined;
+    mockTestConnection.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishTest = resolve;
+        })
+    );
+    renderPage();
+    await screen.findByText('Generic ePCR Import');
+
+    await user.click(screen.getByRole('button', { name: 'Test Generic ePCR Import' }));
+    expect(screen.getByRole('button', { name: 'Test Generic ePCR Import' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Test Slack' })).toBeEnabled();
+
+    finishTest({ success: false, message: 'The import endpoint did not answer' });
+    expect(await screen.findByText('Failing')).toBeInTheDocument();
+    expect(mockGetIntegrations).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'Test Generic ePCR Import' })).toBeEnabled();
+  });
+
+  it('leaves the next dialog open when a save answers after its own dialog was closed', async () => {
+    const user = userEvent.setup();
+    let finishConnect: (value: unknown) => void = () => undefined;
+    mockConnectIntegration.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishConnect = resolve;
+        })
+    );
+    renderPage();
+    await screen.findByText('Slack');
+
+    await user.click(within(screen.getByTestId('integration-card-slack')).getByText('Connect'));
+    await user.click(screen.getByTestId('connect-submit'));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(within(screen.getByTestId('integration-card-nws-weather')).getByText('Connect'));
+    await user.type(screen.getByLabelText('NWS Zone ID'), 'vaz054');
+
+    finishConnect({ ...(mockIntegrations[0] ?? {}), status: 'connected', enabled: true });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Slack connected'));
+
+    expect(screen.getByRole('dialog', { name: 'Connect NWS Weather Alerts' })).toBeInTheDocument();
+    expect(screen.getByLabelText('NWS Zone ID')).toHaveValue('VAZ054');
+  });
+
+  it('keeps the newest list when an older load answers last', async () => {
+    let finishFirst: (value: unknown) => void = () => undefined;
+    mockGetIntegrations
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishFirst = resolve;
+          })
+      )
+      .mockResolvedValue([salesforceConnected]);
+    // The OAuth return leg loads again beside the mount's load.
+    renderAt('/integrations?salesforce=connected');
+
+    expect(await screen.findByText('Salesforce')).toBeInTheDocument();
+    finishFirst(mockIntegrations);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByText('Salesforce')).toBeInTheDocument();
+    expect(screen.queryByText('Generic ePCR Import')).not.toBeInTheDocument();
   });
 });

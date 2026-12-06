@@ -91,4 +91,38 @@ describe('HistoricalImportPage', () => {
     await waitFor(() => expect(mockDiscard).toHaveBeenCalledWith('hist-1'));
     await waitFor(() => expect(screen.queryByText('FCVFDHours.csv')).not.toBeInTheDocument());
   });
+
+  it('says the imports could not be loaded rather than that there are none, and loads again', async () => {
+    mockList.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<HistoricalImportPage />);
+
+    expect(await screen.findByText('The imports could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('No imports yet')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('FCVFDHours.csv')).toBeInTheDocument();
+    expect(mockList).toHaveBeenCalledTimes(2);
+  });
+
+  it('holds the discard button while its discard is in flight', async () => {
+    let finishDiscard: () => void = () => undefined;
+    mockDiscard.mockReset();
+    mockDiscard.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishDiscard = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<HistoricalImportPage />);
+    await user.click(await screen.findByRole('button', { name: 'Discard import FCVFDHours.csv' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard import' }));
+
+    await waitFor(() => expect(mockDiscard).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('button', { name: 'Discard import FCVFDHours.csv' })).toBeDisabled();
+
+    finishDiscard();
+    await waitFor(() => expect(screen.queryByText('FCVFDHours.csv')).not.toBeInTheDocument());
+  });
 });

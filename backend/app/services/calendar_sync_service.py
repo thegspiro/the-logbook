@@ -22,10 +22,19 @@ event that ages out of the past end of the window is left in the calendar and
 simply forgotten, so subscribers keep their history.
 
 A push or delete that fails is retried after 5, 10, 20, 40 and 80 minutes and
-then left as failed until the event changes. A rate limit, a provider outage
-or a revoked grant ends the integration's pass at once; a revoked grant also
-marks the integration as needing to be reconnected, so the task stops trying
-until an administrator does.
+then left as failed until the event changes. While any event to publish is
+left that way, every pass is recorded as a failure, so the integration's
+health does not read healthy over events that are not in the calendar. A rate
+limit, a provider outage or a revoked grant ends the integration's pass at
+once; a revoked grant also marks the integration as needing to be
+reconnected, so the task stops trying until an administrator does.
+
+A pass can spend minutes on provider calls while holding the integration it
+loaded. It never writes that copy back: at the end it re-reads the row under
+a lock and writes only the keys it owns (the tokens it refreshed, the token
+expiry, the rate-limit pause, the reconnect-required status), and none of
+them once the grant has changed under it — a disconnect or reconnect made
+meanwhile stands.
 """
 
 import copy
@@ -139,6 +148,16 @@ class _Pass:
     ops: int = 0
     stop_error: Optional[str] = None
     first_failure: Optional[str] = None
+    # Events whose retries are spent: not in the calendar, and not tried
+    # again until the event changes. A spent delete is not counted: its
+    # event is gone, so nothing would ever clear the verdict but a
+    # reconnect, and that trade-off is the owner's (see the app review).
+    stranded: int = 0
+    # What the pass will write to the integration row at the end, not as it
+    # goes: see _write_back.
+    pause_until: Optional[datetime] = None
+    clear_pause: bool = False
+    auth_revoked: bool = False
 
 
 def _utcnow() -> datetime:
@@ -246,30 +265,76 @@ def default_service_factory(integration: Integration) -> CalendarSyncInterface:
     return OutlookCalendarService(creds)
 
 
-def _persist_tokens(integration: Integration, service: CalendarSyncInterface) -> None:
-    """Store tokens the service refreshed during the pass.
-
-    A provider may rotate the refresh token on use; losing the new one would
-    strand the integration on a token the provider has retired.
-    """
-    tokens = service.tokens
-    if tokens is None:
-        return
-    integration.set_secret("access_token", tokens.access_token)
-    if tokens.refresh_token:
-        integration.set_secret("refresh_token", tokens.refresh_token)
-    # The services read "token" before "access_token"; a stale copy under the
-    # older key would shadow the fresh one.
-    if integration.get_secret("token"):
-        integration.clear_secret("token")
-    _set_config(
-        integration,
-        **{
-            TOKEN_EXPIRES_KEY: (
-                tokens.expires_at.isoformat() if tokens.expires_at else None
-            )
-        },
+def _grant(integration: Integration) -> tuple[Optional[str], ...]:
+    return (
+        integration.get_secret("refresh_token"),
+        integration.get_secret("access_token"),
+        integration.get_secret("token"),
     )
+
+
+async def _write_back(
+    db: AsyncSession,
+    integration: Integration,
+    service: CalendarSyncInterface,
+    state: _Pass,
+    grant: tuple[Optional[str], ...],
+) -> None:
+    """Apply what the pass owns to the integration row as it stands now.
+
+    The row is re-read under a lock: the copy loaded at the start of the
+    pass is minutes old, and writing it back would undo whatever an
+    administrator committed meanwhile — settings saved, or a disconnect,
+    which would get its cleared refresh token back. A locking read sees the
+    latest committed row even under REPEATABLE READ, and the lock holds
+    until the caller commits, so nothing lands between this read and that
+    write.
+
+    Nothing is written once the grant differs from the one the pass started
+    with: the tokens, pause and status belong to a connection that has been
+    disconnected or replaced.
+
+    Tokens the service refreshed are stored because a provider may rotate the
+    refresh token on use; losing the new one would strand the integration on
+    a token the provider has retired.
+    """
+    current = (
+        await db.execute(
+            select(Integration)
+            .where(
+                Integration.id == integration.id,
+                Integration.organization_id == integration.organization_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if current is None or _grant(current) != grant:
+        return
+
+    config_changes: dict[str, Any] = {}
+    if state.pause_until is not None:
+        config_changes[PAUSED_UNTIL_KEY] = state.pause_until.isoformat()
+    elif state.clear_pause and PAUSED_UNTIL_KEY in (current.config or {}):
+        config_changes[PAUSED_UNTIL_KEY] = None
+
+    tokens = service.tokens
+    if tokens is not None:
+        current.set_secret("access_token", tokens.access_token)
+        if tokens.refresh_token:
+            current.set_secret("refresh_token", tokens.refresh_token)
+        # The services read "token" before "access_token"; a stale copy under
+        # the older key would shadow the fresh one.
+        if current.get_secret("token"):
+            current.clear_secret("token")
+        config_changes[TOKEN_EXPIRES_KEY] = (
+            tokens.expires_at.isoformat() if tokens.expires_at else None
+        )
+
+    if config_changes:
+        _set_config(current, **config_changes)
+    if state.auth_revoked:
+        current.status = "error"
 
 
 async def _load_desired(
@@ -405,11 +470,11 @@ async def _call(
             else DEFAULT_RATE_LIMIT_PAUSE
         )
         pause = min(max(pause, timedelta(seconds=1)), MAX_RATE_LIMIT_PAUSE)
-        _set_config(integration, **{PAUSED_UNTIL_KEY: (now + pause).isoformat()})
+        state.pause_until = now + pause
         state.stop_error = _error_text(exc)
         raise _StopPass() from exc
     except CalendarAuthRevoked as exc:
-        integration.status = "error"
+        state.auth_revoked = True
         state.stop_error = RECONNECT_REQUIRED
         raise _StopPass() from exc
     except CalendarTransient as exc:
@@ -458,11 +523,13 @@ async def reconcile_integration(
         return {"skipped": 1}
 
     now = _utcnow()
+    state = _Pass()
+    grant = _grant(integration)
     paused_until = _parse_iso(config.get(PAUSED_UNTIL_KEY))
     if paused_until is not None:
         if paused_until > now:
             return {"paused": 1}
-        _set_config(integration, **{PAUSED_UNTIL_KEY: None})
+        state.clear_pause = True
 
     organization = (
         await db.execute(select(Organization).where(Organization.id == org_id))
@@ -498,7 +565,6 @@ async def reconcile_integration(
         )
         still_present = {str(e.id): e for e in rows.scalars().all()}
 
-    state = _Pass()
     service = (service_factory or default_service_factory)(integration)
     try:
         # Deletions first: a cancelled event still showing is the more
@@ -539,7 +605,7 @@ async def reconcile_integration(
     except _StopPass:
         pass
     finally:
-        _persist_tokens(integration, service)
+        await _write_back(db, integration, service, state, grant)
         await db.flush()
 
     counts = dict(state.counts)
@@ -549,6 +615,11 @@ async def reconcile_integration(
         success, error = False, (
             f"{counts['failed']} event(s) could not be published and will be "
             f"retried. First error: {state.first_failure}"
+        )
+    elif state.stranded:
+        success, error = False, (
+            f"{state.stranded} event(s) could not be published after repeated "
+            "attempts and will be tried again when they change."
         )
     else:
         success, error = True, None
@@ -641,6 +712,8 @@ async def _push_one(
         if due is None:
             if mapping.status == CALENDAR_SYNC_SYNCED:
                 state.counts["unchanged"] += 1
+            elif mapping.status == CALENDAR_SYNC_FAILED:
+                state.stranded += 1
             return
         if not due:
             state.counts["waiting"] += 1

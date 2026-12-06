@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import { integrationsService } from '../../services/api';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { LoadFailedNotice } from '../training/LoadFailedNotice';
 
 interface IcalFeedPanelProps {
   integrationId: string;
@@ -23,17 +24,22 @@ export const IcalFeedPanel: React.FC<IcalFeedPanelProps> = ({ integrationId }) =
   const [loading, setLoading] = useState(true);
   const [rotating, setRotating] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Without it a failed read left the card with the sharing warning and no
+  // link under it, and nothing to ask again short of reloading the page.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     integrationsService
       .getIcalFeed(integrationId)
       .then((res) => {
         if (!cancelled) setFeedPath(res.feed_path);
       })
       .catch((err: unknown) => {
-        if (!cancelled) toast.error(getErrorMessage(err, 'Could not load the calendar feed link'));
+        if (!cancelled) setLoadError(getErrorMessage(err, 'Could not load the calendar feed link'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -41,7 +47,7 @@ export const IcalFeedPanel: React.FC<IcalFeedPanelProps> = ({ integrationId }) =
     return () => {
       cancelled = true;
     };
-  }, [integrationId]);
+  }, [integrationId, attempt]);
 
   const fullUrl = feedPath ? `${window.location.origin}${feedPath}` : '';
 
@@ -88,6 +94,8 @@ export const IcalFeedPanel: React.FC<IcalFeedPanelProps> = ({ integrationId }) =
         <div className="text-theme-text-muted flex items-center gap-2 text-xs" role="status">
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Loading the feed link…
         </div>
+      ) : loadError && !fullUrl ? (
+        <LoadFailedNotice message={loadError} onRetry={() => setAttempt((n) => n + 1)} />
       ) : fullUrl ? (
         <>
           <div className="flex items-center gap-2">
