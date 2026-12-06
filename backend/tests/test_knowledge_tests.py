@@ -511,6 +511,31 @@ class TestLinkedDepartmentRequirement:
         assert req_progress.completed_hours == 1.0
         assert req_progress.required_hours == 1.0
 
+        from uuid import UUID
+
+        from app.api.v1.endpoints.training import (
+            get_compliance_summary,
+            get_training_dashboard_summary,
+        )
+
+        summary = await get_compliance_summary(
+            user_id=UUID(dept["member"].id),
+            db=db_session,
+            current_user=dept["member"],
+        )
+        assert summary.requirements_met == 1
+
+        dash = await get_training_dashboard_summary(
+            expiration_days=90,
+            db=db_session,
+            current_user=dept["officer"],
+        )
+        assert all(
+            entry["requirement_id"] != str(dept["requirement"].id)
+            for entry in dash["members_needing_intervention"]
+            if entry["member_id"] == str(dept["member"].id)
+        )
+
     async def test_max_attempts_enforced_on_linked_department_requirement(
         self, db_session, dept
     ):

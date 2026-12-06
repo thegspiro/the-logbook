@@ -129,6 +129,7 @@ from app.services.training_compliance import (
     load_evaluation_credits,
     load_graded_records,
     load_held_sessions,
+    load_knowledge_test_attempts,
     member_join_date,
     tally_standing,
 )
@@ -273,6 +274,9 @@ async def get_training_dashboard_summary(
         grading.include_current_month,
     )
     held_sessions = await load_held_sessions(db, str(org_id), requirements)
+    knowledge_attempts_by_user = await load_knowledge_test_attempts(
+        db, str(org_id), [m.id for m in members], requirements
+    )
     waivers = await fetch_org_waivers(db, str(org_id))
 
     compliant = 0
@@ -296,6 +300,9 @@ async def get_training_dashboard_summary(
                 shift_dates=shifts_by_user.get(str(member.id), []),
                 held_sessions=held_sessions,
                 evaluation_credits=evaluations_by_user.get(str(member.id), {}),
+                knowledge_test_attempts=knowledge_attempts_by_user.get(
+                    str(member.id), {}
+                ),
             )
             statuses.append(req_status)
             # Inside an existing member's catch-up period, or with no session
@@ -2874,6 +2881,9 @@ async def get_compliance_summary(
         )
     ).get(str(user_id), {})
     held_sessions = await load_held_sessions(db, str(org_id), requirements)
+    knowledge_test_attempts = (
+        await load_knowledge_test_attempts(db, str(org_id), [user_id], requirements)
+    ).get(str(user_id), {})
 
     # Fetch waivers
     waivers = await fetch_user_waivers(db, str(org_id), str(user_id))
@@ -2892,6 +2902,7 @@ async def get_compliance_summary(
             shift_dates=shift_dates,
             held_sessions=held_sessions,
             evaluation_credits=evaluation_credits,
+            knowledge_test_attempts=knowledge_test_attempts,
         )[0]
         for req in requirements
     )
@@ -4257,6 +4268,9 @@ async def get_member_period_status(
         org_include_current,
     )
     held_sessions = await load_held_sessions(db, str(org_id), requirements)
+    knowledge_attempts_by_user = await load_knowledge_test_attempts(
+        db, str(org_id), [m.id for m in members], requirements
+    )
 
     waivers_by_user = await fetch_org_waivers(db, str(org_id))
 
@@ -4313,6 +4327,9 @@ async def get_member_period_status(
                 shift_dates=shifts_by_user.get(str(member.id), []),
                 held_sessions=held_sessions,
                 evaluation_credits=evaluations_by_user.get(str(member.id), {}),
+                knowledge_test_attempts=knowledge_attempts_by_user.get(
+                    str(member.id), {}
+                ),
             )[0]
             for req in member_grading.requirements
         )
