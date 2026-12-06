@@ -5323,42 +5323,39 @@ export const SHOTS = [
     expect: "Certificate file removed under the department's retention policy",
     allowEmptyState:
       "A retained removal notice, not a downloadable attachment, is the subject.",
-    beforeNavigate: (page) =>
-      page.route("**/api/v1/training/records/*/attachments", (route) => {
-        const recordId = new URL(route.request().url()).pathname
-          .split("/")
-          .at(-2);
-        return route.fulfill({
+    prepare: async (page) => {
+      const removedAt = new Date().toISOString();
+      const result = await apiFromPage(page, "GET", "/training/records?limit=50");
+      if (result.status !== 200)
+        throw new Error(`Training records: HTTP ${result.status}`);
+      const record = result.body.find(
+        (item) =>
+          item.id &&
+          item.user_id &&
+          item.status === "completed" &&
+          item.completion_date?.slice(0, 10) < removedAt.slice(0, 10),
+      );
+      if (!record)
+        throw new Error("The demo needs a completed training record");
+      await page.route(
+        `**/api/v1/training/records/${record.id}/attachments`,
+        (route) => route.fulfill({
           json: {
-            record_id: recordId,
+            record_id: record.id,
             attachments: [
               {
                 id: "demo-removed-certificate",
-                removed_at: "2026-11-23T15:00:00Z",
+                removed_at: removedAt,
                 removed_reason: "retention",
               },
             ],
           },
-        });
-      }),
-    prepare: async (page) => {
-      const record = await page.evaluate(async () => {
-        const response = await fetch("/api/v1/training/records?limit=50");
-        if (!response.ok)
-          throw new Error(`Training records: HTTP ${response.status}`);
-        const records = await response.json();
-        return records.find(
-          (item) =>
-            item.user_id &&
-            item.status === "completed" &&
-            item.completion_date?.slice(0, 10) < "2026-11-23",
-        );
-      });
-      if (!record)
-        throw new Error("The demo needs a completed training record");
+        }),
+      );
       await page.goto(
         new URL(`/members/${record.user_id}/training`, page.url()).href,
       );
+      await page.getByLabel("Training period").selectOption("lifetime");
       const files = page
         .getByRole("button", {
           name: `Files for ${record.course_name}`,
