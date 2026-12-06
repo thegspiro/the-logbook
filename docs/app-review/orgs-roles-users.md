@@ -74,6 +74,12 @@ the department's existing printer.
 **Now.** A failed load shows an alert with Try again. Default is pre-ticked
 only when the list loaded and is empty.
 
+**Follow-up (review of #4980).** Try again clears the error before the list
+arrives, so Add opened during a retry still pre-ticked Default from the empty
+in-flight list, and the ticked box survived the list arriving. `startCreate`
+now also requires the load to have finished. Test: "does not pre-tick Default
+when Add is opened while a retry is still loading".
+
 #### ORU2-48 — MED — EVOC levels read a failed load as an empty ladder — ✅ FIXED
 
 **What happened.**
@@ -85,6 +91,18 @@ only when the list loaded and is empty.
 
 **Now.** Either failure shows an alert with Try again, and Add Level waits for
 a successful load.
+
+**Follow-up (review of #4980).** Treating a programs failure as a failed load
+hid the ladder from every department running Apparatus without Training: the
+programs come from the Training router, whose module gate answers 403
+`LB-ORG-002`, so Try again could never succeed. Only a levels failure now hides
+the ladder. When the programs cannot be read, the ladder stays, a linked level
+reads "Linked to a training program, not shown because …" instead of
+uncertified, and the linking control is locked with the stored link kept, so a
+save sends it back unchanged. A switched-off module shows no error; any other
+programs failure shows a programs-only alert with its own Try again. Tests: the
+"a department that does not run Training" block and the rewritten
+programs-failure tests in `EvocLevelsSettingsSection.test.tsx`.
 
 #### ORU2-49 — LOW/MED — The ID-card tap log kept the previous filter's rows after a failure — ✅ FIXED
 
