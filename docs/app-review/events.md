@@ -74,6 +74,17 @@ answered with 429 instead of 404 once spent. A guess can no longer cost a real
 link its page. The price is that a refused guess is now looked up first — one
 indexed hash match — rather than refused before the database is read.
 
+**Second follow-up (PR review):** that price was unbounded — every guess past
+the 30th was still looked up — and the per-link counter, made before the
+lookup, left one counter behind for every distinct guess. A third counter now
+runs before the lookup: 300 lookups a minute per address, ten times the other
+two, so it bounds a guesser's database work without a guesser behind a shared
+address reaching it in the course of what the other limits already refuse.
+The per-link counter is spent only once the link has been found. The trade-off
+that remains is the one any per-address limit has: a caller sending more than
+300 lookups a minute from a shared address holds up the real links behind it
+until the minute passes.
+
 ### Fixed — frontend
 
 #### EV2-51 — MED-LOW — A change of mind after a partial save was not saved — ✅ FIXED

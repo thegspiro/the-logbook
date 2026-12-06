@@ -456,11 +456,14 @@ async def submit_public_event_request(
 
 
 _STATUS_LOOKUPS_PER_MINUTE = 30
+# Looks a link up at all: far above what the people behind one address
+# reload in a minute, low enough to bound the database work of a guesser.
+_STATUS_ADDRESS_CEILING_PER_MINUTE = 300
 
 
-async def _refuse_if_limited(key: str) -> None:
+async def _refuse_if_limited(key: str, max_requests: int) -> None:
     is_limited, _ = await public_rate_limit(
-        key=key, max_requests=_STATUS_LOOKUPS_PER_MINUTE, window_seconds=60
+        key=key, max_requests=max_requests, window_seconds=60
     )
     if is_limited:
         raise HTTPException(
@@ -469,20 +472,36 @@ async def _refuse_if_limited(key: str) -> None:
         )
 
 
-async def _rate_limit_status_lookup(token: str) -> None:
-    """30 lookups a minute of one link, before the token is looked up.
+async def _rate_limit_status_address(request: Request) -> None:
+    """300 lookups a minute per address, before the token is looked up.
 
     Defence in depth (EV2-43): the token is 256 bits and the response is
     ``no-store``, but the page is unauthenticated and the token is the only
-    credential. Keyed on the link (its hash, so the token never reaches the
-    cache) rather than the address: everyone behind one NAT, or behind a
-    proxy that ``TRUSTED_PROXY_IPS`` does not name, shares an address, and a
-    per-address counter spent before the token was checked let one guesser
-    lock every real link behind it out. Guesses are counted separately, per
-    address, by ``_count_status_miss``. No lockout beyond the window.
+    credential. This is the only counter spent before the lookup, and it is
+    set ten times the per-link and per-miss limits below: everyone behind
+    one NAT, or behind a proxy that ``TRUSTED_PROXY_IPS`` does not name,
+    shares an address, so a per-address counter is what lets one guesser
+    lock every real link behind it out. Its job is to bound the database
+    work a guesser causes, not to answer a guess. The address comes from
+    ``get_client_ip``, which honours ``TRUSTED_PROXY_IPS``. No lockout beyond
+    the window.
     """
     await _refuse_if_limited(
-        f"event_request_status:{EventRequest.hash_status_token(token)}"
+        f"event_request_status_addr:{get_client_ip(request)}",
+        _STATUS_ADDRESS_CEILING_PER_MINUTE,
+    )
+
+
+async def _count_status_hit(token: str) -> None:
+    """30 lookups a minute of one link, counted once it has been found.
+
+    Keyed on the link (its hash, so the token never reaches the cache), and
+    only for a link that exists: counted before the lookup, every distinct
+    guess left a counter of its own behind.
+    """
+    await _refuse_if_limited(
+        f"event_request_status:{EventRequest.hash_status_token(token)}",
+        _STATUS_LOOKUPS_PER_MINUTE,
     )
 
 
@@ -490,16 +509,18 @@ async def _count_status_miss(request: Request) -> None:
     """30 unknown tokens a minute per address, then 429 instead of 404.
 
     Counted only after the lookup has missed, so a guesser spends this and
-    never the allowance of a real link reached from the same address. The
-    address comes from ``get_client_ip``, which honours ``TRUSTED_PROXY_IPS``.
+    never the allowance of a real link reached from the same address.
     """
-    await _refuse_if_limited(f"event_request_status_miss:{get_client_ip(request)}")
+    await _refuse_if_limited(
+        f"event_request_status_miss:{get_client_ip(request)}",
+        _STATUS_LOOKUPS_PER_MINUTE,
+    )
 
 
 @router.get(
     "/status/{token}",
     response_model=EventRequestPublicStatus,
-    dependencies=[Depends(_rate_limit_status_lookup)],
+    dependencies=[Depends(_rate_limit_status_address)],
 )
 async def check_request_status(
     token: str,
@@ -521,6 +542,7 @@ async def check_request_status(
     if not event_request:
         await _count_status_miss(request)
         raise HTTPException(status_code=404, detail="Request not found")
+    await _count_status_hit(token)
 
     # Check if department wants to show progress publicly
     org_result = await db.execute(
