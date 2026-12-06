@@ -29,6 +29,7 @@ from app.api.v1.endpoints.documents import (
     delete_document,
     delete_folder,
     download_document,
+    get_documents_summary,
     update_document,
     update_folder,
     upload_document,
@@ -538,6 +539,70 @@ class TestAccessibleFolderIds:
 @pytest.mark.integration
 class TestDocumentsSummaryAccess:
     """Summary cards must describe the same rows the caller can browse."""
+
+    async def test_summary_counts_only_browsable_generated_html_bytes(self, db_session):
+        org = Organization(name="Minutes VFD", slug="minutes-summary")
+        other_org = Organization(name="Other VFD", slug="other-minutes-summary")
+        db_session.add_all([org, other_org])
+        await db_session.flush()
+        folder = DocumentFolder(organization_id=org.id, name="Meeting Minutes")
+        restricted = DocumentFolder(
+            organization_id=org.id,
+            name="Executive Minutes",
+            visibility=FolderVisibility.LEADERSHIP,
+        )
+        other_folder = DocumentFolder(
+            organization_id=other_org.id, name="Meeting Minutes"
+        )
+        db_session.add_all([folder, restricted, other_folder])
+        await db_session.flush()
+
+        def generated(organization_id, folder_id, **overrides):
+            values = {
+                "name": "Filed minutes",
+                "document_type": DocumentType.GENERATED,
+                "content_html": "<p>Adopté — 🚒</p>",
+            }
+            return Document(
+                organization_id=organization_id,
+                folder_id=folder_id,
+                **(values | overrides),
+            )
+
+        filed = generated(org.id, folder.id)
+        uploaded = generated(
+            org.id,
+            folder.id,
+            document_type=DocumentType.UPLOADED,
+            file_path="agenda.pdf",
+            file_size=1405,
+        )
+        empty = generated(org.id, folder.id, content_html="")
+        db_session.add_all(
+            [
+                filed,
+                uploaded,
+                empty,
+                generated(org.id, folder.id, status="archived"),
+                generated(org.id, restricted.id),
+                generated(other_org.id, other_folder.id),
+            ]
+        )
+        await db_session.flush()
+
+        caller = _user(roles=[(["documents.view"], "member")])
+        caller.organization_id = org.id
+        service = DocumentsService(db_session)
+        accessible_ids = await service.accessible_folder_ids(org.id, caller)
+        browsable, _ = await service.get_documents(
+            org.id, accessible_folder_ids=accessible_ids
+        )
+        summary = await get_documents_summary(db=db_session, current_user=caller)
+        assert summary["total_documents"] == 3
+        assert summary["total_size_bytes"] == sum(
+            DocumentResponse.model_validate(document).file_size
+            for document in browsable
+        )
 
     async def test_summary_matches_each_caller_access_scope(self, db_session):
         org = Organization(name="Summary VFD", slug="documents-summary-access")

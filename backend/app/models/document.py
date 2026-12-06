@@ -6,6 +6,7 @@ documents, and version tracking.
 """
 
 import enum
+from codecs import BOM_UTF8
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
@@ -22,8 +23,9 @@ from sqlalchemy import (
     Text,
 )
 from sqlalchemy.dialects import mysql
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
-from sqlalchemy.sql import func
+from sqlalchemy.sql import ColumnElement, and_, case, func
 
 from app.core.database import Base
 from app.core.utils import generate_uuid
@@ -687,16 +689,33 @@ class Document(Base):
         html = self.generated_html
         # The BOM declares the encoding when a saved HTML fragment is opened
         # from disk without the response's Content-Type header.
-        return html.encode("utf-8-sig") if html is not None else None
+        return BOM_UTF8 + html.encode("utf-8") if html is not None else None
 
     @property
     def has_file(self) -> bool:
         return bool(self.file_path or self.generated_html)
 
-    @property
+    @hybrid_property
     def download_size(self) -> int:
         generated = self.generated_file_bytes()
         return len(generated) if generated is not None else self.file_size or 0
+
+    @download_size.inplace.expression
+    @classmethod
+    def _download_size_expression(cls) -> ColumnElement[int]:
+        # Count the UTF-8 payload and its BOM without loading HTML into Python.
+        html_bytes = func.octet_length(cls.content_html)
+        return case(
+            (
+                and_(
+                    cls.document_type == DocumentType.GENERATED,
+                    func.coalesce(func.octet_length(cls.file_path), 0) == 0,
+                    html_bytes > 0,
+                ),
+                html_bytes + len(BOM_UTF8),
+            ),
+            else_=func.coalesce(cls.file_size, 0),
+        )
 
     def __repr__(self):
         return f"<Document(name={self.name}, type={self.file_type})>"
