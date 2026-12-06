@@ -263,9 +263,31 @@ curl "http://YOUR-IP:3001/api/v1/audit-logs?user_id=<user-id>"
 # Filter by event type
 curl "http://YOUR-IP:3001/api/v1/audit-logs?event_type=login"
 
-# Filter by date range
+# Filter by an exact time range (instants, both ends included)
 curl "http://YOUR-IP:3001/api/v1/audit-logs?start_date=2026-01-01T00:00:00Z&end_date=2026-02-01T00:00:00Z"
+
+# Filter by whole days on the department's calendar (end day included)
+curl "http://YOUR-IP:3001/api/v1/audit-logs?start_date=2026-01-01&end_date=2026-01-31"
 ```
+
+`start_date` and `end_date` each take one of two forms, and the form decides
+what the value means:
+
+- **A full ISO 8601 timestamp** (`2026-02-01T12:00:00Z`,
+  `2026-02-01T07:00:00-05:00`) is an exact instant. Entries stamped from
+  `start_date` up to and including `end_date` are returned, whatever the
+  department's timezone. A timestamp without an offset is read as UTC, the
+  timezone entries are stored in.
+- **A bare date** (`2026-02-01`) is a whole day on the department's calendar,
+  in the timezone set on the organization (UTC when none is set). `start_date`
+  begins at that day's local midnight; `end_date` includes the whole of that
+  day, up to the next local midnight. In a New York department,
+  `end_date=2026-02-01` includes an entry at 23:30 New York time on 1 February,
+  which is already 2 February in UTC.
+
+So `end_date=2026-02-01T00:00:00Z` stops at that instant and leaves out the
+rest of 1 February, while `end_date=2026-02-01` includes all of it. The two
+forms may be mixed, one per bound. Any other value is refused with a 422.
 
 Results are org-scoped by the `organization_id` column on `audit_logs`:
 stamped at write time (explicitly, or auto-resolved from the acting user),
