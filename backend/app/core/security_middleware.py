@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Request, status
+from loguru import logger
 
 # BaseHTTPMiddleware intentionally NOT imported — all middleware in this
 # module uses the pure ASGI pattern to avoid stripping Set-Cookie headers.
@@ -476,8 +477,9 @@ async def public_rate_limit(
     used only the per-process in-memory ``rate_limiter``, so behind multiple
     uvicorn workers/containers the effective limit was multiplied by process
     count and reset on restart. This helper uses the Redis-backed sliding-window
-    limiter (shared across all processes) and only falls back to the in-memory
-    limiter when Redis is unavailable — degraded but still protective.
+    limiter (shared across all processes), enforcing any requested lockout on
+    that same backend. It only falls back to the in-memory limiter when Redis
+    is unavailable — degraded but still protective.
 
     Returns ``(is_limited, reason)`` to match ``RateLimiter.is_rate_limited``.
     """
@@ -488,9 +490,19 @@ async def public_rate_limit(
 
     from app.core.cache import cache_manager
     from app.core.security import is_rate_limited as redis_rate_limited
+    from app.core.security import redis_rate_limit_with_lockout
 
-    if cache_manager.is_connected and cache_manager.redis_client:
+    redis_client = cache_manager.redis_client
+    if cache_manager.is_connected and redis_client:
         try:
+            if lockout_seconds > 0:
+                return await redis_rate_limit_with_lockout(
+                    redis_client,
+                    f"public:{key}",
+                    max_requests,
+                    window_seconds,
+                    lockout_seconds,
+                )
             limited = await redis_rate_limited(
                 key=f"public:{key}",
                 limit=max_requests,
@@ -499,8 +511,12 @@ async def public_rate_limit(
                 raise_on_error=True,
             )
             return limited, ("rate_limited" if limited else None)
-        except Exception:
-            pass  # Redis error — degrade to the in-memory limiter below.
+        except Exception as exc:
+            if lockout_seconds > 0:
+                logger.warning(
+                    "Redis public lockout unavailable, using in-memory fallback: {}",
+                    exc,
+                )
 
     return rate_limiter.is_rate_limited(
         key=key,
