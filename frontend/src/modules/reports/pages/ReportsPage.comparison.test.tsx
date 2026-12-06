@@ -8,6 +8,8 @@
  *   report is open: with the report open, Compare did nothing, without a word.
  * - Compare could be pressed again while a comparison was on its way, and one
  *   that answered after the report was closed was drawn beside the next.
+ * - A report run with either date left blank has no period to step back
+ *   from, and Compare stayed offered and ignored the click without a word.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
@@ -128,5 +130,21 @@ describe('ReportsPage Compare', () => {
 
     expect(useReportsStore.getState().comparisonData).toBeNull();
     expect(screen.queryByText(/Previous Period/)).not.toBeInTheDocument();
+  });
+
+  it('explains, rather than ignores, Compare on a report run without a start date', async () => {
+    useReportsStore.setState({
+      activeReportData: attendance('', '2026-12-31'),
+      activeReportExport: { report_type: 'event_attendance', end_date: '2026-12-31' },
+      startDate: '',
+      endDate: '2026-12-31',
+    });
+    renderWithRouter(<ReportsPage />);
+
+    const compare = screen.getByRole('button', { name: 'Compare' });
+    expect(compare).toBeDisabled();
+    expect(compare).toHaveAccessibleDescription('Compare needs a report run with both a start and an end date.');
+    expect(screen.getByText('Compare needs a report run with both a start and an end date.')).toBeVisible();
+    expect(generateReport).not.toHaveBeenCalled();
   });
 });
