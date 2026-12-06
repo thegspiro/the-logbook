@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
 const getPendingSubmissions = vi.fn();
+const getPendingCount = vi.fn();
+const reviewSubmission = vi.fn();
 const getConfig = vi.fn();
 const updateConfig = vi.fn();
 const approveCrewBatch = vi.fn();
@@ -13,8 +15,9 @@ vi.mock('../services/api', () => ({
   trainingSubmissionService: {
     getConfig: (...args: unknown[]) => getConfig(...args) as unknown,
     updateConfig: (...args: unknown[]) => updateConfig(...args) as unknown,
-    getPendingCount: () => Promise.resolve({ pending_count: 1 }),
+    getPendingCount: (...args: unknown[]) => getPendingCount(...args) as unknown,
     getPendingSubmissions: (...args: unknown[]) => getPendingSubmissions(...args) as unknown,
+    reviewSubmission: (...args: unknown[]) => reviewSubmission(...args) as unknown,
     getAttachmentDownloadUrl: () => '',
     approveCrewBatch: (...args: unknown[]) => approveCrewBatch(...args) as unknown,
   },
@@ -30,9 +33,15 @@ vi.mock('../services/api', () => ({
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
 
 import ReviewSubmissionsPage from './ReviewSubmissionsPage';
+import TrainingAdminPage from './TrainingAdminPage';
+import { adminHubService } from '../services/adminHubService';
+import { attendanceWaiverService } from '../services/attendanceWaiverService';
+import type { AdminHubSummary } from '../types/adminHub';
 
 describe('ReviewSubmissionsPage', () => {
   beforeEach(() => {
+    getPendingCount.mockReset();
+    getPendingCount.mockResolvedValue({ pending_count: 1 });
     getConfig.mockReset();
     getConfig.mockResolvedValue({ require_approval: true, approval_deadline_days: 14, field_config: {} });
     updateConfig.mockReset();
@@ -71,6 +80,65 @@ describe('ReviewSubmissionsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Request Revision' }));
     expect(screen.getByRole('textbox', { name: 'Reason for the member (required)' })).toBeInTheDocument();
+  });
+
+  it('clears the Training Admin attention counts after approving the last submission', async () => {
+    const summary: AdminHubSummary = {
+      moduleKey: 'training',
+      generatedAt: '2026-09-29T12:00:00Z',
+      timezone: 'UTC',
+      metrics: [],
+      attention: [
+        {
+          key: 'pending_submissions',
+          title: '1 training submission awaiting approval',
+          detail: '',
+          actionLabel: 'Review queue',
+          href: '/training/admin?page=records&tab=submissions',
+          severity: 'critical',
+          count: 1,
+          oldestAgeDays: null,
+        },
+      ],
+    };
+    const summaryRequest = vi.spyOn(adminHubService, 'getSummary').mockResolvedValue(summary);
+    const waiverRequest = vi.spyOn(attendanceWaiverService, 'list').mockResolvedValue({
+      items: [],
+      total: 0,
+      skip: 0,
+      limit: 1,
+    });
+    const originalUrl = window.location.href;
+    window.history.replaceState({}, '', '/training/admin?page=records&tab=submissions');
+    try {
+      reviewSubmission.mockImplementationOnce(() => {
+        getPendingSubmissions.mockResolvedValue([]);
+        getPendingCount.mockResolvedValue({ pending_count: 0 });
+        summaryRequest.mockResolvedValue({ ...summary, attention: [] });
+        return Promise.resolve();
+      });
+      const user = userEvent.setup();
+      renderWithRouter(<TrainingAdminPage />);
+
+      expect(await screen.findByText('1 training submission awaiting approval')).toBeInTheDocument();
+      const submissionsTab = screen.getByRole('tab', { name: /Submissions to Review/ });
+      expect(submissionsTab).toHaveTextContent('1 need attention');
+      expect(await screen.findByText('1 pending')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /Hazmat Awareness Refresher/ }));
+      await user.click(screen.getByRole('button', { name: 'Confirm Approval' }));
+
+      expect(await screen.findByText('No submissions waiting for review.')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByText('1 pending')).not.toBeInTheDocument();
+        expect(screen.queryByText('1 training submission awaiting approval')).not.toBeInTheDocument();
+        expect(submissionsTab).not.toHaveTextContent('need attention');
+      });
+    } finally {
+      summaryRequest.mockRestore();
+      waiverRequest.mockRestore();
+      window.history.replaceState({}, '', originalUrl);
+    }
   });
 
   // App review B18 pass 7: a failed load left the list empty, and the queue

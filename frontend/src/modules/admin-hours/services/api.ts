@@ -170,10 +170,11 @@ export const adminHoursEntryService = {
     return response.data;
   },
 
-  async bulkApprove(entryIds: string[]): Promise<{ approvedCount: number }> {
-    const response = await api.post<{ approvedCount: number }>('/admin-hours/entries/bulk-approve', {
-      entry_ids: entryIds,
-    });
+  async bulkApprove(entryIds: string[]): Promise<{ approvedCount: number; skippedSelf: number }> {
+    const response = await api.post<{ approvedCount: number; skippedSelf: number }>(
+      '/admin-hours/entries/bulk-approve',
+      { entry_ids: entryIds }
+    );
     return response.data;
   },
 

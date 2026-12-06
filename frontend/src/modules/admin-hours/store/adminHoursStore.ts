@@ -88,7 +88,7 @@ interface AdminHoursState {
   }) => Promise<void>;
   editEntry: (entryId: string, data: AdminHoursEntryEdit) => Promise<void>;
   reviewEntry: (entryId: string, action: 'approve' | 'reject', reason?: string) => Promise<void>;
-  bulkApprove: (entryIds: string[]) => Promise<number>;
+  bulkApprove: (entryIds: string[]) => Promise<{ approvedCount: number; skippedSelf: number }>;
   fetchSummary: (params?: {
     userId?: string | undefined;
     startDate?: string | undefined;
@@ -324,7 +324,7 @@ export const useAdminHoursStore = create<AdminHoursState>((set, get) => ({
       const result = await adminHoursEntryService.bulkApprove(entryIds);
       await get().fetchAllEntries({ status: 'pending' });
       await get().fetchPendingCount();
-      return result.approvedCount;
+      return result;
     } catch (error) {
       set({ error: handleStoreError(error, 'Failed to bulk approve') });
       throw error;

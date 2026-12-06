@@ -5,6 +5,7 @@ CalendarSyncInterface, so no test touches the network. The rows are real:
 events, mappings and integrations live in the test database.
 """
 
+import json
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -667,3 +668,203 @@ class TestScheduledTask:
             )
         )
         assert errors == 1
+
+
+class _DuringPassCalendar(FakeCalendar):
+    """Runs ``during`` inside the first provider call, standing in for an
+    administrator's request that commits while the pass is talking to the
+    provider."""
+
+    def __init__(self, during) -> None:
+        super().__init__()
+        self._during = during
+
+    async def upsert_event(
+        self, calendar_id: str, external_id: str | None, payload: dict[str, Any]
+    ) -> str:
+        if self._during is not None:
+            during, self._during = self._during, None
+            await during()
+        return await super().upsert_event(calendar_id, external_id, payload)
+
+
+async def _write_row(db, integration: Integration, **columns: Any) -> None:
+    """Change the stored row behind the ORM object's back, the way another
+    request's committed UPDATE would."""
+    assignments = ", ".join(f"{name} = :{name}" for name in columns)
+    params = {
+        name: json.dumps(value) if isinstance(value, dict) else value
+        for name, value in columns.items()
+    }
+    await db.execute(
+        text(f"UPDATE integrations SET {assignments} WHERE id = :id"),
+        {**params, "id": integration.id},
+    )
+
+
+def _rotation(expires: datetime | None = None) -> CalendarTokens:
+    return CalendarTokens(
+        access_token="access-2",
+        refresh_token="refresh-2",
+        expires_at=expires,
+        rotated=True,
+    )
+
+
+@pytest.mark.integration
+class TestChangesMadeWhileAPassRuns:
+    """A pass holds the integration it loaded for as long as the provider
+    takes. What an administrator commits in that time must survive it."""
+
+    async def _disconnect(self, db, integ: Integration) -> None:
+        await _write_row(
+            db,
+            integ,
+            status="available",
+            enabled=0,
+            encrypted_config=None,
+            config={},
+        )
+
+    async def test_a_disconnect_is_not_undone_by_refreshed_tokens(self, db_session):
+        org = await _org(db_session)
+        integ = await _integration(db_session, org)
+        await _event(db_session, org)
+
+        async def disconnect() -> None:
+            await self._disconnect(db_session, integ)
+
+        fake = _DuringPassCalendar(disconnect)
+        fake.rotate_on_first_call = _rotation(NOW + timedelta(hours=1))
+
+        await _sync(db_session, integ, fake)
+        await db_session.flush()
+        await db_session.refresh(integ)
+
+        assert integ.get_secret("refresh_token") is None
+        assert integ.get_secret("access_token") is None
+        assert integ.status == "available"
+        assert "calendar_id" not in (integ.config or {})
+        assert "token_expires_at" not in (integ.config or {})
+
+    async def test_a_revoked_grant_after_a_disconnect_does_not_mark_it_failed(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        integ = await _integration(db_session, org)
+        ev = await _event(db_session, org)
+
+        async def disconnect() -> None:
+            await self._disconnect(db_session, integ)
+
+        fake = _DuringPassCalendar(disconnect)
+        fake.errors[ev.id] = [CalendarAuthRevoked("revoked")]
+
+        await _sync(db_session, integ, fake)
+        await db_session.flush()
+        await db_session.refresh(integ)
+
+        assert integ.status == "available"
+
+    async def test_settings_saved_during_the_pass_are_kept(self, db_session):
+        org = await _org(db_session)
+        integ = await _integration(db_session, org, sync_descriptions=True)
+        await _event(db_session, org)
+        expires = NOW + timedelta(hours=1)
+
+        async def save_settings() -> None:
+            await _write_row(
+                db_session,
+                integ,
+                config={
+                    "calendar_id": CALENDAR,
+                    "sync_descriptions": False,
+                    "days_ahead": 30,
+                },
+            )
+
+        fake = _DuringPassCalendar(save_settings)
+        fake.rotate_on_first_call = _rotation(expires)
+
+        await _sync(db_session, integ, fake)
+        await db_session.flush()
+        await db_session.refresh(integ)
+
+        assert integ.config["sync_descriptions"] is False
+        assert integ.config["days_ahead"] == 30
+        # What the pass owns still lands on top of the saved settings.
+        assert integ.config["token_expires_at"] == expires.isoformat()
+        assert integ.get_secret("refresh_token") == "refresh-2"
+        assert integ.get_secret("access_token") == "access-2"
+
+    async def test_a_rate_limit_pause_lands_on_top_of_saved_settings(self, db_session):
+        org = await _org(db_session)
+        integ = await _integration(db_session, org)
+        ev = await _event(db_session, org)
+
+        async def save_settings() -> None:
+            await _write_row(
+                db_session, integ, config={"calendar_id": CALENDAR, "days_ahead": 30}
+            )
+
+        fake = _DuringPassCalendar(save_settings)
+        fake.errors[ev.id] = [CalendarRateLimited("slow down", retry_after=600)]
+
+        await _sync(db_session, integ, fake)
+        await db_session.flush()
+        await db_session.refresh(integ)
+
+        assert integ.config["days_ahead"] == 30
+        assert svc._parse_iso(integ.config[svc.PAUSED_UNTIL_KEY]) == NOW + timedelta(
+            seconds=600
+        )
+
+
+@pytest.mark.integration
+class TestStrandedEventsKeepTheIntegrationUnhealthy:
+    async def test_a_pass_with_spent_events_is_not_a_success(self, db_session):
+        org = await _org(db_session)
+        integ = await _integration(db_session, org)
+        ev = await _event(db_session, org)
+        fake = FakeCalendar()
+        fake.errors[ev.id] = [CalendarError("Outlook refused the request (400)")] * 7
+
+        now = NOW
+        for _ in range(len(svc.RETRY_DELAYS) + 1):
+            await _sync(db_session, integ, fake, now=now)
+            mapping = (await _mappings(db_session, integ))[ev.id]
+            if mapping.next_attempt_at is None:
+                break
+            now = svc._aware(mapping.next_attempt_at)
+        assert mapping.next_attempt_at is None
+        errors_before = integ.consecutive_error_count
+
+        fake.calls.clear()
+        await _sync(db_session, integ, fake, now=now + timedelta(hours=1))
+
+        assert fake.calls == []
+        latest = (
+            await db_session.execute(
+                select(IntegrationSyncLog)
+                .where(IntegrationSyncLog.integration_id == integ.id)
+                .order_by(
+                    IntegrationSyncLog.started_at.desc(),
+                    IntegrationSyncLog.id.desc(),
+                )
+                .limit(1)
+            )
+        ).scalar_one()
+        assert latest.status == "failure"
+        assert "1 event(s)" in (latest.error_message or "")
+        assert integ.consecutive_error_count == errors_before + 1
+
+    async def test_a_clean_pass_is_still_a_success(self, db_session):
+        org = await _org(db_session)
+        integ = await _integration(db_session, org)
+        await _event(db_session, org)
+        fake = FakeCalendar()
+
+        await _sync(db_session, integ, fake)
+
+        assert integ.consecutive_error_count == 0
+        assert integ.last_error is None

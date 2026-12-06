@@ -482,6 +482,9 @@ class Eligibility:
     # opens no request, and no decline reminder is sent.
     on_leave: bool = False
     leave_notice: Optional[str] = None
+    # Series answer only: approving this and every earlier allowed occurrence
+    # of the series would take the member past their limit.
+    beyond_cap: bool = False
 
     def as_response(self) -> dict:
         return {
@@ -506,6 +509,7 @@ class Eligibility:
             "existing_request_status": (
                 self.existing.status.value if self.existing else None
             ),
+            "beyond_cap": self.beyond_cap,
         }
 
 
@@ -715,6 +719,62 @@ class AttendanceWaiverService:
         event = await self._event(org_id, event_id)
         loaded = await self._member(org_id, member.id)
         return await self._assess(org_id, loaded, event, policy)
+
+    async def series_eligibility(
+        self, organization_id: str, member: User, event_id: str
+    ) -> List[Eligibility]:
+        """The answer to ``eligibility`` for each occurrence of a series.
+
+        For the request form's "apply to the series" (owner decision
+        2026-12-05): one request per occurrence, each decided on its own. The
+        occurrences are the ones the series RSVP answers for
+        (``EventService.rsvp_to_series``): the series' parent and children
+        that are still to start and not cancelled, found from any occurrence
+        of it; drafts are left out, as members cannot see them. An event
+        outside a series is a series of one.
+
+        ``beyond_cap`` marks an allowed occurrence that would be past the
+        member's limit if every earlier allowed one were approved, so the
+        form can warn before sending. It refuses nothing: the limit is
+        enforced when a request is approved, as for a single request.
+        """
+        org_id = str(organization_id)
+        policy = await self.get_policy(org_id)
+        anchor = await self._event(org_id, event_id)
+        loaded = await self._member(org_id, member.id)
+        parent_id = str(anchor.recurrence_parent_id or anchor.id)
+        occurrences = (
+            (
+                await self.db.execute(
+                    select(Event)
+                    .where(
+                        Event.organization_id == org_id,
+                        Event.is_cancelled.is_(False),
+                        Event.is_draft.isnot(True),
+                        Event.start_datetime > _now(),
+                        or_(
+                            Event.id == parent_id,
+                            Event.recurrence_parent_id == parent_id,
+                        ),
+                    )
+                    .order_by(Event.start_datetime.asc(), Event.id.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+        answers = [
+            await self._assess(org_id, loaded, event, policy) for event in occurrences
+        ]
+        if policy.cap is not None:
+            counted = await self._approved_dates(org_id, loaded.id, lock=False)
+            for answer in answers:
+                if not answer.allowed or answer.session_date is None:
+                    continue
+                used = cap_used(policy.cap_period, counted, answer.session_date)
+                answer.beyond_cap = used >= policy.cap
+                counted.append(answer.session_date)
+        return answers
 
     async def _assess(
         self,
@@ -4053,3 +4113,43 @@ async def void_pending_for_events(
                 commit=False,
             )
     return notices
+
+
+# A withdrawn or voided request no longer asks anything of anyone, so the
+# roster treats the member as not having asked.
+_ROSTER_HIDDEN_STATUSES = (
+    AttendanceWaiverStatus.WITHDRAWN,
+    AttendanceWaiverStatus.VOIDED,
+)
+
+
+async def excuse_request_statuses(
+    db: AsyncSession, organization_id: str, event_id: str
+) -> Dict[str, str]:
+    """Each member's latest request to be excused from one event, by status.
+
+    For the attendance roster (owner decision 2026-12-05): an organizer or
+    officer sees beside a Not going reply whether the member asked to be
+    excused and where that stands. Only the status is returned; the reason
+    stays with the member and the officers who decide requests. Members with
+    no request, or only withdrawn or voided ones, are absent from the map.
+    """
+    rows = (
+        await db.execute(
+            select(
+                AttendanceWaiverRequest.user_id,
+                AttendanceWaiverRequest.status,
+            )
+            .where(
+                AttendanceWaiverRequest.organization_id == str(organization_id),
+                AttendanceWaiverRequest.event_id == str(event_id),
+                AttendanceWaiverRequest.status.not_in(_ROSTER_HIDDEN_STATUSES),
+            )
+            .order_by(
+                AttendanceWaiverRequest.submitted_at,
+                AttendanceWaiverRequest.id,
+            )
+        )
+    ).all()
+    # Ascending order, so a member's newest request is written last and wins.
+    return {str(user_id): status.value for user_id, status in rows}

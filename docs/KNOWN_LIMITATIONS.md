@@ -404,14 +404,12 @@ correction to wording. The guides describe what the server does.
   allowed answers include Maybe. **Decision needed:** whether Maybe should
   withdraw the request (change the server) or leave it (narrow the warning to
   Going and the waitlist). Guides 02 and 04 follow the server.
-- **Three scheduled equipment-check tasks still commit once per
-  organization** (#4942). `run_post_shift_validation`, the event-reminder
-  runner and `run_end_of_shift_summary` commit their stamps once per
-  organization, so an error on one shift rolls back the stamps of every other
-  shift in that organization and the next run can send their notices again.
-  #4942 fixed exactly this for shift reminders. Recorded as open in Pass 8 of
-  `docs/app-review/equipment-check.md`; listed here because the effect is a
-  repeated email (Pitfall #36).
+- **Scheduled reminder delivery is not atomic with its database stamp.**
+  Event reminders, post-shift validation, and end-of-shift summaries commit
+  their delivery stamps per event or shift, so a later item cannot roll back
+  an earlier item's stamp. If a worker crashes or the stamp cannot be committed
+  after an email goes out, a retry can still resend the email for that same
+  event or shift (Pitfall #36).
 - **An applicant's private Physicals link cannot be sent again** (#4963).
   The link to `/physicals/<link>` goes out only in the **Medical Screening
   Scheduled** email, which is sent when a screening date is saved, and it
@@ -15393,6 +15391,39 @@ scheduled emails and history all accept `settings.manage` or
 
 **The decision:** open the screen to `organization.update_settings` as well,
 in the route, the navigation and the three route registries.
+
+## Integrations — Decisions From App Review B12 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/integrations.md` → Pass 8.
+
+### INT2-13 — How a calendar event retries through an outage
+
+A push that fails is retried with backoff until it is spent, and a spent row is
+never tried again until the event changes. During a provider outage every
+event spends its attempts and stays unpublished. Not counting a transient
+failure against a row would let one event that always gets a 5xx stop every
+pass at itself.
+
+**The decision:** a capped backoff that never ends (so a row is never
+stranded but never wedges the pass), and whether Retry or a reconnect resets
+rows that are already spent.
+
+### INT2-41 — Whether a spent delete keeps the card failing
+
+Pass 8 made spent pushes mark a pass as failed. A spent delete — a cancelled
+event's copy left in the external calendar — is not counted, because only a
+reconnect clears it, so counting it would keep the card failing until then.
+
+**The decision:** count it (accurate, but sticky), or leave it out as now.
+
+### INT2-42 — Salesforce authorize returns JSON to a signed-out browser
+
+The authorize endpoint is opened by a full-page navigation. Pass 8 made its
+own refusals redirect back to the screen, but the permission dependency's
+401/403 is still a raw JSON page.
+
+**The decision:** move it to a POST-start route like the calendar flows, which
+changes the API shape, or leave it.
 
 ## Integrations — Decisions From App Review B12 Pass 7 (2026-12-01)
 

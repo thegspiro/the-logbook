@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import json
 import time
+import uuid
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -88,6 +89,10 @@ async def send_webhook(
     headers: dict[str, str] = {
         "Content-Type": "application/json",
         "X-Webhook-Event": event_type,
+        # One id per delivery, repeated on each retry below: an attempt that
+        # timed out may still have been processed, and this is what lets the
+        # receiver recognise the retry as the same delivery (pitfall #36).
+        "X-Webhook-Delivery": str(uuid.uuid4()),
         "User-Agent": "TheLogbook-Webhook/1.0",
     }
     if secret:

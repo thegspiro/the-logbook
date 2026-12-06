@@ -432,13 +432,14 @@ class TestBulkApproveSeparationOfDuties:
             ]
         )
 
-        count = await AdminHoursService(db).bulk_approve(
+        approved_count, skipped_self = await AdminHoursService(db).bulk_approve(
             entry_ids=["e-own", "e-other"],
             organization_id="org-1",
             approver_id=approver,
         )
 
-        assert count == 1
+        assert approved_count == 1
+        assert skipped_self == 1
         # Self-owned entry left untouched for another approver.
         assert own.status == AdminHoursEntryStatus.PENDING
         assert own.approved_by is None
@@ -462,13 +463,14 @@ class TestBulkApproveSeparationOfDuties:
             ]
         )
 
-        count = await AdminHoursService(db).bulk_approve(
+        approved_count, skipped_self = await AdminHoursService(db).bulk_approve(
             entry_ids=["e-a", "e-b"],
             organization_id="org-1",
             approver_id=approver,
         )
 
-        assert count == 0
+        assert approved_count == 0
+        assert skipped_self == 2
         assert own_a.status == AdminHoursEntryStatus.PENDING
         assert own_b.status == AdminHoursEntryStatus.PENDING
 

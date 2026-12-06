@@ -5,7 +5,8 @@
 (pass 5), 2026-10-03 (pass 6), 2026-10-07 (pass 7), 2026-10-16 (pass 8),
 2026-10-19 (pass 9), 2026-10-24 (pass 10), 2026-10-26 (pass 11), 2026-10-30
 (pass 12), 2026-11-02 (pass 13), 2026-11-10 (pass 14), 2026-11-21 (pass 15),
-2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-03 (pass 18) ·
+2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-03 (pass 18),
+2026-12-06 (pass 19) ·
 **PR:** #1902 (pass 1, merged),
 [#2059](https://github.com/thegspiro/the-logbook/pull/2059) (pass 2, merged),
 #2245 (pass 3, merged), [#2476](https://github.com/thegspiro/the-logbook/pull/2476)
@@ -22,7 +23,153 @@
 merged), [#4497](https://github.com/thegspiro/the-logbook/pull/4497) (pass
 15, merged), [#4695](https://github.com/thegspiro/the-logbook/pull/4695) (pass
 16, merged), [#4784](https://github.com/thegspiro/the-logbook/pull/4784)
-(pass 17, merged), pass 18 (this PR)
+(pass 17, merged), [#4897](https://github.com/thegspiro/the-logbook/pull/4897)
+(pass 18, merged), pass 19 (this PR)
+
+## Pass 19 (2026-12-06) — watchdog pickup, zero backend/frontend delta since pass 18, 0 new findings
+
+**Prefix:** `CMP19` · **PR:** see `PROGRESS.md`'s **Open PR** row
+
+**Watchdog pickup.** No open `claude/security-review-*` PR existed per a
+fresh GitHub check before starting (the dedicated `/loop 30m
+/security-review` session is unreachable, consistent with every prior
+watchdog note). PR #4985 (Feature 19, Skills testing, pass 19) had already
+merged into `main` as `9288d6cc3`; row 20 (Compliance) was confirmed the
+next `⬜` row by reading `PROGRESS.md` directly.
+
+### Scope check — zero delta since pass 18
+
+Baseline `2fa953522` (pass 18's own merge, PR #4897) to current `main`
+(`9288d6cc3`, 734 commits). `git diff --stat` across every one of this
+feature's declared files —
+`endpoints/compliance_config.py`, `endpoints/compliance_officer.py`,
+`services/training_compliance.py`, `services/compliance_config_service.py`,
+`services/compliance_officer_service.py`, `utils/compliance_profiles.py`,
+`services/compliance_member_notices.py`, `models/compliance_config.py`,
+`schemas/compliance_config.py` — returns nothing. A repo-wide `git diff
+--stat` for `*compliance*`/`*rolling_requirement*` (backend, frontend and
+`alembic/versions/`) also returns nothing: no other feature's work touched
+anything compliance-named in this window, and no migration in range touches
+a compliance-prefixed table. This is a genuinely idle window for the
+feature, not an unchecked one — the full re-verification below was still
+done directly against current code, not cited from pass 18.
+
+### Fresh re-verification (not re-derived from pass 18's write-up)
+
+- **Route enumeration (AST, not grep), rewritten this pass.** `(router, method,
+path, handler)` triples for every `@router.get/post/put/patch/delete`
+  decorator in both endpoint files: `compliance_config.py` **13 routes**,
+  `compliance_officer.py` **8 routes**, **21/21 total**, unchanged from
+  every prior pass. Cross-checked against the raw grep of both files for
+  `require_permission(`/`require_all_permissions(`: every one of the 21
+  routes carries a permission dependency — none gated on bare
+  `Depends(get_current_user)` alone, and none left ungated.
+- **Permission fit (dimension 2).** Every route requires an elevated
+  permission (`training.manage`, `settings.manage`, `compliance.manage`,
+  `reports.view`/`.manage`, or `compliance.view`); none is a `.view` gate on
+  data that warrants `.manage` (no XC-2). `/contributed-hours`'s three-way OR
+  (`training.manage`, `reports.view`, `compliance.view`) is the only
+  multi-permission gate in the feature and is intentional/documented in its
+  own docstring — not a broadly-seeded baseline grant (checked
+  `DEFAULT_POSITIONS["member"]`/`firefighter`: none of the four strings
+  appear in either).
+- **Tenant isolation (dimension 3, XC-1/XC-3), read directly at the service
+  layer, not cited.** Every by-id operation org-scopes: `update_profile`/
+  `delete_profile` (`compliance_config_service.py:260,294`) join
+  `ComplianceProfile` → `ComplianceConfig` and filter
+  `ComplianceConfig.organization_id == organization_id`; `get_report`/
+  `delete_report`/`email_existing_report` (`:822,837,858`) filter
+  `ComplianceReport.organization_id == organization_id` directly.
+  `_validate_profile_fks` (`:162-207`) validates every client-supplied FK
+  (`required_requirement_ids`/`optional_requirement_ids` against
+  `TrainingRequirement`, `role_ids` against `Position`,
+  `admin_hours_requirements[].category_id` against `AdminHoursCategory`) is
+  in-org before `create_profile`/`update_profile` persists it — XC-1 intact.
+- **Injection (dimension 4).** The one `.like()` call in the feature
+  (`training_compliance.py:1965`, certification-code matching) uses
+  `like_pattern(code_key, prefix=True)` with `escape=LIKE_ESCAPE_CHAR` —
+  Pitfall #25 satisfied. CSV export (`export_annual_report`,
+  `compliance_officer.py:161`) uses `SafeCsvWriter`, never bare
+  `csv.writer`. Report emails (`_email_report`,
+  `compliance_config_service.py:708-709`) `html.escape` the org name and
+  report-type label before interpolation.
+- **Data exposure (dimension 5).** `/compliance/` is listed in
+  `UNCACHEABLE_PREFIXES` (`frontend/src/utils/apiCache.ts:144`) and the
+  router is mounted at that exact prefix (`api.py:696-703`) — confirmed by
+  reading the mount, not assuming the string matches. `report_email_recipients`
+  is redacted (changed/unchanged only, never the addresses) in the config
+  audit-log diff (`_REDACTED_FIELDS`, `compliance_config.py:60`).
+- **Abuse resistance (dimension 6).** `GET /attestations` and
+  `GET /incomplete-records` bound `limit` (`le=100`/`le=200`); `/reports`
+  bounds `limit`/`offset`. No unbounded `all()` over an org-wide table in
+  either endpoint file.
+- **Account-status gate (Pitfall #32).** Every member-roster query in scope
+  (`compliance_officer_service.py:244,735,954`;
+  `training_compliance.py:3179,3306` plus the in-Python
+  `member.status in ACTIVE_ACCOUNT_STATUSES` check at `:2792`) filters
+  `ACTIVE_ACCOUNT_STATUSES`, never a literal `== UserStatus.ACTIVE`.
+- **Log formatting (Pitfall #33).** `compliance_member_notices.py`'s one
+  `logger.info` call (`:610`) passes `sent`/`org_id` as positional arguments,
+  never an f-string combined with logger args.
+- **Schema/migration integrity (dimension 7).** `SET NULL` FKs in
+  `models/compliance_config.py` (`created_by`/`generated_by`, both
+  `ForeignKey(..., ondelete="SET NULL")`) are both `nullable=True`
+  (`:190-191`, `:359-360`). No migration in range touches this feature.
+
+### Standing findings re-verified at their current citation, not cited from pass 18
+
+- **CS-8 (attestation dual control / immutability) — OPEN by design,
+  unchanged.** `create_attestation`/`get_attestations`
+  (`compliance_officer.py:104,121`) remain the only two routes touching an
+  attestation; grepping the file for `attestation` beside a `@router.`
+  decorator confirms no `put`/`patch`/`delete` exists for it.
+- **`grace_period_days` unwired — unchanged, OPEN by design.** Declared at
+  `models/compliance_config.py:113` and `schemas/compliance_config.py:125,175`;
+  a fresh `grep -rn grace_period_days` across
+  `training_compliance.py`/`compliance_config_service.py`/
+  `compliance_officer_service.py` returns zero hits — still no reader.
+  Already mirrored in `docs/KNOWN_LIMITATIONS.md`.
+- **CMP2-1** (`compliance_member_notices` / `RollingRequirementLastMet`) —
+  unchanged since pass 18; `send_member_compliance_notices` still delegates
+  member grading to `grade_org_members` (the shared grader) and is still
+  registered in `scheduled_tasks.py`.
+
+No OPEN or FLAGGED item exists beyond CS-8 and `grace_period_days` (both
+owner-accepted, by design); neither reopened by this pass.
+
+### Frontend
+
+The feature's declared frontend files (`ComplianceOfficerDashboard.tsx`,
+`ComplianceRequirementsConfigPage.tsx`, `ComplianceMatrixTab.tsx`,
+`complianceMatrixModel.ts`) are byte-identical to pass 18 per the repo-wide
+`*compliance*` diff above — no new `window.confirm`/`alert`/`prompt`, no new
+`dangerouslySetInnerHTML`, no new banned `.toLocale*`/`date-fns` import, no
+bare `fetch(` to re-check.
+
+### Findings
+
+**0 new findings.** Zero code delta since pass 18's merge across every
+declared file, backend and frontend, and across the whole repo for any
+other `*compliance*`-named path. Every standing item was re-read at its
+current line rather than cited, and both remain accurate.
+
+## Completion gate (pass 19)
+
+| Check                                                                                                                                                                                           | Result                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `flake8==7.4.1` on `app/ tests/ alembic/`                                                                                                                                                       | ✅ 0 violations                                                  |
+| `black==26.10.1 --check` on `app/ tests/ alembic/`                                                                                                                                              | ✅ 3717 files unchanged                                          |
+| `isort==9.0.2 --check-only` on `app/ tests/ alembic/`                                                                                                                                           | ✅ clean                                                         |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                               | ✅ 864 revisions, single head `b911b3aee4e7`                     |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                               | ✅ `DATABASE_SCHEMA.md` is up to date                            |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                               | ✅ 351 routes, 0 errors, 0 warnings                              |
+| `python3 -m pytest tests/ -q -k "compliance or attestation or evaluation_credit or monthly_pace or mandatory_tier or session_attendance or rolling_requirement or credited_seat or seat_hours"` | ✅ 972 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                                                                                              | ✅ 0 errors                                                      |
+| `cd frontend && npm run lint`                                                                                                                                                                   | ✅ 0 errors/warnings (`--max-warnings 10`)                       |
+
+**Final disposition: 0 fixed (none needed — zero code delta), 0 newly
+flagged. CS-8 and `grace_period_days` (both owner-accepted, by design)
+remain the only standing OPEN items, re-verified unchanged.**
 
 ## Pass 18 (2026-12-03) — watchdog pickup, real delta ("Excused" status, threshold-order validation, department-local report bounds), 0 new findings
 

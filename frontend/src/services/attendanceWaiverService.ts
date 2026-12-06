@@ -55,7 +55,7 @@ const normalizePolicy = (policy: AttendanceWaiverPolicy): AttendanceWaiverPolicy
     typeof policy.attachment_retention_days === 'number' ? policy.attachment_retention_days : 365,
 });
 
-const normalizeEligibility = (answer: AttendanceWaiverEligibility): AttendanceWaiverEligibility => ({
+export const normalizeEligibility = (answer: AttendanceWaiverEligibility): AttendanceWaiverEligibility => ({
   ...answer,
   categories: asArray(answer.categories),
   attachment: answer.attachment ?? WaiverAttachmentMode.OFF,
