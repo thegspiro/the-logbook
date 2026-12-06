@@ -108,6 +108,12 @@ with the credit hours derived from them. The other corrections save, the
 editor stays open with the hours flagged, and the queue reload waits until
 the editor closes. Test: `ReviewSubmissionsPage.review.test.tsx`.
 
+**Follow-up (review comment 4818802470):** after that partial save the
+editor still compared against the record as it was before the save, so a
+field put back to its earlier value on the next save was not sent, and the
+first save's value stayed. The record returned by the partial save is now
+the baseline for the next one.
+
 #### TR2-40 — MED — The pipeline picker had no stale-response guard — ✅ FIXED
 
 Switching program could show the first program's requirements under the
