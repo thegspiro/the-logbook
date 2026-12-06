@@ -51,6 +51,15 @@ cut-over). Tests: an unsigned and a forged marker over a deleted chain, the only
 checkpoint stamped archived, and an unsigned marker over a truncated tail all
 fail verification; a chain emptied by genuine, attested archival still verifies.
 
+**Second follow-up (review of #4982).** `hmac.compare_digest` raises TypeError
+for a str holding non-ASCII text, and the stored attestation and the stored row
+hash are both columns a database writer can fill, so writing non-ASCII there
+left the verifier with an exception and no verdict. All four comparisons now
+go through `_digests_match`, which compares UTF-8 bytes, so a malformed value
+reads as tampering. Tests: a non-ASCII attestation (Latin and Cyrillic) is not
+an archived boundary and an emptied chain under it fails verification; a
+non-ASCII row hash fails on that row.
+
 #### SEC8-2 — LOW/MED — The audit log's date filters were UTC instants and dropped the end day — ✅ FIXED
 
 **Cause.** `start_date` and `end_date` on `GET /security/audit-logs` were naive
@@ -72,6 +81,11 @@ a midnight timestamp to a whole department day. The endpoint is
 instant compared exactly, both ends inclusive, as before. An instant without an
 offset is UTC, and an unparseable value is a 422. Both forms are tested over
 HTTP, one bound of each form included, and the wiki explains the difference.
+
+**Second follow-up (review of #4982).** A blank or whitespace-only bound was
+read as omitted, which silently widened the query. Only an absent parameter is
+omitted now; a blank one is a 422. No sender is affected: the audit-log screen
+sets no date filters, and the client drops unset ones.
 
 #### SEC8-3 — LOW/MED — An IP exception missed the same peer seen IPv4-mapped — ✅ FIXED
 

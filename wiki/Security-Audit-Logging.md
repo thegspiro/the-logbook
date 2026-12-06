@@ -287,7 +287,8 @@ what the value means:
 
 So `end_date=2026-02-01T00:00:00Z` stops at that instant and leaves out the
 rest of 1 February, while `end_date=2026-02-01` includes all of it. The two
-forms may be mixed, one per bound. Any other value is refused with a 422.
+forms may be mixed, one per bound. Any other value, a blank one included, is
+refused with a 422; leave a parameter out to leave that end open.
 
 Results are org-scoped by the `organization_id` column on `audit_logs`:
 stamped at write time (explicitly, or auto-resolved from the acting user),
