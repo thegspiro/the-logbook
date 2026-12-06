@@ -20,6 +20,11 @@ vi.mock('../services/api', () => ({
   },
 }));
 
+const mockGetSeriesEligibility = vi.fn();
+vi.mock('../services/attendanceWaiverSeriesService', () => ({
+  getSeriesEligibility: (...a: unknown[]) => mockGetSeriesEligibility(...a) as unknown,
+}));
+
 vi.mock('../contexts/ConfirmContext', () => ({ useConfirm: () => ({ confirm: vi.fn() }) }));
 vi.mock('./useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
@@ -33,14 +38,13 @@ const submitEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
 
 const mockSubmit = vi.fn();
 const mockDeclinedWithoutAsking = vi.fn();
-const mockGetSeriesEligibility = vi.fn();
 const workflow = {
   service: {
     submit: (...a: unknown[]) => mockSubmit(...a) as unknown,
     submitWithAttachments: vi.fn(),
     declinedWithoutAsking: (...a: unknown[]) => mockDeclinedWithoutAsking(...a) as unknown,
-    getSeriesEligibility: (...a: unknown[]) => mockGetSeriesEligibility(...a) as unknown,
   },
+  key: 'training_session',
   takesDocuments: false,
   sessionWord: 'session',
   sessionLabel: 'Session',
@@ -288,7 +292,7 @@ describe('useRSVPForm asking to be excused from a series', () => {
 
     await applyToSeries(result);
 
-    expect(mockGetSeriesEligibility).toHaveBeenCalledWith('e1');
+    expect(mockGetSeriesEligibility).toHaveBeenCalledWith('training_session', 'e1');
     const shown = result.current.excuse.series;
     expect(shown?.status).toBe('ready');
     expect(shown?.allowed.map((o) => o.event_id)).toEqual(['e1', 'e2', 'e4']);

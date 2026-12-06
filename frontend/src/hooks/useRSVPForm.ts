@@ -20,6 +20,7 @@ import { formatDate, formatDateTime } from '../utils/dateFormatting';
 
 import { useConfirm } from '../contexts/ConfirmContext';
 import { useExcuseRequestForm } from './useExcuseRequestForm';
+import { getSeriesEligibility } from '../services/attendanceWaiverSeriesService';
 import type { AttendanceWaiverEligibility, AttendanceWaiverSeriesOccurrence } from '../types/attendanceWaiver';
 import { TRAINING_WAIVER_WORKFLOW, type AttendanceWaiverWorkflow } from '../utils/attendanceWaiverWorkflows';
 
@@ -150,7 +151,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
     if (!excuseSeriesApplies || !eventId || !seriesWorkflow) return undefined;
     let cancelled = false;
     setSeriesAnswer({ eventId, status: 'loading', occurrences: [] });
-    seriesWorkflow.service.getSeriesEligibility(eventId).then(
+    getSeriesEligibility(seriesWorkflow.key, eventId).then(
       (occurrences) => {
         if (!cancelled) setSeriesAnswer({ eventId, status: 'ready', occurrences });
       },
@@ -314,7 +315,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
           seriesOccurrences = seriesAnswer.occurrences;
         } else {
           try {
-            seriesOccurrences = await excuse.workflow.service.getSeriesEligibility(eventId);
+            seriesOccurrences = await getSeriesEligibility(excuse.workflow.key, eventId);
           } catch {
             if (asking) {
               setSubmitError('The sessions in this series could not be checked. Try again.');

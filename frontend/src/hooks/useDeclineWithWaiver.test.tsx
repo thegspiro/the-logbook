@@ -16,6 +16,12 @@ const mockMeetingEligibility = vi.fn();
 const mockSubmit = vi.fn();
 const mockMeetingSubmit = vi.fn();
 const mockDeclinedWithoutAsking = vi.fn();
+// The series check is not under test here; its own module is mocked so the
+// waiver service mock above need not carry the route constants it reads.
+vi.mock('../services/attendanceWaiverSeriesService', () => ({
+  getSeriesEligibility: vi.fn(),
+}));
+
 vi.mock('../services/attendanceWaiverService', () => ({
   attendanceWaiverService: {
     getEligibility: (...a: unknown[]) => mockEligibility(...a) as unknown,
