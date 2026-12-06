@@ -141,6 +141,8 @@ class TestWhatOneCampaignSays:
             "raised": None,
             "percent": None,
             "bar": None,
+            "gift_count": None,
+            "donor_names": [],
         }
 
     @pytest.mark.parametrize(

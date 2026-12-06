@@ -8,8 +8,14 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockUpdate = vi.fn();
+const mockListNames = vi.fn();
+const mockDecide = vi.fn();
 vi.mock('../services/api', () => ({
-  fundraisingService: { updateCampaign: (...args: unknown[]) => mockUpdate(...args) as unknown },
+  fundraisingService: {
+    updateCampaign: (...args: unknown[]) => mockUpdate(...args) as unknown,
+    listCampaignPublicNames: (...args: unknown[]) => mockListNames(...args) as unknown,
+    decideCampaignPublicName: (...args: unknown[]) => mockDecide(...args) as unknown,
+  },
 }));
 
 const mockToastSuccess = vi.fn();
@@ -23,7 +29,7 @@ vi.mock('react-hot-toast', () => ({
 
 import { renderWithRouter } from '@/test/utils';
 import { CampaignPublicWebsiteControl } from './CampaignPublicWebsiteControl';
-import type { FundraisingCampaign } from '../types';
+import type { CampaignPublicName, FundraisingCampaign } from '../types';
 
 const campaign = (extra: Partial<FundraisingCampaign> = {}): FundraisingCampaign =>
   ({
@@ -42,6 +48,9 @@ const onChanged = vi.fn();
 beforeEach(() => {
   mockUpdate.mockReset();
   mockUpdate.mockResolvedValue({});
+  mockListNames.mockReset();
+  mockListNames.mockResolvedValue([]);
+  mockDecide.mockReset();
   mockToastSuccess.mockReset();
   mockToastError.mockReset();
   onChanged.mockReset();
@@ -64,6 +73,7 @@ describe('CampaignPublicWebsiteControl', () => {
         publicShowGoal: true,
         publicShowRaised: false,
         publicShowProgress: false,
+        publicDonorDisplay: 'off',
       })
     );
     expect(onChanged).toHaveBeenCalled();
@@ -98,6 +108,7 @@ describe('CampaignPublicWebsiteControl', () => {
         publicShowGoal: true,
         publicShowRaised: false,
         publicShowProgress: false,
+        publicDonorDisplay: 'off',
       })
     );
   });
@@ -147,5 +158,144 @@ describe('CampaignPublicWebsiteControl', () => {
     await waitFor(() => expect(mockToastError).toHaveBeenCalled());
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  describe('donors', () => {
+    const marked = (extra: Partial<FundraisingCampaign> = {}) => campaign({ publicPageEnabled: true, ...extra });
+    const waiting: CampaignPublicName = {
+      donationId: 'd-1',
+      name: 'Margaret Okafor',
+      donationDate: '2026-11-02T15:00:00Z',
+      status: 'pending',
+    };
+
+    it('sends the donor choice with every save', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<CampaignPublicWebsiteControl campaign={marked()} canManage onChanged={onChanged} />);
+
+      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByLabelText('Say nothing about donors')).toBeChecked();
+      await user.click(within(dialog).getByLabelText('Show the number of gifts'));
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(mockUpdate).toHaveBeenCalledWith('c-1', expect.objectContaining({ publicDonorDisplay: 'count' }))
+      );
+    });
+
+    it('does not load or show the names until names are chosen', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<CampaignPublicWebsiteControl campaign={marked()} canManage onChanged={onChanged} />);
+
+      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).queryByText('Names to review')).not.toBeInTheDocument();
+      expect(mockListNames).not.toHaveBeenCalled();
+
+      await user.click(within(dialog).getByLabelText('Show the names you have approved'));
+      expect(await within(dialog).findByText('Names to review')).toBeInTheDocument();
+      expect(mockListNames).toHaveBeenCalledWith('c-1');
+    });
+
+    it('approves a name with the text that was shown, and says how many are left', async () => {
+      mockListNames.mockResolvedValue([waiting]);
+      mockDecide.mockResolvedValue({ ...waiting, status: 'approved' });
+      const user = userEvent.setup();
+      renderWithRouter(
+        <CampaignPublicWebsiteControl
+          campaign={marked({ publicDonorDisplay: 'names' })}
+          canManage
+          onChanged={onChanged}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(await within(dialog).findByText('1 name is waiting for review.')).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Approve Margaret Okafor' }));
+
+      await waitFor(() => expect(mockDecide).toHaveBeenCalledWith('c-1', 'd-1', 'Margaret Okafor', 'approved'));
+      expect(await within(dialog).findByText('Every name has been reviewed.')).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Stop showing Margaret Okafor' })).toBeInTheDocument();
+      expect(within(dialog).queryByRole('button', { name: 'Approve Margaret Okafor' })).not.toBeInTheDocument();
+    });
+
+    it('declines a name', async () => {
+      mockListNames.mockResolvedValue([waiting]);
+      mockDecide.mockResolvedValue({ ...waiting, status: 'declined' });
+      const user = userEvent.setup();
+      renderWithRouter(
+        <CampaignPublicWebsiteControl
+          campaign={marked({ publicDonorDisplay: 'names' })}
+          canManage
+          onChanged={onChanged}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(await within(dialog).findByRole('button', { name: 'Decline Margaret Okafor' }));
+
+      await waitFor(() => expect(mockDecide).toHaveBeenCalledWith('c-1', 'd-1', 'Margaret Okafor', 'declined'));
+      expect(await within(dialog).findByText('Declined')).toBeInTheDocument();
+    });
+
+    it('reloads the list when a decision is refused, so a changed name is read afresh', async () => {
+      mockListNames.mockResolvedValueOnce([waiting]);
+      mockListNames.mockResolvedValue([{ ...waiting, name: 'Seymour Butts' }]);
+      mockDecide.mockRejectedValue(new Error('This name has changed'));
+      const user = userEvent.setup();
+      renderWithRouter(
+        <CampaignPublicWebsiteControl
+          campaign={marked({ publicDonorDisplay: 'names' })}
+          canManage
+          onChanged={onChanged}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(await within(dialog).findByRole('button', { name: 'Approve Margaret Okafor' }));
+
+      expect(await within(dialog).findByText('Seymour Butts')).toBeInTheDocument();
+      expect(mockToastError).toHaveBeenCalled();
+      expect(within(dialog).getByText('Waiting for review')).toBeInTheDocument();
+    });
+
+    it('says so when no gift carries a name that can be shown', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(
+        <CampaignPublicWebsiteControl
+          campaign={marked({ publicDonorDisplay: 'names' })}
+          canManage
+          onChanged={onChanged}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(
+        await within(dialog).findByText('No completed gift to this campaign carries a name that can be shown.')
+      ).toBeInTheDocument();
+    });
+
+    it('offers to try again when the names cannot be loaded', async () => {
+      mockListNames.mockRejectedValueOnce(new Error('offline'));
+      mockListNames.mockResolvedValue([waiting]);
+      const user = userEvent.setup();
+      renderWithRouter(
+        <CampaignPublicWebsiteControl
+          campaign={marked({ publicDonorDisplay: 'names' })}
+          canManage
+          onChanged={onChanged}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Public website' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(await within(dialog).findByRole('button', { name: 'Try again' }));
+      expect(await within(dialog).findByText('Margaret Okafor')).toBeInTheDocument();
+    });
   });
 });
