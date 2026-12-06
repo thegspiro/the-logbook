@@ -5166,7 +5166,7 @@ export const SHOTS = [
     route: "/scheduling",
     selector: 'div:has(> h3:text-is("Platoon A Roster"))',
     alt: "Platoon A's roster distinguishes a member On leave from a member on Time off",
-    expect: { selector: 'div:has(> h3:text-is("Platoon A Roster")) span:text-is("Time off")' },
+    expect: { selector: 'div:has(> h3:text-is("Platoon A Roster")):has(span:text-is("Time off")):has(span:text-is("On leave"))' },
     beforeNavigate: (page) => page.route(/\/api\/v1\/scheduling\/shifts\/[^/?]+$/, async (route) => {
       const response = await route.fetch();
       if (!response.ok()) return route.fulfill({ response });
@@ -5186,7 +5186,7 @@ export const SHOTS = [
       await openPlatoonShift(page);
       const roster = page.locator('div:has(> h3:text-is("Platoon A Roster"))');
       await roster.getByText("On leave", { exact: true }).first().waitFor();
-      await roster.getByText("Time off", { exact: true }).waitFor();
+      await roster.getByText("Time off", { exact: true }).first().waitFor();
     },
     allowEmptyState: true,
   },
