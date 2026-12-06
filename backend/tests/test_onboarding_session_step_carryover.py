@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
@@ -495,3 +496,139 @@ class TestAnEditedDraftAfterRenewal:
         assert await _station_names(db_session, untracked) == [f"Training {marker}"]
         assert await _stations_named(db_session, org_id, f"North {marker}") == 1
         assert await _stations_named(db_session, org_id, f"East {marker}") == 1
+
+
+class TestOneSubmittedRowMatchesOneSavedRow:
+    """PR #4984 review (Devin 4818854650). North is saved as station 1; another
+    tab adds South as station 2. The first tab's session lapses and it resends
+    North renumbered to 2. Matching by name or number marked North (by name)
+    and South (by number) for replacement, so South was deleted and only North
+    was recreated. A row now resolves to at most one saved station, and a
+    number already held by a station the save is not replacing is refused."""
+
+    async def _north_then_south(self, db: AsyncSession):
+        org_id = await _setup_org_id(db)
+        marker = uuid.uuid4().hex[:6]
+        first = await _lapsed_session(db, {"department": {"organization_id": org_id}})
+        first.expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        first.created_at = datetime.now(timezone.utc) - timedelta(minutes=20)
+        await db.flush()
+        north = await _post_stations(
+            db,
+            first,
+            StationRequest(name=f"North {marker}", station_number=f"1-{marker}"),
+        )
+        assert north.record_ids
+        # The second tab: a session of its own, which carries North.
+        second = await _mint(db)
+        second.created_at = datetime.now(timezone.utc) - timedelta(minutes=10)
+        await db.flush()
+        await _post_stations(
+            db,
+            second,
+            StationRequest(name=f"South {marker}", station_number=f"2-{marker}"),
+        )
+        second.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        first.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        await db.flush()
+        renewed = await _mint(db)
+        return org_id, marker, north.record_ids[0], renewed
+
+    async def _assert_both_remain(self, db: AsyncSession, org_id: str, marker: str):
+        assert await _stations_named(db, org_id, f"North {marker}") == 1
+        assert await _stations_named(db, org_id, f"South {marker}") == 1
+        south = await db.execute(
+            select(Facility.facility_number).where(
+                Facility.organization_id == org_id,
+                Facility.name == f"South {marker}",
+            )
+        )
+        assert south.scalar_one() == f"2-{marker}"
+
+    async def test_renumbering_onto_a_saved_station_is_refused(
+        self, db_session: AsyncSession
+    ):
+        org_id, marker, north_id, renewed = await self._north_then_south(db_session)
+
+        with pytest.raises(HTTPException) as refused:
+            await _post_stations(
+                db_session,
+                renewed,
+                StationRequest(
+                    name=f"North {marker}",
+                    station_number=f"2-{marker}",
+                    record_id=north_id,
+                ),
+            )
+
+        assert refused.value.status_code == 409
+        assert f"South {marker}" in refused.value.detail
+        await self._assert_both_remain(db_session, org_id, marker)
+
+    async def test_a_name_and_number_naming_two_stations_are_refused(
+        self, db_session: AsyncSession
+    ):
+        """The fallback for a draft without ids: the name points at North and
+        the number at South, so the row cannot be resolved to one station."""
+        org_id, marker, _north_id, renewed = await self._north_then_south(db_session)
+
+        with pytest.raises(HTTPException) as refused:
+            await _post_stations(
+                db_session,
+                renewed,
+                StationRequest(name=f"North {marker}", station_number=f"2-{marker}"),
+            )
+
+        assert refused.value.status_code == 409
+        assert f"South {marker}" in refused.value.detail
+        await self._assert_both_remain(db_session, org_id, marker)
+
+    async def test_two_rows_with_one_number_are_refused(self, db_session: AsyncSession):
+        org_id, marker = await _setup_org_id(db_session), uuid.uuid4().hex[:6]
+        session = await _lapsed_session(
+            db_session, {"department": {"organization_id": org_id}}
+        )
+
+        with pytest.raises(HTTPException) as refused:
+            await _post_stations(
+                db_session,
+                session,
+                StationRequest(name=f"East {marker}", station_number=f"3-{marker}"),
+                StationRequest(name=f"West {marker}", station_number=f"3-{marker}"),
+            )
+
+        assert refused.value.status_code == 409
+
+    async def test_renumbering_a_unit_onto_a_saved_unit_is_refused(
+        self, db_session: AsyncSession
+    ):
+        """With a record id, the id alone identifies the unit: its new number
+        must not also claim, and delete, the saved unit that already has it."""
+        org_id, marker = await _setup_org_id(db_session), uuid.uuid4().hex[:6]
+        first = await _lapsed_session(
+            db_session, {"department": {"organization_id": org_id}}
+        )
+        first.expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        saved = await _post_apparatus(
+            db_session,
+            first,
+            ApparatusRequest(unit_number=f"E{marker}"),
+            ApparatusRequest(unit_number=f"L{marker}"),
+        )
+        assert saved.record_ids and len(saved.record_ids) == 2
+        first.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        await db_session.flush()
+        renewed = await _mint(db_session)
+
+        with pytest.raises(HTTPException) as refused:
+            await _post_apparatus(
+                db_session,
+                renewed,
+                ApparatusRequest(
+                    unit_number=f"L{marker}", record_id=saved.record_ids[0]
+                ),
+            )
+
+        assert refused.value.status_code == 409
+        assert await _units_numbered(db_session, org_id, f"E{marker}") == 1
+        assert await _units_numbered(db_session, org_id, f"L{marker}") == 1
