@@ -16,17 +16,84 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** PR #4989 (Feature 20, Compliance, pass 19) merged into `main`
-as `c26c4a6d9` — confirmed via a fresh
-`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+**None.** PR #4998 (Feature 21, Admin hours, pass 19) merged into `main`
+as `98b6dca5c` — confirmed via a fresh
+`gh api -X GET "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
 (this pass's own Step 0 check, 2026-12-06, run before starting) returning
-zero `claude/security-review-*` results. Row 21 (Admin hours) was confirmed
-the next `⬜` row by reading `PROGRESS.md` directly on a freshly-reset
-`main` (the local checkout had been left on the now-merged
-`claude/security-review-compliance-p19` branch by the session that opened
-#4989; `git checkout main && git reset --hard origin/main` got it back onto
-`main` before any review work started). See the superseded block below for
-pass 19's own Feature 20 write-up (0 fixed, 0 new findings).
+zero `claude/security-review-*` results. Row 22 (Grants & fundraising) was
+confirmed the next `⬜` row by reading `PROGRESS.md`'s rotation table
+directly on a freshly-reset `main` (`git checkout main && git reset --hard
+origin/main`, since the local checkout had been left on the now-merged
+`claude/security-review-admin-hours-p19` branch by the session that opened
+#4998). See the superseded block below for pass 19's own Feature 21
+write-up (1 fixed — AH21-5, LOW).
+
+This iteration worked **22 (Grants & fundraising), pass 19** — a watchdog
+pickup, 0 fixed, 0 new findings. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`, `GF-22-grants-fundraising.md`'s own
+18-pass history, `docs/module-audit/grants-fundraising.md` (all findings
+✅ FIXED), and app-review's `docs/app-review/grants-fundraising.md` — whose
+**pass 8 (2026-12-05) postdates this rotation's own pass 18 (2026-12-03)**,
+so its new public-surface delta had not yet been re-verified from the
+security lens.
+
+**Real delta since pass 18: a new public surface, already shipped and
+tested.** Baseline `ca780060b` (pass 18's own merge, PR #4900). App-review
+B14's pass 8 (commit `88ba4f44d`, "Public website: fundraising goals on the
+Support page") added a new service (`app/services/public_site_fundraising.py`),
+two migrations (`a3d7e1c5f9b2`, `b6e2f8a4d1c7` — three `nullable=False`
+boolean switches, all `server_default="0"`, no backfill needed), three new
+`FundraisingCampaign` columns and a `public_site_settings.show_fundraising`
+switch, feeding the existing, already-reviewed `/public-site/support`
+route (Feature 03's `site.py` — no new route). Reviewed against all seven
+checklist dimensions directly (not cited from the app-review write-up):
+anonymous but rate-limited (240 req/min/IP, unchanged mechanism) and
+`no-store`; the org id comes from the single-department `_site()` lookup,
+never client input, so no IDOR/XC-3 surface exists on this path; the query
+is org- and status-filtered and capped at `MAX_GOALS = 24` (not `all()`);
+`Donor`/`Donation` are never queried on this path (grepped), so GF-8/GF-9's
+masking has nothing to protect and nothing to have missed; campaign
+name/description render through the router's autoescaping Jinja2
+environment with no `|safe` filter in `support.html`; each figure
+(goal/raised/progress) is a separate `fundraising.manage`-gated,
+off-by-default choice on the campaign, now itself audited
+(`campaign_public_website_changed`, the one-line `grants.py` change in this
+window). Found sound — 0 new findings. Full write-up:
+[`GF-22-grants-fundraising.md`](./GF-22-grants-fundraising.md) (Pass 19
+section).
+
+**Route surface re-enumerated, unchanged:** 46 routes in `grants.py` (19
+`fundraising.view` / 27 `fundraising.manage`), 9 in `zeffy.py`, 1 in
+`zeffy_webhook.py` (public, signature-verified, by design) — all
+byte-identical in permission wiring to pass 18. `scripts/
+check_route_permissions.py --strict`: 351 routes repo-wide (up from 348,
+growth outside this feature), 0 errors/warnings.
+`check_endpoint_permissions.py --strict`: 2414 handlers, 0 errors/warnings.
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`, `validate_migrations.py --strict` (866
+revisions, single head `1a54c458c998`), `generate_schema_docs.py --check`
+(up to date), scoped backend suite (`-k "grant or fundraising or donor or
+pledge or zeffy or federal_program or public_site_fundraising"`: 1713
+passed, 1 pre-existing environment-only skip `py_vapid`, up from 1689 at
+pass 18), frontend typecheck clean (0 errors), frontend lint clean (exit 0
+— 5 pre-existing warnings in an unrelated file, `ShiftBoard.test.tsx`,
+under the `--max-warnings 10` budget), `npx vitest run
+src/modules/grants-fundraising` (247 passed, 48 files — up from 217/43),
+`testingRegistry.test.ts` (12 passed, unchanged — no new page route).
+
+**Next feature:** 23 (Medical supplies) — ⬜, once this PR merges.
+
+**PR (this pass, pass 19)** —
+[#4999](https://github.com/thegspiro/the-logbook/pull/4999), branch
+`claude/security-review-grants-fundraising-p19` (the pre-existing
+`claude/security-review-grants-fundraising` branch from an earlier,
+already-merged pass was not reused, per Pitfall #24). Subscribed to PR
+activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 19,
+PR #4998, merged), preserved for history</summary>
 
 This iteration worked **21 (Admin hours), pass 19** — a watchdog pickup,
 1 fixed (AH21-5, LOW). Prior art loaded first: `CHECKLIST.md`,
@@ -102,6 +169,8 @@ suite (`-k "admin_hours"`: 196 passed, 1 pre-existing environment-only skip
 `claude/security-review-admin-hours-p19` (the pre-existing
 `claude/security-review-admin-hours` branch from an earlier pass was not
 reused, per Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 20, Compliance, pass 19,
@@ -33066,7 +33135,7 @@ repeated here.
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,361 L, re-enumerated by AST pass 19, unchanged from pass 17/18), `services/skills_testing_service.py` (1,618 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                               | ✅     |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 19, unchanged from pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                | ✅     |
-| 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 18); frontend `modules/grants-fundraising`                                                                                                                                                                                                                                                            | ⬜     |
+| 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 19 — unchanged from pass 18); `services/public_site_fundraising.py` (added pass 19 — feeds Feature 03's `site.py` `/support` route; no new route of its own); frontend `modules/grants-fundraising`                                                                                                   | ✅     |
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 18 (unchanged from pass 17); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                                                                                               | ⬜     |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 17 (unchanged since pass 14); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                | ⬜     |
@@ -33249,6 +33318,85 @@ whole.
 ---
 
 ## Log
+
+### 2026-12-06 — Feature 21 (Admin hours, pass 19) merged (PR #4998); Feature 22 (Grants & fundraising, pass 19): 0 fixed, 0 new findings; new public fundraising-goals surface (app-review B14 pass 8) re-verified good against all seven dimensions
+
+Step 0: a fresh `gh api -X GET "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+found zero `claude/security-review-*` results, confirming PR #4998
+(Feature 21, Admin hours, pass 19) had merged into `main` as `98b6dca5c`.
+The local checkout was reset onto fresh `main` (`git checkout main && git
+reset --hard origin/main`). Row 22 (Grants & fundraising) was the next `⬜`
+row per the rotation table and was flipped to `🔄`. A never-before-used
+branch name was picked (`claude/security-review-grants-fundraising-p19`),
+since `claude/security-review-grants-fundraising` already existed as an
+earlier pass's (merged) branch — Pitfall #24.
+
+Prior art loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+`GF-22-grants-fundraising.md`'s own 18-pass history (all standing items
+resolved by owner decision — GF-27a and GF-33's "flagged" status both
+superseded by a later "resolved" note, re-verified rather than trusted from
+the blockquote alone), `docs/module-audit/grants-fundraising.md` (all
+findings ✅ FIXED), and `docs/app-review/grants-fundraising.md`, whose
+**pass 8 (2026-12-05) postdates this rotation's own pass 18 (2026-12-03)**
+— a genuinely new delta this rotation had not yet seen.
+
+Baseline `ca780060b` (PR #4900, pass 18's own merge) to head. Backend:
+`grants.py`, `zeffy.py`, `zeffy_webhook.py`, `zeffy_service.py`,
+`grant_federal_programs.py`, `grant_service.py`, `models/zeffy.py`,
+`schemas/zeffy.py` byte-identical to pass 18 (confirmed per-file, not from
+a combined diff). The real delta: app-review B14 pass 8's commit
+`88ba4f44d` ("Public website: fundraising goals on the Support page") — a
+new service (`app/services/public_site_fundraising.py`), two migrations
+(three `nullable=False` boolean switches, `server_default="0"`, no
+backfill needed), three new `FundraisingCampaign` columns and a
+`public_site_settings.show_fundraising` switch, feeding the already-
+existing, already-reviewed `/public-site/support` route (Feature 03's
+`site.py` — no new route added), plus a one-line `grants.py` change and a
+new audit event (`campaign_public_website_changed`) in
+`fundraising_service.update_campaign`. `dfd7d4946`'s only grants-adjacent
+change is a cosmetic placeholder string, no security surface.
+
+Reviewed the new surface against all seven checklist dimensions directly
+(not cited from the app-review write-up): anonymous but rate-limited (240
+req/min/IP, the router's pre-existing mechanism) and `no-store`; the org id
+comes from the single-department `_site()` lookup (`select(Organization)
+.limit(2)`), never client input, so there is no IDOR/XC-3 surface on this
+path and no FK to validate (no XC-1 surface either); the query is
+org/status/active-filtered and capped at `MAX_GOALS = 24` (not `all()`);
+`Donor`/`Donation` are never queried on this path (grepped the new service
+file) — GF-8/GF-9's donor-privacy masking has nothing to protect here, and
+nothing to have missed; campaign name/description render through the
+router's autoescaping Jinja2 environment with no `|safe` filter anywhere in
+`support.html`; each figure (goal/raised/progress) and the listing choice
+itself are four separate `fundraising.manage`-gated, off-by-default
+choices on the campaign, now also audited. Found sound — 0 new findings.
+Fresh AST route enumeration: 46/9/1 routes, unchanged, permission strings
+unchanged (19 `fundraising.view` / 27 `fundraising.manage` in `grants.py`).
+`check_route_permissions.py --strict`: 351 routes repo-wide (up from 348,
+growth outside this feature), 0 errors/warnings.
+`check_endpoint_permissions.py --strict`: 2414 handlers, 0
+errors/warnings. All of GF-1 through GF-9, GF-14, GF-15, GF-24a, GF-27a,
+GF-33, GF-35, GF-36 re-confirmed unchanged and still resolved; the five LIKE
+escaping call sites still carry `escape=LIKE_ESCAPE_CHAR`; no CSV export
+anywhere in this module; `apiCache.ts`'s bare `/grants` entry still covers
+the module (including `/grants/donors`) even though this module's own
+axios instance never consults the cache either way.
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`, `validate_migrations.py --strict` (866
+revisions, single head `1a54c458c998`), `generate_schema_docs.py --check`
+(up to date), scoped backend suite (`-k "grant or fundraising or donor or
+pledge or zeffy or federal_program or public_site_fundraising"`: 1713
+passed, 1 pre-existing environment-only skip `py_vapid`, up from 1689 at
+pass 18), frontend typecheck clean, frontend lint clean (exit 0 — 5
+pre-existing warnings in an unrelated file, `ShiftBoard.test.tsx`, under
+the `--max-warnings 10` budget), `npx vitest run
+src/modules/grants-fundraising` (247 passed, 48 files, up from 217/43),
+`testingRegistry.test.ts` (12 passed, unchanged — no new page route). Full
+write-up: [`GF-22-grants-fundraising.md`](./GF-22-grants-fundraising.md)
+(Pass 19 section).
+
+---
 
 ### 2026-12-06 — Feature 20 (Compliance, pass 19) merged (PR #4989); Feature 21 (Admin hours, pass 19): 1 fixed (AH21-5, LOW), 0 new findings; zero backend/frontend delta since pass 18; AH2-2/AH2-3/AH2-4/AH2-27/AH2-28/AH2-29 reconfirmed still open by direct re-read
 
