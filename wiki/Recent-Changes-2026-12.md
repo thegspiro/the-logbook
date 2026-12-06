@@ -5,6 +5,14 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Training guide review: December 6, 2026
+
+The [Training & Certification guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md#find-the-right-training-workflow)
+now points you straight to the steps for logging your own training, recording
+a crew drill, managing a cohort, or importing outside completions. The
+instructions also explain who approves crew credit and which providers award
+credit automatically. No app behavior changed.
+
 ## Recent changes: December 5 – 6, 2026
 
 The engineering audit is

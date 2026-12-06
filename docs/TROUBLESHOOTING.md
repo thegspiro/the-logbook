@@ -6756,11 +6756,12 @@ user = User(..., status=UserStatus.ACTIVE, ...)
 ```bash
 cd /path/to/the-logbook
 git pull origin main
-docker-compose down -v  # -v removes volumes for fresh start
 docker-compose up --build
 ```
 
-**⚠️ Note:** The `-v` flag removes database volumes. Since these fixes relate to onboarding (before data entry), no data will be lost.
+If the update fails with a schema or migration error, preserve the existing
+volumes and follow [Recover from a failed upgrade](./BACKUP.md#recover-from-a-failed-upgrade).
+An incomplete onboarding screen does not prove the database is empty.
 
 ### Verifying the Fixes
 

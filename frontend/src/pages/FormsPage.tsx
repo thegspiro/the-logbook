@@ -56,7 +56,7 @@ import { useTablist } from '../hooks/useTablist';
 import { StatGrid } from '../components/ux/StatGrid';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 
-type FormCategory = 'all' | 'Safety' | 'Operations' | 'Administration' | 'Training';
+type FormCategory = 'all' | 'Safety' | 'Operations' | 'Administration' | 'Training' | 'Other';
 
 // The API stores status and category in lowercase; show them as labels.
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
@@ -707,6 +707,7 @@ const FormsPage: React.FC = () => {
                 <option value="Operations">Operations</option>
                 <option value="Administration">Administration</option>
                 <option value="Training">Training</option>
+                <option value="Other">Other</option>
               </select>
             </div>
           </div>
@@ -1197,7 +1198,13 @@ const FormsPage: React.FC = () => {
               {/* Preview & Submit Tab */}
               {detailTab === 'preview' && (
                 <div className="card-secondary p-6">
-                  <FormRenderer formId={editingForm.id} submitLabel="Submit Form" allowResubmit />
+                  <FormRenderer
+                    formId={editingForm.id}
+                    submitLabel="Submit Form"
+                    // A one-per-person form refuses a second response, so
+                    // offering one only led to the server's refusal.
+                    allowResubmit={editingForm.allow_multiple_submissions}
+                  />
                 </div>
               )}
 
@@ -1291,6 +1298,7 @@ const FormsPage: React.FC = () => {
                         <option value="Operations">Operations</option>
                         <option value="Administration">Administration</option>
                         <option value="Training">Training</option>
+                        <option value="Other">Other</option>
                       </select>
                     </div>
                     <FormField

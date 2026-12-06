@@ -18,7 +18,11 @@ export function useEmbedHeight(enabled: boolean, slug: string | undefined): void
 
     let last = 0;
     const report = () => {
-      const height = Math.ceil(document.documentElement.scrollHeight);
+      // The body, not the root element: the root's scroll height is never
+      // below the viewport, which inside the frame is the iframe itself, so
+      // a form that got shorter (a branch hidden, a submission received)
+      // left the frame at its tallest with empty space beneath.
+      const height = Math.ceil(document.body.scrollHeight);
       if (height === last) return;
       last = height;
       window.parent.postMessage({ type: EMBED_HEIGHT_MESSAGE, slug, height }, '*');

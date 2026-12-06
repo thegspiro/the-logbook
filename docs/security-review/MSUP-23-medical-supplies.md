@@ -9,7 +9,133 @@
 2026-10-30 (pass 18, PR #3848), 2026-11-03 (pass 19, PR #3976),
 2026-11-11 (pass 20, PR #4228), 2026-11-21 (pass 21, PR #4504),
 2026-11-25 (pass 22, PR #4698), 2026-11-30 (pass 23, PR #4799),
-2026-12-03 (pass 24, PR #4901)
+2026-12-03 (pass 24, PR #4901), 2026-12-06 (pass 25, PR #5002)
+
+## Pass 25 (2026-12-06) — 0 fixed, 0 new findings (watchdog pickup)
+
+**Watchdog pickup.** The orchestrating session confirmed Step 0 before
+handing this iteration off: `gh api repos/thegspiro/the-logbook/pulls
+-f state=open -f per_page=100` returned zero PRs with a
+`claude/security-review-` head branch — PR #4999 (Feature 22, Grants &
+fundraising, pass 19) had just merged as `2512d97c6`. Row 23 (Medical
+supplies) confirmed as the first `⬜` row in `PROGRESS.md`'s rotation table
+against a freshly fetched `origin/main`.
+
+**Scope check — re-enumerated by AST, not diffed.** Walked every `@router.`
+decorator in `medical_supplies.py` with a standalone AST script (not grep),
+extracting each route's method, path and the `require_permission(...)`
+dependency embedded in its signature: **29 routes**, unchanged from pass 24.
+Every one carries `Depends(require_permission(...))`, and the sensitivity
+split is unchanged — a `.view_medical`/`.view` OR-gate on every `GET`, a
+`.manage_medical`/`.manage` OR-gate on every `POST`/`PATCH`/`DELETE` and on
+both CSV export routes (exports require `.manage`, not merely `.view`, the
+one place this router intentionally diverges from "reads get `.view`").
+`backend/tests/permissionless_route_baseline.txt`: 0 entries for
+`medical_supplies.py` (grepped directly).
+
+`git diff --stat 3daa487ce..origin/main` (pass 24's own merge commit,
+`3daa487ce`, PR #4901) restricted to this feature's own files and the
+shared service methods its router calls (`medical_supplies.py`,
+`app/mcp/tools/medical_supplies.py`, `models/inventory.py`,
+`schemas/inventory.py`, `inventory_service.py`,
+`equipment_check_service.py`, `scheduled_tasks.py`,
+`frontend/src/modules/medical-supplies/`) found **zero** changes to
+`medical_supplies.py`, `app/mcp/tools/medical_supplies.py`,
+`models/inventory.py`, `schemas/inventory.py`, `inventory_service.py` or
+the frontend module — confirmed by an empty diffstat for all six, not
+assumed. The real delta is confined to two files, neither reachable from
+this feature's own router:
+
+- **`equipment_check_service.py` (+112/−35 lines, whole hunk above line
+  3340 of the pre-image):** reworks `get_last_check_results` and the seal
+  prefill to share a new `_latest_finished_check` helper (ordering the "last
+  check" by completion time rather than start time, and requiring a
+  standalone check to have covered every checkable template item before it
+  counts as "the last check"). `medical_supplies.py` calls exactly two
+  methods on this service — `apparatus_expiring_stock` (line 4520 in the
+  current file) and `get_item_deployments` (line 4396) — confirmed by grep
+  for every call site in `medical_supplies.py` and by line position in
+  `equipment_check_service.py`: every hunk in this diff sits at lines
+  3189–3340 of the pre-image, well above both methods, and neither method
+  calls `_latest_finished_check`/`get_last_check_results`. Belongs to
+  Equipment check & shifts (Feature 14, already ✅). **No finding against
+  this feature.**
+- **`scheduled_tasks.py` (+643/−429 lines across the window):** `grep -ic
+"medical_suppl\|lot_recall"` against the diff text itself: 0 hits. The 16
+  lines matching a bare `medical` substring are all `medical_screening`
+  (Feature 09, a different feature — member PHI, not department stock) —
+  `run_medical_screening_appointment_reminders`, a new scheduled task for a
+  day-before screening-appointment email, plus its `SCHEDULE`/
+  `TASK_RUNNERS`/`TASK_INTERVALS_SECONDS` registrations. No medical-supplies
+  symbol appears anywhere in this file's diff.
+
+No other commit in range touches any of this feature's files; no new
+migration touches `inventory_lot_recalls`, `InventoryLot`, `InventoryItem`
+or any medical-supplies table (`git log 3daa487ce..origin/main --oneline --
+backend/alembic/versions/` lists 10 new migration files, none for this
+feature — confirmed by name and by grep for `medical_suppl`/`lot_recall` in
+each, 0 hits; all 10 belong to short links, recruitment-pause retention, or
+medical-_screening_ appointment reminders).
+
+**Re-verified directly against current code, not re-cited from pass 24's
+prose:**
+
+- **Tenant isolation (§3):** `InventoryService.record_lot_recall`/
+  `lift_lot_recall` (`inventory_service.py:2585-2657`) re-read in full:
+  both filter `organization_id` directly, and `record_lot_recall` locks the
+  item row (`with_for_update()`) before the duplicate-active-recall check,
+  which is itself a locking read rather than a plain `SELECT` — the
+  Pitfall #27 shape, unchanged since pass 9's INV2-6 fix.
+- **MSUP-4 and MSUP-11, re-read at their current lines, not cited.**
+  `list_lots` (`inventory_service.py:9912-9925`) and `get_expiring_lots`
+  (`inventory_service.py:10504-10547`) both still have no `limit`/
+  pagination and both still filter `organization_id` on every branch —
+  the gap is exactly as described (checklist §6, "List endpoints and
+  exports are bounded"), unchanged, and both remain owner-accepted
+  (2026-10-05) in `docs/KNOWN_LIMITATIONS.md`.
+- **CSV safety (§4):** `grep -n "SafeCsvWriter" medical_supplies.py`: 4 hits
+  (the import plus the 3 call sites — item export, lot export, import
+  template), unchanged.
+- **MCP tools:** `app/mcp/tools/medical_supplies.py` re-read in full
+  (byte-identical to pass 24) — all four tools remain read-only, gated on
+  `VIEW_PERMISSIONS`, pinned to `MEDICAL_ITEM_TYPES` and the caller's own
+  `organization_id` via `org_uuid(principal)`.
+- **Frontend (HIPAA/PII, §5):** `UNCACHEABLE_PREFIXES`
+  (`frontend/src/utils/apiCache.ts`) still excludes `/medical-screening/`
+  and not `/medical-supplies/` — unchanged, still the correct split
+  (department stock data here, not member PHI). `grep -rn
+"window\.\(confirm\|alert\|prompt\)("` and `dangerouslySetInnerHTML` over
+  `frontend/src/modules/medical-supplies/`: 0 hits for both.
+- **MSUP-15's fix (general-inventory `ItemFormModal.tsx` hiding the
+  Quantity input for a lot-stocked item) spot-checked still present:**
+  `isLotStocked` guard confirmed in the medical-domain-specific
+  `MedicalItemFormModal.tsx:137`, unchanged.
+
+**0 new findings.** MSUP-1 through MSUP-27 all re-verified intact. MSUP-4
+and MSUP-11 remain the only open items, both owner-accepted (2026-10-05,
+confirmed still recorded in `docs/KNOWN_LIMITATIONS.md`) and unchanged.
+
+### Completion gate (pass 25)
+
+| Check                                                                                  | Result                                                                                                            |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (flake8 7.4.1, CI's pinned version)                      | ✅ clean                                                                                                          |
+| `black --check app/ tests/ alembic/` (black 26.10.1, CI's pinned version)              | ✅ clean — 3725 files unchanged                                                                                   |
+| `isort --check-only app/ tests/ alembic/` (isort 9.0.2, CI's pinned version)           | ✅ clean                                                                                                          |
+| `python3 scripts/validate_migrations.py --strict`                                      | ✅ 866 revisions, single head `1a54c458c998`                                                                      |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                      | ✅ 351 routes, 0 errors, 0 warnings                                                                               |
+| `python3 scripts/generate_schema_docs.py --check`                                      | ✅ `DATABASE_SCHEMA.md` up to date                                                                                |
+| `python3.13 -m pytest tests/ -q -k "medical_supplies or medical_supply or lot_recall"` | ✅ 216 passed, 1 pre-existing environment-only skip (`py_vapid`)                                                  |
+| `cd frontend && npm run typecheck`                                                     | ✅ 0 errors                                                                                                       |
+| `cd frontend && npm run lint`                                                          | ✅ 0 errors, 5 pre-existing warnings in an unrelated file (`ShiftBoard.test.tsx`), well under `--max-warnings 10` |
+| `npx vitest run src/modules/medical-supplies`                                          | ✅ 210 passed (10 files)                                                                                          |
+
+No source file was modified by this pass itself — a true re-verification
+pass. The real delta since pass 24 (an equipment-check "last check" prefill
+rework belonging to a different, already-✅ feature, a medical-_screening_
+appointment-reminder task belonging to a different, already-✅ feature, and
+ten new migrations none of which touch this feature's tables) was already
+merged to `main` by other, non-rotation work and is reviewed clean above.
 
 ## Pass 24 (2026-12-03) — 0 fixed, 0 new findings (watchdog pickup)
 

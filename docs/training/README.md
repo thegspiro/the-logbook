@@ -46,7 +46,7 @@ Welcome to the training documentation for The Logbook. These guides are designed
 - [Privacy & Your Data](./17-privacy-data-rights.md) - Sections 1-4 (your privacy choices, downloading your data, what officers can see)
 - [Mobile & PWA Usage](./10-mobile-pwa.md) - Installing the app on your phone, QR scanning, mobile tips
 - [Membership Management](./01-membership.md) - Sections 1-2 (directory, profiles)
-- [Training & Certification](./02-training.md) - Sections 1-3, 5 (My Training, submitting, courses, programs)
+- [Training & Certification](./02-training.md#15-minute-member-path) - Start with the member lesson, then use the [workflow finder](./02-training.md#find-the-right-training-workflow) for courses, programs and session absences.
 - [Shifts & Scheduling](./03-scheduling.md) - Sections 2-5 (calendar, my shifts, open shifts, assignments)
 - [Events & Meetings](./04-events-meetings.md) - Sections 1-2, 7-8 (events, RSVP, action items, voting)
 - [Inventory Management](./05-inventory.md) - Section 3 (your assignments)
@@ -56,7 +56,7 @@ Welcome to the training documentation for The Logbook. These guides are designed
 
 All of the above, plus:
 
-- [Training & Certification](./02-training.md) - Sections 4, 6-13 (multi-class courses & cohorts, officer dashboard, reviews, compliance, integrations)
+- [Training & Certification](./02-training.md#officer-review-path) - Start with reviewing a submission, then use the [workflow finder](./02-training.md#find-the-right-training-workflow) for crew drills, cohorts, requirements, compliance and imports.
 - [Skills Testing](./09-skills-testing.md) - Template creation, test administration, scoring, results
 - [Shifts & Scheduling](./03-scheduling.md) - All sections including templates, platoon rotations, and reports
 - [Events & Meetings](./04-events-meetings.md) - Sections 3-6, 9-10 (QR setup, creating events, templates, minutes, outreach pipeline)

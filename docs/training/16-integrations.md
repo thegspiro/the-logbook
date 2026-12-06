@@ -1515,8 +1515,9 @@ Available providers:
 - **Target Solutions** — course and policy completions from its Training
   Records report (see below)
 - **Lexipol** — policy training
-- **iAmResponding** — response tracking
-- **Custom API** — any other provider that can send records
+- **I Am Responding** — training logged through I Am Responding
+- **Custom API** — pulls from a compatible REST endpoint; it does not accept
+  incoming pushes
 
 **Only Target Solutions credits completions automatically.** A Target Solutions
 completion whose member is matched becomes a training record straight away.
@@ -1563,9 +1564,8 @@ or membership number is on file — unless an officer has set or cleared that
 mapping by hand.
 
 **Mapping a member by hand.** Open the provider's **Mappings**, go to the
-**Users** tab and pick the member from that person's list. Their waiting
-completions move to that member. They are credited the next time a sync or an
-uploaded report includes them.
+**Users** tab and pick the member from that person's list. Waiting completions
+are imported immediately, including older entries outside the sync window.
 
 **Hours.** Credit hours come from the report's **Duration (hours)** column, the
 hours the course is accredited for. They never come from **Time Spent In

@@ -8,6 +8,9 @@ program enrollments, external training integrations, and compliance reporting.
 > **Developers:** routes, API endpoints, the data model and the frontend
 > architecture are on [Training Module — Developer Reference](Module-Training-Developer).
 
+For step-by-step instructions, start with the [Training & Certification
+guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md#find-the-right-training-workflow).
+
 ## Key Features
 
 - **Training Requirements** — Hours, courses, certifications, shifts, calls,
@@ -37,9 +40,10 @@ program enrollments, external training integrations, and compliance reporting.
   cohort generator that creates every class's event, session and RSVPs at once
 - **Event-Driven Session Credit** — Finalizing a Training event's attendance
   writes each attendee's training record
-- **Self-Reported Training** — Members submit training (with a certificate
-  attached) for officer review; approved training can be applied to a pipeline
-  requirement
+- **Self-Reported Training** — Members submit training for officer review; the
+  department decides whether evidence is required. Members who can serve as a
+  shift officer and training managers can record a drill for the whole crew;
+  a different training manager approves the entries before they count.
 - **Shift Completion Reports** — Officers file post-shift reports that
   auto-credit hours/shifts/calls/skills toward program requirements
 - **Skills Testing** — NREMT-style psychomotor skill sheets with result
@@ -112,7 +116,7 @@ program enrollments, external training integrations, and compliance reporting.
 - **Rank & Station Snapshots** — `rank_at_completion` and
   `station_at_completion` captured on every record
 - **External Integrations** — Vector Solutions, Target Solutions, Lexipol,
-  iAmResponding and Custom API providers with category and user mapping. See
+  I Am Responding and Custom API providers with category and user mapping. See
   [External Training Integration](Module-Training-Developer#external-training-integration)
 - **Historical Import** — CSV import with preview and per-row validation
 - **Registry Integration** — NFPA Standards, NREMT Certifications and Pro Board
@@ -1276,7 +1280,7 @@ default duration come from **Manual Entry** in the admin hub.
 
 ## External Training Integration
 
-Providers: Vector Solutions, Target Solutions, Lexipol, iAmResponding and
+Providers: Vector Solutions, Target Solutions, Lexipol, I Am Responding and
 Custom API, each with category, course and user mappings. Imports preserve CE
 credit hours (`external_training_imports.credit_hours`), and
 `external_training_imports.course_hours_credited` records the hours a record
@@ -1287,10 +1291,14 @@ category catalog can be fetched up front (`sync-categories`). Imports feed
 pipeline progress only where a requirement allows external credit (see
 [What updates pipeline progress automatically](#what-updates-pipeline-progress-automatically)).
 
+Only **Target Solutions** credits matched members automatically during sync.
+Other providers stage completions in **Import Queue** for officer review.
+
 **Target Solutions** reads its Training Records API
 (`reportType=completionsall`, key and secret as query parameters, CSV).
-Members are matched on the report's Email column, Transcript ID is the record
-key, and the credentials are redacted from logs, Sentry and officer-facing
+Members are matched on the report's Email column, with Employee ID to
+membership number as a fallback. Transcript ID is the record key, and the
+credentials are redacted from logs, Sentry and officer-facing
 errors. Its scheduled sync is an hourly pull plus a daily 30-day **review** at
 `config.review_time` (default 02:00, department time); the review ledger is the
 sync log (`sync_type = "review"`). Detail:

@@ -81,7 +81,7 @@ members will use, follow the [production setup](Deployment-Production).
 
 ### 📦 Modules
 
-- **[Training Programs](Module-Training)** - Training & certification tracking
+- **[Training & Certification](Module-Training)** - Training records, programs, certifications and compliance
 - **[Elections & Voting](Module-Elections)** - Election management system
 - **[Event Management](Module-Events)** - QR code check-in system
 - **[Communications](Module-Communications)** - Department messages with acknowledgment tracking, email/SMS escalation, and scheduled send
