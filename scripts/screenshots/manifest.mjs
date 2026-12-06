@@ -5145,12 +5145,30 @@ function eventScreenshot(id, line, options) {
 }
 
 function mockMonthlyMeeting(page, transform) {
-  const update = (event) => event.title === "Monthly Business Meeting" ? transform(event) : event;
+  const now = Date.now();
+  const start = now + 3 * 86_400_000;
+  const update = (event) => event.title === "Monthly Business Meeting"
+    ? transform({
+      ...event,
+      start_datetime: new Date(start).toISOString(),
+      end_datetime: new Date(start + 2 * 3_600_000).toISOString(),
+      rsvp_deadline: new Date(start - 86_400_000).toISOString(),
+    })
+    : event;
   return page.route(/\/api\/v1\/events(?:\/[^/?]+)?(?:\?.*)?$/, async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });
     const body = await response.json();
+    const url = new URL(route.request().url());
+    if (Array.isArray(body) && url.pathname.endsWith("/events")
+        && url.searchParams.has("end_after") && !body.some((event) => event.title === "Monthly Business Meeting")) {
+      url.search = "event_type=business_meeting&limit=500";
+      const meetings = await route.fetch({ url: url.href });
+      if (!meetings.ok()) return route.fulfill({ response: meetings });
+      const meeting = (await meetings.json()).find((event) => event.title === "Monthly Business Meeting");
+      if (meeting) body.push(meeting);
+    }
     return route.fulfill({ response, json: Array.isArray(body) ? body.map(update) : update(body) });
   });
 }

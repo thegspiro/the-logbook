@@ -1,5 +1,6 @@
 """Regression checks for demo data used in screenshot captures."""
 
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -28,3 +29,50 @@ class PlatoonRosterTest(unittest.TestCase):
                 api.get.assert_called_once_with("/scheduling/shifts/platoon-a-shift")
                 api.delete.assert_not_called()
                 api.post.assert_not_called()
+
+
+class MonthlyMeetingFixtureTest(unittest.TestCase):
+    def test_expired_seed_is_restored_to_upcoming_list(self):
+        manifest = Path(__file__).resolve().parent / "screenshots" / "manifest.mjs"
+        subprocess.run(
+            [
+                "node",
+                "--input-type=module",
+                "-e",
+                """
+import assert from "node:assert/strict";
+const { SHOTS } = await import(process.argv[1]);
+const shot = SHOTS.find(({ id }) => id === "04-151-postponed-event-card");
+const now = Date.now();
+let handler;
+await shot.beforeNavigate({ route: (_, callback) => { handler = callback; } });
+const unrelated = { title: "Other event" };
+const stale = {
+  title: "Monthly Business Meeting", start_datetime: "2020-01-01T18:00:00Z",
+  end_datetime: "2020-01-01T20:00:00Z", rsvp_deadline: "2019-12-31T18:00:00Z",
+};
+const response = (data) => ({ ok: () => true, json: async () => data });
+await handler({
+  request: () => ({
+    method: () => "GET",
+    url: () => "http://localhost/api/v1/events?end_after=2026-12-06T00:00:00Z",
+  }),
+  fetch: async (options) => {
+    if (!options) return response([unrelated]);
+    assert.equal(new URL(options.url).searchParams.get("event_type"), "business_meeting");
+    assert.equal(new URL(options.url).searchParams.has("end_after"), false);
+    return response([stale]);
+  },
+  fulfill: ({ json: [first, meeting] }) => {
+    assert.deepEqual(first, unrelated);
+    assert.ok(Date.parse(meeting.rsvp_deadline) > now);
+    assert.ok(Date.parse(meeting.start_datetime) > Date.parse(meeting.rsvp_deadline));
+    assert.ok(Date.parse(meeting.end_datetime) > Date.parse(meeting.start_datetime));
+    assert.ok(Date.parse(meeting.postponed_from_start) < Date.parse(meeting.start_datetime));
+  },
+});
+""",
+                manifest.as_uri(),
+            ],
+            check=True,
+        )
