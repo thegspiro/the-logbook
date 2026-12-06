@@ -1,7 +1,7 @@
 """hash session tokens
 
 Revision ID: d3cdca675759
-Revises: dc867b3cb490
+Revises: c9f4b7e2a6d3
 Create Date: 2026-12-06 16:01:32.304686
 
 """
@@ -14,7 +14,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "d3cdca675759"
-down_revision: Union[str, None] = "dc867b3cb490"
+down_revision: Union[str, None] = "c9f4b7e2a6d3"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
