@@ -2319,6 +2319,11 @@ with **Try again**. Before, a failed load read **All caught up!**, so
 submissions could sit unseen. If the settings fail, _"The review settings
 could not be loaded."_ appears with its own **Try again**.
 
+_(2026-12-06)_ After you approve a submission, or a crew's training, the
+pending count in **Training Admin**'s summary and the badge on **Submissions
+to Review** drop straight away. Before, they kept showing the old count until you
+reloaded the page.
+
 > **You cannot approve your own submission.** If you submit your own training,
 > a **different** officer must approve it. You can still reject your own
 > submission or send it back.

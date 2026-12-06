@@ -94,7 +94,13 @@ program enrollments, external training integrations, and compliance reporting.
   note and follow-up dialog of 2026-11-29)_. Unticking it records the decline
   as answered, so no reminder follows; answering Going or joining the
   waitlist withdraws a pending request (an approved one is left for the
-  deciders). A decliner who has not asked is reminded once, 24 hours
+  deciders). Declining a whole series with **Ask to be excused from each
+  session in this series** sends one request per future session the member
+  can ask about, each decided on its own; the form says how many it sends,
+  which it leaves out and why, and warns when they would pass the member's
+  limit _(2026-12-05, #4973)_. The event's **Attendance** tab shows
+  **Excuse pending**, **Excused**, **Excuse denied** or **Excuse expired**
+  beside a decliner, never the reason. A decliner who has not asked is reminded once, 24 hours
   before the deadline, in the app and by email (Training and certification
   reminders). With the policy off, the event page says the department does
   not take requests instead of showing nothing; a request's history names the

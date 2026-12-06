@@ -5,6 +5,50 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 5 – 6, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-5--6-2026).
+
+- **Physicals.** A screening appointment can have a time, and the
+  confirmation email carries a calendar invite titled only "Medical
+  appointment", so a shared calendar never names the screening. An **Email
+  the member a confirmation** box lets you skip that email for an
+  appointment the member booked themselves. Members get a reminder the day
+  before. The "due soon" reminder is now the **Medical Screening Due
+  Reminder** template, which links to the physicals page. The physicals page
+  can use bold, headings, lists and links, and shows when it was last
+  updated. See [Medical Screening](Module-Medical-Screening).
+- **Asking to be excused from a whole series.** Declining every future
+  session with **Ask to be excused** ticked sends one request per session,
+  and the form says how many and which it leaves out. Officers see where
+  each decliner's request stands on the attendance roster. See
+  [Events](Module-Events) and [Training](Module-Training).
+- **Admin hours.** Bulk approval now says when some of the selection was
+  your own and was left for another approver. See
+  [Admin Hours](Module-Admin-Hours).
+- **Prospective members.** An applicant on the last stage offers **Convert
+  to Member** instead of **Advance**, and saving a Pipeline Settings switch
+  no longer wipes other unsaved edits. See
+  [Prospective Members](Module-Prospective-Members).
+- **Grants and fundraising.** Deadlines count your department's days, so
+  "Due today" means today. Editing a donation no longer undoes a refund.
+  Lists that fail to load say so and offer **Try again**. See
+  [Grants & Fundraising](Module-Grants-Fundraising).
+- **Integrations.** Webhooks carry a delivery id that stays the same on a
+  retry. Salesforce errors bring you back to the Integrations page. See
+  [Salesforce](Integration-Salesforce).
+- **Smaller fixes.** The shift board's **Next** and **Previous** move the
+  selected day with them. Training Admin's pending count updates after you
+  approve. Anonymizing a member removes their push-notification devices.
+- **For whoever runs the server.** `/health` now answers 503 when the
+  database is lost, so point monitors at any code other than 200. Production
+  MySQL now writes every commit to disk and keeps a week of binary logs;
+  check free disk. Document uploads failing with a 500 on an older install
+  mean the uploads volume is owned by root; see
+  [Deployment (Docker)](Deployment-Docker). Read `docs/UPGRADING.md` before
+  upgrading.
+
 ## Recent changes: December 4 – 5, 2026
 
 The engineering audit is

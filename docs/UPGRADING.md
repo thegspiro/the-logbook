@@ -1249,6 +1249,13 @@ Nothing blocks a restart and no migration is involved.
   `docker compose exec backend stat -c '%u:%g %a' /app/uploads`; if it reports
   `0:0`, follow "Local uploads fail with `PermissionError`" in
   `TROUBLESHOOTING.md`.
+- **Additive API changes** a script or integration may notice:
+  `POST /admin-hours/entries/bulk-approve` returns `skipped_self` beside
+  `approved_count` (#4998); outgoing generic webhooks carry an
+  `X-Webhook-Delivery` id that stays the same on each retry, so a receiver can
+  ignore one it has already handled (#4966); an event's RSVP list carries an
+  optional `excuse_request_status`, and two new `series-eligibility` GET routes
+  serve the series excuse form (#4973). Nothing is removed.
 - **Deleting a document or folder queues its files** (#4997). The stored
   files are removed after the delete commits. One that cannot be removed is
   retried by the hourly `pending_file_deletions` task (reason
