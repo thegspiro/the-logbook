@@ -38,7 +38,7 @@ interface SummaryCardProps {
 }
 
 const SummaryCard: React.FC<SummaryCardProps> = ({ label, value, icon, accent }) => (
-  <div className="card-secondary flex items-center gap-3 rounded-lg p-4">
+  <div role="group" aria-label={label} className="card-secondary flex items-center gap-3 rounded-lg p-4">
     <div className={`rounded-lg p-2 ${accent ?? 'bg-theme-surface'}`}>{icon}</div>
     <div>
       <p className="text-theme-text-primary text-2xl font-bold">{value}</p>

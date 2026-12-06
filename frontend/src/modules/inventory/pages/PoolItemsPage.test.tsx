@@ -171,7 +171,7 @@ describe('PoolItemsPage', () => {
     const user = userEvent.setup();
     renderWithRouter(<PoolItemsPage />);
     await screen.findByText('Uniform Belt');
-    expect(screen.getByText('Low Stock Alerts').parentElement).toHaveTextContent('1');
+    expect(within(screen.getByRole('group', { name: 'Low Stock Alerts' })).getByText('1')).toBeVisible();
     await user.click(screen.getByRole('checkbox', { name: 'Low stock only' }));
     expect(screen.getByText('Dept Polo')).toBeInTheDocument();
     expect(screen.queryByText('Uniform Belt')).not.toBeInTheDocument();
