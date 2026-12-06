@@ -678,17 +678,25 @@ class Document(Base):
     )
 
     @property
-    def has_file(self) -> bool:
-        """Whether this row has a downloadable file on disk.
+    def generated_html(self) -> Optional[str]:
+        if not self.file_path and self.document_type == DocumentType.GENERATED:
+            return self.content_html or None
+        return None
 
-        A generated document (published minutes, a property return) carries
-        ``content_html`` and no ``file_path`` at all — the download endpoint
-        404s on it, same as an upload whose file was somehow lost. Exposed so
-        the frontend can hide the Download action for a document type it
-        knows in advance will never succeed, rather than showing an action
-        that deterministically fails.
-        """
-        return bool(self.file_path)
+    def generated_file_bytes(self) -> Optional[bytes]:
+        html = self.generated_html
+        # The BOM declares the encoding when a saved HTML fragment is opened
+        # from disk without the response's Content-Type header.
+        return html.encode("utf-8-sig") if html is not None else None
+
+    @property
+    def has_file(self) -> bool:
+        return bool(self.file_path or self.generated_html)
+
+    @property
+    def download_size(self) -> int:
+        generated = self.generated_file_bytes()
+        return len(generated) if generated is not None else self.file_size or 0
 
     def __repr__(self):
         return f"<Document(name={self.name}, type={self.file_type})>"

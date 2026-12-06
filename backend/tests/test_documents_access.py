@@ -34,7 +34,7 @@ from app.api.v1.endpoints.documents import (
     upload_document,
 )
 from app.models.audit import AuditLog
-from app.models.document import Document, DocumentFolder, FolderVisibility
+from app.models.document import Document, DocumentFolder, DocumentType, FolderVisibility
 from app.models.facilities import (
     Facility,
     FacilityDocument,
@@ -46,6 +46,7 @@ from app.models.user import Organization, Position, User, user_positions
 from app.schemas.documents import (
     DocumentFolderCreate,
     DocumentFolderUpdate,
+    DocumentResponse,
     DocumentUpdate,
 )
 from app.services import file_storage_service
@@ -1111,12 +1112,10 @@ class TestDownloadDocument:
             )
         assert exc.value.status_code == 404
 
-    async def test_generated_document_with_no_file_path_is_a_404(
+    async def test_uploaded_document_with_no_file_path_is_a_404(
         self, db_session, tmp_path, monkeypatch
     ):
-        # A published-minutes/property-return style document carries
-        # content_html and no file_path at all -- there is nothing to
-        # download, ever, for this row (matches Document.has_file == False).
+        # Only generated rows can download an HTML body instead of a file.
         monkeypatch.setattr(file_storage_service, "UPLOADS_ROOT", str(tmp_path))
         org, folder = await self._org_and_folder(db_session, "fcvfd-dl-3")
         document = Document(
@@ -1134,6 +1133,43 @@ class TestDownloadDocument:
             await download_document(
                 document.id, db=db_session, current_user=self._caller(org.id)
             )
+        assert exc.value.status_code == 404
+
+    async def test_filed_minutes_download_the_generated_html(self, db_session):
+        org, folder = await self._org_and_folder(db_session, "fcvfd-dl-minutes")
+        document = Document(
+            organization_id=org.id,
+            folder_id=folder.id,
+            name="Séance Minutes",
+            document_type=DocumentType.GENERATED,
+            source_type="meeting_minutes",
+            content_html="<p>Adopté — approved</p>",
+            file_type="text/html",
+        )
+        db_session.add(document)
+        await db_session.flush()
+        await db_session.refresh(document)
+        assert document.file_size == 0
+
+        caller = self._caller(org.id)
+        response = await download_document(
+            document.id, db=db_session, current_user=caller
+        )
+        assert response.body.decode("utf-8-sig") == "<p>Adopté — approved</p>"
+        assert response.headers["content-type"] == "text/html; charset=utf-8"
+        assert response.headers["content-disposition"].startswith("attachment; ")
+        assert response.headers["content-disposition"].endswith(
+            "S%C3%A9ance-Minutes.html"
+        )
+        metadata = DocumentResponse.model_validate(document).model_dump(by_alias=True)
+        assert metadata["has_file"] is True
+        assert metadata["file_size"] == len(response.body)
+        assert "content_html" not in metadata
+
+        folder.visibility = FolderVisibility.LEADERSHIP
+        await db_session.flush()
+        with pytest.raises(HTTPException) as exc:
+            await download_document(document.id, db=db_session, current_user=caller)
         assert exc.value.status_code == 404
 
     async def test_missing_file_on_disk_is_a_404(
