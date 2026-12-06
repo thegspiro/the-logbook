@@ -455,25 +455,45 @@ async def submit_public_event_request(
     }
 
 
-async def _rate_limit_status_lookup(request: Request) -> None:
-    """30 lookups a minute per address, before the token is looked up.
+_STATUS_LOOKUPS_PER_MINUTE = 30
 
-    Defence in depth (EV2-43): the token is long and the response is
-    ``no-store``, but the page is unauthenticated and the token is the only
-    credential. Its own counter, rather than ``check_ip_rate_limit``'s one
-    bucket per address, so a requester reloading their page does not spend
-    the allowance cancel and feedback share. No lockout beyond the window.
-    """
+
+async def _refuse_if_limited(key: str) -> None:
     is_limited, _ = await public_rate_limit(
-        key=f"event_request_status:{get_client_ip(request)}",
-        max_requests=30,
-        window_seconds=60,
+        key=key, max_requests=_STATUS_LOOKUPS_PER_MINUTE, window_seconds=60
     )
     if is_limited:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many requests. Please try again later.",
         )
+
+
+async def _rate_limit_status_lookup(token: str) -> None:
+    """30 lookups a minute of one link, before the token is looked up.
+
+    Defence in depth (EV2-43): the token is 256 bits and the response is
+    ``no-store``, but the page is unauthenticated and the token is the only
+    credential. Keyed on the link (its hash, so the token never reaches the
+    cache) rather than the address: everyone behind one NAT, or behind a
+    proxy that ``TRUSTED_PROXY_IPS`` does not name, shares an address, and a
+    per-address counter spent before the token was checked let one guesser
+    lock every real link behind it out. Guesses are counted separately, per
+    address, by ``_count_status_miss``. No lockout beyond the window.
+    """
+    await _refuse_if_limited(
+        f"event_request_status:{EventRequest.hash_status_token(token)}"
+    )
+
+
+async def _count_status_miss(request: Request) -> None:
+    """30 unknown tokens a minute per address, then 429 instead of 404.
+
+    Counted only after the lookup has missed, so a guesser spends this and
+    never the allowance of a real link reached from the same address. The
+    address comes from ``get_client_ip``, which honours ``TRUSTED_PROXY_IPS``.
+    """
+    await _refuse_if_limited(f"event_request_status_miss:{get_client_ip(request)}")
 
 
 @router.get(
@@ -483,6 +503,7 @@ async def _rate_limit_status_lookup(request: Request) -> None:
 )
 async def check_request_status(
     token: str,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -498,6 +519,7 @@ async def check_request_status(
     )
     event_request = result.scalar_one_or_none()
     if not event_request:
+        await _count_status_miss(request)
         raise HTTPException(status_code=404, detail="Request not found")
 
     # Check if department wants to show progress publicly

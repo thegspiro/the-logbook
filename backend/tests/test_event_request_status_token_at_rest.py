@@ -30,6 +30,13 @@ def _sha256(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
+def _public_request():
+    """The status page reads the caller's address to count a miss."""
+    from starlette.requests import Request
+
+    return Request({"type": "http", "headers": [], "client": ("203.0.113.5", 1)})
+
+
 @pytest.mark.unit
 class TestHashFollowsTheToken:
     def test_a_new_request_gets_a_token_and_its_hash(self):
@@ -88,7 +95,9 @@ class TestPublicLookupIsByHash:
 
         db = _capturing_db()
         with pytest.raises(HTTPException) as exc:
-            await check_request_status(token="tok_status_read", db=db)
+            await check_request_status(
+                token="tok_status_read", request=_public_request(), db=db
+            )
         assert exc.value.status_code == 404
         where, params = _where(db)
         assert "status_token_hash" in where
@@ -165,11 +174,15 @@ class TestStoredForm:
 
         org_id, _admin_id = setup_org_and_admin
         req = await _make_request(db_session, org_id)
-        page = await check_request_status(token=req.status_token, db=db_session)
+        page = await check_request_status(
+            token=req.status_token, request=_public_request(), db=db_session
+        )
         assert page.contact_name == "Pat Requester"
 
         with pytest.raises(HTTPException) as exc:
-            await check_request_status(token=req.status_token_hash, db=db_session)
+            await check_request_status(
+                token=req.status_token_hash, request=_public_request(), db=db_session
+            )
         assert exc.value.status_code == 404
 
     async def test_a_link_sent_before_the_upgrade_still_opens(
@@ -193,7 +206,9 @@ class TestStoredForm:
         await db_session.flush()
         db_session.expire_all()
 
-        page = await check_request_status(token=legacy, db=db_session)
+        page = await check_request_status(
+            token=legacy, request=_public_request(), db=db_session
+        )
         assert page.contact_name == "Pat Requester"
 
 

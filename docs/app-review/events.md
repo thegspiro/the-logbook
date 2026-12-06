@@ -63,6 +63,17 @@ is 256 bits.
 
 **Test:** `test_event_request_status_rate_limit.py`.
 
+**Follow-up (PR review):** the per-address counter was spent before the token
+was checked, so a guesser used up the allowance of every real link reached
+from the same address — everyone behind one NAT, or behind a proxy that
+`TRUSTED_PROXY_IPS` does not name. The address itself was already read with
+`get_client_ip`, which honours that setting. The limit is now two counters: 30
+lookups a minute of one link, keyed on the token's hash and checked first, and
+30 unknown tokens a minute per address, counted only after a lookup misses and
+answered with 429 instead of 404 once spent. A guess can no longer cost a real
+link its page. The price is that a refused guess is now looked up first — one
+indexed hash match — rather than refused before the database is read.
+
 ### Fixed — frontend
 
 #### EV2-51 — MED-LOW — A change of mind after a partial save was not saved — ✅ FIXED
