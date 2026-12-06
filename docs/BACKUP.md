@@ -314,6 +314,10 @@ Set these deliberately and write them down; auditors and insurers ask.
   `MYSQL_BINLOG_EXPIRE_SECONDS=604800`). Committed transactions are flushed to
   disk before acknowledgment, and local binlogs allow point-in-time recovery
   after a logical error when the MySQL data volume is intact.
+  `docker-compose.minimal.yml` carries the same flags. The ARM override
+  (`docker-compose.arm.yml`, MariaDB) replaces the MySQL command with its own,
+  and the Unraid templates (`unraid/*.yml`) keep `--skip-log-bin` and
+  `innodb_flush_log_at_trx_commit=2`, so neither gets these settings.
 - **RPO (max acceptable data loss)** = your offsite backup interval for total
   host or volume loss (unless you also ship binary logs offsite). The default
   nightly cron gives RPO ≈ 24h. If a day of lost check-ins, training records,

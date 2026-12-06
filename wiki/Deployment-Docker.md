@@ -287,6 +287,14 @@ directory name, e.g. `the-logbook_uploads`): `mysql_data`, `redis_data`,
 `uploads`, `clamav_data`; with the production override also `backups` and
 `audit_archives`.
 
+The backend runs as `appuser` (uid 1000), and a new `uploads` volume takes its
+ownership from the image, which creates `/app/uploads` owned by that user
+_(2026-12-06)_. A volume Docker created from an older image can be owned by
+`root`, and a document upload then fails with HTTP 500 and a `PermissionError`
+in the backend log. Rebuilding does not change an existing volume; the repair,
+which keeps the stored files, is in
+[Troubleshooting](https://github.com/thegspiro/the-logbook/blob/main/docs/TROUBLESHOOTING.md#local-uploads-fail-with-permissionerror-under-appuploads).
+
 ---
 
 ## Common Operations
