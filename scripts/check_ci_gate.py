@@ -32,14 +32,9 @@ cancellation and then queues for a runner, and on 2026-11-17 that held
 cannot be relaxed to avoid it, because a gate a cancel could skip would report
 "skipped", which branch protection counts as a pass.
 
-Main is the one ref that shares a workflow-level group. One main run executes
-at a time and is never cancelled, so it always finishes; of the merges that
-land meanwhile GitHub keeps only the newest waiting. Until 2026-11-19 every
-main commit had a group of its own and ran in full, and eleven merges inside
-three minutes queued about 240 jobs ahead of every open pull request. The
-owner chose to give up a complete record for each intermediate commit of a
-merge train in exchange. Cancelling the running main run instead would let a
-steady stream of merges restart it forever without one ever completing.
+Main pushes share a workflow-level group and replace the running push.
+Nightly and manual full CI must never share that group or the per-job groups
+of main pushes, so a busy merge train cannot prevent a full result.
 
 JOBS MAY BE SKIPPED ONLY BY AREA
 --------------------------------
@@ -75,14 +70,17 @@ UNCONDITIONAL = {"always()", "${{ always() }}"}
 # job's legs apart.
 CONCURRENCY_GROUP = (
     "${{{{ github.workflow }}}}-{job}-${{{{ strategy.job-index }}}}-"
-    "${{{{ github.ref }}}}"
+    "${{{{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}}}"
 )
 CANCEL_IN_PROGRESS = "${{ github.ref != 'refs/heads/main' }}"
 
-# Main shares one group; every other ref gets a group no other run can join,
-# which leaves its runs to the per-job groups above.
-WORKFLOW_GROUP = "${{ github.ref == 'refs/heads/main' && 'ci-main' || github.run_id }}"
-WORKFLOW_CANCEL_IN_PROGRESS = "False"
+WORKFLOW_GROUP = (
+    "${{ github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    " && 'ci-main' || github.run_id }}"
+)
+WORKFLOW_CANCEL_IN_PROGRESS = (
+    "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}"
+)
 
 
 def load_workflow(workflow_path):
@@ -142,8 +140,9 @@ def concurrency_problems(workflow):
     if not isinstance(top, dict):
         problems.append(
             "The workflow has no top-level `concurrency:` block, so every "
-            "merge to main starts a full run alongside the ones before it. "
-            f"Give it group {WORKFLOW_GROUP!r} and cancel-in-progress false."
+            "merge to main starts alongside the ones before it. "
+            f"Give it group {WORKFLOW_GROUP!r} and cancel-in-progress "
+            f"{WORKFLOW_CANCEL_IN_PROGRESS!r}."
         )
     else:
         group = _normalized(top.get("group", ""))
@@ -154,12 +153,12 @@ def concurrency_problems(workflow):
                 f"makes a new run wait until every job of the run it "
                 f"replaced has finished, `{GATE}` included."
             )
-        cancel = _normalized(top.get("cancel-in-progress", False))
+        cancel = _normalized(top.get("cancel-in-progress", ""))
         if cancel != WORKFLOW_CANCEL_IN_PROGRESS:
             problems.append(
                 f"The workflow's cancel-in-progress is {cancel!r}; expected "
-                f"false. Cancelling the running main run lets a steady "
-                f"stream of merges restart it without one ever completing."
+                f"{WORKFLOW_CANCEL_IN_PROGRESS!r}. Only superseded main pushes "
+                f"should cancel at workflow level."
             )
 
     for job_id, job in workflow.get("jobs", {}).items():
@@ -185,7 +184,7 @@ def concurrency_problems(workflow):
             problems.append(
                 f"`{job_id}`'s cancel-in-progress is {cancel!r}; expected "
                 f"{CANCEL_IN_PROGRESS!r}, which cancels a superseded pull "
-                f"request run and never a main one."
+                f"request job. Main pushes cancel at workflow level instead."
             )
 
     return problems

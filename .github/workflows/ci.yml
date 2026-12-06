@@ -14,6 +14,8 @@ on:
   # to Date to Merge" in docs/KNOWN_LIMITATIONS.md.
   merge_group:
     types: [checks_requested]
+  schedule:
+    - cron: '23 4 * * *'
   # A manual run tests everything on both database engines, on any branch.
   # It is how to exercise MariaDB or a skipped suite on a pull request's
   # branch before merging.
@@ -26,21 +28,13 @@ on:
 permissions:
   contents: read
 
-# Pull request runs replace each other per job; main runs one at a time.
-# scripts/check_ci_gate.py asserts both halves, and its header has the two
-# incidents behind them.
-#
-# This block applies to main alone. Every other ref gets a group of its own
-# here (the run id), so the group never holds a pull request's run: each job
-# below carries its own `concurrency:` block and a new push cancels that job's
-# counterpart in the run it replaces. On main one run executes at a time and
-# is never cancelled, so it always completes, and of the merges that land
-# while it runs only the newest waits. The intermediate commits of a merge
-# train get no run of their own (owner decision, 2026-11-19): eleven merges in
-# three minutes had queued about 240 jobs ahead of every open pull request.
+# Only the newest main push needs a run. Keep full scheduled/manual runs
+# separate so a busy merge train cannot starve them. PR jobs replace each
+# other individually; a workflow group would make the new PR run wait for
+# the old run's unconditional CI Success job to finish.
 concurrency:
-  group: ${{ github.ref == 'refs/heads/main' && 'ci-main' || github.run_id }}
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'ci-main' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
 # Every job below sets timeout-minutes. GitHub's default is 360 minutes, which
 # is not a safety net — on 2026-08-17 the MariaDB contract job hung in
@@ -55,23 +49,21 @@ jobs:
   # What this change can affect
   # ──────────────────────────────────────────────
   # Decides which of the expensive suites run. A job below with
-  # `if: needs.changes.outputs.<area> == 'true'` is skipped when the pull
-  # request touches nothing in its area, and `ci-success` accepts exactly
-  # those skips and no others. scripts/ci_changed_areas.py has the rules and
-  # the reasons the lint jobs and both unit suites are never skipped.
-  #
-  # Pushes to main, merge queue commits and manual runs run everything, on
-  # both database engines.
+  # `if: needs.changes.outputs.<area> == 'true'` is skipped only when the
+  # classifier says that suite isn't required. Scheduled, merge queue and
+  # manual runs test everything on both database engines.
   changes:
     name: Changed Areas
     concurrency:
-      group: ${{ github.workflow }}-changes-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-changes-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       backend: ${{ steps.areas.outputs.backend }}
+      backend_db: ${{ steps.areas.outputs.backend_db }}
       frontend: ${{ steps.areas.outputs.frontend }}
+      browser: ${{ steps.areas.outputs.browser }}
       docker: ${{ steps.areas.outputs.docker }}
       db_matrix: ${{ steps.areas.outputs.db_matrix }}
     steps:
@@ -83,7 +75,7 @@ jobs:
 
       - name: Classify the changed paths
         id: areas
-        run: python3 scripts/ci_changed_areas.py --event "${{ github.event_name }}"
+        run: python3 scripts/ci_changed_areas.py --event "$GITHUB_EVENT_NAME" --ref "$GITHUB_REF"
 
   # ──────────────────────────────────────────────
   # Backend
@@ -109,7 +101,7 @@ jobs:
   migration-chain:
     name: Migration Chain
     concurrency:
-      group: ${{ github.workflow }}-migration-chain-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-migration-chain-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -134,7 +126,7 @@ jobs:
   backend-lint:
     name: Backend Lint
     concurrency:
-      group: ${{ github.workflow }}-backend-lint-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-lint-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -315,7 +307,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     concurrency:
-      group: ${{ github.workflow }}-backend-typecheck-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-typecheck-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -357,7 +349,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     concurrency:
-      group: ${{ github.workflow }}-backend-security-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-security-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -427,7 +419,7 @@ jobs:
   backend-test:
     name: Backend Unit Tests
     concurrency:
-      group: ${{ github.workflow }}-backend-test-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-test-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     # The suite itself now runs ~17-18 minutes (18,776 tests), and checkout +
@@ -551,9 +543,9 @@ jobs:
   backend-test-integration:
     name: Backend Integration Tests (${{ matrix.db.name }})
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
+    if: needs.changes.outputs.backend_db == 'true'
     concurrency:
-      group: ${{ github.workflow }}-backend-test-integration-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-test-integration-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     # 30 left no headroom: on 2026-10-27 the MySQL leg took 23, 25, 28 and 30
@@ -594,9 +586,7 @@ jobs:
       # failure is exactly how a MariaDB-only regression would get masked by a
       # green MySQL run.
       fail-fast: false
-      # MySQL 8.0 on a pull request; MariaDB 10.11 as well on main, in the
-      # merge queue and on a manual run. The list is built by
-      # scripts/ci_changed_areas.py.
+      # MySQL 8.0 on pull requests; both engines on full runs.
       matrix:
         db: ${{ fromJSON(needs.changes.outputs.db_matrix) }}
     services:
@@ -741,9 +731,9 @@ jobs:
   backend-test-contract:
     name: Backend API Contract Tests (${{ matrix.db.name }})
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
+    if: needs.changes.outputs.backend_db == 'true'
     concurrency:
-      group: ${{ github.workflow }}-backend-test-contract-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-test-contract-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -776,9 +766,7 @@ jobs:
       # the first wave and finishes in ~3m, well inside the ~4m40s the
       # integration legs take, so it is not on the critical path.
       fail-fast: false
-      # MySQL 8.0 on a pull request; MariaDB 10.11 as well on main, in the
-      # merge queue and on a manual run. The list is built by
-      # scripts/ci_changed_areas.py.
+      # MySQL 8.0 on pull requests; both engines on full runs.
       matrix:
         db: ${{ fromJSON(needs.changes.outputs.db_matrix) }}
     services:
@@ -870,7 +858,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docker == 'true'
     concurrency:
-      group: ${{ github.workflow }}-docker-build-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-docker-build-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     # 45, not 30: TestCombinedImage builds the backend and frontend a second
@@ -971,7 +959,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     concurrency:
-      group: ${{ github.workflow }}-frontend-checks-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-frontend-checks-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -1058,7 +1046,7 @@ jobs:
   frontend-test:
     name: Frontend Tests (${{ matrix.shard }}/2)
     concurrency:
-      group: ${{ github.workflow }}-frontend-test-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-frontend-test-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     # Half of a suite that took 25-31 minutes whole, so about 13-16; 25 leaves
@@ -1134,9 +1122,9 @@ jobs:
   frontend-e2e:
     name: Frontend E2E (${{ matrix.leg.name }})
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    if: needs.changes.outputs.browser == 'true'
     concurrency:
-      group: ${{ github.workflow }}-frontend-e2e-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-frontend-e2e-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     # Derived, not chosen: the cap must exceed the test budgets a leg can
@@ -1356,9 +1344,9 @@ jobs:
   frontend-e2e-safari:
     name: Frontend E2E (Mobile Safari ${{ matrix.shard }}/3)
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    if: needs.changes.outputs.browser == 'true'
     concurrency:
-      group: ${{ github.workflow }}-frontend-e2e-safari-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-frontend-e2e-safari-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -1477,7 +1465,7 @@ jobs:
   docs-links:
     name: Docs Link Check
     concurrency:
-      group: ${{ github.workflow }}-docs-links-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-docs-links-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1564,7 +1552,7 @@ jobs:
   ci-success:
     name: CI Success
     concurrency:
-      group: ${{ github.workflow }}-ci-success-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-ci-success-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     # always() so the gate still reports when an upstream job failed; without
     # it this job would itself be skipped and the branch protection check would

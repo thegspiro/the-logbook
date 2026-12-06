@@ -412,15 +412,16 @@ A pull request no longer starts every job. `scripts/ci_changed_areas.py`
 classifies the changed paths and the `changes` job hands the result to the
 rest of `ci.yml`:
 
-| Runs                                                              | When                                                 |
-| ----------------------------------------------------------------- | ---------------------------------------------------- |
-| Migration Chain, Backend Lint, Docs Link Check                    | always                                               |
-| Backend Unit Tests, Frontend Tests (Vitest), CI Success           | always                                               |
-| Backend Type Check, Security Scan, Integration and Contract Tests | `backend/**` changed                                 |
-| Frontend Lint/Build (including PWA smoke), both Playwright suites | `frontend/**` or the root `package*.json` changed    |
-| Docker Image Build                                                | either of the two above                              |
-| Everything                                                        | any path the script does not recognize               |
-| Everything, and the MariaDB legs                                  | a push to `main`, a merge queue commit, a manual run |
+| Runs                                                                                 | When                                                  |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Migration Chain, Backend Lint, Docs Link Check                                       | always                                                |
+| Backend Unit Tests, Frontend Tests (Vitest), CI Success                              | always                                                |
+| Backend Type Check, Security Scan, Integration and Contract Tests                    | `backend/**` changed                                  |
+| Frontend Lint/Build (including PWA smoke), both Playwright suites                    | `frontend/**` or the root `package*.json` changed     |
+| Docker Image Build                                                                   | either of the two above                               |
+| Everything                                                                           | any path the script does not recognize                |
+| Static checks, unit suites, and PWA smoke (no database, browser E2E, or Docker jobs) | a push to `main`                                      |
+| Everything, and the MariaDB legs                                                     | nightly on `main`, a merge queue commit, a manual run |
 
 Vitest runs as two shards. Neither is held to the coverage floor on its own:
 `CI Success` merges their reports and applies the thresholds in
@@ -436,8 +437,9 @@ directory runs everything until it is classified in `ci_changed_areas.py`.
 
 A pull request therefore does not test MariaDB, and a backend-only one does not
 run the browser suites. To run them on a branch before merging, start the CI
-workflow by hand on that branch (Actions → CI → Run workflow). See "CI — What a
-Pull Request No Longer Runs" in `docs/KNOWN_LIMITATIONS.md`.
+workflow by hand on that branch (Actions → CI → Run workflow). A new main push
+cancels only the previous push run, not nightly or manual validation. See
+"CI — What a Pull Request No Longer Runs" in `docs/KNOWN_LIMITATIONS.md`.
 
 The test setup (`src/test/setup.ts`) automatically mocks `window.matchMedia`, `IntersectionObserver`, `ResizeObserver`, and `window.print`. Test utilities (`src/test/utils.tsx`) provide:
 

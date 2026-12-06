@@ -18,6 +18,7 @@ import unittest
 from check_ci_gate import (
     CANCEL_IN_PROGRESS,
     CONCURRENCY_GROUP,
+    WORKFLOW_CANCEL_IN_PROGRESS,
     WORKFLOW_GROUP,
     area_problems,
     concurrency_problems,
@@ -116,7 +117,10 @@ def job_concurrency(job_id):
 
 def concurrent_workflow(job_ids=("backend-lint", "frontend-e2e-safari")):
     return {
-        "concurrency": {"group": WORKFLOW_GROUP, "cancel-in-progress": False},
+        "concurrency": {
+            "group": WORKFLOW_GROUP,
+            "cancel-in-progress": WORKFLOW_CANCEL_IN_PROGRESS,
+        },
         "jobs": {j: {"concurrency": job_concurrency(j)} for j in job_ids},
     }
 
@@ -129,7 +133,7 @@ class PullRequestsReplacePerJob(unittest.TestCase):
         wf = concurrent_workflow(["backend-lint"])
         conc = wf["jobs"]["backend-lint"]["concurrency"]
         conc["group"] = conc["group"].replace(
-            "${{ github.ref }}", "${{   github.ref }}"
+            "${{ github.ref ==", "${{   github.ref =="
         )
         assert concurrency_problems(wf) == []
 
@@ -173,6 +177,20 @@ class PullRequestsReplacePerJob(unittest.TestCase):
 
 
 class MainRunsOneAtATime(unittest.TestCase):
+    def test_full_main_runs_cannot_share_push_groups(self):
+        wf = concurrent_workflow()
+        wf["concurrency"]["group"] = (
+            "${{ github.ref == 'refs/heads/main' && 'ci-main' || github.run_id }}"
+        )
+        assert len(concurrency_problems(wf)) == 1
+
+    def test_full_main_jobs_cannot_share_push_job_groups(self):
+        wf = concurrent_workflow(["backend-lint"])
+        wf["jobs"]["backend-lint"]["concurrency"]["group"] = (
+            "${{ github.workflow }}-backend-lint-${{ strategy.job-index }}-${{ github.ref }}"
+        )
+        assert len(concurrency_problems(wf)) == 1
+
     def test_missing_workflow_block_is_reported(self):
         wf = concurrent_workflow()
         del wf["concurrency"]
@@ -188,20 +206,19 @@ class MainRunsOneAtATime(unittest.TestCase):
         assert len(problems) == 1
         assert "`ci-success` included" in problems[0]
 
-    def test_cancelling_the_running_main_run_is_reported(self):
-        # A steady stream of merges would restart it without one finishing.
-        for value in (True, "${{ github.ref == 'refs/heads/main' }}"):
+    def test_cancellation_must_target_only_main_pushes(self):
+        for value in (True, False, "${{ github.ref == 'refs/heads/main' }}"):
             with self.subTest(value=value):
                 wf = concurrent_workflow()
                 wf["concurrency"]["cancel-in-progress"] = value
                 problems = concurrency_problems(wf)
                 assert len(problems) == 1
-                assert "restart" in problems[0]
+                assert "Only superseded main pushes" in problems[0]
 
-    def test_an_omitted_cancel_in_progress_is_the_default_false(self):
+    def test_an_omitted_cancel_in_progress_is_reported(self):
         wf = concurrent_workflow()
         del wf["concurrency"]["cancel-in-progress"]
-        assert concurrency_problems(wf) == []
+        assert len(concurrency_problems(wf)) == 1
 
 
 def gated(flag="backend", needs="changes"):
