@@ -5360,6 +5360,9 @@ class InventoryService:
         inspection failed -- and INV-17 made the PATCH path the ordinary route
         for both Complete work and Record inspection.
         """
+        if item.status == ItemStatus.RETIRED:
+            return
+
         if condition_after:
             item.condition = condition_after
         # Only an INSPECTION may move the inspection clock. This ran for any

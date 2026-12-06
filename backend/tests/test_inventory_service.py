@@ -186,6 +186,24 @@ class TestStateInvariantRepair:
         assert item.status == ItemStatus.IN_MAINTENANCE
         assert item.condition == ItemCondition.DAMAGED
 
+    def test_completing_work_keeps_a_retired_item_retired(self):
+        item = _make_item(
+            status=ItemStatus.RETIRED, condition=ItemCondition.RETIRED, active=False
+        )
+
+        InventoryService._apply_completion_to_item(
+            item,
+            maintenance_type="cleaning",
+            completed=None,
+            next_due_date=None,
+            passed=None,
+            condition_after=ItemCondition.GOOD,
+        )
+
+        assert item.status == ItemStatus.RETIRED
+        assert item.condition == ItemCondition.RETIRED
+        assert item.active is False
+
     def test_enforce_leaves_a_legal_pair_alone(self):
         item = _make_item(status=ItemStatus.AVAILABLE, condition=ItemCondition.GOOD)
         InventoryService._enforce_state_invariant(item)
