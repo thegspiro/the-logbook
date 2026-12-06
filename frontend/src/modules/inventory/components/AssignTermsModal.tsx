@@ -1,9 +1,7 @@
 /**
  * Assignment terms: the step between choosing a member and assigning an item.
  *
- * An assignment is either permanent or temporary, and a temporary one is
- * defined by the date it is due back — the API refuses a temporary assignment
- * without a future date, and a permanent one with any date at all.
+ * Permanent gear goes through assignment; gear with a return date is a loan.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -13,10 +11,8 @@ import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
 
-export interface AssignTerms {
-  assignment_type: 'permanent' | 'temporary';
-  expected_return_date?: string | undefined;
-}
+export type AssignTerms =
+  { assignment_type: 'permanent' } | { assignment_type: 'temporary'; expected_return_date: string };
 
 interface AssignTermsModalProps {
   isOpen: boolean;
@@ -127,7 +123,7 @@ export const AssignTermsModal: React.FC<AssignTermsModalProps> = ({
           id="assign-return-date"
           className="mt-3"
           error={dateError}
-          hint="Needed for a temporary assignment."
+          hint="Needed for a temporary loan."
         >
           {(field) => (
             <input

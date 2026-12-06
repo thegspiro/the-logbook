@@ -301,6 +301,15 @@ const InventoryMaintenancePage: React.FC = () => {
     };
   }, [closesOpenRecord, inspecting, modalItemId]);
 
+  const offerReturnToService = async (itemId: string) => {
+    try {
+      const updated = await inventoryService.getItem(itemId);
+      if (updated.status === 'in_maintenance') setCompletedItem(updated);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Record saved, but the item status could not be refreshed'));
+    }
+  };
+
   const handleSave = async () => {
     if (!modalItem) return;
     if (!formData.description.trim()) {
@@ -343,7 +352,7 @@ const InventoryMaintenancePage: React.FC = () => {
         if (formData.condition_after) update.condition_after = formData.condition_after;
         await inventoryService.updateMaintenanceRecord(modalItem.id, closing.id, update);
         toast.success('Inspection recorded');
-        if (passed) setCompletedItem(modalItem);
+        if (passed) await offerReturnToService(modalItem.id);
         setModalItem(null);
         void loadData();
         if (selectedItem?.id === modalItem.id) void loadHistory(modalItem);
@@ -366,7 +375,7 @@ const InventoryMaintenancePage: React.FC = () => {
         if (formData.cost) update.cost = Number(formData.cost);
         await inventoryService.updateMaintenanceRecord(modalItem.id, closing.id, update);
         toast.success('Maintenance record completed');
-        setCompletedItem(modalItem);
+        await offerReturnToService(modalItem.id);
         setModalItem(null);
         void loadData();
         if (selectedItem?.id === modalItem.id) void loadHistory(modalItem);
@@ -394,7 +403,7 @@ const InventoryMaintenancePage: React.FC = () => {
       await inventoryService.createMaintenanceRecord(payload);
       toast.success('Maintenance record saved');
       if (formData.operation === 'complete' || (formData.operation === 'inspection' && formData.passed === 'pass')) {
-        setCompletedItem(modalItem);
+        await offerReturnToService(modalItem.id);
       }
       setModalItem(null);
       void loadData();

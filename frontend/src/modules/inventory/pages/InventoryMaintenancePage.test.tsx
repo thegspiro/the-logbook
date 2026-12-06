@@ -117,6 +117,7 @@ describe('InventoryMaintenancePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetMaintenanceDueItems.mockResolvedValue([]);
+    mockGetItem.mockResolvedValue(makeItem());
     mockGetItems.mockResolvedValue({ items: [], total: 0 });
     mockGetItemMaintenanceHistory.mockResolvedValue([]);
     mockCreateMaintenanceRecord.mockResolvedValue({});
@@ -458,6 +459,21 @@ describe('InventoryMaintenancePage — completing open work', () => {
     expect(payload).not.toHaveProperty('description');
   });
 
+  it('does not suggest returning available equipment to service after cleaning', async () => {
+    mockGetOpenMaintenanceRecords.mockResolvedValue([openRepair({ maintenance_type: 'cleaning' })]);
+    mockGetItem.mockResolvedValue(makeItem());
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryMaintenancePage />);
+    await screen.findAllByText('Helmet');
+    await user.click(firstButton('Log Maintenance'));
+    await user.click(screen.getByRole('button', { name: 'Complete work' }));
+    await fillCompletion(user);
+    await user.click(screen.getByRole('button', { name: 'Save Record' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save Record' })).not.toBeInTheDocument());
+    expect(mockUpdateMaintenanceRecord).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Return to service' })).not.toBeInTheDocument();
+  });
+
   it('lets the officer pick among several open records, defaulting to the earliest', async () => {
     mockGetOpenMaintenanceRecords.mockResolvedValue([
       openRepair(),
@@ -592,6 +608,8 @@ describe('InventoryMaintenancePage — recording a scheduled inspection', () => 
   });
 
   it('lets the officer pick among several scheduled inspections, defaulting to the earliest', async () => {
+    mockGetMaintenanceDueItems.mockResolvedValue([makeItem({ status: 'in_maintenance' })]);
+    mockGetItem.mockResolvedValue(makeItem({ status: 'in_maintenance' }));
     mockGetOpenMaintenanceRecords.mockResolvedValue([
       openInspection(),
       openInspection({ id: 'insp-2', maintenance_type: 'advanced_inspection', scheduled_date: '2026-09-20' }),
@@ -613,6 +631,7 @@ describe('InventoryMaintenancePage — recording a scheduled inspection', () => 
   });
 
   it('records a new inspection when none is scheduled, never closing open repairs', async () => {
+    mockGetItem.mockResolvedValue(makeItem());
     mockGetOpenMaintenanceRecords.mockResolvedValue([
       openInspection({ id: 'rep-1', maintenance_type: 'repair', description: 'Replace strap' }),
     ]);
@@ -629,6 +648,8 @@ describe('InventoryMaintenancePage — recording a scheduled inspection', () => 
     expect(mockCreateMaintenanceRecord).toHaveBeenCalledWith(
       expect.objectContaining({ maintenance_type: 'inspection', is_completed: true, passed: true })
     );
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save Record' })).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Return to service' })).not.toBeInTheDocument();
   });
 
   it('does not save while it cannot tell whether an inspection is scheduled', async () => {

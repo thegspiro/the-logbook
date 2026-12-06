@@ -7,7 +7,6 @@ import type { MemberInventorySummary } from '../../../services/eventServices';
 
 const mockGetItems = vi.fn();
 const mockGetCategories = vi.fn();
-const mockGetLowStockItems = vi.fn();
 const mockGetMembersSummary = vi.fn();
 const mockGetItemIssuances = vi.fn();
 const mockCheckAllowance = vi.fn();
@@ -19,7 +18,6 @@ vi.mock('../../../services/api', () => ({
   inventoryService: {
     getItems: (...a: unknown[]) => mockGetItems(...a) as unknown,
     getCategories: (...a: unknown[]) => mockGetCategories(...a) as unknown,
-    getLowStockItems: (...a: unknown[]) => mockGetLowStockItems(...a) as unknown,
     getMembersSummary: (...a: unknown[]) => mockGetMembersSummary(...a) as unknown,
     getItemIssuances: (...a: unknown[]) => mockGetItemIssuances(...a) as unknown,
     checkAllowance: (...a: unknown[]) => mockCheckAllowance(...a) as unknown,
@@ -107,7 +105,6 @@ describe('PoolItemsPage', () => {
     vi.clearAllMocks();
     mockGetItems.mockResolvedValue({ items: [], total: 0 });
     mockGetCategories.mockResolvedValue([category]);
-    mockGetLowStockItems.mockResolvedValue([]);
     mockGetMembersSummary.mockResolvedValue({ members: [member], total: 1 });
     mockGetItemIssuances.mockResolvedValue([]);
     mockCheckAllowance.mockResolvedValue({
@@ -158,6 +155,26 @@ describe('PoolItemsPage', () => {
     await waitFor(() => expect(mockIssueFromPool).toHaveBeenCalledTimes(1));
     expect(mockIssueFromPool.mock.calls[0]?.slice(0, 3)).toEqual(['p-1', 'u-1', 1]);
     expect(mockToastSuccess).toHaveBeenCalledWith('Issued 1 Dept Polo');
+  });
+
+  it('uses the reorder-point results for both the alert count and the pool filter', async () => {
+    const belowReorder = poolItem({ quantity: 4, quantity_issued: 4, reorder_point: 5 });
+    const unaffected = poolItem({ id: 'p-2', name: 'Uniform Belt', quantity: 8, reorder_point: 5 });
+    const individual = poolItem({ id: 'i-1', tracking_type: 'individual', name: 'Helmet' });
+    mockGetItems.mockImplementation(({ low_stock }: { low_stock?: boolean }) =>
+      Promise.resolve(
+        low_stock
+          ? { items: [belowReorder, individual], total: 2 }
+          : { items: [belowReorder, unaffected, individual], total: 3 }
+      )
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<PoolItemsPage />);
+    await screen.findByText('Uniform Belt');
+    expect(screen.getByText('Low Stock Alerts').parentElement).toHaveTextContent('1');
+    await user.click(screen.getByRole('checkbox', { name: 'Low stock only' }));
+    expect(screen.getByText('Dept Polo')).toBeInTheDocument();
+    expect(screen.queryByText('Uniform Belt')).not.toBeInTheDocument();
   });
 
   const openIssueFor = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -360,7 +377,6 @@ describe('PoolItemsPage after a return', () => {
     mockGetItems.mockReset();
     mockGetItems.mockResolvedValue({ items: [poolItem()], total: 1 });
     mockGetCategories.mockResolvedValue([category]);
-    mockGetLowStockItems.mockResolvedValue([]);
     mockGetMembersSummary.mockResolvedValue({ members: [member], total: 1 });
     mockGetItemIssuances.mockReset();
     mockGetItemIssuances
