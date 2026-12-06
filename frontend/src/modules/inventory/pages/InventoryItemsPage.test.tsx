@@ -1953,6 +1953,32 @@ describe('InventoryItemsPage — selecting every matching item for labels', () =
     expect(qs.has('ids')).toBe(false);
   });
 
+  it('includes inactive retired items when printing every selected match', async () => {
+    const retired = everyMatch.map((item) => ({ ...item, active: false, status: 'retired' }));
+    mockGetItems.mockImplementation(
+      ({ status, active_only, limit }: { status?: string; active_only?: boolean; limit?: number }) =>
+        Promise.resolve(
+          status === 'retired' && active_only === false
+            ? { items: limit === 500 ? retired : retired.slice(0, 2), total: retired.length }
+            : { items: firstPage, total: firstPage.length }
+        )
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryItemsPage />);
+    await user.selectOptions(await screen.findByLabelText('Filter by status'), 'retired');
+    await user.click(await screen.findByRole('checkbox', { name: /^Select Tool 1$/ }));
+    await user.click(await screen.findByRole('button', { name: 'Select all 120 matching' }));
+    expect(await screen.findByText('All 120 matching selected')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Print Selected' }));
+
+    const qs = new URLSearchParams(window.location.search);
+    expect(window.location.pathname).toBe('/inventory/print-labels');
+    expect(qs.get('all')).toBe('1');
+    expect(qs.get('status')).toBe('retired');
+    expect(qs.get('active_only')).toBe('false');
+    expect(qs.has('ids')).toBe(false);
+  });
+
   it('falls back to ids once the member unticks part of the full selection', async () => {
     const user = userEvent.setup();
     renderWithRouter(<InventoryItemsPage />);
