@@ -5,7 +5,7 @@
  */
 
 import { entryStatusLabel } from '../utils/entryStatus';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router';
 import { Download, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAdminHoursStore } from '../store/adminHoursStore';
@@ -17,12 +17,14 @@ import { formatDate } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import toast from 'react-hot-toast';
 import { entryMethodLabel } from '../utils/entryMethod';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const AllEntriesTab: React.FC = () => {
   const tz = useTimezone();
   const allEntries = useAdminHoursStore((s) => s.allEntries);
   const allEntriesTotal = useAdminHoursStore((s) => s.allEntriesTotal);
   const entriesLoading = useAdminHoursStore((s) => s.entriesLoading);
+  const loadFailed = useAdminHoursStore((s) => s.allEntriesLoadFailed);
   const categories = useAdminHoursStore((s) => s.categories);
   const fetchAllEntries = useAdminHoursStore((s) => s.fetchAllEntries);
 
@@ -30,8 +32,7 @@ const AllEntriesTab: React.FC = () => {
   const [allCategoryFilter, setAllCategoryFilter] = useState<string>('');
   const [allPage, setAllPage] = useState(0);
 
-  // Fetch entries when filters or page change
-  useEffect(() => {
+  const loadPage = useCallback(() => {
     void fetchAllEntries({
       status: allStatusFilter || undefined,
       categoryId: allCategoryFilter || undefined,
@@ -39,6 +40,11 @@ const AllEntriesTab: React.FC = () => {
       limit: DEFAULT_PAGE_SIZE,
     });
   }, [fetchAllEntries, allStatusFilter, allCategoryFilter, allPage]);
+
+  // Fetch entries when filters or page change
+  useEffect(() => {
+    loadPage();
+  }, [loadPage]);
 
   const handleExportCSV = () => {
     void (async () => {
@@ -119,6 +125,8 @@ const AllEntriesTab: React.FC = () => {
 
       {entriesLoading ? (
         <div className="text-theme-text-secondary py-8 text-center">Loading...</div>
+      ) : loadFailed ? (
+        <LoadFailedNotice message="The entries could not be loaded." onRetry={loadPage} />
       ) : allEntries.length === 0 ? (
         <div className="bg-theme-surface rounded-lg py-12 text-center">
           <p className="text-theme-text-secondary">No entries found</p>

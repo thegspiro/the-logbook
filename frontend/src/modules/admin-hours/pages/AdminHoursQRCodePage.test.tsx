@@ -57,3 +57,14 @@ describe('AdminHoursQRCodePage NFC', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 });
+
+// App review B15 pass 8: the page's load error was not announced.
+describe('AdminHoursQRCodePage load failure', () => {
+  it('announces why the code could not be shown', async () => {
+    mockGetQRData.mockReset();
+    mockGetQRData.mockRejectedValue(new Error('Category not found'));
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Category not found');
+  });
+});

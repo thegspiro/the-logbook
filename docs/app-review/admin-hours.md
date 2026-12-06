@@ -2,7 +2,8 @@
 
 **Prefix:** `AH2` · **Iteration:** B15 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-20 (pass 5), 2026-11-26 (pass 6)
+2026-10-20 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 **Backend:** `endpoints/admin_hours.py` (1,042 L, 27 endpoints),
 `services/admin_hours_service.py` (1,545 L), model `models/admin_hours.py`
@@ -12,6 +13,131 @@ self-credit), AH-2 (cross-tenant stale-session mutation), AH-3, AH-4 (SoD) fixed
 AH-5 (minor scoping omissions, flagged not-exploitable) left open.
 
 ---
+
+## Pass 8 (2026-12-05) — pass 6 and 7's open lists, failed loads, and where a review lands: 15 fixed, 0 new flags
+
+### Scope
+
+Nothing under the admin-hours paths changed since pass 7, so this pass worked
+the open lists of passes 6 and 7 and re-read the endpoints, the service, the
+store and every screen. Both reads were delegated, and every finding was
+re-checked against the code before it was recorded. Each fix has a test that
+was red on the unfixed code. `check_endpoint_permissions.py --strict` reports
+0 errors; every response schema uses `to_camel` and the frontend types match.
+
+### Fixed — backend
+
+#### AH2-30 — LOW-MED — A date filter with an offset was off by the offset — ✅ FIXED
+
+`_parse_optional_date` kept the caller's offset, and the MySQL driver drops it
+when binding, so `2026-12-01T00:00:00-05:00` was compared as midnight UTC.
+Values with an offset are converted to UTC. The screens send `Z` and were not
+affected.
+
+#### AH2-31 — LOW — Retiring a category through PATCH skipped the active-session check — ✅ FIXED
+
+DELETE refused while a session was running in the category; `PATCH` with
+`is_active: false` did not. Both use `_assert_no_active_sessions`.
+
+#### AH2-32 — LOW-MED — An officer's force clock-out ignored the session limit — ✅ FIXED
+
+A session past its limit was credited every hour since clock-in. Force
+clock-out now applies `_cap_over_limit`, as the sweep and the member's own
+clock-out do (pitfall #29), and is audited with `trigger="force_clock_out"`.
+
+#### AH2-33 — LOW — A rejection reason of spaces was accepted — ✅ FIXED
+
+#### AH2-34 — LOW-MED — Correcting an attendee's credit to 0 kept the old credit — ✅ FIXED
+
+`credit_admin_hours_for_rsvp` returned before removing an earlier finalize's
+credit. It now removes the attendance-created entries for that RSVP and keeps
+one an officer took over by hand.
+
+### Fixed — frontend
+
+#### AH2-37 — MED — Six failed loads read as empty — ✅ FIXED
+
+Pending Review, My Admin Hours' totals and list, All Entries and Active
+Sessions said there was nothing, and Summary said "Loading…" for ever. The
+store records each failure and each screen shows `LoadFailedNotice` with Try
+again.
+
+#### AH2-38 — MED — An older entries response could overwrite a newer one — ✅ FIXED
+
+Pending Review and All Entries share one list; each request now carries a
+token and only the latest writes. Sign-out drops requests in flight.
+
+#### AH2-39 — MED — A review jumped back to page 1 — ✅ FIXED
+
+Approve, reject, edit and bulk approve reloaded page 1 at 50 rows while the
+pager showed the old page. They reload the officer's last query, and an
+emptied page steps back one.
+
+#### AH2-40 — LOW-MED — Pending Review: retired categories, labels, the bulk count, double taps — ✅ FIXED
+
+The category select lists live categories plus the entry's own, marked
+"(retired)"; the Category and Description labels are tied to their fields; the
+bulk count and request use only selected entries still on screen; and one
+review runs at a time.
+
+#### AH2-41 — LOW — Ticking self-approval wiped a typed threshold — ✅ FIXED
+
+Review Rules' load error is also a `LoadFailedNotice` now.
+
+#### AH2-42 — LOW-MED — The QR clock-in page: alerts, start time, and a silent 409 — ✅ FIXED
+
+Its error boxes carry `role="alert"`; "Started At" shows the server's
+clock-in in the department's zone instead of the phone's clock; and a
+duplicate clock-in whose lookup failed now says why. An `eslint-disable` was
+removed by moving the load into a `useCallback`.
+
+#### AH2-43 — LOW-MED — My Admin Hours re-read too much and too little — ✅ FIXED
+
+Requirement progress is re-read after a clock-out or manual entry, and a filter
+change no longer re-fetches the running session and categories, which made the
+clocked-in card vanish.
+
+#### AH2-44 — LOW — Summary presets used the browser's date — ✅ FIXED
+
+They use `getTodayLocalDate(tz)` and `addCalendarDays`.
+
+#### AH2-45 — LOW-MED — Edit forms re-sent both times on every save — ✅ FIXED
+
+The forms hold minutes, so a description fix rewrote a QR entry's seconds. A
+time is sent only when it changed; the server leaves an omitted time alone.
+Two existing assertions that pinned the old behaviour were changed, with the
+reason in the commit.
+
+#### AH2-46 — LOW — The QR code page's load error had no `role="alert"` — ✅ FIXED
+
+### Flagged — owner decisions
+
+No new flags. AH2-2 to AH2-5 and AH2-27 to AH2-29 are unchanged.
+
+### Open (LOW)
+
+- **AH2-35 —** un-checking-in an attendee on a reopened event may leave their
+  earlier credit (event code; read, not reproduced).
+- **AH2-36 (info) —** the `clock_in` log line names the category rather than
+  its id.
+- My Admin Hours hides the requirements section when its load fails, which
+  reads as "no requirements set"; the code says it is deliberate.
+- Active Sessions shows a start time without a date past midnight, and its
+  elapsed time does not tick.
+- End Session has no in-flight guard beyond its confirmation.
+- My Admin Hours' category filter cannot pick a retired category.
+- Pass 6's "event re-typed to Training keeps credit" is already handled
+  (finalize deletes attendance entries on Training events) and is closed.
+
+### Completion gate
+
+- Backend: `flake8`, `black`, `isort` clean on changed files; `mypy_ratchet.py`
+  0 errors; `pytest -k admin_hours` 206 passed, 1 skipped (py_vapid); event,
+  attendance and import suites 357 passed. The unit job collects the 2 unit
+  tests in the new file.
+- Frontend: `typecheck`, `typecheck:tests`, `eslint src --max-warnings 0`,
+  build and the initial-bundle check (406.6 KB) clean; 24 files, 252 tests
+  passed.
 
 ## Pass 7 (2026-12-01) — the other writers and totals, the NFC cards, and the rest of the frontend: 9 fixed, 3 flagged
 
