@@ -93,9 +93,9 @@ export const PhysicalsInfoContent: React.FC<PhysicalsInfoContentProps> = ({
                   </div>
                 )}
                 {page.phone && (
-                  <div className="flex gap-3">
+                  <div className="flex items-center gap-3">
                     <dt>
-                      <Phone className="text-theme-text-muted mt-0.5 h-4 w-4" aria-hidden="true" />
+                      <Phone className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
                       <span className="sr-only">Phone</span>
                     </dt>
                     <dd>
@@ -109,9 +109,9 @@ export const PhysicalsInfoContent: React.FC<PhysicalsInfoContentProps> = ({
                   </div>
                 )}
                 {page.email && (
-                  <div className="flex gap-3">
+                  <div className="flex items-center gap-3">
                     <dt>
-                      <Mail className="text-theme-text-muted mt-0.5 h-4 w-4" aria-hidden="true" />
+                      <Mail className="text-theme-text-muted h-4 w-4" aria-hidden="true" />
                       <span className="sr-only">Email</span>
                     </dt>
                     <dd className="break-all">

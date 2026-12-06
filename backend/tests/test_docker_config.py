@@ -561,6 +561,62 @@ class TestProductionComposeSecuritySwitches:
         assert "volumes: !override" in self.content
 
 
+class TestProductionMysqlDurability:
+    """Production MySQL must flush commits durably and keep binary logs on."""
+
+    @pytest.fixture(autouse=True)
+    def _setup(self):
+        self.base_mysql = _load_compose("docker-compose.yml")["services"]["mysql"]
+        self.prod_mysql = _load_compose("docker-compose.prod.yml")["services"]["mysql"]
+        command = self.prod_mysql["command"]
+        self.flags = command.split() if isinstance(command, str) else list(command)
+
+    def test_enforces_acid_commit_flushing(self):
+        assert "--innodb_flush_log_at_trx_commit=1" in self.flags
+        assert "--innodb_flush_log_at_trx_commit=2" not in self.flags
+        assert "--innodb_flush_log_at_trx_commit=0" not in self.flags
+
+    def test_keeps_binary_logging_enabled_and_synced(self):
+        assert "--skip-log-bin" not in self.flags
+        assert "--disable-log-bin" not in self.flags
+        assert "--sync_binlog=1" in self.flags
+
+    def test_bounds_binlog_retention(self):
+        expire_flags = [
+            f for f in self.flags if f.startswith("--binlog_expire_logs_seconds=")
+        ]
+        assert (
+            len(expire_flags) == 1
+        ), f"Expected binlog retention flag, got {self.flags}"
+
+    def test_preserves_base_non_durability_mysql_flags(self):
+        base_command = self.base_mysql["command"]
+        base_flags = (
+            base_command.split()
+            if isinstance(base_command, str)
+            else list(base_command)
+        )
+        relaxed = {"--skip-log-bin", "--innodb_flush_log_at_trx_commit=2"}
+        for flag in base_flags:
+            if flag not in relaxed:
+                assert (
+                    flag in self.flags
+                ), f"docker-compose.prod.yml mysql command dropped base flag {flag}"
+
+    def test_minimal_override_preserves_durability_and_binlogs(self):
+        minimal_mysql = _load_compose("docker-compose.minimal.yml")["services"]["mysql"]
+        command = minimal_mysql["command"]
+        flags = command.split() if isinstance(command, str) else list(command)
+        assert "--innodb_flush_log_at_trx_commit=1" in flags
+        assert "--innodb_flush_log_at_trx_commit=2" not in flags
+        assert "--skip-log-bin" not in flags
+        assert "--disable-log-bin" not in flags
+        assert "--sync_binlog=1" in flags
+        assert any(
+            f.startswith("--binlog_expire_logs_seconds=") for f in flags
+        ), f"Expected binlog retention flag in docker-compose.minimal.yml: {flags}"
+
+
 class _ComposeTag:
     """A value carrying a Compose merge tag (`!reset`, `!override`)."""
 

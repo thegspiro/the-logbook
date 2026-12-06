@@ -263,6 +263,19 @@ class AttendanceWaiverEligibilityResponse(UTCResponseBase):
     attachment_max_bytes: int = MAX_ATTACHMENT_BYTES
     existing_request_id: Optional[str] = None
     existing_request_status: Optional[str] = None
+    # Set only in a series answer: see AttendanceWaiverSeriesEligibilityResponse.
+    beyond_cap: bool = False
+
+
+class AttendanceWaiverSeriesEligibilityResponse(UTCResponseBase):
+    """The eligibility answer for each future occurrence of a series.
+
+    Oldest first. ``beyond_cap`` on an occurrence says approving it and every
+    earlier allowed one would take the member past their limit; it refuses
+    nothing, since the limit is enforced at approval.
+    """
+
+    occurrences: List[AttendanceWaiverEligibilityResponse]
 
 
 class AttendanceWaiverActionResponse(UTCResponseBase):

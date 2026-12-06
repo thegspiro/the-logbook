@@ -165,6 +165,9 @@ class EmailTemplateType(str, enum.Enum):
     # The day before a member's scheduled medical screening; see
     # email_templates_medical_screening.py.
     SCREENING_APPOINTMENT_REMINDER = "screening_appointment_reminder"
+    # The 90/60/30/7-day reminder before a medical screening falls due; built
+    # in code until 2026-12-05. See email_templates_medical_screening.py.
+    SCREENING_EXPIRY_REMINDER = "screening_expiry_reminder"
     CUSTOM = "custom"
 
 

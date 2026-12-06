@@ -23,6 +23,7 @@ from app.models.training import (
     RequirementProgress,
     RequirementProgressStatus,
     TrainingProgram,
+    TrainingRequirement,
 )
 from app.models.user import User
 from app.utils.org_timezone import (
@@ -130,6 +131,7 @@ class StrugglingMemberService:
             )
             in_progress = list(progress_result.scalars().all())
 
+            stalled: list[tuple[str, int]] = []
             for progress in in_progress:
                 last_update = progress.updated_at or progress.created_at
                 # MySQL DATETIMEs can come back naive; normalise before
@@ -138,16 +140,26 @@ class StrugglingMemberService:
                 if last_update and last_update.tzinfo is None:
                     last_update = last_update.replace(tzinfo=timezone.utc)
                 if last_update and (now - last_update).days > 30:
-                    issues.append(
-                        {
-                            "type": "stalled_requirement",
-                            "detail": (
-                                f"Requirement {progress.requirement_id} has had no "
-                                f"progress update in {(now - last_update).days} days"
-                            ),
-                            "severity": "info",
-                        }
+                    stalled.append(
+                        (str(progress.requirement_id), (now - last_update).days)
                     )
+            # The detail is read by the member and the officers, so it names
+            # the requirement; a bare id means nothing to either.
+            names = await self._requirement_names(
+                organization_id, {requirement_id for requirement_id, _ in stalled}
+            )
+            for requirement_id, days in stalled:
+                name = names.get(requirement_id)
+                label = f"Requirement '{name}'" if name else "A requirement"
+                issues.append(
+                    {
+                        "type": "stalled_requirement",
+                        "detail": (
+                            f"{label} has had no progress update in {days} days"
+                        ),
+                        "severity": "info",
+                    }
+                )
 
             if issues:
                 # Get member name
@@ -277,6 +289,19 @@ class StrugglingMemberService:
             await self.db.commit()
 
         return {"warnings_sent": warnings_sent}
+
+    async def _requirement_names(
+        self, organization_id: str, requirement_ids: set[str]
+    ) -> Dict[str, str]:
+        if not requirement_ids:
+            return {}
+        result = await self.db.execute(
+            select(TrainingRequirement.id, TrainingRequirement.name).where(
+                TrainingRequirement.organization_id == str(organization_id),
+                TrainingRequirement.id.in_(sorted(requirement_ids)),
+            )
+        )
+        return {str(requirement_id): name for requirement_id, name in result.all()}
 
     async def _get_training_officers(self, organization_id: str) -> List[User]:
         """Active users who hold a training-officer role — the people who should

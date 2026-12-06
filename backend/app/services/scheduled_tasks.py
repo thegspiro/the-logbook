@@ -1904,6 +1904,7 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
     for org, org_id in targets:
         org_reminders = 0
         org_emails = 0
+        org_result: Dict[str, Any] = {"org_id": org_id}
 
         try:
             await _refresh_if_expired(db, org)
@@ -2056,6 +2057,7 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                         **custom,
                         "reminders_sent": sorted(already_sent | set(due_intervals)),
                     }
+                    await db.commit()
                     continue
 
                 # Build shared event info
@@ -2089,6 +2091,8 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                 # an event made an hour before it starts, or moved closer,
                 # used to send every member one identical copy per interval.
                 # Every due interval is still marked sent below.
+                event_reminders = 0
+                event_emails = 0
                 for _ in due_intervals[:1]:
                     for user in recipients:
                         prefs = user.notification_preferences or {}
@@ -2117,7 +2121,7 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                                 delivered=True,
                             )
                             db.add(in_app_log)
-                            org_reminders += 1
+                            event_reminders += 1
                         except Exception as e:
                             logger.error(
                                 f"Failed to create in-app reminder for user {user.id}: {e}"
@@ -2144,7 +2148,7 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                                     organization_id=str(org.id),
                                 )
                                 if sent:
-                                    org_emails += 1
+                                    event_emails += 1
                             except Exception as e:
                                 logger.error(
                                     "Failed to send reminder email to {}: {}",
@@ -2152,18 +2156,20 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                                     e,
                                 )
 
-                # Mark all due intervals as sent
+                # Send, then commit this event's stamp before the next event
+                # can fail. A rollback must not undo an earlier delivery.
                 event.custom_fields = {
                     **custom,
                     "reminders_sent": sorted(already_sent | set(due_intervals)),
                 }
-
-            await db.commit()
+                await db.commit()
+                org_reminders += event_reminders
+                org_emails += event_emails
 
         except Exception as e:
             logger.error(f"Event reminders failed for org {org_id}: {e}")
             await persist_task_error_log(org_id, "Event reminders", e)
-            results.append({"org_id": org_id, "error": str(e)})
+            org_result["error"] = str(e)
             # Orgs share one session: without this rollback a failed flush
             # leaves the session unusable and every *later* org in this run
             # fails too. Mirrors _for_each_org.
@@ -2171,18 +2177,13 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                 await db.rollback()
             except Exception:
                 pass
-            continue
 
         total_reminders += org_reminders
         total_emails += org_emails
         if org_reminders > 0 or org_emails > 0:
-            results.append(
-                {
-                    "org_id": org_id,
-                    "in_app_reminders": org_reminders,
-                    "emails_sent": org_emails,
-                }
-            )
+            org_result.update(in_app_reminders=org_reminders, emails_sent=org_emails)
+        if org_reminders or org_emails or "error" in org_result:
+            results.append(org_result)
 
     logger.info(
         f"Event reminders complete: {total_reminders} in-app, "
@@ -2534,6 +2535,7 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
     for org, org_id in targets:
         org_notifications = 0
         org_emails = 0
+        org_result: Dict[str, Any] = {"org_id": org_id}
 
         try:
             await _refresh_if_expired(db, org)
@@ -2661,6 +2663,7 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                         **activities,
                         "validation_notification_sent": True,
                     }
+                    await db.commit()
                     continue
 
                 # Count attendance
@@ -2755,6 +2758,8 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                         "crew's call credit is taken from that number."
                     )
 
+                shift_notifications = 0
+                shift_emails = 0
                 # In-app notification
                 try:
                     in_app_log = NotificationLog(
@@ -2780,7 +2785,7 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                         delivered=True,
                     )
                     db.add(in_app_log)
-                    org_notifications += 1
+                    shift_notifications += 1
                 except Exception as e:
                     logger.error(
                         f"Failed to create post-shift validation notification "
@@ -2878,7 +2883,7 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                             ),
                         )
                         if sent_count > 0:
-                            org_emails += 1
+                            shift_emails += 1
                     except Exception as e:
                         logger.error(
                             "Failed to send post-shift validation email to {}: {}",
@@ -2886,15 +2891,16 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                             e,
                         )
 
-                # Mark as sent
+                # Send, then commit this shift's stamp before the next shift.
                 shift.activities = {**activities, "validation_notification_sent": True}
-
-            await db.commit()
+                await db.commit()
+                org_notifications += shift_notifications
+                org_emails += shift_emails
 
         except Exception as e:
             logger.error(f"Post-shift validation failed for org {org_id}: {e}")
             await persist_task_error_log(org_id, "Post-shift validation", e)
-            results.append({"org_id": org_id, "error": str(e)})
+            org_result["error"] = str(e)
             # Orgs share one session: without this rollback a failed flush
             # leaves the session unusable and every *later* org in this run
             # fails too. Mirrors _for_each_org.
@@ -2902,18 +2908,13 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                 await db.rollback()
             except Exception:
                 pass
-            continue
 
         total_notifications += org_notifications
         total_emails += org_emails
         if org_notifications > 0 or org_emails > 0:
-            results.append(
-                {
-                    "org_id": org_id,
-                    "notifications": org_notifications,
-                    "emails_sent": org_emails,
-                }
-            )
+            org_result.update(notifications=org_notifications, emails_sent=org_emails)
+        if org_notifications or org_emails or "error" in org_result:
+            results.append(org_result)
 
     logger.info(
         f"Post-shift validation complete: {total_notifications} in-app, "
@@ -3697,7 +3698,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
 
     Per-member dispatch is idempotent: each member's summary is recorded
     in shift.activities["member_summaries_sent"] (a list of user IDs)
-    so a member is only emailed once even if the job re-runs.
+    so a re-run skips members whose delivery stamps were committed.
 
     Controlled by org.settings["shift_reports"]["member_summary"]:
       - enabled (bool, default True)
@@ -3734,6 +3735,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
     for org, org_id in targets:
         org_notifications = 0
         org_emails = 0
+        org_result: Dict[str, Any] = {"org_id": org_id}
 
         try:
             await _refresh_if_expired(db, org)
@@ -3875,6 +3877,8 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                 user_map = {str(u.id): u for u in user_rows.scalars().all()}
 
                 newly_sent: list[str] = []
+                shift_notifications = 0
+                shift_emails = 0
 
                 for att in attendance_records:
                     uid = str(att.user_id)
@@ -3964,7 +3968,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                             delivered=True,
                         )
                         db.add(notif)
-                        org_notifications += 1
+                        shift_notifications += 1
                         in_app_ok = True
                     except Exception as e:
                         logger.error(
@@ -4133,7 +4137,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                 template_type="end_of_shift_summary",
                             )
                             if sent > 0:
-                                org_emails += 1
+                                shift_emails += 1
                                 email_ok = True
                         except Exception as email_err:
                             logger.error(
@@ -4157,12 +4161,15 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                         "member_summaries_sent": list(already_sent | set(newly_sent)),
                     }
 
-            await db.commit()
+                # Send, then commit this shift's stamps before the next shift.
+                await db.commit()
+                org_notifications += shift_notifications
+                org_emails += shift_emails
 
         except Exception as e:
             logger.error(f"End-of-shift summary failed for org {org_id}: {e}")
             await persist_task_error_log(org_id, "End-of-shift summary", e)
-            results.append({"org_id": org_id, "error": str(e)})
+            org_result["error"] = str(e)
             # Orgs share one session: without this rollback a failed flush
             # leaves the session unusable and every *later* org in this run
             # fails too. Mirrors _for_each_org.
@@ -4170,18 +4177,13 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                 await db.rollback()
             except Exception:
                 pass
-            continue
 
         total_notifications += org_notifications
         total_emails += org_emails
         if org_notifications > 0 or org_emails > 0:
-            results.append(
-                {
-                    "org_id": org_id,
-                    "notifications": org_notifications,
-                    "emails_sent": org_emails,
-                }
-            )
+            org_result.update(notifications=org_notifications, emails_sent=org_emails)
+        if org_notifications or org_emails or "error" in org_result:
+            results.append(org_result)
 
     logger.info(
         f"End-of-shift summary complete: {total_notifications} in-app, "

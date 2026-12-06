@@ -4,19 +4,23 @@ Version 1.2.0
 
 ## Introduction
 
-The Logbook Public API provides read-only access to selected organization data for integration with public-facing websites. This API allows you to display information such as volunteer hours, public events, and organization details on your website.
+The Logbook Public API lets public-facing websites read selected data, such
+as volunteer hours, public events and organization details. It also serves
+specific public workflows, including form submissions and guest check-in.
 
 **Base URL:** `https://your-logbook-instance.com/api/public/v1`
 
 ## Authentication
 
-The organization endpoints — **Get Organization Information**, **Get Organization Statistics** and **Get Public Events** — require an API key. Include it in the `X-API-Key` header:
+The organization endpoints — **Get Organization Information**, **Get Organization Statistics** and **Get Public Events** — and the published
+[History data endpoints](HISTORY_MODULE.md#publishing-outward) require an API
+key. Include it in the `X-API-Key` header:
 
 ```
 X-API-Key: your-api-key-here
 ```
 
-The other endpoints in this document do **not** use an API key, and sending one has no effect:
+The following endpoints do **not** use an API key:
 
 | Endpoint                                             | What protects it instead                                                 |
 | ---------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -47,7 +51,9 @@ The rate-limit headers come only on that 429, not on successful responses:
 
 ## Response Format
 
-All responses are in JSON format with appropriate HTTP status codes.
+Most endpoints return JSON. The calendar feeds return `text/calendar`
+on success. Check the endpoint's description and the response's
+`Content-Type` before parsing the body.
 
 ### Success Response (200 OK)
 
@@ -69,11 +75,12 @@ All responses are in JSON format with appropriate HTTP status codes.
 A single `detail` string. _(Corrected 2026-08-01 — this page previously showed
 an `{error, message, details}` shape that no endpoint has ever returned.)_
 
-The one exception is **422**, where `detail` is an array of per-field objects:
+For validation errors (**422**), `detail` is an array of per-field objects:
 
 ```json
 {
-  "detail": [{ "field": "slug", "message": "This field is required." }]
+  "detail": [{ "field": "slug", "message": "This field is required." }],
+  "code": "LB-VAL-001"
 }
 ```
 
@@ -527,7 +534,8 @@ END:VCALENDAR
 
 **Endpoint:** `GET /calendar/org/{token}.ics`
 
-The department's published events, behind the **iCalendar (ICS)** integration.
+The department's published events and, if enabled, scheduled shifts, behind
+the **iCalendar (ICS)** integration.
 Connecting that integration issues the token; an integrations manager reads the
 URL with `GET /api/v1/integrations/{integration_id}/ical-feed` and replaces it
 with `POST /api/v1/integrations/{integration_id}/ical-feed/rotate` (both need
@@ -541,6 +549,9 @@ invalidates the token.
   (`CATEGORIES`) and a link back to the event (`URL`). Descriptions, attendees,
   RSVP answers, custom fields, attachments, cancellation reasons and the
   organizer are never included.
+- With `include_shifts` enabled, the feed also includes non-cancelled shifts
+  from 30 days ago through the next 365 days. A shift shows its title (with
+  platoon), times and the `Shift` category, not crew assignments or notes.
 - The token has the same shape as the personal feed's. The server keeps it
   encrypted and looks it up by a SHA-256 digest compared in constant time.
 - Returns 404 for an unknown, rotated or malformed token, and shares the

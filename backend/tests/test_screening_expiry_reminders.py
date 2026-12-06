@@ -17,7 +17,9 @@ from unittest.mock import AsyncMock
 import pytest
 from sqlalchemy import select, text
 
+from app.models.email_template import EmailTemplate, EmailTemplateType
 from app.models.medical_screening import (
+    ScreeningInfoPage,
     ScreeningRecord,
     ScreeningReminderSend,
     ScreeningRequirement,
@@ -326,6 +328,92 @@ class TestTheEmail:
             assert leaked not in body
             assert leaked not in kwargs["html_body"]
         assert "db" not in kwargs
+
+    async def test_links_to_the_physicals_page_and_carries_its_office(
+        self, db_session, mailer
+    ):
+        scene = await _scene(db_session, days_until=5)
+        db_session.add(
+            ScreeningInfoPage(
+                id=_uid(),
+                organization_id=scene.org_id,
+                office_name="Northside <Occupational> Health",
+                phone="555-0100",
+            )
+        )
+        await db_session.commit()
+
+        await ScreeningReminderService(db_session).process_reminders(scene.org_id)
+
+        kwargs = mailer.await_args.kwargs
+        assert "/medical-screening/info" in kwargs["html_body"]
+        assert "/medical-screening/info" in kwargs["text_body"]
+        assert "/dashboard" not in kwargs["text_body"]
+        assert "Northside &lt;Occupational&gt; Health" in kwargs["html_body"]
+        assert "555-0100" in kwargs["text_body"]
+
+    async def test_a_department_reworded_template_is_used(self, db_session, mailer):
+        scene = await _scene(db_session, days_until=5)
+        db_session.add(
+            _template(
+                scene.org_id,
+                subject="Book your screening",
+                html_body="<p>{{screening_name}} by {{due_date}}</p>",
+            )
+        )
+        await db_session.commit()
+
+        await ScreeningReminderService(db_session).process_reminders(scene.org_id)
+
+        kwargs = mailer.await_args.kwargs
+        assert kwargs["subject"] == "Book your screening"
+        assert "Annual Physical by November 13, 2026" in kwargs["html_body"]
+
+    async def test_template_copies_never_reach_the_send(self, db_session, mailer):
+        scene = await _scene(db_session, days_until=5)
+        db_session.add(
+            _template(
+                scene.org_id,
+                default_cc=["chief@test.com"],
+                default_bcc=["clerk@test.com"],
+            )
+        )
+        await db_session.commit()
+
+        await ScreeningReminderService(db_session).process_reminders(scene.org_id)
+
+        kwargs = mailer.await_args.kwargs
+        assert not kwargs.get("cc_emails")
+        assert not kwargs.get("bcc_emails")
+        assert "db" not in kwargs
+
+    async def test_switched_off_spends_the_tier_unsent(self, db_session, mailer):
+        """Switching the email back on must not send a backlog."""
+        scene = await _scene(db_session, days_until=5)
+        db_session.add(_template(scene.org_id, is_active=False))
+        await db_session.commit()
+
+        counts = await ScreeningReminderService(db_session).process_reminders(
+            scene.org_id
+        )
+
+        mailer.assert_not_awaited()
+        assert counts["skipped_switched_off"] == 1
+        assert await _sends(db_session, scene.record_id) == [7, 30, 60, 90]
+
+
+def _template(org_id: str, **fields) -> EmailTemplate:
+    values = {
+        "id": _uid(),
+        "organization_id": org_id,
+        "template_type": EmailTemplateType.SCREENING_EXPIRY_REMINDER,
+        "name": "Medical Screening Due Reminder",
+        "subject": "Due soon",
+        "html_body": "<p>{{screening_name}}</p>",
+        "is_active": True,
+    }
+    values.update(fields)
+    return EmailTemplate(**values)
 
 
 def test_the_task_is_registered_and_runs_daily():

@@ -26,7 +26,7 @@ import re
 from dataclasses import dataclass
 from typing import List, Optional
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import String, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.notification import NotificationLog
@@ -71,6 +71,17 @@ def member_name_forms(user: User) -> List[str]:
     # A form missing its given name ("Doe" alone, for a member with only a
     # preferred name) is a single word, which the rule above refuses.
     return sorted((f for f in forms if " " in f), key=len, reverse=True)
+
+
+def _subject_length() -> int:
+    # Read from the model so a widened column widens the cut with it.
+    column_type = NotificationLog.__table__.c.subject.type
+    if not isinstance(column_type, String) or column_type.length is None:
+        raise RuntimeError("notification_logs.subject must be a bounded String")
+    return column_type.length
+
+
+_SUBJECT_LENGTH = _subject_length()
 
 
 def _replacer(forms: List[str]) -> "re.Pattern[str]":
@@ -122,6 +133,12 @@ async def erase_member_from_notifications(
     pattern = _replacer(forms)
     for row in rows:
         subject = pattern.sub(FORMER_MEMBER, row.subject) if row.subject else None
+        # Senders cut a subject at exactly the column's length, and "Former
+        # member" is longer than most names: written back unshortened, strict
+        # mode refuses the UPDATE and the whole erasure fails with it.
+        # ``message`` is TEXT, and no sender writes one near its limit.
+        if subject is not None:
+            subject = subject[:_SUBJECT_LENGTH]
         message = pattern.sub(FORMER_MEMBER, row.message) if row.message else None
         if subject == row.subject and message == row.message:
             continue

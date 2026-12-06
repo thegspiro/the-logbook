@@ -24,6 +24,7 @@ GET    /meetings/waiver-requests/policy/alternate   - Who may be the officers'
 GET    /meetings/waiver-requests/policy/positions   - The positions to choose
                                                       from (meetings.manage)
 GET    /meetings/waiver-requests/eligibility        - May I ask about this meeting?
+GET    /meetings/waiver-requests/series-eligibility - ...about each one in its series?
 POST   /meetings/waiver-requests                    - Ask to be excused
 GET    /meetings/waiver-requests/attention          - Do I decide any? How many wait?
 GET    /meetings/waiver-requests/mine               - My requests
@@ -74,6 +75,7 @@ from app.schemas.attendance_waiver import (
     AttendanceWaiverPositionOptions,
     AttendanceWaiverRequestPage,
     AttendanceWaiverRequestResponse,
+    AttendanceWaiverSeriesEligibilityResponse,
     AttendanceWaiverSubmit,
     QueueState,
     member_policy,
@@ -184,6 +186,34 @@ async def get_meeting_waiver_eligibility(
             str(current_user.organization_id), current_user, event_id
         )
     return AttendanceWaiverEligibilityResponse(**result.as_response())
+
+
+@router.get(
+    "/series-eligibility", response_model=AttendanceWaiverSeriesEligibilityResponse
+)
+async def get_meeting_waiver_series_eligibility(
+    event_id: str = Query(..., min_length=1, max_length=36),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The eligibility answer for each future occurrence of this business meeting's
+    series, oldest first, for asking to be excused from all of them in one
+    form: one request each. Marks the occurrences that would take the caller
+    past their limit. Scoped to the caller.
+
+    **Authentication required**
+    """
+    with _refusals():
+        answers = await _service(db).series_eligibility(
+            str(current_user.organization_id), current_user, event_id
+        )
+    return AttendanceWaiverSeriesEligibilityResponse(
+        occurrences=[
+            AttendanceWaiverEligibilityResponse(**answer.as_response())
+            for answer in answers
+        ]
+    )
 
 
 @router.post(

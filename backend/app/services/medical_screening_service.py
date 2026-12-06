@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy import Select, and_, select
+from sqlalchemy import Select, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_uuid
@@ -39,6 +39,8 @@ from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import resolve_org_today
+
+_RECORD_SCAN_BATCH_SIZE = 256
 
 
 def _page(query: Select, skip: int, limit: Optional[int]) -> Select:
@@ -538,9 +540,9 @@ class MedicalScreeningService:
     ) -> List[ScreeningRecord]:
         """List screening records with optional filters.
 
-        ``skip``/``limit`` page in SQL (MS-6). ``limit=None`` returns every
-        match, which only internal callers use — ``get_compliance_status``
-        always passes a single subject, so its set is one person's history.
+        SQL applies the subject filters and can page directly when neither
+        encrypted field is filtered. Otherwise skip/limit count decrypted
+        matches, not rows scanned. Internal callers can omit the limit.
         """
         query = select(ScreeningRecord).where(
             ScreeningRecord.organization_id == organization_id
@@ -555,18 +557,52 @@ class MedicalScreeningService:
         if not status and not screening_type:
             result = await self.db.execute(_page(query, skip, limit))
             return list(result.scalars().all())
-        # The status and the type are ciphertext (MS-18): filter the decrypted
-        # values, then page, so a page is never short while matches lie
-        # further on.
-        result = await self.db.execute(query)
-        matching = [
-            r
-            for r in result.scalars().all()
-            if (not status or r.status == status)
-            and (not screening_type or r.screening_type == screening_type)
-        ]
-        end = None if limit is None else skip + limit
-        return matching[skip:end]
+
+        # MS-18 rules out SQL comparisons and searchable fingerprints for
+        # these fields. Decrypt only the candidate fields until the page fills.
+        scan = query.with_only_columns(
+            ScreeningRecord.id,
+            ScreeningRecord.created_at,
+            ScreeningRecord.screening_type,
+            ScreeningRecord.status,
+        ).limit(_RECORD_SCAN_BATCH_SIZE)
+        batch_query = scan
+        page_ids: List[str] = []
+        while limit is None or len(page_ids) < limit:
+            batch = (await self.db.execute(batch_query)).all()
+            for record_id, _, record_type, record_status in batch:
+                if (status and record_status != status) or (
+                    screening_type and record_type != screening_type
+                ):
+                    continue
+                if skip:
+                    skip -= 1
+                    continue
+                page_ids.append(record_id)
+                if len(page_ids) == limit:
+                    break
+            if len(page_ids) == limit or len(batch) < _RECORD_SCAN_BATCH_SIZE:
+                break
+
+            last_id, last_created_at, _, _ = batch[-1]
+            # MySQL sorts NULL timestamps last in DESC order. Within any
+            # timestamp (including NULL), the next IDs are greater, not less.
+            after = and_(
+                ScreeningRecord.created_at == last_created_at,
+                ScreeningRecord.id > last_id,
+            )
+            if last_created_at is not None:
+                after = or_(
+                    after,
+                    ScreeningRecord.created_at < last_created_at,
+                    ScreeningRecord.created_at.is_(None),
+                )
+            batch_query = scan.where(after)
+
+        if not page_ids:
+            return []
+        result = await self.db.execute(query.where(ScreeningRecord.id.in_(page_ids)))
+        return list(result.scalars().all())
 
     async def get_record(
         self, record_id: str, organization_id: str
