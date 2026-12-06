@@ -68,6 +68,15 @@ held by any station the save does not replace (the headquarters, one added under
 Facilities), as a 409 instead of the index's 500. The wizard shows the server's
 sentence in its error banner and keeps the draft.
 
+**Fourth follow-up (PR #4984 review).** Station names need not be unique, so the
+third follow-up refused an unchanged draft without ids holding North #1 and
+North #2: each name matched both. A row now resolves to the station that every
+matching key points at, so the number narrows the name. It is refused only when
+the keys share no station, or still leave two different ones (a bare "North"
+against North #1 and North #2). Rows identical in every key are duplicates and
+are replaced together. Apparatus match on the unit number alone, so its rule is
+unchanged.
+
 ### Fixed — frontend
 
 #### ONB2-21 — LOW — Retry after a failed Skip ran Continue — ✅ FIXED

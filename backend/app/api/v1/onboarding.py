@@ -890,11 +890,14 @@ async def _previous_row_ids(
       returns, so an edit after a renewal is recognised). Any other client id
       is ignored (Pitfall #14c). The row's values then match nothing more: a
       unit renumbered onto another unit's number does not claim that unit.
-    * Without one, a carried row whose value for a key matches the row's,
-      ignoring case and surrounding space, is the identity (a draft written
-      before the ids were returned, ONB2-12). When different keys point at
-      different carried rows -- the name at North, the station number at
-      South -- the row is refused, not resolved to both.
+    * Without one, the identity is the carried row that every matching key
+      points at -- each value compared ignoring case and surrounding space (a
+      draft written before the ids were returned, ONB2-12). Names are not
+      unique, so a name matching two Norths is narrowed by the number. When
+      the keys share no carried row -- the name at North, the station number
+      at South -- or still leave two different ones -- "North" with no number
+      against North #1 and North #2 -- the row is refused, not resolved to
+      both.
 
     A row whose ``guarded_key`` value is held by a carried row this save keeps
     is refused too, rather than deleting that row to make room.
@@ -921,6 +924,14 @@ async def _previous_row_ids(
     def label(row_id: str) -> str:
         return str(carried[row_id][0] or "")
 
+    def describe(row_id: str) -> str:
+        extra = [
+            f"{keys[k][1]} {carried[row_id][k]}"
+            for k in range(1, len(keys))
+            if carried[row_id][k]
+        ]
+        return f'"{label(row_id)}"' + (f" ({', '.join(extra)})" if extra else "")
+
     replaced: set[str] = set()
     for record_id, values in submitted:
         if record_id and str(record_id) in carried:
@@ -934,17 +945,36 @@ async def _previous_row_ids(
             }
             for k in range(len(keys))
         ]
-        matched = set().union(*by_key)
-        pointing = [keys[k][1] for k, ids in enumerate(by_key) if ids]
-        if len(pointing) > 1 and len(matched) > 1:
-            names = ", ".join(f'"{label(i)}"' for i in sorted(matched, key=label))
+        # Every key that matches must agree: the row is the one carried row
+        # all of them have in common. Names are not unique (two stations can
+        # both be "North"), so a name matching several is fine as long as the
+        # number narrows it to one. Rows identical in every key are duplicates
+        # of one record (what ONB2-12 left behind) and are replaced together.
+        matching = [ids for ids in by_key if ids]
+        if not matching:
+            continue
+        candidates = set.intersection(*matching)
+        distinct = {tuple(_norm(v) for v in carried[i]) for i in candidates}
+        if not candidates or len(distinct) > 1:
+            pointing = [keys[k][1] for k, ids in enumerate(by_key) if ids]
+            matched = set().union(*matching)
+            names = ", ".join(sorted(describe(i) for i in matched))
+            if not candidates:
+                reason = (
+                    f"its {' and its '.join(pointing)} point at different ones. "
+                    f"Change the {keys[guarded_key][1]} so it matches one {noun}, "
+                    "or choose a new one."
+                )
+            else:
+                reason = (
+                    f"add or correct its {keys[guarded_key][1]} so it matches "
+                    f"one {noun}."
+                )
             raise _RowConflict(
                 f'"{values[0]}" matches more than one {noun} saved earlier in '
-                f"setup ({names}): its {' and its '.join(pointing)} point at "
-                f"different ones. Change the {keys[guarded_key][1]} so it "
-                f"matches one {noun}, or choose a new one."
+                f"setup ({names}): {reason}"
             )
-        replaced |= matched
+        replaced |= candidates
 
     kept = [row_id for row_id in carried if row_id not in replaced]
     guard_label = keys[guarded_key][1]
