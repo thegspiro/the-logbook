@@ -135,6 +135,27 @@ describe('ReviewSubmissionsPage — record editor', () => {
     expect(updateRecord).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent(/enter the hours/i);
   });
+
+  // Devin review 4817788459: a blank hours box held back every other
+  // correction. Under the single-save rule the rest saves, the stored hours
+  // (and the credit hours derived from them) are kept, and the box stays
+  // flagged with the editor open.
+  it('saves the other corrections when the hours box is blank, and keeps it flagged', async () => {
+    const user = await openEditor();
+
+    await user.clear(await screen.findByLabelText('Hours Completed'));
+    const instructor = screen.getByLabelText('Instructor');
+    await user.clear(instructor);
+    await user.type(instructor, 'Casey');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(updateRecord).toHaveBeenCalledTimes(1));
+    expect(updateRecord).toHaveBeenCalledWith('rec-1', { instructor: 'Casey' });
+    const hours = screen.getByLabelText('Hours Completed');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    expect(hours).toHaveAccessibleDescription(/enter the hours/i);
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
+  });
 });
 
 describe('ReviewSubmissionsPage — reviewing a pending submission', () => {
