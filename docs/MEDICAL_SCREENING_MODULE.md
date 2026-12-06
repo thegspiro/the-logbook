@@ -330,6 +330,20 @@ member-made folder of the same name is not listed. The folder is created by
 `DocumentService.initialize_system_folders`; no migration adds it to an
 organization that already has its system roots.
 
+**Formatting** _(2026-12-05)_. `content_format` (`text` | `html`, default
+`text`, migration `c9558088051d`) says how the three instruction fields and
+the FAQ answers are written. The officer's form edits them with
+`RichTextEditor` and always saves `html`; a plain page is converted to
+paragraphs as it loads, so opening one is not an unsaved change. With `html`,
+`ScreeningInfoPageUpdate` cleans each of them through
+`app/utils/rich_text.sanitize_html` (the minutes subset: paragraphs, bold,
+italic, underline, two heading levels, lists, quotes, http/https/mailto
+links), stores one with no words as NULL, and holds the words — not the
+markup — to 5,000 characters; the stored HTML may reach 20,000. The page shows
+`html` through `RichText`, which cleans it again, and `text` as typed with
+links made clickable. The office fields stay plain: they are written into
+emails.
+
 ### Scheduled-screening email _(2026-12-02)_
 
 `screening_schedule_notice_service.py`, called by the record create and

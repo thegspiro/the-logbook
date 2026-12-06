@@ -52,6 +52,15 @@ vi.mock('../components/NotificationCard', () => ({ default: () => null }));
 const emailLog = {
   id: 'log-1',
   organization_id: 'org-1',
+  rule_id: null,
+  rule_name: null,
+  recipient_id: null,
+  category: null,
+  read_at: null,
+  error: null,
+  action_url: null,
+  metadata: null,
+  expires_at: null,
   channel: 'email',
   subject: 'Drill on Thursday',
   message: 'Bring turnout gear.',
@@ -447,5 +456,28 @@ describe('NotificationsPage send log', () => {
 
     await screen.findByText('Drill on Thursday');
     expect(screen.queryByRole('region', { name: /notification statistics/i })).toBeNull();
+  });
+});
+
+// NOTIF2-31: a delivery's status was an icon with a tooltip, which neither a
+// screen reader nor a touch screen shows.
+describe('NotificationsPage send log delivery status', () => {
+  it('says in text that a row was delivered', async () => {
+    renderLogTab();
+
+    expect(await screen.findByText('Delivered')).toBeInTheDocument();
+  });
+
+  it('says in text that a row was not delivered, and why', async () => {
+    vi.mocked(notificationsService.getLogs).mockResolvedValue({
+      logs: [{ ...emailLog, delivered: false, error: '550 mailbox full' }],
+      total: 1,
+      skip: 0,
+      limit: 50,
+      next_cursor: null,
+    });
+    renderLogTab();
+
+    expect(await screen.findByText('Not delivered: 550 mailbox full')).toBeInTheDocument();
   });
 });
