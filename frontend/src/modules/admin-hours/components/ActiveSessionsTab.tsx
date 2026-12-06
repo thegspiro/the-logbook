@@ -12,6 +12,7 @@ import { formatDuration } from '../utils/formatDuration';
 import { formatTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import toast from 'react-hot-toast';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 import { useConfirm } from '../../../contexts/ConfirmContext';
 const ActiveSessionsTab: React.FC = () => {
@@ -19,6 +20,7 @@ const ActiveSessionsTab: React.FC = () => {
   const tz = useTimezone();
   const activeSessions = useAdminHoursStore((s) => s.activeSessions);
   const activeSessionsLoading = useAdminHoursStore((s) => s.activeSessionsLoading);
+  const loadFailed = useAdminHoursStore((s) => s.activeSessionsLoadFailed);
   const fetchActiveSessions = useAdminHoursStore((s) => s.fetchActiveSessions);
   const forceClockOut = useAdminHoursStore((s) => s.forceClockOut);
 
@@ -57,6 +59,14 @@ const ActiveSessionsTab: React.FC = () => {
       </div>
       {activeSessionsLoading ? (
         <div className="text-theme-text-secondary py-8 text-center">Loading active sessions...</div>
+      ) : loadFailed ? (
+        // Not "nobody is clocked in": an officer would stop looking for a session left running.
+        <LoadFailedNotice
+          message="The active sessions could not be loaded."
+          onRetry={() => {
+            void fetchActiveSessions();
+          }}
+        />
       ) : activeSessions.length === 0 ? (
         <div className="bg-theme-surface rounded-lg py-12 text-center">
           <Timer className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
