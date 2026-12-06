@@ -84,6 +84,13 @@ src/modules/grants-fundraising` (247 passed, 48 files — up from 217/43),
 
 **Next feature:** 23 (Medical supplies) — ⬜, once this PR merges.
 
+**PR (this pass, pass 19)** —
+[#4999](https://github.com/thegspiro/the-logbook/pull/4999), branch
+`claude/security-review-grants-fundraising-p19` (the pre-existing
+`claude/security-review-grants-fundraising` branch from an earlier,
+already-merged pass was not reused, per Pitfall #24). Subscribed to PR
+activity; awaiting CI and merge.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 19,
 PR #4998, merged), preserved for history</summary>
