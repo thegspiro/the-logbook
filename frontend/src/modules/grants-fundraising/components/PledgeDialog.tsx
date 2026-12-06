@@ -93,6 +93,13 @@ const amountError = (value: string, required: boolean): string | null => {
 export const PledgeDialog: React.FC<PledgeDialogProps> = ({ pledge, donors, campaigns, onClose, onSaved }) => {
   const tz = useTimezone();
   const isEdit = pledge !== undefined;
+  // A pledge can be linked to a donor or campaign these lists do not hold
+  // (removed since, or the list failed to load). Without an option of its
+  // own the picker would show its first option while saving kept the link,
+  // and picking that option would change nothing, so it could not be removed.
+  const unlistedDonorId = pledge?.donorId && !donors.some((d) => d.id === pledge.donorId) ? pledge.donorId : null;
+  const unlistedCampaignId =
+    pledge?.campaignId && !campaigns.some((c) => c.id === pledge.campaignId) ? pledge.campaignId : null;
   const [donorId, setDonorId] = useState(pledge?.donorId ?? '');
   const [campaignId, setCampaignId] = useState(pledge?.campaignId ?? '');
   const [pledgedAmount, setPledgedAmount] = useState(pledge ? String(pledge.pledgedAmount) : '');
@@ -267,6 +274,7 @@ export const PledgeDialog: React.FC<PledgeDialogProps> = ({ pledge, donors, camp
                 }}
               >
                 <option value="">Not in the donor directory</option>
+                {unlistedDonorId && <option value={unlistedDonorId}>Linked donor (not in this list)</option>}
                 {donors.map((d) => (
                   <option key={d.id} value={d.id}>
                     {donorDisplayName(d)}
@@ -287,6 +295,7 @@ export const PledgeDialog: React.FC<PledgeDialogProps> = ({ pledge, donors, camp
                 }}
               >
                 <option value="">No campaign</option>
+                {unlistedCampaignId && <option value={unlistedCampaignId}>Linked campaign (not in this list)</option>}
                 {campaigns.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
