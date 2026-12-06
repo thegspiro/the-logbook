@@ -55,6 +55,14 @@ backend/.venv/bin/python scripts/screenshots/render_sample_waiver_reminder.py > 
 node scripts/screenshots/email-shots.mjs waiver-reminder.html 04-139-meeting-decline-reminder-email
 ```
 
+To regenerate the sample report PDF with signature lines:
+
+```bash
+set -o pipefail
+backend/.venv/bin/python scripts/screenshots/render_sample_signed_report.py \
+  | pdftoppm -f 1 -l 1 -singlefile -r 130 -png - docs/training/images/08-126-report-pdf-signature-block
+```
+
 ### Browser captures
 
 Bring up a backend on `:3001` and the frontend dev server on `:3000` (see
@@ -134,6 +142,17 @@ acting as the member.
 
 `SCREENSHOT_BASE_URL` overrides the frontend origin (default
 `http://localhost:3000`).
+
+**Admin & Reports public website shots:** After the regular demo seed, run
+`backend/.venv/bin/python scripts/screenshots/seed_public_website.py` against
+the disposable backend on port 3001. Use an HTTP(S) `FRONTEND_URL` on the
+backend so the public website can link to the member site's forms. Capture
+the public pages from the backend's local public-site route, not from Vite:
+
+```bash
+SCREENSHOT_BASE_URL=http://127.0.0.1:3001 node scripts/screenshots/capture.mjs \
+  --only 08-132,08-134,08-135,08-138,08-143,08-144,08-145,08-164
+```
 
 **The Claude (MCP) shots need two backend settings.** `16-09` to `16-15`
 picture the OAuth sign-in a claude.ai connector takes, which the backend offers

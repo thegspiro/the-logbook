@@ -5333,7 +5333,266 @@ function demoApparatusCrew(withRequests) {
   });
 }
 
+const adminScreenshot = (id, line, options) =>
+  ({ id, doc: "08-admin-reports.md", line, anchor: id + ".png", ...options });
+
+function demoShortLinks() {
+  const date = (days) => new Date(Date.now() + days * 86400000).toISOString();
+  return [
+    ["open-house", "Station open house", true, null, 138],
+    ["newsletter", "Monthly newsletter", false, null, 43],
+    ["fundraiser", "Spring fundraiser", true, date(-14), 96],
+  ].map(([code, title, is_active, expires_at, click_count]) => ({
+    id: `demo-${code}`, code, title, is_active, expires_at, click_count,
+    is_live: is_active && !expires_at, short_path: `/go/${code}`,
+    destination_url: `https://oakvillefd.example.org/${code}`,
+    last_clicked_at: date(-2), created_at: date(-90), updated_at: date(-14),
+  }));
+}
+
+const generateHoursReport = async (page) => {
+  await page.getByRole("heading", { name: "Hours by Position", exact: true }).locator("..")
+    .getByRole("button", { name: "Generate Report" }).click();
+  await page.getByRole("dialog").getByLabel("Position", { exact: true }).waitFor();
+};
+
+function demoPositionHours(page) {
+  const entries = [
+    { member_name: "Jordan Avery", position: "Driver/Operator", hours: 48, shifts: 4, calls: 11 },
+    { member_name: "Riley Chen", position: "Driver/Operator", hours: 36, shifts: 3, calls: 9 },
+    { member_name: "Dana Ruiz", position: "Officer", hours: 36, shifts: 3, calls: 9 },
+  ];
+  const now = new Date();
+  const period = (offset, day) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, day)).toISOString().slice(0, 10);
+  return page.route("**/api/v1/reports/generate", (route) =>
+    route.fulfill({ json: {
+      report_type: "position_hours", generated_at: now.toISOString(), period_start: period(-1, 1), period_end: period(0, 0),
+      summary: { total_hours: 120, total_shifts: 10, total_calls: 29, members: 3, by_position: [
+        { position: "Driver/Operator", hours: 84, shifts: 7, calls: 20, members: 2 },
+        { position: "Officer", hours: 36, shifts: 3, calls: 9, members: 1 },
+      ] }, entries,
+    } }));
+}
+
+function demoWebsiteSettings(changes) {
+  return (page) => page.route("**/api/v1/public-site/settings", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const settings = await response.json();
+    return route.fulfill({ response, json: { ...settings, ...changes } });
+  });
+}
+
+async function showPublicCards(page, selector, titles) {
+  for (const title of titles) {
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+  }
+  await page.locator(selector).evaluateAll((cards, selected) => {
+    for (const card of cards) {
+      if (!selected.includes(card.querySelector("h2")?.textContent.trim())) card.hidden = true;
+    }
+  }, titles);
+}
+
 export const SHOTS = [
+  ...[
+    ["08-132-public-website-home", 1817, "/", "Cooling center open at Station 1",
+      "The Classic public home page shows the emergency notice, tagline and welcome text"],
+    ["08-134-public-website-events", 1827, "/events", "Request a visit or program",
+      "The public Events page lists a fire safety class and a fundraiser and offers a link to request a program",
+      (page) => showPublicCards(page, ".events .event", ["Home fire safety class", "Station fundraiser"])],
+    ["08-135-public-website-join", 1832, "/join", "Tell us you are interested",
+      "The public Join page shows the department's invitation and membership interest button"],
+    ["08-138-public-website-news-page", 1843, "/news", "Station open house",
+      "The public News page shows two dated posts, newest first, with their opening lines"],
+    ["08-143-public-website-minutes-list", 1668, "/minutes", "These minutes are being corrected.",
+      "The public Meeting minutes page lists three posted meetings and marks one as being corrected",
+      (page) => showPublicCards(page, ".posts .post-brief", ["November business meeting", "October business meeting", "Minutes: July Business Meeting"])],
+    ["08-145-public-website-history", 1686, "/history", "Today in history",
+      "The public Our history page shows a station anniversary and links to the timeline, honor roll and photos"],
+    ["08-144-public-website-support", 1708, "/support", "Give with Zeffy",
+      "The public Support page explains what gifts fund and shows the PayPal and Zeffy buttons",
+      (page) => page.addStyleTag({ content: "h2:has(+ .goals), .goals { display: none }" })],
+    ["08-164-public-website-fundraising-goals", 1743, "/support", "What we are raising for",
+      "The public Support page shows two funds, one with progress figures and one without"],
+  ].map(([id, line, route, expect, alt, prepare]) => adminScreenshot(id, line, {
+    auth: "anonymous", route: "/public-site" + route, expect, alt, prepare, fullPage: true,
+  })),
+  adminScreenshot("08-131-public-website-settings", 1812, {
+    route: "/admin/public-website", fullPage: true,
+    expect: { selector: '#public-site-look' },
+    allowEmptyState: "No form is the default for optional public form links.",
+    alt: "Public Website settings show publishing off, the Classic look selected and the phone, email and address on record",
+    beforeNavigate: demoWebsiteSettings({
+      enabled: false, theme: "classic", show_contact: true, show_phone: true, show_email: true, show_address: true,
+      contact_on_record: { phone: "703-555-0148", email: "info@oakvillefd.example.org",
+        address_lines: ["12 Demo Lane", "Oakville, VA 22046"] },
+    }),
+    prepare: (page) => page.getByRole("radio", { name: /^Classic/ }).waitFor(),
+  }),
+  adminScreenshot("08-133-public-website-events-join-settings", 1821, {
+    route: "/admin/public-website", viewport: { width: 1440, height: 1400 },
+    expect: { selector: '#public-site-join_form_id' },
+    allowEmptyState: "No form is the default for the optional program request form.",
+    alt: "Events, News and Join settings show the enabled pages and the selected Membership interest form",
+    beforeNavigate: demoWebsiteSettings({
+      show_events: true, show_join: true, form_links_available: true, join_form_id: "demo-membership-interest",
+      form_options: [{ id: "demo-membership-interest", name: "Membership interest" }],
+    }),
+    prepare: (page) => page.locator("#public-site-events").evaluate((section) => section.scrollIntoView()),
+  }),
+  adminScreenshot("08-142-public-website-minutes-history-support", 1662, {
+    route: "/admin/public-website", viewport: { width: 1440, height: 1400 },
+    expect: { selector: '#public-site-paypal-url' },
+    allowEmptyState: "No form is the default for the optional membership interest form.",
+    alt: "Minutes, History and Support settings show the public-posting warning and a filled PayPal link",
+    beforeNavigate: demoWebsiteSettings({
+      show_minutes: true, minutes_posted_publicly: false, show_support: true, paypal_url: "https://paypal.me/OakvilleDemo",
+    }),
+    prepare: (page) => page.locator("#public-site-minutes").evaluate((section) => section.scrollIntoView()),
+  }),
+  adminScreenshot("08-161-short-links-list", 1484, {
+    route: "/links", expect: "Spring fundraiser",
+    alt: "Short Links lists an active, disabled and expired demo link with click counts and management actions",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/links(?:\?.*)?$/, (route) =>
+      route.fulfill({ json: { items: demoShortLinks(), total: 3 } })),
+    prepare: (page) => page.getByText("Spring fundraiser", { exact: true }).waitFor(),
+  }),
+  adminScreenshot("08-163-short-link-clicks", 1491, {
+    route: "/links/demo-open-house", fullPage: true, expect: "Where clicks came from",
+    alt: "A short link's 30-day click report shows visitors, automated visits, daily clicks, and referrers",
+    beforeNavigate: async (page) => {
+      const [link] = demoShortLinks();
+      await page.route("**/api/v1/links/demo-open-house", (route) => route.fulfill({ json: link }));
+      await page.route(/\/api\/v1\/links\/demo-open-house\/stats\?/, (route) => {
+        const clicks = [3, 4, 6, 3, 2, 0, 0, 1, 2, 0, 1, 7, 9, 2, 3, 2, 1, 0, 2, 1, 4, 2, 1, 1, 0, 0, 3, 5, 9, 10];
+        return route.fulfill({ json: {
+          link, days: 30, retention_days: 90,
+          total_clicks: clicks.reduce((sum, value) => sum + value, 0), unique_visitors: 62, bot_hits: 18,
+          series: clicks.map((value, i) => ({
+            date: new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10), clicks: value,
+          })),
+          referrers: [{ label: "Direct", clicks: 48 }, { label: "oakvillefd.example.org", clicks: 36 }],
+          devices: [{ label: "Mobile", clicks: 54 }, { label: "Desktop", clicks: 30 }],
+          browsers: [{ label: "Chrome", clicks: 56 }, { label: "Safari", clicks: 28 }],
+          operating_systems: [{ label: "iOS", clicks: 32 }, { label: "Windows", clicks: 25 }, { label: "Android", clicks: 27 }],
+        } });
+      });
+    },
+    prepare: (page) => page.getByRole("heading", { name: "Where clicks came from" }).waitFor(),
+  }),
+  adminScreenshot("08-136-public-website-news-list", 1836, {
+    route: "/admin/public-website/news", expect: "Station open house",
+    alt: "Website News shows one published post and a draft, with their addresses and actions",
+    beforeNavigate: async (page) => {
+      await demoWebsiteSettings({ enabled: true, show_news: true })(page);
+      await page.route(/\/api\/v1\/public-site\/posts\?/, (route) => {
+        const now = new Date().toISOString();
+        const posts = [
+          { id: "demo-open-house", title: "Station open house", slug: "station-open-house", status: "published",
+            body: "Visit Station 1 and meet the crew.", published_at: now, created_at: now, updated_at: now },
+          { id: "demo-smoke-alarm", title: "Smoke alarm checks", slug: "smoke-alarm-checks", status: "draft",
+            body: "Check the date on your smoke alarms.", published_at: null, created_at: now, updated_at: now },
+        ];
+        return route.fulfill({ json: { posts, total: posts.length, skip: 0, limit: 50 } });
+      });
+    },
+    prepare: (page) => page.getByText("Station open house", { exact: true }).waitFor(),
+  }),
+  ...[false, true].map((paging) => adminScreenshot(
+    paging ? "08-139-ip-security-paging" : "08-141-ip-exception-expiry-line", paging ? 3097 : 3123, {
+      route: "/ip-security", expect: {
+        selector: paging ? 'nav[aria-label="Pagination"]' : 'td[data-label="Duration"] p:text-matches("^Expired ")',
+      },
+      alt: paging ? "All Exceptions shows the pagination controls below the first 50 rows"
+        : "All Exceptions shows a future expiry date for an approved row and an expired row without a Revoke action",
+      beforeNavigate: (page) => page.route(/\/api\/v1\/ip-security\/exceptions\?/, (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const offset = Number(params.get("offset") ?? 0);
+        const total = paging ? 54 : 2;
+        const date = (days) => new Date(Date.now() + days * 86400000).toISOString();
+        const items = Array.from({ length: Math.min(total - offset, 50) }, (_, i) => {
+          const index = i + offset;
+          const expired = index % 2 === 1;
+          return { id: `demo-exception-${index}`, ipAddress: `192.0.2.${1 + index}`, exceptionType: "temporary",
+            reason: "Station laptop access", userName: ["Jordan Avery", "Riley Chen"][index % 2],
+            requestedDurationDays: 30, approvedDurationDays: 30, approvedAt: date(expired ? -40 : -4),
+            validUntil: date(expired ? -10 : 26), requestedAt: date(expired ? -42 : -5),
+            approvalStatus: "approved", effectiveStatus: expired ? "expired" : "approved" };
+        });
+        return route.fulfill({ json: { items, total } });
+      }),
+      prepare: async (page) => {
+        await clickByName(/^All Exceptions$/)(page);
+        await page.getByText("192.0.2.1", { exact: true }).waitFor();
+        if (paging) await page.locator('nav[aria-label="Pagination"]').scrollIntoViewIfNeeded();
+      },
+    },
+  )),
+  adminScreenshot("08-130-report-signature-lines", 1069, {
+    route: "/reports", beforeNavigate: demoPositionHours, selector: '[role="dialog"]',
+    expect: 'Add signature lines to PDF',
+    alt: "The report's Add signature lines to PDF checkbox is checked alongside the CSV and PDF export buttons",
+    prepare: async (page) => {
+      await generateHoursReport(page);
+      await page.getByRole("checkbox", { name: "Add signature lines to PDF" }).check();
+    },
+  }),
+  adminScreenshot("08-128-report-hours-by-position", 926, {
+    route: "/reports", beforeNavigate: demoPositionHours,
+    selector: '[role="dialog"]', expect: "Driver/Operator: 84 hrs",
+    alt: "Hours by Position filters to Driver/Operator, with that position's total and member rows",
+    prepare: async (page) => {
+      const now = new Date();
+      const date = (month, day) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + month, day)).toISOString().slice(0, 10);
+      await page.getByLabel("Reporting period start date").fill(date(-1, 1));
+      await page.getByLabel("Reporting period end date").fill(date(0, 0));
+      await generateHoursReport(page);
+      await page.getByLabel("Position", { exact: true }).selectOption("Driver/Operator");
+    },
+  }),
+  adminScreenshot("08-129-report-card-sort", 1115, {
+    route: "/reports", viewport: { width: 390, height: 844 }, beforeNavigate: demoPositionHours,
+    expect: { selector: 'button[title="Descending"]' },
+    alt: "On a phone, the Hours by Position report cards are sorted by hours in descending order",
+    prepare: async (page) => {
+      await generateHoursReport(page);
+      await page.getByLabel("Sort by", { exact: true }).selectOption({ label: "Hours" });
+      const ascending = page.getByRole("button", { name: "Sort descending", exact: true });
+      if (await ascending.isVisible()) await ascending.click();
+    },
+  }),
+  {
+    id: "08-146-my-ip-exceptions-load-failed", doc: "08-admin-reports.md", line: 3118,
+    anchor: "08-146-my-ip-exceptions-load-failed.png", auth: "member",
+    route: "/ip-security/my-requests",
+    expect: "Your IP exceptions could not be loaded.",
+    allowPageError: "could not be loaded",
+    alt: "My IP Exceptions shows a load failure and Try again instead of a table",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/ip-security\/exceptions\/me\?/, (route) =>
+      route.fulfill({ status: 503, json: { detail: "The service is temporarily unavailable." } })),
+    prepare: (page) => page.getByRole("button", { name: "Try again", exact: true }).waitFor(),
+  },
+  {
+    id: "08-160-portal-api-keys-expires-column", doc: "08-admin-reports.md", line: 1526,
+    anchor: "08-160-portal-api-keys-expires-column.png", route: "/admin/public-portal",
+    viewport: { width: 1700, height: 900 },
+    expect: { selector: 'table[aria-label="API keys list"] td[data-label="Last Used"]:text-is("Never")' },
+    alt: "API Keys lists one demo key that has never been used and has an expiration date",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/public-portal\/api-keys(?:\?.*)?$/, (route) =>
+      route.fulfill({ json: [{
+        id: "demo-portal-key", key_prefix: "demo••••", name: "Demo website integration",
+        effective_rate_limit: 100, rate_limit_override: null, last_used_at: null,
+        expires_at: new Date(Date.now() + 90 * 86400000).toISOString(),
+        created_at: new Date().toISOString(), is_active: true, is_expired: false,
+      }] })),
+    prepare: async (page) => {
+      await clickByName(/^API Keys$/)(page);
+      await page.locator('table[aria-label="API keys list"] td[data-label="Name"]')
+        .filter({ hasText: "Demo website integration", visible: true }).waitFor();
+    },
+  },
   eventScreenshot("04-108-outreach-overview", 4264, {
     route: "/events/admin?tab=overview", fullPage: true,
     allowEmptyState: "There is nothing waiting to be closed out.",
