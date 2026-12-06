@@ -487,7 +487,7 @@ class SkillTestCandidateResponse(BaseModel):
     """One selectable candidate for the start-test picker.
 
     All members get an id and a display name. Training officers also get
-    a member reference to distinguish people with identical names.
+    the membership number when one is assigned.
     """
 
     id: UUID

@@ -1128,10 +1128,10 @@ async def search_candidates(
         # legal name by _format_user_name everywhere else in this module.
         SkillTestCandidateResponse(
             id=u.id,
-            name=u.display_name or u.username or "Unknown",
+            name=u.display_name or "Unknown",
             member_reference=(
-                (f"#{u.membership_number}" if u.membership_number else f"@{u.username}")
-                if can_manage
+                f"#{u.membership_number}"
+                if can_manage and u.membership_number
                 else None
             ),
         )

@@ -109,14 +109,15 @@ class TestItIsALookupNotAListing:
         numbered.username = "john.smith"
         numbered.membership_number = "042"
         unnumbered = _user("John", "Smith")
-        unnumbered.username = "john.smith.2"
+        unnumbered.username = "john.smith.2@example.test"
         db = RecordingSession([numbered, unnumbered])
 
         officer = await _search(db, "smith", permissions=("training.manage",))
         assert [(r.name, r.member_reference) for r in officer] == [
             ("John Smith", "#042"),
-            ("John Smith", "@john.smith.2"),
+            ("John Smith", None),
         ]
+        assert set(officer[1].model_dump(exclude_none=True)) == {"id", "name"}
 
         member = await _search(db, "smith", permissions=("training.view",))
         assert all(

@@ -187,7 +187,7 @@ describe('CohortDetailPage', () => {
     it('distinguishes same-name members and adds the one the officer selects', async () => {
       searchCandidates.mockResolvedValueOnce([
         { id: 'u3', name: 'Sam Recruit', member_reference: '#042' },
-        { id: 'u4', name: 'Sam Recruit', member_reference: '@sam.recruit.2' },
+        { id: 'u4', name: 'Sam Recruit', member_reference: '#043' },
       ]);
       addMembers.mockResolvedValueOnce({ success_count: 1, warnings: [] });
       const user = userEvent.setup();
@@ -197,7 +197,7 @@ describe('CohortDetailPage', () => {
       await user.click(screen.getByRole('button', { name: 'Add member' }));
       await user.type(screen.getByRole('searchbox', { name: 'Search members by name' }), 'Sam');
       expect(await screen.findByRole('button', { name: /Sam Recruit.*#042/ })).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: /Sam Recruit.*@sam\.recruit\.2/ }));
+      await user.click(screen.getByRole('button', { name: /Sam Recruit.*#043/ }));
 
       expect(addMembers).toHaveBeenCalledExactlyOnceWith('c1', { user_ids: ['u4'] });
     });
