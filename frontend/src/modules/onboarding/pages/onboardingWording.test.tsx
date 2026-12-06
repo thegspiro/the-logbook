@@ -13,6 +13,7 @@ vi.mock('react-router', async (importOriginal) => ({
 }));
 vi.mock('../services/api-client', () => ({
   apiClient: {
+    checkHealth: vi.fn(),
     getStatus: vi.fn(() => Promise.resolve({ data: null })),
     createSystemOwner: vi.fn(),
     saveITTeam: vi.fn(),
@@ -36,6 +37,8 @@ import ITTeamBackupAccess from './ITTeamBackupAccess';
 import AdminUserCreation from './AdminUserCreation';
 import AuthenticationChoice from './AuthenticationChoice';
 import EmailPlatformChoice from './EmailPlatformChoice';
+import OnboardingCheck from './OnboardingCheck';
+import { apiClient } from '../services/api-client';
 import { useOnboardingStore } from '../store';
 import { ThemeProvider } from '../../../contexts/ThemeContext';
 
@@ -48,6 +51,22 @@ const renderPage = (ui: React.ReactElement) =>
 
 beforeEach(() => {
   useOnboardingStore.setState({ departmentName: 'Falls Church VFD', emailPlatform: 'selfhosted' });
+});
+
+describe('Database recovery', () => {
+  it('points to a backup even when an older backend returns reset instructions', async () => {
+    vi.mocked(apiClient.checkHealth).mockResolvedValue({
+      data: { status: 'unhealthy', ready: false, schema_error: 'Run docker compose down -v' },
+      statusCode: 200,
+    });
+    renderPage(<OnboardingCheck />);
+
+    expect(await screen.findByRole('heading', { name: 'Database Recovery Needed' })).toBeInTheDocument();
+    expect(screen.getByText(/verify a backup before attempting repair/i)).toBeInTheDocument();
+    expect(screen.getByText(/restore a verified pre-upgrade backup/i)).toBeInTheDocument();
+    expect(screen.getByText(/only a last resort for a verified disposable installation/i)).toBeInTheDocument();
+    expect(screen.queryByText(/docker compose down -v/i)).not.toBeInTheDocument();
+  });
 });
 
 describe('IT & Backup Contacts', () => {

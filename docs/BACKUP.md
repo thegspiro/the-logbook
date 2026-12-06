@@ -326,6 +326,26 @@ Set these deliberately and write them down; auditors and insurers ask.
 Suggested starting targets for a volunteer department: **RPO 24h, RTO 4h.**
 Tighten them if the platform is used during activations.
 
+## Recover from a failed upgrade
+
+1. Stop the application from writing to the database. Keep the database and
+   upload storage in place and save the backend logs for diagnosis.
+2. Preserve a copy of the current database and uploads before attempting a
+   repair or restore. Keep the pre-upgrade backup separately; a copy of the
+   failed state is useful for diagnosis but does not replace that backup.
+3. Check the backend logs, compare the database's Alembic revision to the
+   target revision, and inspect any schema differences. If you cannot safely
+   repair the upgrade, restore the verified pre-upgrade backup into a separate
+   environment running the previous release.
+   Follow the [restore drill](#verify-your-backups-restore-drill) before
+   redirecting users there.
+
+Deleting Compose volumes is destructive, not a repair. Consider a reset only
+as a last resort on a verified disposable installation, and only after backing
+up and verifying every volume you intend to remove. If the installation has
+data you need and no usable backup, leave the volumes in place and seek help
+recovering them.
+
 ## Disaster-recovery runbook (total host loss)
 
 1. Provision a replacement host (see `docs/deployment/` for per-platform
