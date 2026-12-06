@@ -189,6 +189,12 @@ export const GrantApplicationFormPage: React.FC = () => {
     opportunityId: initialOpportunityIdRef.current,
   }));
   const [opportunities, setOpportunities] = useState<GrantOpportunity[]>([]);
+  const [opportunitiesLoaded, setOpportunitiesLoaded] = useState(false);
+  // The opportunity an edited application was saved with. The picker lists
+  // active opportunities only, so a retired one is fetched and listed below:
+  // otherwise the picker read "-- None --" while the form saved the link
+  // back, and picking "-- None --" changed nothing, so it could not be taken off.
+  const [savedOpportunityId, setSavedOpportunityId] = useState('');
   const [members, setMembers] = useState<User[]>([]);
   // Only current members are offered as the assignee. The full list is kept
   // so an application already assigned to someone who has left still names them.
@@ -242,10 +248,32 @@ export const GrantApplicationFormPage: React.FC = () => {
         setOpportunities(data);
       } catch {
         // Silently fail — the dropdown will just be empty
+      } finally {
+        setOpportunitiesLoaded(true);
       }
     };
     void loadOpportunities();
   }, []);
+
+  useEffect(() => {
+    if (!savedOpportunityId || !opportunitiesLoaded) return undefined;
+    if (opportunities.some((opp) => opp.id === savedOpportunityId)) return undefined;
+    let cancelled = false;
+    grantsService
+      .getOpportunity(savedOpportunityId)
+      .then((linked) => {
+        if (cancelled) return;
+        setOpportunities((prev) => (prev.some((opp) => opp.id === linked.id) ? prev : [linked, ...prev]));
+      })
+      .catch(() => {
+        // The fallback option below still shows the link and lets it be removed.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [savedOpportunityId, opportunitiesLoaded, opportunities]);
+  const unlistedSavedOpportunity =
+    savedOpportunityId !== '' && !opportunities.some((opp) => opp.id === savedOpportunityId);
 
   // Members for the Assigned To picker. The backend stores a member id and
   // refuses one outside the organization, so a name typed into a box can
@@ -271,6 +299,7 @@ export const GrantApplicationFormPage: React.FC = () => {
           // lifecycle; the picker offers those plus where it is now.
           setSavedStatus(app.applicationStatus);
           setAllowedNextStatuses(app.allowedNextStatuses ?? null);
+          setSavedOpportunityId(app.opportunityId ?? '');
           setFormData({
             grantProgramName: app.grantProgramName,
             grantAgency: app.grantAgency,
@@ -541,9 +570,14 @@ export const GrantApplicationFormPage: React.FC = () => {
                   className={selectClass}
                 >
                   <option value="">-- None --</option>
+                  {unlistedSavedOpportunity && (
+                    <option value={savedOpportunityId}>Linked opportunity (not in this list)</option>
+                  )}
                   {opportunities.map((opp) => (
                     <option key={opp.id} value={opp.id}>
-                      {opp.name} ({opp.agency})
+                      {opp.name}
+                      {opp.agency ? ` (${opp.agency})` : ''}
+                      {opp.isActive ? '' : ' — retired'}
                     </option>
                   ))}
                 </select>

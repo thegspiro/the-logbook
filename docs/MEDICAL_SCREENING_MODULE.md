@@ -276,6 +276,7 @@ Create/edit form with:
 - Member or prospect selector
 - Requirement and screening type
 - Scheduled and completed dates
+- "Email the member a confirmation", when the save schedules a member
 - Provider name
 - Result summary and structured data
 - Notes field
@@ -371,6 +372,36 @@ save made it so (a new record, a status changed to scheduled, or a new date).
   `SCREENING_INFO_PATH` instead of the notifications inbox.
 
 Migration `dc1577ba3a1d` adds the enum value and both tables; it touches no
+existing row.
+
+**Skipping the confirmation** _(2026-12-05)_. The record create and update
+requests take `notify_member` (default `true`, never stored). `false` skips
+that save's confirmation — for an appointment the member booked themselves.
+The record form shows **Email the member a confirmation** (**the applicant**
+on a prospect's record), ticked, only when the save would send one, and sends
+`notify_member: false` only when it is cleared. The day-before reminder below
+is for members only.
+
+### Day-before appointment reminder _(2026-12-05)_
+
+`screening_appointment_reminder_service.py`, run daily by the scheduled task
+`medical_screening_appointment_reminders` (06:20). A member whose screening is
+`scheduled` for tomorrow, in the organization's timezone, is emailed once.
+
+- **Template:** `screening_appointment_reminder` ("Medical Screening
+  Appointment Reminder"), with the same variables as the confirmation. Never
+  copied (`RECIPIENT_ONLY_TYPES`), sent without `db`. Switched off, nothing is
+  claimed: it only looks one day ahead, so there is no backlog.
+- **Gates:** the module is on; a current member with an address; the member's
+  `EmailKind.TRAINING_REMINDERS` choice. Skipped when a confirmation for that
+  date was sent in the last 24 hours (an appointment booked today for
+  tomorrow).
+- **Runs twice, sends once:** `(screening_record_id, scheduled_date)` is
+  unique on `screening_appointment_reminder_sends`. A run claims, sends and
+  commits one at a time; a failed send rolls its claim back, so a later run
+  the same day retries.
+
+Migration `b911b3aee4e7` adds the enum value and the table; it touches no
 existing row.
 
 ### Applicants' private link _(2026-12-05)_
