@@ -34,8 +34,14 @@ from app.api.v1.endpoints import events as events_endpoint
 from app.api.v1.endpoints import membership_pipeline as pipeline_endpoint
 from app.api.v1.endpoints import training_enhancements
 from app.core import file_encryption
-from app.services import file_storage_service, membership_pipeline_service
+from app.services import (
+    file_storage_service,
+    membership_pipeline_service,
+    pending_file_deletions,
+)
 from app.services.documents_service import DocumentsService
+from app.services.file_storage_service import StorageArea
+from app.services.member_files import FileRemoval
 from app.utils import email_attachments
 from app.utils.mime_validation import extension_matches_mime
 from app.utils.upload_paths import (
@@ -547,25 +553,44 @@ class TestProspectDocuments:
 
 class TestDocumentDeleteConfinement:
     async def _delete(self, monkeypatch, stored):
-        svc = DocumentsService(_db_returning())
+        db = _db_returning()
+        added = []
+        db.add = added.append
+        svc = DocumentsService(db)
         # A real Document always carries source_type; delete_document reads it.
         document = SimpleNamespace(file_path=str(stored), source_type=None)
         monkeypatch.setattr(svc, "get_document_by_id", AsyncMock(return_value=document))
         monkeypatch.setattr(
             svc, "_delete_facility_document_references", AsyncMock(return_value=None)
         )
+
+        async def _process(_db, org_id, ids, *, areas=None):
+            for row in added:
+                if row.id in ids and row.organization_id == org_id:
+                    confined = file_storage_service.resolve(
+                        row.path, row.organization_id, StorageArea(row.area)
+                    )
+                    if confined:
+                        await file_storage_service.delete(confined)
+            return FileRemoval()
+
+        monkeypatch.setattr(pending_file_deletions, "process", _process)
         assert await svc.delete_document(uuid4(), ORG) is True
+        return added
 
     async def test_the_orgs_own_file_is_removed(self, uploads, monkeypatch):
         own = _write(uploads / ORG / "documents" / "a.pdf")
-        await self._delete(monkeypatch, own)
+        added = await self._delete(monkeypatch, own)
+        assert len(added) == 1
+        assert added[0].path == os.path.realpath(own)
         assert not own.exists()
 
     async def test_a_tampered_path_to_another_org_is_left_alone(
         self, uploads, monkeypatch
     ):
         theirs = _write(uploads / OTHER_ORG / "documents" / "a.pdf")
-        await self._delete(monkeypatch, theirs)
+        added = await self._delete(monkeypatch, theirs)
+        assert added == []
         assert theirs.exists()
 
 

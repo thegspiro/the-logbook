@@ -32,6 +32,8 @@ class PendingDeletionReason(str, Enum):
     # The files attached to an event, or to the occurrences of a series,
     # that was deleted (owner decision 2026-11-23).
     EVENT_DELETED = "event_deleted"
+    # Backing files of a deleted document or deleted folder subtree.
+    DOCUMENT_DELETED = "document_deleted"
 
 
 class PendingFileDeletion(Base):
