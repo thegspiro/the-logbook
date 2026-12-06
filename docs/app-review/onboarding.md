@@ -40,6 +40,21 @@ before a lapse cannot be removed from the wizard afterwards, as before ONB2-12;
 it is removed under Facilities. The endpoint tests in the same file save an
 empty and a stale draft against real carried rows.
 
+**Second follow-up (PR #4984 review).** Matching by name alone missed an edit
+to that field: after a lapse the wizard's client starts a new session and resends
+the draft, so a station renamed but keeping its number failed on the
+per-organization number index, and a renamed unnumbered station or a renumbered
+unit was saved twice. Before ONB2-12 the same resave failed or duplicated even
+without the edit. The stations and apparatus saves now return the created
+`record_ids`, the wizard keeps each one on its draft row (`recordId`) and sends it
+back as `record_id`. A carried row is replaced when the draft names its id, its
+name or unit number, or (stations) its station number, which the index makes
+unique. A client id is honoured only if the session carries it in the
+organization, and is otherwise ignored, so the row is saved as new. Both
+additions are optional fields, so an older draft still saves. Endpoint tests
+rename a numbered and an unnumbered station and renumber a unit across a
+renewal, and the page tests check the id is kept and sent back.
+
 ### Fixed — frontend
 
 #### ONB2-21 — LOW — Retry after a failed Skip ran Continue — ✅ FIXED

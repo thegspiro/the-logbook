@@ -14,6 +14,7 @@ import { useOnboardingStore, type OnboardingStationDraft } from '../store';
 import { useApiRequest } from '../hooks';
 import { apiClient } from '../services/api-client';
 import { nextStepPath, previousStepPath } from '../config/steps';
+import { withRecordIds } from '../utils/recordIds';
 
 const inputClass = 'form-input px-3';
 const labelClass = 'form-label-sm';
@@ -73,14 +74,17 @@ const StationSetup: React.FC = () => {
 
   const namedRows = rows.filter((row) => row.name.trim());
   const rowHasData = (row: OnboardingStationDraft) =>
-    Object.entries(row).some(([field, value]) => field !== 'id' && typeof value === 'string' && value.trim());
+    Object.entries(row).some(
+      ([field, value]) => field !== 'id' && field !== 'recordId' && typeof value === 'string' && value.trim()
+    );
 
   const persist = async (stationRows: OnboardingStationDraft[]) => {
-    const { error: apiError } = await execute(
+    const { data, error: apiError } = await execute(
       async () => {
         const response = await apiClient.saveStations(
           stationRows.map((row) => ({
             name: row.name.trim(),
+            record_id: row.recordId || undefined,
             // `||` not `??`: an untouched field is '' and must be omitted,
             // not sent as an empty string the API would reject.
             station_number: row.stationNumber.trim() || undefined,
@@ -99,8 +103,14 @@ const StationSetup: React.FC = () => {
       },
       { step: 'Stations', action: 'Save stations' }
     );
+    if (apiError) return false;
 
-    return !apiError;
+    // Keep the returned ids in the draft so a resave after the session renews
+    // replaces these stations, even renamed, instead of adding copies.
+    const savedRows = withRecordIds(stationRows, data?.data?.record_ids);
+    setRows(savedRows);
+    setStations(savedRows);
+    return true;
   };
 
   const handleContinue = async () => {

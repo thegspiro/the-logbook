@@ -26,6 +26,8 @@ interface RateLimitError {
 
 export interface OnboardingStation {
   name: string;
+  /** The id a previous save returned for this row; see OnboardingStationDraft. */
+  record_id?: string | undefined;
   station_number?: string | undefined;
   address?: string | undefined;
   city?: string | undefined;
@@ -37,10 +39,20 @@ export interface OnboardingStation {
 
 export interface OnboardingApparatus {
   unit_number: string;
+  record_id?: string | undefined;
   name?: string | undefined;
   apparatus_type: string;
   min_staffing: number;
   positions: string[];
+}
+
+/** POST /onboarding/session/stations and /apparatus. */
+export interface OnboardingRowsSaved {
+  success: boolean;
+  message: string;
+  step?: string | null | undefined;
+  /** Created record ids, in the order the rows were sent. */
+  record_ids?: string[] | null | undefined;
 }
 
 /** GET /onboarding/session/key-custody — snake_case like its backend schema. */
@@ -472,7 +484,7 @@ class SecureApiClient {
    * Creates Facility + Location records server-side; re-submitting replaces
    * the records this step created rather than appending duplicates.
    */
-  async saveStations(stations: OnboardingStation[]): Promise<ApiResponse<Record<string, unknown>>> {
+  async saveStations(stations: OnboardingStation[]): Promise<ApiResponse<OnboardingRowsSaved>> {
     return this.request('POST', '/onboarding/session/stations', { stations }, true);
   }
 
@@ -480,7 +492,7 @@ class SecureApiClient {
    * Save apparatus for shift staffing.
    * Same replace-my-own-rows behavior as saveStations.
    */
-  async saveApparatus(apparatus: OnboardingApparatus[]): Promise<ApiResponse<Record<string, unknown>>> {
+  async saveApparatus(apparatus: OnboardingApparatus[]): Promise<ApiResponse<OnboardingRowsSaved>> {
     return this.request('POST', '/onboarding/session/apparatus', { apparatus }, true);
   }
 

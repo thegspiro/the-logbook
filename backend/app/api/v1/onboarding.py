@@ -539,6 +539,10 @@ class StationRequest(BaseModel):
     """A single additional station collected during onboarding"""
 
     name: str = Field(..., min_length=1, max_length=255)
+    # The id an earlier save returned for this row, so a resave after the
+    # session renewed replaces it rather than adding a copy. Only honoured for
+    # an id the session carries (_previous_row_ids).
+    record_id: str | None = Field(None, max_length=36)
     station_number: str | None = Field(None, max_length=50)
     address: str | None = Field(None, max_length=255)
     city: str | None = Field(None, max_length=100)
@@ -564,6 +568,8 @@ class ApparatusRequest(BaseModel):
     """A single apparatus collected during onboarding"""
 
     unit_number: str = Field(..., min_length=1, max_length=20)
+    # See StationRequest.record_id.
+    record_id: str | None = Field(None, max_length=36)
     name: str | None = Field(None, max_length=100)
     apparatus_type: str = Field(default="engine", max_length=50)
     min_staffing: int = Field(default=1, ge=1, le=20)
@@ -709,6 +715,9 @@ class SessionDataResponse(BaseModel):
     success: bool
     message: str
     step: str | None = None
+    # Stations and apparatus: the created record ids, in the order the rows
+    # were submitted, for the wizard to keep in its draft and send back.
+    record_ids: list[str] | None = None
 
 
 # ============================================
@@ -850,8 +859,8 @@ async def _previous_row_ids(
     record: dict[str, Any],
     ids_key: str,
     model: type[Facility] | type[BasicApparatus],
-    name_column: Any,
-    submitted_names: list[str],
+    submitted_ids: list[str | None],
+    matches: list[tuple[Any, list[str | None]]],
 ) -> tuple[list[str], list[str]]:
     """Split a step's recorded ids into the ones this save replaces and the
     carried ones it must keep.
@@ -860,8 +869,17 @@ async def _previous_row_ids(
     Rows carried from an earlier session (``carried_ids``) were never loaded
     into this session's form, which may be a stale or empty draft in another
     tab, so deleting them would remove a station or unit the owner never saw
-    or chose to drop. One is replaced only when the submission names it again,
-    which is the re-save that would otherwise stack a duplicate (ONB2-12).
+    or chose to drop. One is replaced only when the submission identifies it:
+
+    * by record id -- the draft keeps the ids each save returns, so a row
+      edited and resent after the session renewed (renamed, renumbered) is
+      recognised. A client id counts only if it is one of this session's
+      carried ids in this organization; any other id is ignored (Pitfall
+      #14c), and the row is saved as new.
+    * by a matching value in ``matches`` -- a column and the submitted values
+      for it, compared ignoring case and surrounding space. This covers a
+      draft written before the ids were returned (ONB2-12). A station number
+      is unique in the organization, so a resent number is the same station.
     """
     recorded = [str(i) for i in record.get(ids_key) or []]
     carried = {str(i) for i in record.get("carried_ids") or []}
@@ -869,19 +887,24 @@ async def _previous_row_ids(
     if not carried:
         return previous, []
 
-    wanted = {name.strip().casefold() for name in submitted_names}
+    named = {str(i) for i in submitted_ids if i}
+    wanted = [
+        {value.strip().casefold() for value in values if value and value.strip()}
+        for _, values in matches
+    ]
     rows = await db.execute(
-        select(model.id, name_column).where(
+        select(model.id, *(column for column, _ in matches)).where(
             model.organization_id == organization_id,
             model.id.in_(carried),
         )
     )
     kept: list[str] = []
-    for row_id, name in rows.all():
-        if (name or "").strip().casefold() in wanted:
-            previous.append(str(row_id))
-        else:
-            kept.append(str(row_id))
+    for row_id, *values in rows.all():
+        identified = str(row_id) in named or any(
+            (value or "").strip().casefold() in submitted
+            for value, submitted in zip(values, wanted)
+        )
+        (previous if identified else kept).append(str(row_id))
     return previous, kept
 
 
@@ -2359,8 +2382,11 @@ async def save_session_stations(
         (session.data or {}).get("stations") or {},
         "facility_ids",
         Facility,
-        Facility.name,
-        [s.name for s in data.stations],
+        [s.record_id for s in data.stations],
+        [
+            (Facility.name, [s.name for s in data.stations]),
+            (Facility.facility_number, [s.station_number for s in data.stations]),
+        ],
     )
 
     try:
@@ -2392,6 +2418,7 @@ async def save_session_stations(
         success=True,
         message=f"Saved {len(created_ids)} station(s)",
         step="stations",
+        record_ids=created_ids,
     )
 
 
@@ -2516,8 +2543,8 @@ async def save_session_apparatus(
         (session.data or {}).get("apparatus") or {},
         "apparatus_ids",
         BasicApparatus,
-        BasicApparatus.unit_number,
-        [a.unit_number for a in data.apparatus],
+        [a.record_id for a in data.apparatus],
+        [(BasicApparatus.unit_number, [a.unit_number for a in data.apparatus])],
     )
 
     try:
@@ -2549,6 +2576,7 @@ async def save_session_apparatus(
         success=True,
         message=f"Saved {len(created_ids)} apparatus",
         step="apparatus",
+        record_ids=created_ids,
     )
 
 
