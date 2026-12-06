@@ -2817,7 +2817,7 @@ class EventService:
                 await training.clone_sessions_for_events(
                     source_session,
                     link_ids,
-                    new_event.title,
+                    source_event.title,
                     [new_event],
                     created_by,
                 )
