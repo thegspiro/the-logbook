@@ -63,7 +63,7 @@ backend suite (`-k "equipment_check or equipment or shift_completion or
 shift_report"`: 925 passed, 1 pre-existing environment-only skip
 (`py_vapid`), 0 failed), frontend typecheck clean (0 errors), frontend lint
 clean (0 errors/warnings). Full write-up:
-[`EC-14-equipment-check-shifts.md`](./EC-14-equipment-check-shifts.md)
+[`EC-14-equipment-check-shifts.md`](../EC-14-equipment-check-shifts.md)
 (Pass 20 section).
 
 **Next feature:** 15 (Scheduling) — ⬜, once this PR merges.
@@ -122,7 +122,7 @@ environment-only skip (`py_vapid`), 0 failed), frontend typecheck clean (0
 errors), frontend lint clean (0 errors/warnings), `vitest run`
 (`EditNightDialog`, `apparatusCrewTouchTargets`, `EventApparatusCrewCard`:
 33 passed). Full write-up:
-[`AP-13-apparatus-nfc.md`](./AP-13-apparatus-nfc.md) (Pass 27 section).
+[`AP-13-apparatus-nfc.md`](../AP-13-apparatus-nfc.md) (Pass 27 section).
 
 **Next feature:** 14 (Equipment check & shifts) — ⬜, once this PR merges.
 
@@ -178,7 +178,7 @@ environment-only skip (`py_vapid`), 0 failed), the six cross-cutting guard
 suites (182 passed), frontend typecheck clean (0 errors), frontend lint
 clean (0 errors/warnings), `vitest run src/modules/facilities` (251
 passed, 29 files). Full write-up:
-[`FAC-12-facilities.md`](./FAC-12-facilities.md) (Pass 20 section).
+[`FAC-12-facilities.md`](../FAC-12-facilities.md) (Pass 20 section).
 
 **Next feature:** 13 (Apparatus & NFC) — ⬜, once this PR merges.
 
@@ -235,7 +235,7 @@ label"`: 2175 passed, 1 pre-existing environment-only skip (`py_vapid`), 0
 failed), frontend typecheck clean (0 errors), frontend lint clean (0
 errors/warnings), `vitest run src/modules/inventory` (2045 passed, 135
 files). Full write-up:
-[`INV-11-inventory.md`](./INV-11-inventory.md) (Pass 20 section).
+[`INV-11-inventory.md`](../INV-11-inventory.md) (Pass 20 section).
 
 </details>
 
@@ -305,7 +305,7 @@ environment-only skip (`py_vapid`), 0 failed), frontend typecheck clean (0
 errors), frontend lint clean (0 errors/warnings, after a fresh `npm ci`
 from the repo root — `node_modules` was not yet present in this worktree),
 `vitest run` across all 13 Documents/Legal test files (136 passed). Full
-write-up: [`DOC-10-documents-legal.md`](./DOC-10-documents-legal.md) (Pass
+write-up: [`DOC-10-documents-legal.md`](../DOC-10-documents-legal.md) (Pass
 20 section).
 
 **PR (this pass, pass 20)** — [#4934](https://github.com/thegspiro/the-logbook/pull/4934),
@@ -362,7 +362,7 @@ typecheck clean (0 errors), frontend lint clean (0 errors/warnings, after a
 fresh `npm ci` from the repo root — `node_modules` was not yet present in
 this worktree), `vitest run src/modules/medical-screening` (117 passed, 19
 files). Full write-up:
-[`MS-09-medical-screening.md`](./MS-09-medical-screening.md) (Pass 20
+[`MS-09-medical-screening.md`](../MS-09-medical-screening.md) (Pass 20
 section).
 
 **PR (this pass, pass 20)** — [#4931](https://github.com/thegspiro/the-logbook/pull/4931),
@@ -415,7 +415,7 @@ pipeline_stage"`: 379 passed, 1 pre-existing environment-only skip
 (`py_vapid`), 0 failed, 151s), frontend typecheck clean (0 errors),
 frontend lint clean (0 errors/warnings, after a fresh `npm ci` from the
 repo root — `node_modules` was not yet present in this worktree). Full
-write-up: [`MP-08-membership-pipeline.md`](./MP-08-membership-pipeline.md)
+write-up: [`MP-08-membership-pipeline.md`](../MP-08-membership-pipeline.md)
 (Pass 21 section).
 
 **PR** — [#4929](https://github.com/thegspiro/the-logbook/pull/4929),
@@ -470,7 +470,7 @@ scoped backend suite (`-k "election or ballot or vote or candidate"`: 1566
 passed, 1 pre-existing environment-only skip — `pywebpush` — 0 failed,
 373s), frontend typecheck clean (0 errors), frontend lint clean (0
 errors/warnings). Full write-up:
-[`ELEC-06-elections-ballots.md`](./ELEC-06-elections-ballots.md) (Pass 20
+[`ELEC-06-elections-ballots.md`](../ELEC-06-elections-ballots.md) (Pass 20
 section).
 
 **PR (this pass, pass 20)** — [#4926](https://github.com/thegspiro/the-logbook/pull/4926),
@@ -523,7 +523,7 @@ routes, 0 errors/warnings), scoped backend suite (`-k "finance or quickbooks
 or finance_approval"`: 1769 passed, 2 pre-existing environment-only skips —
 `py_vapid`, no-tz-tables — 0 failed, 401s), frontend typecheck clean (0
 errors), frontend lint clean (0 errors/warnings). Full write-up:
-[`FIN-05-finance-approvals.md`](./FIN-05-finance-approvals.md) (Pass 20
+[`FIN-05-finance-approvals.md`](../FIN-05-finance-approvals.md) (Pass 20
 section).
 
 **PR (this pass, pass 20)** — [#4923](https://github.com/thegspiro/the-logbook/pull/4923),
@@ -575,7 +575,7 @@ shadowed it earlier in `PATH`), single migration head (857 revisions,
 unchanged), `check_route_permissions.py --strict` (348 routes, 0 errors),
 the scoped backend suite (1798 passed, 1 pre-existing environment-only
 skip), frontend typecheck/lint clean. Full write-up:
-[`PERM-02-permissions-roles.md`](./PERM-02-permissions-roles.md) (Pass 20
+[`PERM-02-permissions-roles.md`](../PERM-02-permissions-roles.md) (Pass 20
 section).
 
 **PR (this pass, pass 20)** — [#4919](https://github.com/thegspiro/the-logbook/pull/4919),
@@ -621,7 +621,7 @@ run against `/usr/local/bin/python3.13`), single migration head (857
 revisions, unchanged), `check_route_permissions.py --strict` (348 routes, 0
 errors), the scoped backend suite (1582 passed, 1 pre-existing
 environment-only skip), frontend typecheck/lint clean. Full write-up:
-[`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md) (Pass 20 section).
+[`AUTH-01-auth-session.md`](../AUTH-01-auth-session.md) (Pass 20 section).
 
 **PR (that pass, pass 20)** — [#4916](https://github.com/thegspiro/the-logbook/pull/4916),
 branch `claude/security-review-auth-session-p20`. Merged.
@@ -660,7 +660,7 @@ against the CI-pinned trio (7.4.1/26.10.1/9.0.2), single migration head
 cross-cutting guard suite (227 passed) plus migration/clock-sweep tests (97
 passed) and targeted new-module tests (123 passed, 1 pre-existing
 environment-only skip), frontend typecheck/lint clean. Full write-up:
-[`SEC-00-cross-cutting-baseline.md`](./SEC-00-cross-cutting-baseline.md)
+[`SEC-00-cross-cutting-baseline.md`](../SEC-00-cross-cutting-baseline.md)
 (Pass 21 section).
 
 **PR (that pass, pass 21)** — [#4914](https://github.com/thegspiro/the-logbook/pull/4914),
@@ -718,7 +718,7 @@ pass), `check_route_permissions.py --strict` (348 routes, 0 errors), the
 cache-exclusion guard suite (32 passed), frontend typecheck/lint clean,
 and the scoped frontend suite (367 passed, including the 2 new guard
 tests). Full write-up:
-[`FE19-34-frontend-shared.md`](./FE19-34-frontend-shared.md).
+[`FE19-34-frontend-shared.md`](../FE19-34-frontend-shared.md).
 
 **This closes a full rotation lap — every row (00–34) is now ✅.** Per the
 skill's Step 1, every row in the table below has been reset to `⬜` for a
@@ -769,7 +769,7 @@ stale `black 26.5.1` on `PATH`), single migration head (857 revisions),
 backend suite (690 passed, 1 pre-existing environment-only skip), the
 cross-cutting guard suite (258 passed), and frontend typecheck/lint all
 clean. Full write-up:
-[`CI18-33-core-infra.md`](./CI18-33-core-infra.md).
+[`CI18-33-core-infra.md`](../CI18-33-core-infra.md).
 
 **PR (that pass, pass 18)** — [#4912](https://github.com/thegspiro/the-logbook/pull/4912),
 branch `claude/security-review-core-infra-p18`. Merged.
@@ -811,7 +811,7 @@ Completion gate green: flake8/black/isort clean against the CI-pinned trio
 backend suite (781 passed, 1 pre-existing environment-only skip), frontend
 typecheck/lint, and the relevant vitest suite (106 passed, 6 files) all
 clean. Full write-up:
-[`LOC17-32-locations-kiosk.md`](./LOC17-32-locations-kiosk.md).
+[`LOC17-32-locations-kiosk.md`](../LOC17-32-locations-kiosk.md).
 
 **PR (this pass, pass 17)** — [#4910](https://github.com/thegspiro/the-logbook/pull/4910),
 branch `claude/security-review-locations-kiosk-p17`. Subscribed to PR
@@ -881,7 +881,7 @@ migration head (857 revisions, `f4a8c2e6b9d1`), `generate_schema_docs.py
 pre-existing skip) and the two new-module test files (73 passed) all
 passing, and frontend typecheck/lint/vitest (561 passed, 46 files) all
 clean. Full write-up:
-[`RPT6-29-reports-analytics.md`](./RPT6-29-reports-analytics.md)'s
+[`RPT6-29-reports-analytics.md`](../RPT6-29-reports-analytics.md)'s
 **Pass 19** section.
 
 **PR (this pass, pass 19)** — [#4907](https://github.com/thegspiro/the-logbook/pull/4907),
@@ -962,7 +962,7 @@ migration head (857 revisions, `f4a8c2e6b9d1`), `generate_schema_docs.py
 --check` up to date, scoped backend suite (324 passed, 1 pre-existing
 environment-only skip) and frontend typecheck/lint/vitest (159 passed,
 10 files) all clean. Full write-up:
-[`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md)'s
+[`SEC2-28-security-audit-ip.md`](../SEC2-28-security-audit-ip.md)'s
 **Pass 17** section.
 
 **PR (this pass, pass 17)** — [#4906](https://github.com/thegspiro/the-logbook/pull/4906),
@@ -1022,7 +1022,7 @@ default `python3` is 3.11 and lacks the backend's installed dependencies;
 migration head (857 revisions, `f4a8c2e6b9d1`), `generate_schema_docs.py
 --check` up to date, scoped backend suite and frontend typecheck/lint/
 vitest all clean. Full write-up:
-[`INT-27-integrations.md`](./INT-27-integrations.md)'s **Pass 17** section.
+[`INT-27-integrations.md`](../INT-27-integrations.md)'s **Pass 17** section.
 
 **PR (this pass, pass 17)** — branch `claude/security-review-integrations-p17`,
 opened once pushed. Subscribed to PR activity; awaiting CI and merge.
@@ -2070,7 +2070,7 @@ outside the declared scope list with a real logic change touching this
 feature's own `has_session` convention
 (`modules/onboarding/services/api-client.ts`) also read in full and found
 sound. **0 fixed, 0 new findings.** Full write-up:
-[`FE18-34-frontend-shared.md`](./FE18-34-frontend-shared.md).
+[`FE18-34-frontend-shared.md`](../FE18-34-frontend-shared.md).
 
 </details>
 
@@ -2125,7 +2125,7 @@ fail-open/fail-closed brute-force table) was independently re-verified
 against the current file content, not merely inferred from the empty diff.
 **0 fixed, 0 new findings.** Every prior pass's open/flagged/accepted item
 re-confirmed at its same disposition. Full write-up:
-[`CI17-33-core-infra.md`](./CI17-33-core-infra.md).
+[`CI17-33-core-infra.md`](../CI17-33-core-infra.md).
 
 </details>
 
@@ -2174,7 +2174,7 @@ both the prop and the component. Every backend file (`locations.py`,
 re-enumerated fresh from the decorators: unchanged. **0 fixed, 0 new
 findings; both pass-15 FLAGGED items (LOC10-2, LOC10-4) re-confirmed open at
 their same locations.** Full write-up:
-[`LOC16-32-locations-kiosk.md`](./LOC16-32-locations-kiosk.md).
+[`LOC16-32-locations-kiosk.md`](../LOC16-32-locations-kiosk.md).
 
 </details>
 
@@ -2198,7 +2198,7 @@ otherwise have had to flag in `run_crr_resident_details_retention` was
 already found and fixed outside this rotation (`18c936f63b`, 2026-11-26)
 and was correctly carried into the new `youth_firesetter_retention` task
 from the start — re-verified, not re-reported. Full write-up:
-[`CRON16-31-scheduled-tasks.md`](./CRON16-31-scheduled-tasks.md).
+[`CRON16-31-scheduled-tasks.md`](../CRON16-31-scheduled-tasks.md).
 
 </details>
 
@@ -14887,7 +14887,7 @@ approvals.py` is byte-identical to pass 6's reviewed state — re-read in
 - **Watching:** subscribed for CI/review events.
 
 Full write-up:
-[`FIN-05-finance-approvals.md`](./FIN-05-finance-approvals.md) → Pass 7.
+[`FIN-05-finance-approvals.md`](../FIN-05-finance-approvals.md) → Pass 7.
 
 </details>
 
@@ -14934,7 +14934,7 @@ payments), pass 7.
 - **Watching:** subscribed for CI/review events.
 
 Full write-up:
-[`SF-04-storefront-payments.md`](./SF-04-storefront-payments.md) → Pass 7.
+[`SF-04-storefront-payments.md`](../SF-04-storefront-payments.md) → Pass 7.
 
 </details>
 
@@ -14966,7 +14966,7 @@ webhooks), pass 7.
 - **Watching:** subscribed for CI/review events.
 
 Full write-up:
-[`PUB-03-public-surface-webhooks.md`](./PUB-03-public-surface-webhooks.md) →
+[`PUB-03-public-surface-webhooks.md`](../PUB-03-public-surface-webhooks.md) →
 Pass 7.
 
 </details>
@@ -14995,7 +14995,7 @@ roles), pass 7.
 - **Watching:** subscribed for CI/review events.
 
 Full write-up:
-[`PERM-02-permissions-roles.md`](./PERM-02-permissions-roles.md) → Pass 7.
+[`PERM-02-permissions-roles.md`](../PERM-02-permissions-roles.md) → Pass 7.
 
 </details>
 
@@ -15038,7 +15038,7 @@ lifecycle), pass 7.
 - **Watching:** subscribed for CI/review events.
 
 Full write-up:
-[`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md) → Pass 7.
+[`AUTH-01-auth-session.md`](../AUTH-01-auth-session.md) → Pass 7.
 
 </details>
 
@@ -15077,7 +15077,7 @@ baseline), pass 7, which is also rotation pass 7's first row.
 - **Watching:** subscribed for CI/review events.
 
 Full write-up:
-[`SEC-00-cross-cutting-baseline.md`](./SEC-00-cross-cutting-baseline.md) →
+[`SEC-00-cross-cutting-baseline.md`](../SEC-00-cross-cutting-baseline.md) →
 Pass 7.
 
 </details>
@@ -15118,7 +15118,7 @@ whole-tree typecheck/lint clean, 389 scoped frontend tests passed
 required per CLAUDE.md), `validate_migrations.py --strict` passed (511
 revisions, single head), 19 + 311 backend tests passed. Subscribed for
 CI/review events. Full write-up:
-[`FE7-34-frontend-shared.md`](./FE7-34-frontend-shared.md).
+[`FE7-34-frontend-shared.md`](../FE7-34-frontend-shared.md).
 
 </details>
 
@@ -15138,7 +15138,7 @@ matching set entry in the same commit). Gate: flake8/black/isort clean,
 backend suite passed (12,493 passed, 1 pre-existing skip), frontend
 typecheck/lint clean (fresh worktree, `npm ci` run once). Subscribed for
 CI/review events. Full write-up:
-[`CI5-33-core-infra.md`](./CI5-33-core-infra.md).
+[`CI5-33-core-infra.md`](../CI5-33-core-infra.md).
 
 </details>
 
@@ -15167,7 +15167,7 @@ revisions, single head), repo-tenancy guard suite passed (75 tests), 564
 scoped backend tests passed, full backend suite passed (15,696 passed, 21
 pre-existing skips), frontend typecheck/lint clean. Subscribed for
 CI/review events. Full write-up:
-[`LOC5-32-locations-kiosk.md`](./LOC5-32-locations-kiosk.md).
+[`LOC5-32-locations-kiosk.md`](../LOC5-32-locations-kiosk.md).
 
 </details>
 
@@ -15201,7 +15201,7 @@ race) is still open in `main.py`. Gate: flake8/black/isort clean,
 `validate_migrations.py --strict` passed (509 revisions, single head), 221
 scoped backend tests passed, frontend typecheck/lint clean. Subscribed for
 CI/review events. Full write-up:
-[`CRON5-31-scheduled-tasks.md`](./CRON5-31-scheduled-tasks.md).
+[`CRON5-31-scheduled-tasks.md`](../CRON5-31-scheduled-tasks.md).
 
 </details>
 
@@ -15461,7 +15461,7 @@ MSUP-25) re-confirmed open, unchanged. Full completion gate: flake8/
 black/isort clean, `validate_migrations.py --strict` single head, 1194
 `-k "inventory or medical_supplies"` backend tests passed, frontend
 typecheck/lint clean. Full write-up:
-[`MSUP-23-medical-supplies.md`](./MSUP-23-medical-supplies.md)'s **Pass 12**
+[`MSUP-23-medical-supplies.md`](../MSUP-23-medical-supplies.md)'s **Pass 12**
 section. Rotation row 23 → ✅ (pending PR merge). Next: Feature 24
 (Meetings & minutes).
 
@@ -15507,7 +15507,7 @@ Three standing flags (GF-7, GF-27a, GF-33) re-confirmed open by design,
 unchanged. Full completion gate: flake8/black/isort clean,
 `validate_migrations.py --strict` single head, 684 `-k "grant or
 fundraising"` backend tests passed, frontend typecheck/lint clean. Full
-write-up: [`GF-22-grants-fundraising.md`](./GF-22-grants-fundraising.md)'s
+write-up: [`GF-22-grants-fundraising.md`](../GF-22-grants-fundraising.md)'s
 **Pass 6** section. Rotation row 22 → ✅ (pending PR merge). Next: Feature
 23 (Medical supplies).
 
@@ -15551,7 +15551,7 @@ one carrying an auth dependency. Full completion gate: flake8/black/isort
 clean, `validate_migrations.py --strict` single head, 128 `-k admin_hours`
 backend tests passed, 22 targeted (org-scoping ratchet + AH-17 permission
 scope) tests passed, frontend typecheck/lint clean. Full write-up:
-[`AH-21-admin-hours.md`](./AH-21-admin-hours.md)'s **Pass 6** section.
+[`AH-21-admin-hours.md`](../AH-21-admin-hours.md)'s **Pass 6** section.
 Rotation row 21 → ✅ (pending PR merge). Next: Feature 22 (Grants &
 fundraising).
 
@@ -15576,7 +15576,7 @@ copy-only toast change), all reviewed with no new finding. One standing flag
 black/isort clean, `validate_migrations.py --strict` at 498 revisions/single
 head, 429 `-k compliance` backend tests passed, 138 targeted tests passed
 (identical to pass 4), frontend typecheck/lint clean. Full write-up:
-[`CMP-20-compliance.md`](./CMP-20-compliance.md)'s **Pass 6** section.
+[`CMP-20-compliance.md`](../CMP-20-compliance.md)'s **Pass 6** section.
 Rotation row 20 → ✅ (pending PR merge). Next: Feature 21 (Admin hours).
 
 </details>
@@ -15627,7 +15627,7 @@ gate: flake8/black/isort clean, `validate_migrations.py --strict` at 497
 revisions (unchanged from Feature 18's count — no migration landed in this
 feature's own files)/single head, 464 skills-testing-scoped backend tests
 passed (identical count to pass 5), frontend typecheck/lint clean. Full
-write-up: [`SKT-19-skills-testing.md`](./SKT-19-skills-testing.md)'s **Pass 6**
+write-up: [`SKT-19-skills-testing.md`](../SKT-19-skills-testing.md)'s **Pass 6**
 section. Rotation row 19 → ✅ (pending PR merge). Next: Feature 20
 (Compliance).
 
@@ -15674,7 +15674,7 @@ permission OR-gates (TRX4-2/TRX4-6) are unchanged. Full completion gate:
 flake8/black/isort clean, `validate_migrations.py --strict` at 497 revisions
 (up from pass 5's 444)/single head, 1470 training-scoped backend tests passed
 plus the full 15307-test backend suite green, frontend typecheck/lint clean.
-Full write-up: [`TRX-18-training-extended.md`](./TRX-18-training-extended.md)'s
+Full write-up: [`TRX-18-training-extended.md`](../TRX-18-training-extended.md)'s
 **Pass 6** section. Rotation row 18 → ✅ (pending PR merge). Next: Feature 19
 (Skills testing).
 
@@ -15705,7 +15705,7 @@ clean across the whole backend tree, `validate_migrations.py --strict`
 unchanged at 444 revisions/single head, 1139 training/compliance-scoped
 backend tests passed plus the full 12632-test backend suite green, frontend
 typecheck/lint clean (no frontend file touched this pass). Full write-up:
-[`TR-17-training-core.md`](./TR-17-training-core.md)'s **Pass 6** section.
+[`TR-17-training-core.md`](../TR-17-training-core.md)'s **Pass 6** section.
 Rotation row 17 → ✅ (pending PR merge). Next: Feature 18 (Training extended).
 
 </details>
@@ -15776,7 +15776,7 @@ isort clean on all thirteen backend files, `validate_migrations.py --strict`
 unchanged at 444 revisions/single head, 1301 scheduling-scoped backend tests
 passed (1 pre-existing skip, identical count to pass 5), frontend typecheck/
 lint clean, 56 scoped frontend tests passed. Full write-up:
-[`SCH-15-scheduling.md`](./SCH-15-scheduling.md)'s **Pass 6** section.
+[`SCH-15-scheduling.md`](../SCH-15-scheduling.md)'s **Pass 6** section.
 Rotation row 15 → ✅ (pending PR merge). Next: Feature 16 (Events &
 requests).
 
@@ -15820,7 +15820,7 @@ at 444 revisions/single head, 1133 equipment/shift-scoped backend tests
 passed (1 pre-existing skip), frontend typecheck/lint both clean. **0 fixed,
 0 flagged, 0 new findings.** Also corrected rotation row 13 (Apparatus &
 NFC) to ✅, which had merged as PR #2623 without the table being updated.
-Full write-up: [`EC-14-equipment-check-shifts.md`](./EC-14-equipment-check-shifts.md)'s
+Full write-up: [`EC-14-equipment-check-shifts.md`](../EC-14-equipment-check-shifts.md)'s
 **Pass 6** section. Subscribed to PR activity. Next: tend #2625 to green and
 merged, then Feature 15 (Scheduling).
 
@@ -15851,7 +15851,7 @@ gate: flake8/black/isort clean (whole tree), `validate_migrations.py
 backend tests passed (1 pre-existing skip) plus the full backend unit suite
 (10199 passed, 1 skipped, 0 failed), frontend typecheck/lint both clean. **0
 fixed, 0 new findings.** Full write-up:
-[`AP-13-apparatus-nfc.md`](./AP-13-apparatus-nfc.md)'s **Pass 13** section.
+[`AP-13-apparatus-nfc.md`](../AP-13-apparatus-nfc.md)'s **Pass 13** section.
 Rotation row 13 → ✅ (pending PR merge). Next: Feature 14 (Equipment check &
 shifts), pass 6.
 
@@ -15903,7 +15903,7 @@ completion gate: flake8/black/isort clean (whole tree), `validate_migrations.py
 backend tests passed (1 pre-existing skip) plus the full backend unit suite
 (10199 passed, 1 skipped, 0 failed), frontend typecheck/lint both clean. **0
 fixed, 0 new findings.** Full write-up:
-[`FAC-12-facilities.md`](./FAC-12-facilities.md)'s **Pass 6** section.
+[`FAC-12-facilities.md`](../FAC-12-facilities.md)'s **Pass 6** section.
 Rotation row 12 → ✅ (pending PR merge). Next: Feature 13 (Apparatus & NFC),
 pass 6.
 
@@ -15937,7 +15937,7 @@ inferred from the diff. Full completion gate re-run (scoped to
 inventory/labels): flake8/black/isort clean, `validate_migrations.py
 --strict` unchanged at 444 revisions/single head, 1031 backend tests + 1232
 frontend tests passed, typecheck/lint clean. See
-[`INV-11-inventory.md`](./INV-11-inventory.md) pass 6 for detail. Rotation
+[`INV-11-inventory.md`](../INV-11-inventory.md) pass 6 for detail. Rotation
 row 11 → ✅ (pending PR merge). Next: Feature 12 (Facilities).
 
 <details>

@@ -6171,7 +6171,7 @@ alembic/` (isort reinstalled to CI's pinned 9.0.1); `validate_migrations.py
 pass; `pytest tests/ -q -k form` — 821 passed, 1 pre-existing skip
 (`pywebpush`); frontend `npm run typecheck`/`npm run lint` both clean.
 
-Findings doc: [`FORM-26-forms.md`](./FORM-26-forms.md)'s **Pass 8** section.
+Findings doc: [`FORM-26-forms.md`](../FORM-26-forms.md)'s **Pass 8** section.
 No `KNOWN_LIMITATIONS.md` change needed — nothing this pass found is an
 owner-decision item. Rotation row 26 → ✅ (pending this PR's merge). Next:
 Feature 27 (Integrations).
@@ -6236,7 +6236,7 @@ pass; `pytest tests/ -q -k "message or notification or email_template"` —
 typecheck`/`npm run lint` both clean.
 
 Findings doc:
-[`MSG-25-messaging-notifications.md`](./MSG-25-messaging-notifications.md)'s
+[`MSG-25-messaging-notifications.md`](../MSG-25-messaging-notifications.md)'s
 **Pass 8** section. Rotation row 25 → ✅ (pending this PR's merge). Next:
 Feature 26 (Forms).
 
@@ -6417,7 +6417,7 @@ the four targeted compliance test files — 146 passed; frontend
 `typecheck`/`lint` clean; 8 compliance-scoped frontend test files — 131
 passed.
 
-Full writeup: [`CMP-20-compliance.md`](./CMP-20-compliance.md)'s **Pass 9**
+Full writeup: [`CMP-20-compliance.md`](../CMP-20-compliance.md)'s **Pass 9**
 section.
 
 ### 2026-10-19 — Feature 19 (Skills testing, pass 9) — watchdog pickup, true zero delta (0 commits touch any of the four declared scope files), 0 fixed, 0 new findings
@@ -6445,7 +6445,7 @@ re-grepped directly). Route surface re-enumerated: 29/29 routes, 0 missing
 auth. Org-scoping sweep: 87 `select(` call sites in the endpoint file,
 unchanged from pass 8.
 
-Full writeup: [`SKT-19-skills-testing.md`](./SKT-19-skills-testing.md)'s
+Full writeup: [`SKT-19-skills-testing.md`](../SKT-19-skills-testing.md)'s
 **Pass 9** section.
 
 ### 2026-10-19 — Feature 18 (Training extended, pass 9) — watchdog pickup, near-zero delta (1 of 1 commits in-scope touches one file), 0 fixed, 0 new findings
@@ -6477,7 +6477,7 @@ six endpoint files, 0 missing auth (AST walk); `check_route_permissions.py
 --strict` reports 272 total application routes (up from pass 8's 270 from
 unrelated features merging in the interim), 0 errors, 0 warnings.
 
-Full writeup: [`TRX-18-training-extended.md`](./TRX-18-training-extended.md)'s
+Full writeup: [`TRX-18-training-extended.md`](../TRX-18-training-extended.md)'s
 **Pass 9** section.
 
 ### 2026-10-19 — Feature 17 (Training core, pass 9) — watchdog pickup, near-zero delta (1 of 1 commits in-scope touches one file), 0 fixed, 0 new findings; TR7-1 re-confirmed unchanged
@@ -6507,7 +6507,7 @@ count unchanged (92 routes across the three endpoint files, 0 missing
 auth, per pass 8's automated enumeration — guaranteed current by the
 zero-diff on `training.py`/`training_programs.py`/`training_sessions.py`).
 
-Full writeup: [`TR-17-training-core.md`](./TR-17-training-core.md)'s
+Full writeup: [`TR-17-training-core.md`](../TR-17-training-core.md)'s
 **Pass 9** section.
 
 ### 2026-10-19 — Feature 16 (Events & requests, pass 9) — watchdog pickup, near-zero delta (3 of 271 commits in-scope), 0 fixed, 0 new findings; a repo-wide Alembic fork found and fixed, unrelated to this feature
@@ -6555,7 +6555,7 @@ alembic/`; `validate_migrations.py --strict` — 627 revisions, single head
 typecheck`/`npm run lint` both clean; `npx vitest run` on the events
 module's test files — 125 passed (4 files).
 
-Findings doc: [`EV-16-events-requests.md`](./EV-16-events-requests.md)'s
+Findings doc: [`EV-16-events-requests.md`](../EV-16-events-requests.md)'s
 **Pass 9** section. No `KNOWN_LIMITATIONS.md` change needed — EV-23 and
 EV-26 entries re-checked against current code, both still accurate.
 Rotation row 16 → ✅. Next: Feature 17 (Training core).
@@ -6595,7 +6595,7 @@ by direct read; already mirrored in `KNOWN_LIMITATIONS.md`, not
 re-added. Route count: 111, unchanged — no route added, removed, or
 re-gated this pass.
 
-Full writeup: [`SCH-15-scheduling.md`](./SCH-15-scheduling.md)'s **Pass 9**
+Full writeup: [`SCH-15-scheduling.md`](../SCH-15-scheduling.md)'s **Pass 9**
 section.
 
 Gate: `flake8`/`black --check`/`isort --check-only` clean over `app/ tests/
@@ -6633,7 +6633,7 @@ pass 9: facility folders are created via direct `db.add`, never through
 carry the existing `facilities.create`/`.edit`/`.manage` grant, not a
 widened one. FAC-30 (P2, owner-accepted) re-confirmed unchanged; FAC-13,
 FAC-41, FAC-44 re-confirmed closed/intact. Full writeup:
-[`FAC-12-facilities.md`](./FAC-12-facilities.md)'s **Pass 10** section.
+[`FAC-12-facilities.md`](../FAC-12-facilities.md)'s **Pass 10** section.
 
 ### 2026-10-19 — Feature 11 (Inventory, pass 10) — watchdog pickup, real delta (25 commits, mostly Medical Supplies), 0 fixed, 0 new findings; INV-22 re-verified open/accepted
 
@@ -6686,7 +6686,7 @@ shared `modules/inventory/*` frontend:
 decision to leave the full catalog materialization as is) re-verified
 unchanged — neither function appears in this window's diff.
 
-Full writeup: [`INV-11-inventory.md`](./INV-11-inventory.md)'s **Pass 10**
+Full writeup: [`INV-11-inventory.md`](../INV-11-inventory.md)'s **Pass 10**
 section.
 
 Gate: `flake8`/`black --check`/`isort --check-only` clean over `app/ tests/
@@ -7115,7 +7115,7 @@ skipped (environment-only: `pywebpush`); standing guard suite (12 files,
 run directly) — 224 passed; frontend `npm run typecheck`/`npm run lint`
 both clean (no frontend files touched this pass).
 
-Findings doc: [`PERM-02-permissions-roles.md`](./PERM-02-permissions-roles.md)'s
+Findings doc: [`PERM-02-permissions-roles.md`](../PERM-02-permissions-roles.md)'s
 **Pass 10** section. Rotation row 02 → ✅. Next: Feature 03 (Public surface
 & webhooks).
 
@@ -7192,7 +7192,7 @@ the repo root to pick up `@tiptap/*`, declared in `package.json` but
 missing from this sandbox's `node_modules` — an environment gap unrelated
 to this feature, not a code defect).
 
-Findings doc: [`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md)'s
+Findings doc: [`AUTH-01-auth-session.md`](../AUTH-01-auth-session.md)'s
 **Pass 10** section. No `KNOWN_LIMITATIONS.md` change needed. Rotation row
 01 → ✅. Next: Feature 02 (Permissions & roles).
 
@@ -7258,7 +7258,7 @@ org_template or template_service or key_custody or system_notices"` — 320
 passed, 1 skipped (environment-only); frontend `npm run typecheck`/`npm run
 lint` both clean.
 
-Findings doc: [`ONB5-30-onboarding.md`](./ONB5-30-onboarding.md) (no
+Findings doc: [`ONB5-30-onboarding.md`](../ONB5-30-onboarding.md) (no
 **Findings** section entries — every real change was already-landed,
 independently-verified hardening or a non-security correctness fix). No
 `KNOWN_LIMITATIONS.md` change needed — its three onboarding rows already
@@ -7313,7 +7313,7 @@ medical_supply or inventory"` — 1484 passed, 1 pre-existing skip; frontend
 sandbox's `node_modules/` was missing unrelated packages; no
 `package-lock.json` change).
 
-Findings doc: [`MSUP-23-medical-supplies.md`](./MSUP-23-medical-supplies.md)'s
+Findings doc: [`MSUP-23-medical-supplies.md`](../MSUP-23-medical-supplies.md)'s
 **Pass 14** section. No `KNOWN_LIMITATIONS.md` change needed. Rotation row
 23 → ✅ (pending this PR's merge). Next: Feature 24 (Meetings & minutes).
 
@@ -7384,7 +7384,7 @@ search, GF-35's SQL-side pagination and GF-36's
 `populate_existing=True` reload fix both unchanged, GF-1–6's cross-org FK
 validation (`_validate_application_fks`, `_opportunity_in_org`)
 unchanged. Full write-up:
-[`GF-22-grants-fundraising.md`](./GF-22-grants-fundraising.md) → **Pass
+[`GF-22-grants-fundraising.md`](../GF-22-grants-fundraising.md) → **Pass
 8**.
 
 Completion gate green: flake8/black/isort clean (CI-pinned versions),
@@ -7422,7 +7422,7 @@ actor/organization fields all re-derived from the call chain. The other
 four are mechanical mypy-remediation commits; one (`265a26be3`) changes
 behavior only in a null-safety direction (`SUM`/`COUNT` over zero rows now
 reads `0` instead of raising), re-verified non-security. Full write-up:
-[`AH-21-admin-hours.md`](./AH-21-admin-hours.md) → **Pass 8**.
+[`AH-21-admin-hours.md`](../AH-21-admin-hours.md) → **Pass 8**.
 
 **Result: this feature now carries zero open or flagged findings** — the
 first time since pass 2. Both of this doc's standing "Confirmed still
@@ -7454,7 +7454,7 @@ then: 10 non-merge commits touch this feature's declared surface
 `compliance_config_service.py`, `compliance_officer_service.py`,
 `training_compliance.py`, `models/compliance_config.py`, the new
 `compliance_member_notices.py`). Full write-up:
-[`CMP-20-compliance.md`](./CMP-20-compliance.md) → **Pass 8**.
+[`CMP-20-compliance.md`](../CMP-20-compliance.md) → **Pass 8**.
 
 **Findings: 0 new.** The real delta's one substantive item — CMP2-1
 (`notify_days_before_deadline`/`notify_non_compliant_members`, write-only
@@ -7504,7 +7504,7 @@ root to fill in this sandbox's incomplete `node_modules/` —
 installed, affecting one unrelated rich-text-editor file; no
 `package-lock.json` change).
 
-Findings doc: [`CMP-20-compliance.md`](./CMP-20-compliance.md)'s **Pass 8**
+Findings doc: [`CMP-20-compliance.md`](../CMP-20-compliance.md)'s **Pass 8**
 section. `KNOWN_LIMITATIONS.md` updated (CS-9 row's attestation-history cell
 corrected; CMP2-1 row already correctly said ✅ Resolved from the owning
 commit). Rotation row 20 → ✅ (pending PR merge). Next: Feature 21 (Admin
@@ -7573,7 +7573,7 @@ frontend `npm run typecheck`/`npm run lint` both clean (after `npm ci` to
 fill in this sandbox's incomplete `node_modules/`, which affected an
 unrelated file only — confirmed no `package-lock.json` change).
 
-Findings doc: [`TR-17-training-core.md`](./TR-17-training-core.md)'s
+Findings doc: [`TR-17-training-core.md`](../TR-17-training-core.md)'s
 **Pass 8** section. `KNOWN_LIMITATIONS.md` updated (TR7-1 entry widened).
 Rotation row 17 → ✅ (pending PR merge). Next: Feature 18 (Training
 extended).
@@ -7932,7 +7932,7 @@ manifest/lockfile edit), `npm run typecheck` (0 errors), `npm run lint`
 (0 errors/warnings), scoped `npx vitest run src/modules/prospective-members`
 (285 passed, 34 files).
 
-Full write-up: [`MP-08-membership-pipeline.md`](./MP-08-membership-pipeline.md)
+Full write-up: [`MP-08-membership-pipeline.md`](../MP-08-membership-pipeline.md)
 → **Pass 10**. Row 08 → ✅ (pending this PR's merge); next is Feature 09
 (Medical screening, PHI).
 
@@ -7987,7 +7987,7 @@ lint` 0 errors/warnings; scoped frontend suite (`MemberProfilePage`,
 `Members`, `AddMember`, `UserSettingsPage`) 143 passed.
 
 Findings doc:
-[`USR-07-users-organizations.md`](./USR-07-users-organizations.md)'s **Pass
+[`USR-07-users-organizations.md`](../USR-07-users-organizations.md)'s **Pass
 9** section. No `KNOWN_LIMITATIONS.md` change — USR-5/USR-8/USR-10a's
 entries there are unchanged and already accurate. Rotation row 07 → ✅
 (pending this PR's merge). Next: Feature 08 (Membership pipeline).
@@ -8046,7 +8046,7 @@ since pass 8, so `npm run typecheck`/`npm run lint` were not re-run (per
 CLAUDE.md's verification-scaling rule).
 
 Findings doc:
-[`ELEC-06-elections-ballots.md`](./ELEC-06-elections-ballots.md)'s **Pass 9**
+[`ELEC-06-elections-ballots.md`](../ELEC-06-elections-ballots.md)'s **Pass 9**
 section. No new `KNOWN_LIMITATIONS.md` change — ELEC-28/W50-10/W50-11 was
 never listed there as a standing item (consistent with it already being
 resolved). Rotation row 06 → ✅ (pending this PR's merge). Next: Feature 07
@@ -8432,7 +8432,7 @@ or nfc or evoc or driver_exception"`) 1118 passed, 1 skipped
 passed (14 files).
 
 Findings doc:
-[`AP-13-apparatus-nfc.md`](./AP-13-apparatus-nfc.md)'s **Pass 15** section.
+[`AP-13-apparatus-nfc.md`](../AP-13-apparatus-nfc.md)'s **Pass 15** section.
 No new `KNOWN_LIMITATIONS.md` entry — AP-19 was fixed, not flagged; AP2-4's
 existing entry needed no change. Rotation row 13 → ✅ (pending PR merge).
 Next: Feature 14 (Equipment check & shifts).
@@ -8853,7 +8853,7 @@ and the multi-approval self-approval/forged-role path re-traced end to end
 (`block_self_prospect_access` is router-wide for any `{prospect_id}` route;
 `complete_step` discards the client-claimed approval role and re-derives it
 from the signer's own positions). See
-[`MP-08-membership-pipeline.md`](./MP-08-membership-pipeline.md)'s
+[`MP-08-membership-pipeline.md`](../MP-08-membership-pipeline.md)'s
 **Pass 9** section for the full write-up.
 
 **One standing item closed by other work:** MP-19 (the `/widget-summary`
@@ -8878,7 +8878,7 @@ errors/warnings); cross-cutting guard tests (212 passed); scoped pytest
 frontend `typecheck` (0 errors), `lint` (0 errors/warnings), scoped
 `npx vitest run src/modules/prospective-members` (285 passed, 34 files).
 
-Findings doc: [`MP-08-membership-pipeline.md`](./MP-08-membership-pipeline.md)
+Findings doc: [`MP-08-membership-pipeline.md`](../MP-08-membership-pipeline.md)
 → **Pass 9**. Rotation row 08 stays ✅ (pending this PR's merge). Next:
 Feature 09 (Medical screening).
 
@@ -8999,7 +8999,7 @@ elections/ballot/receipt frontend test files (172 tests) passed,
 `testingRegistry.test.ts` (12 passed) and the mobile-route-integrity e2e
 spec (1 passed).
 
-Findings doc: [`ELEC-06-elections-ballots.md`](./ELEC-06-elections-ballots.md)
+Findings doc: [`ELEC-06-elections-ballots.md`](../ELEC-06-elections-ballots.md)
 → **Pass 8**. Rotation row 06 stays ✅ (pending this PR's merge). Next:
 Feature 07 (Users & organizations).
 
@@ -9059,7 +9059,7 @@ adding self-service scoping, with its own guard test
 `test_capacity_locking.py`).
 
 Full write-up:
-[`FIN-05-finance-approvals.md`](./FIN-05-finance-approvals.md) → Pass 8.
+[`FIN-05-finance-approvals.md`](../FIN-05-finance-approvals.md) → Pass 8.
 
 **Completion gate:** `flake8`/`black --check`/`isort --check-only` on
 `app/ tests/ alembic/` (CI's pins: flake8 7.3.0, isort 9.0.1) — clean.
@@ -9151,7 +9151,7 @@ installed over the sandbox's pre-existing 9.0.2) clean;
 passed); full backend unit suite (14,246 passed, 1 skipped, 0 failed);
 frontend typecheck (0 errors) and lint (0 errors, 0 warnings) clean; scoped
 vitest (233 passed, 21 files). Full write-up:
-[`SF-04-storefront-payments.md`](./SF-04-storefront-payments.md) → Pass 8.
+[`SF-04-storefront-payments.md`](../SF-04-storefront-payments.md) → Pass 8.
 Rotation row 04 → ✅ (pending this PR's merge). Next: Feature 05 (Finance &
 approvals).
 
@@ -9227,7 +9227,7 @@ Gate: backend flake8(7.4.1)/black(26.5.1)/isort(9.0.1) clean,
 passed), full backend unit suite (14,243 passed, 1 skipped, 0 failed),
 frontend typecheck (0 errors) and lint (0 errors, 0 warnings) clean. Full
 write-up:
-[`PUB-03-public-surface-webhooks.md`](./PUB-03-public-surface-webhooks.md) →
+[`PUB-03-public-surface-webhooks.md`](../PUB-03-public-surface-webhooks.md) →
 Pass 8. Rotation row 03 → ✅ (pending this PR's merge). Next: Feature 04
 (Storefront & payments).
 
@@ -9271,7 +9271,7 @@ revisions, single head, no migration this pass); `check_route_permissions.py
 (environment-only); frontend `npm run typecheck` 0 errors; `npm run lint`
 0 errors/0 warnings.
 
-Findings doc: [`PERM-02-permissions-roles.md`](./PERM-02-permissions-roles.md)'s
+Findings doc: [`PERM-02-permissions-roles.md`](../PERM-02-permissions-roles.md)'s
 **Pass 8** section. Rotation row 02 → ✅ (pending PR merge). Next: Feature
 03 (Public surface & webhooks).
 
@@ -9332,7 +9332,7 @@ permission or authentik"`) 971 passed, 2 skipped (environment-only);
 standing guards run directly (10 files) 114 passed; frontend `npm run
 typecheck` 0 errors; `npm run lint` 0 errors/0 warnings.
 
-Findings doc: [`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md)'s
+Findings doc: [`AUTH-01-auth-session.md`](../AUTH-01-auth-session.md)'s
 **Pass 8** section. Rotation row 01 → ✅ (pending PR merge). Next: Feature
 02 (Permissions & roles).
 
@@ -9370,7 +9370,7 @@ added (`tests/test_json_column_ast_sweep.py`) pinning both declaration
 styles plus a real-tree sanity floor, so a future declaration-style change
 this matcher doesn't follow fails a test instead of silently printing a
 smaller number. Full write-up:
-[`SEC-00-cross-cutting-baseline.md`](./SEC-00-cross-cutting-baseline.md)'s
+[`SEC-00-cross-cutting-baseline.md`](../SEC-00-cross-cutting-baseline.md)'s
 **Pass 8** section.
 
 Also re-confirmed unchanged: the outbound-URL DNS-rebinding TOCTOU
@@ -9536,7 +9536,7 @@ single head `dcb8a46ac50c`, unchanged by this feature); feature-scoped tests
 0 failed; frontend `npm run typecheck` 0 errors, `npm run lint` 0 errors/0
 warnings.
 
-Findings doc: [`CI6-33-core-infra.md`](./CI6-33-core-infra.md). No
+Findings doc: [`CI6-33-core-infra.md`](../CI6-33-core-infra.md). No
 `KNOWN_LIMITATIONS.md` change this pass — CI3-33-3's fix removes the
 misleading setting rather than leaving a row to update, and no new item was
 flagged. Rotation row 33 → ✅ (pending PR merge). Next: Feature 34 (Frontend
@@ -9609,7 +9609,7 @@ Completion gate: flake8/black/isort clean over `app/ tests/ alembic/`;
 backend tests passed (1 skipped, pre-existing); repo-tenancy guard suite (7
 files, including `test_room_booking_race.py`) passed, 86 tests; frontend
 `npm run typecheck` and `npm run lint` both clean. Full write-up:
-[`LOC6-32-locations-kiosk.md`](./LOC6-32-locations-kiosk.md).
+[`LOC6-32-locations-kiosk.md`](../LOC6-32-locations-kiosk.md).
 
 Rotation row 32 → ✅ (pending PR merge). Next: Feature 33 (Core
 infrastructure).
@@ -9676,7 +9676,7 @@ pre-existing scheduled-task/cron files + 4 new-task test files) 291 passed,
 0 failed; frontend `npm run typecheck` 0 errors, `npm run lint` 0 errors/0
 warnings (no frontend files touched).
 
-Findings file: [`CRON6-31-scheduled-tasks.md`](./CRON6-31-scheduled-tasks.md).
+Findings file: [`CRON6-31-scheduled-tasks.md`](../CRON6-31-scheduled-tasks.md).
 No `KNOWN_LIMITATIONS.md` change needed — both findings that closed were
 either never recorded there or already recorded as resolved. Rotation row 31
 → ✅ (pending PR merge). Next: Feature 32 (Locations & kiosk).
@@ -9935,10 +9935,10 @@ via `list_pull_requests` (state=open) that no such PR existed, both before
 this iteration began and again before this PR was opened.
 
 Loaded prior art (five prior passes on this feature,
-[`INT-27-integrations.md`](./INT-27-integrations.md), `CHECKLIST.md`,
+[`INT-27-integrations.md`](../INT-27-integrations.md), `CHECKLIST.md`,
 `SEC-00-cross-cutting-baseline.md`, `docs/module-audit/integrations.md`,
 `docs/app-review/integrations.md`, and the dedicated
-[`MCPO-27-mcp-oauth-server.md`](./MCPO-27-mcp-oauth-server.md) threat-model
+[`MCPO-27-mcp-oauth-server.md`](../MCPO-27-mcp-oauth-server.md) threat-model
 review) before touching code. `git diff` against pass 5's merge commit
 (`bf0a45a6`, 2026-10-04) — not `git log`, which this file's own prior
 passes have repeatedly had to correct for a squashed-history artifact —
@@ -9990,7 +9990,7 @@ google_calendar"`) 4285 passed, 21 skipped (environment-only —
 `pywebpush`); frontend `npm run typecheck` 0 errors, `npm run lint` exit 0,
 0 warnings.
 
-Findings doc: [`INT-27-integrations.md`](./INT-27-integrations.md)'s
+Findings doc: [`INT-27-integrations.md`](../INT-27-integrations.md)'s
 **Pass 6** section. No `KNOWN_LIMITATIONS.md` change needed — both entries
 this pass touched (DNS rebinding, INT-9) were already current. Rotation
 row 27 → ✅ (pending PR merge). Next: Feature 28 (Security, audit & IP).
@@ -10038,7 +10038,7 @@ revisions, single head `8c4f2a6e1d93`); scoped backend tests
 (`-k form`) 656 passed, 1 skipped (environment-only — `pywebpush`);
 frontend `npm run typecheck` 0 errors, `npm run lint` clean.
 
-Findings doc: [`FORM-26-forms.md`](./FORM-26-forms.md)'s **Pass 6** section.
+Findings doc: [`FORM-26-forms.md`](../FORM-26-forms.md)'s **Pass 6** section.
 No `KNOWN_LIMITATIONS.md` change needed — nothing newly flagged, nothing
 newly resolved. Rotation row 26 → ✅ (pending PR merge). Next: Feature 27
 (Integrations).
@@ -10074,7 +10074,7 @@ alembic`, which this environment's own startup hook invokes and which fails
 for an unrelated reason — no `__main__.py` in this alembic version) rebuilt
 the schema cleanly end-to-end before the test run.
 
-Findings doc: [`MSG-25-messaging-notifications.md`](./MSG-25-messaging-notifications.md)'s
+Findings doc: [`MSG-25-messaging-notifications.md`](../MSG-25-messaging-notifications.md)'s
 **Pass 6** section. No `KNOWN_LIMITATIONS.md` change needed — no new
 findings. Rotation row 25 → ✅ (pending PR merge). Next: Feature 26 (Forms).
 
@@ -10171,7 +10171,7 @@ errors/0 warnings. No source file was modified by this pass itself — the
 diff is `docs/security-review/MSUP-23-medical-supplies.md` (new Pass 13
 section) and this file (rotation row, Open PR section, this Log entry).
 
-Findings doc: [`MSUP-23-medical-supplies.md`](./MSUP-23-medical-supplies.md)'s
+Findings doc: [`MSUP-23-medical-supplies.md`](../MSUP-23-medical-supplies.md)'s
 **Pass 13** section. Rotation row 23 → ✅ (pending PR merge). Next: Feature
 24 (Meetings & minutes).
 
@@ -10215,7 +10215,7 @@ landed after it). Read every changed line in full:
 
 0 fixes needed by this pass itself (the one fixable item had already landed
 via the commit above before this pass began); 0 new findings. Full write-up:
-[`GF-22-grants-fundraising.md`](./GF-22-grants-fundraising.md) → **Pass 7**.
+[`GF-22-grants-fundraising.md`](../GF-22-grants-fundraising.md) → **Pass 7**.
 
 Route surface re-enumerated from scratch, individually, not spot-checked:
 **45 routes**, unchanged — every GET gated `fundraising.view`, every
@@ -10289,7 +10289,7 @@ styling sweep).
 0 fixes needed (the commit under review was already correct and
 already shipped with its own guard tests); 0 new findings; 0 items newly
 flagged. Full write-up:
-[`AH-21-admin-hours.md`](./AH-21-admin-hours.md) → **Pass 7**.
+[`AH-21-admin-hours.md`](../AH-21-admin-hours.md) → **Pass 7**.
 
 **Completion gate:** `flake8`/`black --check`/`isort --check-only` on
 `app/`/`tests/`/`alembic/` — clean. `validate_migrations.py --strict` — 538
@@ -10376,7 +10376,7 @@ pre-existing optional-dependency skip); frontend `npm run typecheck` 0
 errors, `npm run lint` 0 errors, 131 compliance-scoped frontend tests
 passed.
 
-Findings doc: [`CMP-20-compliance.md`](./CMP-20-compliance.md)'s **Pass 7**
+Findings doc: [`CMP-20-compliance.md`](../CMP-20-compliance.md)'s **Pass 7**
 section. No `KNOWN_LIMITATIONS.md` change needed — the owner-decision
 commits already updated or removed every entry this pass's findings touch
 (CMP4-2's entry was removed by its own fixing commit; CMP4-3/CMP4-5's
@@ -10449,7 +10449,7 @@ source file is modified by this pass — the five fixes landed in ordinary
 feature commits already on `main` before this pass began; this pass's
 own diff is documentation only.
 
-Findings doc: [`SKT-19-skills-testing.md`](./SKT-19-skills-testing.md)'s
+Findings doc: [`SKT-19-skills-testing.md`](../SKT-19-skills-testing.md)'s
 **Pass 7** section. `KNOWN_LIMITATIONS.md` gains one new entry (the
 `knowledge_tests.py` scope gap); no existing row needed correction.
 Rotation row 19 → ✅ (pending PR merge). Next: Feature 20 (Compliance).
@@ -10506,7 +10506,7 @@ pass); `check_route_permissions.py --strict` 245 routes, 0
 errors/warnings; scoped backend tests (`-k "event"`) 1224 passed, 1
 pre-existing skip (`pywebpush`); frontend `npm run typecheck` 0 errors;
 `npm run lint` 0 errors/warnings. Findings doc:
-[`EV-16-events-requests.md`](./EV-16-events-requests.md)'s **Pass 7**
+[`EV-16-events-requests.md`](../EV-16-events-requests.md)'s **Pass 7**
 section. No `KNOWN_LIMITATIONS.md` change needed — its EV-26 entry
 already recorded the fix this pass independently confirmed, and EV-23's
 entry re-verified accurate. Rotation row 16 → ✅ (pending PR merge).
@@ -10579,7 +10579,7 @@ position_slots or call_tracking or call_type"`) 1517 passed, 1
 pre-existing skip (`pywebpush`); frontend `npm run typecheck` 0 errors;
 `npm run lint` 0 errors/warnings; scoped frontend suite (`npx vitest run
 src/modules/scheduling`) 336 passed (25 files). Findings doc:
-[`SCH-15-scheduling.md`](./SCH-15-scheduling.md)'s **Pass 7** section.
+[`SCH-15-scheduling.md`](../SCH-15-scheduling.md)'s **Pass 7** section.
 No `KNOWN_LIMITATIONS.md` change needed this pass — SCH-10's existing
 entry there already recorded the fix this pass independently confirmed;
 SCH-15/SCH-16 are tracked in the findings doc itself rather than
@@ -10648,7 +10648,7 @@ single head, no migration this module this pass); `check_route_permissions.py
 frontend `npm run typecheck` 0 errors; `npm run lint` 0 errors/warnings
 (no dedicated frontend module for this feature, matching pass 6's own
 practice). Findings doc:
-[`EC-14-equipment-check-shifts.md`](./EC-14-equipment-check-shifts.md)'s
+[`EC-14-equipment-check-shifts.md`](../EC-14-equipment-check-shifts.md)'s
 **Pass 7** section. No `KNOWN_LIMITATIONS.md` change needed — all four
 open items there re-verified accurate. Rotation row 14 → ✅ (pending PR
 merge). Next: Feature 15 (Scheduling).
@@ -10713,7 +10713,7 @@ single head, no migration this module this pass); `check_route_permissions.py
 pre-existing skip (`pywebpush`); frontend `npm run typecheck` 0 errors;
 `npm run lint` 0 errors/warnings; scoped frontend suite (`npx vitest run
 src/modules/apparatus`) 67 passed (8 files). Findings doc:
-[`AP-13-apparatus-nfc.md`](./AP-13-apparatus-nfc.md)'s **Pass 14**
+[`AP-13-apparatus-nfc.md`](../AP-13-apparatus-nfc.md)'s **Pass 14**
 section. No `KNOWN_LIMITATIONS.md` change needed — this feature carries
 no open items there. Rotation row 13 → ✅ (pending PR merge). Next:
 Feature 14 (Equipment check & shifts).
@@ -10778,7 +10778,7 @@ single head, no migration this module this pass); `check_route_permissions.py
 "facilit"`) 209 passed, 1 pre-existing skip (`pywebpush`); frontend `npm
 run typecheck` 0 errors; `npm run lint` 0 errors/warnings; scoped frontend
 suite (`npx vitest run src/modules/facilities`) 110 passed (15 files).
-Findings doc: [`FAC-12-facilities.md`](./FAC-12-facilities.md)'s **Pass 7**
+Findings doc: [`FAC-12-facilities.md`](../FAC-12-facilities.md)'s **Pass 7**
 section. No `KNOWN_LIMITATIONS.md` change needed — FAC-13/FAC-30's entries
 were re-verified accurate, and FAC-41/FAC-44 were never mirrored there
 (they were scalability flags with a recommended fix, not owner-decision
@@ -10852,7 +10852,7 @@ label or nfc or kiosk"`) 1566 passed, 1 pre-existing skip (`pywebpush`);
 frontend `npm run typecheck` 0 errors; `npm run lint` 0 errors/warnings;
 scoped frontend suite (`npx vitest run src/modules/inventory`) 1574
 passed (105 files). Findings doc:
-[`INV-11-inventory.md`](./INV-11-inventory.md)'s **Pass 7** section.
+[`INV-11-inventory.md`](../INV-11-inventory.md)'s **Pass 7** section.
 Rotation row 11 → ✅ (pending PR merge). Next: Feature 12 (Facilities).
 
 ### 2026-10-06 — Feature 10 (Documents & legal, pass 7) — 0 code fixes (DOC-9/DOC-30 already fixed externally), DOC-8 re-verified open, 1 doc-citation correction (watchdog pickup)
@@ -10976,7 +10976,7 @@ needing an owner decision. Mirrored into `KNOWN_LIMITATIONS.md`.
 (58 passed), full backend unit suite (12,930 passed, 1 pre-existing skip, 0
 failed). Frontend typecheck/lint not run — no frontend file was changed by
 this pass. Full write-up:
-[`MS-09-medical-screening.md`](./MS-09-medical-screening.md) → Pass 7.
+[`MS-09-medical-screening.md`](../MS-09-medical-screening.md) → Pass 7.
 
 ### 2026-10-05 — Feature 08 (Membership pipeline, pass 8) — 1 fixed (MP-32, LOW/MEDIUM), 0 new flagged, a real delta reviewed (watchdog pickup, continued by a second session)
 
@@ -11116,7 +11116,7 @@ typecheck/lint clean; scoped frontend suite unaffected at 259 passed, no
 frontend file touched by MP-32's backend-only fix).
 
 Findings doc:
-[`MP-08-membership-pipeline.md`](./MP-08-membership-pipeline.md)'s **Pass 8**
+[`MP-08-membership-pipeline.md`](../MP-08-membership-pipeline.md)'s **Pass 8**
 section (written in two parts, attributed). `docs/KNOWN_LIMITATIONS.md`'s
 MP-19 entry had its line citation refreshed (first session); the MP-22 entry
 gained the purge cross-reference (second session). Rotation row 08 → ✅
@@ -11170,7 +11170,7 @@ without `members.manage` got the unredacted row back from a write); the new
 `member_service_periods` FK (`created_by`, `ondelete="SET NULL"`) is
 correctly `nullable=True`; and `change_member_status` now locks the target
 row before deciding whether to open/close a service-history stint (Pitfall
-#27). Full write-up: [`USR-07-users-organizations.md`](./USR-07-users-organizations.md)'s
+#27). Full write-up: [`USR-07-users-organizations.md`](../USR-07-users-organizations.md)'s
 **Pass 7** section.
 
 **Re-verified, not re-derived — all three open findings unchanged, line
@@ -11213,7 +11213,7 @@ overwritable), byte-counted exfiltration sizing in place of the
 listed by `GET /security/download-activity`, and brute-force attribution to
 the targeted account's department. Residual, still open: anonymous
 brute-force alerts on a multi-organization install. Full write-up in
-[`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md).
+[`SEC2-28-security-audit-ip.md`](../SEC2-28-security-audit-ip.md).
 
 ### 2026-10-05 — Feature 06 (Elections & ballots, pass 7) — 0 fixed, 0 newly discovered, 4 cross-referenced, a real delta reviewed (watchdog pickup)
 
@@ -11405,7 +11405,7 @@ passed).
 Rotation row 04 → ✅ (pending PR merge). Next: Feature 05 (Finance &
 approvals).
 
-Full write-up: [`SF-04-storefront-payments.md`](./SF-04-storefront-payments.md) → Pass 7.
+Full write-up: [`SF-04-storefront-payments.md`](../SF-04-storefront-payments.md) → Pass 7.
 
 ### 2026-10-05 — PR #2933 merge recorded; Feature 03 (Public surface & webhooks, pass 7) — 0 fixed, 0 new findings, 2 new unauthenticated surfaces reviewed
 
@@ -11442,7 +11442,7 @@ flake8(7.4.1)/black(26.5.1)/isort(9.0.1) clean, `validate_migrations.py
 184 standing-guard backend tests passed, full backend unit suite (12600
 passed, 1 pre-existing skip), frontend typecheck and lint clean. Full
 write-up:
-[`PUB-03-public-surface-webhooks.md`](./PUB-03-public-surface-webhooks.md) →
+[`PUB-03-public-surface-webhooks.md`](../PUB-03-public-surface-webhooks.md) →
 Pass 7. Rotation row 03 → ✅. Next: Feature 04 (Storefront & payments).
 
 ### 2026-10-05 — PR #2924 merge recorded; Feature 02 (Permissions & roles, pass 7) — 0 fixed, 0 new findings (PERM-5 re-confirmed open), 1 cross-track note
@@ -11479,7 +11479,7 @@ standing-guard backend tests passed (after running one pending migration the
 sandbox's test database was missing — an environment gap, not an app defect),
 full backend unit suite (12574 passed, 1 pre-existing skip), frontend
 typecheck and lint clean. Full write-up:
-[`PERM-02-permissions-roles.md`](./PERM-02-permissions-roles.md) → Pass 7.
+[`PERM-02-permissions-roles.md`](../PERM-02-permissions-roles.md) → Pass 7.
 Rotation row 02 → ✅. Next: Feature 03 (Public surface & webhooks).
 
 ### 2026-10-05 — PR #2917 merge recorded; Feature 01 (Auth & session lifecycle, pass 7) — 0 fixed, 0 new findings, 0 flagged
@@ -11760,7 +11760,7 @@ test_event_description_is_redacted`.
 Every prior-pass finding (LOC-1 through LOC-32-5, the pass-3 `_age_days`/
 `_short_staffed_shifts` addendum) re-verified intact by reading the current
 code directly. Full write-up:
-[`LOC5-32-locations-kiosk.md`](./LOC5-32-locations-kiosk.md).
+[`LOC5-32-locations-kiosk.md`](../LOC5-32-locations-kiosk.md).
 
 Gate: flake8/black/isort clean over `app/ tests/ alembic/` (isort 9.0.1,
 CI's pin); `validate_migrations.py --strict` passed (509 revisions, single
@@ -11834,7 +11834,7 @@ revisions, single head — one migration landed in this window,
 sound); 221 scoped backend tests passed across 19 files; `npm ci` (fresh
 worktree) then frontend `tsc --noEmit`/`eslint --max-warnings 10` both 0
 errors. Full write-up:
-[`CRON5-31-scheduled-tasks.md`](./CRON5-31-scheduled-tasks.md).
+[`CRON5-31-scheduled-tasks.md`](../CRON5-31-scheduled-tasks.md).
 
 Rotation row 31 → ✅ (pending PR merge). Next: Feature 32 (Locations &
 kiosk).
@@ -12093,7 +12093,7 @@ observe a regression, per CLAUDE.md's "match the verification to the
 change."
 
 **0 fixed, 0 flagged, 0 new findings.** Full write-up:
-[`EC-14-equipment-check-shifts.md`](./EC-14-equipment-check-shifts.md)'s
+[`EC-14-equipment-check-shifts.md`](../EC-14-equipment-check-shifts.md)'s
 **Pass 6** section. Rotation row 14 → ⏳ (pending PR merge); row 13
 corrected to ✅. PR [#2625](https://github.com/thegspiro/the-logbook/pull/2625)
 opened and subscribed. Next: tend #2625 to green and merged, then Feature 15
@@ -19740,7 +19740,7 @@ API call, no new data-exposure surface) — no finding.
 own files); `pytest tests/ -k "skill or skill_testing or evaluator"` 464
 passed, 1 pre-existing skip (identical count to pass 5); `npm run typecheck`
 clean; `npm run lint` 0 errors/0 warnings. Full write-up:
-[`SKT-19-skills-testing.md`](./SKT-19-skills-testing.md)'s **Pass 6** section.
+[`SKT-19-skills-testing.md`](../SKT-19-skills-testing.md)'s **Pass 6** section.
 Rotation row 19 → ✅ (pending PR merge). Next: Feature 20 (Compliance).
 
 ### 2026-10-03 — Feature 20 (Compliance, pass 6): 0 fixed by this pass, 1 standing flag closed externally, 0 new findings
@@ -19784,7 +19784,7 @@ compliance-table migration landed since pass 5), 429 `-k compliance` backend
 tests passed (1 pre-existing skip), the 6 targeted compliance-officer/report
 test files at 138 passed (identical count to pass 4), frontend
 typecheck/lint clean. Full write-up:
-[`CMP-20-compliance.md`](./CMP-20-compliance.md)'s **Pass 6** section.
+[`CMP-20-compliance.md`](../CMP-20-compliance.md)'s **Pass 6** section.
 Rotation row 20 → ✅ (pending PR merge). Next: Feature 21 (Admin hours).
 
 ### 2026-10-03 — Feature 21 (Admin hours, pass 6): 0 fixed by this pass, 0 new findings; a forked migration chain fixed along the way
@@ -19833,7 +19833,7 @@ an auth dependency. Full completion gate: flake8/black/isort clean on the
 128 `-k admin_hours` backend tests passed (1 pre-existing skip), 22
 targeted (org-scoping ratchet + AH-17 permission scope) tests passed,
 frontend typecheck/lint clean. Full write-up:
-[`AH-21-admin-hours.md`](./AH-21-admin-hours.md)'s **Pass 6** section.
+[`AH-21-admin-hours.md`](../AH-21-admin-hours.md)'s **Pass 6** section.
 Rotation row 21 → ✅ (pending PR merge). Next: Feature 22 (Grants &
 fundraising).
 
@@ -19873,7 +19873,7 @@ completion gate: flake8/black/isort clean on the 6 declared backend files,
 `validate_migrations.py --strict` single head, 684 `-k "grant or
 fundraising"` backend tests passed (1 pre-existing skip), frontend
 typecheck/lint clean. Full write-up:
-[`GF-22-grants-fundraising.md`](./GF-22-grants-fundraising.md)'s **Pass 6**
+[`GF-22-grants-fundraising.md`](../GF-22-grants-fundraising.md)'s **Pass 6**
 section. Rotation row 22 → ✅ (pending PR merge). Next: Feature 23
 (Medical supplies).
 
@@ -19951,7 +19951,7 @@ completion gate: flake8/black/isort clean over `app/ tests/ alembic/`,
 `validate_migrations.py --strict` single head, 1194 `-k "inventory or
 medical_supplies"` backend tests passed (1 pre-existing skip), frontend
 typecheck/lint clean. Full write-up:
-[`MSUP-23-medical-supplies.md`](./MSUP-23-medical-supplies.md)'s **Pass 12**
+[`MSUP-23-medical-supplies.md`](../MSUP-23-medical-supplies.md)'s **Pass 12**
 section. Rotation row 23 → ✅ (pending PR merge). Next: Feature 24
 (Meetings & minutes).
 
@@ -20122,7 +20122,7 @@ flake8/black/isort clean over `app/ tests/ alembic/`,
 `validate_migrations.py --strict` single head (no migration — no model
 change this pass), 623 `-k form` backend tests passed (1 pre-existing
 skip), frontend typecheck 0 errors, `npm run lint` exit 0. Full write-up:
-[`FORM-26-forms.md`](./FORM-26-forms.md)'s **Pass 5** section. Rotation row
+[`FORM-26-forms.md`](../FORM-26-forms.md)'s **Pass 5** section. Rotation row
 26 → ✅ (pending PR merge). Next: Feature 27 (Integrations).
 
 ### 2026-10-04 — Feature 27 (Integrations, pass 5): 0 fixed, 0 new findings
@@ -20183,7 +20183,7 @@ tests + MCP tool tests passed, 3548 `-k "integration or salesforce or
 calcom or documenso or paypal or webhook or connector or mcp_key"` backend
 tests passed (21 pre-existing env-only skips), frontend typecheck 0
 errors, `npm run lint` exit 0. Full write-up:
-[`INT-27-integrations.md`](./INT-27-integrations.md)'s **Pass 5** section.
+[`INT-27-integrations.md`](../INT-27-integrations.md)'s **Pass 5** section.
 Rotation row 27 → ✅ (pending PR merge). Next: Feature 28 (Security, audit
 & IP).
 
@@ -20266,7 +20266,7 @@ analytics or dashboard or attendance_dashboard or grandfathering"`) 719
 passed, 1 skipped (environment-only — `pywebpush`); frontend `npm run
 typecheck` 0 errors; `npm run lint` 0 errors/0 warnings; scoped frontend
 suite (`npx vitest run src/modules/reports`) 42 passed (5 files). Findings
-doc: [`RPT5-29-reports-analytics.md`](./RPT5-29-reports-analytics.md)'s
+doc: [`RPT5-29-reports-analytics.md`](../RPT5-29-reports-analytics.md)'s
 **Pass 7** section. `docs/KNOWN_LIMITATIONS.md`'s RPT5-29-1 entry amended
 with RPT5-29-5's evidence rather than a new entry added. Rotation row 29 →
 ✅ (pending PR merge). Next: Feature 30 (Onboarding).
@@ -20321,7 +20321,7 @@ scoped backend tests (`-k "onboard or org_template or template_service"`)
 fresh worktree's `node_modules` was unpopulated) then frontend `npm run
 typecheck` 0 errors, `npm run lint` 0 errors/0 warnings; scoped frontend
 suite (`npx vitest run src/modules/onboarding`) 442 passed (31 files).
-Findings doc: [`ONB3-30-onboarding.md`](./ONB3-30-onboarding.md)'s **Pass 5**
+Findings doc: [`ONB3-30-onboarding.md`](../ONB3-30-onboarding.md)'s **Pass 5**
 section. No `KNOWN_LIMITATIONS.md` change needed — every open item's
 entry there was re-verified accurate, none needed amending. Rotation row
 30 → ✅ (pending PR merge). Next: **Feature 31 (Scheduled tasks —
@@ -20404,7 +20404,7 @@ is designed to backfill for columns added to a model without their own
 migration; running that existing function once fixed it. Recorded in the
 findings file's completion-gate section rather than silently worked around.
 
-Findings doc: [`TR-17-training-core.md`](./TR-17-training-core.md)'s **Pass
+Findings doc: [`TR-17-training-core.md`](../TR-17-training-core.md)'s **Pass
 7** section. `KNOWN_LIMITATIONS.md` gained one new entry (TR7-1) and needed
 no amendment to any existing one. Rotation row 17 → ✅ (pending PR merge).
 Next: Feature 18 (Training extended).
@@ -20492,7 +20492,7 @@ or submission or xapi"`) 1558 passed, 1 skipped (environment-only —
 `pywebpush`); frontend `npm run typecheck` 0 errors, `npm run lint` 0
 errors/0 warnings.
 
-Findings doc: [`TRX-18-training-extended.md`](./TRX-18-training-extended.md)'s
+Findings doc: [`TRX-18-training-extended.md`](../TRX-18-training-extended.md)'s
 **Pass 7** section. No `KNOWN_LIMITATIONS.md` change needed — the one new
 finding was fixed, not flagged. Rotation row 18 → ✅ (pending PR merge).
 Next: Feature 19 (Skills testing).
@@ -20510,7 +20510,7 @@ after every commit carrying audit rows, at startup, and as the
 shipping (SEC2-28-9) and retention follow `chain_seq`; unsealed rows are
 reported as `pending_seal`, not tampering. Migration `bcd688674099`. Guard
 tests: `backend/tests/test_audit_chain_sealing.py`. Details:
-[`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md) →
+[`SEC2-28-security-audit-ip.md`](../SEC2-28-security-audit-ip.md) →
 SEC2-28-10; the `KNOWN_LIMITATIONS.md` row is marked resolved.
 
 ### 2026-10-15 — Feature 14 (Equipment check & shifts, pass 9) — watchdog pickup, near-zero-delta re-verification, 0 fixed, 0 new findings
@@ -20565,7 +20565,7 @@ backend tests (`-k "equipment_check or shift_completion"`) 514 passed, 1
 skipped (pre-existing, `pywebpush`); frontend `npm run typecheck` 0 errors,
 `npm run lint` 0 errors/0 warnings.
 
-Findings doc: [`EC-14-equipment-check-shifts.md`](./EC-14-equipment-check-shifts.md)'s
+Findings doc: [`EC-14-equipment-check-shifts.md`](../EC-14-equipment-check-shifts.md)'s
 **Pass 9** section. No `KNOWN_LIMITATIONS.md` change needed — nothing new
 was found or fixed this pass. Rotation row 14 → ✅ (pending PR merge). Next:
 Feature 15 (Scheduling).
@@ -20625,7 +20625,7 @@ errors; `pytest tests/test_scheduling.py tests/test_scheduling_endpoints.py
 tests/test_xc1_scheduling_events.py -q` — 151 passed; frontend
 `npm run typecheck`/`npm run lint` both clean.
 
-Findings doc: [`SCH-15-scheduling.md`](./SCH-15-scheduling.md)'s **Pass 8
+Findings doc: [`SCH-15-scheduling.md`](../SCH-15-scheduling.md)'s **Pass 8
 addendum** section (pass 8 itself is #3291's). `KNOWN_LIMITATIONS.md`
 updated (SCH-19 row added to the Scheduling Module table). Rotation row 15
 was already ✅ from #3291's merge; this addendum does not change it, nor the
@@ -20696,7 +20696,7 @@ pre-existing skip; frontend `npm run typecheck`/`npm run lint` both clean
 (after `npm ci` to fill in this sandbox's incomplete `node_modules/`, which
 affected an unrelated file only — confirmed no `package-lock.json` change).
 
-Findings doc: [`TRX-18-training-extended.md`](./TRX-18-training-extended.md)'s
+Findings doc: [`TRX-18-training-extended.md`](../TRX-18-training-extended.md)'s
 **Pass 8** section. No `KNOWN_LIMITATIONS.md` change needed — nothing new
 was flagged, and no standing entry needed correction. Rotation row 18 → ✅
 (pending this PR's merge). Next: Feature 19 (Skills testing).
@@ -20751,7 +20751,7 @@ pre-existing skip, up from pass 7's 512; frontend `npm run typecheck`/`npm
 run lint` both clean (`npm ci` run first — this worktree had no
 `node_modules` at all).
 
-Findings doc: [`SKT-19-skills-testing.md`](./SKT-19-skills-testing.md)'s
+Findings doc: [`SKT-19-skills-testing.md`](../SKT-19-skills-testing.md)'s
 **Pass 8** section. No `KNOWN_LIMITATIONS.md` change needed — the one
 standing cross-feature entry this feature filed in pass 7
 ("Online Knowledge Tests Have No Owning Feature") is unowned work for
@@ -20814,7 +20814,7 @@ repo root — this sandbox's `node_modules` predated the `@tiptap/*`
 dependencies the rich-text editor needs); `npx vitest run
 src/modules/minutes` — 337 passed, 40 test files.
 
-Findings doc: [`MM-24-meetings-minutes.md`](./MM-24-meetings-minutes.md)'s
+Findings doc: [`MM-24-meetings-minutes.md`](../MM-24-meetings-minutes.md)'s
 **Pass 7** section. No `KNOWN_LIMITATIONS.md` change needed — its MM-9 and
 MM-17 entries already accurately document both resolutions (dated
 2026-10-11/12 by the commits that made them), re-confirmed rather than
@@ -20896,7 +20896,7 @@ from the repo root — this sandbox's `node_modules` predated the
 gap the Feature 24 pass 7 entry above also hit and fixed the same way).
 
 Findings doc:
-[`MSG-25-messaging-notifications.md`](./MSG-25-messaging-notifications.md)'s
+[`MSG-25-messaging-notifications.md`](../MSG-25-messaging-notifications.md)'s
 **Pass 7** section. No `KNOWN_LIMITATIONS.md` change needed — both entries
 already accurately documented their resolutions. Rotation row 25 → ✅
 (pending this PR's merge). Next: Feature 26 (Forms).
@@ -20945,7 +20945,7 @@ up from pass 6's 656; frontend `npm run typecheck`/`npm run lint` both clean
 predated the `@tiptap/*` dependency, the same gap recent passes on other
 features have also hit and fixed the same way).
 
-Findings doc: [`FORM-26-forms.md`](./FORM-26-forms.md)'s **Pass 7** section.
+Findings doc: [`FORM-26-forms.md`](../FORM-26-forms.md)'s **Pass 7** section.
 No `KNOWN_LIMITATIONS.md` change needed — nothing this pass found rises to an
 owner decision. Rotation row 26 → ✅ (pending this PR's merge). Next:
 Feature 27 (Integrations).
@@ -21011,7 +21011,7 @@ connector or mcp_key or google_calendar or google_workspace or ical or
 calendar"` — 6980 passed, 21 skipped (environment-only), 0 failed; frontend
 `npm run typecheck`/`npm run lint` both clean.
 
-Findings doc: [`INT-27-integrations.md`](./INT-27-integrations.md)'s
+Findings doc: [`INT-27-integrations.md`](../INT-27-integrations.md)'s
 **Pass 7** section. No `KNOWN_LIMITATIONS.md` change needed — the existing
 "Google Workspace — What Account Provisioning Leaves Out" entry already
 correctly documents this sub-feature's owner-decided scope and needed no
@@ -21051,7 +21051,7 @@ ip_exception_lookup_db or task_error_reporting or
 integration_dns_pinning"` — 509 passed, 1 pre-existing skip (`pywebpush`);
 frontend `npm run typecheck`/`npm run lint` both clean.
 
-Findings doc: [`SEC2-28-security-audit-ip.md`](./SEC2-28-security-audit-ip.md)'s
+Findings doc: [`SEC2-28-security-audit-ip.md`](../SEC2-28-security-audit-ip.md)'s
 **Pass 7** section. No `KNOWN_LIMITATIONS.md` change needed. Also corrected
 this tracker's own rotation-table marker for row 27 (Integrations) to ✅,
 which the prior pass's commit had left at 🔄 despite PR #3375 already
@@ -21121,7 +21121,7 @@ membership_pipeline"` — 1291 passed, 1 pre-existing skip (`pywebpush`);
 (environment-only), 0 failed**; frontend `npm run typecheck`/`npm run lint`
 both clean; `npx vitest run src/modules/reports` — 73 passed (8 files).
 
-Findings doc: [`RPT6-29-reports-analytics.md`](./RPT6-29-reports-analytics.md)'s
+Findings doc: [`RPT6-29-reports-analytics.md`](../RPT6-29-reports-analytics.md)'s
 **Pass 9** section. No `KNOWN_LIMITATIONS.md` change needed — its RPT2-29-2
 entry already carries an accurate "✅ Resolved 2026-10-11" note, re-checked
 against current code rather than taken on its own say-so. Rotation row 29 →
@@ -21177,7 +21177,7 @@ tests/ alembic/`; `validate_migrations.py --strict` — single head
 medical_supply"` — 162 passed, 1 pre-existing skip; frontend `npm run
 typecheck` and `npm run lint` both clean.
 
-Findings doc: [`MSUP-23-medical-supplies.md`](./MSUP-23-medical-supplies.md)'s
+Findings doc: [`MSUP-23-medical-supplies.md`](../MSUP-23-medical-supplies.md)'s
 **Pass 15** section. No `KNOWN_LIMITATIONS.md` change needed — MSUP-4/MSUP-11's
 existing rows already carry the accurate owner-accepted status, re-checked
 against current code. Rotation row 23 → ✅ (pending this PR's merge). Next:
@@ -21218,7 +21218,7 @@ tests/ alembic/` (isort 9.0.1, CI-pinned); `validate_migrations.py
 system_notices"` — 323 passed, 1 skipped (pre-existing, `pywebpush`);
 frontend `npm run typecheck` — 0 errors; `npm run lint` — 0 errors.
 
-Findings doc: [`ONB5-30-onboarding.md`](./ONB5-30-onboarding.md)'s **Pass 8**
+Findings doc: [`ONB5-30-onboarding.md`](../ONB5-30-onboarding.md)'s **Pass 8**
 section. No `KNOWN_LIMITATIONS.md` change needed — nothing this pass found
 is an owner-decision item, and the existing ONB-30-3 row (unrelated to this
 pass's finding) is unchanged. Rotation row 30 → ✅ (pending this PR's
@@ -21274,7 +21274,7 @@ integration and not slow and not docker"` to check for a Pitfall
 files mark their `db_session`-using classes `integration` individually);
 frontend n/a — no frontend files touched this pass.
 
-Findings doc: [`CRON8-31-scheduled-tasks.md`](./CRON8-31-scheduled-tasks.md).
+Findings doc: [`CRON8-31-scheduled-tasks.md`](../CRON8-31-scheduled-tasks.md).
 No `KNOWN_LIMITATIONS.md` change needed — the one entry this feature owns
 (CRON2-31-13) already reads "✅ Resolved 2026-10-11", re-checked against
 current code rather than taken on its own say-so; CRON-31-7/8 are unchanged
