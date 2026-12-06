@@ -326,9 +326,11 @@ class TestReviewIsAudited:
         )
         audit = AsyncMock()
         with patch.object(
-            endpoints.AdminHoursService, "bulk_approve", AsyncMock(return_value=2)
+            endpoints.AdminHoursService,
+            "bulk_approve",
+            AsyncMock(return_value=(2, 1)),
         ), patch.object(endpoints, "log_audit_event", audit):
-            await endpoints.bulk_approve_entries(
+            response = await endpoints.bulk_approve_entries(
                 data=endpoints.AdminHoursBulkApproveRequest(
                     entry_ids=["e-1", "e-2", "e-3"]
                 ),
@@ -340,4 +342,8 @@ class TestReviewIsAudited:
         assert audit.await_args.kwargs["event_data"] == {
             "requested_entry_ids": ["e-1", "e-2", "e-3"],
             "approved_count": 2,
+            "skipped_self": 1,
         }
+        # AH2-4: the skipped-self count reaches the response, not just the
+        # audit log, so the UI can say why 3 selected approved only 2.
+        assert response == {"approved_count": 2, "skipped_self": 1}

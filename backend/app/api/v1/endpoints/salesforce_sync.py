@@ -546,25 +546,20 @@ async def salesforce_oauth_authorize(
     The admin's browser should navigate to this endpoint directly (it returns
     a 302 to Salesforce). Requires a configured Connected App client_id,
     either on the integration or deployment-wide.
+
+    Because it is a top-level navigation rather than an API call, a refusal
+    redirects back to the integrations page with ``salesforce_error`` set,
+    as the callback does; a JSON error body would leave the administrator on
+    a raw JSON page.
     """
     org_id = str(current_user.organization_id)
     integration = await _get_salesforce_integration_any_status(db, org_id)
     if not integration:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Salesforce integration not found for this organization",
-        )
+        return _connect_result_redirect("integration_not_found")
 
     client_id, _ = get_client_credentials(integration)
     if not client_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                "No Salesforce Connected App is configured. Add a client_id "
-                "and client_secret to the integration, or configure a "
-                "deployment-wide Connected App."
-            ),
-        )
+        return _connect_result_redirect("not_configured")
 
     redirect_uri = _oauth_redirect_uri(request)
     nonce = secrets.token_urlsafe(32)
@@ -578,8 +573,8 @@ async def salesforce_oauth_authorize(
         authorize_url = build_authorization_url(
             integration, state=state, redirect_uri=redirect_uri
         )
-    except SalesforceOAuthError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except SalesforceOAuthError:
+        return _connect_result_redirect("not_configured")
 
     redirect = RedirectResponse(url=authorize_url, status_code=status.HTTP_302_FOUND)
     redirect.set_cookie(

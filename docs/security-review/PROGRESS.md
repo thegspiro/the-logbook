@@ -16,15 +16,105 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR #4989 (Feature 20, Compliance, pass 19) merged into `main`
+as `c26c4a6d9` — confirmed via a fresh
+`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+(this pass's own Step 0 check, 2026-12-06, run before starting) returning
+zero `claude/security-review-*` results. Row 21 (Admin hours) was confirmed
+the next `⬜` row by reading `PROGRESS.md` directly on a freshly-reset
+`main` (the local checkout had been left on the now-merged
+`claude/security-review-compliance-p19` branch by the session that opened
+#4989; `git checkout main && git reset --hard origin/main` got it back onto
+`main` before any review work started). See the superseded block below for
+pass 19's own Feature 20 write-up (0 fixed, 0 new findings).
+
+This iteration worked **21 (Admin hours), pass 19** — a watchdog pickup,
+1 fixed (AH21-5, LOW). Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`, `AH-21-admin-hours.md`'s own 18-pass
+history, `docs/module-audit/admin-hours.md`, and app-review's
+`docs/app-review/admin-hours.md` (its pass 6/7 standing flags, AH2-2
+through AH2-4 and AH2-27 through AH2-29, all already mirrored into
+`KNOWN_LIMITATIONS.md` — re-confirmed by direct re-read against the current
+code, not re-derived from either doc's prose).
+
+**Zero backend/frontend delta since pass 18.** Baseline `ca780060b` (pass
+18's own merge, PR #4899): `git diff --stat` across every one of this
+feature's declared files (`endpoints/admin_hours.py`,
+`admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`,
+`utils/admin_hours_settings.py`, `core/seed_admin_hours.py`, the
+`admin-hours` frontend module) and a repo-wide `git diff --stat` for
+`*admin_hours*`/`*admin-hours*` both return nothing. The full
+seven-dimension re-verification was still done directly against current
+code: fresh AST route enumeration (**30/30 routes**, unchanged from pass
+18 — 17 `admin_hours.manage`, 13 `get_current_user`, excluding one comment
+line that is not a `Depends`); both self-scoped routes (`get_summary`,
+`get_user_hours_compliance`) still narrow a non-privileged caller through
+`user_has_permission()` rather than a hand-rolled scan; no `.like()`/`.ilike()`
+in the service; the CSV export still goes through `SafeCsvChunks`/
+`SafeCsvWriter`; no `window.confirm`/`alert`/`prompt` or
+`dangerouslySetInnerHTML` in the frontend module.
+
+**1 fixed — AH21-5 (LOW):** `bulk_approve`'s `skipped_self` count (an
+officer's own pending entries, skipped rather than approved under AH-4/AH-6's
+separation-of-duties guard) was computed and logged since app-review pass 2
+but discarded at the service's `return approved_count` and never reached the
+API response or the frontend toast — the "silently" half of AH2-4 ("five
+selected, 'Approved 3 entries', and nothing says why two are left"). Fixed
+by threading the already-computed count through
+`admin_hours_service.py`/`admin_hours.py`/`schemas/admin_hours.py` and the
+frontend store/API/toast, with no change to who can approve what. 6 tests
+updated to the new `(approved_count, skipped_self)` / `{ approvedCount,
+skippedSelf }` shape, 2 new frontend tests added (both seen to fail against
+the pre-fix toast text). Full write-up:
+[`AH-21-admin-hours.md`](./AH-21-admin-hours.md) (Pass 19 section).
+
+**Standing findings re-verified OPEN by direct re-read of current code, not
+citation:** AH2-2 (MEDIUM — a member can stretch an auto-/force-closed entry
+and erase its machine-timed note, via their own `PATCH /entries/my/{id}`,
+since `MEMBER_EDITABLE_STATUSES` does not distinguish why an entry is
+PENDING), AH2-3 (MEDIUM — `_determine_post_clockout_status` still
+auto-approves any duration when `require_approval` is off), AH2-4's UI half
+(LOW — Approve/Select-All render unconditionally over self-owned entries;
+the silent-skip half is now fixed by AH21-5 above), AH2-27 (LOW-MED —
+historical import still has no per-row hours ceiling), AH2-28 (LOW —
+`EventHourMappingCreate.event_type`/`custom_category` still unvalidated),
+AH2-29 (LOW — admin-hours free-text fields still have no `max_length`). All
+six are owner-decision items already mirrored in `KNOWN_LIMITATIONS.md`
+(App Review B15 Pass 6 and Pass 7 sections), both re-read in full this pass
+and confirmed still accurate — not re-fixed, since each needs either a
+schema change or a specific product number this pass cannot supply.
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`, `validate_migrations.py --strict` (865
+revisions, single head `c9558088051d`, no migration needed),
+`generate_schema_docs.py --check` (up to date), `check_route_permissions.py
+--strict` (351 routes, 0 errors/warnings), `check_endpoint_permissions.py
+--strict` (2412 documented handlers, 0 errors/warnings), scoped backend
+suite (`-k "admin_hours"`: 196 passed, 1 pre-existing environment-only skip
+`py_vapid`), frontend typecheck clean (0 errors), frontend lint clean,
+`npx vitest run src/modules/admin-hours` (145 passed, 19 files — up from
+143/18).
+
+**Next feature:** 22 (Grants & fundraising) — ⬜, once this PR merges.
+
+**PR (this pass, pass 19)** —
+[#4998](https://github.com/thegspiro/the-logbook/pull/4998), branch
+`claude/security-review-admin-hours-p19` (the pre-existing
+`claude/security-review-admin-hours` branch from an earlier pass was not
+reused, per Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 20, Compliance, pass 19,
+PR #4989, merged), preserved for history</summary>
+
 **None.** PR #4985 (Feature 19, Skills testing, pass 19) merged into `main`
 as `9288d6cc3` — confirmed via a fresh
 `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
-(this pass's own Step 0 check, 2026-12-06, run before starting) returning
-zero `claude/security-review-*` results. Row 20 (Compliance) was confirmed
-the next `⬜` row by reading `PROGRESS.md` directly on a freshly-fetched
-`main`. See the superseded block below for pass 19's own Feature 19
-write-up (0 fixed, 0 new findings; one already-merged frontend session-reset
-delta traced and verified).
+returning zero `claude/security-review-*` results. Row 20 (Compliance) was
+confirmed the next `⬜` row by reading `PROGRESS.md` directly on a
+freshly-fetched `main`. See the next superseded block below for pass 19's
+own Feature 19 write-up (0 fixed, 0 new findings; one already-merged
+frontend session-reset delta traced and verified).
 
 This iteration worked **20 (Compliance), pass 19** — a watchdog pickup,
 0 fixed, 0 new findings. Prior art loaded first: `CHECKLIST.md`,
@@ -88,6 +178,8 @@ section).
 `claude/security-review-compliance-p15`; this is a new, never-before-used
 branch name per Pitfall #24). Subscribed to PR activity; awaiting CI and
 merge.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing,
@@ -32973,7 +33065,7 @@ repeated here.
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (22, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19) — 131 total, re-enumerated by AST pass 19                                                                                                                                                                                                                            | ✅     |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,361 L, re-enumerated by AST pass 19, unchanged from pass 17/18), `services/skills_testing_service.py` (1,618 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                               | ✅     |
-| 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                        | ⬜     |
+| 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 19, unchanged from pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                | ✅     |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 18); frontend `modules/grants-fundraising`                                                                                                                                                                                                                                                            | ⬜     |
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (17, added pass 14), `api/public/minutes.py` (2) — 98 total, re-enumerated by AST pass 18 (unchanged from pass 17); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                                                                                               | ⬜     |
@@ -33157,6 +33249,63 @@ whole.
 ---
 
 ## Log
+
+### 2026-12-06 — Feature 20 (Compliance, pass 19) merged (PR #4989); Feature 21 (Admin hours, pass 19): 1 fixed (AH21-5, LOW), 0 new findings; zero backend/frontend delta since pass 18; AH2-2/AH2-3/AH2-4/AH2-27/AH2-28/AH2-29 reconfirmed still open by direct re-read
+
+Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls?state=open` found
+zero `claude/security-review-*` results, confirming PR #4989 (Feature 20,
+Compliance, pass 19) had merged into `main` as `c26c4a6d9`. The local
+checkout was still on the now-merged `claude/security-review-compliance-p19`
+branch (the session that opened #4989); `git checkout main && git reset
+--hard origin/main` got it back onto `main` before anything else. Row 21
+(Admin hours) was the next `⬜` row per the rotation table and was flipped
+to `🔄`.
+
+Baseline `ca780060b` (PR #4899, pass 18's own merge) to head `c26c4a6d9`.
+`git diff --stat` against every declared file (`endpoints/admin_hours.py`,
+`admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`,
+`utils/admin_hours_settings.py`, `core/seed_admin_hours.py`, the
+`admin-hours` frontend module), and a repo-wide `*admin_hours*`/
+`*admin-hours*` diff, are both **empty** — the first pass since pass 15/16
+with no upstream movement at all to trace. Fresh AST route enumeration: 30
+routes, unchanged (17 `admin_hours.manage`, 13 `get_current_user`).
+
+With no delta to trace, the pass instead re-read the standing OPEN/FLAGGED
+items directly against the current code rather than citing prior writeups,
+and found one of them — AH2-4 — partially fixable without a product
+decision: `bulk_approve`'s `skipped_self` count has been computed and
+logged since app-review pass 2 (2026-08-08) but was discarded at the
+service's `return approved_count` and never reached the API response or the
+frontend toast, so a bulk approval that skipped self-owned entries said
+nothing about it. Fixed (AH21-5, LOW) by threading the already-computed
+count through the service/endpoint/schema and the frontend
+store/API/toast — no change to who can approve what, no migration. 6 tests
+updated to the new `(approved_count, skipped_self)` shape, 2 new frontend
+tests added. The broader AH2-4 question (hide/disable the control on
+one's own entries) stays open, alongside AH2-2 (a member can stretch and
+un-flag an auto-/force-closed entry — `MEMBER_EDITABLE_STATUSES` still
+can't distinguish why an entry is PENDING), AH2-3 (a no-limit,
+no-approval category still auto-approves any duration), AH2-27 (historical
+import still has no per-row hours ceiling), AH2-28 (event-hour mapping
+`event_type`/`custom_category` still unvalidated) and AH2-29 (admin-hours
+free-text fields still have no `max_length`) — all six re-confirmed at
+their current file/line, all six already mirrored in
+`docs/KNOWN_LIMITATIONS.md` and re-read there too, both documents still
+accurate.
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`, `validate_migrations.py --strict` (865
+revisions, single head `c9558088051d`), `generate_schema_docs.py --check`
+(up to date), `check_route_permissions.py --strict` (351 routes, 0
+errors/warnings), `check_endpoint_permissions.py --strict` (2412 documented
+handlers, 0 errors/warnings), scoped backend suite (`-k "admin_hours"`: 196
+passed, 1 pre-existing environment-only skip `py_vapid`), frontend
+typecheck clean, frontend lint clean, `npx vitest run
+src/modules/admin-hours` (145 passed, 19 files, up from 143/18). Full
+write-up: [`AH-21-admin-hours.md`](./AH-21-admin-hours.md) (Pass 19
+section).
+
+---
 
 ### 2026-12-05 — Feature 13 (Apparatus & NFC, pass 27) merged (PR #4940); Feature 14 (Equipment check & shifts, pass 20): 0 fixed, 0 new findings; true zero-delta in the four declared backend files
 

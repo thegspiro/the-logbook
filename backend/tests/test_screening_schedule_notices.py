@@ -8,12 +8,14 @@ written to message history, and naming no result.
 """
 
 import json
+import os
 import uuid
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import func, select, text
 
 from app.api.v1.endpoints import medical_screening as ep
@@ -542,3 +544,139 @@ class TestTheRecordEndpointsSendIt:
 
         mailer.assert_not_awaited()
         assert updated.scheduled_date == TODAY + timedelta(days=30)
+
+
+@pytest.mark.unit
+class TestATimeMakesItDueAgain:
+    def test_a_new_time_on_the_same_day_is_due(self):
+        record = _record(scheduled_time=time(9, 30))
+        before = ScheduleState("scheduled", record.scheduled_date, time(8, 0))
+        assert schedule_notice_due(record, before, TODAY) is True
+
+    def test_the_same_time_is_not(self):
+        record = _record(scheduled_time=time(9, 30))
+        before = ScheduleState("scheduled", record.scheduled_date, time(9, 30))
+        assert schedule_notice_due(record, before, TODAY) is False
+
+
+@pytest.fixture
+def invite_capture(mailer):
+    """What the confirmation attached, read while the send is in progress.
+
+    The invite is written to a temporary file for the length of the send and
+    removed afterwards, so it has to be read inside the call.
+    """
+    seen = {}
+
+    async def send(**kwargs):
+        paths = kwargs.get("attachment_paths") or []
+        seen["paths"] = list(paths)
+        seen["bodies"] = [open(path, encoding="utf-8").read() for path in paths]
+        return (1, 0)
+
+    mailer.side_effect = send
+    return seen
+
+
+@pytest.mark.integration
+class TestTheAppointmentTimeAndInvite:
+    async def test_the_email_gives_the_time_and_attaches_a_timed_invite(
+        self, db_session, mailer, invite_capture
+    ):
+        record = await _scene(
+            db_session,
+            scheduled_time=time(9, 30),
+            page={"office_name": "Northside Health"},
+        )
+
+        assert await ScreeningScheduleNotices(db_session).notify(record) is (
+            NoticeOutcome.SENT
+        )
+
+        kwargs = mailer.await_args.kwargs
+        assert "December 12, 2026 at 9:30 AM" in kwargs["text_body"]
+        assert kwargs["subject"].endswith("December 12, 2026 at 9:30 AM")
+        assert [os.path.basename(p) for p in invite_capture["paths"]] == [
+            "appointment.ics"
+        ]
+        ics = invite_capture["bodies"][0].replace("\r\n ", "")
+        # The test organization's zone is UTC, so the wall clock is UTC too.
+        assert "DTSTART:20261212T093000Z" in ics
+        assert "LOCATION:Northside Health" in ics
+        # Calendars are shared; the event never names the screening.
+        assert "Annual Physical" not in ics
+        assert "SUMMARY:Medical appointment" in ics
+
+    async def test_without_a_time_the_invite_is_all_day(
+        self, db_session, mailer, invite_capture
+    ):
+        record = await _scene(db_session)
+
+        await ScreeningScheduleNotices(db_session).notify(record)
+
+        assert "DTSTART;VALUE=DATE:20261212" in invite_capture["bodies"][0]
+        assert "at " not in mailer.await_args.kwargs["subject"]
+
+    async def test_the_invite_file_is_gone_after_the_send(
+        self, db_session, mailer, invite_capture
+    ):
+        record = await _scene(db_session)
+
+        await ScreeningScheduleNotices(db_session).notify(record)
+
+        assert invite_capture["paths"]
+        assert not any(os.path.exists(path) for path in invite_capture["paths"])
+
+    async def test_moving_only_the_time_confirms_again(
+        self, db_session, mailer, invite_capture
+    ):
+        record = await _scene(db_session, scheduled_time=time(9, 30))
+        notices = ScreeningScheduleNotices(db_session)
+        await notices.notify(record)
+
+        before = ScheduleState.of(record)
+        record.scheduled_time = time(13, 0)
+        await db_session.commit()
+
+        assert await notices.notify(record, before) is NoticeOutcome.SENT
+        assert mailer.await_count == 2
+        assert "DTSTART:20261212T130000Z" in invite_capture["bodies"][0]
+        # The record keeps only the row for the appointment last confirmed.
+        assert await _notices(db_session, record.id) == 1
+
+    async def test_a_retry_at_the_same_time_sends_nothing_more(
+        self, db_session, mailer, invite_capture
+    ):
+        record = await _scene(db_session, scheduled_time=time(9, 30))
+        notices = ScreeningScheduleNotices(db_session)
+
+        assert await notices.notify(record) is NoticeOutcome.SENT
+        assert await notices.notify(record) is NoticeOutcome.ALREADY_SENT
+        assert mailer.await_count == 1
+
+
+@pytest.mark.integration
+class TestATimeNeedsADate:
+    async def test_creating_a_time_without_a_date_is_refused(self):
+        with pytest.raises(ValueError, match="scheduled date"):
+            ScreeningRecordCreate(
+                user_id=_uid(),
+                screening_type="physical_exam",
+                scheduled_time=time(9, 30),
+            )
+
+    async def test_clearing_the_date_but_not_the_time_is_refused(
+        self, db_session, mailer
+    ):
+        record = await _scene(db_session, scheduled_time=time(9, 30))
+        officer_id = await _member(db_session, str(record.organization_id))
+        await db_session.commit()
+
+        with pytest.raises(HTTPException) as refused:
+            await ep.update_record(
+                record_id=str(record.id),
+                data=ScreeningRecordUpdate(scheduled_date=None),
+                db=db_session,
+                current_user=_officer(str(record.organization_id), officer_id),
+            )
+        assert refused.value.status_code == 400

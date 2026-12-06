@@ -31,7 +31,7 @@ right for a reminder.
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Dict, List, Optional, Set
 from uuid import UUID
 
@@ -83,6 +83,7 @@ class _Due:
     member_email: Optional[str]
     member_name: str
     receives_email: bool
+    scheduled_time: Optional[time] = None
 
 
 class ScreeningAppointmentReminderService:
@@ -182,7 +183,8 @@ class ScreeningAppointmentReminderService:
             # A member with no name on file is greeted "Hello there,".
             "recipient_name": item.member_name or "there",
             "screening_name": item.screening_name,
-            "scheduled_date": on.strftime("%B %d, %Y"),
+            "scheduled_date": templates.appointment_when(on, item.scheduled_time),
+            "scheduled_time": templates.time_label(item.scheduled_time),
             **templates.office_variables(office),
             "office_details_html": details_html,
             "office_details_text": details_text,
@@ -208,6 +210,7 @@ class ScreeningAppointmentReminderService:
                     screening_name=await screening_display_name(self.db, record),
                     member_email=member.email,
                     member_name=member.preferred_name or member.first_name or "",
+                    scheduled_time=record.scheduled_time,
                     receives_email=member_receives_email(
                         getattr(member, "notification_preferences", None),
                         EmailKind.TRAINING_REMINDERS,

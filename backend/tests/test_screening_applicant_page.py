@@ -368,3 +368,29 @@ class TestTheApplicantsEmail:
 
         assert outcome is NoticeOutcome.NO_MEMBER
         mailer.assert_not_awaited()
+
+
+async def test_an_applicants_calendar_invite_links_to_their_private_page(
+    db_session, mailer
+):
+    """The invite's link must open for someone with no account: the members'
+    page needs a sign-in, so it carries the applicant's private link."""
+    bodies = []
+
+    async def send(**kwargs):
+        bodies.extend(
+            open(path, encoding="utf-8").read()
+            for path in kwargs.get("attachment_paths") or []
+        )
+        return (1, 0)
+
+    mailer.side_effect = send
+    org_id = await _org(db_session)
+    applicant = await _applicant(db_session, org_id)
+    record = await _scheduled_for(db_session, org_id, applicant.id)
+
+    await ScreeningScheduleNotices(db_session).notify(record)
+
+    ics = bodies[0].replace("\r\n ", "")
+    assert "/physicals/" in ics
+    assert "/medical-screening/info" not in ics

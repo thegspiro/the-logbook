@@ -1352,8 +1352,14 @@ class AdminHoursService:
         entry_ids: List[str],
         organization_id: str,
         approver_id: str,
-    ) -> int:
-        """Approve multiple pending entries at once. Returns count of approved entries."""
+    ) -> Tuple[int, int]:
+        """Approve multiple pending entries at once.
+
+        Returns ``(approved_count, skipped_self)`` — the caller needs both:
+        before this, a self-owned entry silently dropped out of the batch
+        (AH2-4) with no way for the UI to say why the approved count was
+        lower than the selection (the API discarded this same number).
+        """
         now = datetime.now(timezone.utc)
         approved_count = 0
         skipped_self = 0
@@ -1438,7 +1444,7 @@ class AdminHoursService:
             approver_id,
             skipped_self,
         )
-        return approved_count
+        return approved_count, skipped_self
 
     # =========================================================================
     # Pending Count

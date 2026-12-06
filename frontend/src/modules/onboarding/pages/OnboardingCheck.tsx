@@ -6,10 +6,12 @@ import { HealthStatus, ConnectionStatus } from '../../../constants/enums';
 
 interface ServiceStatus {
   name: string;
-  status: 'checking' | 'connected' | 'disconnected' | 'error';
+  status: ConnectionStatus | 'degraded' | 'unverified';
   message?: string | undefined;
   optional?: boolean | undefined;
 }
+
+type CheckResult = 'ready' | 'degraded' | 'waiting' | 'unhealthy';
 
 interface StartupInfo {
   phase: string;
@@ -40,6 +42,7 @@ const OnboardingCheck: React.FC = () => {
   const [retryCount, setRetryCount] = useState(0);
   const [isWaiting, setIsWaiting] = useState(false);
   const [statusMessage, setStatusMessage] = useState('Connecting to services...');
+  const [checkResult, setCheckResult] = useState<CheckResult>('waiting');
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showSkipOption, setShowSkipOption] = useState(false);
   const [startupInfo, setStartupInfo] = useState<StartupInfo | null>(null);
@@ -261,7 +264,7 @@ const OnboardingCheck: React.FC = () => {
     setServices((prev) => prev.map((s) => (s.name === serviceName ? { ...s, status, message } : s)));
   }, []);
 
-  const checkServices = useCallback(async (): Promise<boolean> => {
+  const checkServices = useCallback(async (): Promise<CheckResult> => {
     setIsWaiting(false);
 
     const healthResponse = await apiClient.checkHealth();
@@ -271,26 +274,29 @@ const OnboardingCheck: React.FC = () => {
       updateServiceStatus('Database', ConnectionStatus.CHECKING);
       updateServiceStatus('Cache (Redis)', ConnectionStatus.CHECKING);
       // Don't clear startupInfo - preserve last known state for user visibility
-      return false;
+      return 'waiting';
     }
 
     const health = healthResponse.data;
 
-    // When the backend is already fully started, the /health endpoint returns
-    // a minimal response: {status, ready} without checks/version/startup.
-    // Treat this as all services ready — skip individual service checks.
-    if (health.ready && !health.checks) {
-      updateServiceStatus('Backend API', ConnectionStatus.CONNECTED);
-      updateServiceStatus('Database', ConnectionStatus.CONNECTED);
-      updateServiceStatus('Cache (Redis)', ConnectionStatus.CONNECTED);
-      return true;
-    }
-
-    // Check for schema errors
     if (health.schema_error) {
       setSchemaError(health.schema_error);
       setError('Database schema is inconsistent and requires a reset.');
-      return false;
+      return 'unhealthy';
+    }
+
+    // A redacted response cannot identify a failed dependency.
+    if (!health.checks) {
+      setStartupInfo(null);
+      startupInfoRef.current = null;
+      updateServiceStatus('Backend API', ConnectionStatus.CONNECTED);
+      const dependencyStatus =
+        health.ready && health.status === HealthStatus.HEALTHY ? ConnectionStatus.CONNECTED : 'unverified';
+      updateServiceStatus('Database', dependencyStatus);
+      updateServiceStatus('Cache (Redis)', dependencyStatus);
+      if (health.status === HealthStatus.UNHEALTHY) return 'unhealthy';
+      if (!health.ready) return 'waiting';
+      return health.status === HealthStatus.DEGRADED ? 'degraded' : 'ready';
     }
 
     // Extract startup info if available
@@ -312,33 +318,31 @@ const OnboardingCheck: React.FC = () => {
     // Update Backend API status
     updateServiceStatus('Backend API', ConnectionStatus.CONNECTED, `v${health.version}`);
 
-    // Narrow checks — the early return above handles the case where checks is absent
     const checks = health.checks;
-    if (!checks) {
-      return false;
-    }
 
     // Update Database status
     if (checks.database === ConnectionStatus.CONNECTED) {
       updateServiceStatus('Database', ConnectionStatus.CONNECTED);
     } else if (checks.database === ConnectionStatus.DISCONNECTED) {
       updateServiceStatus('Database', ConnectionStatus.DISCONNECTED, 'Starting up...');
-      return false;
     } else {
       updateServiceStatus('Database', ConnectionStatus.ERROR, checks.database);
-      return false;
     }
 
     // Update Redis status (non-critical)
     if (checks.redis === ConnectionStatus.CONNECTED) {
       updateServiceStatus('Cache (Redis)', ConnectionStatus.CONNECTED);
+    } else if (health.status === HealthStatus.DEGRADED && checks.database === ConnectionStatus.CONNECTED) {
+      updateServiceStatus('Cache (Redis)', 'degraded', 'Cache unavailable');
     } else if (checks.redis === ConnectionStatus.DISCONNECTED) {
       updateServiceStatus('Cache (Redis)', ConnectionStatus.DISCONNECTED, 'Optional - skipped');
     } else {
       updateServiceStatus('Cache (Redis)', ConnectionStatus.ERROR, 'Optional - failed');
     }
 
-    return health.status !== HealthStatus.UNHEALTHY && checks.database === ConnectionStatus.CONNECTED;
+    if (health.status === HealthStatus.UNHEALTHY) return 'unhealthy';
+    if (!health.ready || checks.database !== ConnectionStatus.CONNECTED) return 'waiting';
+    return health.status === HealthStatus.DEGRADED ? 'degraded' : 'ready';
   }, [updateServiceStatus]);
 
   const checkOnboardingStatus = useCallback(async () => {
@@ -370,11 +374,14 @@ const OnboardingCheck: React.FC = () => {
   const runCheck = useCallback(async () => {
     setStatusMessage('Checking services...');
 
-    const servicesReady = await checkServices();
+    const result = await checkServices();
+    setCheckResult(result);
 
-    if (servicesReady) {
+    if (result === 'ready') {
       setStatusMessage('Services ready! Redirecting...');
       await checkOnboardingStatus();
+    } else if (result === 'degraded') {
+      setStatusMessage('Required services are ready');
     } else {
       setRetryCount((prev) => {
         const newCount = prev + 1;
@@ -386,7 +393,10 @@ const OnboardingCheck: React.FC = () => {
           // (which would recreate runCheck on every health response, spawning
           //  duplicate polling chains)
           const info = startupInfoRef.current;
-          let message = `Waiting for services... (${newCount}/${MAX_RETRIES})`;
+          let message =
+            result === 'unhealthy'
+              ? `Backend is not ready (${newCount}/${MAX_RETRIES})`
+              : `Waiting for services... (${newCount}/${MAX_RETRIES})`;
           if (info && !info.ready) {
             message = info.message || message;
             // Add helpful context about migration time
@@ -440,6 +450,10 @@ const OnboardingCheck: React.FC = () => {
         return <span className="text-theme-accent-green text-xl">✓</span>;
       case ConnectionStatus.DISCONNECTED:
         return <span className="text-theme-accent-yellow animate-pulse text-xl">●</span>;
+      case 'degraded':
+        return <span className="text-theme-accent-yellow text-xl">●</span>;
+      case 'unverified':
+        return <span className="text-theme-text-muted text-xl">—</span>;
       case ConnectionStatus.ERROR:
         return <span className="text-theme-accent-red text-xl">✗</span>;
       case ConnectionStatus.CHECKING:
@@ -455,6 +469,7 @@ const OnboardingCheck: React.FC = () => {
       case ConnectionStatus.CONNECTED:
         return 'text-theme-accent-green';
       case ConnectionStatus.DISCONNECTED:
+      case 'degraded':
         return 'text-theme-accent-yellow';
       case ConnectionStatus.ERROR:
         return 'text-theme-accent-red';
@@ -536,7 +551,7 @@ const OnboardingCheck: React.FC = () => {
             >
               Try Again
             </button>
-            {requiredConnected === requiredServices.length && (
+            {checkResult !== 'unhealthy' && requiredConnected === requiredServices.length && (
               <button
                 onClick={handleSkip}
                 className="bg-theme-surface hover:bg-theme-surface-hover text-theme-text-primary flex-1 rounded-lg px-6 py-3 font-semibold transition-all duration-300"
@@ -554,8 +569,12 @@ const OnboardingCheck: React.FC = () => {
     <div className="from-theme-bg-from via-theme-bg-via to-theme-bg-to flex min-h-screen items-center justify-center bg-linear-to-br p-4">
       <main id="main-content" className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mb-4 inline-block h-16 w-16 animate-spin rounded-full border-t-4 border-b-4 border-red-500"></div>
-          <p className="text-theme-text-primary mb-2 text-xl">Initializing The Logbook</p>
+          {checkResult !== 'degraded' && (
+            <div className="mb-4 inline-block h-16 w-16 animate-spin rounded-full border-t-4 border-b-4 border-red-500"></div>
+          )}
+          <p className="text-theme-text-primary mb-2 text-xl">
+            {checkResult === 'degraded' ? 'The Logbook is ready with a warning' : 'Initializing The Logbook'}
+          </p>
           <p className="text-theme-text-muted text-sm">{statusMessage}</p>
           <p className="text-theme-text-muted mt-2 text-xs">Time elapsed: {formatTime(elapsedTime)}</p>
         </div>
@@ -589,6 +608,8 @@ const OnboardingCheck: React.FC = () => {
                   {service.status === ConnectionStatus.DISCONNECTED && 'Waiting...'}
                   {service.status === ConnectionStatus.ERROR && 'Error'}
                   {service.status === ConnectionStatus.CHECKING && 'Checking...'}
+                  {service.status === 'degraded' && 'Degraded'}
+                  {service.status === 'unverified' && 'Not reported'}
                 </span>
                 {getStatusIcon(service.status)}
               </div>
@@ -742,6 +763,22 @@ const OnboardingCheck: React.FC = () => {
           )}
         </div>
 
+        {checkResult === 'degraded' && (
+          <div className="alert-warning mt-4">
+            <p className="text-theme-alert-warning-title mb-1 font-semibold">Service health is degraded</p>
+            <p className="text-theme-alert-warning-text mb-4 text-sm">
+              An optional service is unavailable. You can continue while it is unavailable. See the backend logs for
+              details.
+            </p>
+            <button
+              onClick={handleSkip}
+              className="w-full rounded-lg bg-linear-to-r from-red-700 to-orange-700 px-6 py-3 font-semibold text-white transition-all duration-300 hover:from-red-800 hover:to-orange-800"
+            >
+              Continue
+            </button>
+          </div>
+        )}
+
         {/* What's Happening? - Expandable Help Section */}
         <div className="mt-4">
           <button
@@ -805,7 +842,7 @@ const OnboardingCheck: React.FC = () => {
         </div>
 
         {/* Skip option - shown after several attempts */}
-        {showSkipOption && requiredConnected >= 1 && (
+        {checkResult === 'waiting' && showSkipOption && requiredConnected >= 1 && (
           <div className="alert-warning mt-4">
             <p className="text-theme-alert-warning-title mb-3 text-sm">
               Taking longer than expected? If the Backend API is connected, you can try to continue.
