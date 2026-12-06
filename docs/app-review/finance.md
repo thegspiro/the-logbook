@@ -50,6 +50,13 @@ connection. If a Treasurer disconnected during a sync's refresh, the
 encrypted tokens were stored on the disconnected row and the run carried on.
 It now stops when the connection is no longer connected.
 
+The first fix read the status back through the sync's own session, which does
+not expire objects on commit, so it still saw the cached `connected` when the
+disconnect came from the Treasurer's request. A Devin review on #4978 caught
+it. The locked read in `load_connection` now refreshes the row
+(`populate_existing`), and a second test writes the disconnect straight to the
+row, as another session's commit would.
+
 #### Test collection under xdist — ✅ FIXED
 
 `test_finance_approver_enforcement.py` built one parameter with `uuid4()` at

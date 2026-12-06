@@ -181,7 +181,14 @@ async def load_connection(
         QuickBooksConnection.organization_id == org_id
     )
     if lock:
-        statement = statement.with_for_update()
+        # The session does not expire objects on commit, so a row already in
+        # its identity map would keep the values read before the lock was
+        # taken. Refresh them under the lock: callers decide on the status
+        # they read here, and a disconnect committed by another session in
+        # the meantime must be seen (FIN2-40).
+        statement = statement.with_for_update().execution_options(
+            populate_existing=True
+        )
     result: Optional[QuickBooksConnection] = (
         await db.execute(statement)
     ).scalar_one_or_none()
