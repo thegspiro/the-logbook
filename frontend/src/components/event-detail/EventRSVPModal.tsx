@@ -8,6 +8,9 @@ import { EventType, RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
 import { getRSVPStatusLabel } from '../../utils/eventHelpers';
 import { ExcuseRequestFields } from './ExcuseRequestFields';
 import type { ExcuseRequestForm } from '../../hooks/useExcuseRequestForm';
+import type { RsvpExcuseSeries } from '../../hooks/useRSVPForm';
+import { useTimezone } from '../../hooks/useTimezone';
+import { formatDate } from '../../utils/dateFormatting';
 
 /** What the form needs to offer a request to be excused. */
 export interface RsvpExcuseView {
@@ -18,6 +21,8 @@ export interface RsvpExcuseView {
   setAsk: (ask: boolean) => void;
   /** Saying anything but Not going takes back their pending request. */
   withdrawsPendingRequest: boolean;
+  /** Set while the decline applies to the series: a request for each occurrence. */
+  series?: RsvpExcuseSeries | null | undefined;
 }
 
 /** The server refuses a longer RSVP note (schemas/event.py, RSVP notes). */
@@ -48,6 +53,58 @@ interface EventRSVPModalProps {
   onClose: () => void;
 }
 
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** What asking about the whole series will send (owner decision 2026-12-05). */
+const SeriesSummary: React.FC<{ series: RsvpExcuseSeries; sessionWord: string; timezone: string }> = ({
+  series,
+  sessionWord,
+  timezone,
+}) => {
+  if (series.status === 'loading') {
+    return (
+      <p className="text-theme-text-secondary text-sm" role="status">
+        Checking the {sessionWord}s in this series…
+      </p>
+    );
+  }
+  if (series.status === 'error') {
+    return (
+      <p className="alert-warning rounded-md p-3 text-sm" role="status">
+        The {sessionWord}s in this series could not be checked. Submitting will try again.
+      </p>
+    );
+  }
+  const count = series.allowed.length;
+  return (
+    <div className="space-y-2" role="status">
+      <p className="text-theme-text-secondary text-sm">
+        {count === 0
+          ? `There is no ${sessionWord} in this series you can ask about.`
+          : `This sends ${plural(count, 'request')}, one for each ${sessionWord}. Each is decided on its own.`}
+      </p>
+      {series.beyondCap > 0 && (
+        <p className="alert-warning rounded-md p-3 text-sm">
+          You do not have enough waivers left for all of them: if every request were approved,{' '}
+          {series.beyondCap === 1 ? '1 would be' : `${series.beyondCap} would be`} past your limit.
+        </p>
+      )}
+      {series.refused.length > 0 && (
+        <div className="text-theme-text-secondary text-sm">
+          <p>Not included:</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {series.refused.map((o) => (
+              <li key={o.event_id}>
+                {formatDate(o.session_date, timezone)}: {o.refusal ?? `You cannot ask about this ${sessionWord}.`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
   event,
   rsvpStatus,
@@ -71,6 +128,8 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
   const attending = rsvpStatus !== RSVPStatusEnum.NOT_GOING;
   const declining = !attending;
   const sessionWord = event.event_type === EventType.BUSINESS_MEETING ? 'meeting' : 'session';
+  const tz = useTimezone();
+  const series = excuse?.series ?? null;
   return (
     <Modal
       isOpen
@@ -196,8 +255,13 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
                 className="focus:ring-theme-focus-ring border-theme-surface-border mt-0.5 h-4 w-4 rounded text-blue-600"
                 aria-describedby={excuse.form.cap ? 'rsvp-excuse-cap' : undefined}
               />
-              <span className="text-theme-text-primary text-sm">Ask to be excused from this {sessionWord}</span>
+              <span className="text-theme-text-primary text-sm">
+                {series
+                  ? `Ask to be excused from each ${sessionWord} in this series`
+                  : `Ask to be excused from this ${sessionWord}`}
+              </span>
             </label>
+            {excuse.ask && series && <SeriesSummary series={series} sessionWord={sessionWord} timezone={tz} />}
             {excuse.form.cap && (
               <p id="rsvp-excuse-cap" className="text-theme-text-secondary text-sm">
                 {excuse.form.cap} Only approved requests count.

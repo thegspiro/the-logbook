@@ -119,6 +119,7 @@ from app.schemas.event_request import (
 from app.schemas.organization import mandatory_for_tiers
 from app.schemas.training_session import TrainingSessionAttach
 from app.services import file_storage_service as file_storage
+from app.services.attendance_waiver_service import excuse_request_statuses
 from app.services.community_engagement_service import CommunityEngagementService
 from app.services.dashboard_widget_service import is_outreach_event
 from app.services.documents_service import DocumentsService
@@ -2727,9 +2728,13 @@ async def list_event_rsvps(
         ImportedRecordKind.EVENT_RSVP,
         [str(r.id) for r in rsvps],
     )
+    excuse_statuses = await excuse_request_statuses(
+        db, str(current_user.organization_id), str(event_id)
+    )
     for response, rsvp in zip(responses, rsvps):
         response.source = kind_for(str(rsvp.id) in imported)
         response.source_label = label_for(str(rsvp.id) in imported)
+        response.excuse_request_status = excuse_statuses.get(str(rsvp.user_id))
     if access != ACCESS_EVENTS_MANAGER:
         # An organizer can be any member, so off the events.manage path the
         # roster's email column answers to the same contact policy as

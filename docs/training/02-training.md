@@ -3381,8 +3381,29 @@ excused was not sent"_; submit again to send just the request.
   your request is waiting withdraws it; the form says _"Your request to be
   excused from this session will be withdrawn when you save."_ An approved
   request is left for the officers.
-- **A series.** Declining a whole series asks about the session you are on;
-  ask about the others from their own pages.
+- **A series** _(2026-12-05)_. Tick **Apply to all future events in this
+  series** with **Not going**, and the checkbox reads **Ask to be excused from
+  each session in this series**: one submit sends a separate request for every
+  future session you can ask about, with the same category, explanation and
+  documents, and each is decided on its own. Above the fields the form says
+  _"This sends 3 requests, one for each session. Each is decided on its own."_,
+  lists any session it leaves out with the reason (_"1/24/2030: You have
+  already asked to be excused from this session."_), and warns when approving
+  them all would take you past your limit: _"You do not have enough waivers
+  left for all of them: if every request were approved, 1 would be past your
+  limit."_ The officers decide each one, so sending them is still allowed. If
+  one cannot be sent, the form names its date and keeps the rest; submit again
+  to send the ones that did not go. Unticked, no reminder to ask is sent for
+  any of them.
+- **After the RSVP closes.** The RSVP form closes at the event's RSVP
+  deadline, but asking does not: until your department's request deadline,
+  use **Request to be excused** on the session's card, as in the steps above.
+
+> **Screenshot needed** (`02-198-rsvp-ask-to-be-excused-series.png`): a
+> recurring training session's RSVP form at **Not Going** with **Apply to all
+> future events in this series** ticked, the **Ask to be excused from each
+> session in this series** checkbox, the "This sends 3 requests" line and the
+> limit warning.
 
 The **Can't** button on the Dashboard and **Not Going** on an Events list card
 open this same form, set to Not going, on a session you could ask to be
