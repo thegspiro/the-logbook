@@ -2239,14 +2239,15 @@ export const ElectionDetailPage: React.FC = () => {
                 <h3 className="text-md text-theme-text-primary mb-3 font-semibold">Void a Vote</h3>
                 <p className="text-theme-text-muted mb-3 text-sm">
                   Removes a vote from the results. The vote record is kept, and the void is logged in the audit trail.
+                  For an anonymous vote, ask the voter for their receipt.
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <input
                     type="text"
                     value={voidVoteId}
                     onChange={(e) => setVoidVoteId(e.target.value)}
-                    placeholder="Vote ID (UUID)"
-                    aria-label="Vote ID (UUID)"
+                    placeholder="Vote ID or voter receipt"
+                    aria-label="Vote ID or voter receipt"
                     className="form-input flex-1 shadow-xs"
                   />
                   <input

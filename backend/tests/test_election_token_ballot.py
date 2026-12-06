@@ -13,8 +13,10 @@ import json
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -1537,13 +1539,16 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
             event_data = json.loads(event_data)
         return event_data
 
+    @pytest.mark.parametrize("by_receipt", [False, True])
     async def test_voided_vote_receipt_says_voided(
-        self, db_session: AsyncSession, setup_ballot_election
+        self, db_session: AsyncSession, setup_ballot_election, by_receipt
     ):
         """A voided vote's receipt must not read as a bogus receipt."""
         from app.api.v1.endpoints.elections import (
+            VoidVoteByReceiptRequest,
             VoteReceiptVerifyRequest,
             verify_vote_receipt_post,
+            void_vote_by_receipt,
         )
 
         data = setup_ballot_election
@@ -1556,14 +1561,41 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
                 text("SELECT id FROM votes WHERE receipt_hash = :r"), {"r": receipt}
             )
         ).scalar_one()
-        voided = await ElectionService(db_session).soft_delete_vote(
-            vote_id=uuid.UUID(vote_id),
-            deleted_by=uuid.UUID(data["user_id"]),
-            reason="duplicate ballot",
-            organization_id=uuid.UUID(data["org_id"]),
-            election_id=uuid.UUID(data["election_id"]),
-        )
-        assert voided is not None
+        if by_receipt:
+            payload = VoidVoteByReceiptRequest(
+                receipt=receipt.upper(), reason="duplicate ballot"
+            )
+            election_id = uuid.UUID(data["election_id"])
+            organization_id = uuid.UUID(data["org_id"])
+            for wrong_election, wrong_org in [
+                (uuid.uuid4(), organization_id),
+                (election_id, uuid.uuid4()),
+            ]:
+                with pytest.raises(HTTPException) as exc:
+                    await void_vote_by_receipt(
+                        wrong_election,
+                        payload,
+                        db_session,
+                        SimpleNamespace(id=data["user_id"], organization_id=wrong_org),
+                    )
+                assert exc.value.status_code == 404
+
+            result_by_receipt = await void_vote_by_receipt(
+                election_id,
+                payload,
+                db_session,
+                SimpleNamespace(id=data["user_id"], organization_id=organization_id),
+            )
+            assert result_by_receipt["vote_id"] == vote_id
+        else:
+            voided = await ElectionService(db_session).soft_delete_vote(
+                vote_id=uuid.UUID(vote_id),
+                deleted_by=uuid.UUID(data["user_id"]),
+                reason="duplicate ballot",
+                organization_id=uuid.UUID(data["org_id"]),
+                election_id=uuid.UUID(data["election_id"]),
+            )
+            assert voided is not None
 
         verdict = await verify_vote_receipt_post(
             election_id=uuid.UUID(data["election_id"]),

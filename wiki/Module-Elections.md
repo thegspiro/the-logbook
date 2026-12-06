@@ -1145,7 +1145,9 @@ anonymous link-open and link-use timestamps are bucketed too. Ballot
 submission access lines are omitted by the bundled proxies and the backend;
 errors are still logged. Successful anonymous vote audits no longer name
 individual vote IDs, but audit events still record activity and when it
-happened. Existing signed votes and audit rows are not rewritten.
+happened. An officer can void an anonymous vote by entering the receipt
+voluntarily provided by the voter. Existing signed votes and audit rows
+are not rewritten.
 
 This reduces timing linkability; it does not promise anonymity against an
 operator who can combine raw stores with attendance records, outside access

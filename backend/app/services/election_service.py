@@ -3143,11 +3143,13 @@ class ElectionService:
 
     async def soft_delete_vote(
         self,
-        vote_id: UUID,
+        vote_id: UUID | None,
         deleted_by: UUID | str,
         reason: str,
         organization_id: UUID | str | None = None,
         election_id: Optional[UUID] = None,
+        *,
+        receipt: str | None = None,
     ) -> Optional[Vote]:
         """Soft-delete a vote with audit trail instead of hard-deleting.
 
@@ -3155,10 +3157,20 @@ class ElectionService:
         lives in another election is not found rather than voided under the
         wrong URL, so the audit trail matches the screen the officer used.
         """
+        if receipt is not None:
+            if vote_id is not None or not organization_id or not election_id:
+                raise ValueError(
+                    "Voiding by receipt requires an organization and election"
+                )
+            reference = Vote.receipt_hash == receipt
+        elif vote_id is not None:
+            reference = Vote.id == str(vote_id)
+        else:
+            raise ValueError("Provide a vote ID or receipt")
         query = (
             select(Vote)
             .join(Election, Vote.election_id == Election.id)
-            .where(Vote.id == str(vote_id))
+            .where(reference)
             .where(Vote.deleted_at.is_(None))
         )
         if organization_id:
@@ -3190,13 +3202,13 @@ class ElectionService:
         await self.db.refresh(vote)
 
         logger.warning(
-            f"Vote soft-deleted | vote={vote_id} election={vote.election_id} "
+            f"Vote soft-deleted | vote={vote.id} election={vote.election_id} "
             f"by={deleted_by} reason={reason!r}"
         )
         await self._audit(
             "vote_soft_deleted",
             {
-                "vote_id": str(vote_id),
+                "vote_id": str(vote.id),
                 "election_id": str(vote.election_id),
                 "reason": reason,
             },
