@@ -23,19 +23,26 @@ _SESSIONS = sa.table(
     sa.column("id", sa.String),
     sa.column("token", sa.String),
     sa.column("refresh_token", sa.String),
+    sa.column("last_activity", sa.DateTime),
 )
 _BATCH_SIZE = 1000
 
 
 def upgrade() -> None:
     connection = op.get_bind()
-    batch = sa.select(_SESSIONS).order_by(_SESSIONS.c.id).limit(_BATCH_SIZE)
+    batch = (
+        sa.select(_SESSIONS.c.id, _SESSIONS.c.token, _SESSIONS.c.refresh_token)
+        .order_by(_SESSIONS.c.id)
+        .limit(_BATCH_SIZE)
+    )
     update = (
         _SESSIONS.update()
         .where(_SESSIONS.c.id == sa.bindparam("session_id"))
         .values(
             token=sa.bindparam("access_digest"),
             refresh_token=sa.bindparam("refresh_digest"),
+            # Suppress the column's ON UPDATE CURRENT_TIMESTAMP on existing installs.
+            last_activity=_SESSIONS.c.last_activity,
         )
     )
     last_id = None

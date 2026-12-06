@@ -177,12 +177,20 @@ async def test_session_credentials_are_only_stored_as_digests(
         (hash_data_sha256(access_token), hash_data_sha256(refresh_token))
     ]
     if migrate_legacy_row:
+        last_activity = datetime.now(timezone.utc).replace(
+            tzinfo=None, microsecond=0
+        ) - timedelta(minutes=1)
         await db_session.execute(
             text(
-                "UPDATE sessions SET token = :access, refresh_token = :refresh "
-                "WHERE user_id = :user_id"
+                "UPDATE sessions SET token = :access, refresh_token = :refresh, "
+                "last_activity = :last_activity WHERE user_id = :user_id"
             ),
-            {"access": access_token, "refresh": refresh_token, "user_id": user_id},
+            {
+                "access": access_token,
+                "refresh": refresh_token,
+                "last_activity": last_activity,
+                "user_id": user_id,
+            },
         )
         # Use the real migration on the test's rollback-only database connection.
         config = Config()
@@ -199,6 +207,11 @@ async def test_session_credentials_are_only_stored_as_digests(
         assert await stored_credentials() == [
             (hash_data_sha256(access_token), hash_data_sha256(refresh_token))
         ]
+        migrated_last_activity = await db_session.scalar(
+            text("SELECT last_activity FROM sessions WHERE user_id = :user_id"),
+            {"user_id": user_id},
+        )
+        assert migrated_last_activity == last_activity
     assert await service.get_user_from_token(access_token) == user
 
     new_access, new_refresh = await service.refresh_access_token(refresh_token)
