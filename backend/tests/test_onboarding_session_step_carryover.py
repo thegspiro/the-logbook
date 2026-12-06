@@ -632,3 +632,66 @@ class TestOneSubmittedRowMatchesOneSavedRow:
         assert refused.value.status_code == 409
         assert await _units_numbered(db_session, org_id, f"E{marker}") == 1
         assert await _units_numbered(db_session, org_id, f"L{marker}") == 1
+
+
+class TestSharedStationNames:
+    """PR #4984 review (Devin 4818891090). Station names need not be unique. A
+    draft without ids holding North #1 and North #2 was refused after a
+    renewal: each name matched both saved stations while each number matched
+    one. A row whose name and number both match resolves to the station the
+    two have in common."""
+
+    async def test_an_unchanged_draft_of_two_norths_saves_and_keeps_both(
+        self, db_session: AsyncSession
+    ):
+        org_id, marker = await _setup_org_id(db_session), uuid.uuid4().hex[:6]
+        first = await _lapsed_session(
+            db_session, {"department": {"organization_id": org_id}}
+        )
+        first.expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        rows = (
+            StationRequest(name=f"North {marker}", station_number=f"1-{marker}"),
+            StationRequest(name=f"North {marker}", station_number=f"2-{marker}"),
+        )
+        await _post_stations(db_session, first, *rows)
+        first.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        await db_session.flush()
+        renewed = await _mint(db_session)
+
+        await _post_stations(db_session, renewed, *rows)
+
+        numbers = await db_session.execute(
+            select(Facility.facility_number).where(
+                Facility.organization_id == org_id,
+                Facility.name == f"North {marker}",
+            )
+        )
+        assert sorted(numbers.scalars()) == [f"1-{marker}", f"2-{marker}"]
+
+    async def test_a_name_alone_naming_two_different_stations_is_refused(
+        self, db_session: AsyncSession
+    ):
+        """No number to tell them apart: the row cannot be resolved to one, and
+        neither saved North is deleted."""
+        org_id, marker = await _setup_org_id(db_session), uuid.uuid4().hex[:6]
+        first = await _lapsed_session(
+            db_session, {"department": {"organization_id": org_id}}
+        )
+        first.expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        await _post_stations(
+            db_session,
+            first,
+            StationRequest(name=f"North {marker}", station_number=f"1-{marker}"),
+            StationRequest(name=f"North {marker}", station_number=f"2-{marker}"),
+        )
+        first.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        await db_session.flush()
+        renewed = await _mint(db_session)
+
+        with pytest.raises(HTTPException) as refused:
+            await _post_stations(
+                db_session, renewed, StationRequest(name=f"North {marker}")
+            )
+
+        assert refused.value.status_code == 409
+        assert await _stations_named(db_session, org_id, f"North {marker}") == 2
