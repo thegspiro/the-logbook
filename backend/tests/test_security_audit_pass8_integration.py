@@ -202,6 +202,19 @@ async def test_a_non_ascii_attestation_is_tamper_evidence_not_a_crash(
     assert _tail_errors(result), result["errors"]
 
 
+async def test_a_non_ascii_row_hash_is_tamper_evidence_not_a_crash(db_session):
+    """The stored row hash goes through the same comparison, so the same
+    rewrite on an entry must also read as tampering."""
+    first, last = await _two_sealed_rows_on_an_empty_chain(db_session)
+    last.current_hash = "\u00e9" * 64
+    await db_session.flush()
+
+    result = await audit_logger.verify_integrity(db_session)
+
+    assert result["verified"] is False
+    assert any(e["log_id"] == last.id for e in result["errors"]), result["errors"]
+
+
 async def test_marking_the_only_checkpoint_archived_does_not_hide_its_rows(
     db_session,
 ):
