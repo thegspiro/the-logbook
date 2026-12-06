@@ -32,7 +32,7 @@ import {
 import toast from 'react-hot-toast';
 import { grantsService } from '../services/api';
 import type { GrantOpportunity } from '../types';
-import { formatDate } from '../../../utils/dateFormatting';
+import { calendarDaysFromToday, formatDate } from '../../../utils/dateFormatting';
 import { formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { isSafeExternalUrl } from '../../../utils/safeUrl';
@@ -67,16 +67,18 @@ function getDeadlineUrgency(
   if (!deadlineDate) {
     return { label: 'Rolling', color: 'text-theme-text-muted', isUrgent: false };
   }
-  const now = new Date();
-  const deadline = new Date(deadlineDate);
-  const daysLeft = Math.ceil((deadline.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
+  // A calendar date, counted in whole days from the department's today: read
+  // as UTC midnight, west of UTC an evening showed today's deadline Expired.
+  const daysLeft = calendarDaysFromToday(deadlineDate, timezone);
+  if (daysLeft === null) {
+    return { label: formatDate(deadlineDate, timezone), color: 'text-theme-text-secondary', isUrgent: false };
+  }
   if (daysLeft < 0) {
     return { label: 'Expired', color: 'text-theme-text-muted', isUrgent: false };
   }
   if (daysLeft <= 14) {
     return {
-      label: `${daysLeft}d left`,
+      label: daysLeft === 0 ? 'Due today' : `${daysLeft}d left`,
       color: 'text-red-800 dark:text-red-400',
       isUrgent: true,
     };

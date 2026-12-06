@@ -68,7 +68,7 @@ import { isActiveAccount } from '@/constants/enums';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { blankToNull } from '@/utils/formValues';
 import { useConfirm } from '@/contexts/ConfirmContext';
-import { formatDate, getTodayLocalDate } from '../../../utils/dateFormatting';
+import { calendarDaysFromToday, formatDate, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { formatCurrency, formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -207,10 +207,11 @@ const selectClass = 'form-input px-3 text-sm focus:border-red-500 focus:ring-red
 // Due date urgency helper
 // =============================================================================
 
-const getDueDateClasses = (dueDate: string): string => {
-  const now = new Date();
-  const due = new Date(dueDate);
-  const diffDays = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+// A due date is a calendar date, counted from the department's today rather
+// than read as UTC midnight against the clock.
+const getDueDateClasses = (dueDate: string, timezone: string): string => {
+  const diffDays = calendarDaysFromToday(dueDate, timezone);
+  if (diffDays === null) return 'text-theme-text-secondary';
 
   if (diffDays < 0) return 'text-red-800 dark:text-red-400 font-semibold';
   if (diffDays <= 7) return 'text-orange-800 dark:text-orange-600 font-semibold';
@@ -1563,7 +1564,9 @@ export const GrantDetailPage: React.FC = () => {
                         )}
 
                         <div className="mt-2 flex flex-wrap items-center gap-4 text-xs">
-                          <span className={getDueDateClasses(task.dueDate)}>Due: {formatDate(task.dueDate, tz)}</span>
+                          <span className={getDueDateClasses(task.dueDate, tz)}>
+                            Due: {formatDate(task.dueDate, tz)}
+                          </span>
                           {task.assignedTo && (
                             <span className="text-theme-text-secondary">Assigned: {nameOf(task.assignedTo)}</span>
                           )}

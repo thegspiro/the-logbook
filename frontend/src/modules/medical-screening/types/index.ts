@@ -309,6 +309,12 @@ export interface ScreeningInfoPage {
   preparation_instructions: string | null;
   general_information: string | null;
   faq_entries: ScreeningFaqEntry[];
+  /**
+   * How the instructions and FAQ answers are written: `html` is the rich-text
+   * subset (shown through RichText), `text` is plain, as every page saved
+   * before formatting existed is.
+   */
+  content_format: 'text' | 'html';
   updated_at: string | null;
   documents: ScreeningInfoDocument[];
   documents_folder_id: string | null;
@@ -332,6 +338,7 @@ export interface ScreeningInfoPageUpdate {
   preparation_instructions: string | null;
   general_information: string | null;
   faq_entries: ScreeningFaqEntry[];
+  content_format: 'text' | 'html';
 }
 
 /** The text fields of the page, in the order the form lays them out. */
