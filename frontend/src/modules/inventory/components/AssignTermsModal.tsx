@@ -62,11 +62,16 @@ export const AssignTermsModal: React.FC<AssignTermsModalProps> = ({
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (needsDate) return;
-    onConfirm(
-      assignmentType === 'temporary'
-        ? { assignment_type: 'temporary', expected_return_date: localToUTC(returnAt, tz) }
-        : { assignment_type: 'permanent' }
-    );
+    if (assignmentType === 'temporary') {
+      const expectedReturnDate = localToUTC(returnAt, tz);
+      if (!expectedReturnDate || Date.parse(expectedReturnDate) <= Date.now()) {
+        setDateError('Return date must be in the future.');
+        return;
+      }
+      onConfirm({ assignment_type: 'temporary', expected_return_date: expectedReturnDate });
+    } else {
+      onConfirm({ assignment_type: 'permanent' });
+    }
   };
 
   return (
@@ -131,7 +136,7 @@ export const AssignTermsModal: React.FC<AssignTermsModalProps> = ({
               aria-required
               type="datetime-local"
               value={returnAt}
-              min={formatForDateTimeInput(new Date(), tz)}
+              min={formatForDateTimeInput(new Date((Math.floor(Date.now() / 60_000) + 1) * 60_000), tz)}
               onChange={(event) => {
                 setReturnAt(event.target.value);
                 setDateError(undefined);
