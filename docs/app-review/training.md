@@ -114,6 +114,13 @@ field put back to its earlier value on the next save was not sent, and the
 first save's value stayed. The record returned by the partial save is now
 the baseline for the next one.
 
+**Follow-up (review comment 4818820815):** taking up the response only as
+the baseline left a box showing its old value when the response carried
+another officer's correction, and the next save sent the old value back.
+Each box other than the hours that the officer has not changed since the
+request now takes the stored value too. A box typed in since keeps the
+typing, and the refused hours keep their text and flag.
+
 #### TR2-40 — MED — The pipeline picker had no stale-response guard — ✅ FIXED
 
 Switching program could show the first program's requirements under the
