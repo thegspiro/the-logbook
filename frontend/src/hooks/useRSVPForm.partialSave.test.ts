@@ -116,6 +116,46 @@ describe('useRSVPForm after the RSVP saved but its request did not', () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
+  it('saves a changed note and guest count instead of retrying only the request', async () => {
+    const { result } = await declineAndFailTheRequest();
+
+    act(() => {
+      result.current.setRsvpNotes('Covering at Station 2');
+      result.current.setGuestCount(1);
+    });
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockCreateOrUpdateRSVP).toHaveBeenCalledTimes(2);
+    expect(mockCreateOrUpdateRSVP).toHaveBeenLastCalledWith(
+      'e1',
+      expect.objectContaining({ status: 'not_going', notes: 'Covering at Station 2', guest_count: 1 })
+    );
+  });
+
+  it('refreshes the saved decline when the member leaves after an unsaved edit', async () => {
+    const { result, onSuccess } = await declineAndFailTheRequest();
+
+    act(() => result.current.setRsvpNotes('An unsaved edit'));
+    expect(onSuccess).not.toHaveBeenCalled();
+    act(() => result.current.closeModal());
+
+    expect(mockCreateOrUpdateRSVP).toHaveBeenCalledTimes(1);
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries only the request when the saved RSVP has not changed', async () => {
+    const { result } = await declineAndFailTheRequest();
+
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockCreateOrUpdateRSVP).toHaveBeenCalledTimes(1);
+    expect(mockSubmit).toHaveBeenCalledTimes(2);
+  });
+
   it('does not refresh on leaving a form that saved nothing', async () => {
     const onSuccess = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() =>

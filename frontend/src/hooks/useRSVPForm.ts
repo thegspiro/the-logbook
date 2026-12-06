@@ -129,6 +129,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
   // The RSVP saved but its request did not: submitting again sends only the
   // request, so the decline is not written twice.
   const [rsvpSavedAwaitingRequest, setRsvpSavedAwaitingRequest] = useState(false);
+  const [rsvpChangedSinceSave, setRsvpChangedSinceSave] = useState(false);
   const withdrawsPendingRequest =
     rsvpStatus !== RSVPStatusEnum.NOT_GOING && excuseEligibility?.existing_request_status === 'pending';
 
@@ -177,6 +178,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
   const changeRsvpStatus = useCallback(
     (status: RSVPStatus) => {
       setRsvpStatus(status);
+      setRsvpChangedSinceSave(true);
       if (status === RSVPStatusEnum.NOT_GOING && declineNoteDefault) {
         // Only into an empty box: a note the member already wrote is theirs.
         setRsvpNotes((current) => (current.trim() ? current : declineNoteDefault));
@@ -187,19 +189,29 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
 
   const changeRsvpNotes = useCallback((value: string) => {
     setRsvpNotes(value);
-    // A note changed after the decline saved is a change to the RSVP, so the
-    // next submit saves the RSVP again rather than only the request.
-    setRsvpSavedAwaitingRequest(false);
+    setRsvpChangedSinceSave(true);
+  }, []);
+
+  const changeGuestCount = useCallback((value: number) => {
+    setGuestCount(value);
+    setRsvpChangedSinceSave(true);
+  }, []);
+
+  const changeRsvpApplyToSeries = useCallback((value: boolean) => {
+    setRsvpApplyToSeries(value);
+    setRsvpChangedSinceSave(true);
   }, []);
 
   const setRsvpDietaryRestrictions = useCallback((value: string) => {
     setRsvpDietaryRestrictionsRaw(value);
     setDietaryTouched(true);
+    setRsvpChangedSinceSave(true);
   }, []);
 
   const setRsvpAccessibilityNeeds = useCallback((value: string) => {
     setRsvpAccessibilityNeedsRaw(value);
     setAccessibilityTouched(true);
+    setRsvpChangedSinceSave(true);
   }, []);
 
   const resetForm = useCallback(() => {
@@ -213,6 +225,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
     setRsvpApplyToSeries(false);
     setSubmitError(null);
     setRsvpSavedAwaitingRequest(false);
+    setRsvpChangedSinceSave(false);
     setSeriesAnswer(null);
     setSeriesSent([]);
     resetExcuse();
@@ -282,6 +295,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       setRsvpApplyToSeries(false);
       setSubmitError(null);
       setRsvpSavedAwaitingRequest(false);
+      setRsvpChangedSinceSave(false);
       setSeriesAnswer(null);
       setSeriesSent([]);
       resetExcuse();
@@ -338,7 +352,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
         // Only the request is resent, and only while the form still asks for
         // it with the decline that was saved: a member who then says Going,
         // or stops asking, has changed the RSVP, and that is saved (EV2-51).
-        if (!(rsvpSavedAwaitingRequest && asking)) {
+        if (!(rsvpSavedAwaitingRequest && !rsvpChangedSinceSave && asking)) {
           const attending = rsvpStatus !== RSVPStatusEnum.NOT_GOING;
           const asksDietary = event?.ask_dietary_restrictions === true;
           const rsvpPayload = {
@@ -420,6 +434,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
             }
             toast.success('RSVP submitted successfully');
           }
+          setRsvpChangedSinceSave(false);
         }
 
         if (asking && seriesOccurrences && excuse) {
@@ -497,6 +512,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       excuseOffered,
       askToBeExcused,
       rsvpSavedAwaitingRequest,
+      rsvpChangedSinceSave,
       isSeries,
       seriesAnswer,
       seriesSent,
@@ -509,7 +525,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
     rsvpStatus,
     setRsvpStatus: changeRsvpStatus,
     guestCount,
-    setGuestCount,
+    setGuestCount: changeGuestCount,
     rsvpNotes,
     setRsvpNotes: changeRsvpNotes,
     rsvpDietaryRestrictions,
@@ -517,7 +533,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
     rsvpAccessibilityNeeds,
     setRsvpAccessibilityNeeds,
     rsvpApplyToSeries,
-    setRsvpApplyToSeries,
+    setRsvpApplyToSeries: changeRsvpApplyToSeries,
     submitting,
     submitError,
     setSubmitError,

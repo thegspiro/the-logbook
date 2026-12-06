@@ -74,12 +74,14 @@ saved but the request failed, so the form stayed open.
 closed the form with nothing saved, and an edited note was dropped too.
 
 **Fix:** the RSVP is skipped only while the form still carries the saved
-decline and its request.
+decline and its request. Changes to the answer, note, guest count, series
+choice, or accommodation fields trigger a fresh RSVP save (also FE2-22).
 
 #### EV2-52 — LOW — Leaving that form showed the old answer — ✅ FIXED
 
 Cancel after the partial save did not refresh the page behind the form, which
-kept showing Going. Closing now refreshes the page when a decline was saved.
+kept showing Going. Closing now refreshes the page when a decline was saved,
+even if the member made an unsaved edit afterward (also FE2-23).
 
 #### EV2-53 — MED-LOW — The detail page kept the previous event — ✅ FIXED
 
