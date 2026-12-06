@@ -70,6 +70,17 @@ pair, and every hours total went on counting it.
 
 Test: `test_shift_attendance_update_duration.py`.
 
+**Follow-up (PR #4977 review, edbe196d9).** The first version cleared the
+duration whenever an edit broke a stored pair. Close-out stores manually
+credited hours beside the shift's scheduled start and end, so after a reopen,
+clearing either end erased the officer's credit. The edit now clears only a
+duration equal to the whole minutes of the stored pair, which is what every
+computing path writes; a figure that differs is kept. One case stays
+ambiguous without a schema change: a credit equal to the full scheduled
+length looks exactly like a derived duration, and is cleared as one. Test:
+`TestManualCloseOutHours` in the same file, which builds the row through
+`finalize_shift(manual_hours=...)` and `reopen_shift`.
+
 #### SCH2-47 — LOW/MED — Two approvals of one shift report both ran its progress — ✅ FIXED
 
 This was pass 7's open item. A status change now takes the organization lock,
