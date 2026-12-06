@@ -185,9 +185,10 @@ const LabelPrintersSection: React.FC = () => {
 
   const startCreate = () => {
     // The first printer becomes the default, but only when the list is known
-    // to be empty — ticking it over a failed load moved the default off the
-    // department's existing printer.
-    setForm({ ...EMPTY_FORM, isDefault: !loadFailed && printers.length === 0 });
+    // to be empty — ticking it over a failed load, or over a load still in
+    // flight (a retry clears the error before the list arrives), moved the
+    // default off the department's existing printer.
+    setForm({ ...EMPTY_FORM, isDefault: !loading && !loadFailed && printers.length === 0 });
     setEditingId(null);
     setProbeResult(null);
     setShowForm(true);
