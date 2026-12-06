@@ -13,6 +13,7 @@ import secrets
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import text
@@ -1130,6 +1131,10 @@ class TestAnonymousAuditIpMinimization(TestElectionSetup):
         data = setup_election
         svc = ElectionService(db_session)
         hour = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        await db_session.execute(
+            text("UPDATE organizations SET timezone = 'Asia/Kolkata' WHERE id = :id"),
+            {"id": data["org_id"]},
+        )
 
         class Clock(datetime):
             @classmethod
@@ -1160,11 +1165,18 @@ class TestAnonymousAuditIpMinimization(TestElectionSetup):
             text("SELECT voted_at, ip_address FROM votes WHERE election_id = :id"),
             {"id": data["election_id"]},
         )
-        bucket = hour + timedelta(minutes=59, seconds=59)
         assert [
             (svc._ensure_utc(voted_at), ip_address)
             for voted_at, ip_address in persisted
-        ] == [(bucket, None), (bucket, None)]
+        ] == [(hour, None), (hour, None)]
+        forensics = await svc.get_election_forensics(
+            uuid.UUID(data["election_id"]), uuid.UUID(data["org_id"])
+        )
+        local_close_hour = cast_at.astimezone(ZoneInfo("Asia/Kolkata")).strftime(
+            "%Y-%m-%d %H:00"
+        )
+        assert forensics["voting_timeline_timezone"] == "Asia/Kolkata"
+        assert forensics["voting_timeline"] == {local_close_hour: 2}
         links = await db_session.execute(
             text(
                 "SELECT JSON_EXTRACT(event_data, '$.vote_id') FROM audit_logs "

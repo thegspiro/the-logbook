@@ -1140,7 +1140,10 @@ have the salt and network metadata needed to re-identify ballots. Restrict
 access to those copies and expire them under the deployment's retention policy.
 
 New ordinary anonymous electronic votes store a UTC hour bucket (represented
-by the last second of that hour), not the instant the vote arrived. New
+by the start of that hour), not the instant the vote arrived. Forensics
+converts the bucket to local time, so in a time zone offset from UTC by a
+fractional hour a ballot can count toward the preceding local hour, not a
+later one. New
 anonymous link-open and link-use timestamps are bucketed too. Ballot
 submission access lines are omitted by the bundled proxies and the backend;
 errors are still logged. Successful anonymous vote audits no longer name

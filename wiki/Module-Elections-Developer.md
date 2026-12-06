@@ -314,7 +314,7 @@ for paper votes, `is_proxy_vote` / `proxy_voter_id` /
 `ip_address` / `user_agent` (purged at close on anonymous elections), and
 soft-delete fields `deleted_at` / `deleted_by` / `deletion_reason`.
 
-New ordinary anonymous electronic votes store the end of their UTC hour in
+New ordinary anonymous electronic votes store the start of their UTC hour in
 `voted_at`. Their `hour:` signature authenticates both the version and the
 bucket; legacy signatures still authenticate their original second-resolution
 timestamp. If the signing-key cutover falls in a bucket, the integrity check

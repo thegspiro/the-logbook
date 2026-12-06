@@ -30,7 +30,7 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -2793,8 +2793,8 @@ class ElectionService:
     _HOURLY_VOTE_SIGNATURE = "hour:"
 
     @staticmethod
-    def _ballot_hour_end(voted_at: datetime) -> datetime:
-        return voted_at.replace(minute=59, second=59, microsecond=0)
+    def _ballot_hour_start(voted_at: datetime) -> datetime:
+        return voted_at.replace(minute=0, second=0, microsecond=0)
 
     def _apply_vote_signature(self, vote: Vote, *, anonymous: bool = False) -> str:
         """Sign ``vote``, record which key signed it, and return the signature.
@@ -2804,10 +2804,7 @@ class ElectionService:
         """
         signing_key = self._get_vote_signing_key()
         if anonymous:
-            # The end of the UTC hour is an upper bound, so a new bucketed
-            # vote cannot move the signing-key cutover before a legacy vote
-            # actually cast before it.
-            vote.voted_at = self._ballot_hour_end(vote.voted_at)
+            vote.voted_at = self._ballot_hour_start(vote.voted_at)
             vote.vote_signature = self._HOURLY_VOTE_SIGNATURE
         signature = self._sign_vote(vote, signing_key)
         vote.vote_signature = signature
@@ -2823,15 +2820,24 @@ class ElectionService:
         created after the key arrived then cannot hold a SECRET_KEY ballot
         merely because none of its own ballots predate it.
         """
-        cutover = (
-            await self.db.execute(
-                select(func.min(Vote.voted_at)).where(
-                    Vote.signing_key_id == current_key_id
-                )
-            )
-        ).scalar()
-        cutover_at: Optional[datetime] = self._ensure_utc(cutover)
-        return cutover_at
+        hourly = func.coalesce(Vote.vote_signature, "").startswith(
+            self._HOURLY_VOTE_SIGNATURE
+        )
+        result = await self.db.execute(
+            select(
+                func.min(case((~hourly, Vote.voted_at))),
+                func.min(case((hourly, Vote.voted_at))),
+            ).where(Vote.signing_key_id == current_key_id)
+        )
+        precise, bucket = result.one()
+        # A bucket records no exact cast time, but its last second is an
+        # upper bound. A precise ballot in that hour can narrow it further.
+        bounds = []
+        if precise is not None:
+            bounds.append(self._ensure_utc(precise))
+        if bucket is not None:
+            bounds.append(self._ensure_utc(bucket).replace(minute=59, second=59))
+        return min(bounds, default=None)
 
     def _sign_vote(self, vote: Vote, signing_key: Optional[str] = None) -> str:
         """Generate a cryptographic signature for a vote to detect tampering.
@@ -2991,7 +2997,7 @@ class ElectionService:
             ):
                 # A fallback ballot could have arrived at any second in
                 # its signed hour; compare its lower bound to the cutover.
-                voted_at = voted_at.replace(minute=0, second=0)
+                voted_at = self._ballot_hour_start(voted_at)
             if cutover is not None and (voted_at is None or voted_at > cutover):
                 tampered.append(str(vote.id))
                 continue
@@ -10978,7 +10984,7 @@ class ElectionService:
         if not voting_token.first_accessed_at:
             now = datetime.now(timezone.utc)
             voting_token.first_accessed_at = (
-                self._ballot_hour_end(now) if election.anonymous_voting else now
+                self._ballot_hour_start(now) if election.anonymous_voting else now
             )
             await self.db.commit()
 
@@ -11937,7 +11943,7 @@ class ElectionService:
         # Mark token as fully used
         voting_token.used = True
         voting_token.used_at = (
-            self._ballot_hour_end(submitted_at)
+            self._ballot_hour_start(submitted_at)
             if election.anonymous_voting
             else datetime.now(timezone.utc)
         )

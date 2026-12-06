@@ -1671,7 +1671,7 @@ class TestW50VoidedReceiptAndTokenAudit(TestTokenBallotSetup):
         await db_session.refresh(token)
         assert token.first_accessed_at is not None
         assert token.used_at is not None
-        assert token.first_accessed_at.minute == token.first_accessed_at.second == 59
+        assert token.first_accessed_at.minute == token.first_accessed_at.second == 0
         retained_times = await db_session.execute(
             text("SELECT voted_at FROM votes WHERE election_id = :id"),
             {"id": data["election_id"]},

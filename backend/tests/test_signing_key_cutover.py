@@ -404,7 +404,7 @@ def _vote_service(votes, cutover):
                     return_value=MagicMock(all=MagicMock(return_value=votes))
                 )
             ),
-            MagicMock(scalar=MagicMock(return_value=cutover)),
+            MagicMock(one=MagicMock(return_value=(cutover, None))),
         ]
     )
     return ElectionService(db)
@@ -577,3 +577,24 @@ class TestVoteKeyCutoverInDatabase(TestElectionSetup):
         assert sorted(r["signing_key_id"] or "" for r in recorded) == sorted(
             ["", vote_signing_key_id(_DEDICATED)]
         )
+        dedicated = next(r for r in recorded if r["signing_key_id"])
+        bucket = svc._ensure_utc(dedicated["voted_at"])
+        assert bucket.minute == bucket.second == 0
+        assert await svc._vote_key_cutover(vote_signing_key_id(_DEDICATED)) == (
+            bucket + timedelta(minutes=59, seconds=59)
+        )
+
+        # An exact-time dedicated ballot can be the tighter upper bound,
+        # even if its recorded time is later than the anonymous bucket start.
+        precise = bucket + timedelta(minutes=20)
+        db_session.add(
+            Vote(
+                election_id=data["election_id"],
+                candidate_id=data["candidate_a_id"],
+                position="Chief",
+                voted_at=precise,
+                signing_key_id=vote_signing_key_id(_DEDICATED),
+            )
+        )
+        await db_session.flush()
+        assert await svc._vote_key_cutover(vote_signing_key_id(_DEDICATED)) == precise
