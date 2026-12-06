@@ -100,6 +100,7 @@ from app.schemas.training import (
     TrainingRequirementUpdate,
     UserTrainingStats,
     grandfathering_error,
+    moved_period_day_errors,
 )
 from app.services.integration_services.notification_dispatch import (
     notify_entity_created,
@@ -2223,6 +2224,19 @@ async def update_requirement(
     if not requirement:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Requirement not found"
+        )
+
+    # Both paths: a copy for new members carries the stored boundaries too.
+    period_errors = moved_period_day_errors(requirement, updates)
+    if period_errors:
+        # The validation handler's shape (main.py), so the editor flags the
+        # boundary and saves the rest of the edit without it.
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=[
+                {"field": field, "message": message}
+                for field, message in period_errors.items()
+            ],
         )
 
     if (

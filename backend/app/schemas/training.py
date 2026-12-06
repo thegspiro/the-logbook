@@ -455,16 +455,45 @@ def _period_day_error(
     return None
 
 
+_PERIOD_BOUNDARIES = (
+    ("period_start_month", "period_start_day", "start"),
+    ("period_end_month", "period_end_day", "end"),
+)
+
+
 def _check_period_days(model) -> None:
-    for month_field, day_field, which in (
-        ("period_start_month", "period_start_day", "start"),
-        ("period_end_month", "period_end_day", "end"),
-    ):
+    for month_field, day_field, which in _PERIOD_BOUNDARIES:
         error = _period_day_error(
             getattr(model, month_field), getattr(model, day_field), which
         )
         if error:
             raise ValueError(error)
+
+
+def moved_period_day_errors(stored, updates: dict) -> dict[str, str]:
+    """Request key -> why, for each period boundary an edit moves onto a day
+    its month does not have (TR2-32).
+
+    Checked against the stored requirement rather than in the update schema:
+    the editor resends every period value on each save, and a requirement
+    stored before TR2-32 may still end "June 31". A boundary the edit leaves
+    where it was is not refused, or such a requirement could never be renamed;
+    the grader clamps it as it always has. A moved one is refused on the half
+    that moved, the day when the day changed and otherwise the month, so the
+    editor can flag that box and save the rest of the edit.
+    """
+    errors: dict[str, str] = {}
+    for month_field, day_field, which in _PERIOD_BOUNDARIES:
+        old_month = getattr(stored, month_field)
+        old_day = getattr(stored, day_field)
+        month = updates.get(month_field, old_month)
+        day = updates.get(day_field, old_day)
+        if (month, day) == (old_month, old_day):
+            continue
+        error = _period_day_error(month, day, which)
+        if error:
+            errors[day_field if day != old_day else month_field] = error
+    return errors
 
 
 class TrainingRequirementBase(BaseModel):
@@ -789,13 +818,6 @@ class TrainingRequirementUpdate(RefusesNull):
     @classmethod
     def _validate_training_type(cls, v: Optional[str]) -> Optional[str]:
         return validate_enum_value(v, ModelTrainingType, "training_type")
-
-    @model_validator(mode="after")
-    def _validate_period_days(self) -> "TrainingRequirementUpdate":
-        # Checks a pair the edit sends; a pair half of which is stored is not
-        # known here.
-        _check_period_days(self)
-        return self
 
     null_refused = frozenset(
         {
