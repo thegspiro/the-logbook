@@ -593,9 +593,12 @@ const EditRecordPanel: React.FC<{
         return;
       }
 
-      await trainingService.updateRecord(recordId, updates);
+      const saved = await trainingService.updateRecord(recordId, updates);
       savedWhileOpen.current = true;
       if (hoursInvalid) {
+        // The editor stays open, so the next save is measured against what
+        // this one stored; the inputs and the hours flag are left as they are.
+        setRecord(saved);
         toast.success('Training record saved, except the hours. Fix them and save again.');
       } else {
         toast.success('Training record updated');
