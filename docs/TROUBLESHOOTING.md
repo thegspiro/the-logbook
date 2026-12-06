@@ -9245,6 +9245,28 @@ Worth internalising, because the shape is identical every time: **two revision i
 
 _Consolidated from the former `wiki/Troubleshooting-Containers.md` (2026-08-08)._
 
+### Local uploads fail with `PermissionError` under `/app/uploads`
+
+Fresh Compose volumes take their ownership from the backend image. Rebuilding
+the image does not repair an existing, root-owned `uploads` volume. If
+`docker compose exec backend stat -c '%u:%g %a' /app/uploads` reports
+`0:0 755`, back up the volume and run the following from the Compose project
+directory to change ownership of the volume root without deleting stored files:
+
+```bash
+backend=$(docker compose ps -q backend)
+volume=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/uploads"}}{{.Name}}{{end}}{{end}}' "$backend")
+image=$(docker inspect --format '{{.Image}}' "$backend")
+test -n "$volume" && docker run --rm --network=none --user 0:0 \
+  --cap-drop=ALL --cap-add=CHOWN --mount "type=volume,src=$volume,dst=/uploads" \
+  --entrypoint chown "$image" 1000:1000 /uploads
+```
+
+Check that the application user can now write with
+`docker compose exec backend test -w /app/uploads`. This procedure is for
+the Compose named volume; for a bind mount, correct the directory ownership
+on the host instead.
+
 ### Container Won't Start
 
 #### Check Logs
