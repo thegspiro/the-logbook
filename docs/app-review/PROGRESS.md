@@ -4598,12 +4598,14 @@ secrets redacted for non-admins. See
   page and embed, including a full CSV export and a builder that no longer
   reads a failed load as an empty form. No new flags. Gate clean. Next: B14
   grants & fundraising.
+
 - **B16 reports & analytics ✅ (pass 8).** Verified the new amend
   re-verification is enforced server-side. Fixed RPT2-63 (cancelled events'
   check-ins), RPT2-64 (a scheduled report sent twice by an overlapping manual
   run) and RPT2-66 to RPT2-74 (builder number boxes, item removal, starters,
   stale lists and reports, Compare's period, error and double run). No new
   flags. Gate clean. Next: B17 events.
+
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
   **6 fixed, 0 flagged:**
