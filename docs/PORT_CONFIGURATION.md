@@ -15,9 +15,9 @@ port therefore needs no frontend change — only `.env` and `ALLOWED_ORIGINS`.
 
 **Access Points:**
 
-- **Frontend (Web UI)**: http://YOUR-UNRAID-IP:**7880**
-- **Backend API**: http://YOUR-UNRAID-IP:**7881**
-- **API Documentation**: http://YOUR-UNRAID-IP:**7881/docs**
+- **Frontend (Web UI)**: your public HTTPS URL; the reverse proxy forwards to port **7880** on the Unraid host
+- **Backend API**: `/api/v1` at the same public HTTPS URL; port **7881** is published by default but should not be forwarded to the internet
+- **API Documentation**: disabled in the production configuration
 - **Public website** (the department's own, 404 until published): http://YOUR-UNRAID-IP:**7882** — see [PUBLIC_WEBSITE.md](./PUBLIC_WEBSITE.md)
 
 **Configuration:**
@@ -55,7 +55,7 @@ BACKEND_PORT=3001
 
 With the production override (`docker-compose.prod.yml`), port 3001 is not
 published on the host; reach the API through the frontend at
-`http://localhost:3000/api/v1`.
+`/api/v1` on the frontend's public HTTPS origin.
 
 **Why these ports?**
 
@@ -102,11 +102,9 @@ VITE_API_URL=/api/v1
 **Configuration:**
 
 ```env
-# In .env file
+# In .env when using docker-compose.proxy.yml
 NGINX_HTTP_PORT=80
 NGINX_HTTPS_PORT=443
-FRONTEND_PORT=3000  # Internal only
-BACKEND_PORT=3001   # Internal only
 ```
 
 **Why these ports?**
@@ -119,12 +117,12 @@ BACKEND_PORT=3001   # Internal only
 
 ## Quick Reference Table
 
-| Deployment         | Frontend Port | Backend Port | Access URL              |
-| ------------------ | ------------- | ------------ | ----------------------- |
-| **Unraid**         | **7880**      | **7881**     | http://unraid-ip:7880   |
-| Docker Compose     | 3000          | 3001         | http://localhost:3000   |
-| Native Dev         | 3000          | 3001         | http://localhost:3000   |
-| Production (Nginx) | 443           | 443          | https://your-domain.com |
+| Deployment         | Frontend Port | Backend Port  | Access URL              |
+| ------------------ | ------------- | ------------- | ----------------------- |
+| **Unraid**         | **7880**      | **7881**      | https://your-domain.com |
+| Docker Compose     | 3000          | 3001          | http://localhost:3000   |
+| Native Dev         | 3000          | 3001          | http://localhost:3000   |
+| Production (Nginx) | 443           | Not published | https://your-domain.com |
 
 ---
 
@@ -143,7 +141,6 @@ BACKEND_PORT=3001   # Internal only
    ```
 3. Restart containers:
    ```bash
-   docker-compose down
    docker-compose up -d
    ```
 
@@ -157,7 +154,8 @@ BACKEND_PORT=3001   # Internal only
 ### For Native Development:
 
 1. **Frontend**: Edit `vite.config.ts` to change port
-2. **Backend**: Change `PORT` in backend `.env` or use `--port` flag:
+2. **Backend**: To override the port in `npm run dev:backend`, run Uvicorn
+   directly from `backend/` in the active Python environment:
    ```bash
    uvicorn main:app --reload --port 8000
    ```
@@ -170,13 +168,13 @@ BACKEND_PORT=3001   # Internal only
 
 These are typically **internal only** (not exposed to host):
 
-| Service       | Port | Exposed? | Configuration                |
-| ------------- | ---- | -------- | ---------------------------- |
-| MySQL         | 3306 | Optional | `DB_PORT` in .env            |
-| Redis         | 6379 | Optional | `REDIS_PORT` in .env         |
-| Elasticsearch | 9200 | Optional | `ELASTICSEARCH_PORT` in .env |
-| MinIO API     | 9000 | Optional | `MINIO_PORT` in .env         |
-| MinIO Console | 9001 | Optional | `MINIO_CONSOLE_PORT` in .env |
+| Service       | Port | Published by default? | Configuration           |
+| ------------- | ---- | --------------------- | ----------------------- |
+| MySQL         | 3306 | No                    | Bundled Compose service |
+| Redis         | 6379 | No                    | Bundled Compose service |
+| Elasticsearch | 9200 | No                    | `with-search` profile   |
+| MinIO API     | 9000 | No                    | `with-s3` profile       |
+| MinIO Console | 9001 | No                    | `with-s3` profile       |
 
 **Note**: For security, these ports should only be exposed if you need direct access for administration.
 
@@ -214,12 +212,14 @@ These are typically **internal only** (not exposed to host):
 
 ### Unraid: Cannot Access from Other Devices
 
-1. **Check Unraid IP**: Go to Settings → Network Settings
+1. **Check the reverse proxy**: Verify that the public HTTPS hostname resolves
+   and that the proxy forwards to port 7880 on the Unraid host.
 2. **Update `ALLOWED_ORIGINS`** in `/mnt/user/appdata/the-logbook/.env` to the
    address the other devices open (no frontend rebuild is needed — the frontend
    calls the API on its own origin):
    ```env
-   ALLOWED_ORIGINS=http://UNRAID-IP:7880
+   ALLOWED_ORIGINS=https://logbook.example.org
+   FRONTEND_URL=https://logbook.example.org
    ```
 3. **Apply it**:
    ```bash
@@ -231,27 +231,25 @@ These are typically **internal only** (not exposed to host):
 
 ## CORS Configuration
 
-If frontend and backend are on **different ports or domains**, ensure CORS is configured:
-
-**In backend `.env`**:
+Set `ALLOWED_ORIGINS` to the origin users open, even when the frontend and
+API share one origin: the backend also uses this setting for trusted hosts.
+Use the project root `.env` for Compose or `backend/.env` for native development.
 
 ```env
-# For Unraid (both on same IP, different ports)
-ALLOWED_ORIGINS=["http://YOUR-UNRAID-IP:7880"]
+# For a local trial or native development
+ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 
-# For Docker Compose
-ALLOWED_ORIGINS=["http://localhost:3000"]
-
-# For development
-ALLOWED_ORIGINS=["http://localhost:3000"]
-
-# For production
-ALLOWED_ORIGINS=["https://your-domain.com"]
+# For production, including Unraid
+ALLOWED_ORIGINS=https://logbook.example.org
 ```
 
 ---
 
 ## Environment-Specific Configuration
+
+Compose reads `.env` by default. If you keep a separate file such as
+`.env.staging`, pass it explicitly (for example,
+`docker compose --env-file .env.staging up -d`).
 
 ### Development (.env.development)
 
