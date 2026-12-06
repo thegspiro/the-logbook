@@ -42,9 +42,11 @@ and:
   number (stations) or a unit number (apparatus) with a carried row and every
   field it saves is equal, it is that row, left exactly as it is and handed its
   id. If it differs in anything, the draft is out of date: the save is refused
-  with a 409 asking the owner to reload the page, and nothing is changed. A
-  stale "North #2, 40 Oak St" can no longer overwrite the saved "North #2, 20
-  Main St".
+  with a 409 and nothing is changed. A stale "North #2, 40 Oak St" can no
+  longer overwrite the saved "North #2, 20 Main St". The message tells the
+  owner to remove the row (the saved station or unit is kept) and change it
+  under Facilities or Scheduling after setup. It does not suggest a reload: the
+  browser's draft may be the stale tab's own, so a reload need not recover.
 - **Nothing the draft does not identify is deleted.** An empty or stale draft
   keeps every carried row, on this save and later ones in the session. Rows the
   session wrote itself are still replaced, so Skip still clears them.
@@ -57,8 +59,16 @@ and:
 Before ONB2-12, the same resave after a lapse failed on the station number index
 or saved the rows twice. What remains: a station saved before a lapse cannot be
 removed or edited from a draft that has no record id for it (one written before
-this change, or on another device); reloading picks up the ids another tab in the
-same browser saved, and otherwise it is changed under Facilities. The endpoint
+this change, or on another device); it is changed under Facilities.
+
+The session renewal itself no longer deletes the draft. On a 401 the client
+restarted the session through `clearSession`, which also removed the persisted
+draft (every step's, not only this one's); only a later store write put it back,
+so a renewal followed by a reload lost setup progress. It now clears only the
+session id and CSRF token. Reset and completion still clear the draft. The wipe
+protected nothing: the tab's in-memory draft was rewritten on its next change
+whatever the renewal did, and the server, not the draft, decides what a new
+session carries over. The endpoint
 tests in `test_onboarding_session_step_carryover.py` cover each case against
 real saved rows, and the page tests check the id is kept and sent back.
 

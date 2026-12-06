@@ -900,6 +900,7 @@ async def _plan_row_step(
     submitted: list[tuple[Optional[str], dict[str, Any]]],
     keys: tuple[str, ...],
     noun: str,
+    edit_elsewhere: str,
 ) -> _RowPlan:
     """Decide what a stations or apparatus save does to the rows already saved.
 
@@ -918,7 +919,9 @@ async def _plan_row_step(
       row only as an unchanged replay -- every stored column equal -- and the
       saved row is left exactly as it is. If it differs in anything, the
       draft is out of date: the row is refused rather than overwriting what
-      another tab saved, and the owner is asked to reload.
+      another tab saved. Reloading does not help -- the browser's draft may
+      be this tab's own -- so the owner is told to drop the row (the saved
+      one is kept) and change it ``edit_elsewhere`` after setup.
     * A row to be inserted whose number a kept carried row holds is refused,
       rather than deleting that row to make room.
 
@@ -977,8 +980,9 @@ async def _plan_row_step(
             f'"{values[keys[0]]}" was changed elsewhere: '
             f"{', '.join(describe(i) for i in sharing)}, saved earlier in setup, "
             f"shares its {' or '.join(_ROW_KEY_LABELS[k] for k in keys)} but not "
-            f"its other details. Reload this page to load the current {noun}s, "
-            "then make your change."
+            f"its other details. Remove this row to continue: the saved {noun} is "
+            f"kept as it is, and can be changed {edit_elsewhere} once setup is "
+            "finished."
         )
 
     kept = [i for i in carried if i not in edited]
@@ -2533,6 +2537,7 @@ async def save_session_stations(
             ],
             ("name", "facility_number"),
             noun="station",
+            edit_elsewhere="under Facilities",
         )
         inserting = [r for r, replay in zip(rows, plan.replayed) if not replay]
         await _refuse_taken_station_numbers(
@@ -2707,6 +2712,7 @@ async def save_session_apparatus(
             ],
             ("unit_number",),
             noun="unit",
+            edit_elsewhere="under Scheduling",
         )
     except _RowConflict as e:
         # See save_session_stations.

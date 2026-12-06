@@ -182,10 +182,8 @@ class SecureApiClient {
     sessionStorage.setItem('onboarding_csrf_token', csrfToken);
   }
 
-  /**
-   * Clear session
-   */
-  clearSession(options: { preserveAuth?: boolean } = {}): void {
+  /** Forget this tab's session id and CSRF token, and their legacy copies. */
+  private clearCredentials(): void {
     this.sessionId = null;
     this.csrfToken = null;
     sessionStorage.removeItem('onboarding_session_id');
@@ -195,6 +193,15 @@ class SecureApiClient {
     this.deleteCookie('onboarding_csrf_token');
     // Clean up legacy localStorage CSRF token if it exists
     localStorage.removeItem('csrf_token');
+  }
+
+  /**
+   * End setup in this browser: the session and the persisted draft. For reset
+   * and completion only -- a session that merely timed out is renewed by
+   * `request` without touching the draft, which belongs to the same setup.
+   */
+  clearSession(options: { preserveAuth?: boolean } = {}): void {
+    this.clearCredentials();
     localStorage.removeItem('onboarding_data');
     localStorage.removeItem('onboarding-storage');
     // Resets and stale-session recovery must discard the auth hint. Normal
@@ -348,7 +355,12 @@ class SecureApiClient {
         // session, and retry the original request exactly once.
         if (response.status === 401 && this.sessionId && !_isRetry) {
           const authHint = localStorage.getItem('has_session');
-          this.clearSession();
+          // Credentials only. The draft is the same setup's progress: the new
+          // session resumes it (the server carries the organization and the
+          // saved stations and apparatus across), and deleting it here left a
+          // reload with nothing whenever no store write followed the renewal.
+          this.clearCredentials();
+          localStorage.removeItem('has_session');
           const startResp = await this.startSession();
           if (startResp.data) {
             // Once the System Owner exists, /onboarding/start succeeds only for
