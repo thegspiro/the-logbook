@@ -161,6 +161,31 @@ describe('ReviewSubmissionsPage — record editor', () => {
     expect(hours).toHaveAccessibleDescription(/enter the hours/i);
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
   });
+
+  // Devin review 4818802470: after a save that left the hours out, the next
+  // save measured against the record as it was before, so putting a saved
+  // field back to its old value sent nothing and the first save's value stuck.
+  it('measures the next save against what the partial save stored', async () => {
+    updateRecord.mockResolvedValueOnce({ ...correctedRecord, instructor: 'Casey' });
+    const user = await openEditor();
+
+    const hours = await screen.findByLabelText('Hours Completed');
+    await user.clear(hours);
+    const instructor = screen.getByLabelText('Instructor');
+    await user.clear(instructor);
+    await user.type(instructor, 'Casey');
+    getPendingSubmissions.mockReturnValue(deferred<unknown[]>().promise);
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => expect(updateRecord).toHaveBeenCalledTimes(1));
+
+    await user.type(screen.getByLabelText('Hours Completed'), '20');
+    await user.clear(screen.getByLabelText('Instructor'));
+    await user.type(screen.getByLabelText('Instructor'), 'Capt. Reyes');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(updateRecord).toHaveBeenCalledTimes(2));
+    expect(updateRecord).toHaveBeenNthCalledWith(2, 'rec-1', { instructor: 'Capt. Reyes' });
+  });
 });
 
 describe('ReviewSubmissionsPage — reviewing a pending submission', () => {
