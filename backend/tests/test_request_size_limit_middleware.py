@@ -13,6 +13,7 @@ import json
 import httpx
 import pytest
 from fastapi import FastAPI, File, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.requests import ClientDisconnect
 
 from app.core.security_middleware import RequestSizeLimitMiddleware
@@ -21,6 +22,7 @@ pytestmark = pytest.mark.unit
 
 LIMIT = 400
 TOO_LARGE = {"detail": "Request body too large"}
+ORIGIN = "https://app.example.org"
 
 
 def _build_app() -> RequestSizeLimitMiddleware:
@@ -44,6 +46,13 @@ def _build_app() -> RequestSizeLimitMiddleware:
             body = b""
         return {"size": len(body)}
 
+    # Same order as main.py: CORS inside the size limiter.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[ORIGIN],
+        allow_credentials=True,
+        allow_methods=["POST"],
+    )
     return RequestSizeLimitMiddleware(app, max_body_size=LIMIT)
 
 
@@ -121,6 +130,18 @@ class TestOversizedBodyIs413OnBothPaths:
         async with _client() as client:
             response = await client.post("/swallow", content=_stream(b"x" * 1000))
         assert response.status_code == 413
+        assert response.json() == TOO_LARGE
+
+    async def test_streamed_413_keeps_cors_headers_for_allowed_origin(self):
+        async with _client() as client:
+            response = await client.post(
+                "/json",
+                content=_stream(json.dumps({"k": "v" * 1000}).encode()),
+                headers={"content-type": "application/json", "origin": ORIGIN},
+            )
+        assert response.status_code == 413
+        assert response.headers["access-control-allow-origin"] == ORIGIN
+        assert response.headers["access-control-allow-credentials"] == "true"
         assert response.json() == TOO_LARGE
 
     async def test_streamed_body_within_limit_is_served(self):

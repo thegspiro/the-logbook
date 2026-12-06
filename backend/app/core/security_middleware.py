@@ -812,8 +812,19 @@ class RequestSizeLimitMiddleware:
                     # (FastAPI's 400 "error parsing the body", or a success
                     # from an endpoint that ignores it) would hide that the
                     # body was simply too large.
+                    # CORSMiddleware sits inside this one, so the CORS headers
+                    # it put on the app's response are carried over; without
+                    # them a browser hides the 413 from a cross-origin caller.
                     replaced = True
-                    await self._send_413(send)
+                    await self._send_413(
+                        send,
+                        [
+                            (name, value)
+                            for name, value in message.get("headers") or []
+                            if name.lower().startswith(b"access-control-")
+                            or name.lower() == b"vary"
+                        ],
+                    )
                     return
                 response_started = True
             elif replaced:
@@ -833,12 +844,15 @@ class RequestSizeLimitMiddleware:
             await self._send_413(send)
 
     @staticmethod
-    async def _send_413(send: Send) -> None:
+    async def _send_413(
+        send: Send, extra_headers: list[tuple[bytes, bytes]] | None = None
+    ) -> None:
         await send(
             {
                 "type": "http.response.start",
                 "status": 413,
-                "headers": [(b"content-type", b"application/json")],
+                "headers": [(b"content-type", b"application/json")]
+                + (extra_headers or []),
             }
         )
         await send(
