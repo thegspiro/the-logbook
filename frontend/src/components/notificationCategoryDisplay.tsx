@@ -75,7 +75,7 @@ const CATEGORY_ALIASES: Record<string, string> = {
   training_submission_update: 'training',
 };
 
-export function getCategoryDisplay(category: string | undefined): CategoryDisplay {
+export function getCategoryDisplay(category: string | null | undefined): CategoryDisplay {
   if (!category) {
     return { icon: <Wrench className="h-4 w-4" />, color: 'text-theme-text-muted', label: 'Notification' };
   }
