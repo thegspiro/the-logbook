@@ -34,7 +34,7 @@ import {
   PRIORITY_COLORS,
 } from '../types';
 import { grantsService } from '../services/api';
-import { formatDate } from '../../../utils/dateFormatting';
+import { calendarDaysFromToday, formatDate } from '../../../utils/dateFormatting';
 import { formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -158,8 +158,10 @@ interface PipelineCardProps {
 const PipelineCard: React.FC<PipelineCardProps> = ({ application, timezone, nameOf }) => {
   const navigate = useNavigate();
 
-  const deadlineDate = application.applicationDeadline ? new Date(application.applicationDeadline) : null;
-  const isOverdue = deadlineDate ? deadlineDate < new Date() : false;
+  // A calendar date: overdue from the day after it, in the department's zone,
+  // not from UTC midnight at its start.
+  const daysLeft = calendarDaysFromToday(application.applicationDeadline, timezone);
+  const isOverdue = daysLeft !== null && daysLeft < 0;
 
   return (
     <button

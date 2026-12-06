@@ -41,6 +41,7 @@ const SAVED: ScreeningInfoPage = {
   preparation_instructions: 'Bring ID.',
   general_information: null,
   faq_entries: [{ question: 'Do I fast?', answer: 'Yes.' }],
+  content_format: 'text',
   updated_at: '2026-12-01T00:00:00Z',
   documents: [],
   documents_folder_id: null,
@@ -57,17 +58,46 @@ const sentPayload = (): ScreeningInfoPageUpdate => updateInfoPage.mock.calls[0]?
 
 describe('buildInfoPagePayload', () => {
   it('sends every field, a blank one as null, and drops empty FAQ rows', () => {
-    const values = { ...infoPageTextValues(SAVED), phone: '  ', office_name: ' New Clinic ' };
+    const values = {
+      ...infoPageTextValues(SAVED),
+      phone: '  ',
+      office_name: ' New Clinic ',
+      // The editor's empty document holds no words, so it is cleared.
+      general_information: '<p></p>',
+    };
     const payload = buildInfoPagePayload(values, [
-      { question: ' Q ', answer: ' A ' },
-      { question: '', answer: '' },
+      { question: ' Q ', answer: '<p>A</p>' },
+      { question: '', answer: '<p></p>' },
     ]);
 
     expect(payload.office_name).toBe('New Clinic');
     expect(payload.phone).toBeNull();
     expect(payload.general_information).toBeNull();
-    expect(Object.keys(payload)).toHaveLength(13);
-    expect(payload.faq_entries).toEqual([{ question: 'Q', answer: 'A' }]);
+    // The twelve fields, the FAQ and the format: nothing is left out.
+    expect(Object.keys(payload)).toHaveLength(14);
+    expect(payload.content_format).toBe('html');
+    expect(payload.faq_entries).toEqual([{ question: 'Q', answer: '<p>A</p>' }]);
+  });
+
+  it('opens a plain-text page as paragraphs, keeping text that looks like markup as text', () => {
+    const values = infoPageTextValues({
+      ...SAVED,
+      preparation_instructions: 'Bring <ID>\n\nAnd glasses',
+    });
+
+    expect(values.preparation_instructions).toBe('<p>Bring &lt;ID&gt;</p><p>And glasses</p>');
+    // Office fields are never formatted.
+    expect(values.office_name).toBe('Old Clinic');
+  });
+
+  it('opens a formatted page as it is stored', () => {
+    const values = infoPageTextValues({
+      ...SAVED,
+      content_format: 'html',
+      preparation_instructions: '<ul><li>ID</li></ul>',
+    });
+
+    expect(values.preparation_instructions).toBe('<ul><li>ID</li></ul>');
   });
 });
 
@@ -100,8 +130,10 @@ describe('ScreeningInfoPageForm', () => {
     const payload = sentPayload();
     expect(payload.phone).toBeNull();
     expect(payload.office_name).toBe('Northside Health');
-    expect(payload.preparation_instructions).toBe('Bring ID.');
-    expect(payload.faq_entries).toEqual([{ question: 'Do I fast?', answer: 'Yes.' }]);
+    // A plain page is saved back as the paragraphs the editor opened.
+    expect(payload.preparation_instructions).toBe('<p>Bring ID.</p>');
+    expect(payload.faq_entries).toEqual([{ question: 'Do I fast?', answer: '<p>Yes.</p>' }]);
+    expect(payload.content_format).toBe('html');
   });
 
   it('adds and removes FAQ entries', async () => {
@@ -110,13 +142,30 @@ describe('ScreeningInfoPageForm', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Add question' }));
     await user.type(screen.getByLabelText('Question 2'), 'Can I reschedule?');
-    const secondAnswer = screen.getAllByLabelText('Answer')[1];
-    expect(secondAnswer).toBeDefined();
-    await user.type(secondAnswer as HTMLElement, 'Call the clinic.');
+    await user.type(await screen.findByRole('textbox', { name: 'Answer to question 2' }), 'Call the clinic.');
     await user.click(screen.getByRole('button', { name: 'Remove question 1' }));
     await user.click(screen.getByRole('button', { name: 'Save page' }));
 
-    expect(sentPayload().faq_entries).toEqual([{ question: 'Can I reschedule?', answer: 'Call the clinic.' }]);
+    expect(sentPayload().faq_entries).toEqual([{ question: 'Can I reschedule?', answer: '<p>Call the clinic.</p>' }]);
+  });
+
+  it('keeps each answer with its question when an earlier one is removed', async () => {
+    // The editors read their value once, as they mount; rows keyed by position
+    // would hand the first row's editor to the second after a removal.
+    const user = userEvent.setup();
+    getInfoPage.mockResolvedValue({
+      ...SAVED,
+      faq_entries: [
+        { question: 'First?', answer: 'One.' },
+        { question: 'Second?', answer: 'Two.' },
+      ],
+    });
+    renderForm();
+
+    await user.click(await screen.findByRole('button', { name: 'Remove question 1' }));
+
+    expect(screen.getByLabelText('Question 1')).toHaveValue('Second?');
+    expect(await screen.findByRole('textbox', { name: 'Answer to question 1' })).toHaveTextContent('Two.');
   });
 
   it('refuses a question without an answer before sending anything', async () => {

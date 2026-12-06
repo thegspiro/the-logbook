@@ -1155,6 +1155,7 @@ async def update_campaign(
             campaign_id=str(campaign_id),
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
+            user_id=str(current_user.id),
         )
         if not campaign:
             raise HTTPException(

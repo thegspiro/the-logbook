@@ -4711,6 +4711,7 @@ const SCREENING_INFO_PAGE = {
     { question: 'Do I need to fast?', answer: 'Yes, nothing but water for 8 hours before the blood draw.' },
     { question: 'Can I reschedule?', answer: 'Call the clinic at least 24 hours ahead.' },
   ],
+  content_format: 'text',
   updated_at: '2026-12-01T12:00:00Z',
   documents: [
     {

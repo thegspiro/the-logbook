@@ -7,14 +7,13 @@
  * less expenses, both as the officer entered them.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarHeart, MapPin, Pencil, Plus } from 'lucide-react';
 import { fundraisingService } from '../services/api';
 import { FundraisingEventStatus } from '../types';
 import type { FundraisingCampaign, FundraisingEvent } from '../types';
 import { formatDateTime } from '@/utils/dateFormatting';
 import { formatCurrency } from '@/utils/currencyFormatting';
-import { getErrorMessage } from '@/utils/errorHandling';
 import { useTimezone } from '@/hooks/useTimezone';
 import { useAuthStore } from '@/stores/authStore';
 import { EmptyState } from '@/components/ux/EmptyState';
@@ -45,21 +44,30 @@ const FundraisingEventsPage: React.FC = () => {
   const [campaigns, setCampaigns] = useState<FundraisingCampaign[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
 
+  // Only the newest request may set the list: a filter pressed while an
+  // earlier one is in flight must not be replaced by the earlier answer. A
+  // failure clears the list and says so, rather than leaving the previous
+  // filter's rows under the newly pressed one.
+  const loadRequest = useRef(0);
   const loadEvents = useCallback(async () => {
+    const request = ++loadRequest.current;
     try {
       const rows = await fundraisingService.listFundraisingEvents({
         ...(statusFilter ? { status: statusFilter } : {}),
         limit: LIST_LIMIT,
       });
+      if (request !== loadRequest.current) return;
       setEvents(rows);
-      setError(null);
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Could not load fundraising events.'));
+      setLoadFailed(false);
+    } catch {
+      if (request !== loadRequest.current) return;
+      setEvents([]);
+      setLoadFailed(true);
     } finally {
-      setIsLoading(false);
+      if (request === loadRequest.current) setIsLoading(false);
     }
   }, [statusFilter]);
 
@@ -114,12 +122,6 @@ const FundraisingEventsPage: React.FC = () => {
     <div className="space-y-6">
       {header}
 
-      {error && (
-        <p role="alert" className="alert-danger rounded-lg p-4 text-sm">
-          {error}
-        </p>
-      )}
-
       <div className="segmented-group flex flex-wrap gap-1" role="group" aria-label="Filter by status">
         {STATUS_TABS.map((tab) => (
           <button
@@ -138,7 +140,14 @@ const FundraisingEventsPage: React.FC = () => {
         ))}
       </div>
 
-      {events.length === 0 ? (
+      {loadFailed ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The fundraising events could not be loaded.</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadEvents()}>
+            Try again
+          </button>
+        </div>
+      ) : events.length === 0 ? (
         <EmptyState
           icon={CalendarHeart}
           title="No fundraising events found"

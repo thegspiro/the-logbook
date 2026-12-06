@@ -2,7 +2,8 @@
 
 **Prefix:** `GF2` · **Iteration:** B14 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7)
+2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 **Backend:** `endpoints/grants.py` (1,842 L, 45 endpoints), `services/grant_service.py`
 (1,000 L), `services/fundraising_service.py` (540 L), model `models/grant.py`
@@ -12,6 +13,116 @@
 (state machine), GF-8 (anonymity), GF-9 (float/PII) left open.
 
 ---
+
+## Pass 8 (2026-12-05) — the public fundraising goals, pass 7's open list, and stale screens: 9 fixed, 5 flagged
+
+### Scope
+
+New since pass 7: `88ba4f44d` (fundraising goals on the public Support page)
+and `dfd7d4946`, whose only grants change is the opportunities search
+placeholder. This pass reviewed the new public surface first, then pass 7's
+open list. Both reads were delegated, and every finding was re-checked against
+the code before it was recorded. Each fix has a test that was red on the
+unfixed code, except GF2-40, a type-only change.
+
+**The public Support page leaks nothing.** A campaign is listed only when it is
+in the department, Active, not deleted, marked for the website, the `grants`
+module is on and both website switches are on. The goal, amount raised and
+progress are each off until chosen, and no donor data is read. The amount
+raised is `current_amount`, the Decimal sum of completed donations only, so
+refunded, pending and failed gifts are excluded. The page is rate limited,
+sent `no-store`, and escapes its output. The opt-in gates the listing (pitfall
+#19 holds).
+
+### Fixed
+
+#### GF2-31 — LOW-MED — Publishing a campaign on the website was not audited — ✅ FIXED
+
+The website's own switches were audited; a campaign's four public choices were
+not. `update_campaign` now writes `campaign_public_website_changed` naming the
+user and each changed choice's old and new value, and nothing when they are
+unchanged. Tests: `TestPublicWebsiteChoicesAreAudited`.
+
+#### GF2-37 — MED — A donation edit could undo a Zeffy refund — ✅ FIXED
+
+The edit always sent the loaded amount and payment status, so a form opened
+before a refund marked the gift Completed again. Each is now sent only when the
+user changed it; the backend leaves an omitted field alone. The existing "saves
+every field" test was changed to match, with the reason in its commit.
+
+#### GF2-38 — MED — Deadlines read as UTC midnight — ✅ FIXED
+
+The pipeline card read a deadline overdue all through its own day; west of UTC
+in the evening an opportunity due tomorrow read "0d left" and one due today
+"Expired"; a compliance task due today read overdue. All three use
+`calendarDaysFromToday(date, tz)`, and a deadline today reads "Due today".
+
+#### GF2-39 — LOW-MED — The dashboard showed "Unknown", omitted stages, and read $0 on failure — ✅ FIXED
+
+Recent Donations named directory donors as "Unknown"; the pipeline chips left
+out Internal Review and Denied; a failed load showed every figure as $0 once
+its banner cleared; and the chip names ran together ("Researching0"). All four
+are fixed, and a failed load offers Try again.
+
+#### GF2-40 — LOW — `PipelineSummaryItem` was typed in the wrong casing — ✅ FIXED (type only)
+
+`pipeline_summary` is a list of plain dicts, so it is sent snake_case while the
+rest of the response is camelCase. Nothing read the field yet; the type now
+matches the wire.
+
+#### GF2-41 — LOW-MED — Pledges and Fundraising Events kept stale rows — ✅ FIXED
+
+An earlier response could replace a later one, and a failed reload left the
+previous filter's rows under an error line. Only the newest request writes, and
+a failure clears the list and offers Try again.
+
+#### GF2-42 — LOW-MED — Reports showed the previous range after a failure — ✅ FIXED
+
+Same newest-request guard; each tab has its own failed state with Try again.
+
+#### GF2-43 — LOW-MED — A failed Zeffy payments load read "No Zeffy payments" — ✅ FIXED
+
+The list and the connection shared one error state, so the connection loading
+cleared the list's error. The list has its own failure state, the guard, and
+Try again.
+
+#### GF2-44 — LOW-MED — Pickers showed the wrong link — ✅ FIXED
+
+A pledge or event linked to a donor or campaign the dialog does not list showed
+the first option while saving kept the link; an application linked to a retired
+opportunity showed "-- None --" and could not be unlinked. The dialogs show the
+link as "(not in this list)", and the application form lists the retired
+opportunity, marked, so it can be removed.
+
+### Flagged — owner decisions (`KNOWN_LIMITATIONS.md`)
+
+- **GF2-32 (LOW-MED) —** an Active campaign outside its dates is still listed
+  publicly, and an ended one sorts first; the dashboard hides it.
+- **GF2-33 (LOW) —** a pledge's donor can change while another donor's gifts
+  stay linked to it.
+- **GF2-34 (LOW) —** two simultaneous "awarded" updates can each generate
+  compliance tasks.
+- **GF2-35 (LOW) —** a view-only user can tie some anonymous gifts to donors,
+  through notes and the pledge list (with GF2-28).
+- GF2-27 to GF2-30 are unchanged; GF2-36 (other campaign edits unaudited)
+  belongs to GF2-29.
+
+### Open (LOW)
+
+- Every campaign card's "Public website" button has the same name, with no
+  campaign in it.
+- The dashboard could carry donor names in its response, and the pipeline
+  summary could get a typed schema.
+
+### Completion gate
+
+- Backend: `flake8`, `black`, `isort` clean on changed files; `mypy_ratchet.py`
+  0 errors; `check_endpoint_permissions.py --strict` 0 errors; the grants,
+  fundraising, Zeffy, donation, pledge, campaign and public-site selection:
+  2015 passed, 1 skipped (py_vapid).
+- Frontend: `typecheck`, `typecheck:tests`, `eslint src --max-warnings 0`,
+  build and the initial-bundle check (406.6 KB) clean; 49 files, 268 tests
+  passed.
 
 ## Pass 7 (2026-12-01) — Zeffy, donor privacy, the handler bodies, the detail modals, and pass 6's open list: 5 fixed, 4 flagged
 

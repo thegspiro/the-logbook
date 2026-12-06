@@ -769,10 +769,15 @@ export interface FundraisingEventUpdatePayload {
 // Dashboard & Reports
 // =============================================================================
 
+/**
+ * One entry of the dashboard's `pipelineSummary`. The backend declares the list
+ * as `List[Dict[str, Any]]`, so the response's camelCase alias generator does
+ * not reach these keys: they arrive exactly as the service builds them.
+ */
 export interface PipelineSummaryItem {
   status: string;
   count: number;
-  totalRequested: number;
+  total_requested: number;
 }
 
 export interface GrantsDashboard {
