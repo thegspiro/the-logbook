@@ -6,7 +6,7 @@
  * - "Fundraising" tab: KPI cards, donations by payment method, monthly totals
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   BarChart3,
   TrendingUp,
@@ -18,7 +18,6 @@ import {
   Clock,
   Loader2,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { grantsService } from '../services/api';
 import type { GrantReport, FundraisingReport } from '../types';
 import { COMPLIANCE_STATUS_COLORS } from '../types';
@@ -146,34 +145,58 @@ const GrantsReportsPage: React.FC = () => {
   const [isLoadingGrants, setIsLoadingGrants] = useState(false);
   const [isLoadingFundraising, setIsLoadingFundraising] = useState(false);
 
+  const [grantFailed, setGrantFailed] = useState(false);
+  const [fundraisingFailed, setFundraisingFailed] = useState(false);
+
+  // Each date change starts a load, so only the newest may set a report: an
+  // earlier range's slower answer must not replace it. A failure clears the
+  // report and says so, rather than leaving the previous range's figures
+  // under the new dates.
+  const loadRequest = useRef(0);
   const loadReports = useCallback(async () => {
+    const request = ++loadRequest.current;
+    const isCurrent = () => request === loadRequest.current;
     setIsLoadingGrants(true);
     setIsLoadingFundraising(true);
+    const dateParams: { startDate?: string; endDate?: string } = {};
+    if (startDate) dateParams.startDate = startDate;
+    if (endDate) dateParams.endDate = endDate;
 
     try {
-      const dateParams: { startDate?: string; endDate?: string } = {};
-      if (startDate) dateParams.startDate = startDate;
-      if (endDate) dateParams.endDate = endDate;
       const gr = await grantsService.getGrantReport(dateParams);
+      if (!isCurrent()) return;
       setGrantReport(gr);
+      setGrantFailed(false);
     } catch {
-      toast.error('Failed to load grant report data.');
+      if (!isCurrent()) return;
+      setGrantReport(null);
+      setGrantFailed(true);
     } finally {
-      setIsLoadingGrants(false);
+      if (isCurrent()) setIsLoadingGrants(false);
     }
 
     try {
-      const frParams: { startDate?: string; endDate?: string } = {};
-      if (startDate) frParams.startDate = startDate;
-      if (endDate) frParams.endDate = endDate;
-      const fr = await grantsService.getFundraisingReport(frParams);
+      const fr = await grantsService.getFundraisingReport(dateParams);
+      if (!isCurrent()) return;
       setFundraisingReport(fr);
+      setFundraisingFailed(false);
     } catch {
-      toast.error('Failed to load fundraising report data.');
+      if (!isCurrent()) return;
+      setFundraisingReport(null);
+      setFundraisingFailed(true);
     } finally {
-      setIsLoadingFundraising(false);
+      if (isCurrent()) setIsLoadingFundraising(false);
     }
   }, [startDate, endDate]);
+
+  const loadFailedNotice = (what: string) => (
+    <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+      <p>The {what} report could not be loaded.</p>
+      <button type="button" className="btn-secondary btn-sm" onClick={() => void loadReports()}>
+        Try again
+      </button>
+    </div>
+  );
 
   useEffect(() => {
     void loadReports();
@@ -275,6 +298,8 @@ const GrantsReportsPage: React.FC = () => {
             <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
               <Loader2 className="h-6 w-6 animate-spin text-red-500" />
             </div>
+          ) : grantFailed ? (
+            loadFailedNotice('grant')
           ) : grantReport ? (
             <div className="space-y-6">
               {/* KPI Cards */}
@@ -387,6 +412,8 @@ const GrantsReportsPage: React.FC = () => {
             <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
               <Loader2 className="h-6 w-6 animate-spin text-red-500" />
             </div>
+          ) : fundraisingFailed ? (
+            loadFailedNotice('fundraising')
           ) : fundraisingReport ? (
             <div className="space-y-6">
               {/* KPI Cards */}
