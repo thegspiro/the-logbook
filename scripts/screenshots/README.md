@@ -26,6 +26,21 @@ after a UI change refreshes the images rather than leaving stale ones behind.
 
 ## Running it
 
+### Printed ID card back
+
+`01-74-id-card-back-certifications.png` is page 2 of a PDF from the same
+renderer used by **Test card**, not a browser capture. The sample barcode
+cannot identify a member. From the repository root, with the backend
+dependencies and Poppler's `pdftoppm` installed:
+
+```bash
+set -o pipefail
+backend/.venv/bin/python scripts/screenshots/render_sample_id_card.py \
+  | pdftoppm -f 2 -l 2 -singlefile -r 300 -png - docs/training/images/01-74-id-card-back-certifications
+```
+
+### Browser captures
+
 Bring up a backend on `:3001` and the frontend dev server on `:3000` (see
 `docs/DEPLOYMENT.md`, or run MySQL/MariaDB + Redis locally and start
 `uvicorn main:app --port 3001` and `npm run dev`). The backend creates its own
