@@ -5138,6 +5138,289 @@ const historyTimelineEntry = {
 
 export const SHOTS = [
   {
+    id: "02-195-monthly-status-load-failed",
+    doc: "02-training.md",
+    line: 2832,
+    route: "/training/admin?page=records&tab=member-status",
+    anchor: "02-195-monthly-status-load-failed.png",
+    selector: '[role="tabpanel"]',
+    alt: "Monthly Status keeps the month picker and disabled Export CSV button above the failed-load notice and Try again",
+    expect: "Failed to load member training status",
+    allowPageError: "Failed to load",
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/training/records/member-status?*", (route) =>
+        route.fulfill({ json: { members: null } }),
+      ),
+    prepare: async (page) => {
+      const panel = page.getByRole("tabpanel");
+      await panel.getByRole("button", { name: "Export CSV" }).waitFor();
+      await panel.getByRole("button", { name: "Try again" }).waitFor();
+      if (
+        !(await panel.getByRole("button", { name: "Export CSV" }).isDisabled())
+      ) {
+        throw new Error(
+          "Monthly Status permitted export after its load failed",
+        );
+      }
+    },
+  },
+  {
+    id: "02-177-possible-double-credit",
+    doc: "02-training.md",
+    line: 2547,
+    anchor: "02-177-possible-double-credit.png",
+    route: "/training/admin?page=records&tab=double-credit",
+    selector: '[role="tabpanel"]',
+    alt: "Possible Double Credit compares the event and self-report records side by side, with Keep both and both void buttons",
+    expect: "Same name · found",
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/training/double-credit", (route) =>
+        route.fulfill({
+          json: {
+            total: 1,
+            items: [
+              {
+                id: "demo-pair",
+                user_id: "demo-member",
+                member_name: "Esme Caldwell",
+                match_reason: "same_name",
+                detected_at: "2026-11-23T15:00:00Z",
+                other_from_self_report: true,
+                event_record: {
+                  id: "demo-event-record",
+                  course_name: "Ventilation Drill",
+                  completion_date: "2026-11-22",
+                  hours_completed: 2,
+                },
+                other_record: {
+                  id: "demo-self-report",
+                  course_name: "Ventilation Drill",
+                  completion_date: "2026-11-22",
+                  hours_completed: 2,
+                },
+              },
+            ],
+          },
+        }),
+      ),
+    prepare: (page) =>
+      page
+        .getByRole("button", { name: "Keep both records for Esme Caldwell" })
+        .waitFor(),
+  },
+  {
+    id: "02-196-waivers-off-notice",
+    doc: "02-training.md",
+    line: 3364,
+    anchor: "02-196-waivers-off-notice.png",
+    route: "/events",
+    auth: "member",
+    alt: "A training session tells a member that the department does not take requests to be excused",
+    expect:
+      "This department does not take requests to be excused from training sessions.",
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/training/waivers/requests/eligibility?*", (route) =>
+        route.fulfill({
+          json: {
+            allowed: false,
+            refusal_code: "disabled",
+            refusal:
+              "This department does not take requests to be excused from training sessions.",
+          },
+        }),
+      ),
+    prepare: async (page) => {
+      const events = await apiFromPage(
+        page,
+        "GET",
+        "/events?event_type=training&limit=100",
+      );
+      const list = Array.isArray(events.body)
+        ? events.body
+        : (events.body?.events ?? []);
+      const event =
+        list.find((item) => item.title === "Company Drill — In Progress") ??
+        list[0];
+      if (!event)
+        throw new Error("No training event is visible to the demo member");
+      await page.goto(new URL(`/events/${event.id}`, page.url()).href);
+      await page
+        .getByText(
+          "This department does not take requests to be excused from training sessions.",
+          { exact: true },
+        )
+        .evaluate((element) => element.scrollIntoView({ block: "center" }));
+    },
+  },
+  {
+    id: "02-191-requirement-card-excused",
+    doc: "02-training.md",
+    line: 3899,
+    anchor: "02-191-requirement-card-excused.png",
+    route: "/training/my-training",
+    auth: "member",
+    alt: "A My Training hours requirement with a grey clock and Excused for the whole period instead of the progress bar",
+    expect: "Excused for the whole period",
+    selector: '.card:has-text("Excused for the whole period")',
+    beforeNavigate: (page) =>
+      page.route(
+        "**/api/v1/training/module-config/my-training",
+        async (route) => {
+          const response = await route.fetch();
+          if (!response.ok())
+            throw new Error(
+              `My Training fixture source: HTTP ${response.status()}`,
+            );
+          const summary = await response.json();
+          const hours = summary.requirements_detail.find(
+            (requirement) =>
+              requirement.required_hours > 0 &&
+              !requirement.certification_status,
+          );
+          if (!hours)
+            throw new Error("The demo member needs an hours requirement");
+          await route.fulfill({
+            response,
+            json: {
+              ...summary,
+              requirements_detail: [
+                {
+                  ...hours,
+                  completed_hours: 0,
+                  required_hours: (hours.original_required_hours ?? 24) / 12,
+                  excused: true,
+                  is_met: true,
+                  progress_percentage: 100,
+                  waived_months: 12,
+                  leave_months: 12,
+                  waiver_months: 0,
+                  active_months: 1,
+                  monthly_average: null,
+                  monthly_needed: null,
+                  monthly_hours:
+                    hours.monthly_hours?.map((month) => ({
+                      ...month,
+                      hours: 0,
+                      waived: true,
+                      on_leave: true,
+                    })) ?? [],
+                },
+              ],
+            },
+          });
+        },
+      ),
+    prepare: (page) =>
+      page.getByText("Excused for the whole period", { exact: true }).waitFor(),
+  },
+  {
+    id: "02-178-certificate-removed-notice",
+    doc: "02-training.md",
+    line: 5670,
+    anchor: "02-178-certificate-removed-notice.png",
+    route: "/members",
+    alt: "Training History with Files open, showing that the certificate was removed under the department's retention policy",
+    expect: "Certificate file removed under the department's retention policy",
+    allowEmptyState:
+      "A retained removal notice, not a downloadable attachment, is the subject.",
+    beforeNavigate: (page) =>
+      page.route("**/api/v1/training/records/*/attachments", (route) => {
+        const recordId = new URL(route.request().url()).pathname
+          .split("/")
+          .at(-2);
+        return route.fulfill({
+          json: {
+            record_id: recordId,
+            attachments: [
+              {
+                id: "demo-removed-certificate",
+                removed_at: "2026-11-23T15:00:00Z",
+                removed_reason: "retention",
+              },
+            ],
+          },
+        });
+      }),
+    prepare: async (page) => {
+      const record = await page.evaluate(async () => {
+        const response = await fetch("/api/v1/training/records?limit=50");
+        if (!response.ok)
+          throw new Error(`Training records: HTTP ${response.status}`);
+        const records = await response.json();
+        return records.find(
+          (item) =>
+            item.user_id &&
+            item.status === "completed" &&
+            item.completion_date?.slice(0, 10) < "2026-11-23",
+        );
+      });
+      if (!record)
+        throw new Error("The demo needs a completed training record");
+      await page.goto(
+        new URL(`/members/${record.user_id}/training`, page.url()).href,
+      );
+      const files = page
+        .getByRole("button", {
+          name: `Files for ${record.course_name}`,
+          exact: true,
+        })
+        .first();
+      await files.click();
+      await page
+        .getByText(
+          /Certificate file removed under the department's retention policy/,
+        )
+        .waitFor();
+    },
+  },
+  {
+    id: "02-179-waiver-documents-removed",
+    doc: "02-training.md",
+    line: 3542,
+    anchor: "02-179-waiver-documents-removed.png",
+    route: "/attendance-waivers/demo-retained-waiver",
+    selector: "main",
+    alt: "A decided waiver request with Supporting documents showing that two documents were removed under retention",
+    expect: "2 documents removed under retention on",
+    beforeNavigate: (page) =>
+      page.route(
+        "**/api/v1/training/waivers/requests/demo-retained-waiver",
+        (route) =>
+          route.fulfill({
+            json: {
+              id: "demo-retained-waiver",
+              workflow: "training_session",
+              user_id: "demo-member",
+              member_name: "Esme Caldwell",
+              event_id: "demo-event",
+              event_title: "Ladder Drill",
+              event_start: "2026-06-20T18:00:00Z",
+              session_date: "2026-06-20",
+              status: "approved",
+              category: "Schedule conflict",
+              submitted_at: "2026-06-11T15:00:00Z",
+              decided_at: "2026-06-12T15:00:00Z",
+              decided_by_name: "Dana Ruiz",
+              can_decide: false,
+              can_override: false,
+              attachments: [],
+              attachments_removed_count: 2,
+              attachments_removed_at: "2026-11-23T15:00:00Z",
+              actions: [
+                {
+                  id: "demo-approved",
+                  action: "approved",
+                  created_at: "2026-06-12T15:00:00Z",
+                  actor_name: "Dana Ruiz",
+                },
+              ],
+            },
+          }),
+      ),
+    prepare: (page) =>
+      page.getByText(/2 documents removed under retention on/).waitFor(),
+  },
+  {
     id: "01-75-member-roster-tablet",
     doc: "01-membership.md",
     line: 120,

@@ -2544,11 +2544,7 @@ date. Until you decide, **the member's hours count twice**.
 
 Voiding either record anywhere else also takes the pair off the list.
 
-> **Screenshot needed** (`02-177-possible-double-credit.png`): **Training
-> Admin → Records → Possible Double Credit** with one pair: the member's name,
-> **Same name · found** _date_, **From the event** beside **Self-report**
-> with course name, hours and date for each, and the **Keep both**, **Void the
-> event's record** and **Void the self-report record** buttons.
+![Possible Double Credit compares the event record and self-report for Esme Caldwell, with options to keep both or void either one.](./images/02-177-possible-double-credit.png)
 
 ### Choosing the Course _(2026-11-11)_
 
@@ -2829,10 +2825,7 @@ the same rules, so their figures agree:
   (`training-status_<start>_to_<end>.csv`); it is greyed out while nothing is
   loaded.
 
-  > **Screenshot needed** (`02-195-monthly-status-load-failed.png`): Monthly
-  > Status after a failed load: the month picker, Export CSV greyed out, and
-  > _"Failed to load member training status"_ with **Try again** where the
-  > table would be.
+  ![Monthly Status after a failed load, with the month picker, disabled Export CSV button, and Try again beside the error.](./images/02-195-monthly-status-load-failed.png)
 
 - **Optional requirements are listed, never graded** _(2026-11-21)_. A
   profile's **Optional Requirements** appear on the member's My Training page
@@ -3361,10 +3354,7 @@ Requests".
    **Loading positions…**, and nothing you save then clears your choices.
 8. Select **Save**.
 
-> **Screenshot needed** (`02-196-waivers-off-notice.png`): a published
-> training session's event page, as an ordinary member, with session waivers
-> switched off: the waiver card reading _"This department does not take
-> requests to be excused from training sessions."_ and no request button.
+![A training event tells the member that this department does not take requests to be excused from training sessions.](./images/02-196-waivers-off-notice.png)
 
 **Asking** (any member):
 
@@ -3539,9 +3529,7 @@ period ends after the decision; the request itself is kept.
   documents were deleted before 2026-11-23 still says nothing, because the
   older records cannot be split back into a count per request.
 
-> **Screenshot needed** (`02-179-waiver-documents-removed.png`): a decided
-> waiver request's page, **Supporting documents** reading _"2 documents
-> removed under retention on_ date _."_ with no document rows.
+![An approved waiver request records that two supporting documents were removed under retention, with no document rows.](./images/02-179-waiver-documents-removed.png)
 
 **Deciding** (the holders of the positions under **Who decides**, and the
 Chief and the President):
@@ -3896,10 +3884,7 @@ even part of one month left, or one session still charged, is graded as
 before. A session requirement with no session held yet still reads **No
 sessions held yet** and is not graded.
 
-> **Screenshot needed** (`02-191-requirement-card-excused.png`): a My Training
-> requirement card for an hours requirement whose whole period is excused,
-> reading _"Excused for the whole period"_ at the top right and **Excused** in
-> the footer, with a grey clock icon and no progress bar.
+![A My Training hours requirement reads Excused for the whole period, with a grey clock, an Excused footer, and no progress bar.](./images/02-191-requirement-card-excused.png)
 
 > **Screenshot needed** (`02-192-compliance-matrix-excused.png`): the
 > Compliance Matrix detail for a member with one requirement excused for the
@@ -5667,11 +5652,7 @@ beside a removable file._
   it was found to be infected"_ — with no **Download** and no bin icon
   _(2026-11-23)_.
 
-> **Screenshot needed** (`02-178-certificate-removed-notice.png`): a member's
-> **Training History** page, **Files** opened on a record whose certificate the
-> retention period removed: the note _"Certificate file removed under the
-> department's retention policy on_ date _"_ in place of the file, with no
-> **Download**.
+![The Training History attachments dialog shows when the certificate was removed under the department's retention policy, with no Download option.](./images/02-178-certificate-removed-notice.png)
 
 ---
 
