@@ -3967,3 +3967,239 @@ work, independently re-verified against all seven checklist dimensions rather
 than re-implemented. Route surface (29/29) and the route-permission registry
 (348, 0 errors, up from 345 by other features' growth) unchanged in shape. No
 open findings remain in this feature after this pass.
+
+## Pass 19 (2026-12-05) — watchdog pickup, frontend-only delta, 0 new findings
+
+**Prefix:** `SKT19` · **PR:** see `PROGRESS.md`'s **Open PR** row.
+
+**Watchdog note.** No PR with a `claude/security-review-` head was open
+(`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` → 0,
+confirmed before starting against a freshly fetched `main` at `f942ded94`).
+PR #4979 (Feature 18, Training extended, pass 19 of the overall rotation) had
+just merged — docs-only (`PROGRESS.md` + `TRX-18-training-extended.md`, 0
+fixes, 0 new findings), so nothing to record beyond clearing the tracker row.
+Row 19 (Skills testing) confirmed the next `⬜` row.
+
+### Scope check — zero backend delta since pass 18, confirmed byte-for-byte; one real, verified frontend delta
+
+```
+git diff e8afdf70a9..HEAD --stat -- \
+  backend/app/api/v1/endpoints/skills_testing.py \
+  backend/app/services/skills_testing_service.py \
+  backend/app/schemas/skills_testing.py \
+  backend/app/models/skills_testing.py
+```
+
+(`e8afdf70a9` is pass 18's merge commit, PR #4895.) Empty output — all four
+declared backend scope files are byte-identical to pass 18, confirmed by
+diffing the current tree directly. No new migration touches a skills-testing
+table (`git log e8afdf70a9..HEAD -- backend/alembic/versions/`, filtered for
+"skill", empty); `validate_migrations.py --strict` shows a single head.
+
+**Frontend: one real, in-scope change — `skillsTestingStore.ts` gained a
+`reset()` registered with `utils/sessionReset.ts`.** Read the diff in full
+rather than taken on the strength of the file list:
+
+- `reset()` clears every data field the store's `SkillsTestingState`
+  interface declares — `templates`, `currentTemplate`, `tests`, `testsTotal`,
+  `currentTest`, `summary`, `offlineState`, every loading/error flag — back to
+  `makeInitialData()`'s values. Confirmed by reading the mapped `Omit<...>`
+  type used to derive `SkillsTestingData` from the full state interface (every
+  non-function field, mechanically, so a future field added to the interface
+  is cleared by construction rather than by remembering to add it to a
+  hand-written reset literal) and comparing it against the interface's own
+  field list line by line. `currentTest` is the one that matters for this
+  feature: it holds a full scorecard (candidate name, examiner notes, marks)
+  for whichever member was last opened on the device, and before this change
+  nothing cleared it on sign-out.
+- `reset()` also bumps all four request-sequence counters
+  (`templatesRequestSeq`/`testsRequestSeq`/`currentTestRequestSeq`/
+  `summaryRequestSeq`) before clearing state, so a `loadTest`/`loadSummary`
+  call already in flight for the outgoing member cannot land after `reset()`
+  and silently repopulate `currentTest`/`summary` with their record under the
+  next signed-in member. The two new sequence guards
+  (`currentTestRequestSeq`, `summaryRequestSeq`) mirror the pre-existing
+  `templatesRequestSeq`/`testsRequestSeq` pattern pass 4's own scope note
+  already reviewed for `loadTemplates`/`loadTests` — read both new call sites
+  (`loadTest`, `loadSummary`) directly and confirmed the guard is checked
+  immediately after each `await`, before the matching `set(...)`, on both the
+  success and the catch path.
+- Traced `registerSessionReset`/`runSessionResets` in
+  `frontend/src/utils/sessionReset.ts`: a plain `Set` of callbacks, run by
+  `useAuthStore` at both sign-in (`authStore.ts:259`) and sign-out
+  (`authStore.ts:626`) — confirmed both call sites directly rather than
+  assuming "sign-in and sign-out" from the module's own docstring. Every
+  reset runs even if one throws (the first failure is rethrown only after the
+  loop finishes), so a broken reset in an unrelated store cannot leave this
+  one — or any other registered store — still holding the previous member's
+  data.
+- This is genuinely new shared infrastructure (`sessionReset.ts` itself, plus
+  `authStore.ts`'s two call sites) that this feature's store is one of several
+  consumers of, not a change this feature's own rotation pass introduced or
+  owns — it is noted here because `skillsTestingStore.ts` is the one call
+  site inside this feature's declared scope, and because clearing a shared
+  examiner device's last-viewed scorecard on sign-out/sign-in is exactly the
+  kind of data-exposure concern (checklist dimension 5) this rotation exists
+  to catch, not because the infrastructure itself needs a second review here.
+
+**No finding.** This closes a real, previously-unflagged gap (a shared
+examiner station carrying the last-viewed candidate's scorecard in memory
+across a sign-out) rather than opening one, and it was verified sound rather
+than assumed sound from the diffstat.
+
+Two other frontend files in the same diff window —
+`AttendanceWaiverDecisionPage.tsx`/`.test.tsx` and
+`AttendanceWaiverQueuePage.tsx`/`.test.tsx` — are Feature 18 (Training
+extended)'s own declared surface, not this feature's; confirmed by `grep -l
+skillsTesting` returning nothing for either file. `CohortWizard.tsx` and
+`CohortDetailPage.tsx`'s one-line changes are also outside this feature's
+`grep -rl "skillsTesting"` inventory. None read further here — out of scope,
+not overlooked.
+
+### Re-verification, by direct read against current code (not re-cited from any prior pass)
+
+Every standing fix re-confirmed present at its current line, read directly
+rather than trusted from pass 18's citations (the file is byte-identical, so
+line numbers did not move):
+
+- **SKT-1** — `update_template` still routes through `apply_updates`
+  (`skills_testing.py:805`).
+- **SKT-2 / SKT-3 / create_test's SoD / validate_test's SoD** — all four
+  `assert_different_person(...)` call sites re-grepped directly:
+  `create_test:1715`, `validate_test:2603`, `void_test:3249`,
+  `return_test_for_correction:3419`.
+- **SKT-4** — `lock_attempt_capacity` (`service.py:763-800`) still locks
+  `TrainingRequirement` with `.with_for_update()`; the `spent` count in
+  `assert_attempts_remaining` still carries `.with_for_update(of=SkillTest)`
+  (`service.py:902`).
+- **SKT2-1** — zero `is_practice ==` literal comparisons (`grep -c` returns 0).
+- **SKT3-1** — `add_test_viewer` still rejects naming the examiner
+  (`skills_testing.py:2981-2985`) immediately after the candidate check
+  (`:2969-2973`), both before the existing-grant lookup.
+- **SKT3-2** — `list_tests` (`:1264-1546`) and `export_tests_csv` still take
+  bounded `limit`/`offset` query params (`limit: int = Query(...,
+le=TEST_LIST_MAX_LIMIT)`).
+- **SKT4-1/SKT4-2** — read every `max_length=` in `app/schemas/skills_testing.py`
+  directly: still present on `sections`, `criteria`, `checklist_items`,
+  `section_results`, `criteria_results`, `checklist_completed`, and
+  `result_viewer_positions` on both create/update schemas.
+- **SKT4-3** — `get_testing_summary`'s cohort-size suppression logic unchanged
+  (byte-identical file).
+- **SKT4-4 through SKT4-6** — `_ensure_disclosure_allows_email`,
+  `resolve_disclosure_policy`'s fail-closed substitution, and
+  `redact_test_for_view`'s `pending`-branch voided-status disguise (read in
+  full this pass, see below) all unchanged and intact.
+- **SKT4-7** — `update_test` (`:1905-2087`) still refuses a direct
+  `result`/`overall_score`/non-`in_progress` `status` write (the `refused =
+sorted(...)` block), read in full this pass.
+- **SKT17-1** — `list_tests`' hand-built `SkillTestListResponse` still
+  disguises a voided-before-validation row for a non-officer reader
+  (`status="completed"`, `voided_at=None`, `pending_validation=True`;
+  `skills_testing.py:1500-1544`, read in full this pass) while an officer
+  still sees the real values. `tests/test_skill_test_list_paging.py::TestVoidedBeforeValidationStaysUndisclosedInTheList`
+  still present and passing.
+- **Pitfall #32** — `search_candidates` still filters
+  `User.status.in_(ACTIVE_ACCOUNT_STATUSES)` (`:1110`).
+- **Pitfall #15 (CSV injection)** — `export_tests_csv` still uses
+  `SafeCsvWriter`, not raw `csv.writer` (`:3923`).
+- **Pitfall #25 (LIKE escaping)** — both `like_pattern()` call sites
+  (`search_candidates:1095`, `1187` inside `_apply_test_filters`) still pass
+  `escape=LIKE_ESCAPE_CHAR` on every `.like()`/`.ilike()` built from it
+  (`:1113-1114`, `:1201-1203`, `:1208`).
+- **Pitfall #2 (SET NULL ⇒ nullable=True)** — every `ondelete="SET NULL"`
+  column in `app/models/skills_testing.py` read directly and confirmed
+  `nullable=True`: `requirement_id` (×2, template and test),
+  `examiner_id`, `validated_by`, `released_by`, `returned_by`, `voided_by`.
+
+**Route surface.** Fresh AST walk, written this pass
+(`/tmp/.../enum_routes.py`, not a reuse of any prior script) over every
+`@router.get/post/put/patch/delete` decorator and its function's
+`Depends(...)` defaults: **29/29 routes**, same paths, methods and auth
+dependencies as every prior pass — identical to the Route inventory table
+above. `python3 scripts/check_route_permissions.py --strict` (repo root):
+**351 total application routes, 0 errors, 0 warnings** (up from pass 18's
+348 by other features merging in the interim — no new top-level page from
+this feature, Pitfall #30a n/a).
+
+**Org-scoping re-swept.** Extracted all 85 `select(` call sites in the
+endpoint file (`grep -n "select("`, up from pass 6's 82 by SKT3-2's paging
+additions, SKT17-1's disguise, and CS6-6's locking reads) and checked each
+against the checklist's two accepted shapes. Read the three `/viewers` routes
+(`list_test_viewers`, `add_test_viewer`, `remove_test_viewer`) and
+`create_test`'s candidate/template lookups in full this pass rather than
+sampling: every one of the 85 either filters `organization_id` directly or
+resolves through a `test`/`template`/`current_user` row already fetched
+org-scoped earlier in the same function (the `select(User).where(User.id ==
+test.candidate_id)` shape repeated across the response-rebuild tail of
+`update_test`, `complete_test`, `cancel_test`, `void_test`,
+`return_test_for_correction`, `email_test_results` — all resolve through
+`test`, itself fetched with an `organization_id` filter via
+`_lock_test_for_transition` or an equivalent guarded lookup). No new bare
+by-id query reachable from a client-supplied id.
+
+**CS7-11 re-confirmed still open, read directly rather than cited.**
+`create_test`'s candidate lookup (`skills_testing.py:1695-1699`) still filters
+only `User.id == str(test_data.candidate_id)` and
+`User.organization_id == current_user.organization_id` — no
+`ACTIVE_ACCOUNT_STATUSES` filter, unlike `search_candidates`'s own query a few
+hundred lines above it in the same file. A direct `POST /tests` for a
+candidate who has left the department (or is archived) still succeeds and,
+once validated, still credits their pipeline — unchanged since this was
+flagged by app-review (`docs/app-review/compliance-skills.md` pass 7,
+CS7-11) and mirrored into `docs/KNOWN_LIMITATIONS.md`. This is an app-review
+finding, not one of this file's own `SKT-*` numbers, so it is not re-numbered
+here; carried forward as still open because the owner decision it names
+("whether creating a test refuses a candidate who is not current member, and
+whether an officer may override") has not been made, not because this pass
+re-derived it independently.
+
+### Findings
+
+None. The one real delta (the `skillsTestingStore.ts` session-reset wiring)
+closes a gap rather than opening one, and every standing fix and flagged item
+was re-verified directly against current code.
+
+### Corrections to prior write-ups
+
+None.
+
+### Guard tests added
+
+None this pass — the delta's own tests
+(`tests/stores/skillsTestingStore.sessionReset.test.ts` plus
+`frontend/src/utils/sessionReset.test.ts`) were written by the change that
+added `reset()`/`sessionReset.ts` (outside this rotation), re-run and
+confirmed passing rather than duplicated (6 tests, both files; see completion
+gate).
+
+### Completion gate (pass 19)
+
+| Check                                                                | Result                                                    |
+| -------------------------------------------------------------------- | --------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin, installed) | ✅ 0 violations                                           |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`)              | ✅ 3714 files unchanged                                   |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`)           | ✅ clean                                                  |
+| `python3 scripts/validate_migrations.py --strict`                    | ✅ 863 revisions, single head `7a728051b4e5`              |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)    | ✅ 351 routes, 0 errors, 0 warnings                       |
+| `pytest tests/ -q -k "skill or skt"`                                 | ✅ 671 passed, 1 skipped (pre-existing `pywebpush` skip)  |
+| `cd frontend && npm run typecheck`                                   | ✅ 0 errors (aliased 7.0.2 compiler via `tsc-native.mjs`) |
+| `cd frontend && npm run lint`                                        | ✅ 0 errors                                               |
+| Scoped frontend vitest (30 files importing `skillsTesting*`)         | ✅ 473 passed                                             |
+
+**Note on tooling, same gap pass 17/18 both flagged:** this sandbox's `PATH`
+resolves `flake8` first to a `uv`-installed `7.5.0`, shadowing CI's pinned
+`7.4.1`. Installed the pinned version explicitly
+(`pip install 'flake8==7.4.1' 'flake8-pytest-style==2.2.0'`) and verified via
+`python3 -m flake8 --version` before running the gate, rather than trusting
+whichever `flake8` resolved first. `black`/`isort` both already resolved to
+CI's exact pins without intervention this pass.
+
+**Final disposition: 0 fixes, 0 newly flagged, 0 findings closed.** Zero
+backend delta since pass 18; the one real frontend delta
+(`skillsTestingStore.ts`'s session-reset wiring) was read in full and found
+to close a shared-device data-exposure gap, not open one. Route surface
+(29/29) and the route-permission registry (351, 0 errors, up from 348 by
+other features' growth) unchanged in shape. CS7-11 (app-review, LOW,
+unauthenticated-status candidate on `POST /tests`) re-confirmed still open as
+an owner decision. No open `SKT-*` findings remain in this feature after this
+pass.

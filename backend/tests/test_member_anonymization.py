@@ -27,6 +27,7 @@ from app.models.membership_pipeline import (
     ProspectStepProgress,
     StepProgressStatus,
 )
+from app.models.notification import PushSubscription
 from app.models.training import (
     SubmissionStatus,
     TrainingRecord,
@@ -693,6 +694,53 @@ class TestAnonymizeMember:
         assert (
             await service.get_user_for_anonymization(user_b.id, org_b.id)
         ) is not None
+
+
+class TestPushSubscriptions:
+    """A browser push subscription is the member's device endpoint, its keys
+    and its user agent. Anonymisation left the rows in place, so the shell
+    kept every device the member had ever enabled notifications on
+    (NOTIF2-36)."""
+
+    @staticmethod
+    def _subscription(org, user, label):
+        return PushSubscription(
+            organization_id=org.id,
+            user_id=user.id,
+            endpoint=f"https://push.example.org/{label}-{uuid.uuid4().hex}",
+            endpoint_hash=uuid.uuid4().hex + uuid.uuid4().hex,
+            p256dh=f"p256dh-{label}",
+            auth=f"auth-{label}",
+            user_agent="Mozilla/5.0 (iPhone)",
+        )
+
+    async def _count(self, db, user):
+        rows = await db.execute(
+            select(PushSubscription.id).where(PushSubscription.user_id == user.id)
+        )
+        return len(rows.all())
+
+    async def test_the_members_subscriptions_go_and_others_stay(self, db_session):
+        org = await _make_org(db_session)
+        user = await _make_departed_member(db_session, org)
+        colleague = await _make_departed_member(
+            db_session, org, deleted_at=None, status=UserStatus.ACTIVE
+        )
+        db_session.add_all(
+            [
+                self._subscription(org, user, "phone"),
+                self._subscription(org, user, "laptop"),
+                self._subscription(org, colleague, "phone"),
+            ]
+        )
+        await db_session.flush()
+
+        summary = await MemberAnonymizationService(db_session).anonymize_member(user)
+        await db_session.flush()
+
+        assert await self._count(db_session, user) == 0
+        assert await self._count(db_session, colleague) == 1
+        assert summary["push_subscriptions_deleted"] == 2
 
 
 class TestSelfReportCertificates:

@@ -30,6 +30,7 @@ from app.models.email_template import EmailTemplate, EmailTemplateType
 from app.schemas.medical_screening import (
     FAQ_MAX_ENTRIES,
     FAQ_QUESTION_MAX,
+    INFO_RICH_MAX,
     INFO_TEXT_MAX,
     ScreeningInfoPageResponse,
     ScreeningInfoPageUpdate,
@@ -105,11 +106,79 @@ class TestThePageSchema:
 
 
 @pytest.mark.unit
+class TestFormattedText:
+    """content_format="html": the server cleans the editor's subset on write."""
+
+    def test_disallowed_markup_is_removed_and_the_words_kept(self):
+        data = ScreeningInfoPageUpdate(
+            content_format="html",
+            preparation_instructions=(
+                "<p>Bring <strong>photo ID</strong></p>"
+                "<script>steal()</script>"
+                '<p><a href="javascript:alert(1)">click</a> '
+                '<a href="https://example.org/forms">forms</a></p>'
+                '<img src="https://evil.example/x.png">'
+            ),
+        )
+        cleaned = data.preparation_instructions or ""
+        assert "<strong>photo ID</strong>" in cleaned
+        assert "script" not in cleaned
+        assert "steal" not in cleaned
+        assert "javascript" not in cleaned
+        assert "<img" not in cleaned
+        assert 'href="https://example.org/forms"' in cleaned
+
+    def test_faq_answers_are_cleaned_too(self):
+        data = ScreeningInfoPageUpdate(
+            content_format="html",
+            faq_entries=[
+                {"question": "Fast?", "answer": "<p>Yes</p><script>x()</script>"}
+            ],
+        )
+        assert data.faq_entries[0].answer == "<p>Yes</p>"
+
+    def test_an_empty_editor_paragraph_is_stored_as_null(self):
+        data = ScreeningInfoPageUpdate(
+            content_format="html", general_information="<p></p>"
+        )
+        assert data.general_information is None
+
+    def test_an_answer_with_no_words_is_refused(self):
+        with pytest.raises(ValidationError, match="Question 1 needs an answer"):
+            ScreeningInfoPageUpdate(
+                content_format="html",
+                faq_entries=[{"question": "Fast?", "answer": "<p> </p>"}],
+            )
+
+    def test_the_word_limit_counts_words_not_markup(self):
+        words = "x" * (INFO_TEXT_MAX - 10)
+        # Markup pushes the stored length over INFO_TEXT_MAX; the words do not.
+        data = ScreeningInfoPageUpdate(
+            content_format="html",
+            scheduling_instructions=f"<p><strong>{words}</strong></p>" + "<p></p>" * 50,
+        )
+        assert words in (data.scheduling_instructions or "")
+        with pytest.raises(ValidationError, match="too long"):
+            ScreeningInfoPageUpdate(
+                content_format="html",
+                scheduling_instructions=f"<p>{'x' * (INFO_TEXT_MAX + 1)}</p>",
+            )
+
+    def test_plain_text_is_stored_as_typed(self):
+        data = ScreeningInfoPageUpdate(preparation_instructions="Bring <ID> & glasses")
+        assert data.content_format == "text"
+        assert data.preparation_instructions == "Bring <ID> & glasses"
+
+
+@pytest.mark.unit
 class TestTheStoredFaq:
     def test_an_oversized_stored_entry_does_not_fail_the_page(self):
         stored = [
             {"question": "Q" * (FAQ_QUESTION_MAX + 1), "answer": "A"},
-            {"question": "Do I fast?", "answer": "A" * (INFO_TEXT_MAX + 1)},
+            # A formatted answer carries markup, so the stored bound is
+            # INFO_RICH_MAX; only past that is an entry over the response's
+            # limit.
+            {"question": "Do I fast?", "answer": "A" * (INFO_RICH_MAX + 1)},
             {"question": "Bring ID?", "answer": "Yes."},
         ]
 
@@ -273,6 +342,38 @@ class TestReadingAndSavingThePage:
         page = await ep.get_info_page(db=db_session, current_user=scene.member)
         assert page.office_name == "New Clinic"
         assert page.phone is None
+
+    async def test_a_formatted_page_is_saved_cleaned_and_read_as_html(
+        self, db_session, scene
+    ):
+        await ep.update_info_page(
+            data=ScreeningInfoPageUpdate(
+                content_format="html",
+                preparation_instructions=(
+                    "<ul><li>Photo ID</li><li>Glasses</li></ul><script>x()</script>"
+                ),
+            ),
+            db=db_session,
+            current_user=scene.officer,
+        )
+
+        page = await ep.get_info_page(db=db_session, current_user=scene.member)
+
+        assert page.content_format == "html"
+        assert page.preparation_instructions == (
+            "<ul><li>Photo ID</li><li>Glasses</li></ul>"
+        )
+
+    async def test_a_page_never_formatted_reads_as_text(self, db_session, scene):
+        await ep.update_info_page(
+            data=ScreeningInfoPageUpdate(office_name="Clinic"),
+            db=db_session,
+            current_user=scene.officer,
+        )
+
+        page = await ep.get_info_page(db=db_session, current_user=scene.member)
+
+        assert page.content_format == "text"
 
     async def test_saving_is_audited(self, db_session, scene):
         await ep.update_info_page(
