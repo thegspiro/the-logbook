@@ -153,14 +153,9 @@ Nothing is recorded for you: you can still answer, and once you do your answer
 shows as usual. Other event types are not affected. Reminders asking for an
 answer leave you out too (see [Event Reminders](#event-reminders)).
 
-> **Screenshot needed** (`04-140-event-card-on-leave.png`): an Events list
-> card for a business meeting on a day the member is on leave, showing the
-> **On leave** badge and the **Respond anyway** link where **Going** /
-> **Not Going** would be.
+![The business meeting card shows On leave and Respond anyway instead of asking for an RSVP](./images/04-140-event-card-on-leave.png)
 
-> **Screenshot needed** (`04-141-event-detail-on-leave.png`): the same
-> meeting's page for that member, the **On leave** badge beside a plain
-> **Respond** button and no RSVP countdown.
+![A business meeting page shows an On leave badge and a plain Respond button](./images/04-141-event-detail-on-leave.png)
 
 Select any event to open its page. It shows:
 
@@ -456,18 +451,11 @@ the list: it goes only to the officers who decide requests, on the request
 itself. The badge shows only beside **Not Going**, because answering **Going**
 withdraws a pending request.
 
-> **Screenshot needed** (`04-149-attendance-excuse-status.png`): a training
-> session's **Attendance** tab with three **Not Going** lines showing
-> **Excuse pending**, **Excused** and no badge.
+![Three Not Going attendance rows show Excuse pending, Excused, and no excuse badge](./images/04-149-attendance-excuse-status.png)
 
-> **Screenshot needed** (`04-145-attendance-member-request.png`): the
-> **Attendance** tab as an officer, one line showing **Has a request**, its
-> **⋮** menu open with the email, **Dietary restrictions**, **Accessibility
-> needs** and the "keep it to the people who need it" note.
+![The officer opens an attendee's Has a request row and sees their email, dietary and accessibility requests and the privacy reminder](./images/04-145-attendance-member-request.png)
 
-> **Screenshot needed** (`04-146-export-requests-confirm.png`): the **This
-> file includes members' requests** dialog after **Export CSV**, with
-> **Export** and **Don't export**.
+![The attendance export confirmation warns that the CSV includes members' dietary and accessibility requests](./images/04-146-export-requests-confirm.png)
 
 ### After an event has ended
 
@@ -2005,11 +1993,7 @@ needs, and how many of each.
 4. Select **Create** _n_ **nights**. Each night is its own event with its own
    crew, so a member can sign up for Monday and not Wednesday.
 
-> **Screenshot needed** (`04-120-schedule-nights-every-day.png`): **Schedule
-> nights** for a Santamobile template after **Every day** added three nights:
-> four consecutive dates with the same **Starts**, **Hours** of 3.5 and
-> **Route or place** each on its own line, and **More nights after the last
-> one** with **Every day** and **Every week** beneath.
+![Schedule nights for Santamobile with four consecutive dates, 3.5 hours each, and the Every day and Every week buttons](./images/04-120-schedule-nights-every-day.png)
 
 Each night can be changed on its own afterwards. On the night's event page,
 under **Staffing & outreach**, **Edit this night** adds or removes seats, marks a seat essential or not
@@ -2071,13 +2055,7 @@ Things the crew card does not yet stop, so check them yourself _(2026-11-30)_:
   can count the same person twice.
 - A member can still give up a seat after the night has ended.
 
-> **Screenshot needed** (`04-119-apparatus-crew-card-essential.png`): a
-> Santamobile night's **Apparatus & Crew** card as a coordinator, its heading
-> reading **Night 2 of 4 · from "Santamobile — Full" · Essential 2/3 · 3 of 6
-> filled**, the **Nights:** chips in green, amber and red with the current one
-> ringed, a filled Driver seat with the **Driver · EVOC** badge, one seat
-> marked **(You)** with **Give up my spot**, an open essential seat with
-> **Assign someone** and an open Elf seat reading **Optional position**.
+![The second Santamobile night's apparatus crew shows two of three essential seats filled and the optional Elf seats](./images/04-119-apparatus-crew-card-essential.png)
 
 ### Approving sign-ups (coordinators)
 
@@ -2122,11 +2100,7 @@ beside **Sign-ups need approval**.
 
 To change the setting for one night only, use **Edit this night**.
 
-> **Screenshot needed** (`04-116-apparatus-seat-requests.png`): an apparatus
-> night's **Apparatus & Crew** card as a coordinator, with the **Sign-ups need
-> approval** and **2 requests waiting** badges and one seat with the
-> full-width **Waiting for your answer, first asked first** group under it,
-> listing two members, each with **Approve** and **Decline** (#4810).
+![Two seat requests on an apparatus night waiting for the coordinator to approve or decline](./images/04-116-apparatus-seat-requests.png)
 
 ### Emailing members about open seats
 
@@ -2406,8 +2380,11 @@ What happens:
 > attendance requests are still waiting for a decision. Settle those requests
 > first.
 
-> **Screenshots needed:** the Postpone Event dialog; an event card with the
-> **Postponed** badge; the event page's "Postponed from" line.
+![Postpone Event asks for the new date and reason and explains that RSVPs are kept](./images/04-150-postpone-event-dialog.png)
+
+![The rescheduled meeting card has a Postponed badge](./images/04-151-postponed-event-card.png)
+
+![The meeting page shows the new date and the original date on its Postponed from line](./images/04-152-postponed-event-detail.png)
 
 ### Moving an event that members asked to be excused from _(2026-11-13)_
 
@@ -2590,11 +2567,7 @@ they showed only the trail. The trail for **Event Templates** and
 **Attendance Trends** no longer passes through Events Administration, and
 **QR Code Analytics** names the event rather than "Event".
 
-> **Screenshot needed** (`04-121-outreach-request-header.png`): one outreach
-> request on a phone, showing the trail ending on the request, the Events
-> section row, the **Events Administration** title and the **Community
-> Outreach** page row with **Outreach Requests** selected, with the request's
-> own heading and status beneath.
+![A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status](./images/04-121-outreach-request-header.png)
 
 **The top of the page.** Like every administration page, it opens with four
 headline numbers and a **Needs attention** list. The built-in numbers are
@@ -2944,10 +2917,7 @@ The same update adds three things to every minutes PDF:
 - the outline's **Footer notice**, if it has one, printed at the top of every
   page as well as at the foot.
 
-> **Screenshot needed** (`04-110-minutes-pdf-draft.png`): page 2 of a
-> **Download PDF** of circulated (not yet adopted) minutes, showing the pale
-> diagonal **DRAFT** over the attendance table and the report number at the
-> right of the page header.
+![Page two of the minutes PDF has a pale diagonal DRAFT watermark over the attendance table and the report number in the header](./images/04-110-minutes-pdf-draft.png)
 
 **Action-item email.** Meeting-record action items are emailed on the same
 schedule as the bell reminder. The department can opt out of this email under
@@ -3449,14 +3419,9 @@ walk-through, written for training sessions, is under **Declining a session
 that counts** in
 [Training → Asking to be excused from a training session](./02-training.md#asking-to-be-excused-from-a-training-session-2026-11-11).
 
-> **Screenshot needed** (`04-147-meeting-rsvp-ask-to-be-excused.png`): a
-> business meeting's RSVP form at **Not Going** with the **Ask to be excused
-> from this meeting** section ticked and no documents field.
+![The member chooses Not Going and asks to be excused from the business meeting without uploading documents](./images/04-147-meeting-rsvp-ask-to-be-excused.png)
 
-> **Screenshot needed** (`04-148-meeting-rsvp-going-withdraws.png`): the same
-> member's RSVP form reopened while their request waits, **Going** chosen,
-> with the note _"Your request to be excused from this meeting will be
-> withdrawn when you save."_
+![Choosing Going will withdraw the member's pending meeting excuse request](./images/04-148-meeting-rsvp-going-withdraws.png)
 
 ### A reminder when you declined a meeting and have not asked _(2026-11-30)_
 
@@ -3478,9 +3443,7 @@ waiver policy is off. It never repeats the RSVP note.
 > before a reschedule can therefore name the old deadline; the meeting's page
 > always shows the current one.
 
-> **Screenshot needed** (`04-139-meeting-decline-reminder-email.png`): the
-> **Waiver Reminder** email for a business meeting, subject _"You declined
-> "…" — ask to be excused by …"_, with the **Ask to Be Excused** button.
+![The meeting waiver reminder email shows the deadline in the subject and an Ask to Be Excused button](./images/04-139-meeting-decline-reminder-email.png)
 
 ### Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
 
@@ -3937,12 +3900,7 @@ read as behind for part of it. Once the year is over, a goal is **Met** or
 **Set goals** (or **Edit goals**) on Outreach Impact's goals section, and on
 the Overview's goals card when no goal is set, opens this screen.
 
-> **Screenshot needed** (`04-117-outreach-goals-settings.png`): **Settings →
-> Outreach Goals** for this year, with the year buttons, two goals (one
-> outreach figure, one CRR count) each showing its bar with the pace mark and
-> an **On pace** or **Behind pace** label, their **Target** boxes with
-> **Save** and **Remove**, and **Add a goal for** the year below with the
-> **Figure** list open.
+![Outreach Goals settings show target and pace for two figures, and the form for adding a goal](./images/04-117-outreach-goals-settings.png)
 
 ### The CRR Catalogue
 
@@ -3990,12 +3948,7 @@ its records concern children, so they are kept on their own page,
 [Youth Firesetter Cases](#youth-firesetter-cases), and the catalogue says so
 (with a link, if you can open it).
 
-> **Screenshot needed** (`04-111-crr-catalogue.png`): **Manage Events →
-> Settings → CRR Catalogue**, showing **Smoke alarm install** with its
-> **Alarms installed** and **Homes** counts, the **Risks** and **Priority
-> populations** ticks, the **Admin Hours category** select, the **Rename**,
-> **Describe** and **Retire** buttons, and the **Juvenile firesetter
-> intervention** note pointing to its own page.
+![CRR Catalogue lists Smoke alarm install, the counts and tags it uses, its Admin Hours category, and the link to Youth Firesetter Cases](./images/04-111-crr-catalogue.png)
 
 ### CRR Activities
 
@@ -4038,22 +3991,11 @@ at a resident's home, a home safety survey:
    Hours, in the category the activity type names. A member can be listed
    once, and a deleted member cannot be listed _(2026-11-26)_.
 
-> **Screenshot needed** (`04-112-crr-activity-dialog.png`): the **Log a CRR
-> activity** dialog filled in for a smoke alarm install: **Alarms installed**
-> 3, **Fire** ticked under Risks, a ZIP code with city and state filled in,
-> **Add resident details** unticked, and one member under **Who took part**
-> with 60 minutes.
+![The CRR activity form records three smoke alarms installed, a fire risk, a ZIP lookup and one member credited for 60 minutes](./images/04-112-crr-activity-dialog.png)
 
-> **Screenshot needed** (`04-126-crr-repeat-visit.png`): **Log a CRR
-> activity** with **Add resident details** ticked, a test street address
-> and ZIP code entered, and the blue note below the details reading **This
-> address was visited 2 times before, most recently on …** with the activity
-> type. Take it as the Community Outreach Manager, with a made-up address.
+![The resident details for a fictional address show two earlier CRR visits and the latest activity type](./images/04-126-crr-repeat-visit.png)
 
-> **Screenshot needed** (`04-127-crr-repeat-visit-card.png`): **Events → CRR
-> Activities** showing one activity's card with the **Repeat visit** badge
-> and **1 earlier visit to this address**, beside a card without it. Use
-> made-up resident details.
+![The CRR activity list shows a repeat visit to a fictional address and an earlier visit without that badge](./images/04-127-crr-repeat-visit-card.png)
 
 **At an event,** an outreach event's page has a **CRR activities** card on
 its **Staffing & outreach** tab:
@@ -4077,12 +4019,7 @@ had to be deleted and recorded again)_.
 the form cannot be loaded, the page says activities cannot be logged, and
 **Edit** stays greyed out too: reload the page.
 
-> **Screenshot needed** (`04-124-crr-activity-edit.png`): **Edit Smoke alarm
-> install** opened from **Events → CRR Activities**, showing the fixed type,
-> time and members at the top, **Alarms installed** changed to 4, **Fire**
-> ticked under Risks, the **Where** fields, and **Save changes**. Take it as a
-> member who cannot see resident details, so no resident's details are in
-> frame.
+![Edit Smoke alarm install shows four alarms, the Fire risk selected and no resident contact details](./images/04-124-crr-activity-edit.png)
 
 ### Youth Firesetter Cases
 
@@ -4144,27 +4081,13 @@ without being able to open the cases; a holder of the permission also gets a
 before it, has any. In a small department one referral can still point at a
 child, so think before sharing the printed summary.
 
-> **Screenshot needed** (`04-125-youth-firesetter-cases.png`): **Events →
-> Youth Firesetter Cases** with the **Open** filter, one case card using a
-> made-up first name (for example "Sam, 9"), the privacy line above the list,
-> and **Open a case**. Use a test department: never a real child's details.
+![The Open filter shows a fictional case for Sam, age nine, under the page's privacy notice](./images/04-125-youth-firesetter-cases.png)
 
-> **Screenshot needed** (`04-132-youth-firesetter-open-case.png`): the **Open
-> a case** dialog filled in for a test child (for example "Sam", 9, referred by
-> **School**), showing **Referred on**, **Referred by**, **The child** with its
-> encryption hint, **Parent or guardian** and **Referred on to**. Use a test
-> department: never a real child's details.
+![Open a case with a fictitious child named Sam, aged nine, referred by the school](./images/04-132-youth-firesetter-open-case.png)
 
-> **Screenshot needed** (`04-133-youth-firesetter-case-sessions.png`): an open
-> case's dialog (**Case: Sam, 9**) scrolled to **Sessions**, with one session
-> listed and **Record session**, and **Close the case** with **Closed on**,
-> **Outcome** and **Close case** below it; **Delete case** in the footer.
+![The fictional case dialog shows a recorded session and the controls for recording, closing or deleting the case](./images/04-133-youth-firesetter-case-sessions.png)
 
-> **Screenshot needed** (`04-134-youth-firesetter-impact.png`): **Manage
-> Events → Community Outreach → Outreach Impact**, the **Juvenile firesetter
-> intervention** section with **Children referred**, **Sessions held** and
-> **Cases closed** and the **Cases** button, in a test department with at least
-> one case in the period.
+![Outreach Impact shows counts of children referred, sessions held, and cases closed, with a Cases link](./images/04-134-youth-firesetter-impact.png)
 
 ### Signing up to volunteer at an outreach event _(2026-11-22)_
 
@@ -4211,11 +4134,7 @@ gave the seat up goes back to **Not going** and the member who took it is
 marked **Going**. Before, the event's attendance list kept the old name until
 the sheet next changed.
 
-> **Screenshot needed** (`04-109-event-volunteer-signup.png`): an outreach
-> event's page as an ordinary member, on its **Staffing & outreach** tab,
-> showing the **Volunteer staffing** card
-> with its seat rows: two filled seats, open **Tour Guide** seats each with
-> **Sign myself up**, and one **Optional position** seat.
+![A member sees two filled seats, two open Tour Guide seats and an optional seat on an outreach volunteer sheet](./images/04-109-event-volunteer-signup.png)
 
 ### The Outreach Overview
 
@@ -4261,11 +4180,7 @@ An apparatus night built from a template whose event type is not one of those
 Overview, so that the Overview and Outreach Impact always count the same
 events.
 
-> **Screenshot needed** (`04-108-outreach-overview.png`): **Manage Events →
-> Community Outreach → Overview** at desktop width, with one request under
-> **Waiting for a reply**, one event under **Short of people**, the planning
-> calendar on **Month** with a day selected and its events listed, and the
-> four **This year at a glance** figures.
+![Outreach Overview shows a request waiting for a reply, an event short of volunteers, the month calendar and annual figures](./images/04-108-outreach-overview.png)
 
 ### Measuring Outreach: Outreach Impact
 
@@ -4359,15 +4274,9 @@ shows the calendar year, whichever period you chose, and **Edit goals** (or
 **Set goals**) opens the settings screen. The printed summary lists each goal
 in a table with its **Target**, what it **Reached** and its **Status**.
 
-> **Screenshot needed** (`04-118-outreach-impact-goals.png`): **Outreach
-> Impact** with the **Goals for** this year section above **Community risk
-> reduction**: three goals, one **On pace**, one **Behind pace** with its bar
-> short of the pace mark, and one **Met**, with **Edit goals** at the right.
+![Outreach Impact shows three annual goals: on pace, behind pace and met](./images/04-118-outreach-impact-goals.png)
 
-> **Screenshot needed** (`04-113-crr-impact-map.png`): the **Community risk
-> reduction** section of **Outreach Impact** for this year, with **By activity** showing
-> a change badge, **By risk**, and **By ZIP code** with **Show map** pressed
-> and two or more circles on the street map.
+![Outreach Impact shows smoke alarm visits and their year-over-year change, the Fire risk, and a street map with two ZIP circles](./images/04-113-crr-impact-map.png)
 
 #### Recording a guest headcount
 
@@ -4506,26 +4415,13 @@ ones already followed up, marked **Low rating · followed up**. Only members
 who manage events can mark a rating, and only a low one: 3 or less out of 5, or
 the bottom three-fifths of whatever scale the rating question uses.
 
-> **Screenshot needed** (`04-128-outreach-feedback-list.png`): **Outreach
-> Requests** with **Feedback** selected above the list and **Period** set to
-> **This year**: the count line, one row marked **Low rating** first, one
-> marked **Low rating · followed up**, then two ordinary rows, each with
-> **Rated n of 5** and **Received** dates.
+![Outreach feedback for This year lists two low ratings, including one followed up, and two ordinary ratings](./images/04-128-outreach-feedback-list.png)
 
-> **Screenshot needed** (`04-129-feedback-follow-up-open.png`): a completed
-> request's **Requester feedback** section with a rating of 2: the **Low
-> rating** badge, **Not yet followed up**, a note typed under **What was
-> done**, and **Mark followed up**.
+![Low-rated requester feedback with a follow-up note ready to record](./images/04-129-feedback-follow-up-open.png)
 
-> **Screenshot needed** (`04-130-feedback-followed-up.png`): the same section
-> after marking: **Followed up**, the member's name and the date and time,
-> the note, and **Not followed up after all**.
+![Low-rated requester feedback marked followed up, with the member's name, timestamp and note](./images/04-130-feedback-followed-up.png)
 
-> **Screenshot needed** (`04-131-feedback-by-type.png`): **Outreach Impact**
-> for this year, showing the **Requester feedback** line and below **By type
-> of outreach** the **Requester feedback by type** table with two or three
-> types, their **Responses** and **Average rating** (for example **4.5 out of
-> 5**).
+![Outreach Impact summarizes requester feedback for this year and breaks it down by outreach type](./images/04-131-feedback-by-type.png)
 
 When a requester sends feedback, the request's coordinator gets an email and a
 bell notification linking to the request. If the request has no coordinator,
@@ -4605,10 +4501,7 @@ Each request has its own private status page. It needs no sign-in.
   reason box and the page stays as it was. Before this date a failed cancel
   replaced the whole page with "Request Not Found".
 
-> **Screenshot needed** (`04-143-request-cancel-failed.png`): the public
-> status page with the cancel confirmation open, the reason box, "We could not
-> cancel your request. Try again." under it, and **Yes, Cancel Request** and
-> **Keep Request**.
+![The public request cancellation stays open after a failure, with the reason and both actions intact](./images/04-143-request-cancel-failed.png)
 
 ### Common Public Programs
 

@@ -39,6 +39,22 @@ backend/.venv/bin/python scripts/screenshots/render_sample_id_card.py \
   | pdftoppm -f 2 -l 2 -singlefile -r 300 -png - docs/training/images/01-74-id-card-back-certifications
 ```
 
+To regenerate page 2 of the sample draft meeting minutes with the app's PDF renderer:
+
+```bash
+set -o pipefail
+backend/.venv/bin/python scripts/screenshots/render_sample_minutes.py \
+  | pdftoppm -f 2 -l 2 -singlefile -r 140 -png - docs/training/images/04-110-minutes-pdf-draft
+```
+
+To regenerate the meeting decline reminder, render the real email with the
+transport mocked, then capture a local preview. No mail is sent:
+
+```bash
+backend/.venv/bin/python scripts/screenshots/render_sample_waiver_reminder.py > waiver-reminder.html
+node scripts/screenshots/email-shots.mjs waiver-reminder.html 04-139-meeting-decline-reminder-email
+```
+
 ### Browser captures
 
 Bring up a backend on `:3001` and the frontend dev server on `:3000` (see

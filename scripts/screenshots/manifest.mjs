@@ -5136,7 +5136,626 @@ const historyTimelineEntry = {
   publication_level: "members",
 };
 
+const openMonthlyMeeting = (query = "") =>
+  openFirstFromApi("/events?event_type=business_meeting&limit=100", (id) => `/events/${id}${query}`, "events",
+    (event) => event.title === "Monthly Business Meeting");
+
+function eventScreenshot(id, line, options) {
+  return { id, doc: "04-events-meetings.md", line, anchor: id + ".png", ...options };
+}
+
+function mockMonthlyMeeting(page, transform) {
+  const update = (event) => event.title === "Monthly Business Meeting" ? transform(event) : event;
+  return page.route(/\/api\/v1\/events(?:\/[^/?]+)?(?:\?.*)?$/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const body = await response.json();
+    return route.fulfill({ response, json: Array.isArray(body) ? body.map(update) : update(body) });
+  });
+}
+
+const meetingOnLeave = (page) => mockMonthlyMeeting(page,
+  (event) => ({ ...event, user_on_leave: true, user_rsvp_status: null }));
+
+const postponedMonthlyMeeting = (page) => mockMonthlyMeeting(page, (event) => ({
+  ...event,
+  postponed_from_start: new Date(Date.parse(event.start_datetime) - 2 * 86400000).toISOString(),
+}));
+
+const openDemoFeedback = openFirstFromApi("/event-requests", (id) => `/events/admin/requests/${id}`, "requests",
+  (request) => request.contact_name === "Lena Brooks");
+const feedbackNote = "Called the preschool director to discuss the late start and confirmed the arrival time for future visits.";
+const feedbackSection = 'section:has(> h3:text-is("Requester feedback"))';
+
+function captureDemoFeedback(followedUp) {
+  return (page) => page.route("**/api/v1/event-requests/*/feedback", async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const feedback = await response.json();
+    if (!feedback) return route.fulfill({ response });
+    return route.fulfill({ response, json: {
+      ...feedback,
+      rating: 2,
+      low_rating: true,
+      answers: feedback.answers.map((answer) => ({
+        ...answer,
+        answer: answer.question === "How did the visit go?" ? "2" : answer.answer,
+      })),
+      follow_up: followedUp ? {
+        followed_up_at: new Date().toISOString(), followed_up_by_name: "Dana Ruiz", note: feedbackNote,
+      } : null,
+    } });
+  });
+}
+
+const openTrainingAttendance = openFirstFromApi("/events?event_type=training&limit=100",
+  (id) => `/events/${id}?tab=attendance`, "events", (event) => event.title === "Q3 Ladder Operations Drill");
+const attendanceRoster = 'div.card:has(> div > h2:has-text("Attendance ("))';
+
+function attendanceFixture(excuses) {
+  return (page) => page.route(/\/api\/v1\/events\/([^/?]+)\/rsvps$/, (route) => {
+    const eventId = new URL(route.request().url()).pathname.split("/").at(-2);
+    const names = excuses ? ["Jordan Avery", "Riley Chen", "Morgan Patel"] : ["Jordan Avery"];
+    const timestamp = new Date().toISOString();
+    return route.fulfill({ json: names.map((name, index) => ({
+      id: `demo-rsvp-${index}`, event_id: eventId, user_id: `demo-attendee-${index}`,
+      user_name: name, user_email: index === 0 ? "jordan.avery@example.com" : null,
+      guest_count: 0, checked_in: false, responded_at: timestamp, updated_at: timestamp,
+      status: excuses ? "not_going" : "going",
+      ...(excuses ? { excuse_request_status: ["pending", "approved", null][index] } : {
+        dietary_restrictions: "Gluten-free meal, please.",
+        accessibility_needs: "Step-free access to the meeting room.",
+      }),
+    })) });
+  });
+}
+
+function demoYouthCase(page) {
+  const now = new Date().toISOString();
+  return page.route(/\/api\/v1\/youth-firesetter\/cases(?:\?.*)?$/, (route) =>
+    route.fulfill({ json: { total: 1, items: [{
+      id: "demo-case", referred_on: now.slice(0, 10), referral_source: "school",
+      child_first_name: "Sam", child_age: 9, guardian_name: null, guardian_phone: null,
+      guardian_email: null, notes: null, referred_on_to: "none", status: "open",
+      closed_on: null, outcome: null, details_cleared: false, created_at: now,
+      sessions: [{ id: "demo-session", held_on: now.slice(0, 10), minutes: 30,
+        delivered_by: null, delivered_by_name: "Dana Ruiz" }],
+    }] } }));
+}
+
+const demoCrrZip = (page) => page.route("**/api/v1/crr/zip-lookup/22046", (route) =>
+  route.fulfill({ json: { zip_code: "22046", city: "Falls Church", state: "VA", county: "Falls Church" } }));
+
+async function openCrrSmokeAlarm(page) {
+  await page.getByRole("button", { name: "Log a CRR activity" }).click();
+  const dialog = page.getByRole("dialog", { name: "Log a CRR activity" });
+  await dialog.getByLabel(/Activity type/).selectOption({ label: "Smoke alarm install" });
+  return dialog;
+}
+
+function demoCrrActivities(withDetails) {
+  return (page) => page.route(/\/api\/v1\/crr\/activities(?:\?.*)?$/, async (route) => {
+    const optionsUrl = new URL("/api/v1/crr/form-options", route.request().url());
+    const response = await route.fetch({ url: optionsUrl.href });
+    if (!response.ok()) return route.fulfill({ response });
+    const data = await response.json();
+    const smokeAlarm = data.activity_types.find((type) => type.name === "Smoke alarm install");
+    const alarmCount = smokeAlarm?.measures.find((measure) => measure.label === "Alarms installed");
+    const fire = data.tags.find((tag) => tag.label === "Fire");
+    if (!alarmCount || !fire) return route.fulfill({ status: 500, json: { detail: "Missing demo CRR catalogue" } });
+    const latest = {
+      id: "demo-crr-activity", activity_type_id: smokeAlarm.id, activity_type_name: smokeAlarm.name,
+      occurred_at: new Date().toISOString(), zip_code: "22046", city: "Falls Church", state: "VA",
+      counts: [{ measure_id: alarmCount.id, label: alarmCount.label, quantity: 3 }],
+      tags: [fire], members: [{ user_id: "demo-crr-member", name: "Jordan Avery", minutes: 60 }],
+      can_edit: true, has_resident_details: true, resident_details_cleared: false,
+      street_address: withDetails ? "12 Demo Lane" : null,
+      resident_name: null, resident_phone: null, resident_email: null, notes: null,
+      earlier_visits: withDetails ? 1 : null,
+    };
+    const items = withDetails ? [latest, {
+      ...latest, id: "demo-earlier-crr-activity", earlier_visits: 0,
+      occurred_at: new Date(Date.parse(latest.occurred_at) - 7 * 86400000).toISOString(),
+    }] : [latest];
+    return route.fulfill({ json: { items, total: items.length } });
+  });
+}
+
+function demoOutreachGoals() {
+  const year = new Date().getFullYear();
+  return {
+    year, year_fraction: 0.75, year_complete: false,
+    goals: [
+      { id: "demo-events-goal", year, kind: "outreach", outreach_metric: "events_held",
+        measure_id: null, label: "Events held", actual: 16, target: 20, pace_target: 15, on_pace: true, met: false },
+      { id: "demo-alarms-goal", year, kind: "crr_measure", outreach_metric: null,
+        measure_id: "demo-alarms", label: "Smoke alarm install · Alarms installed",
+        actual: 12, target: 40, pace_target: 30, on_pace: false, met: false },
+      { id: "demo-reach-goal", year, kind: "outreach", outreach_metric: "people_reached",
+        measure_id: null, label: "People reached", actual: 525, target: 500, pace_target: 375, on_pace: true, met: true },
+    ],
+  };
+}
+
+function demoApparatusCrew(withRequests) {
+  return (page) => page.route(/\/api\/v1\/apparatus-events\/events\/([^/?]+)$/, (route) => {
+    const eventId = new URL(route.request().url()).pathname.split("/").at(-1);
+    const date = (n) => new Date(Date.now() + n * 86400000).toISOString();
+    const seats = [
+      ["Driver", "Jordan Avery", true], ["Spotter", "Dana Ruiz", true],
+      ["Spotter", null, true], ["Elf", "Riley Chen", false], ["Elf", null, false], ["Elf", null, false],
+    ].map(([name, user, essential], index) => ({
+      id: `demo-seat-${index}`, name, seat_type: index === 0 ? "driver" : "general",
+      is_essential: essential, user_id: user ? `demo-member-${index}` : null,
+      user_name: user, is_me: index === 1, checked_in: false,
+      assignment_method: user ? "self_signup" : null,
+      requests: withRequests && index === 2 ? ["Morgan Lee", "Taylor Reed"].map((name, i) =>
+        ({ id: `demo-request-${i}`, user_id: `demo-requester-${i}`, user_name: name, requested_at: date(i - 3) })) : [],
+    }));
+    return route.fulfill({ json: {
+      event_id: eventId, title: "Santamobile", start_datetime: date(3), end_datetime: date(3.15),
+      template_id: "demo-santamobile", template_name: "Santamobile — Full", evoc_mode: "enforce",
+      allow_self_signup: true, require_signup_approval: withRequests, show_on_schedule: true,
+      night_number: 2, night_count: 4, my_seat_id: "demo-seat-1", my_request: null,
+      can_manage: true, can_sign_up: true, warnings: [], last_seat_call: null,
+      series: [[5, 3], [3, 2], [0, 0], [4, 3]].map(([filled, essential], i) => ({
+        event_id: i === 1 ? eventId : `demo-night-${i}`, start_datetime: date(i + 2),
+        filled, total: 6, essential_filled: essential, essential_total: 3,
+      })),
+      units: [{ id: "demo-unit", apparatus_id: "demo-engine", unit_number: "Engine 1",
+        apparatus_name: "Engine 1", required_evoc_level_name: "EVOC", seats }],
+    } });
+  });
+}
+
 export const SHOTS = [
+  eventScreenshot("04-108-outreach-overview", 4264, {
+    route: "/events/admin?tab=overview", fullPage: true,
+    allowEmptyState: "There is nothing waiting to be closed out.",
+    expect: "This year at a glance",
+    alt: "Outreach Overview shows a request waiting for a reply, an event short of volunteers, the month calendar and annual figures",
+    beforeNavigate: async (page) => {
+      const calendarEvent = (days, title, filled) => {
+        const start = Date.now() + days * 86400000 + 3 * 3600000;
+        return {
+          event_id: `demo-outreach-${days}`, title, event_type: "public_education",
+          start_datetime: new Date(start).toISOString(), end_datetime: new Date(start + 3600000).toISOString(),
+          location: "Oakville Fire Station", is_draft: false, request_id: null, request_organization: null,
+          volunteers_filled: filled, volunteers_total: 3, crew_filled: null, crew_total: null,
+          unit_numbers: [], attendance_finalized: days === 0,
+        };
+      };
+      await page.route(/\/api\/v1\/events\/outreach-calendar\?/, (route) =>
+        route.fulfill({ json: [
+          calendarEvent(0, "Station open house", 3),
+          calendarEvent(3, "Library fire safety story hour", 1),
+        ] }));
+      await page.route(/\/api\/v1\/event-requests(?:\?.*)?$/, (route) =>
+        route.fulfill({ json: [{
+          id: "demo-outreach-request", contact_name: "Jordan Avery", organization_name: "Maple Street HOA",
+          outreach_type: "station_tour", status: "submitted", date_flexibility: "flexible",
+          created_at: new Date().toISOString(),
+        }] }));
+    },
+    prepare: (page) => page.getByRole("link", { name: /Maple Street HOA/ }).waitFor(),
+  }),
+  eventScreenshot("04-113-crr-impact-map", 4367, {
+    route: "/events/admin?tab=community&period=year",
+    selector: '[aria-labelledby="ce-crr-heading"]',
+    expect: "Hide map",
+    alt: "Outreach Impact shows smoke alarm visits and their year-over-year change, the Fire risk, and a street map with two ZIP circles",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/dashboard\/community-engagement\?/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const count = { measure_id: "demo-alarms", activity_type_name: "Smoke alarm install", label: "Alarms installed" };
+      const byZip = [
+        ["22046", "Falls Church", 38.8856, -77.1802, 2, 5],
+        ["22043", "Falls Church", 38.8995, -77.1983, 1, 3],
+      ].map(([zip_code, city, latitude, longitude, activities, quantity]) => ({
+        zip_code, city, state: "VA", latitude, longitude, activities, counts: [{ ...count, quantity }],
+      }));
+      return route.fulfill({ response, json: { ...await response.json(), crr: {
+        activities: 3, previous_activities: 2, unplaced_activities: 0,
+        by_type: [{ activity_type_id: "demo-smoke", name: "Smoke alarm install", activities: 3,
+          previous_activities: 2, counts: [{ ...count, quantity: 8, previous_quantity: 4 }] }],
+        by_tag: [{ tag_id: "demo-fire", kind: "risk", label: "Fire", activities: 3, counts: [{ ...count, quantity: 8 }] }],
+        by_zip: byZip,
+      } } });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Show map", exact: true }).click();
+      await page.locator(".leaflet-tile-loaded").first().waitFor();
+    },
+  }),
+  ...[false, true].map((requests) => eventScreenshot(
+    requests ? "04-116-apparatus-seat-requests" : "04-119-apparatus-crew-card-essential", requests ? 2125 : 2074, {
+      route: "/events", selector: '[aria-labelledby="crew-heading"]',
+      expect: requests ? "Waiting for your answer, first asked first" : "Essential 2/3",
+      alt: requests ? "Two seat requests on an apparatus night waiting for the coordinator to approve or decline"
+        : "The second Santamobile night's apparatus crew shows two of three essential seats filled and the optional Elf seats",
+      beforeNavigate: demoApparatusCrew(requests),
+      prepare: openMonthlyMeeting("?tab=staffing"),
+    },
+  )),
+  eventScreenshot("04-127-crr-repeat-visit-card", 4053, {
+    route: "/events/crr-activities", fullPage: true,
+    expect: "1 earlier visit to this address",
+    beforeNavigate: demoCrrActivities(true),
+    alt: "The CRR activity list shows a repeat visit to a fictional address and an earlier visit without that badge",
+  }),
+  eventScreenshot("04-124-crr-activity-edit", 4080, {
+    route: "/events/crr-activities", selector: '[role="dialog"]',
+    expect: "Save changes",
+    beforeNavigate: async (page) => {
+      await demoCrrActivities(false)(page);
+      await page.route("**/api/v1/crr/form-options", async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        return route.fulfill({ response, json: { ...await response.json(), can_view_contact: false } });
+      });
+    },
+    alt: "Edit Smoke alarm install shows four alarms, the Fire risk selected and no resident contact details",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Edit this Smoke alarm install activity" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Alarms installed").fill("4");
+      await dialog.getByRole("checkbox", { name: "Fire", exact: true }).check();
+    },
+  }),
+  eventScreenshot("04-118-outreach-impact-goals", 4362, {
+    route: "/events/admin?tab=community&period=year",
+    selector: '[aria-labelledby="ce-goals-heading"]', expect: "Behind pace",
+    alt: "Outreach Impact shows three annual goals: on pace, behind pace and met",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/dashboard\/community-engagement\?/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      return route.fulfill({ response, json: { ...await response.json(), goals: demoOutreachGoals() } });
+    }),
+  }),
+  eventScreenshot("04-117-outreach-goals-settings", 3940, {
+    route: "/events/admin?tab=settings&section=goals", fullPage: true,
+    expect: "Add a goal for",
+    alt: "Outreach Goals settings show target and pace for two figures, and the form for adding a goal",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/outreach-goals(?:\?.*)?$/, (route) => {
+      const data = demoOutreachGoals();
+      return route.fulfill({ json: {
+        ...data, current_year: data.year, goals: data.goals.slice(0, 2),
+        metrics: [{ value: "events_held", label: "Events held" },
+          { value: "people_reached", label: "People reached" }],
+      } });
+    }),
+  }),
+  eventScreenshot("04-120-schedule-nights-every-day", 2008, {
+    route: "/events/admin?tab=apparatus_events", fullPage: true,
+    expect: "More nights after the last one",
+    alt: "Schedule nights for Santamobile with four consecutive dates, 3.5 hours each, and the Every day and Every week buttons",
+    beforeNavigate: (page) => page.route("**/api/v1/apparatus-events/templates", (route) =>
+      route.fulfill({ json: [{
+        id: "demo-santamobile", name: "Santamobile — Full", event_type: "public_education",
+        default_start_time: "18:00", duration_minutes: 210, location: "Oakville neighborhood route",
+        evoc_mode: "enforce", allow_self_signup: true, require_signup_approval: false,
+        show_on_schedule: true, total_seats: 6, nights_scheduled: 0, units: [{
+          id: "demo-unit", apparatus_id: "demo-engine", unit_number: "Engine 1", apparatus_name: "Engine 1",
+          required_evoc_level_name: "EVOC", seats: [
+            { id: "driver", name: "Driver", count: 1, seat_type: "driver", is_essential: true },
+            { id: "spotter", name: "Spotter", count: 2, seat_type: "general", is_essential: true },
+            { id: "elf", name: "Elf", count: 3, seat_type: "general", is_essential: false },
+          ],
+        }],
+      }] })),
+    prepare: async (page) => {
+      await page.route("**/api/v1/apparatus-events/templates/demo-santamobile/conflicts", (route) =>
+        route.fulfill({ json: { conflicts: [] } }));
+      await page.getByRole("button", { name: "Schedule nights", exact: true }).click();
+      await page.getByLabel("More nights after the last one").fill("3");
+      await page.getByRole("button", { name: "Every day", exact: true }).click();
+      await page.getByLabel("Night 4", { exact: true }).waitFor();
+    },
+  }),
+  eventScreenshot("04-109-event-volunteer-signup", 4214, {
+    route: "/events", auth: "member",
+    selector: 'section[aria-labelledby="event-volunteer-heading"]',
+    expect: "Optional position",
+    alt: "A member sees two filled seats, two open Tour Guide seats and an optional seat on an outreach volunteer sheet",
+    beforeNavigate: async (page) => {
+      await page.route(/\/api\/v1\/events\/[^/?]+(?:\?.*)?$/, async (route) => {
+        const response = await route.fetch();
+        if (!response.ok()) return route.fulfill({ response });
+        const event = await response.json();
+        if (event.title !== "Library fire safety story hour") return route.fulfill({ response, json: event });
+        return route.fulfill({ response, json: { ...event, can_staff_event: false,
+          start_datetime: new Date(Date.now() + 3 * 86400000).toISOString(),
+          end_datetime: new Date(Date.now() + 3 * 86400000 + 3600000).toISOString(),
+          volunteer_signup: { shift_id: "demo-outreach-shift", roles: [], signed_up: false },
+        } });
+      });
+      await page.route("**/api/v1/events/*/staffing/seats", (route) =>
+      route.fulfill({ json: { shift_id: "demo-outreach-shift", signed_up: false, seats: [
+        { role: "tour_guide", label: "Tour Guide", member_name: "Jordan Avery", is_me: false },
+        { role: "greeter", label: "Greeter", member_name: "Riley Chen", is_me: false },
+        { role: "tour_guide", label: "Tour Guide", is_me: false },
+        { role: "tour_guide", label: "Tour Guide", is_me: false },
+        { role: "greeter", label: "Greeter", essential: false, is_me: false },
+      ] } }));
+    },
+    prepare: openFirstFromApi("/events?limit=500", (id) => `/events/${id}?tab=staffing`, "events",
+      (event) => event.title === "Library fire safety story hour"),
+  }),
+  eventScreenshot("04-131-feedback-by-type", 4524, {
+    route: "/events/admin?tab=community&period=year", fullPage: true,
+    allowEmptyState: "No change is a valid year-over-year comparison.",
+    expect: "Requester feedback by type",
+    alt: "Outreach Impact summarizes requester feedback for this year and breaks it down by outreach type",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/dashboard\/community-engagement\?/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const data = await response.json();
+      return route.fulfill({ response, json: {
+        ...data, rating_scale_max: 5,
+        current: { ...data.current, feedback_responses: 5, average_rating: 4.4 },
+        feedback_by_type: [
+          { label: "Station Tour", responses: 2, average_rating: 4.5 },
+          { label: "Fire Safety Demo", responses: 2, average_rating: 4.5 },
+          { label: "School Visit", responses: 1, average_rating: 4 },
+        ],
+      } });
+    }),
+  }),
+  eventScreenshot("04-149-attendance-excuse-status", 459, {
+    route: "/events", beforeNavigate: attendanceFixture(true),
+    selector: attendanceRoster, expect: "Excuse pending",
+    alt: "Three Not Going attendance rows show Excuse pending, Excused, and no excuse badge",
+    prepare: openTrainingAttendance,
+  }),
+  eventScreenshot("04-145-attendance-member-request", 463, {
+    route: "/events", beforeNavigate: attendanceFixture(false),
+    allowEmptyState: "No ID card has been tapped for this event yet",
+    expect: "Dietary restrictions",
+    alt: "The officer opens an attendee's Has a request row and sees their email, dietary and accessibility requests and the privacy reminder",
+    prepare: async (page) => {
+      await openTrainingAttendance(page);
+      await page.getByRole("button", { name: "Actions for Jordan Avery" }).click();
+    },
+  }),
+  eventScreenshot("04-146-export-requests-confirm", 468, {
+    route: "/events", beforeNavigate: attendanceFixture(false), selector: '[role="dialog"]',
+    expect: "This file includes members’ requests",
+    alt: "The attendance export confirmation warns that the CSV includes members' dietary and accessibility requests",
+    prepare: async (page) => {
+      await openTrainingAttendance(page);
+      await page.getByRole("button", { name: "Export CSV" }).click();
+    },
+  }),
+  eventScreenshot("04-125-youth-firesetter-cases", 4147, {
+    route: "/events/youth-firesetter", beforeNavigate: demoYouthCase,
+    expect: "Sam, 9",
+    alt: "The Open filter shows a fictional case for Sam, age nine, under the page's privacy notice",
+  }),
+  eventScreenshot("04-133-youth-firesetter-case-sessions", 4158, {
+    route: "/events/youth-firesetter", beforeNavigate: demoYouthCase,
+    selector: '[role="dialog"]', expect: "Record session",
+    alt: "The fictional case dialog shows a recorded session and the controls for recording, closing or deleting the case",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Open the case for Sam, 9" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByText("Close the case", { exact: true }).scrollIntoViewIfNeeded();
+    },
+  }),
+  eventScreenshot("04-112-crr-activity-dialog", 4041, {
+    route: "/events/crr-activities", viewport: { width: 1440, height: 1180 }, selector: '[role="dialog"]',
+    expect: "Who took part",
+    alt: "The CRR activity form records three smoke alarms installed, a fire risk, a ZIP lookup and one member credited for 60 minutes",
+    beforeNavigate: demoCrrZip,
+    prepare: async (page) => {
+      const dialog = await openCrrSmokeAlarm(page);
+      await dialog.getByLabel("Alarms installed", { exact: true }).fill("3");
+      await dialog.getByLabel("ZIP code", { exact: true }).fill("22046");
+      await dialog.getByLabel("ZIP code", { exact: true }).blur();
+      await dialog.locator('input#crr-city[value="Falls Church"]').waitFor();
+      await dialog.getByLabel("Minutes", { exact: true }).scrollIntoViewIfNeeded();
+    },
+  }),
+  eventScreenshot("04-126-crr-repeat-visit", 4047, {
+    route: "/events/crr-activities", viewport: { width: 1440, height: 1180 }, selector: '[role="dialog"]',
+    expect: "This address was visited 2 times before",
+    alt: "The resident details for a fictional address show two earlier CRR visits and the latest activity type",
+    beforeNavigate: async (page) => {
+      await demoCrrZip(page);
+      await page.route("**/api/v1/crr/repeat-visits", (route) =>
+        route.fulfill({ json: { earlier_visits: 2, last_occurred_at: new Date(Date.now() - 7 * 86400000).toISOString(),
+          last_activity_type_name: "Smoke alarm install" } }));
+    },
+    prepare: async (page) => {
+      const dialog = await openCrrSmokeAlarm(page);
+      await dialog.getByRole("checkbox", { name: "Add resident details" }).check();
+      await dialog.getByLabel("ZIP code", { exact: true }).fill("22046");
+      await dialog.getByLabel("Street address", { exact: true }).fill("12 Demo Lane");
+      await dialog.getByLabel("Street address", { exact: true }).blur();
+      await dialog.getByText("This address was visited 2 times before", { exact: false }).scrollIntoViewIfNeeded();
+    },
+  }),
+  ...[false, true].map((pending) => eventScreenshot(
+    pending ? "04-148-meeting-rsvp-going-withdraws" : "04-147-meeting-rsvp-ask-to-be-excused",
+    pending ? 3456 : 3452,
+    {
+      route: "/events", auth: "member", selector: '[role="dialog"]',
+      allowEmptyState: "No category is a valid choice in the optional category field.",
+      expect: pending ? "will be withdrawn when you save" : "Ask to be excused from this meeting",
+      alt: pending ? "Choosing Going will withdraw the member's pending meeting excuse request"
+        : "The member chooses Not Going and asks to be excused from the business meeting without uploading documents",
+      beforeNavigate: async (page) => {
+        await mockMonthlyMeeting(page, (event) => ({
+          ...event, user_rsvp_status: pending ? "not_going" : null, user_on_leave: false,
+        }));
+        await page.route(/\/api\/v1\/meetings\/waiver-requests\/eligibility\?/, (route) =>
+          route.fulfill({ json: {
+            event_id: new URL(route.request().url()).searchParams.get("event_id"),
+            allowed: !pending, refusal: null, refusal_code: null, deadline: null,
+            deadline_preset: "none", session_date: null, cap: null, cap_period: "year",
+            cap_used: null, cap_remaining: null, on_leave: false, leave_notice: null,
+            categories: ["Family commitment", "Work obligation"], category_required: false,
+            reason_text: "optional", attachment: "off", existing_request_id: pending ? "demo-meeting-excuse" : null,
+            existing_request_status: pending ? "pending" : null,
+          } }));
+        if (pending) {
+          await page.route("**/api/v1/meetings/waiver-requests/demo-meeting-excuse", (route) =>
+            route.fulfill({ json: {
+              id: "demo-meeting-excuse", event_title: "Monthly Business Meeting",
+              status: "pending", category: "Family commitment", reason: null,
+              submitted_at: new Date().toISOString(), actions: [], attachments: [],
+            } }));
+        }
+      },
+      prepare: async (page) => {
+        await openMonthlyMeeting()(page);
+        await page.getByRole("button", { name: pending ? "Update RSVP" : "RSVP Now", exact: true }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("radio", { name: pending ? "Going" : "Not Going", exact: true }).check();
+        if (!pending) await dialog.getByRole("checkbox", { name: "Ask to be excused from this meeting" }).check();
+        if (pending) await dialog.getByText("will be withdrawn when you save", { exact: false }).waitFor();
+      },
+    },
+  )),
+  eventScreenshot("04-128-outreach-feedback-list", 4509, {
+    route: "/events/admin?tab=requests&view=feedback&period=year",
+    selector: 'section[aria-labelledby="request-feedback-heading"]',
+    expect: "4 responses",
+    alt: "Outreach feedback for This year lists two low ratings, including one followed up, and two ordinary ratings",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/event-requests\/feedback\?/, (route) => {
+      const responses = [
+        ["Lena Brooks", "Station Tour", 2], ["Tom Becker", "Fire Safety Demo", 3],
+        ["Dana Whitmore", "School Visit", 5], ["Maya Carter", "Station Tour", 4],
+      ].map(([contact_name, outreach_type, rating], index) => ({
+        request_id: `demo-feedback-${index}`, contact_name, organization_name: null, outreach_type, rating,
+        event_date: null, submitted_at: new Date(Date.now() - (index + 1) * 86400000).toISOString(),
+        low_rating: index < 2, follow_up: index === 1 ? {
+          followed_up_at: new Date().toISOString(), followed_up_by_name: "Dana Ruiz", note: feedbackNote,
+        } : null,
+      }));
+      return route.fulfill({ json: { rating_scale_max: 5, responses } });
+    }),
+  }),
+  eventScreenshot("04-134-youth-firesetter-impact", 4163, {
+    route: "/events/admin?tab=community", selector: 'section[aria-labelledby="ce-yfs-heading"]',
+    expect: "Sessions held",
+    alt: "Outreach Impact shows counts of children referred, sessions held, and cases closed, with a Cases link",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/dashboard\/community-engagement\?/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const data = await response.json();
+      return route.fulfill({ response, json: { ...data, youth_firesetter: {
+        current: { referrals: 2, sessions: 3, closed: 1 },
+        previous: { referrals: 0, sessions: 0, closed: 0 },
+      } } });
+    }),
+  }),
+  eventScreenshot("04-140-event-card-on-leave", 156, {
+    route: "/events", auth: "member", beforeNavigate: meetingOnLeave,
+    selector: 'div.card:has(button:text-is("Respond anyway"))',
+    expect: "Respond anyway",
+    alt: "The business meeting card shows On leave and Respond anyway instead of asking for an RSVP",
+    prepare: (page) => page.getByRole("button", { name: "Respond anyway", exact: true }).waitFor(),
+  }),
+  eventScreenshot("04-141-event-detail-on-leave", 161, {
+    route: "/events", auth: "member", beforeNavigate: meetingOnLeave,
+    expect: { selector: 'button:text-is("Respond")' },
+    alt: "A business meeting page shows an On leave badge and a plain Respond button",
+    prepare: async (page) => {
+      await openMonthlyMeeting()(page);
+      await page.getByText("On leave", { exact: true }).first().waitFor();
+      await page.getByRole("button", { name: "Respond", exact: true }).waitFor();
+    },
+  }),
+  eventScreenshot("04-150-postpone-event-dialog", 2409, {
+    route: "/events", selector: '[role="dialog"]', expect: "RSVPs are kept",
+    anchor: "the Postpone Event dialog; an event card",
+    alt: "Postpone Event asks for the new date and reason and explains that RSVPs are kept",
+    prepare: async (page) => {
+      await openMonthlyMeeting()(page);
+      await page.getByRole("button", { name: "More", exact: true }).first().click();
+      await page.getByRole("button", { name: "Postpone Event", exact: true }).click();
+    },
+  }),
+  eventScreenshot("04-151-postponed-event-card", 2409, {
+    route: "/events",
+    anchor: "__placed-by-hand-04-151__",
+    selector: 'div.card:has(span:text-is("Postponed"))',
+    expect: "Postponed",
+    alt: "The rescheduled meeting card has a Postponed badge",
+    beforeNavigate: postponedMonthlyMeeting,
+  }),
+  eventScreenshot("04-152-postponed-event-detail", 2409, {
+    route: "/events",
+    anchor: "__placed-by-hand-04-152__",
+    expect: "Postponed from",
+    alt: "The meeting page shows the new date and the original date on its Postponed from line",
+    beforeNavigate: postponedMonthlyMeeting,
+    prepare: openMonthlyMeeting(),
+  }),
+  eventScreenshot("04-143-request-cancel-failed", 4608, {
+    route: "/event-request/status/demo-cancel", auth: "anonymous",
+    selector: 'div:has(> p:text-is("Are you sure you want to cancel this request?"))',
+    expect: "We could not cancel your request. Try again.",
+    allowPageError: "could not cancel",
+    alt: "The public request cancellation stays open after a failure, with the reason and both actions intact",
+    beforeNavigate: async (page) => {
+      const timestamp = new Date().toISOString();
+      await page.route("**/api/v1/event-requests/status/demo-cancel", (route) =>
+        route.fulfill({ json: {
+          contact_name: "Tom Becker", outreach_type: "fire_safety_demo",
+          status: "in_progress", date_flexibility: "flexible",
+          created_at: timestamp, updated_at: timestamp, can_cancel: true,
+        } }));
+      await page.route("**/api/v1/event-requests/status/demo-cancel/cancel", (route) =>
+        route.fulfill({ status: 500, json: { detail: "Cancellation unavailable" } }));
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Need to cancel this request?" }).click();
+      await page.getByRole("textbox", { name: "Reason for cancelling (optional)" }).fill("Our group is no longer available.");
+      await page.getByRole("button", { name: "Yes, Cancel Request" }).click();
+    },
+  }),
+  eventScreenshot("04-121-outreach-request-header", 2593, {
+    route: "/events/admin?tab=requests", viewport: { width: 390, height: 844 },
+    expect: "Maple Street HOA",
+    alt: "A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status",
+    prepare: clickByName(/^Maple Street HOA/),
+  }),
+  eventScreenshot("04-111-crr-catalogue", 3993, {
+    route: "/events/admin?tab=settings&section=crr", fullPage: true,
+    expect: "Smoke alarm install",
+    alt: "CRR Catalogue lists Smoke alarm install, the counts and tags it uses, its Admin Hours category, and the link to Youth Firesetter Cases",
+  }),
+  eventScreenshot("04-132-youth-firesetter-open-case", 4152, {
+    route: "/events/youth-firesetter", selector: '[role="dialog"]',
+    expect: "First name and age only",
+    alt: "Open a case with a fictitious child named Sam, aged nine, referred by the school",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Open a case" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Referred by").selectOption({ label: "School" });
+      await dialog.getByLabel("First name", { exact: true }).fill("Sam");
+      await dialog.getByLabel("Age", { exact: true }).fill("9");
+    },
+  }),
+  ...[false, true].map((followedUp) => eventScreenshot(
+    followedUp ? "04-130-feedback-followed-up" : "04-129-feedback-follow-up-open",
+    followedUp ? 4520 : 4515,
+    {
+      route: "/events",
+      selector: feedbackSection,
+      expect: followedUp ? "Not followed up after all" : "Not yet followed up",
+      alt: followedUp
+        ? "Low-rated requester feedback marked followed up, with the member's name, timestamp and note"
+        : "Low-rated requester feedback with a follow-up note ready to record",
+      beforeNavigate: captureDemoFeedback(followedUp),
+      prepare: async (page) => {
+        await openDemoFeedback(page);
+        if (!followedUp) await page.getByLabel("What was done").fill(feedbackNote);
+      },
+    },
+  )),
   {
     id: "03-155-outreach-credit-card",
     doc: "03-scheduling.md",
