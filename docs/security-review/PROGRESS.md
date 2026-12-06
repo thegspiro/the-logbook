@@ -16,6 +16,80 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None.** PR #4985 (Feature 19, Skills testing, pass 19) merged into `main`
+as `9288d6cc3` — confirmed via a fresh
+`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+(this pass's own Step 0 check, 2026-12-06, run before starting) returning
+zero `claude/security-review-*` results. Row 20 (Compliance) was confirmed
+the next `⬜` row by reading `PROGRESS.md` directly on a freshly-fetched
+`main`. See the superseded block below for pass 19's own Feature 19
+write-up (0 fixed, 0 new findings; one already-merged frontend session-reset
+delta traced and verified).
+
+This iteration worked **20 (Compliance), pass 19** — a watchdog pickup,
+0 fixed, 0 new findings. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`, `CMP-20-compliance.md`'s own 18-pass
+history, and app-review's `docs/app-review/compliance-skills.md` (its two
+standing flags, CS-8 attestation dual-control and CS-9 recipient/windowing,
+both already closed or mirrored into `KNOWN_LIMITATIONS.md` per that file's
+own history — re-confirmed, not re-derived).
+
+**Zero delta since pass 18.** Baseline `2fa953522` (pass 18's own merge, PR
+#4897) to current `main` (734 commits): `git diff --stat` across every one
+of this feature's nine declared files returns nothing, and a repo-wide
+`git diff --stat` for `*compliance*`/`*rolling_requirement*` (backend,
+frontend, `alembic/versions/`) also returns nothing — no other feature's
+work and no migration touched anything compliance-named in this window.
+The full seven-dimension re-verification was still done directly against
+current code rather than skipped for lack of a diff: fresh AST route
+enumeration (**21/21 routes** — `compliance_config.py` 13,
+`compliance_officer.py` 8 — unchanged from pass 18), every route confirmed
+to carry `require_permission`/`require_all_permissions` with no
+over-broad OR-gate against `DEFAULT_POSITIONS["member"]`/`firefighter`;
+tenant isolation re-read at the service layer (`update_profile`/
+`delete_profile`/`get_report`/`delete_report`/`email_existing_report` all
+org-scope their by-id lookup; `_validate_profile_fks` validates every
+client-supplied FK — requirements, positions, admin-hours categories — in-org
+before `create_profile`/`update_profile` persists it, XC-1 intact); the
+feature's one `.like()` call uses `like_pattern()` +
+`escape=LIKE_ESCAPE_CHAR` (Pitfall #25); the CSV export uses `SafeCsvWriter`;
+report emails `html.escape` the org name and report-type label; `/compliance/`
+is in `UNCACHEABLE_PREFIXES` and the router is mounted at that exact prefix
+(confirmed by reading the mount, not assumed); every member-roster query
+filters `ACTIVE_ACCOUNT_STATUSES`, never a literal `== UserStatus.ACTIVE`
+(Pitfall #32); the one `logger.info` call passes positional arguments, never
+an f-string combined with logger args (Pitfall #33); both `SET NULL` FKs in
+`models/compliance_config.py` are `nullable=True`. **CS-8** (attestation
+dual control/immutability — only `POST`/`GET /attestations` exist, no
+update/delete route) and **`grace_period_days` unwired** (declared on the
+model and schema, a fresh repo-wide grep confirms zero readers) both
+re-verified OPEN by design, unchanged, at their current citation —
+re-read directly, not cited from pass 18's write-up. Frontend declared
+files (`ComplianceOfficerDashboard.tsx`, `ComplianceRequirementsConfigPage.tsx`,
+`ComplianceMatrixTab.tsx`, `complianceMatrixModel.ts`) confirmed
+byte-identical to pass 18 by the same repo-wide diff. Completion gate green:
+flake8 (7.4.1) / black (26.10.1) / isort (9.0.2) clean on
+`app/ tests/ alembic/`, `validate_migrations.py --strict` (864 revisions,
+single head `b911b3aee4e7`), `generate_schema_docs.py --check` (up to date),
+`check_route_permissions.py --strict` (repo root: 351 routes, 0
+errors/warnings), scoped backend suite (`-k "compliance or attestation or
+evaluation_credit or monthly_pace or mandatory_tier or session_attendance
+or rolling_requirement or credited_seat or seat_hours"`: 972 passed, 1
+pre-existing environment-only skip (`py_vapid`)), frontend typecheck clean
+(0 errors), frontend lint clean (0 errors, `--max-warnings 10`). Full
+write-up: [`CMP-20-compliance.md`](./CMP-20-compliance.md) (Pass 19
+section).
+
+**Next feature:** 21 (Admin hours) — ⬜, once this PR merges.
+
+**PR (this pass, pass 19)** — see this row once the PR is opened (this
+pass's own commit records the branch/PR number here in a follow-up commit
+on the same branch, per the skill's Step 8/10 — never a separate PR).
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 19, Skills testing,
+pass 19, PR #4985, merged), preserved for history</summary>
+
 **None.** PR #4979 (Feature 18, Training extended, pass 19) merged —
 confirmed via a fresh `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
 returning zero `claude/security-review-*` results (this pass's own Step 0
@@ -32895,7 +32969,7 @@ repeated here.
 | 17  | Training core             | TR     | `training.py` (46 routes), `training_programs.py` (48), `training_sessions.py` (13), `knowledge_tests.py` (13, added pass 12), `shift_evaluation_templates.py` (8)/`shift_evaluations.py` (14) (added pass 13), `api/public/shift_evaluations.py` (2, added pass 15) — 144 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/requirement_seat.py` (added pass 17, credited-seat rule)                                                                                                                                                                                                                    | ✅     |
 | 18  | Training extended         | TRX    | `training_submissions.py` (22 routes), `training_waivers.py` (5), `training_enhancements.py` (31), `external_training.py` (20), `course_cohorts.py` (17), `course_syllabus.py` (6), `training_module_config.py` (8, added pass 14), `attendance_waiver_requests.py` (22, corrected pass 16; added pass 15; `POST /declined-without-asking` added pass 19) — 131 total, re-enumerated by AST pass 19                                                                                                                                                                                                                            | ✅     |
 | 19  | Skills testing            | SKT    | `endpoints/skills_testing.py` (29 routes, 4,361 L, re-enumerated by AST pass 19, unchanged from pass 17/18), `services/skills_testing_service.py` (1,618 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | ✅     |
-| 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 18 (unchanged from pass 17); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                                     | ⬜     |
+| 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (13 routes), `endpoints/compliance_officer.py` (8 routes) — 21 total, re-enumerated by AST pass 19 (unchanged from pass 18); `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16)                                                                                                                                                                                                                                                                               | ✅     |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 18), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                        | ⬜     |
 | 22  | Grants & fundraising      | GF     | `grants.py` (46 routes), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (9 routes)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py` (added pass 13, re-enumerated pass 18); frontend `modules/grants-fundraising`                                                                                                                                                                                                                                                            | ⬜     |
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
@@ -61850,4 +61924,78 @@ errors. `npm run lint` (`--max-warnings 10`) — 0 errors. Scoped frontend
 `npx vitest run` (30 files importing `skillsTesting*`) — 473 passed.
 
 Row 19 → ✅ (pending this PR's merge). Next is Feature 20 (Compliance) —
+re-check `gh api .../pulls` fresh rather than trusting this note.
+
+### 2026-12-06 — Feature 19 (Skills testing, pass 19) merged (PR #4985); Feature 20 (Compliance, pass 19): watchdog pickup, zero backend/frontend delta, 0 new findings
+
+**Watchdog pickup.** No open `claude/security-review-*` PR
+(`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` → 0
+results, this pass's own Step 0 check, 2026-12-06, run against a freshly
+fetched `main` at `9288d6cc3`, the merge commit of PR #4985 itself). Row 20
+(Compliance) confirmed the next `⬜` row by reading `PROGRESS.md` directly.
+
+This iteration worked **20 (Compliance), pass 19** — 0 fixed, 0 new
+findings. Prior art loaded first: `CHECKLIST.md`,
+`SEC-00-cross-cutting-baseline.md`, `CMP-20-compliance.md`'s own 18-pass
+history, and `docs/app-review/compliance-skills.md` (its two standing
+flags already closed or mirrored into `KNOWN_LIMITATIONS.md`).
+
+**Zero delta since pass 18.** Baseline `2fa953522` (pass 18's merge, PR
+#4897) to current `main` (734 commits): `git diff --stat` across all nine
+declared backend files, and a repo-wide `git diff --stat` for
+`*compliance*`/`*rolling_requirement*` across backend, frontend and
+`alembic/versions/`, both return nothing — this is a genuinely idle window
+for the feature. The full seven-dimension re-verification was still done
+directly against current code rather than skipped for lack of a diff.
+Fresh AST route enumeration: **21/21 routes** (`compliance_config.py` 13,
+`compliance_officer.py` 8), unchanged from pass 18, every route carrying a
+`require_permission`/`require_all_permissions` dependency, none a `.view`
+gate on `.manage`-grade data (no XC-2), none a baseline grant on
+`DEFAULT_POSITIONS["member"]`/`firefighter`. Tenant isolation re-read at
+the service layer, not cited: `update_profile`/`delete_profile`
+(`compliance_config_service.py:260,294`) join `ComplianceProfile` →
+`ComplianceConfig` and filter on the caller's `organization_id`;
+`get_report`/`delete_report`/`email_existing_report` (`:822,837,858`)
+filter `ComplianceReport.organization_id` directly; `_validate_profile_fks`
+(`:162-207`) validates every client-supplied FK (requirement ids, position
+ids, admin-hours category ids) in-org before `create_profile`/
+`update_profile` persists it (XC-1 intact). Injection: the one `.like()`
+call (`training_compliance.py:1965`) uses `like_pattern()` +
+`escape=LIKE_ESCAPE_CHAR` (Pitfall #25); CSV export uses `SafeCsvWriter`;
+report emails `html.escape` the org name and report-type label. Data
+exposure: `/compliance/` is in `UNCACHEABLE_PREFIXES`
+(`frontend/src/utils/apiCache.ts:144`) and the router is mounted at that
+exact prefix (`api.py:696-703`), confirmed by reading the mount rather than
+assuming the string matches. Abuse resistance: `/attestations` and
+`/incomplete-records` bound `limit`; no unbounded `all()` over an org-wide
+table. Pitfall #32 (`ACTIVE_ACCOUNT_STATUSES`, never a literal
+`== UserStatus.ACTIVE`) and Pitfall #33 (the one `logger.info` call passes
+positional args, never an f-string combined with logger args) both
+confirmed. Schema: both `SET NULL` FKs in `models/compliance_config.py` are
+`nullable=True`. **CS-8** (attestation dual control — only `POST`/
+`GET /attestations` exist, no update/delete route) and **`grace_period_days`
+unwired** (declared on the model/schema, a fresh repo-wide grep finds zero
+readers) both re-verified OPEN by design, unchanged, read directly at
+their current citation rather than cited from pass 18's write-up. **CMP2-1**
+(`compliance_member_notices`) re-confirmed still registered in
+`scheduled_tasks.py`, unchanged. Frontend declared files
+(`ComplianceOfficerDashboard.tsx`, `ComplianceRequirementsConfigPage.tsx`,
+`ComplianceMatrixTab.tsx`, `complianceMatrixModel.ts`) confirmed
+byte-identical to pass 18 by the same repo-wide diff.
+
+**No new finding.** Full write-up:
+[`CMP-20-compliance.md`](./CMP-20-compliance.md)'s **Pass 19** section.
+
+**Completion gate:** `flake8==7.4.1` / `black==26.10.1 --check` /
+`isort==9.0.2 --check-only` on `app/ tests/ alembic/` — all clean.
+`validate_migrations.py --strict` — single head `b911b3aee4e7`, 864
+revisions. `generate_schema_docs.py --check` — up to date.
+`check_route_permissions.py --strict` (repo root) — 351 routes, 0
+errors/warnings. Scoped backend pytest (`-k "compliance or attestation or
+evaluation_credit or monthly_pace or mandatory_tier or session_attendance
+or rolling_requirement or credited_seat or seat_hours"`) — 972 passed, 1
+pre-existing environment-only skip (`py_vapid`). `npm run typecheck` — 0
+errors. `npm run lint` (`--max-warnings 10`) — 0 errors/warnings.
+
+Row 20 → ✅ (pending this PR's merge). Next is Feature 21 (Admin hours) —
 re-check `gh api .../pulls` fresh rather than trusting this note.
