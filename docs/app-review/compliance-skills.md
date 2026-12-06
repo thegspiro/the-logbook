@@ -78,6 +78,17 @@ templates found", and a `?template=` hand-off was toasted as "That test is no
 longer available". The picker now shows the error with Try again, and the
 hand-off waits for a list that loaded.
 
+Follow-up (Devin review on #4981): Try again itself undid two parts of that.
+The store clears the error the moment a reload starts but leaves the list
+empty until the server answers, so the hand-off was settled, and refused,
+while the retry was still in flight; it now also waits while a load is
+running. And the one flag that guarded the offline preparation was spent by
+the cache lookup after the failed load, so sheets recovered by Try again were
+never kept on the device; the cache lookup and the download of the published
+sheets are now tracked separately, and the download runs the first time a
+published list arrives. `StartSkillTestPage.retry.test.tsx` covers both
+against the real store.
+
 #### CS8-F2 — MED — A failed load of the member's own result said it wasn't theirs — ✅ FIXED
 
 Any failure, a dropped connection included, read "This skills test either

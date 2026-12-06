@@ -111,12 +111,18 @@ export const StartSkillTestPage: React.FC = () => {
   // list, so one can be scored later with no signal. Sheets carry no member
   // data. Bounded so a large library does not turn opening this page into
   // dozens of requests.
+  //
+  // The two halves are tracked apart because a failed load is followed by the
+  // cache lookup and then, after Try again, by a list that still needs keeping:
+  // one flag for both left the recovered sheets off the device.
   const [offlineChecked, setOfflineChecked] = useState(false);
-  const offlinePrepared = useRef(false);
+  const cacheLookedUp = useRef(false);
+  const sheetsKept = useRef(false);
   useEffect(() => {
-    if (!templatesLoaded || offlinePrepared.current) return;
-    offlinePrepared.current = true;
+    if (!templatesLoaded) return;
     if (loadedTemplates.length === 0) {
+      if (cacheLookedUp.current) return;
+      cacheLookedUp.current = true;
       void (async () => {
         const cached = await listCachedSkillTemplates();
         setOfflineTemplates(
@@ -139,6 +145,8 @@ export const StartSkillTestPage: React.FC = () => {
       return;
     }
     setOfflineChecked(true);
+    if (sheetsKept.current) return;
+    sheetsKept.current = true;
     void (async () => {
       const bodies = [];
       for (const t of loadedTemplates.slice(0, 25)) {
@@ -158,15 +166,16 @@ export const StartSkillTestPage: React.FC = () => {
   useEffect(() => {
     if (!templateParam || !templatesLoaded || !offlineChecked || preselectApplied.current) return;
     // A failed load says nothing about whether the sheet is still published;
-    // the hand-off waits for Try again instead of being refused.
-    if (templates.length === 0 && templatesError) return;
+    // the hand-off waits for Try again instead of being refused. Try again
+    // clears the error before the list arrives, so a load in flight waits too.
+    if (templatesLoading || (templates.length === 0 && templatesError)) return;
     preselectApplied.current = true;
     if (templates.some((t) => t.id === templateParam)) {
       setSelectedTemplateId(templateParam);
     } else {
       toast.error('That test is no longer available — choose one below.');
     }
-  }, [templateParam, templatesLoaded, offlineChecked, templates, templatesError]);
+  }, [templateParam, templatesLoaded, offlineChecked, templates, templatesError, templatesLoading]);
 
   // A member arriving here is most often drilling on their own, and practice is
   // the mode that needs no sign-off — so it is the safer default to land on.
