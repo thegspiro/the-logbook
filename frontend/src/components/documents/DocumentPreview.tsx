@@ -30,7 +30,18 @@ export function DocumentPreview({ document, onClose }: DocumentPreviewProps) {
   }, [document]);
 
   return (
-    <Modal isOpen onClose={onClose} title={document.name} size="xl">
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={document.name}
+      size="xl"
+      footer={
+        // Tab events inside the iframe do not reach the parent focus trap.
+        <button type="button" className="btn-secondary" data-dialog-close onClick={onClose}>
+          Close
+        </button>
+      }
+    >
       {error ? (
         <p className="alert-error" role="alert">
           {error}
@@ -40,6 +51,7 @@ export function DocumentPreview({ document, onClose }: DocumentPreviewProps) {
       ) : (
         <iframe
           title={`Preview of ${document.name}`}
+          tabIndex={0}
           sandbox=""
           srcDoc={`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">${html}`}
           className="h-[60dvh] w-full rounded-sm bg-white"
