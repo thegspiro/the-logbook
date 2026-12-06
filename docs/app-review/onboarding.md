@@ -27,55 +27,40 @@ Nothing else crosses over; the configuration other steps saved is ONB2-11. The
 test also proves another organization's session is not adopted
 (`test_onboarding_session_step_carryover.py`).
 
-**Follow-up (PR #4984 review).** Adopting the ids let a stale draft delete saved
-rows: the new session's form never loads them, so a second tab opened before the
-first saved North Station, then continued with its empty (or older) draft,
-deleted North Station without the owner seeing it. Carried ids are now recorded
-as `carried_ids` and replaced only when the submission names that station or
-unit again (by name or unit number, ignoring case), which is the duplicate
-ONB2-12 is about. Every other carried row is kept, and stays protected on later
-saves in the same session; rows the session wrote itself are still replaced, so
-Skip still clears them. No schema or frontend change. The limit: a station saved
-before a lapse cannot be removed from the wizard afterwards, as before ONB2-12;
-it is removed under Facilities. The endpoint tests in the same file save an
-empty and a stale draft against real carried rows.
+**The rule for carried rows** (settled over four rounds of PR #4984 review). The
+new session's form never loaded the carried rows, and it may be a second tab
+with a stale or empty draft. So the carried ids are recorded as `carried_ids`,
+and:
 
-**Second follow-up (PR #4984 review).** Matching by name alone missed an edit
-to that field: after a lapse the wizard's client starts a new session and resends
-the draft, so a station renamed but keeping its number failed on the
-per-organization number index, and a renamed unnumbered station or a renumbered
-unit was saved twice. Before ONB2-12 the same resave failed or duplicated even
-without the edit. The stations and apparatus saves now return the created
-`record_ids`, the wizard keeps each one on its draft row (`recordId`) and sends it
-back as `record_id`. A carried row is replaced when the draft names its id, its
-name or unit number, or (stations) its station number, which the index makes
-unique. A client id is honoured only if the session carries it in the
-organization, and is otherwise ignored, so the row is saved as new. Both
-additions are optional fields, so an older draft still saves. Endpoint tests
-rename a numbered and an unnumbered station and renumber a unit across a
-renewal, and the page tests check the id is kept and sent back.
+- **Only a record id may change a carried row.** The stations and apparatus
+  saves return `record_ids`; the wizard keeps each on its draft row (`recordId`)
+  and sends it back as `record_id`. A row naming a carried id may rename,
+  renumber or edit that station or unit. A client id that is not one of the
+  session's carried ids in the organization is ignored (Pitfall #14c), and the
+  row is new.
+- **A row without an id may only replay.** If it shares a name or station
+  number (stations) or a unit number (apparatus) with a carried row and every
+  field it saves is equal, it is that row, left exactly as it is and handed its
+  id. If it differs in anything, the draft is out of date: the save is refused
+  with a 409 asking the owner to reload the page, and nothing is changed. A
+  stale "North #2, 40 Oak St" can no longer overwrite the saved "North #2, 20
+  Main St".
+- **Nothing the draft does not identify is deleted.** An empty or stale draft
+  keeps every carried row, on this save and later ones in the session. Rows the
+  session wrote itself are still replaced, so Skip still clears them.
+- **Numbers are not taken by deletion.** A row whose station or unit number a
+  kept carried row holds is refused, and stations also refuse two rows with one
+  number or a number held by any station the save does not replace (the
+  headquarters, one added under Facilities): a 409 the wizard shows in its error
+  banner, keeping the draft, instead of the unique index's 500.
 
-**Third follow-up (PR #4984 review).** Matching on name _or_ number could
-resolve one row to two saved stations: North saved as station 1, South added as
-station 2 in another tab, then North resent as station 2 after a renewal matched
-North by name and South by number, deleting South. Each submitted row now
-resolves to at most one carried row before anything is deleted. A valid record
-id is the identity and nothing else is matched. Without one, a name and number
-that point at different stations are refused with a 409 naming both. A station
-or unit number held by a carried row the save keeps is refused rather than
-deleting that row. Stations also refuse two rows with one number, or a number
-held by any station the save does not replace (the headquarters, one added under
-Facilities), as a 409 instead of the index's 500. The wizard shows the server's
-sentence in its error banner and keeps the draft.
-
-**Fourth follow-up (PR #4984 review).** Station names need not be unique, so the
-third follow-up refused an unchanged draft without ids holding North #1 and
-North #2: each name matched both. A row now resolves to the station that every
-matching key points at, so the number narrows the name. It is refused only when
-the keys share no station, or still leave two different ones (a bare "North"
-against North #1 and North #2). Rows identical in every key are duplicates and
-are replaced together. Apparatus match on the unit number alone, so its rule is
-unchanged.
+Before ONB2-12, the same resave after a lapse failed on the station number index
+or saved the rows twice. What remains: a station saved before a lapse cannot be
+removed or edited from a draft that has no record id for it (one written before
+this change, or on another device); reloading picks up the ids another tab in the
+same browser saved, and otherwise it is changed under Facilities. The endpoint
+tests in `test_onboarding_session_step_carryover.py` cover each case against
+real saved rows, and the page tests check the id is kept and sent back.
 
 ### Fixed — frontend
 

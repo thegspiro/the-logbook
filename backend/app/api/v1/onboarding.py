@@ -11,7 +11,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from functools import partial
-from typing import Annotated, Any, Iterable, Optional
+from typing import Annotated, Any, Iterable, NamedTuple, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from loguru import logger
@@ -65,6 +65,8 @@ from app.services.onboarding import (
     ONBOARDING_POSITION_EDITOR_MODULE_IDS,
     OnboardingService,
     modules_from_setup_answers,
+    onboarding_apparatus_columns,
+    onboarding_station_columns,
 )
 from app.services.upload_scanning import scan_and_validate_logo
 from app.utils.email_providers import (
@@ -541,7 +543,7 @@ class StationRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     # The id an earlier save returned for this row, so a resave after the
     # session renewed replaces it rather than adding a copy. Only honoured for
-    # an id the session carries (_previous_row_ids).
+    # an id the session carries (_plan_row_step).
     record_id: str | None = Field(None, max_length=36)
     station_number: str | None = Field(None, max_length=50)
     address: str | None = Field(None, max_length=255)
@@ -816,8 +818,8 @@ async def _carry_row_step_ids(
 
     The ids arrive marked ``carried_ids``. This session's form never loaded
     those rows -- it may be a second tab with a stale or empty draft -- so a
-    save replaces a carried row only when it names that row again (the re-save
-    above); otherwise the row is kept (``_previous_row_ids``).
+    save edits or replaces a carried row only when the draft sends its record
+    id; otherwise the row is kept (``_plan_row_step``).
     """
     data = session.data or {}
     organization_id = (data.get("department") or {}).get("organization_id")
@@ -854,53 +856,71 @@ async def _carry_row_step_ids(
 
 
 class _RowConflict(ValueError):
-    """A submitted station or unit that cannot be saved without deleting a
-    saved one it does not name. Its message is composed here, from the
-    department's own station names and numbers, for the wizard to show."""
+    """A submitted station or unit that cannot be saved without changing or
+    deleting a saved one it has no leave to touch. Its message is composed
+    here, from the department's own names and numbers, for the wizard to
+    show."""
 
 
 def _norm(value: Optional[str]) -> str:
     return (value or "").strip().casefold()
 
 
-async def _previous_row_ids(
+def _stored(value: Any) -> Any:
+    """A column value as the replay check compares it: text stripped, and a
+    blank the same as no value."""
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
+
+
+_ROW_KEY_LABELS = {
+    "name": "name",
+    "facility_number": "station number",
+    "unit_number": "unit number",
+}
+
+
+class _RowPlan(NamedTuple):
+    previous_ids: list[str]
+    """Recorded rows this save deletes."""
+    kept_ids: list[str]
+    """Carried rows this save keeps, still carried."""
+    replayed: list[Optional[str]]
+    """Per submitted row: the carried row it replays unchanged (and is not
+    inserted again), or None."""
+
+
+async def _plan_row_step(
     db: AsyncSession,
     organization_id: str,
     record: dict[str, Any],
     ids_key: str,
     model: type[Facility] | type[BasicApparatus],
-    submitted: list[tuple[Optional[str], list[Optional[str]]]],
-    keys: list[tuple[Any, str]],
-    guarded_key: int,
+    submitted: list[tuple[Optional[str], dict[str, Any]]],
+    keys: tuple[str, ...],
     noun: str,
-) -> tuple[list[str], list[str]]:
-    """Split a step's recorded ids into the ones this save replaces and the
-    carried ones it must keep.
+) -> _RowPlan:
+    """Decide what a stations or apparatus save does to the rows already saved.
 
-    Rows this session wrote itself are always replaced: its form showed them.
-    Rows carried from an earlier session (``carried_ids``) were never loaded
-    into this session's form, which may be a stale or empty draft in another
-    tab, so deleting them would remove a station or unit the owner never saw
-    or chose to drop. Each submitted row -- ``(record_id, values)``, with a
-    value for each of ``keys`` -- resolves to the carried rows it replaces,
-    and to no other:
+    ``submitted`` holds, per row, the record id the draft sent and the columns
+    the row is stored as (``onboarding_station_columns`` and its apparatus
+    twin). ``keys`` are the columns that say two rows are meant to be the same
+    station or unit.
 
-    * A record id is the row's identity when it is one of this session's
-      carried ids in this organization (the draft keeps the ids each save
-      returns, so an edit after a renewal is recognised). Any other client id
-      is ignored (Pitfall #14c). The row's values then match nothing more: a
-      unit renumbered onto another unit's number does not claim that unit.
-    * Without one, the identity is the carried row that every matching key
-      points at -- each value compared ignoring case and surrounding space (a
-      draft written before the ids were returned, ONB2-12). Names are not
-      unique, so a name matching two Norths is narrowed by the number. When
-      the keys share no carried row -- the name at North, the station number
-      at South -- or still leave two different ones -- "North" with no number
-      against North #1 and North #2 -- the row is refused, not resolved to
-      both.
-
-    A row whose ``guarded_key`` value is held by a carried row this save keeps
-    is refused too, rather than deleting that row to make room.
+    * Rows this session wrote itself are replaced: its form showed them.
+    * Rows carried from an earlier session (``carried_ids``) were never loaded
+      into this session's form, which may be a stale draft in another tab.
+      Only a record id naming one of them gives leave to edit or replace it;
+      a client id that is not one of this session's carried ids in this
+      organization is ignored (Pitfall #14c) and the row is new.
+    * A row without such an id that shares a key with a carried row is that
+      row only as an unchanged replay -- every stored column equal -- and the
+      saved row is left exactly as it is. If it differs in anything, the
+      draft is out of date: the row is refused rather than overwriting what
+      another tab saved, and the owner is asked to reload.
+    * A row to be inserted whose number a kept carried row holds is refused,
+      rather than deleting that row to make room.
 
     Raises:
         _RowConflict: for either refusal, before anything is deleted.
@@ -908,104 +928,102 @@ async def _previous_row_ids(
     recorded = [str(i) for i in record.get(ids_key) or []]
     carried_ids = {str(i) for i in record.get("carried_ids") or []}
     previous = [i for i in recorded if i not in carried_ids]
+    replayed: list[Optional[str]] = [None] * len(submitted)
     if not carried_ids:
-        return previous, []
+        return _RowPlan(previous, [], replayed)
 
-    result = await db.execute(
-        select(model.id, *(column for column, _ in keys)).where(
+    columns = list(submitted[0][1]) if submitted else list(keys)
+    rows = await db.execute(
+        select(model.id, *(getattr(model, c) for c in columns)).where(
             model.organization_id == organization_id,
             model.id.in_(carried_ids),
         )
     )
-    carried: dict[str, list[Optional[str]]] = {
-        str(row_id): list(values) for row_id, *values in result.all()
+    carried = {
+        str(row_id): {c: _stored(v) for c, v in zip(columns, values)}
+        for row_id, *values in rows.all()
     }
 
-    def label(row_id: str) -> str:
-        return str(carried[row_id][0] or "")
-
     def describe(row_id: str) -> str:
-        extra = [
-            f"{keys[k][1]} {carried[row_id][k]}"
-            for k in range(1, len(keys))
-            if carried[row_id][k]
-        ]
-        return f'"{label(row_id)}"' + (f" ({', '.join(extra)})" if extra else "")
+        saved = carried[row_id]
+        extra = [f"{_ROW_KEY_LABELS[k]} {saved[k]}" for k in keys[1:] if saved[k]]
+        return f'"{saved[keys[0]]}"' + (f" ({', '.join(extra)})" if extra else "")
 
-    replaced: set[str] = set()
-    for record_id, values in submitted:
+    edited = {str(i) for i, _ in submitted if i and str(i) in carried}
+    for index, (record_id, values) in enumerate(submitted):
         if record_id and str(record_id) in carried:
-            replaced.add(str(record_id))
             continue
-        by_key = [
-            {
-                row_id
-                for row_id, saved in carried.items()
-                if _norm(values[k]) and _norm(saved[k]) == _norm(values[k])
-            }
-            for k in range(len(keys))
-        ]
-        # Every key that matches must agree: the row is the one carried row
-        # all of them have in common. Names are not unique (two stations can
-        # both be "North"), so a name matching several is fine as long as the
-        # number narrows it to one. Rows identical in every key are duplicates
-        # of one record (what ONB2-12 left behind) and are replaced together.
-        matching = [ids for ids in by_key if ids]
-        if not matching:
-            continue
-        candidates = set.intersection(*matching)
-        distinct = {tuple(_norm(v) for v in carried[i]) for i in candidates}
-        if not candidates or len(distinct) > 1:
-            pointing = [keys[k][1] for k, ids in enumerate(by_key) if ids]
-            matched = set().union(*matching)
-            names = ", ".join(sorted(describe(i) for i in matched))
-            if not candidates:
-                reason = (
-                    f"its {' and its '.join(pointing)} point at different ones. "
-                    f"Change the {keys[guarded_key][1]} so it matches one {noun}, "
-                    "or choose a new one."
-                )
-            else:
-                reason = (
-                    f"add or correct its {keys[guarded_key][1]} so it matches "
-                    f"one {noun}."
-                )
-            raise _RowConflict(
-                f'"{values[0]}" matches more than one {noun} saved earlier in '
-                f"setup ({names}): {reason}"
+        sharing = [
+            row_id
+            for row_id, saved in carried.items()
+            if row_id not in edited
+            and any(
+                _norm(values[k]) and _norm(values[k]) == _norm(saved[k]) for k in keys
             )
-        replaced |= candidates
+        ]
+        if not sharing:
+            continue
+        stored = {c: _stored(values[c]) for c in columns}
+        same = [i for i in sharing if carried[i] == stored]
+        unclaimed = [i for i in same if i not in replayed]
+        if unclaimed:
+            replayed[index] = unclaimed[0]
+            continue
+        if same:
+            # A second identical row in the same draft: the owner asked for
+            # two, and the first already replays the saved one.
+            continue
+        raise _RowConflict(
+            f'"{values[keys[0]]}" was changed elsewhere: '
+            f"{', '.join(describe(i) for i in sharing)}, saved earlier in setup, "
+            f"shares its {' or '.join(_ROW_KEY_LABELS[k] for k in keys)} but not "
+            f"its other details. Reload this page to load the current {noun}s, "
+            "then make your change."
+        )
 
-    kept = [row_id for row_id in carried if row_id not in replaced]
-    guard_label = keys[guarded_key][1]
-    for _record_id, values in submitted:
-        wanted = _norm(values[guarded_key])
+    kept = [i for i in carried if i not in edited]
+    guard = keys[-1]
+    for index, (_record_id, values) in enumerate(submitted):
+        wanted = _norm(values[guard])
+        if replayed[index] or not wanted:
+            continue
         for row_id in kept:
-            if wanted and _norm(carried[row_id][guarded_key]) == wanted:
+            if _norm(carried[row_id][guard]) == wanted:
                 raise _RowConflict(
-                    f'{guard_label.capitalize()} "{values[guarded_key]}" is '
-                    f'already used by "{label(row_id)}", a {noun} saved earlier '
-                    f"in setup. Choose a different {guard_label}."
+                    f'{_ROW_KEY_LABELS[guard].capitalize()} "{values[guard]}" is '
+                    f"already used by {describe(row_id)}, a {noun} saved earlier "
+                    f"in setup. Choose a different {_ROW_KEY_LABELS[guard]}."
                 )
 
-    return previous + sorted(replaced), kept
+    return _RowPlan(previous + sorted(edited), kept, replayed)
+
+
+def _saved_record_ids(
+    replayed: list[Optional[str]], created: list[str], inserted: int
+) -> Optional[list[str]]:
+    """The record id of each submitted row, in order, for the draft to keep.
+    None when a row was skipped on insert, so ids cannot be paired safely."""
+    if len(created) != inserted:
+        return None
+    fresh = iter(created)
+    return [row_id or next(fresh) for row_id in replayed]
 
 
 async def _refuse_taken_station_numbers(
     db: AsyncSession,
     organization_id: str,
-    stations: list["StationRequest"],
+    inserting: list[dict[str, Any]],
     replaced_ids: list[str],
 ) -> None:
     """A station number is unique within the organization
     (``idx_facilities_org_number``). Refuse a clash as a 409 the wizard can
-    show, rather than letting the insert fail as a 500: two rows sharing a
+    show, rather than letting the insert fail as a 500: two new rows sharing a
     number, or a number held by a station this save does not replace -- the
-    headquarters, or one added under Facilities.
+    headquarters, one added under Facilities, or one a row replays.
     """
     numbers: dict[str, str] = {}
-    for station in stations:
-        number = (station.station_number or "").strip()
+    for station in inserting:
+        number = station["facility_number"]
         if not number:
             continue
         if _norm(number) in numbers:
@@ -2499,22 +2517,29 @@ async def save_session_stations(
             error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
         )
 
+    rows = [s.model_dump() for s in data.stations]
     # The messages are composed from the department's own station names, for
     # the wizard's error banner; safe_error_detail would log each at ERROR.
     try:
-        previous_ids, kept_ids = await _previous_row_ids(
+        plan = await _plan_row_step(
             db,
             organization_id,
             (session.data or {}).get("stations") or {},
             "facility_ids",
             Facility,
-            [(s.record_id, [s.name, s.station_number]) for s in data.stations],
-            [(Facility.name, "name"), (Facility.facility_number, "station number")],
-            guarded_key=1,
+            [
+                (s.record_id, onboarding_station_columns(r))
+                for s, r in zip(data.stations, rows)
+            ],
+            ("name", "facility_number"),
             noun="station",
         )
+        inserting = [r for r, replay in zip(rows, plan.replayed) if not replay]
         await _refuse_taken_station_numbers(
-            db, organization_id, data.stations, previous_ids
+            db,
+            organization_id,
+            [onboarding_station_columns(r) for r in inserting],
+            plan.previous_ids,
         )
     except _RowConflict as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
@@ -2522,8 +2547,8 @@ async def save_session_stations(
     try:
         created_ids = await service.replace_onboarding_stations(
             organization_id=organization_id,
-            stations=[s.model_dump() for s in data.stations],
-            previous_facility_ids=previous_ids,
+            stations=inserting,
+            previous_facility_ids=plan.previous_ids,
         )
     except ValueError as e:
         raise HTTPException(
@@ -2532,9 +2557,9 @@ async def save_session_stations(
 
     session.data = session.data or {}
     session.data["stations"] = {
-        "facility_ids": created_ids + kept_ids,
-        "carried_ids": kept_ids,
-        "count": len(created_ids) + len(kept_ids),
+        "facility_ids": created_ids + plan.kept_ids,
+        "carried_ids": plan.kept_ids,
+        "count": len(created_ids) + len(plan.kept_ids),
         "saved_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -2544,11 +2569,12 @@ async def save_session_stations(
 
     await db.commit()
 
+    record_ids = _saved_record_ids(plan.replayed, created_ids, len(inserting))
     return SessionDataResponse(
         success=True,
-        message=f"Saved {len(created_ids)} station(s)",
+        message=f"Saved {len(rows)} station(s)",
         step="stations",
-        record_ids=created_ids,
+        record_ids=record_ids,
     )
 
 
@@ -2667,27 +2693,31 @@ async def save_session_apparatus(
             error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
         )
 
+    rows = [a.model_dump() for a in data.apparatus]
     try:
-        previous_ids, kept_ids = await _previous_row_ids(
+        plan = await _plan_row_step(
             db,
             organization_id,
             (session.data or {}).get("apparatus") or {},
             "apparatus_ids",
             BasicApparatus,
-            [(a.record_id, [a.unit_number]) for a in data.apparatus],
-            [(BasicApparatus.unit_number, "unit number")],
-            guarded_key=0,
+            [
+                (a.record_id, onboarding_apparatus_columns(r))
+                for a, r in zip(data.apparatus, rows)
+            ],
+            ("unit_number",),
             noun="unit",
         )
     except _RowConflict as e:
         # See save_session_stations.
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    inserting = [r for r, replay in zip(rows, plan.replayed) if not replay]
 
     try:
         created_ids = await service.replace_onboarding_apparatus(
             organization_id=organization_id,
-            apparatus=[a.model_dump() for a in data.apparatus],
-            previous_apparatus_ids=previous_ids,
+            apparatus=inserting,
+            previous_apparatus_ids=plan.previous_ids,
         )
     except ValueError as e:
         raise HTTPException(
@@ -2696,9 +2726,9 @@ async def save_session_apparatus(
 
     session.data = session.data or {}
     session.data["apparatus"] = {
-        "apparatus_ids": created_ids + kept_ids,
-        "carried_ids": kept_ids,
-        "count": len(created_ids) + len(kept_ids),
+        "apparatus_ids": created_ids + plan.kept_ids,
+        "carried_ids": plan.kept_ids,
+        "count": len(created_ids) + len(plan.kept_ids),
         "saved_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -2708,11 +2738,12 @@ async def save_session_apparatus(
 
     await db.commit()
 
+    record_ids = _saved_record_ids(plan.replayed, created_ids, len(inserting))
     return SessionDataResponse(
         success=True,
-        message=f"Saved {len(created_ids)} apparatus",
+        message=f"Saved {len(rows)} apparatus",
         step="apparatus",
-        record_ids=created_ids,
+        record_ids=record_ids,
     )
 
 
