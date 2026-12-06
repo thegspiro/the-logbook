@@ -194,8 +194,9 @@ If both commands succeed, your images are ready!
 
 ## Step 8: Run the Published Images
 
-No shipped compose file references these images, so point yours at them. On
-the host that runs the stack, add a `docker-compose.override.yml` (git-ignored,
+For a release tag, use the shipped [pinned release overlay](RELEASING.md#host-one-install-per-department).
+For images built by hand, point Compose at them. On the host that runs the
+stack, add a `docker-compose.override.yml` (git-ignored,
 and merged automatically when neither `-f` nor `COMPOSE_FILE` names the files)
 next to `docker-compose.yml`:
 
@@ -361,6 +362,6 @@ backend:
 
 ## Automation
 
-No workflow in `.github/workflows/` builds or publishes images, so publishing
-stays a manual step: run `scripts/build-and-push-images.sh [tag]` (or the
-commands above) whenever you want new images in the registry.
+Approved Git release tags trigger the [Release Image workflow](RELEASING.md#cut-a-candidate-owner-approval-required).
+The manual commands above are for custom builds; do not use them to replace
+an existing release tag.
