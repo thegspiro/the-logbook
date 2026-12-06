@@ -364,6 +364,9 @@ if [[ -n "${STUB_DUMP_FAIL:-}" ]]; then
     exit 2
 fi
 echo "-- dump"
+if [[ " $* " != *" --set-gtid-purged=OFF "* ]]; then
+    echo "SET @@GLOBAL.GTID_PURGED = 'fake-gtid-set';"
+fi
 if [[ " $* " != *" --ignore-table=test_db.sessions "* ]]; then
     echo 'CREATE TABLE sessions (token TEXT);'
     if [[ " $* " != *" --no-data "* ]]; then
@@ -476,6 +479,7 @@ class TestSidecarRun:
         assert b"CREATE TABLE sessions" in sql
         assert b"INSERT INTO members" in sql
         assert b"INSERT INTO sessions" not in sql
+        assert sql.count(b"SET @@GLOBAL.GTID_PURGED") == 1
 
     def test_a_failed_dump_publishes_nothing_and_is_recorded(self, sidecar, pair):
         base, env = sidecar

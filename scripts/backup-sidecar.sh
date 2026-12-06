@@ -104,7 +104,7 @@ run_backup() {
         -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" \
         ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
         --single-transaction --quick --lock-tables=false --no-tablespaces \
-        --no-data "$DB_NAME" sessions >> "$work/database.sql"; then
+        --no-data --set-gtid-purged=OFF "$DB_NAME" sessions >> "$work/database.sql"; then
         echo "[backup] ERROR: dumping the sessions schema failed — nothing published, nothing pruned" >&2
         rm -rf "$workroot"
         return 1

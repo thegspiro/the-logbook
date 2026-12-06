@@ -22,6 +22,10 @@ BACKUP_SH = REPO / "scripts" / "backup.sh"
 
 # Logs its name and arguments, one per line; mysqldump also prints a dump.
 CLIENT_STUB = r"""#!/bin/bash
+if [[ "$(basename "$0")" == "mysqldump" && " $* " == *" --version "* ]]; then
+    echo "${STUB_DUMP_VERSION:-mysqldump  Ver 8.0.46 for Linux}"
+    exit 0
+fi
 { echo "$(basename "$0")"; printf '%s\n' "$@"; echo "--"; } >> "$STUB_LOG"
 if [[ "$(basename "$0")" == "mysqldump" ]]; then
     if [[ " $* " != *" --ignore-table=the_logbook.sessions "* ]]; then
@@ -140,7 +144,11 @@ class TestBackupUsesDbPort:
         for args in calls:
             assert not [a for a in args if a.startswith("-P")]
 
-    def test_backup_keeps_session_schema_but_not_credentials(self, env):
+    @pytest.mark.parametrize("mariadb_client", [False, True])
+    def test_backup_keeps_session_schema_but_not_credentials(self, env, mariadb_client):
+        if mariadb_client:
+            env["STUB_DUMP_VERSION"] = "mysqldump from 11.8.10-MariaDB"
+
         result = _run(env, "backup_database")
 
         assert result.returncode == 0, result.stderr + result.stdout
@@ -150,6 +158,9 @@ class TestBackupUsesDbPort:
         assert "CREATE TABLE sessions" in contents
         assert "INSERT INTO members" in contents
         assert "INSERT INTO sessions" not in contents
+        primary_dump, schema_dump = _calls(env, "mysqldump")
+        assert "--set-gtid-purged=OFF" not in primary_dump
+        assert ("--set-gtid-purged=OFF" in schema_dump) is not mariadb_client
 
     def test_a_non_numeric_db_port_stops_the_backup(self, env):
         env["DB_PORT"] = "25060x"

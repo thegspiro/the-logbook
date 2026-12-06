@@ -210,9 +210,16 @@ backup_database() {
     fi
 
     # MySQL's mysqldump cannot skip only the data for one table in a full dump.
-    local dump="/tmp/$BACKUP_NAME/database.sql"
+    local dump="/tmp/$BACKUP_NAME/database.sql" dump_version
+    local -a schema_options=(--no-data)
+    dump_version="$(dump_database --version)"
+    # Only the main dump should carry MySQL GTID metadata. MariaDB's client
+    # does not support --set-gtid-purged or emit that metadata by default.
+    if [[ "$dump_version" != *MariaDB* ]]; then
+        schema_options+=(--set-gtid-purged=OFF)
+    fi
     dump_database --ignore-table="${DB_NAME}.sessions" "$DB_NAME" > "$dump"
-    dump_database --no-data "$DB_NAME" sessions >> "$dump"
+    dump_database "${schema_options[@]}" "$DB_NAME" sessions >> "$dump"
 
     # Compress database backup
     gzip "/tmp/$BACKUP_NAME/database.sql"
