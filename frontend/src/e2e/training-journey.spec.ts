@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { SelfReportConfig, TrainingSubmission } from '../types/training';
 import { json, signIn, TEST_USER } from './helpers';
 
@@ -21,8 +21,14 @@ test('a member reports training and sees its approval by an officer', async ({ p
   };
   let submission: TrainingSubmission | undefined;
   const officerId = 'training-officer';
+  const signInForTraining = async (actor: Page, permissions: string[]) => {
+    await signIn(actor, { permissions });
+    await actor.route('**/api/v1/organization/modules', (route) =>
+      route.fulfill(json({ configured: true, enabled_modules: ['training'], module_settings: {} }))
+    );
+  };
 
-  await signIn(page, { permissions: ['training.view'] });
+  await signInForTraining(page, ['training.view']);
   await page.route('**/api/v1/training/submissions/config', (route) => route.fulfill(json(config)));
   await page.route('**/api/v1/training/submissions/my**', (route) =>
     route.fulfill(json(submission ? [submission] : []))
@@ -67,7 +73,7 @@ test('a member reports training and sees its approval by an officer', async ({ p
   await expect(form.getByText('Sent to the training officer for review.')).toBeVisible();
 
   const officer = await page.context().newPage();
-  await signIn(officer, { permissions: ['training.view', 'training.manage'] });
+  await signInForTraining(officer, ['training.view', 'training.manage']);
   await officer.route('**/api/v1/auth/me', (route) =>
     route.fulfill(
       json({ ...TEST_USER, id: officerId, first_name: 'Taylor', permissions: ['training.view', 'training.manage'] })

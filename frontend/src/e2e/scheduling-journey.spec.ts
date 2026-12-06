@@ -10,6 +10,8 @@ test('an officer creates a shift and opens it on the refreshed calendar', async 
   const unit = 'Engine 91';
   const apparatusId = 'engine-91';
   const shiftId = 'parade-shift';
+  const shiftUrl = `**/api/v1/scheduling/shifts/${shiftId}`;
+  const printersUrl = '**/api/v1/label-printers?**';
   const positions = [{ position: 'firefighter', required: true }];
   const notes = 'Cover the downtown district during the parade.';
   let shift: ShiftRecord | undefined;
@@ -25,10 +27,11 @@ test('an officer creates a shift and opens it on the refreshed calendar', async 
   await page.route('**/api/v1/scheduling/eligibility/positions?**', (route) =>
     route.fulfill(json({ positions: ['firefighter'], is_excluded: false, open_positions: ['firefighter'] }))
   );
-  await page.route(`**/api/v1/scheduling/shifts/${shiftId}`, (route) => route.fulfill(json(shift)));
-  await page.route(`**/api/v1/scheduling/shifts/${shiftId}/{handoff,my-attendance}`, (route) =>
-    route.fulfill(json(null))
-  );
+  await page.route(shiftUrl, (route) => route.fulfill(json(shift)));
+  await page.route(`${shiftUrl}/{handoff,my-attendance}`, (route) => route.fulfill(json(null)));
+  await page.route(`${shiftUrl}/{assignments,attendance,calls,pre-shift-work}`, (route) => route.fulfill(json([])));
+  await page.route(`**/api/v1/equipment-checks/shifts/${shiftId}/checklists`, (route) => route.fulfill(json([])));
+  await page.route(printersUrl, (route) => route.fulfill(json({ printers: [] })));
   await page.route('**/api/v1/scheduling/calendar/month?**', (route) => {
     const query = new URL(route.request().url()).searchParams;
     const targetMonth =
@@ -78,6 +81,13 @@ test('an officer creates a shift and opens it on the refreshed calendar', async 
   });
   const day = formatCalendarDate(date, { month: 'long', day: 'numeric' });
   await calendar.getByRole('gridcell', { name: new RegExp(`${day}, \\d+ open seat`) }).click();
-  await page.getByRole('button', { name: 'Shift details', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Shift Details' }).getByText(notes)).toBeVisible();
+  await Promise.all([
+    page.waitForResponse(printersUrl),
+    page.waitForResponse(`${shiftUrl}/pre-shift-work`),
+    page.getByRole('button', { name: 'Shift details', exact: true }).click(),
+  ]);
+  const detail = page.getByRole('dialog', { name: 'Shift Details' });
+  await expect(detail.getByText(notes)).toBeVisible();
+  await expect(detail.getByText('No crew assigned yet')).toBeVisible();
+  await expect(detail.getByText('No calls logged for this shift.')).toBeVisible();
 });
