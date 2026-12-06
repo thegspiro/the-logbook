@@ -8,11 +8,8 @@ come from ``app/data/report_export_columns.json``, which the frontend's
 ``get<X>ExportData``, so an export downloaded from the server has the same
 columns the browser-built one had.
 
-The headline figures above the PDF's table are the report's own summary
-values under the same labels as the page's summary tiles. A tile the page
-computes in the browser (admin hours' quarter-rounded total, event
-attendance's summed check-ins) is left out rather than recomputed here, so a
-printed figure can never disagree with the screen (CLAUDE.md Pitfall #29).
+The headline figures above the PDF's table use the same labels and values
+as the page's summary tiles, including totals of the displayed rows.
 """
 
 import json
@@ -24,6 +21,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from app.services.saved_report_schedule import PII_REPORT_PERMISSIONS
+from app.utils.hours import sum_hours_to_quarter
 
 _COLUMNS_FILE = (
     Path(__file__).resolve().parent.parent / "data" / "report_export_columns.json"
@@ -114,6 +112,10 @@ def leave_periods_text(periods: Any) -> str:
 
 def _pct(value: Any) -> str:
     return "N/A" if value is None else f"{value}%"
+
+
+def _shown_hours(value: float) -> str:
+    return f"{value:,.2f}".rstrip("0").rstrip(".")
 
 
 def _get(data: Mapping[str, Any], *path: str, default: Any = 0) -> Any:
@@ -236,7 +238,9 @@ def _call_volume_table(
 # ── Headline figures, under the page's own tile labels ───────────────────
 
 
-def _kpis(report_type: str, data: Mapping[str, Any]) -> List[Tuple[str, str]]:
+def _kpis(
+    report_type: str, data: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]
+) -> List[Tuple[str, str]]:
     def v(*path: str) -> str:
         return str(_get(data, *path))
 
@@ -251,11 +255,13 @@ def _kpis(report_type: str, data: Mapping[str, Any]) -> List[Tuple[str, str]]:
             ("Total Courses", v("total_courses")),
             ("Training Records", v("total_records")),
             ("Completion Rate", _pct(data.get("completion_rate"))),
+            ("Members Tracked", str(len(rows))),
         ]
     if report_type == "event_attendance":
         return [
             ("Total Events", v("total_events")),
             ("Avg Attendance Rate", _pct(data.get("average_attendance_rate"))),
+            ("Total Attended", str(sum(_get(row, "attended") for row in rows))),
         ]
     if report_type == "training_progress":
         return [
@@ -265,13 +271,20 @@ def _kpis(report_type: str, data: Mapping[str, Any]) -> List[Tuple[str, str]]:
             ("Completed", v("status_summary", "completed")),
         ]
     if report_type == "annual_training":
+        # The dialog totals the displayed member rows; total_combined_hours
+        # can also include shifts whose trainees are not listed in those rows.
+        hours = sum_hours_to_quarter(
+            row.get(key) for row in rows for key in ("training_hours", "shift_hours")
+        )
         return [
+            ("Total Hours", _shown_hours(hours)),
             ("Completions", v("summary", "total_completions")),
             ("Calls Responded", v("summary", "total_calls_responded")),
             ("Avg Hours/Member", v("summary", "avg_hours_per_member")),
         ]
     if report_type == "admin_hours":
         return [
+            ("Total Hours", _shown_hours(_get(data, "summary", "total_hours"))),
             ("Entries", v("summary", "total_entries")),
             ("Members", v("summary", "unique_members")),
         ]
@@ -290,12 +303,18 @@ def _kpis(report_type: str, data: Mapping[str, Any]) -> List[Tuple[str, str]]:
             ("Valid", v("valid_count")),
         ]
     if report_type == "compliance_status":
-        return [
+        figures = [
             ("Total Members", v("total_members")),
             ("All Requirements Met", v("fully_compliant_count")),
             ("Some Met", v("partially_compliant_count")),
             ("None Met", v("non_compliant_count")),
         ]
+        if _get(data, "not_applicable_count") > 0:
+            figures.append(("Not Applicable", v("not_applicable_count")))
+        figures.append(
+            ("Overall Program Progress", _pct(data.get("overall_compliance_rate")))
+        )
+        return figures
     if report_type == "apparatus_status":
         return [
             ("Total Apparatus", v("total_apparatus")),
@@ -329,6 +348,10 @@ def _kpis(report_type: str, data: Mapping[str, Any]) -> List[Tuple[str, str]]:
             ("Total Applicants", v("total_applicants")),
             ("Active", v("active_applicants")),
             ("Converted", v("converted_count")),
+            ("Rejected", v("rejected_count")),
+            ("Withdrawn", v("withdrawn_count")),
+            ("On Hold", v("on_hold_count")),
+            ("Avg Days to Convert", v("avg_days_to_convert")),
             ("Decision Conversion", _pct(data.get("conversion_rate"))),
         ]
     # department_overview: the table itself is the headline figures.
@@ -369,7 +392,7 @@ def build_export_table(
         title=title or str(spec["title"]),
         columns=columns,
         rows=rows,
-        kpis=_kpis(report_type, data),
+        kpis=_kpis(report_type, data, rows),
     )
 
 
