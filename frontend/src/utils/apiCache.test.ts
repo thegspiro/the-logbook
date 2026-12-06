@@ -752,6 +752,10 @@ describe('apiCache', () => {
       expect(isCacheable('/training/external/providers/p1')).toBe(false);
     });
 
+    it('does not cache member references from the training candidate lookup', () => {
+      expect(isCacheable('/training/skills-testing/candidates?q=smith')).toBe(false);
+    });
+
     it('returns false for /training/multi-agency (TRX4-4)', () => {
       // participating_organizations[].contact_name/contact_email,
       // ics_position_assignments (user ids), created_by, and free-text

@@ -95,7 +95,7 @@ const CohortMemberPicker: React.FC<{
         </p>
       ) : (
         <ul className="divide-theme-surface-border mt-2 divide-y">
-          {results.map(({ id, name }) => (
+          {results.map(({ id, name, member_reference }) => (
             <li key={id}>
               <button
                 type="button"
@@ -103,6 +103,7 @@ const CohortMemberPicker: React.FC<{
                 onClick={() => onSelect({ userId: id, memberName: name })}
               >
                 {name}
+                {member_reference && <span className="text-theme-text-muted ml-2">{member_reference}</span>}
               </button>
             </li>
           ))}

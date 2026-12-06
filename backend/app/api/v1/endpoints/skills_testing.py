@@ -1041,7 +1041,11 @@ async def duplicate_template(
 # ============================================
 
 
-@router.get("/candidates", response_model=list[SkillTestCandidateResponse])
+@router.get(
+    "/candidates",
+    response_model=list[SkillTestCandidateResponse],
+    response_model_exclude_none=True,
+)
 async def search_candidates(
     q: str = Query(
         ...,
@@ -1118,11 +1122,18 @@ async def search_candidates(
         .limit(CANDIDATE_SEARCH_MAX_RESULTS)
     )
 
+    can_manage = user_has_permission(current_user, "training.manage")
     return [
         # A picker, not a record: the test itself is still filed under the
         # legal name by _format_user_name everywhere else in this module.
         SkillTestCandidateResponse(
-            id=u.id, name=u.display_name or u.username or "Unknown"
+            id=u.id,
+            name=u.display_name or u.username or "Unknown",
+            member_reference=(
+                (f"#{u.membership_number}" if u.membership_number else f"@{u.username}")
+                if can_manage
+                else None
+            ),
         )
         for u in rows.scalars().all()
     ]

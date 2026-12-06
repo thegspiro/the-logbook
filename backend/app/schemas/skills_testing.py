@@ -486,13 +486,13 @@ class SkillTestUpdate(BaseModel):
 class SkillTestCandidateResponse(BaseModel):
     """One selectable candidate for the start-test picker.
 
-    Deliberately just an id and a display name. Every member can call the
-    endpoint that returns these, so it carries none of the contact information
-    the member admin payload governs behind organization visibility settings.
+    All members get an id and a display name. Training officers also get
+    a member reference to distinguish people with identical names.
     """
 
     id: UUID
     name: str
+    member_reference: Optional[str] = None
 
 
 class SkillTestViewerCreate(BaseModel):
