@@ -607,3 +607,50 @@ class TestLinkedDepartmentRequirement:
             },
         )
         assert ev_prior.status == "completed"
+
+    async def test_resetting_program_owned_requirement_restores_attempts(
+        self, db_session, dept
+    ):
+        from uuid import UUID
+
+        from app.services.training_program_service import TrainingProgramService
+
+        dept["requirement"].max_attempts = 1
+        await db_session.flush()
+        test = await _published_test(db_session, dept)
+
+        async with _client(db_session, dept["member"]) as client:
+            first = (await client.post(f"/kt/{test['id']}/attempts")).json()
+            await client.post(f"/kt/attempts/{first['id']}/submit")
+            blocked = await client.post(f"/kt/{test['id']}/attempts")
+            assert blocked.status_code == 400
+
+        svc = TrainingProgramService(db_session)
+        progress, err = await svc.reset_requirement_progress(
+            UUID(dept["progress"].id), dept["org_id"]
+        )
+        assert err is None
+        assert progress is not None
+
+        async with _client(db_session, dept["member"]) as client:
+            resumed = await client.post(f"/kt/{test['id']}/attempts")
+            assert resumed.status_code == 201
+
+    async def test_open_attempt_on_one_test_blocks_opening_sibling_test_at_cap(
+        self, db_session, dept
+    ):
+        await self._link_requirement(db_session, dept)
+        dept["requirement"].max_attempts = 1
+        await db_session.flush()
+
+        test_a = await _published_test(db_session, dept)
+        test_b = await _published_test(db_session, dept)
+
+        async with _client(db_session, dept["member"]) as client:
+            started = await client.post(f"/kt/{test_a['id']}/attempts")
+            assert started.status_code == 201
+
+            # With max_attempts=1 and test A still open, starting test B must be blocked.
+            sibling = await client.post(f"/kt/{test_b['id']}/attempts")
+            assert sibling.status_code == 400
+            assert "Maximum attempts" in sibling.json()["detail"]

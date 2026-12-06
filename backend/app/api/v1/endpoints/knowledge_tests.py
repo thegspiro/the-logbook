@@ -1021,57 +1021,107 @@ async def _assert_attempts_remaining(
     if requirement is None or not requirement.max_attempts:
         return
     from app.services.skills_testing_service import lock_attempt_capacity
+    from app.services.training_program_service import TrainingProgramService
 
     await lock_attempt_capacity(db, requirement.id)
-    rows = (
-        (
-            await db.execute(
-                select(RequirementProgress)
-                .join(
-                    ProgramEnrollment,
-                    RequirementProgress.enrollment_id == ProgramEnrollment.id,
-                )
-                .where(
-                    ProgramEnrollment.user_id == user_id,
-                    ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
-                    RequirementProgress.requirement_id == requirement.id,
-                )
-                .with_for_update(of=RequirementProgress)
-            )
-        )
-        .scalars()
-        .all()
-    )
-    submitted = (
+    row_pairs = (
         await db.execute(
-            select(KnowledgeTestAttempt.id, KnowledgeTestAttempt.passed)
+            select(RequirementProgress, ProgramEnrollment.program_id)
+            .join(
+                ProgramEnrollment,
+                RequirementProgress.enrollment_id == ProgramEnrollment.id,
+            )
+            .where(
+                ProgramEnrollment.user_id == user_id,
+                ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
+                RequirementProgress.requirement_id == requirement.id,
+            )
+            .with_for_update(of=RequirementProgress)
+        )
+    ).all()
+    rows = [progress for progress, _ in row_pairs]
+    linked_by_program = (
+        await TrainingProgramService(db).linked_requirement_ids(
+            [str(program_id) for _, program_id in row_pairs]
+        )
+        if row_pairs
+        else {}
+    )
+    linked_rows = [
+        progress
+        for progress, program_id in row_pairs
+        if str(progress.requirement_id) in linked_by_program.get(str(program_id), set())
+    ]
+    owned_rows = [
+        progress
+        for progress, program_id in row_pairs
+        if str(progress.requirement_id)
+        not in linked_by_program.get(str(program_id), set())
+    ]
+    attempt_rows = (
+        await db.execute(
+            select(
+                KnowledgeTestAttempt.id,
+                KnowledgeTestAttempt.status,
+                KnowledgeTestAttempt.passed,
+            )
             .where(
                 KnowledgeTestAttempt.organization_id
                 == str(requirement.organization_id),
                 KnowledgeTestAttempt.user_id == str(user_id),
                 KnowledgeTestAttempt.requirement_id == str(requirement.id),
-                KnowledgeTestAttempt.status == KnowledgeAttemptStatus.SUBMITTED.value,
+                KnowledgeTestAttempt.status.in_(
+                    (
+                        KnowledgeAttemptStatus.SUBMITTED.value,
+                        KnowledgeAttemptStatus.IN_PROGRESS.value,
+                    )
+                ),
             )
             .with_for_update()
         )
     ).all()
-    if any(r.status in _SATISFIED for r in rows) or any(
-        passed for _, passed in submitted
+    submitted = [
+        (attempt_id, passed)
+        for attempt_id, attempt_status, passed in attempt_rows
+        if attempt_status == KnowledgeAttemptStatus.SUBMITTED.value
+    ]
+    in_progress_count = sum(
+        1
+        for _, attempt_status, _ in attempt_rows
+        if attempt_status == KnowledgeAttemptStatus.IN_PROGRESS.value
+    )
+    use_online_ledger = bool(linked_rows) or not owned_rows
+    if any(r.status in _SATISFIED for r in rows) or (
+        use_online_ledger and any(passed for _, passed in submitted)
     ):
         return
-    submitted_ids = {str(attempt_id) for attempt_id, _ in submitted}
-    officer_only = max(
-        (
-            sum(
-                1
-                for entry in (r.progress_notes or {}).get("test_attempts", [])
-                if str(entry.get("attempt_id") or "") not in submitted_ids
+    if use_online_ledger:
+        submitted_ids = {str(attempt_id) for attempt_id, _ in submitted}
+        officer_only = max(
+            (
+                sum(
+                    1
+                    for entry in (r.progress_notes or {}).get("test_attempts", [])
+                    if str(entry.get("attempt_id") or "") not in submitted_ids
+                )
+                for r in rows
+            ),
+            default=0,
+        )
+        spent = len(submitted_ids) + officer_only + in_progress_count
+    else:
+        # Program-owned requirements keep their attempt ledger on
+        # progress_notes["test_attempts"], which officer resets clear.
+        spent = (
+            max(
+                (
+                    len((r.progress_notes or {}).get("test_attempts", []))
+                    for r in owned_rows
+                ),
+                default=0,
             )
-            for r in rows
-        ),
-        default=0,
-    )
-    spent = len(submitted_ids) + officer_only
+            + in_progress_count
+        )
     if spent >= requirement.max_attempts:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
