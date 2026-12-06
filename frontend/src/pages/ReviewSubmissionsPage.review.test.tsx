@@ -147,10 +147,15 @@ describe('ReviewSubmissionsPage — record editor', () => {
     const instructor = screen.getByLabelText('Instructor');
     await user.clear(instructor);
     await user.type(instructor, 'Casey');
+    // A reload of the queue, if the save set one off, stays in flight: it
+    // swaps the list for a spinner, which would close the editor and drop
+    // the flag before the officer could fix the hours.
+    getPendingSubmissions.mockReturnValue(deferred<unknown[]>().promise);
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     await waitFor(() => expect(updateRecord).toHaveBeenCalledTimes(1));
     expect(updateRecord).toHaveBeenCalledWith('rec-1', { instructor: 'Casey' });
+    await screen.findByLabelText('Instructor');
     const hours = screen.getByLabelText('Hours Completed');
     expect(hours).toHaveAttribute('aria-invalid', 'true');
     expect(hours).toHaveAccessibleDescription(/enter the hours/i);
