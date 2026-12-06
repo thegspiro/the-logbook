@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { memberStatusService } from '../services/api';
 import { RejoinServiceCredit } from '../constants/enums';
 import type { RejoinServiceOptions, ServiceHistory } from '../types/user';
-import { getTodayLocalDate } from '../utils/dateFormatting';
+import { addCalendarDays, getTodayLocalDate } from '../utils/dateFormatting';
 
 export interface RejoinServiceState {
   loading: boolean;
@@ -19,6 +19,8 @@ export interface RejoinServiceState {
   setCredit: (value: RejoinServiceCredit) => void;
   rejoinDate: string;
   setRejoinDate: (value: string) => void;
+  earliestReturnDate: string;
+  hasInvalidDates: boolean;
   previousServiceEnd: string;
   setPreviousServiceEnd: (value: string) => void;
   /** No stints are recorded, so the end of earlier service is an estimate to confirm. */
@@ -71,6 +73,18 @@ export function useRejoinServiceOptions(userId: string | null, active: boolean, 
   }, [userId, active, today]);
 
   const needsPreviousServiceEnd = Boolean(history && !history.is_recorded && history.hire_date);
+  const lastServiceEnd = history?.periods.reduce(
+    (latest, { end_date }) => (end_date && end_date > latest ? end_date : latest),
+    ''
+  );
+  const earliestReturnDate = addCalendarDays((needsPreviousServiceEnd && previousServiceEnd) || lastServiceEnd, 1);
+  const effectiveReturnDate = rejoinDate || today;
+  const hasInvalidDates =
+    effectiveReturnDate > today ||
+    effectiveReturnDate < earliestReturnDate ||
+    Boolean(
+      needsPreviousServiceEnd && history?.hire_date && previousServiceEnd && previousServiceEnd < history.hire_date
+    );
 
   const options = useMemo<RejoinServiceOptions>(() => {
     // Nothing loaded means nothing chosen: let the server apply every default
@@ -91,6 +105,8 @@ export function useRejoinServiceOptions(userId: string | null, active: boolean, 
     setCredit,
     rejoinDate,
     setRejoinDate,
+    earliestReturnDate,
+    hasInvalidDates,
     previousServiceEnd,
     setPreviousServiceEnd,
     needsPreviousServiceEnd,

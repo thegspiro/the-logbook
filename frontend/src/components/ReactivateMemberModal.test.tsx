@@ -23,7 +23,7 @@ vi.mock('react-hot-toast', () => ({
 // Import AFTER mocks
 import { ReactivateMemberModal } from './ReactivateMemberModal';
 import type { ServiceHistory } from '../types/user';
-import { getTodayLocalDate } from '../utils/dateFormatting';
+import { addCalendarDays, getTodayLocalDate } from '../utils/dateFormatting';
 
 const MEMBER = { id: 'u9', name: 'Pat Returner' };
 
@@ -197,5 +197,50 @@ describe('ReactivateMemberModal', () => {
     await user.click(screen.getByRole('button', { name: 'Reactivate' }));
 
     await waitFor(() => expect(mockReactivateMember).toHaveBeenCalledWith('u9', { reason: undefined }));
+  });
+
+  it('explains why a recorded separation today cannot be followed by a return today', async () => {
+    const user = userEvent.setup();
+    const today = getTodayLocalDate('UTC');
+    mockGetServiceHistory.mockResolvedValue({
+      ...UNRECORDED,
+      is_recorded: true,
+      periods: UNRECORDED.periods.map((period) => ({ ...period, end_date: today })),
+    });
+    renderModal();
+
+    const earliest = addCalendarDays(today, 1);
+    expect(await screen.findByLabelText('Return date')).toHaveAttribute('min', earliest);
+    expect(screen.getByText(/no valid return date yet/i)).toBeVisible();
+    const reactivate = screen.getByRole('button', { name: 'Reactivate' });
+    expect(reactivate).toBeDisabled();
+    await user.click(reactivate);
+    expect(mockReactivateMember).not.toHaveBeenCalled();
+  });
+
+  it('allows a return today once an estimated previous end is corrected to yesterday', async () => {
+    const user = userEvent.setup();
+    const today = getTodayLocalDate('UTC');
+    mockGetServiceHistory.mockResolvedValue({
+      ...UNRECORDED,
+      periods: UNRECORDED.periods.map((period) => ({ ...period, end_date: today })),
+    });
+    renderModal();
+
+    const lastDay = await screen.findByLabelText('Last day of previous service');
+    const reactivate = screen.getByRole('button', { name: 'Reactivate' });
+    expect(reactivate).toBeDisabled();
+    const yesterday = addCalendarDays(today, -1);
+    await user.clear(lastDay);
+    await user.type(lastDay, yesterday);
+    expect(screen.getByLabelText('Return date')).toHaveValue(today);
+    await user.click(reactivate);
+
+    expect(mockReactivateMember).toHaveBeenCalledExactlyOnceWith('u9', {
+      reason: undefined,
+      service_credit: 'continue',
+      rejoin_date: today,
+      previous_service_end: yesterday,
+    });
   });
 });
