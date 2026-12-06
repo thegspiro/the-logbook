@@ -2,7 +2,8 @@
 
 **Prefix:** `FORM2` · **Iteration:** B13 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7)
+2026-10-16 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 **Backend:** `endpoints/forms.py` (752 L, 21 endpoints), `public/forms.py` (209 L),
 `services/forms_service.py` (2,290 L), models `models/forms.py`
@@ -25,6 +26,125 @@ the security-review pass 5 entry for the full re-verification. Left in place
 below as the historical record of what was true through pass 4.
 
 ---
+
+## Pass 8 (2026-12-05) — pass 7's open list, answer formats, and the builder's failed load: 14 fixed, 0 new flags
+
+### Scope
+
+This pass worked pass 7's open list and re-read the endpoints, the service's
+submission and field paths, the builder, the submissions viewer, the public
+page and the embed. Both reads were delegated, and every finding was re-checked
+against the code before it was recorded. Each fix has a test that was red on
+the unfixed code. `check_endpoint_permissions.py --strict` reports 0 errors and
+0 warnings. `schemas/forms.py` has no `alias_generator`, so responses are
+snake_case and the frontend types match.
+
+### Fixed — backend
+
+#### FORM2-40 — LOW — A submission was found through any form's URL — ✅ FIXED
+
+`get_submission`, `reprocess_submission_integrations` and `delete_submission`
+looked a submission up by id and organization and ignored the URL's form id.
+`/forms/A/submissions/<one of B's>` returned, reprocessed or deleted B's
+submission, and the audit row named form A. It stayed inside one department,
+behind `forms.manage`. The service now filters on the form id. Tests:
+`TestASubmissionBelongsToTheFormInItsUrl` in `test_forms_p8.py`.
+
+#### FORM2-41 — LOW — Two fields added at once could share a position — ✅ FIXED
+
+`add_field` took the next `sort_order` from the loaded form. It now locks the
+form row and reads `MAX(sort_order)` with a locking read (pitfall #27). A
+position the admin chose is kept.
+
+#### FORM2-42 — LOW — Date and time answers were stored as sent — ✅ FIXED
+
+"next Tuesday", `12/05/2026` and `2026-02-30` were kept. An answer must now be
+a real `YYYY-MM-DD`, `HH:MM[:SS]` or the two joined, with no zone — the shapes
+the pickers send. Stored answers are untouched, and an empty optional answer is
+still allowed.
+
+#### FORM2-43 — LOW-MED — Option values that break checkbox answers — ✅ FIXED (on write)
+
+Checkbox and multi-select answers are stored comma-joined, so an option value
+with a comma read back as two answers, and two options sharing a value could
+not be told apart. A new comma (checkbox and multi-select) or a duplicate (any
+field with options) is refused with a 400 naming the value. A field already
+saved that way can be saved again unchanged, so stored data and existing
+forms keep working.
+
+### Fixed — frontend
+
+#### FORM2-44 — LOW — "Export CSV" exported the page on screen — ✅ FIXED
+
+The export now fetches every submission in pages of 500, is disabled while it
+runs, and reports a failure. The Submitted At column now carries the year.
+
+#### FORM2-45 — LOW — Date-and-time answers shifted with the viewer's zone — ✅ FIXED
+
+A zoneless answer is shown as written; one that carries a zone is still
+converted.
+
+#### FORM2-46 — LOW-MED — A new option's value froze at its first letter — ✅ FIXED
+
+Typing "Full Time" saved the value "f". The value now follows the label while
+it is still the derived one. A saved value, or one the officer typed, is never
+rewritten, since answers and branching conditions refer to it.
+
+#### FORM2-47 — LOW — A file over 10 MB was dropped without a word — ✅ FIXED
+
+The field now states the file's size and the limit, announced to screen
+readers.
+
+#### FORM2-48 — LOW — The time pickers announced as "Time hour" — ✅ FIXED
+
+They now take the question as their name and carry its error and required
+state.
+
+#### FORM2-49 — LOW — Two labels on the public page pointed at nothing — ✅ FIXED
+
+The multi-select is a group named by its legend, and the time picker carries
+the id its label names.
+
+#### FORM2-50 — LOW — The embedded frame never shrank — ✅ FIXED
+
+`useEmbedHeight` reports the body's height, which is the form's, instead of the
+root's, which is never below the frame.
+
+#### FORM2-51 — LOW — No "Other" category — ✅ FIXED
+
+It is offered in the list filter and the Create Form select.
+
+#### FORM2-52 — LOW — Preview offered "Submit Another" on a one-per-person form — ✅ FIXED
+
+#### FORM2-53 — LOW-MED — A failed field load looked like an empty form — ✅ FIXED
+
+The builder showed "No fields yet" and Add Your First Field under a
+dismissible banner, inviting an officer to rebuild a form that has fields. It
+now shows the failure with Try again, as FORM2-31 did for Preview.
+
+### Flagged — owner decisions
+
+No new flags. FORM2-36 to FORM2-39 are unchanged.
+
+### Open (LOW, not fixed this pass)
+
+- The form list is not paged in the frontend; the backend already pages it.
+- The Integrations dialog counts health from at most 500 submissions while
+  showing the true total.
+- Half- and third-width fields stay narrow on phones in the in-app renderer.
+- A failed delete or reprocess replaces the submissions list with the error.
+- Option values, labels and the options list have no length limits; adding
+  them to the shared base schema would also apply them to responses.
+
+### Completion gate
+
+- Backend: `flake8`, `black --check` and `isort` on changed files clean;
+  `mypy_ratchet.py` 0 errors; `pytest -k form` 1409 passed, 1 skipped
+  (py_vapid). The unit job collects the 26 unit tests in `test_forms_p8.py`;
+  the 4 database-backed ones are marked `integration`.
+- Frontend: `typecheck`, `typecheck:tests`, `eslint src --max-warnings 0`,
+  build and the initial-bundle check (406.8 KB, unchanged from main) clean;
+  42 forms test files, 204 tests passed.
 
 ## Pass 7 (2026-12-01) — field and form management, follow-up emails, the embed, and pass 6's open list: 9 fixed, 4 flagged
 
