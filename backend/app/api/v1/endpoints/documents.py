@@ -456,6 +456,10 @@ async def delete_folder(
         existing, current_user.organization_id, current_user, require_write=True
     ):
         raise HTTPException(status_code=404, detail="Folder not found")
+    # Snapshot actor fields before delete_folder: its post-commit file cleanup
+    # rolls back db on a cleanup-commit error, which expires current_user.
+    actor_id = str(current_user.id)
+    actor_username = current_user.username
     # A service-layer ValueError here means delete_folder's cross-organization
     # or descendant-ACL cascade guard tripped -- return 400 rather than 500.
     async with handle_service_errors("Unable to delete folder"):
@@ -473,8 +477,8 @@ async def delete_folder(
         event_category="documents",
         severity="warning",
         event_data={"folder_id": str(folder_id)},
-        user_id=str(current_user.id),
-        username=current_user.username,
+        user_id=actor_id,
+        username=actor_username,
     )
 
 
@@ -999,6 +1003,10 @@ async def delete_document(
     ):
         raise HTTPException(status_code=404, detail="Document not found")
     _refuse_history_document(existing)
+    # Snapshot actor fields before delete_document: its post-commit file
+    # cleanup rolls back db on a cleanup-commit error, expiring current_user.
+    actor_id = str(current_user.id)
+    actor_username = current_user.username
     # A service-layer PermissionError here means the document is referenced
     # by a facility and the caller lacks facilities.delete/.manage -- the
     # facility API's own action-specific delete gate (FAC-26).
@@ -1014,8 +1022,8 @@ async def delete_document(
         event_category="documents",
         severity="warning",
         event_data={"document_id": str(document_id)},
-        user_id=str(current_user.id),
-        username=current_user.username,
+        user_id=actor_id,
+        username=actor_username,
     )
 
 

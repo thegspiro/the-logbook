@@ -2162,13 +2162,13 @@ class DocumentsService:
         """
         if not ids:
             return
-        await pending_file_deletions.process(
-            self.db,
-            str(organization_id),
-            ids,
-            areas=(StorageArea.DOCUMENTS,),
-        )
         try:
+            await pending_file_deletions.process(
+                self.db,
+                str(organization_id),
+                ids,
+                areas=(StorageArea.DOCUMENTS,),
+            )
             await self.db.commit()
         except Exception:
             await self.db.rollback()

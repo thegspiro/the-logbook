@@ -344,3 +344,106 @@ class TestDeletingAFolder:
 
         assert kept.exists()
         assert await _queued_rows(db_session, org) == []
+
+
+class TestCleanupRollbackPreservesAudit:
+    async def test_document_delete_endpoint_still_audits_when_cleanup_commit_fails(
+        self, db_session, setup_org_and_admin, root, monkeypatch
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.api.v1.endpoints import documents as documents_endpoint
+        from app.models.user import User
+
+        org, admin_id = setup_org_and_admin
+        doc_file = _stored(root, org)
+        doc = await _document(db_session, org, doc_file, name="Audit Target")
+        await db_session.commit()
+
+        admin = (
+            await db_session.execute(
+                select(User)
+                .options(selectinload(User.positions))
+                .where(User.id == admin_id)
+            )
+        ).scalar_one()
+        expected_user_id = str(admin.id)
+        expected_username = admin.username
+
+        real_commit = db_session.commit
+        commit_calls = 0
+
+        async def _flaky_commit():
+            nonlocal commit_calls
+            commit_calls += 1
+            if commit_calls == 2:
+                raise RuntimeError("transient cleanup commit failure")
+            return await real_commit()
+
+        audit_mock = AsyncMock()
+        monkeypatch.setattr(db_session, "commit", _flaky_commit)
+        monkeypatch.setattr(documents_endpoint, "log_audit_event", audit_mock)
+
+        await documents_endpoint.delete_document(
+            document_id=doc.id,
+            db=db_session,
+            current_user=admin,
+        )
+
+        assert commit_calls == 2
+        audit_mock.assert_awaited_once()
+        kwargs = audit_mock.await_args.kwargs
+        assert kwargs["event_type"] == "document_deleted"
+        assert kwargs["user_id"] == expected_user_id
+        assert kwargs["username"] == expected_username
+
+    async def test_folder_delete_endpoint_still_audits_when_cleanup_commit_fails(
+        self, db_session, setup_org_and_admin, root, monkeypatch
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.api.v1.endpoints import documents as documents_endpoint
+        from app.models.user import User
+
+        org, admin_id = setup_org_and_admin
+        folder = await _folder(db_session, org, name="Audit Folder")
+        doc_file = _stored(root, org)
+        await _document(db_session, org, doc_file, name="Inside", folder_id=folder.id)
+        await db_session.commit()
+
+        admin = (
+            await db_session.execute(
+                select(User)
+                .options(selectinload(User.positions))
+                .where(User.id == admin_id)
+            )
+        ).scalar_one()
+        expected_user_id = str(admin.id)
+        expected_username = admin.username
+
+        real_commit = db_session.commit
+        commit_calls = 0
+
+        async def _flaky_commit():
+            nonlocal commit_calls
+            commit_calls += 1
+            if commit_calls == 2:
+                raise RuntimeError("transient cleanup commit failure")
+            return await real_commit()
+
+        audit_mock = AsyncMock()
+        monkeypatch.setattr(db_session, "commit", _flaky_commit)
+        monkeypatch.setattr(documents_endpoint, "log_audit_event", audit_mock)
+
+        await documents_endpoint.delete_folder(
+            folder_id=folder.id,
+            db=db_session,
+            current_user=admin,
+        )
+
+        assert commit_calls == 2
+        audit_mock.assert_awaited_once()
+        kwargs = audit_mock.await_args.kwargs
+        assert kwargs["event_type"] == "folder_deleted"
+        assert kwargs["user_id"] == expected_user_id
+        assert kwargs["username"] == expected_username
