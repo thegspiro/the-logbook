@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderWithRouter } from '../../test/utils';
+import { Modal } from '../Modal';
 import { DateRangePicker } from './DateRangePicker';
 
 describe('DateRangePicker', () => {
@@ -24,6 +26,31 @@ describe('DateRangePicker', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  // The narrow Equipment Check Reports filter draws the picker inside a Modal,
+  // whose Escape listener sits on the document: the menu's Escape must stop
+  // there, and only a second Escape closes the dialog.
+  it('inside a dialog, closes only the presets menu on the first Escape', async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderWithRouter(
+      <Modal isOpen onClose={onClose} title="Date range">
+        <DateRangePicker startDate="" endDate="" onChange={vi.fn()} />
+      </Modal>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Presets' });
+    await user.click(trigger);
+    screen.getAllByRole('menuitem')[0]?.focus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('gives every preset a touch-sized target', async () => {
