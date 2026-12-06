@@ -1731,7 +1731,8 @@ def _grade_member_requirement(
             kt_in_window = [
                 a
                 for a in attempts
-                if (kt_start is None or a[0] >= kt_start)
+                if a[0] <= today
+                and (kt_start is None or a[0] >= kt_start)
                 and (kt_end is None or a[0] <= kt_end)
                 and (cutoff is None or a[0] >= cutoff)
             ]

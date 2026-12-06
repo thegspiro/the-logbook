@@ -532,3 +532,53 @@ class TestLinkedDepartmentRequirement:
 
         await db_session.refresh(dept["progress"])
         assert dept["progress"].status == RequirementProgressStatus.IN_PROGRESS
+
+    def test_online_pass_in_excluded_current_month_is_not_credited_early(self):
+        from datetime import date
+        from types import SimpleNamespace
+
+        from app.services.training_compliance import (
+            evaluate_member_requirement_detail,
+        )
+
+        req = SimpleNamespace(
+            id="req-kt-annual",
+            requirement_type=RequirementType.KNOWLEDGE_TEST,
+            frequency=RequirementFrequency.ANNUAL,
+            include_current_month=None,
+            due_date_type=None,
+            due_date=None,
+            period_start_month=None,
+            period_start_day=None,
+            period_end_month=None,
+            period_end_day=None,
+            rolling_period_months=None,
+            recency_months=None,
+            training_type=None,
+            year=None,
+            name="Annual Exam",
+        )
+        # Graded on May 15 with current month excluded -> cutoff is April 30.
+        # A May 10 pass must not be counted yet.
+        ev = evaluate_member_requirement_detail(
+            req,
+            [],
+            date(2026, 5, 15),
+            org_include_current_month=False,
+            knowledge_test_attempts={
+                "req-kt-annual": [(date(2026, 5, 10), True, True)]
+            },
+        )
+        assert ev.status == "not_started"
+
+        # A pass on or before April 30 is credited.
+        ev_prior = evaluate_member_requirement_detail(
+            req,
+            [],
+            date(2026, 5, 15),
+            org_include_current_month=False,
+            knowledge_test_attempts={
+                "req-kt-annual": [(date(2026, 4, 30), True, True)]
+            },
+        )
+        assert ev_prior.status == "completed"
