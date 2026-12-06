@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import event, null
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import PaginationParams
@@ -25,6 +25,7 @@ from app.models.medical_screening import (
     ScreeningStatus,
     ScreeningType,
 )
+from app.services import medical_screening_service
 from app.services.medical_screening_service import MedicalScreeningService
 
 pytestmark = [pytest.mark.integration]
@@ -137,6 +138,72 @@ class TestRecordListPagesInSql:
             rows = await service.list_records(org_id, user_id=admin_id)
         assert [r.id for r in rows] == newest_first
         assert all("LIMIT" not in s for s in log.touching("screening_records"))
+
+    async def test_encrypted_filter_only_hydrates_the_requested_page(
+        self, db_session, org_with_records, monkeypatch
+    ):
+        monkeypatch.setattr(medical_screening_service, "_RECORD_SCAN_BATCH_SIZE", 2)
+        org_id, admin_id, newest_first = org_with_records
+        with _StatementLog(db_session) as log:
+            page = await MedicalScreeningService(db_session).list_records(
+                org_id, user_id=admin_id, status="scheduled", skip=1, limit=1
+            )
+
+        assert [record.id for record in page] == newest_first[1:2]
+        scan, hydrate = log.touching("screening_records")
+        assert "LIMIT %s" in scan
+        assert "OFFSET" not in scan
+        assert "screening_records.result_summary" not in scan
+        assert "screening_records.user_id = %s" in scan
+        assert "screening_records.result_summary" in hydrate
+        assert "screening_records.id IN (%s)" in hydrate
+        for statement in (scan, hydrate):
+            assert "WHERE screening_records.organization_id = %s" in statement
+
+    @pytest.mark.parametrize(
+        ("screening_type", "status"),
+        [(None, "passed"), ("physical_exam", None), ("physical_exam", "passed")],
+    )
+    async def test_encrypted_filters_match_the_ordered_history_across_batches(
+        self, db_session, setup_org_and_admin, monkeypatch, screening_type, status
+    ):
+        monkeypatch.setattr(medical_screening_service, "_RECORD_SCAN_BATCH_SIZE", 2)
+        org_id, member_id = setup_org_and_admin
+        tied = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        for created_at in (tied, null()):
+            for kind in (ScreeningType.PHYSICAL_EXAM, ScreeningType.PSYCHOLOGICAL):
+                for outcome in (ScreeningStatus.PASSED, ScreeningStatus.FAILED):
+                    db_session.add(
+                        ScreeningRecord(
+                            organization_id=org_id,
+                            user_id=member_id,
+                            screening_type=kind,
+                            status=outcome,
+                            created_at=created_at,
+                        )
+                    )
+        await db_session.flush()
+        service = MedicalScreeningService(db_session)
+        history = await service.list_records(org_id)
+        assert sum(record.created_at is None for record in history) == 4
+        expected = [
+            record.id
+            for record in history
+            if (not status or record.status == status)
+            and (not screening_type or record.screening_type == screening_type)
+        ]
+        assert len(expected) == (2 if screening_type and status else 4)
+
+        for skip, limit in ((0, 1), (1, 2), (1, None), (len(expected), 2)):
+            page = await service.list_records(
+                org_id,
+                screening_type=screening_type,
+                status=status,
+                skip=skip,
+                limit=limit,
+            )
+            end = None if limit is None else skip + limit
+            assert [record.id for record in page] == expected[skip:end]
 
 
 class TestRequirementListPagesInSql:
