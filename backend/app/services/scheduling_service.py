@@ -3376,7 +3376,24 @@ class SchedulingService:
             if order_error:
                 return None, order_error
 
-            had_pair = bool(attendance.checked_in_at and attendance.checked_out_at)
+            # Whether the stored duration is the one the stored pair yields.
+            # Close-out's manual hours sit beside the shift's scheduled start
+            # and end, so a pair alone does not prove the figure came from
+            # it; every computing path stores the pair's whole minutes, so a
+            # figure that differs was entered, not derived. A credit equal to
+            # the full scheduled length is indistinguishable from a derived
+            # one with no schema change, and is treated as derived.
+            computed_from_pair = bool(
+                attendance.checked_in_at
+                and attendance.checked_out_at
+                and attendance.duration_minutes
+                == int(
+                    (
+                        attendance.checked_out_at - attendance.checked_in_at
+                    ).total_seconds()
+                    / 60
+                )
+            )
             for key, value in update_data.items():
                 if key not in self.PROTECTED_FIELDS:
                     setattr(attendance, key, value)
@@ -3384,11 +3401,12 @@ class SchedulingService:
             if attendance.checked_in_at and attendance.checked_out_at:
                 delta = attendance.checked_out_at - attendance.checked_in_at
                 attendance.duration_minutes = int(delta.total_seconds() / 60)
-            elif had_pair and "duration_minutes" not in update_data:
+            elif computed_from_pair and "duration_minutes" not in update_data:
                 # The stored duration came from the pair just broken; kept,
                 # it went on counting hours for a record with no check-out.
-                # A duration with no pair behind it (entered by hand) is left
-                # alone, and one sent with the clear is the officer's figure.
+                # A duration the pair did not produce (entered by hand, or
+                # credited at close-out) is left alone, and one sent with the
+                # clear is the officer's figure.
                 attendance.duration_minutes = None
 
             await self.db.commit()
