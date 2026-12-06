@@ -1,0 +1,28 @@
+# ============================================
+# THE LOGBOOK — ONE INSTALL PER DEPARTMENT
+# ============================================
+# For a host that runs several departments' installs side by side, each in its
+# own directory with its own .env, behind one nginx on the host that
+# terminates TLS for every department's hostname. See
+# docs/DEPARTMENT_INSTALLS.md. `install.sh --docker --department <slug>` pins
+# it in .env:
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.department.yml
+#
+# It publishes the frontend and the public website on 127.0.0.1 only, at the
+# install's own FRONTEND_PORT and PUBLIC_SITE_PORT. Both containers speak
+# plain HTTP, so on a shared host a port open on every interface would be a
+# second way into each department that skips the host nginx and its TLS.
+#
+# Container names come from LOGBOOK_CONTAINER_PREFIX and volumes and networks
+# from COMPOSE_PROJECT_NAME, both set per install in .env, so two installs on
+# one host never share a container, a database volume or a network.
+# `!override` needs Docker Compose v2.24.4 or later, as the production
+# override already does.
+# ============================================
+
+services:
+  frontend:
+    ports: !override
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+      - "127.0.0.1:${PUBLIC_SITE_PORT:-3002}:8080"

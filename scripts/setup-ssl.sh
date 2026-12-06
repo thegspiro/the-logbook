@@ -39,8 +39,10 @@ print_warning() { echo -e "${YELLOW}⚠ $1${NC}"; }
 print_info() { echo -e "${BLUE}ℹ $1${NC}"; }
 
 usage() {
-    print_error "Usage: $0 <domain> <email> [--docker|--traditional]"
+    print_error "Usage: $0 <domain> <email> [--docker|--traditional] [--port <port>]"
     echo "Example: $0 yourdomain.com admin@yourdomain.com"
+    echo "One install per department, several on one host (docs/DEPARTMENT_INSTALLS.md):"
+    echo "  $0 alpha.logbook.example.org admin@example.org --docker --port 3100"
 }
 
 # The domain is substituted into nginx config with sed, so it must be a plain
@@ -68,12 +70,13 @@ detect_mode() {
 # certificate before the HTTPS server block (which names the certificate
 # files) is installed; `nginx -t` rejects that block while they are missing.
 render_acme_config() {
-    local domain="$1"
+    local domain="$1" names="$1 www.$1"
+    [[ -n "${2:-}" ]] && names="$domain"
     cat <<EOF
 server {
     listen 80;
     listen [::]:80;
-    server_name $domain www.$domain;
+    server_name $names;
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -96,6 +99,37 @@ render_site_config() {
     sed -e "s/yourdomain\.com/$domain/g" \
         -e "s/^    server 127\.0\.0\.1:3001 max_fails/    server $upstream_api max_fails/" \
         "$project_dir/infrastructure/nginx/nginx.conf"
+}
+
+# One install per department, several on one host: each department's
+# install publishes its frontend on its own loopback port
+# (docker-compose.department.yml) and gets its own site file for its own
+# hostname. nginx.conf's http-level definitions -- the access-log map and the
+# rate-limit zones -- may be declared only once per nginx, so they go into one
+# shared file and each department's site carries only the part from its
+# upstreams down, with the upstreams renamed after the hostname so two sites'
+# do not clash. A department's hostname is its own subdomain, so www is not
+# added. The rate limits stay per client address across the host's
+# departments, which is what they were sized for: one station's members.
+DEPARTMENT_MARKER="# Upstream backends"
+
+render_shared_config() {
+    local project_dir="$1"
+    echo "# The Logbook: http-level definitions shared by every department's site."
+    echo "# Written by scripts/setup-ssl.sh --port; do not edit by hand."
+    sed -n "1,/^$DEPARTMENT_MARKER\$/p" "$project_dir/infrastructure/nginx/nginx.conf" \
+        | sed '$d'
+}
+
+render_department_site_config() {
+    local domain="$1" port="$2" project_dir="$3" id
+    id="${domain//[.-]/_}"
+    sed -n "/^$DEPARTMENT_MARKER\$/,\$p" "$project_dir/infrastructure/nginx/nginx.conf" \
+        | sed -e "s/yourdomain\.com/$domain/g" \
+            -e "s/ www\.$domain;/;/" \
+            -e "s/^    server 127\.0\.0\.1:300[01]\( \|;\)/    server 127.0.0.1:$port\1/" \
+            -e "s/\bbackend_api\b/backend_api_$id/g" \
+            -e "s/\bfrontend_app\b/frontend_app_$id/g"
 }
 
 # Traditional mode only: the frontend container's own config, run on the host
@@ -132,14 +166,18 @@ reload_nginx() {
 
 main() {
     local mode=""
+    local port=""
     local positional=()
-    for arg in "$@"; do
-        case "$arg" in
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
             --docker) mode="docker" ;;
             --traditional) mode="traditional" ;;
+            --port) port="${2:-}"; shift ;;
+            --port=*) port="${1#--port=}" ;;
             -*) usage; exit 1 ;;
-            *) positional+=("$arg") ;;
+            *) positional+=("$1") ;;
         esac
+        shift
     done
     if [[ ${#positional[@]} -ne 2 ]]; then
         usage
@@ -157,8 +195,28 @@ main() {
     fi
 
     # Check if running as root or with sudo
+    local site="logbook"
+    if [[ -n "$port" ]]; then
+        if [[ ! "$port" =~ ^[0-9]+$ ]] || (( port < 1024 || port > 65535 )); then
+            print_error "--port must be the install's FRONTEND_PORT, 1024-65535"
+            exit 1
+        fi
+        if [[ "$mode" == "traditional" ]]; then
+            print_error "--port is for department installs, which run the Compose stack (--docker)"
+            exit 1
+        fi
+        mode="docker"
+        site="logbook-$DOMAIN"
+    fi
+
     if [[ $EUID -ne 0 ]]; then
         print_error "This script must be run with sudo"
+        exit 1
+    fi
+
+    if [[ -n "$port" && -e /etc/nginx/sites-enabled/logbook ]]; then
+        print_error "/etc/nginx/sites-enabled/logbook is a single-install site; it would clash with department sites."
+        print_error "Move that install to its own department site first (docs/DEPARTMENT_INSTALLS.md)."
         exit 1
     fi
 
@@ -203,17 +261,18 @@ main() {
     # Obtain the certificate first, over a port-80-only site.
     if [[ ! -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]]; then
         print_info "Obtaining SSL certificate from Let's Encrypt..."
-        print_warning "Make sure DNS records for $DOMAIN and www.$DOMAIN point to this server"
+        local cert_names=(-d "$DOMAIN" -d "www.$DOMAIN")
+        [[ -n "$port" ]] && cert_names=(-d "$DOMAIN")
+        print_warning "Make sure DNS records for ${cert_names[*]//-d /} point to this server"
         read -r -p "Press Enter to continue..."
 
-        render_acme_config "$DOMAIN" > /etc/nginx/sites-available/logbook
-        ln -sf /etc/nginx/sites-available/logbook /etc/nginx/sites-enabled/
+        render_acme_config "$DOMAIN" "$port" > "/etc/nginx/sites-available/$site"
+        ln -sf "/etc/nginx/sites-available/$site" /etc/nginx/sites-enabled/
         reload_nginx
 
         certbot certonly --webroot \
             -w /var/www/certbot \
-            -d "$DOMAIN" \
-            -d "www.$DOMAIN" \
+            "${cert_names[@]}" \
             --non-interactive \
             --agree-tos \
             --email "$EMAIL"
@@ -224,8 +283,13 @@ main() {
 
     # Install the full configuration, now that the certificate exists.
     print_info "Updating Nginx configuration..."
-    render_site_config "$mode" "$DOMAIN" "$PROJECT_DIR" > /etc/nginx/sites-available/logbook
-    ln -sf /etc/nginx/sites-available/logbook /etc/nginx/sites-enabled/
+    if [[ -n "$port" ]]; then
+        render_shared_config "$PROJECT_DIR" > /etc/nginx/conf.d/logbook-shared.conf
+        render_department_site_config "$DOMAIN" "$port" "$PROJECT_DIR" > "/etc/nginx/sites-available/$site"
+    else
+        render_site_config "$mode" "$DOMAIN" "$PROJECT_DIR" > /etc/nginx/sites-available/logbook
+    fi
+    ln -sf "/etc/nginx/sites-available/$site" /etc/nginx/sites-enabled/
     if [[ "$mode" == "traditional" ]]; then
         render_frontend_config "$PROJECT_DIR" > /etc/nginx/sites-available/logbook-frontend
         ln -sf /etc/nginx/sites-available/logbook-frontend /etc/nginx/sites-enabled/
