@@ -5045,7 +5045,287 @@ const suppressPrintDialog = (page) =>
     }
   });
 
+async function historyFixtureRequest(page, path, method, body) {
+  return page.evaluate(async ({ path, method, body }) => {
+    const csrf = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)?.[1] ?? "";
+    const response = await fetch("/api/v1/history" + path, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": decodeURIComponent(csrf),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`History fixture ${method} ${path}: ${response.status} ${await response.text()}`);
+    return response.status === 204 ? null : response.json();
+  }, { path, method, body });
+}
+
+const historyFixtures = new WeakMap();
+
+function keepHistoryFixture(page, path) {
+  historyFixtures.set(page, [path, ...(historyFixtures.get(page) ?? [])]);
+}
+
+async function removeHistoryFixtures(page) {
+  const paths = historyFixtures.get(page) ?? [];
+  historyFixtures.delete(page);
+  for (const path of paths) {
+    await historyFixtureRequest(page, path, "DELETE");
+  }
+}
+
+async function seedHistoryArticle(page) {
+  const photo = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 360;
+    canvas.height = 240;
+    const art = canvas.getContext("2d");
+    art.fillStyle = "#e4d4ae";
+    art.fillRect(0, 0, 360, 240);
+    art.fillStyle = "#955f45";
+    art.fillRect(59, 97, 241, 100);
+    art.beginPath();
+    art.moveTo(45, 97);
+    art.lineTo(179, 44);
+    art.lineTo(314, 97);
+    art.fill();
+    art.fillStyle = "#644b3a";
+    for (const x of [76, 153, 230]) art.fillRect(x, 119, 55, 78);
+    art.fillStyle = "#332b22";
+    art.font = "14px serif";
+    art.textAlign = "center";
+    art.fillText("Oakville Firehouse • archive illustration", 180, 222);
+    const file = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const form = new FormData();
+    form.append("file", file, "oakville-firehouse.png");
+    form.append("catalogue", JSON.stringify({ title: "Oakville firehouse (archive illustration)" }));
+    const csrf = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)?.[1] ?? "";
+    const response = await fetch("/api/v1/history/media", {
+      method: "POST",
+      headers: { "X-CSRF-Token": decodeURIComponent(csrf) },
+      body: form,
+    });
+    if (!response.ok) throw new Error(`History media upload: ${response.status} ${await response.text()}`);
+    return response.json();
+  });
+  keepHistoryFixture(page, `/media/${photo.id}`);
+  const article = await historyFixtureRequest(page, "/articles", "POST", {
+    title: "A home for Oakville's firefighters",
+    subtitle: "Remembering the opening of the Station Road firehouse",
+    byline: "Oakville Department Archive",
+    blocks: [
+      { kind: "text", html: "<p>In June 1964, the doors of the Station Road firehouse opened to the community. Neighbours watched a demonstration while volunteers showed them the new apparatus bays.</p>" },
+      { kind: "photo", media_id: photo.id, size: "half", caption: "The three bays of the Station Road firehouse." },
+    ],
+    citations: ["Oakville Fire Department, dedication programme, June 1964."],
+  });
+  keepHistoryFixture(page, `/articles/${article.id}`);
+  return article;
+}
+
+const historyTimelineEntry = {
+  key: "demo-station-dedication",
+  kind: "event",
+  date: "1964-06-15",
+  precision: "day",
+  circa: false,
+  label: "Dedication of the Oakville firehouse",
+  record_id: "demo-station-dedication",
+  record_type: "event",
+  publication_level: "members",
+};
+
 export const SHOTS = [
+  {
+    id: "01-75-member-roster-tablet",
+    doc: "01-membership.md",
+    line: 120,
+    anchor: "01-75-member-roster-tablet.png",
+    alt: "Members on a tablet, with the side navigation open and the Sort by control above the member cards",
+    route: "/members",
+    viewport: { width: 1024, height: 1024 },
+    expect: { selector: '#side-navigation[data-collapsed="false"]' },
+    prepare: async (page) => {
+      const expand = page.getByRole("button", { name: "Expand navigation" });
+      if (await expand.isVisible()) await expand.click();
+      await page.getByText("Sort by", { exact: true }).filter({ visible: true }).first().waitFor();
+      await page.locator(".rwd-table-xwide tbody tr").first().waitFor();
+    },
+  },
+  {
+    id: "01-73-print-id-cards-certifications",
+    doc: "01-membership.md",
+    line: 304,
+    anchor: "01-73-print-id-cards-certifications.png",
+    alt: "Print ID Cards with Front and back selected and Certifications and valid-through date checked",
+    route: "/members/print-id-cards",
+    expect: "each certification with its date on the back",
+    prepare: async (page) => {
+      await withIdsFromApi("/users?limit=2", "users", 2)(page);
+      await page.getByRole("radio", { name: /Front and back/ }).check();
+      await page.getByRole("checkbox", { name: /Certifications and valid-through date/ }).check();
+    },
+  },
+  {
+    id: "01-80-roster-former-members",
+    alt: "The Roster strip with Member Management and Former Members",
+    route: "/members/admin",
+    expect: "Former Members",
+    allowEmptyState: "The former-member property panel is independent of the Roster strip.",
+  },
+  {
+    id: "01-81-roster-more-actions",
+    alt: "More actions open beside a member's row in Member Management",
+    route: "/members/admin",
+    expect: { selector: '[role="menuitem"][aria-label="Reset password for Esme Caldwell"]' },
+    allowEmptyState: "The former-member property panel is independent of the row menu.",
+    prepare: async (page) => {
+      const trigger = page.getByRole("button", { name: "More actions for Esme Caldwell" }).first();
+      await trigger.waitFor();
+      await trigger.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(300);
+      await trigger.click();
+      await page.getByRole("menuitem", { name: "Reset password for Esme Caldwell" }).waitFor();
+    },
+  },
+  {
+    id: "01-64-history-timeline",
+    alt: "History Timeline with the 1960s open and the Milestones filters above it",
+    route: "/history/timeline",
+    expect: "Dedication of the Oakville firehouse",
+    beforeNavigate: async (page) => {
+      await page.route("**/api/v1/history/timeline/decades?*", (route) =>
+        route.fulfill({ json: [{ decade: 1960, count: 1 }] }));
+      await page.route("**/api/v1/history/timeline?*", (route) =>
+        route.fulfill({ json: [historyTimelineEntry] }));
+    },
+    prepare: (page) => page.getByRole("link", { name: historyTimelineEntry.label }).waitFor(),
+  },
+  {
+    id: "01-65-history-event-form",
+    alt: "A History event form with a person's role and the Apparatus and Photos and documents pickers",
+    route: "/history/events/new",
+    expect: "Photos and documents",
+    viewport: { width: 1440, height: 1250 },
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "People", exact: true }).waitFor();
+      const person = await historyFixtureRequest(page, "/people", "POST", { first_name: "Beatrice", last_name: "Rowan" });
+      keepHistoryFixture(page, `/people/${person.id}`);
+      const event = await historyFixtureRequest(page, "/events", "POST", {
+        title: "Dedication of the Oakville firehouse",
+        start_date: "1964-06-15",
+        members: [{ member_id: person.id, role: "Presided over the dedication" }],
+      });
+      keepHistoryFixture(page, `/events/${event.id}`);
+      await page.goto(new URL(`/history/events/${event.id}/edit`, page.url()).href);
+      await page.getByRole("textbox", { name: "Role", exact: true }).waitFor();
+      await page.getByRole("heading", { name: "People", exact: true })
+        .evaluate((element) => element.scrollIntoView({ block: "start" }));
+    },
+    cleanup: removeHistoryFixtures,
+  },
+  {
+    id: "01-66-history-apparatus-page",
+    alt: "An archive apparatus record with its unit number and Timeline",
+    route: "/history/apparatus",
+    expect: "Unit numbers",
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Historical apparatus" }).waitFor();
+      const item = await historyFixtureRequest(page, "/apparatus", "POST", {
+        name: "Oakville's first pumper",
+        year: 1948,
+        in_service_date: "1948-09-04",
+        out_of_service_date: "1975-03-12",
+        designations: [{
+          designation: "Engine 1", start_date: "1948-09-04", end_date: "1975-03-12",
+          start_precision: "day", end_precision: "day", start_circa: false, end_circa: false,
+        }],
+      });
+      keepHistoryFixture(page, `/apparatus/${item.id}`);
+      await page.goto(new URL(`/history/apparatus/${item.id}`, page.url()).href);
+      await page.getByRole("heading", { name: "Timeline" }).waitFor();
+    },
+    cleanup: removeHistoryFixtures,
+  },
+  {
+    id: "01-67-today-in-history-dashboard",
+    alt: "The Today in history card on a member's dashboard, showing the dedication of the Oakville firehouse",
+    route: "/dashboard",
+    auth: "member",
+    expect: "Today in history",
+    selector: 'section[aria-labelledby="today-in-history-heading"]',
+    beforeNavigate: (page) => page.route("**/api/v1/history/today", (route) =>
+      route.fulfill({ json: [historyTimelineEntry] })),
+    prepare: (page) => page.getByRole("link", { name: historyTimelineEntry.label }).waitFor(),
+  },
+  {
+    id: "01-76-history-article-form",
+    doc: "01-membership.md",
+    line: 3672,
+    anchor: "01-76-history-article-form.png",
+    alt: "A History article text block and a half-width photo block with Add text below and Add photo below",
+    route: "/history/articles",
+    expect: { selector: 'ol[aria-label="Article body"] select:has(option[value="half"]:checked)' },
+    selector: 'ol[aria-label="Article body"]',
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Articles", exact: true }).waitFor();
+      const article = await seedHistoryArticle(page);
+      await page.goto(new URL(`/history/articles/${article.id}/edit`, page.url()).href);
+      await page.getByRole("button", { name: "Add photo below" }).first().waitFor();
+      await page.getByRole("img", { name: "Oakville firehouse (archive illustration)" }).evaluate((image) => image.decode());
+    },
+    cleanup: removeHistoryFixtures,
+  },
+  {
+    id: "01-77-history-article-page",
+    doc: "01-membership.md",
+    line: 3675,
+    anchor: "01-77-history-article-page.png",
+    alt: "A History article with PDF and Word downloads, its source, and the Photos not cleared for the public notice",
+    route: "/history/articles",
+    expect: "Photos not cleared for the public",
+    prepare: async (page) => {
+      await page.getByRole("heading", { name: "Articles", exact: true }).waitFor();
+      const article = await seedHistoryArticle(page);
+      await page.goto(new URL(`/history/articles/${article.id}`, page.url()).href);
+      await page.getByRole("heading", { name: "Sources", exact: true }).waitFor();
+    },
+    cleanup: removeHistoryFixtures,
+  },
+  {
+    id: "01-78-history-public-website",
+    doc: "01-membership.md",
+    line: 3679,
+    anchor: "01-78-history-public-website.png",
+    alt: "History's public website switches above the Today in history widget and its one-time Copy code button",
+    route: "/history/settings",
+    expect: "Copy code",
+    selector: 'section[aria-labelledby="public-website-heading"]',
+    beforeNavigate: async (page) => {
+      let madeLink = false;
+      await page.route("**/api/v1/history/public-settings/widget-link", (route) => {
+        madeLink = true;
+        return route.fulfill({ json: { token: "example-widget-token" } });
+      });
+      await page.route("**/api/v1/history/public-settings", async (route) => {
+        const response = await route.fetch();
+        const settings = await response.json();
+        await route.fulfill({ response, json: {
+          ...settings,
+          today: true,
+          portal_enabled: true,
+          portal_has_key: true,
+          widget_websites: ["https://oakvillefd.example.org"],
+          widget_link_exists: madeLink,
+        } });
+      });
+    },
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Make a widget link" }).click();
+      await page.getByRole("button", { name: "Copy code" }).waitFor();
+    },
+  },
   {
     id: "training-member-print",
     wiki: true,

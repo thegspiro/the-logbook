@@ -9,12 +9,12 @@ image still matches the application is tracked by hand in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md) — this file is
 regenerated wholesale, so that audit cannot live here.
 
-**1019 of 1137 placeholders filled** (118 remaining).
+**1031 of 1141 placeholders filled** (110 remaining).
 
 | Guide | Captured | Remaining |
 |-------|---------:|----------:|
 | [00-getting-started.md](./00-getting-started.md) | 30 | 0 |
-| [01-membership.md](./01-membership.md) | 53 | 8 |
+| [01-membership.md](./01-membership.md) | 65 | 0 |
 | [02-training.md](./02-training.md) | 125 | 20 |
 | [03-scheduling.md](./03-scheduling.md) | 134 | 9 |
 | [04-events-meetings.md](./04-events-meetings.md) | 102 | 33 |
@@ -32,5 +32,5 @@ regenerated wholesale, so that audit cannot live here.
 | [16-integrations.md](./16-integrations.md) | 33 | 1 |
 | [17-privacy-data-rights.md](./17-privacy-data-rights.md) | 7 | 0 |
 | [18-storefront.md](./18-storefront.md) | 14 | 2 |
-| **Total** | **1019** | **118** |
+| **Total** | **1031** | **110** |
 
