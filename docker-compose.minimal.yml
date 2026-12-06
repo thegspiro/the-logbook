@@ -34,7 +34,9 @@ services:
       --max_heap_table_size=16M
       --table_open_cache=64
       --skip-name-resolve
-      --skip-log-bin
+      --innodb_flush_log_at_trx_commit=1
+      --sync_binlog=1
+      --binlog_expire_logs_seconds=${MYSQL_BINLOG_EXPIRE_SECONDS:-604800}
     deploy:
       resources:
         limits:

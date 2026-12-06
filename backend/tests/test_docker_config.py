@@ -603,6 +603,19 @@ class TestProductionMysqlDurability:
                     flag in self.flags
                 ), f"docker-compose.prod.yml mysql command dropped base flag {flag}"
 
+    def test_minimal_override_preserves_durability_and_binlogs(self):
+        minimal_mysql = _load_compose("docker-compose.minimal.yml")["services"]["mysql"]
+        command = minimal_mysql["command"]
+        flags = command.split() if isinstance(command, str) else list(command)
+        assert "--innodb_flush_log_at_trx_commit=1" in flags
+        assert "--innodb_flush_log_at_trx_commit=2" not in flags
+        assert "--skip-log-bin" not in flags
+        assert "--disable-log-bin" not in flags
+        assert "--sync_binlog=1" in flags
+        assert any(
+            f.startswith("--binlog_expire_logs_seconds=") for f in flags
+        ), f"Expected binlog retention flag in docker-compose.minimal.yml: {flags}"
+
 
 class _ComposeTag:
     """A value carrying a Compose merge tag (`!reset`, `!override`)."""
