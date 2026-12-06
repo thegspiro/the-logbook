@@ -20,8 +20,18 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
-from app.api.v1.onboarding import get_or_create_session
+from app.api.v1.onboarding import (
+    ApparatusListRequest,
+    ApparatusRequest,
+    StationRequest,
+    StationsRequest,
+    get_or_create_session,
+    save_session_apparatus,
+    save_session_stations,
+)
+from app.models.facilities import Facility
 from app.models.onboarding import OnboardingSessionModel
+from app.models.training import BasicApparatus
 from app.models.user import Organization
 from app.services.onboarding import OnboardingService
 
@@ -139,3 +149,178 @@ class TestStepBookkeepingSurvivesALapse:
 
         assert fresh.data["department"]["organization_id"] == org_id
         assert "stations" not in fresh.data
+
+
+async def _saved_stations(db: AsyncSession, org_id: str, *names: str) -> list[str]:
+    return await OnboardingService(db).replace_onboarding_stations(
+        organization_id=org_id,
+        stations=[{"name": name} for name in names],
+        previous_facility_ids=[],
+    )
+
+
+async def _saved_apparatus(db: AsyncSession, org_id: str, *units: str) -> list[str]:
+    return await OnboardingService(db).replace_onboarding_apparatus(
+        organization_id=org_id,
+        apparatus=[{"unit_number": unit} for unit in units],
+        previous_apparatus_ids=[],
+    )
+
+
+async def _station_names(db: AsyncSession, ids: list[str]) -> list[str]:
+    rows = await db.execute(select(Facility.name).where(Facility.id.in_(ids)))
+    return sorted(rows.scalars())
+
+
+async def _stations_named(db: AsyncSession, org_id: str, name: str) -> int:
+    rows = await db.execute(
+        select(Facility.id).where(
+            Facility.organization_id == org_id, Facility.name == name
+        )
+    )
+    return len(rows.scalars().all())
+
+
+async def _unit_numbers(db: AsyncSession, ids: list[str]) -> list[str]:
+    rows = await db.execute(
+        select(BasicApparatus.unit_number).where(BasicApparatus.id.in_(ids))
+    )
+    return sorted(rows.scalars())
+
+
+async def _units_numbered(db: AsyncSession, org_id: str, unit: str) -> int:
+    rows = await db.execute(
+        select(BasicApparatus.id).where(
+            BasicApparatus.organization_id == org_id,
+            BasicApparatus.unit_number == unit,
+        )
+    )
+    return len(rows.scalars().all())
+
+
+async def _save_stations(
+    db: AsyncSession, session: OnboardingSessionModel, *names: str
+) -> None:
+    with patch(
+        "app.api.v1.onboarding.validate_session",
+        new=AsyncMock(return_value=session),
+    ), patch.object(
+        OnboardingService, "needs_onboarding", new=AsyncMock(return_value=True)
+    ):
+        await save_session_stations(
+            _request(),
+            StationsRequest(stations=[StationRequest(name=name) for name in names]),
+            db,
+        )
+
+
+async def _save_apparatus(
+    db: AsyncSession, session: OnboardingSessionModel, *units: str
+) -> None:
+    with patch(
+        "app.api.v1.onboarding.validate_session",
+        new=AsyncMock(return_value=session),
+    ), patch.object(
+        OnboardingService, "needs_onboarding", new=AsyncMock(return_value=True)
+    ):
+        await save_session_apparatus(
+            _request(),
+            ApparatusListRequest(
+                apparatus=[ApparatusRequest(unit_number=unit) for unit in units]
+            ),
+            db,
+        )
+
+
+class TestAStaleDraftCannotDeleteCarriedRows:
+    """A fresh session's save, through the endpoint, against rows an earlier
+    session saved and recorded."""
+
+    async def _carried_stations(
+        self, db: AsyncSession, *names: str
+    ) -> tuple[str, list[str], OnboardingSessionModel]:
+        org_id = await _setup_org_id(db)
+        marker = uuid.uuid4().hex[:6]
+        saved = await _saved_stations(db, org_id, *(f"{n} {marker}" for n in names))
+        await _lapsed_session(
+            db,
+            {
+                "department": {"organization_id": org_id},
+                "stations": {"facility_ids": saved, "count": len(saved)},
+            },
+        )
+        return marker, saved, await _mint(db)
+
+    async def _carried_apparatus(
+        self, db: AsyncSession, *units: str
+    ) -> tuple[str, list[str], OnboardingSessionModel]:
+        org_id = await _setup_org_id(db)
+        marker = uuid.uuid4().hex[:6]
+        saved = await _saved_apparatus(db, org_id, *(f"{u}{marker}" for u in units))
+        await _lapsed_session(
+            db,
+            {
+                "department": {"organization_id": org_id},
+                "apparatus": {"apparatus_ids": saved, "count": len(saved)},
+            },
+        )
+        return marker, saved, await _mint(db)
+
+    async def test_an_empty_station_draft_keeps_the_saved_stations(
+        self, db_session: AsyncSession
+    ):
+        marker, saved, fresh = await self._carried_stations(db_session, "North")
+
+        await _save_stations(db_session, fresh)
+
+        assert await _station_names(db_session, saved) == [f"North {marker}"]
+
+    async def test_a_stale_station_draft_keeps_the_stations_it_never_loaded(
+        self, db_session: AsyncSession
+    ):
+        marker, saved, fresh = await self._carried_stations(
+            db_session, "North", "South"
+        )
+
+        await _save_stations(db_session, fresh, f"North {marker}")
+
+        org_id = fresh.data["department"]["organization_id"]
+        assert await _stations_named(db_session, org_id, f"South {marker}") == 1
+        # The station it does name is re-saved, not stacked (ONB2-12).
+        assert await _stations_named(db_session, org_id, f"North {marker}") == 1
+
+    async def test_a_kept_station_is_still_protected_on_the_next_save(
+        self, db_session: AsyncSession
+    ):
+        marker, saved, fresh = await self._carried_stations(
+            db_session, "North", "South"
+        )
+        org_id = fresh.data["department"]["organization_id"]
+
+        await _save_stations(db_session, fresh, f"East {marker}")
+        await _save_stations(db_session, fresh)
+
+        assert await _stations_named(db_session, org_id, f"North {marker}") == 1
+        assert await _stations_named(db_session, org_id, f"South {marker}") == 1
+        # The session's own station is still its to clear.
+        assert await _stations_named(db_session, org_id, f"East {marker}") == 0
+
+    async def test_an_empty_apparatus_draft_keeps_the_saved_units(
+        self, db_session: AsyncSession
+    ):
+        marker, saved, fresh = await self._carried_apparatus(db_session, "E")
+
+        await _save_apparatus(db_session, fresh)
+
+        assert await _unit_numbers(db_session, saved) == [f"E{marker}"]
+
+    async def test_a_stale_apparatus_draft_keeps_the_units_it_never_loaded(
+        self, db_session: AsyncSession
+    ):
+        marker, saved, fresh = await self._carried_apparatus(db_session, "E", "L")
+
+        await _save_apparatus(db_session, fresh, f"E{marker}")
+
+        org_id = fresh.data["department"]["organization_id"]
+        assert await _units_numbered(db_session, org_id, f"L{marker}") == 1
+        assert await _units_numbered(db_session, org_id, f"E{marker}") == 1
