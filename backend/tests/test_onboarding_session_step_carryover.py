@@ -324,3 +324,174 @@ class TestAStaleDraftCannotDeleteCarriedRows:
         org_id = fresh.data["department"]["organization_id"]
         assert await _units_numbered(db_session, org_id, f"L{marker}") == 1
         assert await _units_numbered(db_session, org_id, f"E{marker}") == 1
+
+
+async def _post_stations(
+    db: AsyncSession, session: OnboardingSessionModel, *rows: StationRequest
+):
+    with patch(
+        "app.api.v1.onboarding.validate_session",
+        new=AsyncMock(return_value=session),
+    ), patch.object(
+        OnboardingService, "needs_onboarding", new=AsyncMock(return_value=True)
+    ):
+        return await save_session_stations(
+            _request(), StationsRequest(stations=list(rows)), db
+        )
+
+
+async def _post_apparatus(
+    db: AsyncSession, session: OnboardingSessionModel, *rows: ApparatusRequest
+):
+    with patch(
+        "app.api.v1.onboarding.validate_session",
+        new=AsyncMock(return_value=session),
+    ), patch.object(
+        OnboardingService, "needs_onboarding", new=AsyncMock(return_value=True)
+    ):
+        return await save_session_apparatus(
+            _request(), ApparatusListRequest(apparatus=list(rows)), db
+        )
+
+
+class TestAnEditedDraftAfterRenewal:
+    """PR #4984 review (Devin 4818807100). After a lapse the wizard's client
+    starts a new session and resends the draft. Matching carried rows by name
+    alone missed an edit to that very field: a renamed station that kept its
+    number failed on the per-organization facility number index, and a renamed
+    unnumbered station or a renumbered unit was saved twice. The save response
+    now returns each row's record id, the draft sends it back, and a carried
+    row the draft identifies is replaced."""
+
+    async def _first_session(self, db: AsyncSession) -> tuple[str, str]:
+        org_id = await _setup_org_id(db)
+        return org_id, uuid.uuid4().hex[:6]
+
+    async def _renew(self, db: AsyncSession, first: OnboardingSessionModel):
+        first.expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+        await db.flush()
+        return await _mint(db)
+
+    async def test_renaming_a_numbered_station_replaces_it(
+        self, db_session: AsyncSession
+    ):
+        org_id, marker = await self._first_session(db_session)
+        first = await _lapsed_session(
+            db_session, {"department": {"organization_id": org_id}}
+        )
+        first.expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        saved = await _post_stations(
+            db_session,
+            first,
+            StationRequest(name=f"North {marker}", station_number=f"N{marker}"),
+        )
+        assert saved.record_ids and len(saved.record_ids) == 1
+        fresh = await self._renew(db_session, first)
+
+        await _post_stations(
+            db_session,
+            fresh,
+            StationRequest(
+                name=f"Northside {marker}",
+                station_number=f"N{marker}",
+                record_id=saved.record_ids[0],
+            ),
+        )
+
+        assert await _stations_named(db_session, org_id, f"North {marker}") == 0
+        assert await _stations_named(db_session, org_id, f"Northside {marker}") == 1
+
+    async def test_renaming_an_unnumbered_station_replaces_it(
+        self, db_session: AsyncSession
+    ):
+        org_id, marker = await self._first_session(db_session)
+        first = await _lapsed_session(
+            db_session, {"department": {"organization_id": org_id}}
+        )
+        first.expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        saved = await _post_stations(
+            db_session, first, StationRequest(name=f"North {marker}")
+        )
+        assert saved.record_ids
+        fresh = await self._renew(db_session, first)
+
+        await _post_stations(
+            db_session,
+            fresh,
+            StationRequest(name=f"Northside {marker}", record_id=saved.record_ids[0]),
+        )
+
+        assert await _stations_named(db_session, org_id, f"North {marker}") == 0
+        assert await _stations_named(db_session, org_id, f"Northside {marker}") == 1
+
+    async def test_a_renumbered_station_without_its_id_still_saves(
+        self, db_session: AsyncSession
+    ):
+        """A draft from before this change carries no record ids. A station
+        number is unique within the organization, so a renamed station that
+        kept its number is the same station, not a constraint failure."""
+        org_id, marker = await self._first_session(db_session)
+        first = await _lapsed_session(
+            db_session, {"department": {"organization_id": org_id}}
+        )
+        first.expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        await _post_stations(
+            db_session,
+            first,
+            StationRequest(name=f"North {marker}", station_number=f"N{marker}"),
+        )
+        fresh = await self._renew(db_session, first)
+
+        await _post_stations(
+            db_session,
+            fresh,
+            StationRequest(name=f"Northside {marker}", station_number=f"N{marker}"),
+        )
+
+        assert await _stations_named(db_session, org_id, f"North {marker}") == 0
+        assert await _stations_named(db_session, org_id, f"Northside {marker}") == 1
+
+    async def test_renumbering_an_apparatus_replaces_it(self, db_session: AsyncSession):
+        org_id, marker = await self._first_session(db_session)
+        first = await _lapsed_session(
+            db_session, {"department": {"organization_id": org_id}}
+        )
+        first.expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        saved = await _post_apparatus(
+            db_session, first, ApparatusRequest(unit_number=f"E{marker}")
+        )
+        assert saved.record_ids and len(saved.record_ids) == 1
+        fresh = await self._renew(db_session, first)
+
+        await _post_apparatus(
+            db_session,
+            fresh,
+            ApparatusRequest(unit_number=f"Q{marker}", record_id=saved.record_ids[0]),
+        )
+
+        assert await _units_numbered(db_session, org_id, f"E{marker}") == 0
+        assert await _units_numbered(db_session, org_id, f"Q{marker}") == 1
+
+    async def test_an_id_the_session_does_not_hold_is_ignored(
+        self, db_session: AsyncSession
+    ):
+        """Pitfall #14c: a record id from the client is honoured only when the
+        session carries it. A station no session recorded is left alone."""
+        org_id, marker = await self._first_session(db_session)
+        untracked = await _saved_stations(db_session, org_id, f"Training {marker}")
+        first = await _lapsed_session(
+            db_session, {"department": {"organization_id": org_id}}
+        )
+        first.expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        await _post_stations(db_session, first, StationRequest(name=f"North {marker}"))
+        fresh = await self._renew(db_session, first)
+
+        await _post_stations(
+            db_session,
+            fresh,
+            StationRequest(name=f"East {marker}", record_id=untracked[0]),
+        )
+
+        assert await _station_names(db_session, untracked) == [f"Training {marker}"]
+        assert await _stations_named(db_session, org_id, f"North {marker}") == 1
+        assert await _stations_named(db_session, org_id, f"East {marker}") == 1
