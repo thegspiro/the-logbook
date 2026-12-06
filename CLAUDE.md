@@ -643,7 +643,7 @@ backend/app/
   }
   ```
 - **`errorTracker`** (`services/errorTracking.ts`): Singleton `ErrorTrackingService`. Maps error types to user-friendly messages + troubleshooting steps. Persists errors to backend API. Known types: `EVENT_NOT_FOUND`, `NETWORK_ERROR`, `AUTHENTICATION_REQUIRED`, etc.
-- **Axios interceptors:** Response interceptor catches 401 → attempts cookie-based refresh via `POST /auth/refresh` → retries original request. Uses a shared `refreshPromise` to prevent concurrent refresh races. Only an authoritative refresh auth failure clears `has_session` and redirects to `/login`; an outage leaves session state intact so the member can retry.
+- **Axios interceptors:** Response interceptor catches 401 → attempts cookie-based refresh via `POST /auth/refresh` → retries original request. Uses a shared `refreshPromise` to prevent concurrent refresh races. An authoritative auth failure clears `has_session` and redirects to `/login`; an explicit database outage response leaves the session intact for a later retry. A transport failure with no HTTP response requires sign-in: the server may have committed rotation, in which case retrying the cookie would trigger replay detection.
 
 ### Backend
 

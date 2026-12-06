@@ -20,7 +20,7 @@ import { holdDuringPasswordChange } from '../services/passwordChangeGate';
 import { invalidateAfterMutation } from './apiCache';
 import { isStepUpRequired, requestStepUp } from './stepUp';
 import { decodeBlobErrorBody } from './decodeBlobErrorBody';
-import { isRefreshAuthFailure } from './errorHandling';
+import { shouldEndSessionAfterRefreshFailure } from './errorHandling';
 
 declare module 'axios' {
   export interface InternalAxiosRequestConfig {
@@ -115,7 +115,7 @@ export function createApiClient(baseURL = '/api/v1'): AxiosInstance {
           await performSharedRefresh();
           return api(originalRequest);
         } catch (refreshError) {
-          if (isRefreshAuthFailure(refreshError)) await handleExpiredSession();
+          if (shouldEndSessionAfterRefreshFailure(refreshError)) await handleExpiredSession();
           // Report the refresh failure, not the original request's 401: the
           // reporter deliberately filters 401s as routine session expiry, so
           // reporting the original error recorded nothing. A refresh 401 is

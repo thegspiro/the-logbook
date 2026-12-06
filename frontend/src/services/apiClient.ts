@@ -33,7 +33,7 @@ import {
   clearCache,
 } from '../utils/apiCache';
 import { decodeBlobErrorBody } from '../utils/decodeBlobErrorBody';
-import { isRefreshAuthFailure } from '../utils/errorHandling';
+import { shouldEndSessionAfterRefreshFailure } from '../utils/errorHandling';
 
 /**
  * `_skipCache` is read by the request interceptor below to bypass the GET
@@ -408,7 +408,7 @@ api.interceptors.response.use(
         await performSharedRefresh();
         return api(originalRequest);
       } catch (refreshError) {
-        if (isRefreshAuthFailure(refreshError)) await handleExpiredSession();
+        if (shouldEndSessionAfterRefreshFailure(refreshError)) await handleExpiredSession();
         return Promise.reject(refreshError instanceof Error ? refreshError : new Error(String(refreshError)));
       }
     }

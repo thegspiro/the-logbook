@@ -209,7 +209,6 @@ describe('apiClient — 401 handling on auth-flow endpoints', () => {
     { status: 500 },
     { status: 403, data: { code: 'LB-AUTH-008' } },
     { status: 403, data: { code: 'LB-AUTH-009' } },
-    undefined,
   ])('preserves the session and allows a later refresh after %j', async (response) => {
     localStorage.setItem('has_session', '1');
     const refreshFailure = Object.assign(new Error('refresh failed'), {
@@ -231,6 +230,25 @@ describe('apiClient — 401 handling on auth-flow endpoints', () => {
     const recovered = await api.get('/inventory');
     expect(recovered.data).toEqual({ retried: true });
     expect(mockAxiosPost).toHaveBeenCalledTimes(2);
+  });
+
+  it('requires sign-in rather than retrying when the refresh response may have been lost', async () => {
+    localStorage.setItem('has_session', '1');
+    const transportFailure = Object.assign(new Error('Network Error'), {
+      isAxiosError: true,
+      code: 'ERR_NETWORK',
+    });
+    mockAxiosPost.mockRejectedValueOnce(transportFailure);
+    const seen: InternalAxiosRequestConfig[] = [];
+    withAdapter(failThenOkAdapter(401, 2, seen));
+
+    await expect(api.get('/inventory')).rejects.toBe(transportFailure);
+
+    expect(seen).toHaveLength(1);
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('has_session')).toBeNull();
+    expect(mockPurgeLocalMemberData).toHaveBeenCalledTimes(1);
+    expect(window.location.href).toBe('/login');
   });
 
   // LOC-37: a member taps a room's NFC tag on a phone whose session lapsed
