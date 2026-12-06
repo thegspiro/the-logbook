@@ -5145,15 +5145,21 @@ function eventScreenshot(id, line, options) {
 }
 
 function mockMonthlyMeeting(page, transform) {
-  const now = Date.now();
-  const start = now + 3 * 86_400_000;
+  const start = new Date(Date.now() + 3 * 86_400_000);
+  start.setUTCHours(19, 0, 0, 0);
+  const shiftDates = (value, offset) => {
+    if (Array.isArray(value)) return value.map((entry) => shiftDates(entry, offset));
+    if (value && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, shiftDates(entry, offset)]));
+    }
+    if (typeof value === "string"
+        && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
+      return new Date(Date.parse(value) + offset).toISOString();
+    }
+    return value;
+  };
   const update = (event) => event.title === "Monthly Business Meeting"
-    ? transform({
-      ...event,
-      start_datetime: new Date(start).toISOString(),
-      end_datetime: new Date(start + 2 * 3_600_000).toISOString(),
-      rsvp_deadline: new Date(start - 86_400_000).toISOString(),
-    })
+    ? transform(shiftDates(event, start.getTime() - Date.parse(event.start_datetime)))
     : event;
   return page.route(/\/api\/v1\/events(?:\/[^/?]+)?(?:\?.*)?$/, async (route) => {
     if (route.request().method() !== "GET") return route.fallback();

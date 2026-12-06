@@ -50,6 +50,8 @@ const unrelated = { title: "Other event" };
 const stale = {
   title: "Monthly Business Meeting", start_datetime: "2020-01-01T18:00:00Z",
   end_datetime: "2020-01-01T20:00:00Z", rsvp_deadline: "2019-12-31T18:00:00Z",
+  check_in_opens_at: "2020-01-01T17:30:00Z", check_in_closes_at: "2020-01-01T21:00:00Z",
+  created_at: "2019-12-01T12:00:00Z", actual_start_time: null,
 };
 const response = (data) => ({ ok: () => true, json: async () => data });
 await handler({
@@ -69,6 +71,13 @@ await handler({
     assert.ok(Date.parse(meeting.start_datetime) > Date.parse(meeting.rsvp_deadline));
     assert.ok(Date.parse(meeting.end_datetime) > Date.parse(meeting.start_datetime));
     assert.ok(Date.parse(meeting.postponed_from_start) < Date.parse(meeting.start_datetime));
+    const offset = Date.parse(meeting.start_datetime) - Date.parse(stale.start_datetime);
+    for (const field of ["end_datetime", "rsvp_deadline", "check_in_opens_at",
+      "check_in_closes_at", "created_at"]) {
+      assert.equal(Date.parse(meeting[field]) - Date.parse(stale[field]), offset);
+    }
+    assert.ok(Date.parse(meeting.check_in_opens_at) > now);
+    assert.equal(meeting.actual_start_time, null);
   },
 });
 """,
