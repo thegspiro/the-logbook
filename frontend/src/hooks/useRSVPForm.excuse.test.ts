@@ -26,21 +26,24 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 import { useRSVPForm } from './useRSVPForm';
 import type { Event } from '../types/event';
-import type { AttendanceWaiverEligibility } from '../types/attendanceWaiver';
+import type { AttendanceWaiverEligibility, AttendanceWaiverSeriesOccurrence } from '../types/attendanceWaiver';
 import type { AttendanceWaiverWorkflow } from '../utils/attendanceWaiverWorkflows';
 
 const submitEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
 
 const mockSubmit = vi.fn();
 const mockDeclinedWithoutAsking = vi.fn();
+const mockGetSeriesEligibility = vi.fn();
 const workflow = {
   service: {
     submit: (...a: unknown[]) => mockSubmit(...a) as unknown,
     submitWithAttachments: vi.fn(),
     declinedWithoutAsking: (...a: unknown[]) => mockDeclinedWithoutAsking(...a) as unknown,
+    getSeriesEligibility: (...a: unknown[]) => mockGetSeriesEligibility(...a) as unknown,
   },
   takesDocuments: false,
   sessionWord: 'session',
+  sessionLabel: 'Session',
 } as unknown as AttendanceWaiverWorkflow;
 
 const eligibility = (over: Partial<AttendanceWaiverEligibility> = {}): AttendanceWaiverEligibility => ({
@@ -223,5 +226,149 @@ describe('useRSVPForm declineNoteDefault', () => {
     act(() => result.current.openModal());
     act(() => result.current.setRsvpStatus('maybe'));
     expect(result.current.rsvpNotes).toBe('');
+  });
+});
+
+// Owner decision 2026-12-05: declining the rest of a series asks to be
+// excused from each occurrence, one request each, with the same answers.
+describe('useRSVPForm asking to be excused from a series', () => {
+  const recurring = { id: 'e1', is_recurring: true } as unknown as Event;
+  const occurrence = (
+    eventId: string,
+    date: string,
+    over: Partial<AttendanceWaiverSeriesOccurrence> = {}
+  ): AttendanceWaiverSeriesOccurrence => ({
+    ...eligibility({ event_id: eventId, session_date: date }),
+    beyond_cap: false,
+    ...over,
+  });
+  const series = [
+    occurrence('e1', '2030-01-10'),
+    occurrence('e2', '2030-01-17'),
+    occurrence('e3', '2030-01-24', {
+      allowed: false,
+      refusal_code: 'already_requested',
+      refusal: 'You have already asked to be excused from this session.',
+    }),
+    occurrence('e4', '2030-01-31', { beyond_cap: true }),
+  ];
+
+  beforeEach(() => {
+    for (const m of [
+      mockCreateOrUpdateRSVP,
+      mockRsvpToSeries,
+      mockSubmit,
+      mockDeclinedWithoutAsking,
+      mockGetSeriesEligibility,
+    ]) {
+      m.mockReset();
+    }
+    mockRsvpToSeries.mockResolvedValue({ rsvp_count: 4 });
+    mockSubmit.mockResolvedValue({ id: 'req-1' });
+    mockDeclinedWithoutAsking.mockResolvedValue(undefined);
+    mockGetSeriesEligibility.mockResolvedValue(series);
+  });
+
+  const applyToSeries = async (result: ReturnType<typeof setup>['result']) => {
+    await act(async () => {
+      result.current.setRsvpApplyToSeries(true);
+      await Promise.resolve();
+    });
+  };
+
+  const fillIn = (result: ReturnType<typeof setup>['result']) => {
+    act(() => {
+      result.current.excuse.form.setCategory('Work');
+      result.current.excuse.form.setReason('Night shift rotation');
+    });
+  };
+
+  it('shows how many requests it will send, which are left out, and how many are past the limit', async () => {
+    const { result } = setup(eligibility(), recurring);
+
+    await applyToSeries(result);
+
+    expect(mockGetSeriesEligibility).toHaveBeenCalledWith('e1');
+    const shown = result.current.excuse.series;
+    expect(shown?.status).toBe('ready');
+    expect(shown?.allowed.map((o) => o.event_id)).toEqual(['e1', 'e2', 'e4']);
+    expect(shown?.refused.map((o) => o.event_id)).toEqual(['e3']);
+    expect(shown?.beyondCap).toBe(1);
+  });
+
+  it('asks about the series only while declining it', async () => {
+    const { result } = setup(eligibility(), recurring);
+    expect(result.current.excuse.series).toBeNull();
+
+    await applyToSeries(result);
+    act(() => result.current.setRsvpStatus('going'));
+
+    expect(result.current.excuse.series).toBeNull();
+  });
+
+  it('declines the series and sends one request for each occurrence it may ask about', async () => {
+    const { result, onSuccess } = setup(eligibility(), recurring);
+    await applyToSeries(result);
+    fillIn(result);
+
+    await submit(result);
+
+    expect(mockRsvpToSeries).toHaveBeenCalledWith('e1', expect.objectContaining({ status: 'not_going' }));
+    expect(mockSubmit.mock.calls.map(([body]) => body as unknown)).toEqual([
+      { event_id: 'e1', category: 'Work', reason: 'Night shift rotation' },
+      { event_id: 'e2', category: 'Work', reason: 'Night shift rotation' },
+      { event_id: 'e4', category: 'Work', reason: 'Night shift rotation' },
+    ]);
+    expect(result.current.showRSVPModal).toBe(false);
+    expect(onSuccess).toHaveBeenCalled();
+  });
+
+  it('names the occurrence that failed, then sends only the rest', async () => {
+    const { result } = setup(eligibility(), recurring);
+    await applyToSeries(result);
+    fillIn(result);
+    mockSubmit.mockResolvedValueOnce({ id: 'req-1' }).mockRejectedValueOnce(new Error('The deadline has passed.'));
+
+    await submit(result);
+
+    expect(result.current.showRSVPModal).toBe(true);
+    expect(result.current.excuse.form.formError).toBe('Session on 1/17/2030: The deadline has passed.');
+    expect(result.current.submitError).toMatch(/1 of your requests to be excused were sent, but not all/);
+    expect(mockSubmit).toHaveBeenCalledTimes(2);
+
+    await submit(result);
+
+    expect(mockRsvpToSeries).toHaveBeenCalledTimes(1);
+    expect(mockSubmit.mock.calls.slice(2).map(([body]) => (body as { event_id: string }).event_id)).toEqual([
+      'e2',
+      'e4',
+    ]);
+    expect(result.current.showRSVPModal).toBe(false);
+  });
+
+  it('checks the series on submit when the check had failed, and saves nothing if it fails again', async () => {
+    mockGetSeriesEligibility.mockRejectedValue(new Error('offline'));
+    const { result } = setup(eligibility(), recurring);
+    await applyToSeries(result);
+    expect(result.current.excuse.series?.status).toBe('error');
+    fillIn(result);
+
+    await submit(result);
+
+    expect(mockGetSeriesEligibility).toHaveBeenCalledTimes(2);
+    expect(mockRsvpToSeries).not.toHaveBeenCalled();
+    expect(mockSubmit).not.toHaveBeenCalled();
+    expect(result.current.submitError).toBe('The sessions in this series could not be checked. Try again.');
+  });
+
+  it('unticked: records the choice not to ask for each occurrence it could have asked about', async () => {
+    const { result } = setup(eligibility(), recurring);
+    await applyToSeries(result);
+    act(() => result.current.excuse.setAsk(false));
+
+    await submit(result);
+
+    expect(mockSubmit).not.toHaveBeenCalled();
+    expect(mockDeclinedWithoutAsking.mock.calls.map(([id]) => id as unknown)).toEqual(['e1', 'e2', 'e4']);
   });
 });

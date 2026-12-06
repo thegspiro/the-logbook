@@ -21,6 +21,7 @@ import type {
   AttendanceWaiverPositionOption,
   AttendanceWaiverRequest,
   AttendanceWaiverRequestPage,
+  AttendanceWaiverSeriesOccurrence,
   AttendanceWaiverSubmit,
 } from '../types/attendanceWaiver';
 
@@ -104,6 +105,21 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
       params: { event_id: eventId },
     });
     return normalizeEligibility(response.data);
+  },
+
+  /**
+   * The answer for each future occurrence of the event's series, oldest
+   * first, for asking to be excused from all of them: one request each.
+   */
+  async getSeriesEligibility(eventId: string): Promise<AttendanceWaiverSeriesOccurrence[]> {
+    const response = await api.get<{ occurrences: AttendanceWaiverSeriesOccurrence[] }>(`${BASE}/series-eligibility`, {
+      params: { event_id: eventId },
+    });
+    return asArray(response.data.occurrences).map((occurrence) => ({
+      ...normalizeEligibility(occurrence),
+      allowed: occurrence.allowed === true,
+      beyond_cap: occurrence.beyond_cap === true,
+    }));
   },
 
   async submit(data: AttendanceWaiverSubmit): Promise<AttendanceWaiverRequest> {
