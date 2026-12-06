@@ -654,3 +654,14 @@ class TestLinkedDepartmentRequirement:
             sibling = await client.post(f"/kt/{test_b['id']}/attempts")
             assert sibling.status_code == 400
             assert "Maximum attempts" in sibling.json()["detail"]
+
+        # Once test A is archived, its unfinished sitting must not block replacement test B.
+        async with _client(db_session, dept["officer"]) as officer_client:
+            archived = await officer_client.patch(
+                f"/kt/{test_a['id']}", json={"status": "archived"}
+            )
+            assert archived.status_code == 200
+
+        async with _client(db_session, dept["member"]) as client:
+            replacement = await client.post(f"/kt/{test_b['id']}/attempts")
+            assert replacement.status_code == 201

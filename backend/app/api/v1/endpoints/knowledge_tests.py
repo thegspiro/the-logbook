@@ -1064,7 +1064,9 @@ async def _assert_attempts_remaining(
                 KnowledgeTestAttempt.id,
                 KnowledgeTestAttempt.status,
                 KnowledgeTestAttempt.passed,
+                KnowledgeTest.status,
             )
+            .join(KnowledgeTest, KnowledgeTest.id == KnowledgeTestAttempt.test_id)
             .where(
                 KnowledgeTestAttempt.organization_id
                 == str(requirement.organization_id),
@@ -1077,18 +1079,19 @@ async def _assert_attempts_remaining(
                     )
                 ),
             )
-            .with_for_update()
+            .with_for_update(of=KnowledgeTestAttempt)
         )
     ).all()
     submitted = [
         (attempt_id, passed)
-        for attempt_id, attempt_status, passed in attempt_rows
+        for attempt_id, attempt_status, passed, _ in attempt_rows
         if attempt_status == KnowledgeAttemptStatus.SUBMITTED.value
     ]
     in_progress_count = sum(
         1
-        for _, attempt_status, _ in attempt_rows
+        for _, attempt_status, _, test_status in attempt_rows
         if attempt_status == KnowledgeAttemptStatus.IN_PROGRESS.value
+        and test_status == KnowledgeTestStatus.PUBLISHED.value
     )
     use_online_ledger = bool(linked_rows) or not owned_rows
     if any(r.status in _SATISFIED for r in rows) or (
