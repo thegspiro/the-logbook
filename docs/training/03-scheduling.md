@@ -194,11 +194,7 @@ might already be full. Until the crew loads, the window also does not offer
 an officer the close-out of a past shift, because close-out builds its list of
 members to credit from that crew.
 
-> **Screenshot needed** (`03-162-shift-details-crew-load-failed.png`): the
-> Shift Details window for a past, unfinalized shift with apparatus seats,
-> opened as a scheduling officer while the crew request fails, showing the
-> red _"The crew could not be loaded…"_ notice with **Try again** where the
-> crew board would be, and no close-out button.
+![A past shift's details show a failed crew load and Try again in place of the crew board, with no Close out button.](./images/03-162-shift-details-crew-load-failed.png)
 
 ### Past shifts lock
 
@@ -2284,10 +2280,7 @@ Queue** could read "All reports have been reviewed" while reports were
 waiting. Switching views quickly also no longer leaves the previous view's
 reports under the new heading: only the view you picked last fills the list.
 
-> **Screenshot needed** (`03-163-shift-reports-load-failed.png`): the Shift
-> Reports tab on **Review Queue**, as a training officer, while the reports
-> request fails, showing the red _"The shift reports could not be loaded…"_
-> notice with **Try again** instead of the empty-queue message.
+![The Shift Reports Review Queue shows a failed-load notice with Try again instead of an empty-queue message.](./images/03-163-shift-reports-load-failed.png)
 
 ### Writing Shift Reports for a Crew
 
@@ -4216,11 +4209,7 @@ It is safe to run again: a volunteer already credited, or checked in on both
 the sheet and the event, is counted once. Taking a sheet check-in away later
 does not remove the event attendance; remove the attendee on the event too.
 
-> **Screenshot needed** (`03-155-outreach-credit-card.png`): **Settings →
-> General** with the **Community outreach hours** card after **Check past
-> outreach sheets**, listing "To credit: 6 volunteers on 3 sheets, 14.5" and
-> one sheet for an event still open, with **Check again** and **Credit the
-> hours**.
+![The Community outreach hours card reports six volunteers on three sheets and one event still open, with Check again and Credit the hours.](./images/03-155-outreach-credit-card.png)
 
 ### What the settings do not do
 
@@ -4488,8 +4477,7 @@ time off. The roster lists members on shift first, then available, then on
 leave, then on time off. A member on leave who signed themselves up reads **On
 shift** here; the crew board marks them **On leave**.
 
-> **Screenshot needed** (`03-161-platoon-roster-time-off.png`): a platoon
-> roster, as a scheduler, with one member **On leave** and one on **Time off**.
+![The scheduler's Platoon A roster distinguishes On leave from Time off.](./images/03-161-platoon-roster-time-off.png)
 
 Members on leave are listed, not hidden, because "why is this shift short?"
 and "who can I call?" are the same question. The **Assign** button shows only

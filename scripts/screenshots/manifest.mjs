@@ -5138,6 +5138,104 @@ const historyTimelineEntry = {
 
 export const SHOTS = [
   {
+    id: "03-155-outreach-credit-card",
+    doc: "03-scheduling.md",
+    line: 4219,
+    anchor: "03-155-outreach-credit-card.png",
+    route: "/scheduling/admin/settings/general",
+    selector: '[data-testid="outreach-credit-card"]',
+    alt: "Community outreach hours shows six volunteers on three sheets, one event still open, and Check again and Credit the hours",
+    expect: "To credit: 6 volunteers on 3 sheets",
+    beforeNavigate: (page) => page.route("**/api/v1/scheduling/outreach-credit", (route) =>
+      route.fulfill({ json: {
+        applied: false, sheets: 3, sheets_waiting_for_event: 0,
+        sheets_awaiting_finalize: 1, volunteers: 6, attendance_updated: 0,
+        entries_credited: 0, hours: 14.5,
+      } })),
+    prepare: async (page) => {
+      const card = page.getByTestId("outreach-credit-card");
+      await card.getByRole("button", { name: "Check past outreach sheets" }).click();
+      await card.getByRole("button", { name: "Credit the hours" }).waitFor();
+    },
+  },
+  {
+    id: "03-161-platoon-roster-time-off",
+    doc: "03-scheduling.md",
+    line: 4491,
+    anchor: "03-161-platoon-roster-time-off.png",
+    route: "/scheduling",
+    selector: 'div:has(> h3:text-is("Platoon A Roster"))',
+    alt: "Platoon A's roster distinguishes a member On leave from a member on Time off",
+    expect: { selector: 'div:has(> h3:text-is("Platoon A Roster")) span:text-is("Time off")' },
+    beforeNavigate: (page) => page.route(/\/api\/v1\/scheduling\/shifts\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const shift = await response.json();
+      if (shift.platoon !== "A" || !shift.platoon_roster?.some((entry) => entry.status === "time_off")) {
+        return route.fulfill({ response });
+      }
+      let updated = false;
+      const roster = shift.platoon_roster.map((entry) => {
+        if (updated || entry.status !== "available") return entry;
+        updated = true;
+        return { ...entry, status: "on_leave" };
+      });
+      await route.fulfill({ response, json: { ...shift, platoon_roster: roster } });
+    }),
+    prepare: async (page) => {
+      await openPlatoonShift(page);
+      const roster = page.locator('div:has(> h3:text-is("Platoon A Roster"))');
+      await roster.getByText("On leave", { exact: true }).first().waitFor();
+      await roster.getByText("Time off", { exact: true }).waitFor();
+    },
+    allowEmptyState: true,
+  },
+  {
+    id: "03-162-shift-details-crew-load-failed",
+    doc: "03-scheduling.md",
+    line: 197,
+    anchor: "03-162-shift-details-crew-load-failed.png",
+    route: "/scheduling",
+    selector: '[role="dialog"]',
+    alt: "A past shift's details show a crew loading error and Try again instead of seats or the Close out shift action",
+    expect: "The crew could not be loaded",
+    allowPageError: "could not be loaded",
+    allowEmptyState: true,
+    prepare: async (page) => {
+      const result = await apiFromPage(page, "GET", "/scheduling/shifts/needing-closeout?limit=100");
+      if (result.status !== 200) throw new Error(`Close-out queue: HTTP ${result.status}`);
+      const shift = result.body.shifts.find((item) => item.apparatus_positions?.length);
+      if (!shift) throw new Error("The demo needs an unfinalized past shift with apparatus seats");
+      await page.route(`**/api/v1/scheduling/shifts/${shift.id}/assignments`, (route) =>
+        route.fulfill({ status: 500, json: { detail: "Failed to load shift details" } }));
+      await page.goto(new URL(`/scheduling?shift=${shift.id}`, page.url()).href);
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("alert").filter({ hasText: "The crew could not be loaded" })
+        .getByRole("button", { name: "Try again" }).waitFor();
+      if (await dialog.getByRole("button", { name: /Close out shift/i }).count()) {
+        throw new Error("The Close out action appeared after the crew failed to load");
+      }
+    },
+  },
+  {
+    id: "03-163-shift-reports-load-failed",
+    doc: "03-scheduling.md",
+    line: 2287,
+    route: "/scheduling?tab=shift-reports",
+    auth: "trainingofficer",
+    anchor: "03-163-shift-reports-load-failed.png",
+    alt: "Shift Reports with Review Queue selected and a red failed-load alert offering Try again",
+    expect: "The shift reports could not be loaded",
+    allowPageError: "could not be loaded",
+    beforeNavigate: (page) => page.route("**/api/v1/training/shift-reports/pending-review", (route) =>
+      route.fulfill({ status: 500, json: { detail: "The shift reports could not be loaded." } })),
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /Review Queue/ }).click();
+      await page.getByRole("alert").filter({ hasText: "The shift reports could not be loaded" })
+        .getByRole("button", { name: "Try again" }).waitFor();
+    },
+  },
+  {
     id: "02-195-monthly-status-load-failed",
     doc: "02-training.md",
     line: 2832,
