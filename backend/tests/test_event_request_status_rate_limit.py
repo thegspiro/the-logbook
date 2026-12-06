@@ -180,3 +180,28 @@ async def test_a_real_link_reloaded_without_pause_is_still_limited(
 
     assert set(answers[:30]) == {200}
     assert answers[30] == 429
+
+
+async def test_guesses_past_the_address_ceiling_never_reach_the_database(limiter):
+    # Every miss after the 30th is refused, but each one was still looked up
+    # first; a ceiling per address, checked before the lookup, bounds that.
+    client, db = _client("203.0.113.76")
+    async with client:
+        answers = [
+            (await client.get(f"/event-requests/status/guess-{n}")).status_code
+            for n in range(400)
+        ]
+
+    assert set(answers[300:]) == {429}
+    assert db.execute.await_count == 300
+
+
+async def test_a_guess_leaves_no_per_link_counter_behind(limiter):
+    # The per-link counter is keyed on the token's hash. Made before the
+    # lookup, it was one new counter for every distinct guess.
+    client, _ = _client("203.0.113.77")
+    async with client:
+        for n in range(50):
+            await client.get(f"/event-requests/status/guess-{n}")
+
+    assert not [k for k in limiter._keys if k.startswith("event_request_status:")]
