@@ -52,7 +52,7 @@ from its open list.
 | B11 | notifications              | NOTIF2 | ⬜     |
 | B12 | integrations               | INT2   | ⬜     |
 | B13 | forms                      | FORM2  | ⬜     |
-| B14 | grants & fundraising       | GF2    | ⬜     |
+| B14 | grants & fundraising       | GF2    | ✅     |
 | B15 | admin-hours                | AH2    | ⬜     |
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ⬜     |
@@ -4568,6 +4568,12 @@ secrets redacted for non-admins. See
   Gate clean. See membership-pipeline.md → Pass 8. Next: B10 messaging &
   communications.
 
+- **B14 grants & fundraising ✅ (pass 8).** The new public fundraising goals
+  were verified to expose only published, completed-donation totals. Fixed
+  GF2-31 (website choices audited), GF2-37 (a donation edit no longer undoes a
+  Zeffy refund), GF2-38 (deadlines on the department's calendar) and GF2-39 to
+  GF2-44 (dashboard, stale lists, failed-load states, pickers). Flagged GF2-32
+  to GF2-35. Gate clean. Next: B15 admin-hours.
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
   **6 fixed, 0 flagged:**

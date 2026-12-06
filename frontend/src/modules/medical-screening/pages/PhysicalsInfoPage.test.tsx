@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { ScreeningInfoPage } from '../types';
@@ -42,6 +42,7 @@ const EMPTY_PAGE: ScreeningInfoPage = {
   preparation_instructions: null,
   general_information: null,
   faq_entries: [],
+  content_format: 'text',
   updated_at: null,
   documents: [],
   documents_folder_id: null,
@@ -142,6 +143,35 @@ describe('PhysicalsInfoPage', () => {
 
     expect(await screen.findByText('Nothing posted yet')).toBeInTheDocument();
     expect(screen.queryByText(/Last updated/)).not.toBeInTheDocument();
+  });
+
+  it('shows a formatted page as formatted, cleaned again in the browser', async () => {
+    getInfoPage.mockResolvedValue({
+      ...FILLED_PAGE,
+      content_format: 'html',
+      preparation_instructions:
+        '<ul><li><strong>Photo ID</strong></li><li>Glasses</li></ul><img src=x onerror="alert(1)"><script>bad()</script>',
+    });
+    renderPage();
+
+    const region = await screen.findByRole('region', { name: 'What to bring and how to prepare' });
+    expect(
+      within(region)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual(['Photo ID', 'Glasses']);
+    expect(within(region).getByText('Photo ID').tagName).toBe('STRONG');
+    expect(region.innerHTML).not.toContain('<img');
+    expect(region.innerHTML).not.toContain('script');
+  });
+
+  it('shows a plain page as typed, so text that looks like markup is not markup', async () => {
+    getInfoPage.mockResolvedValue({ ...FILLED_PAGE, preparation_instructions: 'Bring <b>two</b> forms' });
+    renderPage();
+
+    const region = await screen.findByRole('region', { name: 'What to bring and how to prepare' });
+    expect(region).toHaveTextContent('Bring <b>two</b> forms');
+    expect(region.innerHTML).not.toContain('<b>');
   });
 
   it('opens an FAQ answer from its question', async () => {
