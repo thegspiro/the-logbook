@@ -7,13 +7,18 @@ import { useAuthStore } from '../../stores/authStore';
 import type { CourseCohortClass, CourseCohortDetail } from '../../types/training';
 
 const getCohort = vi.fn();
+const addMembers = vi.fn();
+const searchCandidates = vi.fn();
 const toastError = vi.fn();
 
 vi.mock('../../services/api', () => ({
   courseCohortService: {
     getCohort: (...args: unknown[]) => getCohort(...args) as unknown,
+    addMembers: (...args: unknown[]) => addMembers(...args) as unknown,
   },
-  inventoryService: {},
+  skillsTestingService: {
+    searchCandidates: (...args: unknown[]) => searchCandidates(...args) as unknown,
+  },
 }));
 
 vi.mock('react-hot-toast', () => ({
@@ -160,6 +165,21 @@ describe('CohortDetailPage', () => {
       await user.click(screen.getByRole('button', { name: 'Roster (1)' }));
       expect(await screen.findByText('Dana Classmate')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Add member/ })).toBeInTheDocument();
+    });
+
+    it('lets an officer with only training.manage look up and add a member', async () => {
+      searchCandidates.mockResolvedValueOnce([{ id: 'u3', name: 'Sam Recruit' }]);
+      addMembers.mockResolvedValueOnce({ success_count: 1, warnings: [] });
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole('button', { name: 'Roster (1)' }));
+      await user.click(screen.getByRole('button', { name: 'Add member' }));
+      await user.type(screen.getByRole('searchbox', { name: 'Search members by name' }), 'Sam');
+      await user.click(await screen.findByRole('button', { name: 'Sam Recruit' }));
+
+      expect(searchCandidates).toHaveBeenCalledWith('Sam');
+      expect(addMembers).toHaveBeenCalledWith('c1', { user_ids: ['u3'] });
     });
   });
 
