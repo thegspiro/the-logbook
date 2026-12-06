@@ -97,7 +97,11 @@ suite (`-k "admin_hours"`: 196 passed, 1 pre-existing environment-only skip
 
 **Next feature:** 22 (Grants & fundraising) — ⬜, once this PR merges.
 
-**PR (this pass, pass 19)** — recorded below once opened.
+**PR (this pass, pass 19)** —
+[#4998](https://github.com/thegspiro/the-logbook/pull/4998), branch
+`claude/security-review-admin-hours-p19` (the pre-existing
+`claude/security-review-admin-hours` branch from an earlier pass was not
+reused, per Pitfall #24). Subscribed to PR activity; awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 20, Compliance, pass 19,
