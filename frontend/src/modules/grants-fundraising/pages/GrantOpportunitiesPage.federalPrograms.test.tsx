@@ -106,3 +106,16 @@ describe('Federal Programs on the opportunities page', () => {
     expect(screen.queryByRole('link', { name: /start application/i })).not.toBeInTheDocument();
   });
 });
+
+describe('Opportunity deadline labels', () => {
+  it.each([
+    [null, 'Not known'],
+    ['rolling', 'Rolling deadline'],
+  ])('labels an undated opportunity with deadline type %s as %s', async (deadlineType, label) => {
+    listOpportunities.mockResolvedValue([{ ...afg, deadlineType, deadlineDate: null }]);
+    renderPage();
+
+    await screen.findByRole('heading', { name: afg.name });
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+});
