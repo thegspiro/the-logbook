@@ -7,7 +7,7 @@
 
 ---
 
-## Pass 8 (2026-12-05) — a partly saved decline that swallowed the next answer, and three shared components (5 fixed, 0 flagged)
+## Pass 8 (2026-12-05) — three shared components (3 fixed, 0 flagged)
 
 Lens for this pass: the shared layer's delta since pass 7 — chiefly the one form
 to decline and ask to be excused (`3d5d50597`), the documents service's server
@@ -17,23 +17,8 @@ sweep — and pass 7's not-done item. Hooks, services and stores were read again
 the backend endpoints they call; the shared components separately. Each fix has
 a test committed before it and seen red on the unfixed code.
 
-### Fixed — hooks
-
-#### FE2-22 — MED — After a partly saved decline, a changed answer was never saved — ✅ FIXED
-
-When the RSVP saved as Not going but the request to be excused failed, the form
-stayed open in a "send only the request" state. If the member then switched to
-Going, or edited the note, guest count or series choice, and submitted, the RSVP
-save was still skipped: the form closed and the page refreshed as if it had
-saved, while the server still said Not going. Any change to what the RSVP says
-now ends that state, so the next submit saves the RSVP again
-(`hooks/useRSVPForm.ts`; `useRSVPForm.excuse.test.ts`).
-
-#### FE2-23 — LOW — Closing the form after a partly saved decline left the page stale — ✅ FIXED
-
-Only a full success refreshed the event page, so a member who closed the form
-instead of resubmitting kept seeing the answer they had just replaced. Closing in
-that state now refreshes once.
+The partial RSVP save findings (FE2-22 and FE2-23) are covered by the
+[B17 Events review](events.md) as EV2-51 and EV2-52.
 
 ### Fixed — shared components
 
