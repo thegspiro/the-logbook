@@ -54,6 +54,13 @@ type the department does not accept, and the edit could be approved. An edit
 that touches the hours or the type is now held to the same limits as a new
 self-report.
 
+**Follow-up (review comment 4817788611):** the check
+also caught drafts, so a draft whose type the department later stopped
+accepting could not be saved even for a notes-only change. It now applies
+only to a submission in review (pending or revision requested). A draft
+saves as it stands, and `submit_draft` still refuses one outside the limits
+when it is filed. Tests: `test_training_submission_edit_limits.py`.
+
 #### TR2-31 — MED — The per-member report graded differently from the profile card — ✅ FIXED
 
 `/training/reports/user/{id}` listed two kinds of requirement as pending: one
@@ -66,6 +73,16 @@ pending TR2-6.
 
 The create and update schemas now refuse days such as June 31 and February 30. February 29 is still allowed. The base schema does not check, so a
 requirement already stored with such a day still lists.
+
+**Follow-up (review comment 4817788526):** the update schema's check refused
+an edit that only resent a stored legacy boundary, and the editor resends
+every period value, so a requirement stored as ending June 31 could not be
+renamed. The update path now checks the edit against the stored requirement:
+a boundary the edit leaves alone is kept, and one moved onto a missing day
+is refused with a 422 naming the half that moved. The requirement editor
+flags that boundary, resends the edit without it and saves the rest. Tests:
+`test_requirement_period_day_edit.py`, `test_requirement_period_day_exists.py`
+and `RequirementModal.save.test.tsx`.
 
 #### Lint suppressions removed
 
@@ -83,6 +100,13 @@ editor now loads the record and fills from it.
 #### TR2-39 — MED — An emptied hours box saved 0 hours — ✅ FIXED
 
 An empty box is now refused, with a message on the field (pitfall #1).
+
+**Follow-up (review comment 4817788459):** the refusal held back the whole
+edit, so a new instructor did not save while the hours box was blank. Under
+the single-save rule, unusable hours are now left out of the update along
+with the credit hours derived from them. The other corrections save, the
+editor stays open with the hours flagged, and the queue reload waits until
+the editor closes. Test: `ReviewSubmissionsPage.review.test.tsx`.
 
 #### TR2-40 — MED — The pipeline picker had no stale-response guard — ✅ FIXED
 
