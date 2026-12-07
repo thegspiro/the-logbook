@@ -238,7 +238,22 @@ export const UserSettingsPage: React.FC = () => {
   }, [savingProfile, focusFirstProfileError]);
   const [downloadingData, setDownloadingData] = useState(false);
   const [consents, setConsents] = useState<ConsentItem[]>([]);
-  const [savingConsent, setSavingConsent] = useState<string | null>(null);
+  // One entry per consent with a save running. A single shared slot released
+  // the first consent the moment a second was answered, and a further tap on
+  // the first then sent a second first-time save. The ref answers a tap that
+  // lands before the re-render disabling its control.
+  const consentsInFlight = useRef(new Set<string>());
+  const [savingConsents, setSavingConsents] = useState<ReadonlySet<string>>(() => new Set());
+  const startConsentSave = (consentType: string): boolean => {
+    if (consentsInFlight.current.has(consentType)) return false;
+    consentsInFlight.current.add(consentType);
+    setSavingConsents(new Set(consentsInFlight.current));
+    return true;
+  };
+  const finishConsentSave = (consentType: string) => {
+    consentsInFlight.current.delete(consentType);
+    setSavingConsents(new Set(consentsInFlight.current));
+  };
   const [profileForm, setProfileForm] = useState<UserProfileUpdate>({});
 
   // Password change state
@@ -654,7 +669,7 @@ export const UserSettingsPage: React.FC = () => {
    */
   const handleSmsAddOnToggle = async (enabled: boolean) => {
     if (!user?.id) return;
-    setSavingConsent('sms_notifications');
+    if (!startConsentSave('sms_notifications')) return;
     try {
       // Only the key this switch owns. The backend merges, so the toggles
       // above keep whatever the member last saved — flipping this must not
@@ -676,7 +691,7 @@ export const UserSettingsPage: React.FC = () => {
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not update your text message setting'));
     } finally {
-      setSavingConsent(null);
+      finishConsentSave('sms_notifications');
     }
   };
 
@@ -687,7 +702,7 @@ export const UserSettingsPage: React.FC = () => {
       await handleSmsAddOnToggle(granted);
       return;
     }
-    setSavingConsent(consentType);
+    if (!startConsentSave(consentType)) return;
     try {
       await userService.setMyConsent(consentType, granted);
       applyConsentLocally(consentType, granted);
@@ -695,7 +710,7 @@ export const UserSettingsPage: React.FC = () => {
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not save your choice'));
     } finally {
-      setSavingConsent(null);
+      finishConsentSave(consentType);
     }
   };
 
@@ -1445,7 +1460,7 @@ export const UserSettingsPage: React.FC = () => {
                     // keeps its switch: it is the TCPA record and also sets
                     // the text-message preference (handleSmsToggle).
                     if (consent.consent_type !== 'sms_notifications') {
-                      const saving = savingConsent === consent.consent_type;
+                      const saving = savingConsents.has(consent.consent_type);
                       return (
                         <fieldset key={consent.consent_type} disabled={saving}>
                           <legend className="text-theme-text-primary block text-sm font-medium">
@@ -1483,7 +1498,7 @@ export const UserSettingsPage: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={consent.granted === true}
-                          disabled={savingConsent === consent.consent_type}
+                          disabled={savingConsents.has(consent.consent_type)}
                           onChange={(e) => void handleConsentToggle(consent.consent_type, e.target.checked)}
                           className="form-checkbox mt-0.5"
                         />
@@ -1838,7 +1853,7 @@ export const UserSettingsPage: React.FC = () => {
                   <button
                     type="button"
                     id="smsNotifications"
-                    disabled={savingConsent === 'sms_notifications'}
+                    disabled={savingConsents.has('sms_notifications')}
                     onClick={() => {
                       void handleSmsAddOnToggle(!(smsConsentGranted && smsNotifications));
                     }}

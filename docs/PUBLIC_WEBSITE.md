@@ -324,6 +324,12 @@ name: the name typed on the gift, or the linked donor's where the gift has
 none. Each can be approved or declined, and an approved one can be taken down
 again with **Stop showing**. A decision is saved as it is made.
 
+Several names can be decided together: tick them, or tick **Select all
+waiting**, then **Approve selected** or **Decline selected**. Each name is sent
+with the text shown in the list. A gift whose name changed after the list was
+loaded, or that was marked anonymous or refunded meanwhile, is left as it was;
+the others are saved, the dialog says how many were left, and the list reloads.
+
 - A gift marked anonymous, or from a donor marked anonymous, is never offered
   for review and never named, including one approved before it was marked.
 - The decision is kept against the exact text reviewed. A name edited after

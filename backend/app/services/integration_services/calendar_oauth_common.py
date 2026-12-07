@@ -52,6 +52,7 @@ from app.services.integration_services.calendar_common import (
     CalendarRateLimited,
     CalendarTransient,
 )
+from app.utils.constant_time import text_equals
 
 STATE_TTL_SECONDS = 600
 PENDING_SECRET = "oauth_pending"
@@ -166,7 +167,7 @@ def consume_pending(
     stored_nonce = str(pending.get("nonce") or "")
     if (
         not stored_nonce
-        or not secrets.compare_digest(stored_nonce, nonce)
+        or not text_equals(stored_nonce, nonce)
         or str(pending.get("user_id") or "") != user_id
     ):
         raise CalendarOAuthError("invalid_state")
@@ -280,7 +281,7 @@ async def open_callback(
     payload = decode_state(state, purpose)
 
     nonce = str(payload.get("nonce") or "")
-    if not nonce_cookie or not nonce or not secrets.compare_digest(nonce, nonce_cookie):
+    if not nonce_cookie or not nonce or not text_equals(nonce, nonce_cookie):
         raise CalendarOAuthError("invalid_state")
 
     org_id = str(payload.get("org") or "")

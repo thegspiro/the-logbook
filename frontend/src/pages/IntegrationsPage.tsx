@@ -1763,7 +1763,7 @@ const IntegrationsPage: React.FC = () => {
                 }}
                 className={inputClass}
               />
-              <p className="text-theme-text-muted mt-1 text-xs">
+              <p className="text-theme-text-muted mt-1 text-xs wrap-break-word">
                 {gwsKeyFileName
                   ? `Loaded ${gwsKeyFileName}. It is stored encrypted and never shown again.`
                   : editingSettings

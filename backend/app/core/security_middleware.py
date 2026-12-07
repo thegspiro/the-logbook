@@ -24,6 +24,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import settings
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.utils.constant_time import text_equals
 
 # ============================================
 # Rate Limiting
@@ -601,7 +602,7 @@ class CSRFProtection:
         if not request_token or not session_token:
             return False
 
-        return secrets.compare_digest(request_token, session_token)
+        return text_equals(request_token, session_token)
 
 
 # ============================================
