@@ -493,6 +493,59 @@ async def _send_one(
     return True
 
 
+async def _send_if_due(
+    db: AsyncSession,
+    org: Organization,
+    saved_id: str,
+    titles: dict[str, str],
+    today: date,
+) -> bool:
+    """Send one saved report if it is due today; True when an email went out.
+
+    The caller commits afterwards on every path, which releases the row lock
+    taken here.
+    """
+    org_id = str(org.id)
+    # A locking read, held until the caller's commit: a manual
+    # /scheduled/run-task overlapping the background loop (or a second worker)
+    # blocks here until the first send has moved next_run_date on, then reads
+    # the moved date and skips, rather than both reading "due" and both
+    # emailing (pitfall #36). The locking read, not just the lock, is what sees
+    # the other run's commit under REPEATABLE READ (pitfall #27), and
+    # populate_existing makes the fresh row replace one already loaded.
+    saved = (
+        await db.execute(
+            select(SavedReport)
+            .where(
+                SavedReport.id == saved_id,
+                SavedReport.organization_id == org_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if saved is None or not saved.is_scheduled or not saved.is_active:
+        return False
+    frequency = saved.schedule_frequency
+    if frequency not in SCHEDULE_FREQUENCIES:
+        logger.warning(
+            "Saved report {}: unknown frequency {!r}; not sent",
+            saved.id,
+            frequency,
+        )
+        return False
+    if saved.next_run_date is None:
+        # Scheduled before this sender existed: first send at the next
+        # occurrence, not today (module docstring).
+        saved.next_run_date = next_run_on_or_after(
+            frequency, saved.schedule_day, today + timedelta(days=1)
+        )
+        return False
+    if saved.next_run_date > today:
+        return False
+    return await _send_one(db, org, saved, titles, today)
+
+
 async def send_due_saved_reports(db: AsyncSession, org: Organization) -> int:
     """Send one department's saved reports that are due today.
 
@@ -524,36 +577,11 @@ async def send_due_saved_reports(db: AsyncSession, org: Organization) -> int:
 
     for saved_id in saved_ids:
         try:
-            saved = (
-                await db.execute(
-                    select(SavedReport).where(
-                        SavedReport.id == saved_id,
-                        SavedReport.organization_id == org_id,
-                    )
-                )
-            ).scalar_one_or_none()
-            if saved is None or not saved.is_scheduled or not saved.is_active:
-                continue
-            frequency = saved.schedule_frequency
-            if frequency not in SCHEDULE_FREQUENCIES:
-                logger.warning(
-                    "Saved report {}: unknown frequency {!r}; not sent",
-                    saved.id,
-                    frequency,
-                )
-                continue
-            if saved.next_run_date is None:
-                # Scheduled before this sender existed: first send at the next
-                # occurrence, not today (module docstring).
-                saved.next_run_date = next_run_on_or_after(
-                    frequency, saved.schedule_day, today + timedelta(days=1)
-                )
-                await db.commit()
-                continue
-            if saved.next_run_date > today:
-                continue
-            if await _send_one(db, org, saved, titles, today):
+            if await _send_if_due(db, org, saved_id, titles, today):
                 sent_count += 1
+            # Ends the transaction on every path, a skipped report's included,
+            # so its row lock is not held while the later reports are sent.
+            await db.commit()
         except Exception as e:
             logger.error("Saved report {} failed: {}", saved_id, e)
             await persist_task_error_log(
