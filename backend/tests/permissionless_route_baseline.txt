@@ -168,6 +168,9 @@ app/api/v1/endpoints/evaluations.py::list_my_evaluations
 # the template's response window; anyone else gets 404 or 403.
 app/api/v1/endpoints/evaluations.py::save_evaluation_response
 app/api/v1/endpoints/evaluations.py::submit_evaluation_response
+# Discarding that draft (2026-12-07): the same _respondable gate as saving,
+# so only the evaluated member, inside the window, and never once submitted.
+app/api/v1/endpoints/evaluations.py::discard_evaluation_response
 app/api/v1/endpoints/evaluations.py::refresh_evaluation_data
 app/api/v1/endpoints/evaluations.py::save_evaluation_part
 app/api/v1/endpoints/evaluations.py::sign_evaluation
