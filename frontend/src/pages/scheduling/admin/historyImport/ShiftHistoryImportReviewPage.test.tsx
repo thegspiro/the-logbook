@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '../../../../contexts/ConfirmContext';
 import { nth } from '../../../../test/utils';
@@ -269,6 +270,27 @@ describe('ShiftHistoryImportReviewPage', () => {
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Keep reviewing' }));
 
     expect(mockCommit).not.toHaveBeenCalled();
+  });
+
+  it('reports the outside-agency entries and new units when no attendance was imported', async () => {
+    const ready = draft({ can_commit: true, blocking_issue_count: 0, issues: [] });
+    const committed = {
+      ...ready.import,
+      status: 'committed',
+      summary: { external_hours_created: 2, external_units_created: 1 },
+    };
+    mockGet.mockResolvedValueOnce(ready).mockResolvedValueOnce({ import: committed, analysis: null });
+    mockCommit.mockResolvedValue(committed);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Commit import' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Commit import' }));
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('Imported 2 outside-agency entries; added 1 outside unit')
+    );
   });
   it('splits a joined entry by keeping every later row apart', async () => {
     const joined = attendance({

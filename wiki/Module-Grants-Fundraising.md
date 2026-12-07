@@ -384,10 +384,30 @@ The full column list for each table is in the generated
   newer load has started.
 - **List loads** _(2026-12-01, GF2-24)_ — Donors and Campaigns keep only the
   newest request's answer and show a load failure with **Try again**, not an
-  empty directory. Pledges, Events, Reports and Zeffy have no such guard yet.
+  empty directory. _(2026-12-05, GF2-41 to GF2-43)_ Pledges, Fundraising
+  Events, Reports and the Zeffy payments list now do the same; the Zeffy list
+  has its own failure state, separate from the connection's. The dashboard
+  shows a failed load with **Try again** rather than $0 figures, names
+  directory donors in Recent Donations, and lists every pipeline stage
+  (GF2-39). `PipelineSummaryItem` is typed snake_case, matching the plain
+  dicts the API sends inside an otherwise camelCase response (GF2-40).
+- **Donation edits send only changed money fields** _(2026-12-05, GF2-37)_ —
+  `DonationFormPage` omits `amount` and `paymentStatus` unless the user
+  changed them, so a form opened before a Zeffy refund cannot mark the gift
+  Completed again. The backend already leaves an omitted field alone.
+- **Deadlines are department calendar days** _(2026-12-05, GF2-38)_ — the
+  pipeline card, opportunity deadlines and compliance tasks use
+  `calendarDaysFromToday(date, tz)`, and a deadline today reads **Due
+  today**.
+- **Pickers keep an unlisted link** _(2026-12-05, GF2-44)_ — the pledge and
+  event dialogs show "Linked donor/campaign (not in this list)"; the
+  application form lists a retired opportunity, marked "— retired", so it can
+  be unlinked.
 - **Money edits are not audit-logged** (GF2-29, open): donation, pledge,
   budget-line and expenditure writes call no `log_audit_event`; Zeffy's own
-  writes are audited.
+  writes are audited. _(2026-12-05, GF2-31)_ A campaign's four public-website
+  choices are: `campaign_public_website_changed` names the user and each
+  changed choice's old and new value.
 
 ---
 

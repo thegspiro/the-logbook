@@ -101,7 +101,12 @@ that has turned shift reports off, you land on **Schedule** instead.
 
 The **Schedule** tab shows shifts on a calendar. Choose **Month** or **Week**
 at the top. Use the arrows to move back or forward, and **Today** to come back
-to the current date. On a phone you get the month view, with a coloured bar
+to the current date. _(2026-12-06)_ The arrows move the selected day with
+you: in **Week** it moves to the same weekday in the new week, and in
+**Month** it keeps the day number (the 31st becomes the last day of a shorter
+month). Before, the day panel stayed on the old date and said "No shifts
+scheduled". Switching from **Week** to **Month** on a week that spans two
+months opens the month of the day you selected. On a phone you get the month view, with a coloured bar
 for each shift. Both views list every shift in the range; a busy month is no
 longer cut off after 500 shifts.
 
@@ -194,11 +199,7 @@ might already be full. Until the crew loads, the window also does not offer
 an officer the close-out of a past shift, because close-out builds its list of
 members to credit from that crew.
 
-> **Screenshot needed** (`03-162-shift-details-crew-load-failed.png`): the
-> Shift Details window for a past, unfinalized shift with apparatus seats,
-> opened as a scheduling officer while the crew request fails, showing the
-> red _"The crew could not be loaded…"_ notice with **Try again** where the
-> crew board would be, and no close-out button.
+![A past shift's details show a failed crew load and Try again in place of the crew board, with no Close out button.](./images/03-162-shift-details-crew-load-failed.png)
 
 ### Past shifts lock
 
@@ -2284,10 +2285,7 @@ Queue** could read "All reports have been reviewed" while reports were
 waiting. Switching views quickly also no longer leaves the previous view's
 reports under the new heading: only the view you picked last fills the list.
 
-> **Screenshot needed** (`03-163-shift-reports-load-failed.png`): the Shift
-> Reports tab on **Review Queue**, as a training officer, while the reports
-> request fails, showing the red _"The shift reports could not be loaded…"_
-> notice with **Try again** instead of the empty-queue message.
+![The Shift Reports Review Queue shows a failed-load notice with Try again instead of an empty-queue message.](./images/03-163-shift-reports-load-failed.png)
 
 ### Writing Shift Reports for a Crew
 
@@ -4160,10 +4158,7 @@ settings?**: _"This replaces the department's custom positions and apparatus
 and resource defaults with the built-in ones, for everyone."_ Choose **Reset
 settings** to go ahead, or **Keep settings**. Before, one tap reset them.
 
-> **Screenshot needed** (`03-164-settings-reset-confirm.png`): Scheduling
-> Settings on **General**, as a scheduling officer, with the **Reset shift
-> settings?** dialog open over the page, showing its message and the **Keep
-> settings** and **Reset settings** buttons.
+![Scheduling General settings with the Reset shift settings confirmation and the Keep settings and Reset settings buttons](./images/03-164-settings-reset-confirm.png)
 
 ### What is in General
 
@@ -4219,11 +4214,7 @@ It is safe to run again: a volunteer already credited, or checked in on both
 the sheet and the event, is counted once. Taking a sheet check-in away later
 does not remove the event attendance; remove the attendee on the event too.
 
-> **Screenshot needed** (`03-155-outreach-credit-card.png`): **Settings →
-> General** with the **Community outreach hours** card after **Check past
-> outreach sheets**, listing "To credit: 6 volunteers on 3 sheets, 14.5" and
-> one sheet for an event still open, with **Check again** and **Credit the
-> hours**.
+![The Community outreach hours card reports six volunteers on three sheets and one event still open, with Check again and Credit the hours.](./images/03-155-outreach-credit-card.png)
 
 ### What the settings do not do
 
@@ -4491,8 +4482,7 @@ time off. The roster lists members on shift first, then available, then on
 leave, then on time off. A member on leave who signed themselves up reads **On
 shift** here; the crew board marks them **On leave**.
 
-> **Screenshot needed** (`03-161-platoon-roster-time-off.png`): a platoon
-> roster, as a scheduler, with one member **On leave** and one on **Time off**.
+![The scheduler's Platoon A roster distinguishes On leave from Time off.](./images/03-161-platoon-roster-time-off.png)
 
 Members on leave are listed, not hidden, because "why is this shift short?"
 and "who can I call?" are the same question. The **Assign** button shows only

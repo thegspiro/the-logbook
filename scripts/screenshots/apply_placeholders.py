@@ -55,7 +55,7 @@ REPORT = HERE / "capture-report.json"
 # tracker reported "421 of 423 filled". A marker nothing can see is a capture
 # nobody schedules.
 MARKER = re.compile(
-    r"^(?:>\s*\*\*\[?|<!--\s*)(?:Screenshot placeholder|Screenshot needed)",
+    r"^[ \t]*(?:>\s*\*\*\[?|<!--\s*)(?:Screenshot placeholder|Screenshots? needed)",
     re.IGNORECASE,
 )
 
@@ -63,6 +63,10 @@ MARKER = re.compile(
 def is_comment(line: str) -> bool:
     """Whether the marker on ``line`` opens the HTML-comment form."""
     return line.lstrip().startswith("<!--")
+
+
+def indentation(line: str) -> str:
+    return line[: len(line) - len(line.lstrip(" \t"))]
 
 
 def block_end(lines: list[str], start: int) -> int:
@@ -90,8 +94,9 @@ def block_end(lines: list[str], start: int) -> int:
                 return end + 1
         return start + 1
 
+    prefix = indentation(lines[start]) + ">"
     end = start + 1
-    while end < len(lines) and lines[end].startswith(">"):
+    while end < len(lines) and lines[end].startswith(prefix):
         if MARKER.match(lines[end]):
             break
         end += 1
@@ -111,7 +116,8 @@ def block_start(lines: list[str], start: int) -> int:
     swapping the placeholder for an image left the note ending on an empty
     quoted line.
     """
-    if start > 0 and lines[start - 1].strip() == ">" and not is_comment(lines[start]):
+    prefix = indentation(lines[start]) + ">"
+    if start > 0 and lines[start - 1].rstrip() == prefix and not is_comment(lines[start]):
         return start - 1
     return start
 
@@ -141,7 +147,7 @@ def separated(lines: list[str], start: int, replacement: str) -> list[str]:
     rather than after it. The bare ``>`` that used to sit there was what kept
     them apart, so removing it means putting a real blank line in its place.
     """
-    if start > 0 and lines[start - 1].startswith(">"):
+    if start > 0 and lines[start - 1].startswith(indentation(replacement) + ">"):
         return ["", replacement]
     return [replacement]
 
@@ -246,7 +252,9 @@ def main() -> int:
                 # Already replaced on a previous run, or the guide moved on.
                 skipped.append(f"{doc}:{shot['line']}: no placeholder ({shot['id']})")
                 continue
-            replacement = f"![{shot['alt']}](./images/{shot['file']})"
+            replacement = (
+                f"{indentation(lines[index])}![{shot['alt']}](./images/{shot['file']})"
+            )
             start = block_start(lines, index)
             end = block_end(lines, index)
             demote_trailing_separator(lines, end)

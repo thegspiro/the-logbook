@@ -14,6 +14,8 @@ on:
   # to Date to Merge" in docs/KNOWN_LIMITATIONS.md.
   merge_group:
     types: [checks_requested]
+  schedule:
+    - cron: '23 4 * * *'
   # A manual run tests everything on both database engines, on any branch.
   # It is how to exercise MariaDB or a skipped suite on a pull request's
   # branch before merging.
@@ -26,21 +28,13 @@ on:
 permissions:
   contents: read
 
-# Pull request runs replace each other per job; main runs one at a time.
-# scripts/check_ci_gate.py asserts both halves, and its header has the two
-# incidents behind them.
-#
-# This block applies to main alone. Every other ref gets a group of its own
-# here (the run id), so the group never holds a pull request's run: each job
-# below carries its own `concurrency:` block and a new push cancels that job's
-# counterpart in the run it replaces. On main one run executes at a time and
-# is never cancelled, so it always completes, and of the merges that land
-# while it runs only the newest waits. The intermediate commits of a merge
-# train get no run of their own (owner decision, 2026-11-19): eleven merges in
-# three minutes had queued about 240 jobs ahead of every open pull request.
+# Only fresh main pushes replace each other: a rerun may be for an older
+# commit. Keep full scheduled/manual runs separate too. PR jobs replace each
+# other individually; a workflow group would make the new PR run wait for
+# the old run's unconditional CI Success job to finish.
 concurrency:
-  group: ${{ github.ref == 'refs/heads/main' && 'ci-main' || github.run_id }}
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && 'ci-main' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' }}
 
 # Every job below sets timeout-minutes. GitHub's default is 360 minutes, which
 # is not a safety net — on 2026-08-17 the MariaDB contract job hung in
@@ -55,23 +49,21 @@ jobs:
   # What this change can affect
   # ──────────────────────────────────────────────
   # Decides which of the expensive suites run. A job below with
-  # `if: needs.changes.outputs.<area> == 'true'` is skipped when the pull
-  # request touches nothing in its area, and `ci-success` accepts exactly
-  # those skips and no others. scripts/ci_changed_areas.py has the rules and
-  # the reasons the lint jobs and both unit suites are never skipped.
-  #
-  # Pushes to main, merge queue commits and manual runs run everything, on
-  # both database engines.
+  # `if: needs.changes.outputs.<area> == 'true'` is skipped only when the
+  # classifier says that suite isn't required. Scheduled, merge queue and
+  # manual runs test everything on both database engines.
   changes:
     name: Changed Areas
     concurrency:
-      group: ${{ github.workflow }}-changes-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-changes-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       backend: ${{ steps.areas.outputs.backend }}
+      backend_db: ${{ steps.areas.outputs.backend_db }}
       frontend: ${{ steps.areas.outputs.frontend }}
+      browser: ${{ steps.areas.outputs.browser }}
       docker: ${{ steps.areas.outputs.docker }}
       db_matrix: ${{ steps.areas.outputs.db_matrix }}
     steps:
@@ -83,7 +75,7 @@ jobs:
 
       - name: Classify the changed paths
         id: areas
-        run: python3 scripts/ci_changed_areas.py --event "${{ github.event_name }}"
+        run: python3 scripts/ci_changed_areas.py --event "$GITHUB_EVENT_NAME" --ref "$GITHUB_REF"
 
   # ──────────────────────────────────────────────
   # Backend
@@ -109,7 +101,7 @@ jobs:
   migration-chain:
     name: Migration Chain
     concurrency:
-      group: ${{ github.workflow }}-migration-chain-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-migration-chain-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -134,7 +126,7 @@ jobs:
   backend-lint:
     name: Backend Lint
     concurrency:
-      group: ${{ github.workflow }}-backend-lint-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-lint-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -315,7 +307,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     concurrency:
-      group: ${{ github.workflow }}-backend-typecheck-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-typecheck-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -357,7 +349,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     concurrency:
-      group: ${{ github.workflow }}-backend-security-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-security-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -427,7 +419,7 @@ jobs:
   backend-test:
     name: Backend Unit Tests
     concurrency:
-      group: ${{ github.workflow }}-backend-test-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-test-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     # The suite itself now runs ~17-18 minutes (18,776 tests), and checkout +
@@ -551,9 +543,9 @@ jobs:
   backend-test-integration:
     name: Backend Integration Tests (${{ matrix.db.name }})
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
+    if: needs.changes.outputs.backend_db == 'true'
     concurrency:
-      group: ${{ github.workflow }}-backend-test-integration-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-test-integration-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     # 30 left no headroom: on 2026-10-27 the MySQL leg took 23, 25, 28 and 30
@@ -594,9 +586,7 @@ jobs:
       # failure is exactly how a MariaDB-only regression would get masked by a
       # green MySQL run.
       fail-fast: false
-      # MySQL 8.0 on a pull request; MariaDB 10.11 as well on main, in the
-      # merge queue and on a manual run. The list is built by
-      # scripts/ci_changed_areas.py.
+      # MySQL 8.0 on pull requests; both engines on full runs.
       matrix:
         db: ${{ fromJSON(needs.changes.outputs.db_matrix) }}
     services:
@@ -741,9 +731,9 @@ jobs:
   backend-test-contract:
     name: Backend API Contract Tests (${{ matrix.db.name }})
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
+    if: needs.changes.outputs.backend_db == 'true'
     concurrency:
-      group: ${{ github.workflow }}-backend-test-contract-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-backend-test-contract-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -776,9 +766,7 @@ jobs:
       # the first wave and finishes in ~3m, well inside the ~4m40s the
       # integration legs take, so it is not on the critical path.
       fail-fast: false
-      # MySQL 8.0 on a pull request; MariaDB 10.11 as well on main, in the
-      # merge queue and on a manual run. The list is built by
-      # scripts/ci_changed_areas.py.
+      # MySQL 8.0 on pull requests; both engines on full runs.
       matrix:
         db: ${{ fromJSON(needs.changes.outputs.db_matrix) }}
     services:
@@ -870,7 +858,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docker == 'true'
     concurrency:
-      group: ${{ github.workflow }}-docker-build-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-docker-build-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     # 45, not 30: TestCombinedImage builds the backend and frontend a second
@@ -971,10 +959,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     concurrency:
-      group: ${{ github.workflow }}-frontend-checks-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-frontend-checks-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: frontend
@@ -995,6 +983,7 @@ jobs:
 
       # Also the typecheck: `npm run build` runs tsc-native before vite build.
       - name: Build (runs tsc, then bundles)
+        id: build
         if: "!cancelled()"
         run: npm run build
 
@@ -1024,6 +1013,26 @@ jobs:
         if: "!cancelled()"
         run: npm audit --omit=dev --audit-level=high
 
+      # Share the headless shell cache with frontend-e2e.
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium headless shell
+        if: "!cancelled() && steps.build.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true'"
+        run: npx playwright install chromium-headless-shell
+
+      # Smoke-test this job's fresh production artifacts, not a second build.
+      - name: Run production PWA smoke test
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        env:
+          PWA_TEST_PREBUILT: "1"
+        run: npm run test:pwa
+
   # Vitest, in two shards. As one job it ran 1,441 test files for about 25
   # minutes, and since 2026-11-19 it runs on every pull request, prose-only
   # ones included, so it had become the longest job most pull requests wait
@@ -1033,11 +1042,11 @@ jobs:
   # nothing to fix in the suite itself; the threads pool made no difference.
   #
   # Each shard writes a blob report that carries its coverage data, and
-  # `frontend-coverage` below merges the two and applies the thresholds.
+  # `ci-success` merges the two and applies the thresholds.
   frontend-test:
     name: Frontend Tests (${{ matrix.shard }}/2)
     concurrency:
-      group: ${{ github.workflow }}-frontend-test-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-frontend-test-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     # Half of a suite that took 25-31 minutes whole, so about 13-16; 25 leaves
@@ -1066,8 +1075,8 @@ jobs:
 
       # The thresholds are zeroed here and nowhere else. Half the tests cover
       # about half the code, so a shard held to the floor in vitest.config.ts
-      # would fail on every run; `frontend-coverage` applies that floor to the
-      # two shards together. Do not copy these flags into that job.
+      # would fail on every run; `ci-success` applies that floor to the
+      # two shards together. Do not copy these flags into the merge command.
       #
       # `--outputFile.junit=` (not `--outputFile=`) is required once more than
       # one reporter is configured; with the bare form vitest has no idea which
@@ -1091,7 +1100,7 @@ jobs:
             --title "Frontend Tests (${{ matrix.shard }}/2)" \
             reports/junit-frontend-${{ matrix.shard }}.xml
 
-      # The blob is what `frontend-coverage` merges, so it is uploaded only
+      # The blob is what `ci-success` merges, so it is uploaded only
       # from a shard that passed; the JUnit report is kept either way.
       - name: Upload test report
         if: "!cancelled()"
@@ -1110,66 +1119,12 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # The coverage floor, applied to both Vitest shards together. It re-runs no
-  # test: `--merge-reports` reads the two blob reports and reports coverage as
-  # one run would, against the thresholds in vitest.config.ts. When a shard
-  # fails this job is skipped, which `ci-success` counts as a failure of its
-  # own; the shard is the one to read.
-  frontend-coverage:
-    name: Frontend Coverage
-    needs: frontend-test
-    concurrency:
-      group: ${{ github.workflow }}-frontend-coverage-${{ strategy.job-index }}-${{ github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Download blob reports
-        uses: actions/download-artifact@v8
-        with:
-          pattern: frontend-test-blob-*
-          path: frontend/reports/blobs
-          merge-multiple: true
-
-      # `text` and `lcov` only: the config also lists html and json, which
-      # nothing reads here and which were 90 MB of the old coverage directory.
-      - name: Check coverage thresholds across both shards
-        run: |
-          npx vitest run --merge-reports=reports/blobs --coverage \
-            --coverage.reporter=text --coverage.reporter=lcov \
-            --reporter=default
-
-      - name: Upload coverage report
-        if: "!cancelled()"
-        uses: actions/upload-artifact@v7
-        with:
-          name: frontend-coverage
-          # lcov is what a diff-coverage tool reads, which is the point of
-          # keeping it.
-          path: frontend/coverage/lcov.info
-          retention-days: 7
-          if-no-files-found: warn
-
   frontend-e2e:
     name: Frontend E2E (${{ matrix.leg.name }})
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    if: needs.changes.outputs.browser == 'true'
     concurrency:
-      group: ${{ github.workflow }}-frontend-e2e-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-frontend-e2e-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     # Derived, not chosen: the cap must exceed the test budgets a leg can
@@ -1389,9 +1344,9 @@ jobs:
   frontend-e2e-safari:
     name: Frontend E2E (Mobile Safari ${{ matrix.shard }}/3)
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    if: needs.changes.outputs.browser == 'true'
     concurrency:
-      group: ${{ github.workflow }}-frontend-e2e-safari-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-frontend-e2e-safari-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -1504,63 +1459,13 @@ jobs:
           path: frontend/playwright-report/
           retention-days: 7
 
-  # Its own job rather than a step on one of the legs above. It builds and
-  # serves dist — service-worker registration is deliberately disabled on
-  # Vite's development server — so it shares nothing with them but the install,
-  # and hanging it off an arbitrary leg would run it five times or make that
-  # one leg the odd one out.
-  frontend-pwa:
-    name: Frontend PWA Smoke Test
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
-    concurrency:
-      group: ${{ github.workflow }}-frontend-pwa-${{ strategy.job-index }}-${{ github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      # Same cache key and the same headless-shell-only install as
-      # frontend-e2e — see the notes on those steps for why neither
-      # `--with-deps` nor the full Chromium build is wanted. The key being
-      # identical means this job warms the cache the legs read, or reads
-      # theirs, rather than fetching a second copy.
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright Chromium headless shell
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install chromium-headless-shell
-
-      # playwright.pwa.config.ts runs `npm run build` itself via webServer,
-      # with a 180s budget for the build and preview server.
-      - name: Run production PWA smoke test
-        run: npm run test:pwa
-
   # ──────────────────────────────────────────────
   # Documentation
   # ──────────────────────────────────────────────
   docs-links:
     name: Docs Link Check
     concurrency:
-      group: ${{ github.workflow }}-docs-links-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-docs-links-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1647,7 +1552,7 @@ jobs:
   ci-success:
     name: CI Success
     concurrency:
-      group: ${{ github.workflow }}-ci-success-${{ strategy.job-index }}-${{ github.ref }}
+      group: ${{ github.workflow }}-ci-success-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     # always() so the gate still reports when an upstream job failed; without
     # it this job would itself be skipped and the branch protection check would
@@ -1665,13 +1570,11 @@ jobs:
       - docker-build
       - frontend-checks
       - frontend-test
-      - frontend-coverage
       - frontend-e2e
       - frontend-e2e-safari
-      - frontend-pwa
       - docs-links
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -1687,9 +1590,52 @@ jobs:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: python3 scripts/ci_gate_verdict.py
 
-      # `!cancelled()` so an incomplete gate is reported even when the run is
-      # already failing for another reason — the two problems are independent
-      # and a reviewer needs to see both.
+      # Check the gate even when an upstream job failed.
       - name: Verify this gate requires every job
         if: "!cancelled()"
         run: python3 scripts/check_ci_gate.py
+
+      # Merge in the gate's runner to avoid a second queue after the Vitest
+      # shards. The verdict already rejects failed shards; unrelated job
+      # failures do not suppress the coverage check.
+      - uses: actions/setup-node@v7
+        id: setup-node
+        if: "!cancelled() && needs.frontend-test.result == 'success'"
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install frontend dependencies
+        id: install-frontend
+        if: "!cancelled() && steps.setup-node.outcome == 'success'"
+        working-directory: frontend
+        run: npm ci
+
+      - name: Download blob reports
+        id: download-blobs
+        if: "!cancelled() && steps.install-frontend.outcome == 'success'"
+        uses: actions/download-artifact@v8
+        with:
+          pattern: frontend-test-blob-*
+          path: frontend/reports/blobs
+          merge-multiple: true
+
+      # `text` and `lcov` only: the config also lists html and json, which
+      # nothing reads here and which were 90 MB of the old coverage directory.
+      - name: Check coverage thresholds across both shards
+        if: "!cancelled() && steps.download-blobs.outcome == 'success'"
+        working-directory: frontend
+        run: |
+          npx vitest run --merge-reports=reports/blobs --coverage \
+            --coverage.reporter=text --coverage.reporter=lcov \
+            --reporter=default
+
+      - name: Upload coverage report
+        if: "!cancelled() && needs.frontend-test.result == 'success'"
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: warn

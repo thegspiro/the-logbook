@@ -171,6 +171,58 @@ describe('DocumentsPage', () => {
     expect(within(uploadedCard).getByTitle('Download document')).toBeInTheDocument();
   });
 
+  it.each(['Grid view', 'List view'])('opens and downloads filed minutes in %s', async (view) => {
+    const user = userEvent.setup();
+    const name = 'September meeting minutes';
+    const html = '<h1>Adopted minutes</h1><p><a href="/events">Meeting event</a></p>';
+    const file = { blob: { text: async () => html }, filename: '2026-09-15_September-meeting-minutes.html' };
+    mockDownloadDocument.mockResolvedValue(file);
+    mockGetDocuments.mockResolvedValue({
+      documents: [
+        makeDocument({
+          id: 'filed-minutes',
+          name,
+          file_name: '',
+          file_type: 'text/html',
+          file_size: 257,
+          source_type: 'meeting_minutes',
+        }),
+      ],
+      total: 1,
+      skip: 0,
+      limit: 50,
+    });
+
+    renderWithRouter(<DocumentsPage />);
+    await user.click(await screen.findByRole('button', { name: /sops/i }));
+    await user.click(screen.getByRole('button', { name: view }));
+
+    expect(await screen.findByText('257 B')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name }));
+    const dialog = await screen.findByRole('dialog', { name });
+    const preview = await within(dialog).findByTitle(`Preview of ${name}`);
+    const headerClose = within(dialog).getByRole('button', { name: 'Close modal' });
+    const footerClose = within(dialog).getByRole('button', { name: /^Close$/ });
+    headerClose.focus();
+    await user.tab();
+    expect(preview).toHaveFocus();
+    footerClose.focus();
+    await user.tab();
+    expect(headerClose).toHaveFocus();
+    expect(preview).toHaveAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
+    expect(preview).toHaveAttribute('srcdoc', expect.stringContaining(`<base target="_blank">${html}`));
+    expect(preview).toHaveAttribute(
+      'srcdoc',
+      expect.stringContaining("default-src 'none'; style-src 'unsafe-inline'; img-src data:")
+    );
+    expect(mockDownloadDocument).toHaveBeenCalledWith('filed-minutes', name);
+    expect(mockSaveFile).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByTitle('Download document'));
+    await waitFor(() => expect(mockSaveFile).toHaveBeenCalledWith(file));
+  });
+
   it('sends a History document to History instead of offering to delete it', async () => {
     const user = userEvent.setup();
     mockGetDocuments.mockResolvedValue({

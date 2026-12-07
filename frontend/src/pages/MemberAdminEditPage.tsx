@@ -13,7 +13,7 @@
  * - Actions (view history, save, cancel)
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 import { userService, locationsService } from '../services/api';
 import type { Location } from '../services/api';
@@ -179,13 +179,21 @@ export const MemberAdminEditPage: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
   const clearFieldError = (key: string) => setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
 
+  // Going from one member's edit page to another's keeps this page mounted.
+  // Only the latest load may fill the form: Save writes the form to the
+  // member in the address bar, so the previous member's late answer would be
+  // saved over this one.
+  const loadSeq = useRef(0);
+
   const fetchUser = useCallback(async () => {
     if (!userId) return;
+    const seq = ++loadSeq.current;
 
     try {
       setLoading(true);
       setError(null);
       const userData = await userService.getUserWithRoles(userId);
+      if (seq !== loadSeq.current) return;
       // The API may return personal_email and membership_type even though UserWithRoles doesn't declare them
       const extendedUser = userData as UserWithRoles & {
         personal_email?: string;
@@ -197,9 +205,10 @@ export const MemberAdminEditPage: React.FC = () => {
       setForm(formData);
       setInitialForm(formData);
     } catch (err: unknown) {
+      if (seq !== loadSeq.current) return;
       setError(getErrorMessage(err, 'Unable to load member data. Try again.'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [userId]);
 
