@@ -476,7 +476,9 @@ const MyEquipmentPage: React.FC = () => {
                 <div className="text-theme-text-muted flex flex-wrap gap-2 text-xs">
                   {g.kind === 'assignment' ? (
                     <>
-                      {g.assignment.serial_number && <span>SN: {g.assignment.serial_number}</span>}
+                      {g.assignment.serial_number && (
+                        <span className="break-all">SN: {g.assignment.serial_number}</span>
+                      )}
                       {g.assignment.asset_tag && <span>Tag: {g.assignment.asset_tag}</span>}
                       {/* `capitalize` as on the items list: condition is stored
                           lowercase, and without it a member's own kit reads "good"
