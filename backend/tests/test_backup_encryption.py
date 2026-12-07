@@ -4,10 +4,12 @@ These drive the real shell scripts with real openssl. Nothing is mocked except
 the programs that would reach a database or a cloud: mysqldump, aws, mysql.
 """
 
+import gzip
 import hashlib
 import os
 import shutil
 import subprocess
+import tarfile
 import uuid
 from pathlib import Path
 
@@ -362,7 +364,18 @@ if [[ -n "${STUB_DUMP_FAIL:-}" ]]; then
     exit 2
 fi
 echo "-- dump"
-echo "INSERT INTO members VALUES ('%s');"
+if [[ " $* " != *" --set-gtid-purged=OFF "* ]]; then
+    echo "SET @@GLOBAL.GTID_PURGED = 'fake-gtid-set';"
+fi
+if [[ " $* " != *" --ignore-table=test_db.sessions "* ]]; then
+    echo 'CREATE TABLE sessions (token TEXT);'
+    if [[ " $* " != *" --no-data "* ]]; then
+        echo "INSERT INTO sessions VALUES ('test-token');"
+    fi
+fi
+if [[ " $* " != *" --no-data "* ]]; then
+    echo "INSERT INTO members VALUES ('%s');"
+fi
 """ % SECRET
 
 
@@ -380,6 +393,7 @@ def sidecar(tmp_path: Path, pair):
         "PATH": f"{bin_dir}:{os.environ['PATH']}",
         "RUN_ONCE": "1",
         "VERIFY_EVERY_N_BACKUPS": "0",
+        "DB_NAME": "test_db",
         "DB_PASSWORD": "pw",
         "BACKUP_DIR": str(tmp_path / "backups"),
         "BACKUP_KEYS_DIR": str(tmp_path / "keys"),
@@ -451,6 +465,21 @@ class TestSidecarRun:
         assert next(backups.glob("*.tar.gz"))
         assert not list(backups.glob("*.enc"))
         assert _status(backups)["encrypted"] is False
+
+    def test_sidecar_keeps_session_schema_but_not_credentials(self, sidecar):
+        base, env = sidecar
+
+        result = _run(["bash", str(SIDECAR)], env=env)
+
+        assert result.returncode == 0, result.stderr
+        archive = next((base / "backups").glob("*.tar.gz"))
+        with tarfile.open(archive) as tar:
+            [dump] = [entry for entry in tar if entry.name.endswith("/database.sql.gz")]
+            sql = gzip.decompress(tar.extractfile(dump).read())
+        assert b"CREATE TABLE sessions" in sql
+        assert b"INSERT INTO members" in sql
+        assert b"INSERT INTO sessions" not in sql
+        assert sql.count(b"SET @@GLOBAL.GTID_PURGED") == 1
 
     def test_a_failed_dump_publishes_nothing_and_is_recorded(self, sidecar, pair):
         base, env = sidecar
