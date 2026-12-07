@@ -464,6 +464,18 @@ class ScreeningInfoPage(Base):
     content_format: Mapped[str] = mapped_column(
         String(10), nullable=False, default="text", server_default="text"
     )
+    # The admin-hours category a member's own physical is credited to when
+    # they mark it done and claim the time (owner, 2026-12-07). Empty: no
+    # hours are offered. Deleting the category clears it (pitfall #2).
+    admin_hours_category_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "admin_hours_categories.id",
+            ondelete="SET NULL",
+            name="fk_screening_info_pages_admin_hours_category",
+        ),
+        nullable=True,
+    )
     updated_by: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="SET NULL"),
