@@ -23,6 +23,8 @@ key leaves the ring.
 
 Safety:
 - Idempotent: values already readable with the current key are skipped.
+- Safe beside a running application: a single-value column edited after
+  this run read it is left as edited, and the next run rotates it.
 - Dry-run by DEFAULT — pass --commit to persist.
 - A value that decrypts with NO configured key is reported and left
   untouched (never destroy data the ring can't read).
@@ -268,11 +270,22 @@ async def _rotate_plain_columns(session, stats, commit: bool) -> None:
                 if rotated is not None:
                     updates[column] = rotated
             if updates and commit:
+                # The application stays up during the drain, so a value can
+                # be edited after it was read. Writing only where the stored
+                # value is still the one read keeps that edit; a skipped
+                # value stays under the old key for the next run to find.
                 sets = ", ".join(f"{c} = :{c}" for c in updates)
-                await session.execute(
-                    text(f"UPDATE {table} SET {sets} WHERE {pk} = :pk"),
-                    {**updates, "pk": row[pk]},
+                unchanged = " AND ".join(f"{c} = :read_{c}" for c in updates)
+                result = await session.execute(
+                    text(f"UPDATE {table} SET {sets} WHERE {pk} = :pk AND {unchanged}"),
+                    {
+                        **updates,
+                        **{f"read_{c}": row[c] for c in updates},
+                        "pk": row[pk],
+                    },
                 )
+                if result.rowcount == 0:
+                    stats["changed_during_run"] += 1
 
 
 # (table, address column, fingerprint column). A fingerprint is an HMAC under
@@ -448,7 +461,7 @@ async def main() -> int:
     )
     args = parser.parse_args()
 
-    stats = {"current": 0, "rotated": 0, "unreadable": 0}
+    stats = {"current": 0, "rotated": 0, "unreadable": 0, "changed_during_run": 0}
     await database_manager.connect()
     try:
         async with async_session_factory() as session:
@@ -466,6 +479,11 @@ async def main() -> int:
     print(f"  already under current key: {stats['current']}")
     print(f"  rotated to current key:    {stats['rotated']}")
     print(f"  unreadable with any key:   {stats['unreadable']}")
+    if stats["changed_during_run"]:
+        print(
+            f"  edited while this ran:     {stats['changed_during_run']} row(s), "
+            "left as edited; run again to rotate them"
+        )
     if stats["unreadable"]:
         print(
             "  WARNING: unreadable values were left untouched — is the "

@@ -76,6 +76,10 @@ current recommendation, which auditors do check.
    # Apply:
    docker exec -it intranet-backend python scripts/rotate_encryption_key.py --commit
    ```
+   The application stays up while this runs. A single-value field someone
+   edits after the run has read it is left as they saved it rather than
+   overwritten with the value read, and the report counts it under "edited
+   while this ran"; the next `--commit` run rotates it.
 6. Move stored files to the new key too. On the uploads volume this rewraps
    each file's own key, not its body, so it is quick. Files in a department's
    own S3 bucket or Google Shared Drive are covered by the same command: each

@@ -280,14 +280,28 @@ async def _migrate_plain(db, commit: bool) -> tuple[int, int]:
                 scanned += 1
                 if _needs_migration(raw):
                     updates[col] = _reencrypt(raw)
-            if updates:
+            if updates and commit:
+                # Written only where the stored value is still the one read,
+                # so an edit saved while this runs is kept; a skipped value
+                # is found again by the next run.
+                set_clause = ", ".join(f"{c} = :{c}" for c in updates)
+                read = {c: row[i] for i, c in enumerate(columns, start=1)}
+                unchanged = " AND ".join(f"{c} = :read_{c}" for c in updates)
+                result = await db.execute(
+                    text(
+                        f"UPDATE {table} SET {set_clause} "
+                        f"WHERE {pk} = :pk AND {unchanged}"
+                    ),
+                    {
+                        **updates,
+                        **{f"read_{c}": read[c] for c in updates},
+                        "pk": row_id,
+                    },
+                )
+                if result.rowcount:
+                    migrated += len(updates)
+            elif updates:
                 migrated += len(updates)
-                if commit:
-                    set_clause = ", ".join(f"{c} = :{c}" for c in updates)
-                    await db.execute(
-                        text(f"UPDATE {table} SET {set_clause} WHERE {pk} = :pk"),
-                        {**updates, "pk": row_id},
-                    )
         print(f"  {table}: scanned {len(rows)} row(s)")
     return scanned, migrated
 
