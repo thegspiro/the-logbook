@@ -258,6 +258,17 @@ Write both down; auditors and insurers ask.
 - **RPO** (data you can afford to lose) is your backup interval. Nightly gives
   about 24 hours; run more often if a day of check-ins and training records is
   too much.
+- **Commit durability and binary logs** _(2026-12-06)_: with
+  `docker-compose.prod.yml` (and `docker-compose.minimal.yml` on top of it),
+  MySQL flushes every commit to disk before acknowledging it
+  (`innodb_flush_log_at_trx_commit=1`, `sync_binlog=1`) and keeps binary logs
+  for 7 days (`MYSQL_BINLOG_EXPIRE_SECONDS`, default `604800`). The binary logs
+  allow point-in-time recovery after a mistake while the `mysql_data` volume
+  survives; they live on that volume, so they do not help after losing the
+  host, and they use disk in proportion to how much is written. The
+  development base file keeps the faster, less durable settings. The ARM
+  override replaces MySQL's flags with its own MariaDB ones, and the Unraid
+  templates set their own, so neither gets these settings.
 - **RTO** (downtime you can afford) is your measured drill time plus the time
   to get a host. A practised single-node restore is typically under an hour
   once hardware is available.

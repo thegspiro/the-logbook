@@ -788,21 +788,6 @@ class MessagingService:
         )
         return role_ids, role_names, status, user.member_status
 
-    async def _get_targeting_user(
-        self, organization_id: str, user_id: str
-    ) -> Optional[User]:
-        """Load the member context used by every visibility calculation."""
-        result = await self.db.execute(
-            select(User)
-            .options(selectinload(User.roles))
-            .where(
-                User.id == user_id,
-                User.organization_id == organization_id,
-            )
-        )
-        user: Optional[User] = result.scalar_one_or_none()
-        return user
-
     def _is_targeted(
         self,
         message: DepartmentMessage,

@@ -51,6 +51,7 @@ export type LabelFilterParams = {
   [K in StringFilterKey]?: string | undefined;
 } & {
   unassigned_location?: boolean | undefined;
+  active_only?: boolean | undefined;
   /** false = only items still needing a label; true = only labelled ones. */
   label_printed?: boolean | undefined;
   sort_order?: 'asc' | 'desc' | undefined;
@@ -71,6 +72,7 @@ export function buildLabelFilterPath(filters: LabelFilterParams): string {
     if (value) qs.set(key, value);
   }
   if (filters.unassigned_location) qs.set('unassigned_location', 'true');
+  if (filters.active_only !== undefined) qs.set('active_only', String(filters.active_only));
   if (filters.label_printed !== undefined) qs.set('label_printed', String(filters.label_printed));
   if (filters.sort_order) qs.set('sort_order', filters.sort_order);
   return `/inventory/print-labels?${qs.toString()}`;
@@ -94,6 +96,8 @@ export function parseLabelPrintQuery(params: URLSearchParams): LabelPrintRequest
     if (value) filters[key] = value;
   }
   if (params.get('unassigned_location') === 'true') filters.unassigned_location = true;
+  const active = params.get('active_only');
+  if (active === 'true' || active === 'false') filters.active_only = active === 'true';
   const printed = params.get('label_printed');
   if (printed === 'true' || printed === 'false') filters.label_printed = printed === 'true';
   const order = params.get('sort_order');

@@ -1123,7 +1123,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // the grace period exists precisely so an officer can seat somebody after
   // the crew has gone out. Past it, `create_assignment` refuses them too, so
   // leaving the form enabled only makes them fill it in to earn an error.
-  const canAssignNow = canAssign && viewerSignupClosed === null;
+  const canAssignNow = canAssign && !shift.is_finalized && viewerSignupClosed === null;
   // The capped value, not the stored one: a reopening written before the
   // roster deadline existed can outlive it, and the server honours it only up
   // to that point. Showing the raw timestamp promised officers that members
@@ -1151,9 +1151,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // it is the opposite, so a department running a four-hour grace would watch
   // its controls vanish on a shift the server still accepts, and a failed
   // settings fetch would leave them gone for the life of the panel. Unknown
-  // means unlocked, which is the stance the rest of the signup rules take, and
-  // the server refuses either way.
-  const isRosterLocked = settingsLoaded && rosterLocked(shift, signupWindow, { canAssign, canManage });
+  // means unlocked unless the shift is already finalized.
+  const isRosterLocked =
+    shift.is_finalized || (settingsLoaded && rosterLocked(shift, signupWindow, { canAssign, canManage }));
 
   /**
    * Has the shift begun? Nobody can be present for a shift eight days out, so
@@ -1268,6 +1268,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
 
   const renderAssignmentRow = (assignment: Assignment) => {
     const isCurrentUser = assignment.user_id === user?.id;
+    const isEditingNotes = !shift.is_finalized && editingNotesId === assignment.id;
     return (
       <div
         key={assignment.id}
@@ -1334,7 +1335,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
             pendingDeclining={pending.declining}
             pendingRemoving={pending.removing}
           />
-          {canAssign && !isPast && editingNotesId !== assignment.id && (
+          {canAssign && !isPast && !shift.is_finalized && !isEditingNotes && (
             <button
               onClick={() => {
                 setEditingNotesId(assignment.id);
@@ -1349,11 +1350,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
           )}
         </div>
         {/* Assignment notes display */}
-        {assignment.notes && editingNotesId !== assignment.id && (
+        {assignment.notes && !isEditingNotes && (
           <p className="text-theme-text-muted mt-1.5 pl-11 text-xs">{assignment.notes}</p>
         )}
         {/* Inline notes editor */}
-        {editingNotesId === assignment.id && (
+        {isEditingNotes && (
           <div className="mt-2 flex items-center gap-2 pl-11">
             <input
               type="text"

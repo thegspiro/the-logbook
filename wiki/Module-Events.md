@@ -419,6 +419,21 @@ all read `getEventUrgency`, so they agree.
   24 hours before the request deadline, by the 15-minute
   `attendance_waiver_decline_reminders` task — see
   `backend/app/docs/TRAINING_WAIVERS.md`, "Reminder after a decline".
+- **Declining a whole series** _(2026-12-05, #4973)_. With **Apply to all
+  future events in this series** ticked, the checkbox reads **Ask to be
+  excused from each session in this series** (or **meeting**). The form asks
+  `GET …/series-eligibility?event_id=` and says _"This sends 3 requests, one
+  for each session. Each is decided on its own."_, lists under **Not
+  included** each occurrence it leaves out with the reason, and warns when
+  approving them all would pass the member's limit (a warning only: the cap is
+  enforced at approval). One submit sends one ordinary request per allowed
+  occurrence with the same fields (`useExcuseRequestForm.sendEach`), stopping
+  at the first refusal and naming its date; a second submit sends only the
+  ones not yet sent. The call lives in `attendanceWaiverSeriesService`, not
+  `attendanceWaiverService`, to keep it off the first load.
+- **Asking after the RSVP closes.** The event page's **Request to be excused**
+  card is offered whatever the member's RSVP, up to the policy's own
+  deadline, so the RSVP deadline does not end the chance to ask.
 - **On leave** _(2026-12-01, #4858)_. A member on an active leave of absence
   for the day of a training session or business meeting (or, for a session,
   an active training waiver that is blanket or names a requirement the
@@ -576,7 +591,13 @@ raises its card (`relative z-20`): every `.card` blurs its backdrop and so is
 its own stacking context, and the menu used to open behind the **RSVP
 Activity** card. More than eight attendees get a
 **Search attendees** box; once someone is checked in, **All**, **Checked in**
-and **Not checked in** filter the list. The roster supports:
+and **Not checked in** filter the list. _(2026-12-05, #4973)_ On a training
+session or business meeting a **Not Going** line also shows where that
+member's request to be excused stands: **Excuse pending**, **Excused**,
+**Excuse denied** or **Excuse expired**. It comes from
+`RSVPResponse.excuse_request_status` (the member's newest request for the
+event, ignoring withdrawn and voided ones); the reason is never sent to the
+roster. The roster supports:
 
 - **Add attendee** (`POST /events/{id}/add-attendee`) and **bulk add**
   (`POST /events/{id}/bulk-add-attendees`). When an add overwrites an existing

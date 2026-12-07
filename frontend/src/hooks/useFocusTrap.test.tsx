@@ -74,6 +74,29 @@ describe('useFocusTrap', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
   });
 
+  it('includes an iframe in the trap only when it explicitly opts in', async () => {
+    const user = userEvent.setup();
+    function FrameDialog() {
+      const ref = useFocusTrap<HTMLDivElement>(true);
+      return (
+        <div ref={ref} role="dialog" aria-label="Preview">
+          <button type="button" data-dialog-close>
+            Close
+          </button>
+          <iframe title="Not tabbable" tabIndex={-1} />
+          <iframe title="Preview document" tabIndex={0} />
+          <iframe title="Default iframe" />
+        </div>
+      );
+    }
+    render(<FrameDialog />);
+
+    expect(screen.getByTitle('Preview document')).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.tab({ shift: true });
+    expect(screen.getByTitle('Preview document')).toHaveFocus();
+  });
+
   it('survives StrictMode running the effect twice on mount', async () => {
     const user = userEvent.setup();
     render(

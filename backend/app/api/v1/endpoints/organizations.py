@@ -1784,7 +1784,12 @@ async def acknowledge_setup_checklist_item(
         )
 
     org_service = OrganizationService(db)
-    settings = await org_service.get_organization_settings(current_user.organization_id)
+    # Locked (Pitfall #27): the list written back is built from this read, so
+    # an unlocked one -- the request's snapshot -- lost an item acknowledged
+    # by a save committed meanwhile.
+    settings = await org_service.get_organization_settings(
+        current_user.organization_id, for_update=True
+    )
 
     keys = set(settings.setup.acknowledged)
     if acknowledged:

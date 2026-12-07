@@ -162,6 +162,26 @@ describe('MemberScanPage', () => {
     expect(mockClear).toHaveBeenCalledExactlyOnceWith();
   });
 
+  it('looks up a manually entered badge code when no camera is available', async () => {
+    mockGetCameras.mockResolvedValue([]);
+    mockResolve.mockResolvedValue({
+      user_id: '1996d34a-56fe-42b1-9848-c1404ae55992',
+      name: 'Jo Avery',
+      membership_number: null,
+      is_active: true,
+      matched: 'badge_code',
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<MemberScanPage />);
+
+    await user.click(screen.getByRole('button', { name: /start scanning/i }));
+    expect(await screen.findByText(/No camera was found on this device/i)).toBeVisible();
+    await user.type(screen.getByRole('textbox', { name: 'Member ID code' }), '  MB-23456789AB  {Enter}');
+
+    expect(mockResolve).toHaveBeenCalledExactlyOnceWith('MB-23456789AB');
+    expect(mockNavigate).toHaveBeenCalledExactlyOnceWith('/members/1996d34a-56fe-42b1-9848-c1404ae55992');
+  });
+
   it('falls back to a facingMode:environment constraint when no camera label identifies the rear camera', async () => {
     // Multiple cameras with unlabeled devices (labels are empty before
     // permission is granted on many phones) — the rear camera can't be

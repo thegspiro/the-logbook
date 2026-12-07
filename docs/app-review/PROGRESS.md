@@ -59,7 +59,7 @@ from its open list.
 | B18 | training                   | TR2    | ⬜     |
 | B19 | scheduling                 | SCH2   | ⬜     |
 | B20 | finance                    | FIN2   | ✅     |
-| B21 | orgs, roles & users        | ORU2   | ⬜     |
+| B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ⬜     |
 | B23 | security, audit & IP       | SEC2   | ⬜     |
 | B24 | core infra                 | CI2    | ⬜     |
@@ -4605,6 +4605,19 @@ secrets redacted for non-admins. See
   page-1 reloads after a review, Pending Review's pickers and counts, the QR
   pages, re-reads, department dates, times re-sent on edit). No new flags.
   Gate clean. Next: B16 reports & analytics.
+
+- **B21 orgs, roles & users ✅ (pass 8).** The Short Links grants were
+  verified, and no permission check was changed. Fixed:
+  - ORU2-37: a double-tapped consent.
+  - ORU2-38: a stint save that reopened a drop.
+  - ORU2-39: lost checklist acknowledgements.
+  - ORU2-47 to ORU2-49: failed loads read as empty, including a label-printer
+    default moved by mistake.
+  - ORU2-50: credential fields named.
+  - ORU2-51 and ORU2-52: member screens that showed another member.
+  - ORU2-53: per-consent in-flight guard.
+
+  No new flags. Gate clean. Next: B22 compliance & skills.
 
 - **B20 finance ✅ (pass 8).** The QuickBooks client, the journal export and
   the dues, advance and chart sections were read in full and found sound.

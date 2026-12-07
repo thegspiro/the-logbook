@@ -52,7 +52,7 @@ export const InventoryAdminLayout: React.FC<{ children: React.ReactNode }> = ({ 
   // with their own grants — but the checklist cards are the reason it is done
   // for all of them: they refuse `inventory.manage`, which is the grant the
   // hub's primary audience holds.
-  const visibleCards = useMemo(
+  const eligibleCards = useMemo(
     () =>
       // Nothing until the module flags are known -- see the hook comment above.
       // This also keeps `showsMedical` false for that window, so the EMS
@@ -69,7 +69,7 @@ export const InventoryAdminLayout: React.FC<{ children: React.ReactNode }> = ({ 
 
   // A primitive, not the card object: this goes in a dependency array, and
   // `visibleCards` is only as stable as the two callbacks it memoizes on.
-  const showsMedical = visibleCards.some((card) => card.id === 'supply-medical');
+  const showsMedical = eligibleCards.some((card) => card.id === 'supply-medical');
   const data = useInventoryAdminData({
     canManage,
     showsMedical,
@@ -77,6 +77,9 @@ export const InventoryAdminLayout: React.FC<{ children: React.ReactNode }> = ({ 
     tz,
     refreshKey: pathname,
   });
+  const visibleCards = data.medicalDisabled
+    ? eligibleCards.filter((card) => card.id !== 'supply-medical')
+    : eligibleCards;
 
   // Bumped when the metrics settings save, so the row above reflects the new
   // selection without a page reload.
