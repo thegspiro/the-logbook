@@ -74,9 +74,12 @@ source file needed a change this pass — the app-review fixes already in
 
 **Next feature:** 27 (Integrations) — ⬜, once this PR merges.
 
-**PR (this pass, pass 18)** — pending creation; recorded in a follow-up
-commit on this same branch once opened, per this rotation's own rule against
-a separate bookkeeping PR.
+**PR (this pass, pass 18)** —
+[#5043](https://github.com/thegspiro/the-logbook/pull/5043), branch
+`claude/security-review-forms-p18` (a plain `claude/security-review-forms`
+branch already existed from an earlier, merged pass, so this pass uses a
+`-p18` suffix per CLAUDE.md Pitfall #24). Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 25, Messaging &
