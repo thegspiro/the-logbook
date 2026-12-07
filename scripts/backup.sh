@@ -176,35 +176,50 @@ create_backup_dir() {
     print_success "Backup directory created"
 }
 
-backup_database() {
-    print_info "Backing up MySQL database..."
-
+dump_database() {
     # The password travels via MYSQL_PWD so it never appears on a command
     # line (visible in ps).
-    resolve_db_target
     if [[ -n "$MYSQL_CONTAINER" ]]; then
-        print_info "Using MySQL container: $MYSQL_CONTAINER"
         docker exec -e MYSQL_PWD="${DB_PASSWORD}" "$MYSQL_CONTAINER" mysqldump \
             -u"${DB_USER}" \
-            "${DB_NAME}" \
             --single-transaction \
             --quick \
             --lock-tables=false \
-            > "/tmp/$BACKUP_NAME/database.sql"
+            "$@"
     else
-        db_tls_args || exit 1
-        db_port_args || exit 1
         MYSQL_PWD="${DB_PASSWORD}" mysqldump \
             -h"${DB_HOST:-localhost}" \
             ${DB_PORT_ARGS[@]+"${DB_PORT_ARGS[@]}"} \
             -u"${DB_USER}" \
             ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
-            "${DB_NAME}" \
             --single-transaction \
             --quick \
             --lock-tables=false \
-            > "/tmp/$BACKUP_NAME/database.sql"
+            "$@"
     fi
+}
+
+backup_database() {
+    print_info "Backing up MySQL database..."
+    resolve_db_target
+    if [[ -n "$MYSQL_CONTAINER" ]]; then
+        print_info "Using MySQL container: $MYSQL_CONTAINER"
+    else
+        db_tls_args || exit 1
+        db_port_args || exit 1
+    fi
+
+    # MySQL's mysqldump cannot skip only the data for one table in a full dump.
+    local dump="/tmp/$BACKUP_NAME/database.sql" dump_version
+    local -a schema_options=(--no-data)
+    dump_version="$(dump_database --version)"
+    # Only the main dump should carry MySQL GTID metadata. MariaDB's client
+    # does not support --set-gtid-purged or emit that metadata by default.
+    if [[ "$dump_version" != *MariaDB* ]]; then
+        schema_options+=(--set-gtid-purged=OFF)
+    fi
+    dump_database --ignore-table="${DB_NAME}.sessions" "$DB_NAME" > "$dump"
+    dump_database "${schema_options[@]}" "$DB_NAME" sessions >> "$dump"
 
     # Compress database backup
     gzip "/tmp/$BACKUP_NAME/database.sql"
@@ -471,6 +486,10 @@ upload_to_gcs() {
 # Restore Functions
 # ============================================
 
+database_restore_sql() {
+    gunzip -c "$1" && printf '\nDELETE FROM `sessions`;\nCOMMIT;\n'
+}
+
 restore_backup() {
     local backup_file="$1" drill_key_file="${2:-}" private_key_file="${3:-}"
 
@@ -537,20 +556,20 @@ restore_backup() {
         resolve_db_target
         if [[ -n "$MYSQL_CONTAINER" ]]; then
             print_info "Restoring through MySQL container: $MYSQL_CONTAINER"
-            gunzip -c "$BACKUP_EXTRACT_DIR/database.sql.gz" | docker exec -i -e MYSQL_PWD="${DB_PASSWORD}" "$MYSQL_CONTAINER" mysql \
+            database_restore_sql "$BACKUP_EXTRACT_DIR/database.sql.gz" | docker exec -i -e MYSQL_PWD="${DB_PASSWORD}" "$MYSQL_CONTAINER" mysql \
                 -u"${DB_USER}" \
                 "${DB_NAME}"
         else
             db_tls_args || exit 1
             db_port_args || exit 1
-            gunzip -c "$BACKUP_EXTRACT_DIR/database.sql.gz" | MYSQL_PWD="${DB_PASSWORD}" mysql \
+            database_restore_sql "$BACKUP_EXTRACT_DIR/database.sql.gz" | MYSQL_PWD="${DB_PASSWORD}" mysql \
                 -h"${DB_HOST:-localhost}" \
                 ${DB_PORT_ARGS[@]+"${DB_PORT_ARGS[@]}"} \
                 -u"${DB_USER}" \
                 ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
                 "${DB_NAME}"
         fi
-        print_success "Database restored"
+        print_success "Database restored; all browser sessions invalidated"
     fi
 
     # Restore uploads

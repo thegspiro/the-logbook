@@ -27,6 +27,10 @@ from app.models.forms import FieldType, FormSubmission
 from app.services.forms_service import FormsService
 from tests.test_forms_submission_pipeline_integration import _form, _org_and_members
 
+# What a real Form always carries, and the field paths read to decide whether
+# the form is on its link (a draft with Public Access off is not).
+OFF_ITS_LINK = {"status": "draft", "is_public": False}
+
 
 async def _two_forms_and_a_submission(db):
     org_id, (member,) = await _org_and_members(db)
@@ -150,6 +154,7 @@ class TestAnAddedFieldTakesTheNextFreePosition:
                 SimpleNamespace(id="f1", sort_order=1, field_type="text"),
             ],
             integrations=[],
+            **OFF_ITS_LINK,
         )
         db = MagicMock()
         executed: list[str] = []
@@ -190,7 +195,7 @@ class TestAnAddedFieldTakesTheNextFreePosition:
         )
 
     async def test_a_position_the_admin_chose_is_kept(self):
-        form = SimpleNamespace(id="form-1", fields=[], integrations=[])
+        form = SimpleNamespace(id="form-1", fields=[], integrations=[], **OFF_ITS_LINK)
         db = MagicMock()
         db.execute = AsyncMock()
         db.scalar = AsyncMock(return_value=9)
@@ -304,7 +309,9 @@ def _service_for_a_form(form, stored_field=None):
 class TestOptionValues:
     @pytest.mark.parametrize("field_type", ["checkbox", "multiselect"])
     async def test_a_comma_in_a_multi_answer_option_is_refused(self, field_type):
-        service = _service_for_a_form(SimpleNamespace(id="form-1", fields=[]))
+        service = _service_for_a_form(
+            SimpleNamespace(id="form-1", fields=[], **OFF_ITS_LINK)
+        )
 
         field, error = await service.add_field(
             "form-1",
@@ -321,7 +328,9 @@ class TestOptionValues:
         service.db.commit.assert_not_awaited()
 
     async def test_a_comma_in_a_single_answer_option_is_kept(self):
-        service = _service_for_a_form(SimpleNamespace(id="form-1", fields=[]))
+        service = _service_for_a_form(
+            SimpleNamespace(id="form-1", fields=[], **OFF_ITS_LINK)
+        )
 
         field, error = await service.add_field(
             "form-1",
@@ -337,7 +346,9 @@ class TestOptionValues:
         assert field.options[1]["value"] == "Station 2, North"
 
     async def test_two_options_sharing_a_value_are_refused(self):
-        service = _service_for_a_form(SimpleNamespace(id="form-1", fields=[]))
+        service = _service_for_a_form(
+            SimpleNamespace(id="form-1", fields=[], **OFF_ITS_LINK)
+        )
 
         field, error = await service.add_field(
             "form-1",
@@ -396,7 +407,7 @@ class TestOptionValues:
             label="Shifts",
         )
         service = _service_for_a_form(
-            SimpleNamespace(id="form-1", fields=[stored]), stored
+            SimpleNamespace(id="form-1", fields=[stored], **OFF_ITS_LINK), stored
         )
 
         field, error = await service.update_field(
@@ -422,7 +433,7 @@ class TestOptionValues:
             label="Shifts",
         )
         service = _service_for_a_form(
-            SimpleNamespace(id="form-1", fields=[stored]), stored
+            SimpleNamespace(id="form-1", fields=[stored], **OFF_ITS_LINK), stored
         )
 
         field, error = await service.update_field(
@@ -449,7 +460,7 @@ class TestOptionValues:
             label="Station",
         )
         service = _service_for_a_form(
-            SimpleNamespace(id="form-1", fields=[stored]), stored
+            SimpleNamespace(id="form-1", fields=[stored], **OFF_ITS_LINK), stored
         )
 
         field, error = await service.update_field(
