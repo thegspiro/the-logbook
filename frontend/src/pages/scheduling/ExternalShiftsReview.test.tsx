@@ -162,4 +162,35 @@ describe('ExternalShiftsReview', () => {
       })
     );
   });
+
+  // App review B19 pass 8 (SCH2-60): the "All" list, answering after the
+  // "Awaiting approval" one, filled the pending view with counted entries —
+  // each with a Reject button, under a heading that said they awaited review.
+  it('shows the list of the filter picked last', async () => {
+    let releaseAll: () => void = () => undefined;
+    mockList.mockReset();
+    mockList.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseAll = () => resolve({ items: [entry()], total: 1 });
+        })
+    );
+    mockList.mockResolvedValue({
+      items: [entry({ id: 'e2', member_name: 'Dana Pike', status: 'pending' })],
+      total: 1,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(
+      <ExternalShiftsReview startDate="2026-03-01" endDate="2026-03-31" canManage onChanged={onChanged} />
+    );
+
+    await user.selectOptions(screen.getByLabelText('Show'), 'pending');
+    expect(await screen.findByText('Dana Pike')).toBeInTheDocument();
+
+    releaseAll();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByText('Dana Pike')).toBeInTheDocument();
+    expect(screen.queryByText('Casey Reed')).not.toBeInTheDocument();
+  });
 });

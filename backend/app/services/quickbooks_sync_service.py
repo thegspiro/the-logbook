@@ -105,6 +105,7 @@ from app.services.finance_service import (
     _qb_amount,
     _resolve_category_accounts,
 )
+from app.utils.constant_time import text_equals
 from app.utils.member_names import format_display_name
 from app.utils.org_locks import QUICKBOOKS_EXPORT, lock_organization_scope
 from app.utils.org_timezone import resolve_scheduling_timezone
@@ -359,7 +360,7 @@ async def complete_connect(
         raise QuickBooksConnectError(error or "access_denied")
     payload = _decode_state(state)
     nonce = str(payload.get("nonce") or "")
-    if not nonce_cookie or not nonce or not secrets.compare_digest(nonce, nonce_cookie):
+    if not nonce_cookie or not nonce or not text_equals(nonce, nonce_cookie):
         raise QuickBooksConnectError("invalid_state")
     org_id = str(payload.get("org") or "")
     user_id = str(payload.get("usr") or "")
@@ -380,7 +381,7 @@ async def complete_connect(
     stored_nonce = str(pending.get("nonce") or "")
     if (
         not stored_nonce
-        or not secrets.compare_digest(stored_nonce, nonce)
+        or not text_equals(stored_nonce, nonce)
         or str(pending.get("user_id") or "") != user_id
     ):
         raise QuickBooksConnectError("invalid_state")

@@ -40,7 +40,6 @@ Fail-closed rules worth knowing before changing anything here:
 
 import base64
 import hashlib
-import hmac
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -59,6 +58,7 @@ from app.mcp.keys import McpAuthError, resolve_department_access
 from app.mcp.principal import McpPrincipal
 from app.models.mcp_oauth import McpOAuthAuthorization, McpOAuthClient, McpOAuthGrant
 from app.models.user import User
+from app.utils.constant_time import text_equals
 from app.utils.sql_results import rows_affected
 
 # ---------------------------------------------------------------------------
@@ -174,7 +174,7 @@ def digest(value: str) -> str:
 def _same(a: Optional[str], b: Optional[str]) -> bool:
     if not a or not b:
         return False
-    return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
+    return text_equals(a, b)
 
 
 def _now() -> datetime:

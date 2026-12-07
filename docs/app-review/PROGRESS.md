@@ -57,7 +57,7 @@ from its open list.
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ⬜     |
 | B18 | training                   | TR2    | ⬜     |
-| B19 | scheduling                 | SCH2   | ⬜     |
+| B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ⬜     |
@@ -4618,6 +4618,17 @@ secrets redacted for non-admins. See
   - ORU2-53: per-consent in-flight guard.
 
   No new flags. Gate clean. Next: B22 compliance & skills.
+
+- **B19 scheduling ✅ (pass 8).** The on-leave self-signup was verified to
+  apply to self-signup only. Fixed:
+  - SCH2-45: a refused standing-claim seat no longer drops the other claims
+    or answers 500.
+  - SCH2-46: attendance edits no longer keep a stale duration.
+  - SCH2-47: a double approval no longer runs a report's progress twice.
+  - SCH2-55 to SCH2-64: false failures, stale responses, blank failed loads,
+    labels and outreach wording.
+
+  No new flags; TR2-33 confirmed. Gate clean. Next: B20 finance.
 
 - **B25 onboarding ✅ (pass 8).** The rest of the route file and wizard, which
   pass 7 left unread, read end to end; Short Links is consistent with onboarding.
