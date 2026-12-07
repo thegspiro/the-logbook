@@ -11,7 +11,7 @@
  * The member sees the reason for a rejection on their own screen.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { AlertCircle, CheckCircle2, Loader2, RotateCcw, XCircle } from 'lucide-react';
 import { schedulingService } from '../../modules/scheduling/services/api';
@@ -51,7 +51,12 @@ export const ExternalShiftsReview: React.FC<ExternalShiftsReviewProps> = ({
   const [rejecting, setRejecting] = useState<ExternalShiftEntry | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  // Only the newest load may write the list. A slower answer for the filter
+  // or period the reviewer had just left landed last and showed its entries
+  // under the one now picked: counted shifts under "Awaiting approval".
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError(null);
     try {
@@ -60,12 +65,14 @@ export const ExternalShiftsReview: React.FC<ExternalShiftsReviewProps> = ({
         limit: 200,
         ...(statusFilter === 'all' ? {} : { status: statusFilter }),
       });
+      if (seq !== loadSeq.current) return;
       setEntries(data.items);
       setTotal(data.total);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       setError(getErrorMessage(err, 'Failed to load shifts with other departments'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [startDate, endDate, statusFilter]);
 

@@ -370,7 +370,18 @@ are:
 - **Member Lookup** is never shown on the form's link, whoever opens it. It
   appears only in the editor's **Preview & Submit** tab. A required Member
   Lookup no longer stops the form being sent from its link _(before
-  2026-11-27 it did, with no question on the page to answer)_. If you choose a
+  2026-11-27 it did, with no question on the page to answer)_.
+  _(2026-12-07)_ A form with a **required** Member Lookup can no longer be put
+  on its link, because nobody there could answer it. Publishing a form with
+  **Public Access** on, turning **Public Access** on for a published form, and adding such a
+  question or making one required on a form that is already on its link are
+  each refused with, for example, _"The question "Assigned Member" is a
+  required Member Lookup, which the form's link does not show. Make it
+  optional, or turn off Public Access and fill this form in from Preview &
+  Submit."_ Either make the question optional, or keep the form off its link
+  and fill it in from **Preview & Submit**, as the Equipment Assignment
+  starter is meant to be used. A form that was already on its link with such
+  a question keeps working as before and can still be edited. If you choose a
   member and then type over the name, the choice is cleared, and you pick
   again.
 - **Multi-Select** shows as tick boxes on the form's link _(2026-11-27; before,

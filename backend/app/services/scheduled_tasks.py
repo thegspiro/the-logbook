@@ -303,8 +303,8 @@ SCHEDULE = {
     },
     "medical_screening_appointment_reminders": {
         "description": (
-            "Email members the day before a medical screening they are "
-            "scheduled for (once per appointment date)"
+            "Email members and applicants the day before a medical "
+            "screening they are scheduled for (once per appointment date)"
         ),
         "frequency": "daily",
         "recommended_time": "06:20",
@@ -1331,7 +1331,9 @@ async def run_medical_screening_expiry_reminders(db: AsyncSession) -> Dict[str, 
 async def run_medical_screening_appointment_reminders(
     db: AsyncSession,
 ) -> Dict[str, Any]:
-    """Email members the day before a scheduled screening (owner, 2026-12-05).
+    """Email the day before a scheduled screening (owner, 2026-12-05).
+
+    Members and, since 2026-12-07, applicants still in the pipeline.
 
     The module switch and the template's on/off switch are checked in
     ``ScreeningAppointmentReminderService.process_reminders``; a second run

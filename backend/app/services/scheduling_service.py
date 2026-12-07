@@ -15,7 +15,9 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import and_, case, delete, func, or_, select, text
+from sqlalchemy import and_, case, delete, func
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -1446,13 +1448,24 @@ class SchedulingService:
             service = StandingShiftService(self.db)
             seated = 0
             for shift in shifts:
+                await self._reload_if_expired(shift)
                 seated += await service.apply_to_shift(
                     organization_id, shift, self.seat_member_self_service
                 )
-            return seated
         except Exception as exc:
             logger.warning("Standing shift claims could not be applied: {}", exc)
-            return 0
+            seated = 0
+        # A refused seat rolls the session back (``create_assignment``), which
+        # expires these already-committed shifts. The callers hand them on to
+        # be serialized, and an expired attribute cannot load lazily under
+        # asyncio: the shift was saved and the response would be a 500.
+        for shift in shifts:
+            await self._reload_if_expired(shift)
+        return seated
+
+    async def _reload_if_expired(self, obj: Any) -> None:
+        if sa_inspect(obj).expired_attributes:
+            await self.db.refresh(obj)
 
     async def get_shifts(
         self,
@@ -3320,19 +3333,39 @@ class SchedulingService:
         organization_id: UUID | str,
         update_data: Dict[str, Any],
     ) -> Tuple[Optional[ShiftAttendance], Optional[str]]:
-        """Update an attendance record"""
+        """Update an attendance record.
+
+        Locks the shift, then the attendance row, the order ``add_attendance``
+        and ``finalize_shift`` take them in: an edit read unlocked could pass
+        the finalized check while a close-out was snapshotting the hours, and
+        write into them afterwards.
+        """
         try:
-            result = await self.db.execute(
-                select(ShiftAttendance)
-                .join(Shift, ShiftAttendance.shift_id == Shift.id)
-                .where(ShiftAttendance.id == str(attendance_id))
-                .where(Shift.organization_id == str(organization_id))
-            )
-            attendance = result.scalar_one_or_none()
-            if not attendance:
+            shift_id = (
+                await self.db.execute(
+                    select(ShiftAttendance.shift_id)
+                    .join(Shift, ShiftAttendance.shift_id == Shift.id)
+                    .where(ShiftAttendance.id == str(attendance_id))
+                    .where(Shift.organization_id == str(organization_id))
+                )
+            ).scalar_one_or_none()
+            if not shift_id:
                 return None, "Attendance record not found"
 
-            shift = await self.get_shift_by_id(attendance.shift_id, organization_id)
+            shift = await self.get_shift_by_id(
+                shift_id, organization_id, for_update=True
+            )
+            attendance = (
+                await self.db.execute(
+                    select(ShiftAttendance)
+                    .where(ShiftAttendance.id == str(attendance_id))
+                    .where(ShiftAttendance.shift_id == str(shift_id))
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).scalar_one_or_none()
+            if not shift or not attendance:
+                return None, "Attendance record not found"
             locked = self._attendance_locked_error(shift)
             if locked:
                 return None, locked
@@ -3346,14 +3379,38 @@ class SchedulingService:
             if order_error:
                 return None, order_error
 
+            # Whether the stored duration is the one the stored pair yields.
+            # Close-out's manual hours sit beside the shift's scheduled start
+            # and end, so a pair alone does not prove the figure came from
+            # it; every computing path stores the pair's whole minutes, so a
+            # figure that differs was entered, not derived. A credit equal to
+            # the full scheduled length is indistinguishable from a derived
+            # one with no schema change, and is treated as derived.
+            computed_from_pair = bool(
+                attendance.checked_in_at
+                and attendance.checked_out_at
+                and attendance.duration_minutes
+                == int(
+                    (
+                        attendance.checked_out_at - attendance.checked_in_at
+                    ).total_seconds()
+                    / 60
+                )
+            )
             for key, value in update_data.items():
                 if key not in self.PROTECTED_FIELDS:
                     setattr(attendance, key, value)
 
-            # Calculate duration if both check-in and check-out are set
             if attendance.checked_in_at and attendance.checked_out_at:
                 delta = attendance.checked_out_at - attendance.checked_in_at
                 attendance.duration_minutes = int(delta.total_seconds() / 60)
+            elif computed_from_pair and "duration_minutes" not in update_data:
+                # The stored duration came from the pair just broken; kept,
+                # it went on counting hours for a record with no check-out.
+                # A duration the pair did not produce (entered by hand, or
+                # credited at close-out) is left alone, and one sent with the
+                # clear is the officer's figure.
+                attendance.duration_minutes = None
 
             await self.db.commit()
             await self._sync_outreach_credit(attendance.shift_id, organization_id)
