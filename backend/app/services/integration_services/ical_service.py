@@ -10,11 +10,12 @@ a member's personal shifts feed, and the department events feed behind the
 """
 
 import hashlib
-import hmac
 import secrets
 from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Any
+
+from app.utils.constant_time import text_equals
 
 ICAL_INTEGRATION_TYPE = "ical"
 
@@ -40,7 +41,7 @@ def org_feed_token_matches(config: Mapping[str, Any] | None, token: str) -> bool
     stored = (config or {}).get(ORG_FEED_TOKEN_HASH_KEY)
     if not isinstance(stored, str) or not stored:
         return False
-    return hmac.compare_digest(stored, hash_feed_token(token))
+    return text_equals(stored, hash_feed_token(token))
 
 
 def org_feed_path(token: str) -> str:

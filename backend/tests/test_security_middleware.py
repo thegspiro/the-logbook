@@ -28,6 +28,7 @@ from app.core.security_middleware import (
     rate_limiter,
     verify_csrf_token,
 )
+from app.utils.constant_time import text_equals
 
 # ---------------------------------------------------------------------------
 # RateLimiter
@@ -1893,10 +1894,10 @@ class TestCSRFProtection:
 
     @pytest.mark.unit
     def test_validate_uses_constant_time_comparison(self):
-        """The validation should use secrets.compare_digest (constant-time)."""
+        """The validation goes through text_equals, the constant-time wrapper."""
         token = "test-csrf-token-value"
-        with patch.object(
-            secrets, "compare_digest", wraps=secrets.compare_digest
+        with patch(
+            "app.core.security_middleware.text_equals", wraps=text_equals
         ) as mock_compare:
             result = CSRFProtection.validate_token(token, token)
             assert result is True

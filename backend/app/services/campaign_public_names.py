@@ -31,8 +31,8 @@ PENDING = "pending"
 APPROVED = "approved"
 DECLINED = "declined"
 
-#: The most gifts one campaign's review list returns, and the most names the
-#: public website reads for one campaign.
+#: The most gifts one campaign's review list returns, the most names the
+#: public website reads for one campaign, and the most one batch decides.
 MAX_NAMES = 500
 
 
@@ -151,3 +151,59 @@ async def decide_name(
         "donation_date": donation.donation_date,
         "status": decision,
     }
+
+
+async def decide_names(
+    db: AsyncSession,
+    organization_id: str,
+    campaign_id: str,
+    reviewed: dict[str, str],
+    decision: str,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Record one decision on several gifts' names.
+
+    ``reviewed`` maps each donation id to the name the reviewer was shown.
+    Every gift is held to the same rule as a single decision: its name must
+    still read as that text. A gift that no longer offers that name (edited,
+    marked anonymous, refunded, moved to another campaign) is left exactly as
+    it was and its id is returned in the second list, so a batch can never
+    approve text nobody read. The rest are decided.
+
+    Sending the same batch again changes nothing: each gift already carries
+    the decision.
+    """
+    if not reviewed:
+        return [], []
+    result = await db.execute(
+        select(Donation)
+        .options(selectinload(Donation.donor))
+        .where(
+            Donation.id.in_(list(reviewed)),
+            Donation.organization_id == organization_id,
+            Donation.campaign_id == campaign_id,
+            Donation.payment_status == PaymentStatus.COMPLETED.value,
+        )
+        # One order for every batch, so two reviewers deciding overlapping
+        # sets take the row locks in the same sequence and cannot deadlock.
+        .order_by(Donation.id)
+        .with_for_update()
+    )
+    decided: list[dict[str, Any]] = []
+    for donation in result.scalars().all():
+        current = offered_name(donation)
+        if current is None or current != reviewed[str(donation.id)]:
+            continue
+        donation.public_name = current
+        donation.public_name_decision = decision
+        decided.append(
+            {
+                "donation_id": donation.id,
+                "name": current,
+                "donation_date": donation.donation_date,
+                "status": decision,
+            }
+        )
+    await db.flush()
+    done = {str(row["donation_id"]) for row in decided}
+    skipped = [donation_id for donation_id in reviewed if donation_id not in done]
+    return decided, skipped

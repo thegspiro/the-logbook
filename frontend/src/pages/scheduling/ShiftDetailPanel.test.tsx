@@ -1099,6 +1099,26 @@ describe('ShiftDetailPanel member confirming their own assignment', () => {
     expect(screen.getByText('confirmed')).toBeInTheDocument();
     expect(screen.queryByText('assigned')).not.toBeInTheDocument();
   });
+
+  // App review B19 pass 8 (SCH2-55): the confirm had landed, but the re-read
+  // after it failed, and the panel reported the confirm as failed and put the
+  // row back to Assigned — inviting a second confirm of a confirmed seat.
+  it('does not call an accepted confirmation failed when the re-read after it fails', async () => {
+    vi.mocked(schedulingService.getShiftAssignments).mockRejectedValue(new Error('Network Error'));
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValueOnce([myAssignment as never]);
+    const onRefresh = vi.fn();
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={futureShift as never} onClose={vi.fn()} onRefresh={onRefresh} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Confirm assignment' }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Assignment confirmed'));
+    await waitFor(() => expect(onRefresh).toHaveBeenCalled());
+    expect(toast.error).not.toHaveBeenCalledWith('Network Error');
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/saved.*could not be refreshed/i));
+    expect(screen.getByText('confirmed')).toBeInTheDocument();
+    expect(screen.queryByText('assigned')).not.toBeInTheDocument();
+  });
 });
 
 describe('ShiftDetailPanel close-out manual hours', () => {

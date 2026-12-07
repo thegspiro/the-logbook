@@ -842,6 +842,35 @@ class CampaignPublicNameDecision(BaseModel):
     model_config = _request_config
 
 
+class CampaignPublicNameReviewed(BaseModel):
+    """One gift in a batch, with the name the reviewer was shown."""
+
+    donation_id: UUID
+    name: str = Field(..., min_length=1, max_length=255)
+
+    model_config = _request_config
+
+
+class CampaignPublicNamesDecision(BaseModel):
+    """One decision on several names. The cap is the review list's own
+    length (``campaign_public_names.MAX_NAMES``)."""
+
+    decision: Literal["approved", "declined"]
+    names: List[CampaignPublicNameReviewed] = Field(..., min_length=1, max_length=500)
+
+    model_config = _request_config
+
+
+class CampaignPublicNamesDecided(BaseModel):
+    """What a batch did. ``skipped`` holds the gifts whose name no longer
+    read as the reviewer saw it; nothing about them was changed."""
+
+    decided: List[CampaignPublicNameResponse]
+    skipped: List[UUID]
+
+    model_config = _response_config
+
+
 # ============================================
 # Donor Schemas
 # ============================================
