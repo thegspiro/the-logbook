@@ -16,7 +16,8 @@ Recommended crontab (add to host or container cron):
 # Daily at 6:15 AM — medical screening expiry reminders
 15 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_expiry_reminders
 
-# Daily at 6:20 AM — remind members of a medical screening scheduled for tomorrow
+# Daily at 6:20 AM — remind members of a medical screening scheduled for tomorrow,
+# and on the day for one booked too late for that
 20 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
 
 # Weekly on Mondays at 7:00 AM — struggling member detection
@@ -304,7 +305,8 @@ SCHEDULE = {
     "medical_screening_appointment_reminders": {
         "description": (
             "Email members and applicants the day before a medical "
-            "screening they are scheduled for (once per appointment date)"
+            "screening they are scheduled for, or that morning when it was "
+            "booked too late for that (once per appointment date)"
         ),
         "frequency": "daily",
         "recommended_time": "06:20",
@@ -1339,7 +1341,9 @@ async def run_medical_screening_appointment_reminders(
 ) -> Dict[str, Any]:
     """Email the day before a scheduled screening (owner, 2026-12-05).
 
-    Members and, since 2026-12-07, applicants still in the pipeline.
+    Members and, since 2026-12-07, applicants still in the pipeline. Since
+    2026-12-07 the same run also reminds on the day an appointment that missed
+    its day-before reminder, for one booked after the previous run.
 
     The module switch and the template's on/off switch are checked in
     ``ScreeningAppointmentReminderService.process_reminders``; a second run

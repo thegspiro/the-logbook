@@ -4152,6 +4152,7 @@ RECIPIENT_ONLY_TYPES: frozenset = frozenset(
     {
         EmailTemplateType.SCREENING_SCHEDULED,
         EmailTemplateType.SCREENING_APPOINTMENT_REMINDER,
+        EmailTemplateType.SCREENING_APPOINTMENT_DAY_OF,
         EmailTemplateType.SCREENING_EXPIRY_REMINDER,
     }
 )

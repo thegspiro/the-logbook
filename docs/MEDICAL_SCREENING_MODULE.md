@@ -387,7 +387,9 @@ screenings from the physicals page (owner decision 2026-12-07).
   with its overlap, 24-hour and no-future checks, described only as
   "Department physical". The record and the entry commit together, or neither
   does. The applicant's page never carries the category.
-- **Scope.** Every applicable requirement type is offered, not only physicals.
+- **Scope.** Every applicable requirement type is offered, not only physicals
+  (owner decision 2026-12-07): requirements differ between departments, and
+  some combine the drug screening with the physical in one appointment.
 
 ### Scheduled-screening email _(2026-12-02)_
 
@@ -463,7 +465,7 @@ offers it, with **Clear time**, once a scheduled date is set.
   `scheduled_time_key` is `HH:MM` or empty (empty for every row written
   before times existed).
 
-### Day-before appointment reminder _(2026-12-05)_
+### Day-before and day-of appointment reminders _(2026-12-05, day-of 2026-12-07)_
 
 `screening_appointment_reminder_service.py`, run daily by the scheduled task
 `medical_screening_appointment_reminders` (06:20). A member whose screening is
@@ -489,6 +491,14 @@ members' page.
   unique on `screening_appointment_reminder_sends`. A run claims, sends and
   commits one at a time; a failed send rolls its claim back, so a later run
   the same day retries.
+- **On the day** _(2026-12-07)_: the same run then reminds, under
+  `screening_appointment_day_of` ("Medical Screening Day-Of Reminder", same
+  variables), each appointment **today** that has no claim: one booked after
+  yesterday's run, or one yesterday's run skipped as just confirmed. It shares
+  the claim key, so an appointment is reminded once. Skipped when the
+  confirmation went out today (booked this morning) or its time is at or
+  before the run's own time. Its template switches off on its own. Migration
+  `bb4e71b335a0` adds the type.
 
 Migration `b911b3aee4e7` adds the enum value and the table; it touches no
 existing row.

@@ -127,6 +127,7 @@ _ADDED_AFTER_THE_FREEZE = {
     EmailTemplateType.SCREENING_SCHEDULED.value: "dc1577ba3a1d",
     EmailTemplateType.SCREENING_APPOINTMENT_REMINDER.value: "b911b3aee4e7",
     EmailTemplateType.SCREENING_EXPIRY_REMINDER.value: "1a54c458c998",
+    EmailTemplateType.SCREENING_APPOINTMENT_DAY_OF.value: "bb4e71b335a0",
     EmailTemplateType.APPLICATION_RECRUITMENT_PAUSED.value: "2ab993dafede",
     EmailTemplateType.APPLICATION_RECRUITMENT_REOPENED.value: "2ab993dafede",
 }
