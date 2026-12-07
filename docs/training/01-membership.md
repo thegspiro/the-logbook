@@ -2229,7 +2229,7 @@ See [Former Members Who Rejoin](#former-members-who-rejoin).
 
 ![The Change Member Status dialog with a drop status selected and its property-return note](./images/01-29-status-change-modal.png)
 
-![Change Member Status for a member who left voluntarily, with Active selected: Earlier service with its recorded length, Continue prior service (marked as the department default) and Restart at zero, and the Return date](./images/01-51-rejoin-status-dialog.png)
+![Change Member Status for a member who left voluntarily, with Active selected: Earlier service with its recorded length, Continue prior service (marked as the department default) and Restart at zero, and the Return date with its hint to choose a date after the last day of previous service and no later than today](./images/01-51-rejoin-status-dialog.png)
 
 ### Undoing a Drop Made by Mistake
 

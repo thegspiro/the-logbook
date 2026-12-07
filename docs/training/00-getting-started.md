@@ -748,7 +748,7 @@ Back on his laptop, Jake:
 > for training officers. Jake's own training records are under **Training** in
 > the member links.
 
-![The RSVP modal with its attendance choice, dietary and accessibility fields](./images/00-18-rsvp-modal.png)
+![The RSVP modal for an event that serves no food: the attendance choice, Notes, and Accessibility Needs with the line saying the people running the event will see it and that it is saved to your profile](./images/00-18-rsvp-modal.png)
 
 ---
 
