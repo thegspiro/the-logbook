@@ -38,6 +38,7 @@ from app.models.audit import (
     AuditLogCheckpoint,
     AuditShipState,
 )
+from app.utils.constant_time import text_equals
 from app.utils.sql_results import rows_affected
 
 # Current hash-chain algorithm version. Version 1 was an *unkeyed* SHA-256 hash,
@@ -90,17 +91,6 @@ def audit_signing_key_id(key: str) -> str:
     return hmac.new(key.encode(), _KEY_ID_LABEL, hashlib.sha256).hexdigest()[
         :_KEY_ID_LENGTH
     ]
-
-
-def _digests_match(stored: str, expected: str) -> bool:
-    """Constant-time equality of a stored digest and a computed one.
-
-    Compared as bytes: ``hmac.compare_digest`` raises TypeError for a str
-    holding non-ASCII text, and the stored side is a column any database
-    writer can fill. A malformed value is a mismatch -- tamper evidence --
-    never an exception that leaves the verifier with no verdict.
-    """
-    return hmac.compare_digest(stored.encode("utf-8"), expected.encode("utf-8"))
 
 
 class _AuditKeyring:
@@ -289,9 +279,7 @@ class AuditLogger:
                 "neither the configured audit signing key nor SECRET_KEY",
                 calculated,
             )
-        if recorded in (None, keyring.current_id) and _digests_match(
-            calculated, stored
-        ):
+        if recorded in (None, keyring.current_id) and text_equals(calculated, stored):
             return None, calculated
         if keyring.legacy is None or recorded == keyring.current_id:
             return "Hash mismatch - log entry has been tampered with", calculated
@@ -299,7 +287,7 @@ class AuditLogger:
         legacy_hash = self.calculate_hash(
             log_data, previous_hash, row_version, keyring.legacy
         )
-        if not _digests_match(legacy_hash, stored):
+        if not text_equals(legacy_hash, stored):
             return "Hash mismatch - log entry has been tampered with", (
                 calculated if recorded is None else legacy_hash
             )
@@ -1084,7 +1072,7 @@ class AuditLogger:
         expected = cls.compute_archive_attestation(
             cp.first_log_id, cp.last_log_id, cp.last_log_hash, keyring.current
         )
-        if _digests_match(cp.archive_attestation, expected):
+        if text_equals(cp.archive_attestation, expected):
             return True
         if keyring.legacy is None or (
             cutover_id is not None and cp.last_log_id >= cutover_id
@@ -1093,7 +1081,7 @@ class AuditLogger:
         legacy = cls.compute_archive_attestation(
             cp.first_log_id, cp.last_log_id, cp.last_log_hash, keyring.legacy
         )
-        if _digests_match(cp.archive_attestation, legacy):
+        if text_equals(cp.archive_attestation, legacy):
             keyring.legacy_rows.append(cp.last_log_id)
             return True
         return False

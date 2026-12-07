@@ -29,6 +29,7 @@ from loguru import logger
 from redis.asyncio import Redis
 
 from app.core.config import settings
+from app.utils.constant_time import text_equals
 
 # ============================================
 # Password Hashing (Argon2)
@@ -932,7 +933,7 @@ def verify_hash_chain(previous_hash: str, current_data: str, current_hash: str) 
     ).hexdigest()
 
     # Use constant-time comparison to prevent timing side-channel attacks
-    return secrets.compare_digest(expected_hash, current_hash)
+    return text_equals(expected_hash, current_hash)
 
 
 def sanitize_input(text: str, max_length: int = 1000) -> str:
