@@ -616,7 +616,9 @@ async def reassign_period_work(
 
     Choosing who writes and signs personnel records needs a recently
     re-verified session, as assigning one step does. Each evaluation moved
-    is audited at ``warning`` with both people.
+    is audited at ``warning`` with both people. ``from_user_id`` may be
+    ``no-evaluator``: the evaluator's part of every evaluation in progress
+    whose evaluator's account was hard-deleted, which nothing else can move.
 
     **Permissions required:** evaluations.manage
     """

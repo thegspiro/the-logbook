@@ -289,6 +289,11 @@ class ComplianceItem(BaseModel):
         default=None,
         description="The last day the screening still counts, when in grace.",
     )
+    expiring_soon: bool = Field(
+        default=False,
+        description="Compliant and due within EXPIRING_SOON_DAYS, or in its "
+        "grace period: the items expiring_soon_count counts.",
+    )
     status: Optional[str] = None
     self_recorded: bool = Field(
         default=False,
@@ -385,6 +390,84 @@ class MyComplianceSummary(BaseModel):
     )
 
 
+# --- A member's own physicals (owner, 2026-12-07) ---
+
+
+class MyScreeningAppointment(BaseModel):
+    """The member's booked appointment for one requirement."""
+
+    record_id: str
+    scheduled_date: date
+    scheduled_time: Optional[time] = None
+
+
+class MyScreeningItem(BaseModel):
+    """One requirement on the member's own physicals page.
+
+    The member's standing and their next appointment, read from the module's
+    one grade (``_grade``). It names the requirement, because the member
+    opens this page deliberately; it carries no result, provider or notes —
+    a failed result reads as "not up to date", which is all the member needs
+    to book again. The dashboard keeps reading ``MyComplianceSummary``.
+    """
+
+    requirement_id: str
+    requirement_name: str
+    is_compliant: bool
+    expiring_soon: bool = False
+    due_date: Optional[date] = None
+    in_grace_period: bool = False
+    last_done: Optional[date] = None
+    self_recorded: bool = False
+    appointment: Optional[MyScreeningAppointment] = None
+
+
+class MyScreenings(BaseModel):
+    """The member's own requirements, and whether hours can be claimed."""
+
+    items: List[MyScreeningItem]
+    claims_admin_hours: bool = Field(
+        description="The department credits physicals to an admin-hours "
+        "category, so marking one done may claim the time spent."
+    )
+
+
+class MyAppointmentSet(BaseModel):
+    """The member books, or moves, their own appointment for a requirement."""
+
+    scheduled_date: date
+    scheduled_time: Optional[time] = None
+    notify: bool = Field(
+        default=True,
+        description="Email the member the confirmation and its calendar invite.",
+    )
+
+
+class MyScreeningComplete(BaseModel):
+    """The member marks a requirement done, optionally claiming the time.
+
+    ``hours_start`` and ``hours_end`` are UTC instants and come together or
+    not at all; with them, a pending admin-hours entry is created in the
+    department's category for physicals.
+    """
+
+    completed_date: date
+    hours_start: Optional[datetime] = None
+    hours_end: Optional[datetime] = None
+
+    @model_validator(mode="after")
+    def _hours_together(self) -> "MyScreeningComplete":
+        if (self.hours_start is None) != (self.hours_end is None):
+            raise ValueError("Enter both the start and end time, or neither.")
+        return self
+
+
+class MyScreeningCompleted(MyScreenings):
+    """The member's page after marking one done."""
+
+    hours_claimed: bool
+
+
 class ScreeningSubject(BaseModel):
     """Someone a screening record can be filed against."""
 
@@ -475,7 +558,10 @@ class ScreeningInfoPageUpdate(BaseModel):
     """The whole information page, as the officer's form submits it.
 
     A replace, not a patch: the form owns every field and sends them all, so
-    an omitted or blank field is cleared (pitfall #1's update half).
+    an omitted or blank field is cleared (pitfall #1's update half). The one
+    exception is ``admin_hours_category_id``, added later: a form loaded
+    before it existed does not send it, so omitted it is left alone, and only
+    an explicit null or blank clears it.
     """
 
     office_name: Optional[str] = Field(None, max_length=255)
@@ -496,8 +582,12 @@ class ScreeningInfoPageUpdate(BaseModel):
     # How the instructions and FAQ answers are written. "html" is the editor's
     # subset, cleaned here on every write; anything else is plain text.
     content_format: Literal["text", "html"] = "text"
+    # The admin-hours category a member's own physical is credited to; empty
+    # offers no hours. Checked in-org when saved.
+    admin_hours_category_id: Optional[str] = Field(None, max_length=36)
 
     @field_validator(
+        "admin_hours_category_id",
         "office_name",
         "address_line1",
         "address_line2",
@@ -627,3 +717,5 @@ class ScreeningInfoPageResponse(UTCResponseBase):
     updated_at: Optional[datetime] = None
     documents: List[ScreeningInfoDocument] = Field(default_factory=list)
     documents_folder_id: Optional[str] = None
+    # For the officer's edit form. Never set on an applicant's page.
+    admin_hours_category_id: Optional[str] = None

@@ -57,7 +57,7 @@ from its open list.
 | B16 | reports & analytics        | RPT2   | ⬜     |
 | B17 | events                     | EV2    | ⬜     |
 | B18 | training                   | TR2    | ⬜     |
-| B19 | scheduling                 | SCH2   | ⬜     |
+| B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ✅     |
 | B22 | compliance & skills        | CS2    | ⬜     |
@@ -65,7 +65,7 @@ from its open list.
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
 | B26 | public-portal              | PP2    | ⬜     |
-| B27 | frontend shared            | FE2    | ⬜     |
+| B27 | frontend shared            | FE2    | ✅     |
 
 **36 features total.** After B27 the rotation wraps to A1.
 
@@ -4618,6 +4618,27 @@ secrets redacted for non-admins. See
   - ORU2-53: per-consent in-flight guard.
 
   No new flags. Gate clean. Next: B22 compliance & skills.
+
+- **B19 scheduling ✅ (pass 8).** The on-leave self-signup was verified to
+  apply to self-signup only. Fixed:
+  - SCH2-45: a refused standing-claim seat no longer drops the other claims
+    or answers 500.
+  - SCH2-46: attendance edits no longer keep a stale duration.
+  - SCH2-47: a double approval no longer runs a report's progress twice.
+  - SCH2-55 to SCH2-64: false failures, stale responses, blank failed loads,
+    labels and outreach wording.
+
+  No new flags; TR2-33 confirmed. Gate clean. Next: B20 finance.
+
+- **B27 frontend shared ✅ (pass 8).** The shared layer's delta since pass 7
+  read against the backend, and pass 7's not-done item (already fixed by the
+  security review's pass 19). Fixed:
+  - FE8-C1: a tapped tooltip never dismissed itself.
+  - FE8-C2: DateRangePicker's label, Escape and touch targets.
+  - FE8-C3: long links in minutes ran out of their card.
+
+  FE2-22 and FE2-23 are covered by B17 Events (EV2-51 and EV2-52).
+  Nothing flagged. **The last Tier B item of pass 8.**
 
 - **B7 equipment-check ✅ (pass 8).** Only a photo fix had touched
   equipment-check since pass 7, so this pass took up its open list.
