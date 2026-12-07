@@ -393,6 +393,32 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Found by the December 5 – 6 Documentation Pass (2026-12-06)
+
+Found while checking the docs against the code for #4955 to #4998. Neither was
+fixed in this pass: each changes how a deployment runs its database, which is
+an owner decision, not a correction to wording.
+
+**Open:**
+
+- **The ARM override drops the production MySQL durability flags** (#4990).
+  `docker-compose.prod.yml` and `docker-compose.minimal.yml` now run MySQL
+  with `innodb_flush_log_at_trx_commit=1`, `sync_binlog=1` and binary logs
+  kept for `MYSQL_BINLOG_EXPIRE_SECONDS`. `docker-compose.arm.yml` sets its own
+  MariaDB `command`, and Compose replaces a `command` rather than merging it,
+  so an ARM production stack layered last runs without binary logs. MariaDB's
+  own default already flushes every commit, so only point-in-time recovery is
+  lost. **Decision needed:** whether the ARM override should carry the same
+  flags.
+- **The Unraid templates still trade durability for speed** (#4990).
+  `unraid/docker-compose-unraid.yml` and
+  `unraid/docker-compose-build-from-source.yml` still pass `--skip-log-bin`
+  and `--innodb_flush_log_at_trx_commit=2`, so a power loss can lose up to
+  about a second of committed writes and there are no binary logs. Unraid is a
+  documented production path. `docs/BACKUP.md` and wiki `Backup-Recovery` say
+  so. **Decision needed:** whether to change the templates, given the binary
+  logs' disk use on a typical Unraid array.
+
 ## Found by the December 4 – 5 Documentation Pass (2026-12-05)
 
 Found while checking the guides against the code for #4914 to #4965. None
@@ -13996,8 +14022,12 @@ allowed, but a bulk approval skips them silently: five selected, "Approved 3
 entries", and nothing says why two are left.
 
 **The decision:** hide or disable the controls on one's own entries when
-self-approval is off, and have the bulk result say how many were left for
-another approver (the response does not report it today).
+self-approval is off.
+
+**Half fixed (2026-12-06, #4998, AH21-5):** the bulk result now says how many
+were left for another approver ("Approved 1 entry (1 of your own left for
+another approver)"), from a new `skipped_self` count in the response. The
+controls are still offered on one's own entries.
 
 ### AH2-5 — A retired category cannot be brought back from the screen
 

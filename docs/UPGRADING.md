@@ -1238,6 +1238,79 @@ Nothing blocks a restart, and there is no migration.
 - **Saving Event Needs on a profile updates that member's RSVPs** to events
   that have not ended, so hosts see the current answer.
 
+### `/health` answers 503 when the database is lost; production MySQL flushes every commit; uploads volume ownership; document files cleaned up later (2026-12-06)
+
+Nothing blocks a restart and no migration is involved.
+
+- **`/health` answers 503 when a required dependency is lost after
+  startup** (#4993). A lost database used to answer `degraded` with HTTP 200.
+  It now answers `unhealthy` with HTTP 503 and `"ready": false`, and so does a
+  lost Redis when `REDIS_REQUIRED=true`. A lost Redis is otherwise still
+  `degraded` with HTTP 200. An uptime monitor that alerts only on a failed
+  connection, or reads `status`, should now alert on any code other than 200.
+  The backend container's own Docker healthcheck accepts 503 too, so
+  `docker compose ps` does not tell you the backend is ready.
+- **Production MySQL flushes every commit and keeps binary logs** (#4990).
+  With `docker-compose.prod.yml` (and `docker-compose.minimal.yml`), MySQL
+  runs with `innodb_flush_log_at_trx_commit=1` and `sync_binlog=1`, and keeps
+  binary logs for `MYSQL_BINLOG_EXPIRE_SECONDS` (default 604800, 7 days).
+  Before, production inherited the development file's `--skip-log-bin` and
+  `innodb_flush_log_at_trx_commit=2`.
+  - `docker compose up -d` recreates the `mysql` container, so the database
+    restarts briefly.
+  - The binary logs live in the `mysql_data` volume and hold a week of
+    writes. Check free disk.
+  - Writes are slightly slower.
+  - The ARM override and the Unraid templates are unchanged and do not get
+    these settings. See `KNOWN_LIMITATIONS.md`.
+- **Document uploads on an existing `uploads` volume** (#4992). The backend
+  image now creates `/app/uploads` owned by `appuser`, so a new volume is
+  writable. A volume created from an earlier image can still be owned by
+  `root`, and uploads to it fail with HTTP 500 and a `PermissionError`.
+  Rebuilding does not change it. Check with
+  `docker compose exec backend stat -c '%u:%g %a' /app/uploads`; if it reports
+  `0:0`, follow "Local uploads fail with `PermissionError`" in
+  `TROUBLESHOOTING.md`.
+- **Additive API changes** a script or integration may notice:
+  `POST /admin-hours/entries/bulk-approve` returns `skipped_self` beside
+  `approved_count` (#4998); outgoing generic webhooks carry an
+  `X-Webhook-Delivery` id that stays the same on each retry, so a receiver can
+  ignore one it has already handled (#4966); an event's RSVP list carries an
+  optional `excuse_request_status`, and two new `series-eligibility` GET routes
+  serve the series excuse form (#4973). Nothing is removed.
+- **Deleting a document or folder queues its files** (#4997). The stored
+  files are removed after the delete commits. One that cannot be removed is
+  retried by the hourly `pending_file_deletions` task (reason
+  `document_deleted`) instead of being left on disk.
+
+### Medical screening: appointment times, a calendar invite, a formatted physicals page and an editable due reminder (2026-12-06)
+
+Nothing blocks a restart. Three migrations run after `b911b3aee4e7` (the
+day-before reminder, above), each guarded and safe to run twice:
+
+- `1a54c458c998` (#4955) lets `email_templates.template_type` and
+  `scheduled_emails.template_type` hold `screening_expiry_reminder`. Its
+  downgrade deletes rows of that type, a department's edits included.
+- `c9558088051d` (#4960) adds `screening_info_pages.content_format`
+  (`NOT NULL`, default `text`). Existing pages read `text` and display exactly
+  as before until an officer saves them.
+- `dc867b3cb490` (#4961) adds `screening_records.scheduled_time` (`TIME NULL`)
+  and `screening_schedule_notices.scheduled_time_key`
+  (`VARCHAR(5) NOT NULL DEFAULT ''`), and widens the notice table's unique key
+  to `(screening_record_id, scheduled_date, scheduled_time_key)`. Existing
+  records stay "date, no time". The downgrade keeps only the newest
+  confirmation of each record and day, so the old key can be restored.
+
+**What members will notice.** The 90/60/30/7-day screening reminder is now
+the **Medical Screening Due Reminder** template (Communications → Email
+Templates). It keeps its subject, but its default now links to the physicals
+information page and lists the office posted there, instead of the
+dashboard. Switching it off marks reminders as sent without sending them, so
+switching it back on sends no backlog. The **Medical Screening Scheduled**
+confirmation now attaches `appointment.ics`, always titled "Medical
+appointment", and the record form has an **Email the member a confirmation**
+box, ticked by default, to skip it.
+
 ### Applicants are emailed about their physical; recruitment can be paused; fundraising goals on the Support page; one form to decline and ask to be excused (2026-12-05)
 
 Nothing blocks a restart. Three migrations, all additive, each skipping a step

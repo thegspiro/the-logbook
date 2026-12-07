@@ -62,7 +62,7 @@ const provider = {
   organization_id: 'org-1',
   name: 'Vector Solutions',
   provider_type: 'vector_solutions',
-  is_active: true,
+  active: true,
   auto_sync_enabled: false,
   sync_interval_hours: 24,
   created_at: '2026-08-01T00:00:00Z',
@@ -497,6 +497,17 @@ describe('ExternalTrainingPage — manual report upload', () => {
     renderWithRouter(<ExternalTrainingPage />);
 
     expect(await screen.findByLabelText(/Upload a Target Solutions completions report/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sync Now' })).toBeEnabled();
+  });
+
+  it('does not offer sync or report upload on an inactive provider', async () => {
+    mockGetProviders.mockResolvedValue([{ ...targetSolutions, active: false }]);
+    renderWithRouter(<ExternalTrainingPage />);
+
+    expect(await screen.findByText('Inactive')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sync Now' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Upload a Target Solutions completions report/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit provider' })).toBeEnabled();
   });
 
   it('offers no upload for other providers', async () => {

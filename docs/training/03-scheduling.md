@@ -101,7 +101,12 @@ that has turned shift reports off, you land on **Schedule** instead.
 
 The **Schedule** tab shows shifts on a calendar. Choose **Month** or **Week**
 at the top. Use the arrows to move back or forward, and **Today** to come back
-to the current date. On a phone you get the month view, with a coloured bar
+to the current date. _(2026-12-06)_ The arrows move the selected day with
+you: in **Week** it moves to the same weekday in the new week, and in
+**Month** it keeps the day number (the 31st becomes the last day of a shorter
+month). Before, the day panel stayed on the old date and said "No shifts
+scheduled". Switching from **Week** to **Month** on a week that spans two
+months opens the month of the day you selected. On a phone you get the month view, with a coloured bar
 for each shift. Both views list every shift in the range; a busy month is no
 longer cut off after 500 shifts.
 

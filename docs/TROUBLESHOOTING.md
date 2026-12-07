@@ -8376,8 +8376,8 @@ INFO:     Uvicorn running on http://0.0.0.0:3001
 
 ### API
 
-- `http://YOUR-IP:7881/docs` → FastAPI documentation
-- `http://YOUR-IP:7881/health` → Health status JSON
+- `http://YOUR-IP:7881/docs` → FastAPI documentation, only when `ENABLE_DOCS=true` (off by default; see `unraid/QUICK-START.md`)
+- `http://YOUR-IP:7881/health` → Health status JSON: `healthy`, `degraded` (HTTP 200) or `unhealthy` (HTTP 503)
 
 ---
 

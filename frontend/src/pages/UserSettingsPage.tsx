@@ -59,6 +59,7 @@ import { getErrorMessage } from '../utils/errorHandling';
 import { blankToNull } from '../utils/formValues';
 import { useRanks } from '../hooks/useRanks';
 import { usePushNotifications } from '../hooks/usePushNotifications';
+import { useEnabledModules } from '../hooks/useEnabledModules';
 import { SettingsLayout, type SettingsSection } from '../components/settings/SettingsLayout';
 import { SettingsToggle } from '../components/settings/SettingsToggle';
 import { BottomNavigationSettings } from '../components/settings/BottomNavigationSettings';
@@ -160,6 +161,8 @@ export const UserSettingsPage: React.FC = () => {
   const { user, endSessionLocally } = useAuthStore();
   const navigate = useNavigate();
   const { rankOptions } = useRanks();
+  const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
+  const notificationsOn = !modulesLoading && isModuleOn('notifications');
   const { theme, setTheme } = useTheme();
   const location = useLocation();
   const forcePasswordChange =
@@ -251,7 +254,7 @@ export const UserSettingsPage: React.FC = () => {
   const [emailNotifications, setEmailNotifications] = useState(true);
   // Per-device web push; separate from the account-level email/SMS prefs below
   // because a subscription belongs to this browser, not to the user record.
-  const push = usePushNotifications();
+  const push = usePushNotifications(notificationsOn);
   const [smsNotifications, setSmsNotifications] = useState(true);
   // Which optional emails the member receives. The list comes from the
   // backend so a kind the department has made required is never offered
