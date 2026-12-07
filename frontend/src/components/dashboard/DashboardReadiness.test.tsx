@@ -66,6 +66,13 @@ describe('DashboardReadiness', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
+  it('shows a noninteractive verdict when there is no available destination', () => {
+    render(<DashboardReadiness certs={[cert()]} />);
+
+    expect(screen.getByText('Clear to respond')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   describe('physicals link', () => {
     const due = { total_requirements: 1, non_compliant_count: 0, expiring_soon_count: 1 };
     const fine = { total_requirements: 1, non_compliant_count: 0, expiring_soon_count: 0 };

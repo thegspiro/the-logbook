@@ -208,8 +208,8 @@ describe('createApiClient', () => {
     // Teardown is delegated to handleExpiredSession(), which owns clearing the
     // session hint, purging the response cache, and the /login redirect — and
     // deliberately skips the redirect inside the onboarding flow.
-    it('hands off to handleExpiredSession when the refresh fails', async () => {
-      mockPerformSharedRefresh.mockRejectedValue(new Error('refresh rejected'));
+    it('hands off to handleExpiredSession when the refresh rejects the session', async () => {
+      mockPerformSharedRefresh.mockRejectedValue(axiosLikeFailure(401, '/auth/refresh'));
       const seen: InternalAxiosRequestConfig[] = [];
       const api = withAdapter(createApiClient(), failThenOkAdapter(401, 99, seen));
 
@@ -227,7 +227,8 @@ describe('createApiClient', () => {
       mockPerformSharedRefresh.mockRejectedValue(axiosLikeFailure(503, '/auth/refresh'));
       const api = withAdapter(createApiClient(), failThenOkAdapter(401, 99, []));
 
-      await expect(api.get('/protected')).rejects.toThrow();
+      await expect(api.get('/protected')).rejects.toMatchObject({ response: { status: 503 } });
+      expect(mockHandleExpiredSession).not.toHaveBeenCalled();
     });
 
     // The reporter filters 401s as routine session expiry, so reporting the
@@ -252,7 +253,7 @@ describe('createApiClient', () => {
 
       await api.get('/protected').catch(() => undefined);
 
-      expect(mockHandleExpiredSession).toHaveBeenCalledTimes(1);
+      expect(mockHandleExpiredSession).not.toHaveBeenCalled();
       expect(mockReportApiError).not.toHaveBeenCalled();
     });
 

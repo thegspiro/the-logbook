@@ -18,6 +18,7 @@ import {
   AlertCircle,
   RefreshCw,
   Send,
+  Undo2,
   Archive,
   Trash2,
   Globe,
@@ -255,6 +256,29 @@ const FormsPage: React.FC = () => {
     } catch (err: unknown) {
       const message = getErrorMessage(err, 'Failed to publish form');
       setError(message);
+    }
+  };
+
+  const handleUnpublish = async (form: FormDef) => {
+    const proceed = await confirm({
+      title: 'Unpublish this form?',
+      message: (
+        <>
+          <strong>{form.name}</strong> will return to draft and stop accepting submissions. Existing submissions are
+          kept.{form.is_public && ' The public link will stop working until you publish it again.'}
+        </>
+      ),
+      confirmLabel: 'Unpublish',
+      cancelLabel: 'Cancel',
+      variant: 'warning',
+    });
+    if (!proceed) return;
+
+    try {
+      await formsService.updateForm(form.id, { status: FormStatus.DRAFT });
+      await loadData();
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to unpublish form'));
     }
   };
 
@@ -910,6 +934,17 @@ const FormsPage: React.FC = () => {
                         >
                           <Plug className="h-3.5 w-3.5" aria-hidden="true" />
                           Integrations
+                        </button>
+                      )}
+                      {canManage && form.status === FormStatus.PUBLISHED && (
+                        <button
+                          onClick={() => {
+                            void handleUnpublish(form);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-1.5 text-xs font-medium text-yellow-800 transition-colors hover:bg-yellow-500/20 dark:text-yellow-400"
+                        >
+                          <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Unpublish
                         </button>
                       )}
                       {canManage && form.status === FormStatus.PUBLISHED && (

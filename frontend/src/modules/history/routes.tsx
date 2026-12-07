@@ -8,6 +8,7 @@
 
 import { Suspense } from 'react';
 import { Route } from 'react-router';
+import { LoadingSpinner } from '../../components/LoadingSpinner';
 import { ProtectedRoute } from '../../components/ProtectedRoute';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 
@@ -58,7 +59,9 @@ export function getHistoryRoutes() {
         path="/history/people"
         element={
           <ProtectedRoute requiredModule="history" moduleLabel="History">
-            <HistoryPeoplePage />
+            <Suspense fallback={<LoadingSpinner message="Loading past members…" />}>
+              <HistoryPeoplePage />
+            </Suspense>
           </ProtectedRoute>
         }
       />

@@ -24,7 +24,7 @@ from fastapi import (
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from loguru import logger
 from sqlalchemy import select
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -2257,13 +2257,21 @@ async def refresh_token(
             detail="This session was just refreshed by another request.",
             error_code=ErrorCode.AUTH_REFRESH_SUPERSEDED,
         )
-    except OperationalError as exc:
-        logger.error(f"Database connection error during token refresh: {exc}")
+    except OperationalError:
+        # SQLAlchemy exceptions can include the raw tokens as bound parameters.
+        logger.error("Database connection error during token refresh")
         raise CodedHTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service temporarily unavailable. Please try again in a few moments.",
             error_code=ErrorCode.SYS_DB_UNAVAILABLE,
-        )
+        ) from None
+    except SQLAlchemyError as exc:
+        logger.error("Database error during token refresh: {}", type(exc).__name__)
+        raise CodedHTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal server error",
+            error_code=ErrorCode.SYS_INTERNAL_ERROR,
+        ) from None
 
     if not new_access_token or not new_refresh_token:
         raise CodedHTTPException(
