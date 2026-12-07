@@ -288,13 +288,19 @@ in error.]**
 
 ### REVERSING AN APPROVAL (17:15 – 18:15)
 
-**[SCREEN: An already-approved submission → the "Reverse Approval" action.]**
+**[SCREEN: The member's Training History → the "Void" action on the record the
+approval created.]**
 
-> "Approved the wrong submission? On an approved submission, **Reverse Approval**
-> unwinds the whole thing — it voids the record that approval created, takes back
-> the pipeline credit it applied, and sends the submission back to **pending
-> review** so you can re-decide. Reject it, or re-approve it with corrected hours.
-> Either way, the requirement math fixes itself."
+**[PRODUCTION NOTE: Corrected 2026-12-07. An earlier take filmed a "Reverse
+Approval" action on the submission. No screen offers one: the API has
+`POST /training/submissions/{id}/reverse-approval`, but the app does not call
+it. Guide 02 ("What if you approved a submission by mistake?") gives the
+on-screen route.]**
+
+> "Approved the wrong submission? Open the member's **Training History** and
+> void the record that approval created, with a reason. The pipeline credit it
+> applied comes back off, and the requirement math fixes itself. If part of it
+> should still count, ask the member to submit it again with corrected hours."
 
 ### WHEN THE PIPELINE CAN'T FINISH A MEMBER (about 0:30)
 

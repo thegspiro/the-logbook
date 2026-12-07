@@ -845,6 +845,13 @@ The **Roster** tab lists each member with their progress through the pipeline,
 a link to their full progress, and a **Remove** action. **Add member** puts
 someone on a cohort that is already running.
 
+_(2026-12-07)_ **Add member** opens **Add a member to this cohort**: type at
+least 2 letters of the member's name in **Search members by name** and choose
+them from the list. Where a membership number is on file, it shows beside the
+name (for example "#1042"), so two members with the same name can be told
+apart. Before, the window loaded the department's inventory member list, which
+a training officer without inventory access could not open.
+
 **A member who joins late** is signed up for every class still to come, but not
 for classes already held. Each missed class needs a decision from you. The
 roster shows how many are waiting ("2 classes held before they joined —
@@ -2333,6 +2340,13 @@ members submitted and that is waiting for review.
    your note in an in-app notification. On an approval the note is optional.
 
 ![Review Submissions page listing pending training submissions](./images/02-18-review-submissions.png)
+
+**Approved submissions show the record as it now stands** _(2026-12-07)_.
+Under **All Submissions** (or with the status filter on **Approved**), an
+approved submission shows the course, hours, dates and certificate details of
+the training record it created, and **Edit Training Record** starts from those
+values. Before, it kept showing what the member first submitted, so hours
+changed at approval or edited afterwards looked as if they had not been saved.
 
 **If the list cannot be loaded** _(2026-12-01)_, the page says _"The
 submissions could not be loaded, so some may be waiting that are not shown."_
@@ -4883,6 +4897,9 @@ The page has four tabs:
 - **Providers** — one card per provider, with its name and platform, whether
   it is active, when it last synced and how often it syncs on its own. Along
   the bottom are **Test**, **Fetch Categories**, **Sync Now** and **Mappings**.
+  _(2026-12-07)_ An **Inactive** (deactivated) provider's card has no **Sync
+  Now** or, for Target Solutions, **Upload Report**; before, both were shown
+  and failed when used.
 - **Import Queue** — per provider, the records waiting for review and the ones
   that failed. A count that reaches the page limit means "at least this many".
 - **Sync History** — the provider's last 25 runs (scheduled pulls, daily
@@ -6616,6 +6633,9 @@ _(2026-12-05)_ The preview PDF lets a section run on to the next page between
 two items, instead of moving the whole section and leaving most of a page
 blank. An item is never split, and a section's heading stays with its first
 item. A signed evaluation's PDF still keeps each section on one page.
+_(2026-12-07)_ A page a section runs onto opens with the section's heading
+again, marked "(continued)", so a reader knows which section the page carries
+on.
 
 ![The New template dialog with Annual Evaluation with Officer Sections chosen as the starter: the Officer ranks tick boxes, none ticked yet, and Create and open builder greyed out until one is](./images/02-147-evaluation-officer-starter.png)
 
@@ -6775,6 +6795,16 @@ or signed another approval on it (when an approval would move). The new person
 gets the usual **Evaluation Waiting on You** email for any step already open.
 The member is not emailed; they see the new name on the evaluation. Each
 evaluation moved is recorded in the audit log.
+
+**An evaluator whose account was deleted** _(2026-12-07)_. If an evaluator's
+account was deleted outright rather than archived, their evaluations in
+progress are left with no evaluator, and before this the only thing you could
+do with one was delete it. **Hand over the work of** now also lists **Deleted
+account**, after the people, with how many such evaluations the period holds.
+Choose it, choose who takes the work under **To**, and continue as above: the
+evaluator's part of each moves to that person, any draft included. Approval
+and calibration steps are not moved from **Deleted account**; a step with
+nobody named follows its position.
 
 ### The last review _(2026-11-20)_
 
@@ -7032,6 +7062,15 @@ member rated Meets on every item read as failing.
 - **The evaluator may give a section, or the overall, a different grade.** A
   reason is required at submit, both grades are reported, and a regraded section
   counts in the overall at the grade given.
+  _(2026-12-07)_ The **Your grade** list opens on the calculated grade by
+  name, marked "(calculated)" (for example **Meets expectations
+  (calculated)**), which follows your ratings as they change. Below it every
+  grade is listed by name, the calculated one included. A grade you pick by
+  name is kept as your own: picked at the calculated grade it needs no reason,
+  and a note under the list says it will stay if later ratings change the
+  calculated grade, when you will be asked why. Choose the "(calculated)"
+  entry to go back to following the calculation. The record and the PDF show
+  your grade only where it differs from the calculated one.
 - The builder has **Graded by section**, a weight per section, per-section and
   across-section totals, and a live preview. The evaluation screen, the preview
   and the PDF all use one calculation, so they agree. The PDF shows a grade line

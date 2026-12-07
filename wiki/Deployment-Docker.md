@@ -337,6 +337,9 @@ docker compose ps
 The backend runs pending migrations when it starts. For a production
 deployment, also run the preflight check before the restart —
 [Production → Updating in Production](Deployment-Production#updating-in-production).
+If it then fails with a schema error, keep the volumes (`down -v` deletes all
+data) and follow
+[Recover from a failed upgrade](https://github.com/thegspiro/the-logbook/blob/main/docs/BACKUP.md#recover-from-a-failed-upgrade).
 
 ---
 
