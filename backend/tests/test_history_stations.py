@@ -883,6 +883,45 @@ class TestTimeline:
         )
         assert [e["label"] for e in entries] == ["Central Station opened", "Here"]
 
+    async def test_a_closing_some_day_that_year_follows_the_opening(
+        self, db_session, dept
+    ):
+        """ "Closed in 1972" is stored as 1 January 1972; it still follows an
+        opening on 15 June 1972, and keeps the date it was given."""
+        station = await _station(
+            db_session,
+            dept,
+            opened_date=date(1972, 6, 15),
+            opened_precision=DatePrecision.DAY,
+            closed_date=date(1972, 1, 1),
+            closed_precision=DatePrecision.YEAR,
+        )
+        truck = await _apparatus(
+            db_session,
+            dept,
+            in_service_date=date(1972, 6, 15),
+            in_service_precision=DatePrecision.DAY,
+            out_of_service_date=date(1972, 1, 1),
+            out_of_service_precision=DatePrecision.YEAR,
+        )
+        timeline = HistoryTimelineService(db_session)
+        own = await timeline.for_station(
+            dept.keeper, await _reload(db_session, station)
+        )
+        assert [(e["kind"], e["date"]) for e in own] == [
+            ("station_opened", date(1972, 6, 15)),
+            ("station_closed", date(1972, 1, 1)),
+        ]
+        assert all("_record_start" not in e for e in own)
+        decade = await timeline.decade(dept.keeper, 1970)
+        assert [e["kind"] for e in decade] == [
+            "apparatus_in",
+            "station_opened",
+            "apparatus_out",
+            "station_closed",
+        ]
+        assert truck.id in {e["record_id"] for e in decade}
+
 
 class TestClearance:
     async def test_a_station_goes_through_the_clearance_list(self, db_session, dept):
@@ -996,6 +1035,30 @@ class TestPublic:
         ]
         feed = await service.feed(records, None, 10)
         assert [f["type"] for f in feed] == ["station"]
+
+    async def test_the_website_timeline_puts_a_closing_after_its_opening(
+        self, db_session, dept
+    ):
+        await _go_public(
+            db_session,
+            await _station(
+                db_session,
+                dept,
+                opened_date=date(1972, 6, 15),
+                opened_precision=DatePrecision.DAY,
+                closed_date=date(1972, 1, 1),
+                closed_precision=DatePrecision.YEAR,
+            ),
+        )
+        service, records = await self._records(
+            db_session, dept, timeline=True, stations=True
+        )
+        entries = await service.timeline_entries(records)
+        assert [(e["kind"], e["date"]) for e in entries] == [
+            ("station_opened", date(1972, 6, 15)),
+            ("station_closed", date(1972, 1, 1)),
+        ]
+        assert all("_record_start" not in e for e in entries)
 
     async def test_the_website_section(self, db_session, dept):
         public = await _go_public(

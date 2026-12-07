@@ -13,6 +13,7 @@ from app.schemas.history import (
     ServicePeriodWrite,
     StationNameWrite,
 )
+from app.services.history_service import _held_title_values
 from app.utils.partial_dates import ends_before_it_starts
 
 pytestmark = pytest.mark.unit
@@ -101,4 +102,34 @@ class TestTheWriteSchemas:
                 held_from_precision=DAY,
                 held_to_date=date(1971, 1, 1),
                 held_to_precision=YEAR,
+            )
+
+
+class TestTheServiceSave:
+    """The service-period save settles a held title's dates itself, after the
+    schema has accepted them, so it must apply the same rule."""
+
+    def test_a_title_ending_some_day_that_year_is_kept(self):
+        held = _held_title_values(
+            {
+                "held_from_date": date(1972, 6, 15),
+                "held_from_precision": "day",
+                "held_to_date": date(1972, 1, 1),
+                "held_to_precision": "year",
+            }
+        )
+        assert (held["held_from_date"], held["held_to_date"]) == (
+            date(1972, 6, 15),
+            date(1972, 1, 1),
+        )
+
+    def test_a_title_ending_a_year_before_is_refused(self):
+        with pytest.raises(ValueError, match="cannot end before"):
+            _held_title_values(
+                {
+                    "held_from_date": date(1972, 6, 15),
+                    "held_from_precision": "day",
+                    "held_to_date": date(1971, 1, 1),
+                    "held_to_precision": "year",
+                }
             )

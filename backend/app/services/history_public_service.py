@@ -49,7 +49,12 @@ from app.models.history import (
     StationFate,
 )
 from app.services import history_public_links as links
-from app.services.history_timeline_service import station_fate_text, today_days
+from app.services.history_timeline_service import (
+    RECORD_START,
+    order_timeline,
+    station_fate_text,
+    today_days,
+)
 from app.utils.markdown_render import render_markdown
 from app.utils.rich_text import sanitize_html
 
@@ -1024,6 +1029,7 @@ class HistoryPublicService:
             detail: Optional[str] = None,
             end: tuple[Any, Any, Any] = (None, None, False),
             event_type_name: Optional[str] = None,
+            record_start: Any = None,
         ) -> None:
             day = _iso_date(when)
             if day is None:
@@ -1044,6 +1050,7 @@ class HistoryPublicService:
                     "record_type": record_type,
                     "record_id": record_id if record_type else None,
                     "event_type_name": event_type_name,
+                    RECORD_START: _iso_date(record_start),
                 }
             )
 
@@ -1086,6 +1093,7 @@ class HistoryPublicService:
                 snap.get("out_of_service_circa"),
                 f"{name} left service",
                 detail=_DISPOSITION_TEXT.get(str(snap.get("disposition"))),
+                record_start=snap.get("in_service_date"),
             )
         # Loaded only while the Stations part is on, so an entry needs that
         # switch as well as the timeline's or today's own.
@@ -1112,6 +1120,7 @@ class HistoryPublicService:
                 snap.get("closed_circa"),
                 f"{name} closed",
                 detail=station_fate_text(fate),
+                record_start=snap.get("opened_date"),
             )
         people_on = self.is_on(records.settings, TYPE_PEOPLE)
         title_names = (
@@ -1152,8 +1161,7 @@ class HistoryPublicService:
                         f"{name} became {title}",
                         key_suffix=f":{held.get('title_id')}",
                     )
-        entries.sort(key=lambda e: (e["date"], e["kind"], e["label"], e["key"]))
-        return entries
+        return order_timeline(entries)
 
     async def decades(self, records: PublicRecords) -> list[dict[str, int]]:
         counts: dict[int, int] = {}

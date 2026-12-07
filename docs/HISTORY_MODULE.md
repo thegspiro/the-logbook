@@ -426,7 +426,11 @@ its own dates; search finds the station by any of them. Changing anything a
 reader sees, the names over time included, is substantial. A span is refused
 only when no reading of its dates fits: "closed in 1972" may follow "opened
 15 June 1972" (the same rule now holds for apparatus service, unit numbers,
-service periods and held titles).
+service periods and held titles, on the service-period save as well as in
+the request schema). Both timelines put such a closing (or an apparatus
+leaving service) after its opening: an end milestone sorts at its record's
+start date when that is later, and after anything else on the same day,
+while still showing the date it was given.
 
 **Where it is created and kept.** A station is still added by name, from the
 settings list or the "Add a station" page, and then filled in

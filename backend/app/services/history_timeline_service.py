@@ -132,6 +132,11 @@ class _Window:
         return out
 
 
+# The internal key an end milestone carries: the date its record began.
+RECORD_START = "_record_start"
+END_KINDS = frozenset({KIND_APPARATUS_OUT, KIND_STATION_CLOSED})
+
+
 def _entry(
     *,
     kind: str,
@@ -149,8 +154,9 @@ def _entry(
     detail: Optional[str] = None,
     event_type_id: Optional[str] = None,
     event_type_name: Optional[str] = None,
+    record_start: Optional[date] = None,
 ) -> dict[str, Any]:
-    return {
+    entry = {
         "key": f"{kind}:{record_id}{key_suffix}",
         "kind": kind,
         "date": when,
@@ -167,10 +173,33 @@ def _entry(
         "event_type_name": event_type_name,
         "publication_level": publication_level,
     }
+    if record_start is not None:
+        entry[RECORD_START] = record_start
+    return entry
 
 
-def _ordered(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    return sorted(entries, key=lambda e: (e["date"], e["kind"], e["label"], e["key"]))
+def order_timeline(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Oldest first, with each record's end after its start.
+
+    A partial date is stored as the first day of its period, so "closed in
+    1972" is held as 1 January 1972 and would sort before "opened 15 June
+    1972". An end milestone therefore sorts at its record's start date when
+    that is later, and after anything else on the same day; the date shown
+    is unchanged. The member timeline and the website both order with this.
+    The internal key is removed before the entries are returned."""
+
+    def key(entry: dict[str, Any]) -> tuple[Any, ...]:
+        when = entry["date"]
+        is_end = entry["kind"] in END_KINDS
+        start = entry.get(RECORD_START)
+        if is_end and start is not None and start > when:
+            when = start
+        return (when, is_end, entry["kind"], entry["label"], entry["key"])
+
+    ordered = sorted(entries, key=key)
+    for entry in ordered:
+        entry.pop(RECORD_START, None)
+    return ordered
 
 
 def today_days(today: date) -> list[tuple[int, int]]:
@@ -317,6 +346,7 @@ class HistoryTimelineService:
                         circa=item.out_of_service_circa,
                         label=f"{item.name} left service",
                         detail=_DISPOSITION_TEXT.get(item.disposition),
+                        record_start=item.in_service_date,
                         record_type="apparatus",
                         record_id=item.id,
                         publication_level=item.publication_level,
@@ -416,6 +446,7 @@ class HistoryTimelineService:
                         circa=item.closed_circa,
                         label=f"{item.name} closed",
                         detail=STATION_FATE_TEXT.get(item.fate),
+                        record_start=item.opened_date,
                         record_type="station",
                         record_id=item.id,
                         publication_level=item.publication_level,
@@ -561,7 +592,7 @@ class HistoryTimelineService:
         event_type_id: Optional[str] = None,
     ) -> list[dict[str, Any]]:
         window = _Window(start=date(decade, 1, 1), end=date(decade + 9, 12, 31))
-        return _ordered(
+        return order_timeline(
             await self._department(viewer, window, self._kinds(kinds), event_type_id)
         )
 
@@ -572,7 +603,9 @@ class HistoryTimelineService:
         oldest first. *today* is the department's date, chosen by the
         caller."""
         window = _Window(end=date(today.year - 1, 12, 31), days=today_days(today))
-        return _ordered(await self._department(viewer, window, DEPARTMENT_KINDS, None))
+        return order_timeline(
+            await self._department(viewer, window, DEPARTMENT_KINDS, None)
+        )
 
     # ------------------------------------------------------------------
     # A person's and an apparatus's own timelines
@@ -591,7 +624,7 @@ class HistoryTimelineService:
         entries += await self._titles(
             viewer, window, member_id=person.id, flagged_only=False
         )
-        return _ordered(entries)
+        return order_timeline(entries)
 
     async def for_apparatus(
         self, viewer: Viewer, apparatus: HistoryApparatus
@@ -606,7 +639,7 @@ class HistoryTimelineService:
             frozenset({KIND_APPARATUS_IN, KIND_APPARATUS_OUT, KIND_DESIGNATION}),
             apparatus_id=apparatus.id,
         )
-        return _ordered(entries)
+        return order_timeline(entries)
 
     async def for_station(
         self, viewer: Viewer, station: HistoryStation
@@ -620,4 +653,4 @@ class HistoryTimelineService:
             frozenset({KIND_STATION_OPENED, KIND_STATION_CLOSED}),
             station_id=station.id,
         )
-        return _ordered(entries)
+        return order_timeline(entries)
