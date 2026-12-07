@@ -3356,7 +3356,7 @@ class EventService:
             .values(dietary_restrictions=user.event_dietary_restrictions)
             .execution_options(synchronize_session=False)
         )
-        return int(accessibility.rowcount or 0)
+        return int(getattr(accessibility, "rowcount", 0) or 0)
 
     async def clear_expired_rsvp_needs(
         self, organization_id: UUID | str, now: Optional[datetime] = None
@@ -3392,7 +3392,7 @@ class EventService:
             .values(dietary_restrictions=None, accessibility_needs=None)
             .execution_options(synchronize_session=False)
         )
-        return int(result.rowcount or 0)
+        return int(getattr(result, "rowcount", 0) or 0)
 
     async def create_or_update_rsvp(
         self,
