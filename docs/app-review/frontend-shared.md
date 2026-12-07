@@ -2,9 +2,109 @@
 
 **Prefix:** `FE` · **Iteration:** B27 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-31 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7) · **(final Tier B item)**
+2026-10-31 (pass 5), 2026-11-30 (pass 6), 2026-12-03 (pass 7),
+2026-12-05 (pass 8) · **(final Tier B item)**
 
 ---
+
+## Pass 8 (2026-12-05) — three shared components (3 fixed, 0 flagged)
+
+Lens for this pass: the shared layer's delta since pass 7 — chiefly the one form
+to decline and ask to be excused (`3d5d50597`), the documents service's server
+filenames, the error reporter's physicals redaction, the Short Links and
+physicals navigation entries, the election screens and the long-text wrapping
+sweep — and pass 7's not-done item. Hooks, services and stores were read against
+the backend endpoints they call; the shared components separately. Each fix has
+a test committed before it and seen red on the unfixed code.
+
+The partial RSVP save findings (FE2-22 and FE2-23) are covered by the
+[B17 Events review](events.md) as EV2-51 and EV2-52.
+
+### Fixed — shared components
+
+#### FE8-C1 — LOW — A tapped tooltip never dismissed itself — ✅ FIXED
+
+A tap shows the tooltip with a two-second auto-hide, but the browser's
+compatibility mouseover and, on a focusable child, a focus event followed and
+cancelled it, so the tooltip stayed over the content until the next tap
+elsewhere. `show()` now leaves a pending tap's auto-hide alone
+(`components/ux/Tooltip.tsx`).
+
+#### FE8-C2 — LOW — DateRangePicker: an unattached label, a menu Escape could not close, small presets — ✅ FIXED
+
+On Scheduling reports, Event analytics, Equipment-check reports and Skills-testing
+records:
+
+- the visible label was a `<label>` with no control, so neither date field was
+  named by it; it now names the two fields as a group;
+- the Presets menu closed only on a click of its scrim, so a keyboard user could
+  not put it away; Escape now closes it and returns focus to the button;
+- the preset items were about 32px tall on touch and now carry `touch:min-h-11`.
+
+`DateRangePicker` is in the entry chunk. Escape is handled inline rather than
+through `useEscapeToClose` to keep the first-load cost down.
+
+Follow-up (PR review): on a narrow Equipment Check Reports screen the picker
+sits inside a `Modal`, and `useDialog` listens for Escape on the document in the
+bubble phase. The menu's Escape bubbled on to it, so it closed the whole date
+dialog instead of just the menu. The handler now stops propagation, and only
+when it is closing an open menu, so a second Escape still closes the dialog.
+`DateRangePicker.test.tsx` covers both presses inside a real `Modal`.
+
+#### FE8-C3 — LOW — A long link or path in minutes ran out of its card on a phone — ✅ FIXED
+
+`RichText` let no unbroken token wrap, in either branch: Minutes detail, public
+minutes, Suggestions and History articles. Both containers now carry
+`wrap-break-word`, which is inherited by the links in the rich subset. Nothing is
+hidden or shortened. This is the case the `LinkifiedText` sweep (`894906371`) did
+not reach.
+
+### Pass 7's not-done item
+
+`loadTest` and `loadSummary` in the skills-testing store were given request
+sequences by the security review's pass 19 (`466794c5d`), with tests. Nothing was
+added here. `cacheIfExamining` runs before the sequence check but compares the
+examiner with the signed-in user when the answer arrives, so a late load cannot
+write the previous examiner's test to the offline copy.
+
+### Observations (not findings)
+
+- If ElectionResults' refresh after a vote fails, the tally on screen gives way to
+  "Results not available yet", and the fetch has no request sequence. Small; a
+  product call.
+- `InlineEdit` has no consumers, and its Save and Cancel buttons lack
+  `type="button"`.
+
+### Verified good ✅
+
+- `useExcuseRequestForm`: the request is validated before anything is saved, blank
+  fields are omitted on create, documents go only where the workflow takes them.
+- `attendanceWaiverService.declinedWithoutAsking` matches the 204 route on the
+  training and meeting routers; the eligibility types match the schema.
+- Document downloads take the server's filename with a fallback, `/documents` is
+  never cached, and `file_name` is nullable on both sides.
+- The error reporter's `/physicals/` redaction covers the page and the public API,
+  and no signed-in path contains it.
+- `PublicRecruitmentPause`, `ModuleSettingsData.links` and the ballot item label
+  match their schemas' casing (Pitfall #5).
+- Short Links' nav, top nav, command palette and breadcrumb entries use the same
+  module and permission gates as the route and the backend; `/links`,
+  `/links/:linkId` and `/physicals/:token` are in all three route registries
+  (Pitfall #30a).
+- The election screens' re-read after a refused vote cannot race a proxy switch;
+  the CommandPalette's highlighted row, Enter target and `aria-activedescendant`
+  agree.
+
+### Completion gate
+
+- From `frontend/`: `npm run typecheck`, `npm run typecheck:tests` and
+  `eslint src --max-warnings 0` are clean. Hooks, stores, services, utils,
+  contexts, event detail: 226 files / 2980 tests passed; `components/ux`,
+  `components/layout` and the integrity tests: 127 files / 1223 passed; each new
+  test passes alone with `-t`.
+- After rebasing, the build and `check-initial-bundle.mjs` pass at 403.1 KB
+  gzipped under the existing 407 KB budget.
+- `check_route_permissions.py --strict`: 351 routes, 0 errors. No backend change.
 
 ## Pass 7 (2026-12-03) — an RSVP that erased its accommodation, sessions that outlived sign-out, and what pass 6 left undone (8 fixed, 0 flagged)
 
