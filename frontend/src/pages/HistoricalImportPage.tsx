@@ -187,7 +187,7 @@ const UploadStep: React.FC<UploadStepProps> = ({ onParsed, matchBy, onMatchByCha
         {uploading ? (
           <div className="space-y-3">
             <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-red-500 border-t-transparent" />
-            <p className="text-theme-text-muted">Parsing {fileName}...</p>
+            <p className="text-theme-text-muted wrap-break-word">Parsing {fileName}...</p>
           </div>
         ) : (
           <>

@@ -163,12 +163,12 @@ export const StorePaymentsTab: React.FC<StorePaymentsTabProps> = ({ onChanged })
           {events.map((event) => (
             <div key={event.id} className="card space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <p className="text-theme-text-primary text-lg font-semibold">
                     {formatCurrency(Number(event.amount))}{' '}
                     <span className="text-theme-text-muted text-sm font-normal">{event.currency}</span>
                   </p>
-                  <p className="text-theme-text-secondary text-sm">
+                  <p className="text-theme-text-secondary text-sm wrap-break-word">
                     {event.payerName || event.payerEmail || 'Unknown payer'} &middot; {event.provider}
                   </p>
                   <p className="text-theme-text-muted text-xs">{formatDateTime(event.receivedAt, tz)}</p>

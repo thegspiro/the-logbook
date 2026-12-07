@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.platypus import KeepTogether, Paragraph, Spacer
+from reportlab.platypus import Flowable, KeepTogether, Paragraph, Spacer
 
 from app.utils.election_pdf_style import (
     BOTTOM_MARGIN,
@@ -54,6 +54,39 @@ PREVIEW_NOTICE = "NOT A RECORD"
 # a member's figures in it, a page without the mark could be taken for that
 # member's record.
 _draw_preview_mark = page_mark(PREVIEW_MARK, PREVIEW_NOTICE)
+
+
+class _ContinuedHeading(Flowable):
+    """A section's heading again, printed only at the top of a page.
+
+    It goes before each item after a section's first. Where the item follows
+    another on the same page it takes no room; where a page break fell before
+    the item, the reader is told which section the page carries on.
+    """
+
+    # The gap a heading band has before the text under it (see ``padded``).
+    _GAP = 8
+
+    def __init__(self, band: Any) -> None:
+        super().__init__()
+        self._band = band
+        self._shown = False
+
+    def wrap(self, availWidth: float, availHeight: float) -> Tuple[float, float]:
+        # The frame is known only while it places this flowable. KeepTogether
+        # measures its content without one, and so counts the heading as
+        # nothing: an item that fits where it stands is not moved for the
+        # sake of a heading it will not print.
+        frame = getattr(self, "_frame", None)
+        self._shown = bool(frame is not None and frame._atTop)
+        if not self._shown:
+            return 0, 0
+        width, height = self._band.wrapOn(self.canv, availWidth, availHeight)
+        return width, height + self._GAP
+
+    def draw(self) -> None:
+        if self._shown:
+            self._band.drawOn(self.canv, 0, self._GAP)
 
 
 def _multiline(text: Any) -> str:
@@ -252,7 +285,17 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
         if groups[0]:
             lead.append(padded(groups[0]))
         story.append(KeepTogether(lead))
-        story.extend(KeepTogether([padded(group, lead=False)]) for group in groups[1:])
+        story.extend(
+            KeepTogether(
+                [
+                    _ContinuedHeading(
+                        heading_band(f"{heading} (continued)", [], styles)
+                    ),
+                    padded(group, lead=False),
+                ]
+            )
+            for group in groups[1:]
+        )
         story.append(Spacer(1, 14))
 
     summary: List[Any] = []
