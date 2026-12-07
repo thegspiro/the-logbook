@@ -212,6 +212,17 @@ frontend/src/modules/medical-screening/
 
 The router's module gate applies to both.
 
+### Member self-service _(2026-12-07)_
+
+| Method | Path                                                                   | Permission    | Description                                                                                                                                                                                                        |
+| ------ | ---------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/api/v1/medical-screening/my/screenings`                              | Authenticated | The caller's own applicable requirements, each with its grade, last done date and open appointment, plus `claims_admin_hours`. No result, provider or notes                                                        |
+| `PUT`  | `/api/v1/medical-screening/my/screenings/{requirement_id}/appointment` | Authenticated | Book or move the caller's own appointment (`scheduled_date`, optional `scheduled_time`, `notify`). 400 for a past date; 404 for a requirement that does not apply to the caller. Audited as a record create/update |
+| `POST` | `/api/v1/medical-screening/my/screenings/{requirement_id}/complete`    | Authenticated | Mark it done (`completed_date`, optional `hours_start` + `hours_end`, both or neither). 400 for a future date, a repeat on the same date, hours with no category set, or hours the admin-hours rules refuse        |
+
+Both writes act only on the caller's own records and set `self_recorded`.
+The router's module gate applies to all three.
+
 ### Physicals page by an applicant's private link _(2026-12-05)_
 
 | Method | Path                                                       | Permission         | Description                                                                                                    |
@@ -247,6 +258,8 @@ Main module page with:
 ### PhysicalsInfoPage _(2026-12-02)_
 
 `/medical-screening/info`, gated on the module only (`ProtectedRoute requiredModule`), with a **Physicals** entry in the side and top navigation for every member. Draws only the sections that hold text, links web addresses in the text sections and FAQ answers, and downloads each form through the Documents API.
+
+Since 2026-12-07 it opens with `MyPhysicalsPanel` ("Your physicals"): each requirement that applies to the member, its standing as the backend graded it, the booked appointment, and **Set date / Change date** (`MyAppointmentDialog`) and **Mark done** (`MyScreeningDoneDialog`). The panel draws nothing for a member with no applicable requirement.
 
 ### ComplianceDashboard
 
@@ -346,6 +359,34 @@ emails.
 
 The page shows **Last updated** with `updated_at` in the reader's timezone
 once the page is configured _(2026-12-05)_; a never-saved page shows none.
+
+### Member self-service _(2026-12-07)_
+
+`screening_self_service.py`. A member books, moves and marks done their own
+screenings from the physicals page (owner decision 2026-12-07).
+
+- **Which requirements.** The ones `MedicalScreeningService.applicable_requirements`
+  returns for the member, the same set the compliance roster grades against
+  (pitfall #29). Any other id is a 404.
+- **Booking.** Moves the member's open `scheduled` record for the requirement,
+  or creates one. A past date is refused: that is "mark done". With `notify`
+  (the default) the confirmation and its calendar invite go out exactly as when
+  an officer books it; the day-before reminder runs either way.
+- **Marking done.** Completes the open appointment, or creates a `completed`
+  record. It counts toward compliance at once and carries `self_recorded`, so
+  officers see the member recorded it. A future date, or a second completion
+  on the same date, is refused. The user row is locked and the records read
+  with `FOR UPDATE` (pitfall #27), so two taps make one record.
+- **Admin hours.** `screening_info_pages.admin_hours_category_id` (migration
+  `3aa46a733fcb`, nullable, `ON DELETE SET NULL`) names the category physicals
+  are credited to, chosen on the officer's info page form ("Credit physicals
+  to"). Only an active category in the organization is offered or accepted.
+  When it is set, the member may enter when the visit started and ended; the
+  service files a **pending** entry through `AdminHoursService.create_manual_entry`,
+  with its overlap, 24-hour and no-future checks, described only as
+  "Department physical". The record and the entry commit together, or neither
+  does. The applicant's page never carries the category.
+- **Scope.** Every applicable requirement type is offered, not only physicals.
 
 ### Scheduled-screening email _(2026-12-02)_
 
