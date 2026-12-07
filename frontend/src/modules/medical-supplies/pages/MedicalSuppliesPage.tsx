@@ -38,7 +38,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useEnabledModules } from '../../../hooks/useEnabledModules';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { getErrorMessage, isModuleDisabledError } from '../../../utils/errorHandling';
 import { useRegisterPullToRefresh } from '../../../hooks/useRegisterPullToRefresh';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { CardSortControl } from '../../../components/ux/CardSortControl';
@@ -290,20 +290,22 @@ function splitDetail(shelf: number, aboard: number): string | undefined {
 const MedicalSuppliesPage: React.FC = () => {
   const { checkPermission } = useAuthStore();
   const { confirm } = useConfirm();
+  const { isModuleOn } = useEnabledModules();
+  const [moduleDisabled, setModuleDisabled] = useState(false);
+  const medicalOn = isModuleOn('medical_supplies') && !moduleDisabled;
+  const inventoryOn = isModuleOn('inventory');
   // Either grant works: a department running one supply line holds the broad
   // one, a department that split the job holds the medical one.
   const canManage = checkPermission('inventory.manage_medical') || checkPermission('inventory.manage');
   // The cross-reference below points into the gear catalogue, which is
   // manager-only — a medical-only supply officer would be sent to Access
   // Denied by a sentence that was only ever an aside.
-  const canManageGear = checkPermission('inventory.manage');
+  const canManageGear = inventoryOn && checkPermission('inventory.manage');
   // Swapping and restocking truck stock already live in Inventory: the
   // per-apparatus inventory (swap) and the supply worklist (restock). Links
   // to them are offered only to a viewer those routes admit, with the same
   // grants their ProtectedRoutes ask for, so none of them leads to Access
   // Denied.
-  const { isModuleOn } = useEnabledModules();
-  const inventoryOn = isModuleOn('inventory');
   const canOpenApparatusInventory =
     inventoryOn &&
     (checkPermission('inventory.check_submit') ||
@@ -442,6 +444,7 @@ const MedicalSuppliesPage: React.FC = () => {
 
   const loadSections = useCallback(
     async (sections: Section[], { bypassCache = false }: { bypassCache?: boolean } = {}) => {
+      if (!medicalOn) return;
       const requestedFilterKey = itemQueryKey(debouncedSearch, categoryFilter, sortKey, page);
       setLoading((current) => ({ ...current, ...Object.fromEntries(sections.map((section) => [section, true])) }));
 
@@ -570,6 +573,10 @@ const MedicalSuppliesPage: React.FC = () => {
           } catch (reason: unknown) {
             if (superseded()) return;
             if (section === 'items' && controller?.signal.aborted) return;
+            if (isModuleDisabledError(reason)) {
+              setModuleDisabled(true);
+              return;
+            }
             setErrors((current) => ({
               ...current,
               [section]: getErrorMessage(reason, `Failed to load the ${SECTION_LABELS[section]}`),
@@ -585,6 +592,7 @@ const MedicalSuppliesPage: React.FC = () => {
       );
     },
     [
+      medicalOn,
       debouncedSearch,
       categoryFilter,
       sortField,
@@ -623,6 +631,7 @@ const MedicalSuppliesPage: React.FC = () => {
   // Only the filter needs these, and a page that cannot load them still lists
   // every supply, so a failure hides the filter rather than raising an alert.
   useEffect(() => {
+    if (!medicalOn) return;
     let cancelled = false;
     medicalSuppliesService
       .getStorageOptions()
@@ -635,7 +644,7 @@ const MedicalSuppliesPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [medicalOn]);
 
   useEffect(() => {
     void loadSectionsRef.current(ALL_SECTIONS);
@@ -811,6 +820,17 @@ const MedicalSuppliesPage: React.FC = () => {
       toast.error(getErrorMessage(err, 'Failed to retire supply'));
     }
   };
+
+  if (!medicalOn) {
+    return (
+      <EmptyState
+        icon={Stethoscope}
+        title="Medical Supplies is not enabled"
+        description="Your department has this module switched off. An administrator can turn it on under Settings → Modules."
+        headingLevel={1}
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">

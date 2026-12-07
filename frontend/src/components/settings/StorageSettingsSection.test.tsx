@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useState } from 'react';
 
@@ -167,5 +167,43 @@ describe('StorageSettingsSection — S3 endpoint', () => {
       name: 'https://old.example.org (saved, not offered by this installation)',
     });
     expect(saved).toBeDisabled();
+  });
+});
+
+describe('StorageSettingsSection — app review B21 pass 8: every field has a name', () => {
+  beforeEach(() => {
+    mockGetStatus.mockReset();
+    // The location panel's own load is not what these tests are about.
+    mockGetStatus.mockReturnValue(new Promise(() => {}));
+  });
+
+  it('names the platform choice and marks the chosen one', () => {
+    render(<Harness initial={{ platform: 's3' }} />);
+    const group = screen.getByRole('group', { name: 'Storage Platform' });
+    expect(within(group).getByRole('button', { name: /Amazon S3/, pressed: true })).toBeInTheDocument();
+    expect(within(group).getByRole('button', { name: /OneDrive/, pressed: false })).toBeInTheDocument();
+  });
+
+  it('names the OneDrive fields and the secret toggle', () => {
+    render(<Harness initial={{ platform: 'onedrive' }} />);
+    expect(screen.getByLabelText('Tenant ID')).toBeInTheDocument();
+    expect(screen.getByLabelText('Client ID')).toBeInTheDocument();
+    expect(screen.getByLabelText('Client Secret')).toHaveAttribute('type', 'password');
+    expect(screen.getByLabelText('SharePoint Site URL (optional)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show client secret' })).toBeInTheDocument();
+  });
+
+  it('names the S3 fields and the secret toggle', () => {
+    render(<Harness initial={{ platform: 's3' }} />);
+    expect(screen.getByLabelText('Access Key ID')).toBeInTheDocument();
+    expect(screen.getByLabelText('Secret Access Key')).toHaveAttribute('type', 'password');
+    expect(screen.getByLabelText('Bucket Name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Region')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show secret access key' })).toBeInTheDocument();
+  });
+
+  it('names the local storage path', () => {
+    render(<Harness initial={{ platform: 'local' }} />);
+    expect(screen.getByLabelText('Storage Path (optional)')).toBeInTheDocument();
   });
 });

@@ -82,7 +82,11 @@ See [ARCHITECTURE.md](https://github.com/thegspiro/the-logbook/blob/main/ARCHITE
 2. **Add Tests**: All new code should include appropriate tests
 3. **Follow Code Style**: Run `npm run lint` and `npm run format`
 4. **Pass CI/CD**: Ensure all tests pass in GitHub Actions
-5. **Get Reviews**: At least one maintainer must approve your PR
+5. **Get Reviews**: At least one maintainer must approve your PR. A
+   pull request from a branch of this repository also gets an automated
+   Claude review comment on each push, once the owner has set it up; it only
+   comments and cannot block a merge. See
+   [CONTRIBUTING.md](https://github.com/thegspiro/the-logbook/blob/main/CONTRIBUTING.md#pull-request-process)
 6. **Squash Commits**: Clean up commit history before merging
 
 `CHANGELOG.md` is closed to new entries — do not add one. See

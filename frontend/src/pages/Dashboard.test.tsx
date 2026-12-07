@@ -441,7 +441,7 @@ describe('Dashboard', () => {
       });
       expect(mockGetMyHoursHistory).not.toHaveBeenCalled();
       expect(mockGetMyTraining).not.toHaveBeenCalled();
-      expect(within(card).getAllByText('Unavailable')).toHaveLength(2);
+      expect(within(card).queryByText('Unavailable')).not.toBeInTheDocument();
       expect(within(card).getAllByText('0')).toHaveLength(2);
     });
 
@@ -459,6 +459,24 @@ describe('Dashboard', () => {
       });
       expect(within(card).getByText('2')).toBeInTheDocument();
       expect(within(card).getByText('Unavailable')).toBeInTheDocument();
+    });
+
+    it('offers only shortcuts and hours for modules the department runs', async () => {
+      mockGetEnabledModules.mockResolvedValue({ configured: true, enabled_modules: ['events'] });
+      mockGetAdminHoursSummary.mockResolvedValue({ totalHours: 8 });
+
+      renderWithRouter(<Dashboard />);
+
+      expect(await screen.findByText('Dashboard content loaded.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Clock In/ })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Next 30 Days' })).toBeInTheDocument();
+      for (const name of [/Log Training/, /Take a Shift/, /All Shifts/, /Older Items/]) {
+        expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+      }
+      const hours = screen.getByRole('region', { name: /My hours,/ });
+      expect(within(hours).getByText('Administrative')).toBeInTheDocument();
+      expect(within(hours).queryByText('Training')).not.toBeInTheDocument();
+      expect(within(hours).queryByText('Standby')).not.toBeInTheDocument();
     });
 
     it("reads Standby from the member's own hours, not the department-wide summary", async () => {

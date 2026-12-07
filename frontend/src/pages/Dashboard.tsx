@@ -265,7 +265,10 @@ const Dashboard: React.FC = () => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
-  const signupWindow = useSignupWindow({ enabled: !modulesLoading && isModuleOn('scheduling') });
+  const schedulingOn = !modulesLoading && isModuleOn('scheduling');
+  const trainingOn = !modulesLoading && isModuleOn('training');
+  const notificationsOn = !modulesLoading && isModuleOn('notifications');
+  const signupWindow = useSignupWindow({ enabled: schedulingOn });
   const [searchParams, setSearchParams] = useSearchParams();
   const { user: currentUser, checkPermission } = useAuthStore();
   const [departmentName, setDepartmentName] = useState('Fire Department');
@@ -1525,11 +1528,20 @@ const Dashboard: React.FC = () => {
   }, [deptMessages, notifications, notificationCategoryCounts, pendingAcknowledgements, tz]);
 
   const feedUnread = unreadCount + deptMsgUnread;
+  const screeningInfoPath = !modulesLoading && isModuleOn('medical_screening') ? SCREENING_INFO_PATH : undefined;
+  const readinessPath =
+    trainingOn && myCerts.length > 0
+      ? '/training/my-training'
+      : screeningInfoPath && screeningsNeedAction(myScreenings)
+        ? screeningInfoPath
+        : notificationsOn
+          ? '/notifications?tab=inbox'
+          : undefined;
 
   // A member who cannot hold a seat has no standby time to account for, so the
   // row is dropped -- unless hours were credited to them anyway (a position
   // changed since), in which case hiding it would understate the total.
-  const showStandbyHours = !shiftsExcluded || loadingHours || (hours.standby ?? 0) > 0;
+  const showStandbyHours = schedulingOn && (!shiftsExcluded || loadingHours || (hours.standby ?? 0) > 0);
   // "Excluded" is the general answer, with no shift in question. A seat opened
   // to this member on one particular shift (an administrative member on a
   // parade) is only visible per shift, so the tile goes only when the open
@@ -1540,9 +1552,10 @@ const Dashboard: React.FC = () => {
   // them: the scheduling screen is where they work anyway, and re-deriving
   // claimability here would second-guess the backend's own capacity check.
   const showTakeShift =
-    !shiftsExcluded || loadingOpenShifts || openShiftsError || canViewScheduling || openShiftsInWindow.length > 0;
+    schedulingOn &&
+    (!shiftsExcluded || loadingOpenShifts || openShiftsError || canViewScheduling || openShiftsInWindow.length > 0);
   const hoursSegments: HoursSegment[] = [
-    { label: 'Training', value: hours.training, colorClass: 'bg-theme-accent-green' },
+    ...(trainingOn ? [{ label: 'Training', value: hours.training, colorClass: 'bg-theme-accent-green' }] : []),
     ...(showStandbyHours
       ? [
           {
@@ -1982,21 +1995,8 @@ const Dashboard: React.FC = () => {
                   certs={myCerts}
                   positions={mySeats}
                   screenings={myScreenings}
-                  screeningInfoPath={isModuleOn('medical_screening') ? SCREENING_INFO_PATH : undefined}
-                  // A verdict driven only by screenings has nothing to say on
-                  // the training page. Send those members to the physicals
-                  // page, which says where to go and what to bring, when the
-                  // department runs it and a screening is due; otherwise to the
-                  // department feed, where a screening notice would reach them.
-                  onOpen={() =>
-                    void navigate(
-                      myCerts.length > 0
-                        ? '/training/my-training'
-                        : isModuleOn('medical_screening') && screeningsNeedAction(myScreenings)
-                          ? SCREENING_INFO_PATH
-                          : '/notifications?tab=inbox'
-                    )
-                  }
+                  screeningInfoPath={screeningInfoPath}
+                  onOpen={readinessPath ? () => void navigate(readinessPath) : undefined}
                 />
               )}
               {!isAdministrative && (certificationsError || seatsError || screeningsError) && (
@@ -2038,19 +2038,23 @@ const Dashboard: React.FC = () => {
                   On a phone they sit *below* the week: at 2am the thumb
                   reaches the bottom third, and the week is what you read. */}
               <div className="@container order-3 sm:order-1">
-                <div className={`grid grid-cols-2 gap-3 ${showTakeShift ? '@[32rem]:grid-cols-3' : ''}`}>
-                  <button
-                    onClick={() => void navigate('/training/submit')}
-                    className={`focus:ring-theme-focus-ring flex min-h-[72px] items-center gap-3.5 rounded-lg bg-red-800 px-4 py-4 text-left text-white shadow-sm transition-colors hover:bg-red-900 focus:ring-2 focus:ring-offset-2 focus:outline-hidden active:bg-red-900 sm:min-h-[88px] @[32rem]:col-span-1 ${showTakeShift ? 'col-span-2' : 'col-span-1'}`}
-                  >
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/20">
-                      <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-base font-bold">Log Training</span>
-                      <span className="mt-0.5 block truncate text-[13px] text-red-50">Record a course or hours</span>
-                    </span>
-                  </button>
+                <div
+                  className={`grid gap-3 ${trainingOn || showTakeShift ? 'grid-cols-2' : 'grid-cols-1'} ${trainingOn && showTakeShift ? '@[32rem]:grid-cols-3' : ''}`}
+                >
+                  {trainingOn && (
+                    <button
+                      onClick={() => void navigate('/training/submit')}
+                      className={`focus:ring-theme-focus-ring flex min-h-[72px] items-center gap-3.5 rounded-lg bg-red-800 px-4 py-4 text-left text-white shadow-sm transition-colors hover:bg-red-900 focus:ring-2 focus:ring-offset-2 focus:outline-hidden active:bg-red-900 sm:min-h-[88px] @[32rem]:col-span-1 ${showTakeShift ? 'col-span-2' : 'col-span-1'}`}
+                    >
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/20">
+                        <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-base font-bold">Log Training</span>
+                        <span className="mt-0.5 block truncate text-[13px] text-red-50">Record a course or hours</span>
+                      </span>
+                    </button>
+                  )}
 
                   {showTakeShift && (
                     <button
@@ -2112,7 +2116,9 @@ const Dashboard: React.FC = () => {
                     Next 30 Days
                   </h3>
                   <span className="text-theme-text-muted ml-auto hidden text-xs lg:inline">
-                    Your shifts, drills and open slots in one list
+                    {schedulingOn
+                      ? 'Your shifts, drills and open slots in one list'
+                      : 'Your drills and upcoming events'}
                   </span>
                   {/* "All Shifts", not "Full Schedule": this list carries
                       drills and events too, and /scheduling carries neither —
@@ -2121,13 +2127,15 @@ const Dashboard: React.FC = () => {
                       `view=month` because the list now spans thirty days, and
                       because the phone grid draws a month whatever the view
                       says while `week` fetches only seven days of data. */}
-                  <button
-                    onClick={() => void navigate('/scheduling?view=month')}
-                    className="text-theme-accent-red ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 py-2 pl-2 text-sm font-semibold lg:ml-4"
-                  >
-                    All Shifts
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  {schedulingOn && (
+                    <button
+                      onClick={() => void navigate('/scheduling?view=month')}
+                      className="text-theme-accent-red ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 py-2 pl-2 text-sm font-semibold lg:ml-4"
+                    >
+                      All Shifts
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
 
                 {timelineLoading ? (
@@ -2191,7 +2199,7 @@ const Dashboard: React.FC = () => {
                               ? `${timeline.length - visibleTimeline.length} more`
                               : 'Nothing else'}{' '}
                         through {formatCalendarDate(windowEnd, { month: 'short', day: 'numeric' })}
-                        {laterOpenShifts > 0 && (
+                        {schedulingOn && laterOpenShifts > 0 && (
                           <>
                             {' · '}
                             <button
@@ -2407,19 +2415,21 @@ const Dashboard: React.FC = () => {
                   </>
                 )}
 
-                <div className="border-theme-surface-border bg-theme-surface-secondary border-t px-4 py-2">
-                  <button
-                    onClick={() => void navigate('/notifications?tab=inbox')}
-                    className="text-theme-accent-red inline-flex min-h-11 items-center gap-1 py-1 text-[13px] font-semibold"
-                  >
-                    Older Items
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
+                {notificationsOn && (
+                  <div className="border-theme-surface-border bg-theme-surface-secondary border-t px-4 py-2">
+                    <button
+                      onClick={() => void navigate('/notifications?tab=inbox')}
+                      className="text-theme-accent-red inline-flex min-h-11 items-center gap-1 py-1 text-[13px] font-semibold"
+                    >
+                      Older Items
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
               </section>
 
               {/* Training progress */}
-              {!loadingTraining && (trainingError || enrollments.length > 0) && (
+              {trainingOn && !loadingTraining && (trainingError || enrollments.length > 0) && (
                 <section className="card p-4" aria-labelledby="training-progress-heading">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h3 id="training-progress-heading" className="text-theme-text-primary text-[15px] font-bold">
@@ -2658,7 +2668,7 @@ const Dashboard: React.FC = () => {
                       mounted while loading so the skeleton row does not
                       reflow once the summary lands.
                     */}
-                    {(loadingAdmin || adminSummary?.training_completion_pct != null) && (
+                    {trainingOn && (loadingAdmin || adminSummary?.training_completion_pct != null) && (
                       <DashboardStatCard
                         label="Training Compliance"
                         value={`${adminSummary?.training_completion_pct ?? 0}%`}
@@ -2727,7 +2737,7 @@ const Dashboard: React.FC = () => {
               fail. The permission says who may see the crew figures; the
               module flag says whether this department schedules here at all.
             */}
-            {canViewScheduling && isModuleOn('scheduling') && <SchedulingWidgets timezone={tz} />}
+            {canViewScheduling && schedulingOn && <SchedulingWidgets timezone={tz} />}
 
             {canViewOrganization && setupProgress && (
               <OrganizationSetupWidget

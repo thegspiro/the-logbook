@@ -98,6 +98,19 @@ describe('NotificationPreviewModal', () => {
     expect(screen.getByTitle('Order confirmation preview')).toHaveStyle({ width: '390px' });
   });
 
+  it('wraps keyboard focus between Phone width and Close rather than into the email preview', async () => {
+    const user = userEvent.setup();
+    render(<NotificationPreviewModal notice="order_confirmation" onClose={vi.fn()} />);
+    const phoneWidth = await screen.findByRole('button', { name: /phone width/i });
+    const close = screen.getByRole('button', { name: 'Close modal' });
+
+    phoneWidth.focus();
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(phoneWidth).toHaveFocus();
+  });
+
   it('reports a failure instead of showing an empty frame', async () => {
     mockPreviewNotification.mockRejectedValue(new Error('boom'));
     render(<NotificationPreviewModal notice="order_confirmation" onClose={vi.fn()} />);

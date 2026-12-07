@@ -54,4 +54,20 @@ describe('MyChecklistsPage opening an incomplete check', () => {
     expect(await screen.findByRole('heading', { name: 'Checklist in progress' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Completed checklist' })).not.toBeInTheDocument();
   });
+
+  it('shows a failed item’s recorded reason in a completed checklist', async () => {
+    const failedCheck = {
+      ...record,
+      overallStatus: 'fail',
+      failedItems: 1,
+      items: [{ id: 'result-1', itemName: 'Air cylinder', status: 'fail', notes: 'Valve will not hold pressure' }],
+    };
+    mockGetHistory.mockResolvedValue([failedCheck]);
+    mockGetCheck.mockResolvedValue(failedCheck);
+    const user = userEvent.setup();
+    renderWithRouter(<MyChecklistsPage />);
+    await user.click(await screen.findByRole('button', { name: /Completed checklists/ }));
+    await user.click(await screen.findByRole('button', { name: /Start of shift|Equipment check/i }));
+    expect(await screen.findByText('Valve will not hold pressure')).toBeInTheDocument();
+  });
 });

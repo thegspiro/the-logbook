@@ -15,7 +15,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { inventoryService } from '../../../services/api';
-import type { InventoryItem, InventoryCategory, ItemIssuance, AllowanceCheck, LowStockAlert } from '../types';
+import type { InventoryItem, InventoryCategory, ItemIssuance, AllowanceCheck } from '../types';
 import { onHandQuantity } from '../utils/onHand';
 import type { MemberInventorySummary } from '../../../services/eventServices';
 import { getErrorMessage } from '../../../utils/errorHandling';
@@ -38,7 +38,7 @@ interface SummaryCardProps {
 }
 
 const SummaryCard: React.FC<SummaryCardProps> = ({ label, value, icon, accent }) => (
-  <div className="card-secondary flex items-center gap-3 rounded-lg p-4">
+  <div role="group" aria-label={label} className="card-secondary flex items-center gap-3 rounded-lg p-4">
     <div className={`rounded-lg p-2 ${accent ?? 'bg-theme-surface'}`}>{icon}</div>
     <div>
       <p className="text-theme-text-primary text-2xl font-bold">{value}</p>
@@ -215,7 +215,7 @@ const PoolItemsPage: React.FC = () => {
   /* Data state */
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [categories, setCategories] = useState<InventoryCategory[]>([]);
-  const [lowStockAlerts, setLowStockAlerts] = useState<LowStockAlert[]>([]);
+  const [lowStockIds, setLowStockIds] = useState<Set<string>>(() => new Set());
   const [members, setMembers] = useState<MemberInventorySummary[]>([]);
   const [issuancesMap, setIssuancesMap] = useState<Record<string, ItemIssuance[]>>({});
   const [loadingIssuancesFor, setLoadingIssuancesFor] = useState<string | null>(null);
@@ -267,15 +267,15 @@ const PoolItemsPage: React.FC = () => {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [itemsRes, cats, alerts, membersRes] = await Promise.all([
+      const [itemsRes, cats, lowStockRes, membersRes] = await Promise.all([
         inventoryService.getItems({ active_only: true, limit: 500 }),
         inventoryService.getCategories(),
-        inventoryService.getLowStockItems(),
+        inventoryService.getItems({ active_only: true, low_stock: true, limit: 500 }),
         inventoryService.getMembersSummary(),
       ]);
       setItems(itemsRes.items.filter((i) => i.tracking_type === 'pool'));
       setCategories(cats);
-      setLowStockAlerts(alerts);
+      setLowStockIds(new Set(lowStockRes.items.map((item) => item.id)));
       setMembers(membersRes.members);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to load pool items'));
@@ -325,18 +325,13 @@ const PoolItemsPage: React.FC = () => {
   const filtered = items.filter((item) => {
     if (searchQuery && !item.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     if (categoryFilter && item.category_id !== categoryFilter) return false;
-    if (lowStockOnly) {
-      const onHand = onHandQuantity(item);
-      const cat = categories.find((c) => c.id === item.category_id);
-      const threshold = cat?.low_stock_threshold ?? 0;
-      if (onHand > threshold) return false;
-    }
+    if (lowStockOnly && !lowStockIds.has(item.id)) return false;
     return true;
   });
 
   const totalOnHand = items.reduce((s, i) => s + onHandQuantity(i), 0);
   const totalIssued = items.reduce((s, i) => s + i.quantity_issued, 0);
-  const lowStockCount = lowStockAlerts.length;
+  const lowStockCount = items.filter((item) => lowStockIds.has(item.id)).length;
 
   const openIssueModal = (item: InventoryItem) => {
     setIssueItem(item);
