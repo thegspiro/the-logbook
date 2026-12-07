@@ -188,9 +188,15 @@ An installation can now publish a website for its department's community
   again. A gift or donor marked anonymous is never named, and no amount is
   printed beside a name. Several names can be ticked and decided together
   (2026-12-07); each is still held to the text the reviewer was shown, so one
-  that changed meanwhile is left alone and reported. Not built: a notice
-  when new names are waiting, editing how a name reads for the public without
-  editing the gift, and any guard on small campaigns, where the amount raised
+  that changed meanwhile is left alone and reported. While names are waiting
+  on a campaign marked for the website and set to show names (2026-12-07), the
+  Campaigns page says how many, and the `fundraising.manage` holders are sent
+  one email a day with a count per campaign and no name in it. A member is
+  emailed only when something is waiting that no earlier notice to them
+  covered, so an unworked backlog is not repeated; a completed or cancelled
+  campaign brings no notice. Not built: choosing reviewers per campaign, a
+  notice the moment a gift arrives, editing how a name reads for the public
+  without editing the gift, and any guard on small campaigns, where the amount raised
   beside a count or a short list of names can show what one person gave (the
   dialog warns; the department decides). At most 500 gifts per campaign are
   read for the review list and for the page.
