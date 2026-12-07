@@ -4,7 +4,7 @@
  * the manager's dialog that drafts a whole review period, and the records of
  * deleted evaluations. The server decides which rows the caller may list.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ClipboardList, Download, FileArchive, Plus, UserRoundCog, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -75,15 +75,24 @@ const EvaluationListPage: React.FC = () => {
   const [removed, setRemoved] = useState<EvaluationDeletionRecord[]>([]);
   const [removedError, setRemovedError] = useState<string | null>(null);
 
+  // Only the newest load may land: a slower answer for an earlier Show filter
+  // would otherwise replace the list under the filter now chosen.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setLoadError(null);
     try {
-      setEvaluations(await evaluationsService.list({ status: status || undefined }));
+      const rows = await evaluationsService.list({ status: status || undefined });
+      if (seq === loadSeq.current) setEvaluations(rows);
     } catch (err: unknown) {
+      if (seq !== loadSeq.current) return;
+      // The rows on screen may belong to another filter; they are not shown
+      // as this one's.
+      setEvaluations([]);
       setLoadError(getErrorMessage(err, 'Could not load evaluations.'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [status]);
 
@@ -309,7 +318,7 @@ const EvaluationListPage: React.FC = () => {
         )}
 
         {loadError && (
-          <div className="alert-danger mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="alert-danger mb-6 flex flex-wrap items-center justify-between gap-3" role="alert">
             <p className="text-theme-alert-danger-text text-sm">{loadError}</p>
             <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
               Try again
@@ -317,9 +326,9 @@ const EvaluationListPage: React.FC = () => {
           </div>
         )}
 
-        {loading && evaluations.length === 0 ? (
+        {loadError && evaluations.length === 0 ? null : loading && evaluations.length === 0 ? (
           <p className="text-theme-text-secondary text-sm">Loading evaluations…</p>
-        ) : evaluations.length === 0 && !loadError ? (
+        ) : evaluations.length === 0 ? (
           <EmptyState
             title="No evaluations"
             description={canDraft ? 'Draft one for a member and a review period.' : 'None to show yet.'}
@@ -396,7 +405,9 @@ const EvaluationListPage: React.FC = () => {
               Each deletion stays on the member&apos;s history with its reason, and the member can read it.
             </p>
             {removedError ? (
-              <p className="text-theme-alert-danger-text text-sm">{removedError}</p>
+              <p className="text-theme-alert-danger-text text-sm" role="alert">
+                {removedError}
+              </p>
             ) : (
               <DeletionRecordList records={removed} showMember />
             )}
