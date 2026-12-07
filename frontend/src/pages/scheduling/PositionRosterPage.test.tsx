@@ -270,3 +270,53 @@ describe('PositionRosterPage', () => {
     expect(screen.queryByText(/no EVOC certification on file/i)).not.toBeInTheDocument();
   });
 });
+
+// App review B19 pass 8 (SCH2-58, SCH2-59).
+describe('PositionRosterPage — a load that fails or lands late', () => {
+  beforeEach(() => {
+    mockGetPositionRoster.mockReset();
+    mockGetPositionRoster.mockResolvedValue(roster);
+  });
+
+  // A failed load rendered nothing below the filters: no list, no empty
+  // state, no error — a blank page.
+  it('says the roster could not be loaded, and loads it again on request', async () => {
+    mockGetPositionRoster.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText(/roster could not be loaded/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Alice Adams')).toBeInTheDocument();
+  });
+
+  // The driver roster answering after the officer roster put the drivers
+  // under the Officer selection.
+  it('shows the roster of the position picked last', async () => {
+    let releaseDrivers: () => void = () => undefined;
+    mockGetPositionRoster.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseDrivers = () => resolve(roster);
+        })
+    );
+    mockGetPositionRoster.mockResolvedValue({
+      position: 'officer',
+      members: [],
+      excluded_membership_types: [],
+      is_open_position: false,
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.selectOptions(screen.getByLabelText('Position'), 'officer');
+    expect(await screen.findByText(/Nobody is cleared as Officer/i)).toBeInTheDocument();
+
+    releaseDrivers();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByText(/Nobody is cleared as Officer/i)).toBeInTheDocument();
+    expect(screen.queryByText('Alice Adams')).not.toBeInTheDocument();
+  });
+});
