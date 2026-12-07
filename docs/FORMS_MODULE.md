@@ -309,6 +309,12 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
    being present). Number and checkbox fields answered with `0` or "unchecked"
    still count as answered. A public submission is not asked for a field type
    the public view hides (`PUBLIC_HIDDEN_FIELD_TYPES`, today `member_lookup`).
+   _(2026-12-07)_ New forms cannot reach that state: a form with a required
+   hidden-type field is refused the change that would put it on its link
+   (publish with `is_public`, `is_public` on while published, or adding or
+   requiring such a field on a form already there), with
+   `LINK_HIDES_REQUIRED_QUESTION_ERROR`. The excusal stays for forms that were
+   already in it.
 
 ### Sensitive Fields _(2026-10-25)_
 

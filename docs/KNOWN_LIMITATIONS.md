@@ -710,9 +710,15 @@ entries are kept as recorded, each with what fixed it. One is open.
   (`apparatus_seat_call_service.py`) links `/events/{id}` with no `?tab=`, so
   a member following it lands on Overview and has to find the tab. No backend
   link carries `?tab=staffing`.
-- **Open.** Withholding the question from the link is deliberate (it would
-  list members to whoever has the link), so this needs a decision on who
-  may answer such a form and where, not a patch. As recorded:
+- **Decided and fixed 2026-12-07.** Owner decision: the question stays off
+  the link (it would list members to whoever holds it), and a form with a
+  **required** one cannot be put there. Publishing it with the public link
+  on, turning the link on once published, and adding or requiring such a
+  question on a form already on its link are refused
+  (`LINK_HIDES_REQUIRED_QUESTION_ERROR` in `forms_service.py`). A form already
+  in that state is left working and editable; nothing finds those for you, so
+  a department that made one should make the question optional or take the
+  form off its link. As recorded:
 - **A form's Member Lookup question never reaches the form's link**, signed in
   or not (`api/public/forms.py` drops `member_lookup` fields). A form that
   requires one, such as the Equipment Assignment starter template's
