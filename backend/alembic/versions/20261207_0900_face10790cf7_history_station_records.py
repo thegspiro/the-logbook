@@ -40,7 +40,7 @@ behind would read as clearance for content nobody reviewed, or a history
 entry as a change to it.
 
 Revision ID: face10790cf7
-Revises: c9f4b7e2a6d3
+Revises: d3cdca675759
 Create Date: 2026-12-07 09:00:00.000000
 
 """
@@ -51,7 +51,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "face10790cf7"
-down_revision: Union[str, None] = "c9f4b7e2a6d3"
+down_revision: Union[str, None] = "d3cdca675759"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
