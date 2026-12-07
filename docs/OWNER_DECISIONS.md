@@ -36,7 +36,7 @@ When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove 
 - [Compliance & Skills — Decisions From App Review B22 Pass 6](KNOWN_LIMITATIONS.md#compliance--skills--decisions-from-app-review-b22-pass-6-2026-11-30) (CS6-3, CS6-4, CS6-8, CS6-9, CS6-F3, CS6-F4, CS6-F9, CS6-F14)
 - [Core Infrastructure — Decision From App Review B24 Pass 6](KNOWN_LIMITATIONS.md#core-infrastructure--decision-from-app-review-b24-pass-6-2026-11-30) (CI2-6)
 - [Public Portal — Decision From App Review B26 Pass 7](KNOWN_LIMITATIONS.md#public-portal--decision-from-app-review-b26-pass-7-2026-12-03) (PP7-6)
-- [Public Portal — Decisions From App Review B26 Pass 6](KNOWN_LIMITATIONS.md#public-portal--decisions-from-app-review-b26-pass-6-2026-11-30) (PP2-8, PP2-9, PP2-10, PP2-11)
+- [Public Portal — Decisions From App Review B26 Pass 6](KNOWN_LIMITATIONS.md#public-portal--decisions-from-app-review-b26-pass-6-2026-11-30) (PP2-8, PP2-10, PP2-11; PP2-9 resolved 2026-12-06 by #5009)
 - [Frontend Shared — Decisions From App Review B27 Pass 6](KNOWN_LIMITATIONS.md#frontend-shared--decisions-from-app-review-b27-pass-6-2026-11-30) (FE2-10, FE2-11, FE2-12, FE2-13)
 - [Onboarding — Decisions From App Review B25 Pass 6](KNOWN_LIMITATIONS.md#onboarding--decisions-from-app-review-b25-pass-6-2026-11-30) (ONB2-9, ONB2-10)
 - [Security & Audit — Decisions From App Review B23 Pass 6](KNOWN_LIMITATIONS.md#security--audit--decisions-from-app-review-b23-pass-6-2026-11-30) (SEC2-11, SEC2-12, SEC2-13, SEC2-14)

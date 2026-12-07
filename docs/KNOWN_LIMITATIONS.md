@@ -3811,10 +3811,10 @@ made these choices where nothing had been decided. Each is easy to reverse.
   done:** attachments are not searchable (the decision covered the published
   copy and the PDF only); the public copy carries none, as before; appended
   pages carry no minutes footer, so a printed attachment page is matched to
-  the record by the SHA-256 in the attachment table, not by its own footer;
-  and Documents has no viewer for a generated document's text, so the
-  published copy's readers see its card and attachments but read the minutes
-  themselves in Minutes. Tests: `tests/test_minutes_published_attachments_integration.py`,
+  the record by the SHA-256 in the attachment table, not by its own footer.
+  ~~Documents has no viewer for a generated document's text.~~ **Fixed
+  2026-12-06 (#5006):** the published copy opens in place in Documents, in a
+  sandboxed preview, and downloads as `.html`. Tests: `tests/test_minutes_published_attachments_integration.py`,
   `tests/test_minutes_pdf_attachments.py`, `PublishedMinutesAttachments.test.tsx`.
 - **Assignees are emailed when minutes are approved.** An item added to
   approved minutes emails its assignee then; a carried-forward item is not
@@ -11998,6 +11998,10 @@ production, a caller pacing at about 10 a minute is never locked out.
 
 **The decision:** add a Redis lockout key (stricter throttling, including on a
 venue's shared wi-fi), or correct the documentation to the window it enforces.
+
+**Resolved 2026-12-06 (#5009):** the Redis lockout key was added. With Redis
+up, guest lookup now locks an IP out for 10 minutes and badge taps for 5, as
+documented; the in-memory fallback is unchanged.
 
 ### PP2-10 — The portal API's `logo` is a data URI, not a URL
 

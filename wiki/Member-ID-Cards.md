@@ -126,7 +126,10 @@ issued by the upgrade for every existing member and by default for new ones.
 - Both scanners (**Scan Member ID** and inventory's issue-by-badge) send what
   they read to `POST /member-badges/resolve`, which answers only within the
   caller's organization and is rate limited (120 lookups a minute per address).
-  A QR's member id is no longer taken on trust.
+  A QR's member id is no longer taken on trust. **Scan Member ID** also has a
+  **Member ID code** box with **Look up member**, for a typed or pasted code
+  when there is no camera or a card will not scan; it posts to the same
+  endpoint _(2026-12-06)_.
 - **Accept old badges** (switch on the Print ID Cards page, officers only) keeps
   the membership-number, short-id and old-QR badges scanning. It is **on** until
   an officer turns it off, so nothing stops working on upgrade; turning it off
@@ -262,7 +265,9 @@ roster can reach it. Four tabs:
   `nfc_card_taps` table. An unknown card is kept only as its peppered hash.
   Filterable, paginated and exportable as CSV through `SafeCsvWriter`; the
   export is in `EXPORT_ENDPOINTS` so a bulk download is watched like the
-  others.
+  others. A failed load clears the rows and total from the previous filter and
+  shows an alert with **Try again**; **Export CSV** is disabled until a load
+  returns taps _(2026-12-07, ORU2-49)_.
 - **Settings** — tap retention per department, 3–84 months, 24 by default,
   purged nightly by `nfc_card_tap_purge`. Attendance rows are not affected.
 
