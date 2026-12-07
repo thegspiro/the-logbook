@@ -207,16 +207,16 @@ async def upsert_entry(
     Always writes the caller's own row: the route path is the only thing the
     client chooses, so no tester can overwrite another's observation.
     """
+    organization_id = current_user.organization_id
+    viewer_id = str(current_user.id)
     service = TestingChecklistService(db)
     try:
-        entry = await service.upsert_entry(
-            current_user.organization_id, current_user, payload
-        )
+        entry = await service.upsert_entry(organization_id, current_user, payload)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
 
-    names = await service.resolve_tester_names(current_user.organization_id, [entry])
-    return _serialize(entry, names, str(current_user.id))
+    names = await service.resolve_tester_names(organization_id, [entry])
+    return _serialize(entry, names, viewer_id)
 
 
 @router.delete("")

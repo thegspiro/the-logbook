@@ -78,6 +78,13 @@ officers who can manage fundraising.
 - **Recent Donations**
 - **Grant Pipeline** — applications in each stage
 
+_(2026-12-05)_ **Recent Donations** names a donor from the donor directory
+instead of "Unknown". **Grant Pipeline** lists every stage, including
+Internal Review and Denied. A deadline or task due today reads **Due today**,
+counted in the department's own calendar day, not from midnight UTC. If the
+dashboard cannot be loaded it says so with **Try again**, instead of showing
+every figure as $0.
+
 Dates on the dashboard use the department's own date, from the time zone in the
 organization's profile settings (Eastern time if none is set). So an evening
 look at the dashboard does not count from tomorrow.
@@ -128,7 +135,8 @@ Retiring one keeps it under **Show retired**; it is not added back.
    crash the page when any opportunity had no agency, and hid matches found
    only in the description.
 4. Check the deadline. Within 14 days it shows in red as days left, such as "9d left"; within 30
-   days, in amber. A past deadline reads **Expired**, and a program with no date
+   days, in amber. A deadline today reads **Due today** _(2026-12-05;
+   before, an evening west of UTC showed it **Expired**)_. A past deadline reads **Expired**, and a program with no date
    reads **Recurring deadline** (an application cycle that repeats, such as
    the four programs above) or **Rolling deadline**.
 5. Select **Details** to see eligible uses, eligibility, match details and the
@@ -585,6 +593,10 @@ card.
 - To take a campaign off the website, select **Public website** again and
   untick **Show this campaign on the public website**. The message reads
   **Campaign is not on the public website**.
+- **Each change is in the audit log** _(2026-12-05)_, naming who made it and
+  what each choice was before and after.
+- **An Active campaign is listed even past its end date** (GF2-32, open).
+  Change its status when it ends.
 
 > **Screenshot needed** (`12-22-campaign-public-website.png`): the **Public
 > website** dialog for a campaign, with **Show this campaign on the public
@@ -634,7 +646,9 @@ controls already on its card.
 pencil in the **Donations** list's last column. It opens **Edit Donation**, the
 same form as **Record Donation**, filled in, with **Save changes** at the foot.
 Use it to fix an amount, a date, a donor or a campaign typed wrongly. A donation
-cannot be deleted from the page.
+cannot be deleted from the page. _(2026-12-05)_ Saving sends the amount and the
+payment status only if you changed them. So a form opened before a Zeffy refund
+arrived no longer marks the gift **Completed** again.
 
 ### What the donor list shows
 
@@ -750,6 +764,15 @@ status.
 3. Leave **Send reminders** ticked to have the pledge's due date reminded (see
    below).
 4. Select **Record pledge**. A new pledge starts as Pending.
+
+_(2026-12-05)_ If a pledge is linked to a donor or campaign the list does not
+offer, the dialog shows **Linked donor (not in this list)** or **Linked
+campaign (not in this list)** rather than the first name in the list, and
+saving keeps the link. The same applies to a fundraising event's campaign,
+and to a grant application linked to a retired opportunity: the form lists
+it, marked **— retired**, so you can remove the link. If the Pledges or
+Fundraising Events list cannot be loaded, the page says so with **Try again**
+and shows no rows from an earlier filter.
 
 ### Recording What Came In
 
@@ -955,7 +978,8 @@ not something a link change does.
 payer, Zeffy campaign (and ticket count), amount (and anything refunded) and
 status. An amount in Canadian dollars is marked **CAD**; nothing is converted.
 The payer's email address is never shown here. Filter by status with the
-buttons above the list.
+buttons above the list. _(2026-12-05)_ If the list cannot be loaded it says so
+with **Try again**, instead of "No Zeffy payments".
 
 | Status                    | Meaning                                                                                                                                                 | What to do                                                                                                             |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -1095,6 +1119,9 @@ The **Fundraising** tab shows:
 - **Total Raised**, **Donation Count**, **Unique Donors** and **Average Gift**
 - **Donations by Payment Method**, with each method's share
 - **Monthly Totals**
+
+_(2026-12-05)_ If a tab cannot be loaded it says so with **Try again**,
+instead of showing the previous date range's figures.
 
 ![Fundraising report with donation trends and top campaigns](./images/12-14-fundraising-reports.png)
 

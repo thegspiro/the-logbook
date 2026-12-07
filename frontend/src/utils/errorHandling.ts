@@ -181,6 +181,10 @@ export function isAppError(error: unknown): error is AppError {
   );
 }
 
+export function isModuleDisabledError(error: unknown): boolean {
+  return toAppError(error).code === 'LB-ORG-002';
+}
+
 /**
  * Converts an unknown error to an AppError
  */
@@ -383,6 +387,25 @@ export function isNonRetryableHttpError(error: unknown): boolean {
   return (
     typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 425 && status !== 429
   );
+}
+
+export function shouldEndSessionAfterRefreshFailure(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const {
+    response,
+    isAxiosError,
+    code: transportCode,
+  } = error as Partial<HttpErrorResponse> & {
+    isAxiosError?: boolean;
+    code?: string;
+  };
+  // If rotation committed but its response was lost, retrying the old cookie
+  // would be counted as a replay and revoke the member's other sessions.
+  if (!response && isAxiosError && transportCode !== 'ERR_CANCELED' && isNetworkError(error)) return true;
+  if (response?.status === 401) return true;
+  // CSRF is checked before refresh credentials; its 403 does not prove expiry.
+  const code = response?.data?.code;
+  return response?.status === 403 && code !== 'LB-AUTH-008' && code !== 'LB-AUTH-009';
 }
 
 /**

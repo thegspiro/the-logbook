@@ -231,7 +231,13 @@ for a while. You choose, each time:
 them that recruitment has re-opened. Applications kept on file enter the
 pipeline at its first stage. You can still add an applicant by hand during a
 pause, and you can resume one held applicant early from their record; that
-applicant gets no re-opened email.
+applicant gets no re-opened email. _(2026-12-05, MP2-35, MP2-38)_ Setting a
+held application back to Active by editing it now starts it at the first
+stage, as **Resume** does; pausing again while a release is still running
+leaves the applicants not yet released on hold. **Pipeline Settings** no
+longer clears unsaved edits in one card when another card saves (MP2-44), and
+a failed pipeline list shows **Try again** rather than "No pipelines yet"
+(MP2-45).
 
 The two emails are **Application Received While Recruitment Is Paused** and
 **Recruitment Re-opened**, under Communications → Email Templates →
@@ -278,8 +284,9 @@ active tab. Click an applicant to open their detail, where you can:
 - On the board, a drag forward off the final stage is refused ("_Name_ is
   ready to convert — open them to convert to a member.") _(2026-11-30,
   MP2-26)_. It used to convert on the pipeline's defaults, or move the
-  applicant past Convert. The table's **Advance Stage** is not yet held back
-  the same way.
+  applicant past Convert. _(2026-12-05, MP2-40)_ The table's row menu does
+  the same: on the convert stage it offers **Convert to Member**, which opens
+  the record, instead of **Advance Stage**.
 - Tick a Checklist stage's items — dragging a card on the board sends no
   ticks, so advance a checklist stage from the detail.
 - Change the desired membership type (disabled for a viewer without work
@@ -305,7 +312,8 @@ cannot send), setting one now, or setting it later with Reset Password.
 Conversion is refused while any required stage is incomplete. While it runs,
 Escape, the header × and Back do nothing, so the result panel is always seen
 _(2026-11-30, MP2-24)_. The applicant moves to **Converted**, linked to the new
-member.
+member, and the stage they were converted on is marked completed with who
+converted them and when _(2026-12-05, MP2-37)_.
 
 ### What the applicant sees
 
@@ -340,6 +348,13 @@ A coordinator can reactivate it like any other withdrawal.
   - MP2-32: a Required stage added ahead of existing applicants refuses their
     conversion.
   - MP2-33: a status-page view resets the inactivity clock.
+- **Open from app review B9 pass 8 (2026-12-05)**, also in Known Limitations:
+  - MP2-46: a held application is released before it is started, so a failed
+    start leaves it Active on the form stage with no stage email.
+  - MP2-47: with the form closed, a signed-in submission, or a public one
+    that races the pause, is stored with no applicant.
+  - MP2-48: saving a stale pause screen after someone re-opened recruitment
+    pauses it again.
 - **A member never sees their own applicant record** (it answers "not found").
   The record is matched to a member by the conversion link, an email they own,
   or full name with date of birth. Once the applicant changes their email,

@@ -336,16 +336,26 @@ const ItemDetailPage: React.FC = () => {
     setAssigning(true);
     setAssignDateError(undefined);
     try {
-      await inventoryService.assignItem(id, assignTarget.userId, terms);
-      toast.success(terms.assignment_type === 'temporary' ? 'Item assigned temporarily' : 'Item assigned');
+      if (terms.assignment_type === 'temporary') {
+        await inventoryService.createTemporaryLoan({
+          item_id: id,
+          user_id: assignTarget.userId,
+          expected_return_at: terms.expected_return_date,
+        });
+        toast.success('Temporary loan created');
+      } else {
+        await inventoryService.assignItem(id, assignTarget.userId, terms);
+        toast.success('Item assigned');
+      }
       setAssignTarget(null);
       void loadItem();
     } catch (err: unknown) {
       const mapped = mapServerFieldErrors(err, {
         expected_return_date: { label: 'Return date' },
+        expected_return_at: { label: 'Return date' },
       });
-      const dateError = mapped?.fieldErrors.expected_return_date;
-      if (dateError) {
+      const dateError = mapped?.fieldErrors.expected_return_date ?? mapped?.fieldErrors.expected_return_at;
+      if (mapped && dateError) {
         setAssignDateError(dateError);
         toast.error(mapped.unmatched.join(' ') || 'Fix the return date, then assign again.');
       } else {
@@ -600,6 +610,8 @@ const ItemDetailPage: React.FC = () => {
                     </button>
                   </div>
                 )
+              ) : item.status === 'checked_out' ? (
+                <p className="text-theme-text-muted text-sm">Currently on a temporary loan</p>
               ) : (
                 <div>
                   <p className="text-theme-text-muted mb-2 text-sm">Not currently assigned</p>
