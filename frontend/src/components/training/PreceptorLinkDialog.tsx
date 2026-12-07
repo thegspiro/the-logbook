@@ -156,7 +156,7 @@ export const PreceptorLinkDialog: React.FC<PreceptorLinkDialogProps> = ({ isOpen
                   <Copy className="h-4 w-4" aria-hidden="true" /> Copy
                 </button>
               </div>
-              <p className="text-theme-text-muted mt-1 text-xs">
+              <p className="text-theme-text-muted mt-1 text-xs wrap-break-word">
                 Works until {formatDateTime(link.expires_at, tz)}
                 {link.last_sent_at && link.preceptor_email ? ` · Emailed to ${link.preceptor_email}` : ''}.
               </p>

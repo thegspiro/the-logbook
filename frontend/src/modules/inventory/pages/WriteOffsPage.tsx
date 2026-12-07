@@ -199,7 +199,7 @@ const WriteOffsPage: React.FC = () => {
                     </p>
                     {wo.description && <p className="text-theme-text-secondary mt-1 text-xs">{wo.description}</p>}
                     {(wo.item_serial_number || wo.item_asset_tag) && (
-                      <p className="text-theme-text-muted mt-1 text-xs">
+                      <p className="text-theme-text-muted mt-1 text-xs break-all">
                         {wo.item_serial_number && `S/N: ${wo.item_serial_number}`}
                         {wo.item_serial_number && wo.item_asset_tag && ' | '}
                         {wo.item_asset_tag && `AT: ${wo.item_asset_tag}`}
@@ -308,7 +308,9 @@ const WriteOffsPage: React.FC = () => {
                 </div>
                 <div>
                   <dt className="text-theme-text-muted">Serial / asset tag</dt>
-                  <dd>{reviewModal.item.item_serial_number || reviewModal.item.item_asset_tag || 'None'}</dd>
+                  <dd className="break-all">
+                    {reviewModal.item.item_serial_number || reviewModal.item.item_asset_tag || 'None'}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-theme-text-muted">Replacement value</dt>

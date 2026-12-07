@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
@@ -201,5 +201,47 @@ describe('ShiftDetailPanel, app review B19 pass 7', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findAllByText('Open position')).toHaveLength(2);
+  });
+});
+
+// App review B19 pass 8 (SCH2-61): the edit form's labels were not tied to
+// their controls, so a screen reader announced an unnamed date box, two
+// "Time hour" pickers that could not be told apart, and unnamed selects.
+describe('ShiftDetailPanel edit form, app review B19 pass 8', () => {
+  beforeEach(() => {
+    vi.mocked(schedulingService.getShiftAssignments).mockReset();
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValue([]);
+    schedulingStoreState.shiftApparatus = [{ id: 'ap-1', unit_number: 'E-1', name: 'Engine 1' }] as never;
+  });
+
+  afterEach(() => {
+    schedulingStoreState.shiftApparatus = [];
+  });
+
+  it('names every control by its label', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={{ ...shift, shift_date: '2099-01-01' } as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /^Edit$/ }));
+
+    expect(screen.getByLabelText('Shift Date')).toHaveAttribute('type', 'date');
+    expect(screen.getByRole('combobox', { name: 'Start Time hour' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'End Time hour' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Apparatus' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Color')).toHaveAttribute('type', 'color');
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Shift Officer' })).toBeInTheDocument();
+  });
+
+  // SCH2-64: the owner decision of 2026-12-05 calls an outreach sheet an
+  // event in the edit form; its heading still said "Edit Shift".
+  it('heads the edit form of an outreach sheet Edit Event', async () => {
+    const user = userEvent.setup();
+    const tour = { ...shift, shift_date: '2099-01-01', is_outreach: true, outreach_title: 'Station Tour' };
+    renderWithRouter(<ShiftDetailPanel shift={tour as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /^Edit$/ }));
+
+    expect(screen.getByRole('heading', { name: 'Edit Event' })).toBeInTheDocument();
   });
 });

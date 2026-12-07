@@ -17,6 +17,7 @@ import type {
   GrantComplianceTask,
   GrantNote,
   CampaignPublicName,
+  CampaignPublicNamesDecided,
   FundraisingCampaign,
   Donor,
   Donation,
@@ -343,6 +344,23 @@ export const fundraisingService = {
       name,
       decision,
     });
+    return response.data;
+  },
+
+  /**
+   * Several decisions at once. Each entry carries the text the reviewer was
+   * shown; the server decides the ones that still read that way and returns
+   * the ids of the rest in `skipped`, unchanged.
+   */
+  async decideCampaignPublicNames(
+    campaignId: string,
+    names: { donationId: string; name: string }[],
+    decision: 'approved' | 'declined'
+  ): Promise<CampaignPublicNamesDecided> {
+    const response = await api.post<CampaignPublicNamesDecided>(
+      `/grants/campaigns/${campaignId}/public-names/decisions`,
+      { decision, names }
+    );
     return response.data;
   },
 
