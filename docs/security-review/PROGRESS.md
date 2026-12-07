@@ -85,9 +85,10 @@ this pass — the one file this pass touched is its own findings doc.
 
 **Next feature:** 29 (Reports & analytics) — ⬜, once this PR merges.
 
-**PR (this pass, pass 18)** — branch `claude/security-review-security-audit-ip-p18`,
-opening now; this row is updated with the PR number as a second commit on
-this same branch once it exists.
+**PR (this pass, pass 18)** —
+[#5046](https://github.com/thegspiro/the-logbook/pull/5046), branch
+`claude/security-review-security-audit-ip-p18`. Subscribed to PR activity;
+awaiting CI and merge.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 27, Integrations, pass 18, PR #5044, merged), preserved for history</summary>
