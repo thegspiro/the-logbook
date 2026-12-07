@@ -3811,10 +3811,10 @@ made these choices where nothing had been decided. Each is easy to reverse.
   done:** attachments are not searchable (the decision covered the published
   copy and the PDF only); the public copy carries none, as before; appended
   pages carry no minutes footer, so a printed attachment page is matched to
-  the record by the SHA-256 in the attachment table, not by its own footer;
-  and Documents has no viewer for a generated document's text, so the
-  published copy's readers see its card and attachments but read the minutes
-  themselves in Minutes. Tests: `tests/test_minutes_published_attachments_integration.py`,
+  the record by the SHA-256 in the attachment table, not by its own footer.
+  ~~Documents has no viewer for a generated document's text.~~ **Fixed
+  2026-12-06 (#5006):** the published copy opens in place in Documents, in a
+  sandboxed preview, and downloads as `.html`. Tests: `tests/test_minutes_published_attachments_integration.py`,
   `tests/test_minutes_pdf_attachments.py`, `PublishedMinutesAttachments.test.tsx`.
 - **Assignees are emailed when minutes are approved.** An item added to
   approved minutes emails its assignee then; a carried-forward item is not
@@ -11999,6 +11999,10 @@ production, a caller pacing at about 10 a minute is never locked out.
 **The decision:** add a Redis lockout key (stricter throttling, including on a
 venue's shared wi-fi), or correct the documentation to the window it enforces.
 
+**Resolved 2026-12-06 (#5009):** the Redis lockout key was added. With Redis
+up, guest lookup now locks an IP out for 10 minutes and badge taps for 5, as
+documented; the in-memory fallback is unchanged.
+
 ### PP2-10 — The portal API's `logo` is a data URI, not a URL
 
 `GET /public/v1/organization/info` returns the stored logo, which for an
@@ -12757,6 +12761,24 @@ fields was not traced, so leaving them out is a decision.
 
 **The decision:** send `custom_fields` only when the form changes them, or
 keep them as part of the save.
+
+## Compliance & Skills — Decisions From App Review B22 Pass 8 (2026-12-05)
+
+Details in `docs/app-review/compliance-skills.md` → Pass 8.
+
+### CS8-5 (LOW/MED) — "Quarterly" auto reports cover a month, not the quarter
+
+With the automatic report frequency set to quarterly,
+`run_compliance_auto_reports` generates the same monthly report the monthly
+setting does, only on the report day in January, April, July and October, so
+each one covers the last month of the quarter just ended. The settings screen
+says a report is generated "on day N of each quarter", which a department reads
+as a report on the quarter.
+
+**The decision:** whether quarterly should produce a report covering the whole
+quarter (a new report period, so a change to report generation and storage),
+or keep the monthly report and say on the settings screen that it covers the
+last month of the quarter.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 7 (2026-12-01)
 

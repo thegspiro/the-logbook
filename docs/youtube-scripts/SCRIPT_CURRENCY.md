@@ -1,5 +1,60 @@
 # Script currency
 
+## 2026-12-07 pass
+
+**Edited:**
+
+- **05 Training officer, "Fixing a mistake" (about line 650) and the retention
+  note (about line 635).** The beat filmed a **Reverse Approval** action on an
+  approved submission. No screen has one: `POST
+/training/submissions/{id}/reverse-approval` exists in the API, but the app
+  never calls it, and guide 02 says so. The beat now voids the record from
+  **Training History** and asks the member to resubmit; a production note
+  says what changed. Re-record this beat.
+- **09 Pipelines officer, "Reversing an approval" (about line 291).** The same
+  correction, for the same reason. Re-record this beat.
+
+**Flagged, not edited:**
+
+- **03 IT manager, update beat (about lines 2077–2086).** It backs up with a
+  raw `mysqldump` and says "restore from this backup" if anything goes wrong.
+  A raw dump still carries the `sessions` rows (#5013), and a failed upgrade
+  now has a recovery sequence: keep the failed state, diagnose, restore a
+  verified backup (#4991). Show `./scripts/backup.sh` and point to
+  `BACKUP.md` → "Recover from a failed upgrade". Re-record.
+- **03 IT manager, backup strategy (about line 2128).** Could add that a
+  restore signs everyone out (#5013).
+- **07 Secretary, minutes (about lines 159–163).** "View in Documents; show
+  the published minutes document" could not be filmed truthfully before
+  #5006. It can now: selecting the minutes' name in Documents opens them, and
+  **Download** saves `.html`.
+- **07 Secretary, forms (about lines 518–560).** Still true. Could add
+  **Unpublish** (#5005) and that **Export CSV** exports every submission
+  (#4967).
+- **07 Secretary, member scanning (about lines 405–416).** Could show the
+  **Member ID code** / **Look up member** fallback (#5014).
+- **14 Cohorts (about lines 255–257).** "Click Add member, pick someone" shows
+  the old picker. Re-film typing two letters in **Search members by name** in
+  the **Add a member to this cohort** dialog (#5021). Narration unchanged.
+- **16 Training officer part 2 (about lines 619–620).** The provider card with
+  **Sync Now** is right only for an active provider; film an active one
+  (#5004).
+- **06 Member guide (about lines 101–110).** The **Log Training** button and
+  the hours cards assume Training and Scheduling are on; both are now hidden
+  for a switched-off module (#5017). A one-line caveat would do.
+- **04 Fire Chief (about lines 496–505, 547) and 16 (about lines 213–225).**
+  Still true. Footage of the **Your grade** list open now shows a
+  "(calculated)" first entry and every level (#5032); **Hand over the work
+  of** can list **Deleted account** (#5034).
+- **04 Fire Chief (about line 1060).** "Reopen it, make the correction, and
+  finalize again" is still right, and is now the only way to change a closed
+  crew (#5019).
+- **03 IT manager, module toggles (about lines 85–89).** Optional: the menu
+  entry now disappears as soon as the toggle saves (#5019).
+- **No script covers** the public website's donor display (#4968, #5037),
+  medical screening reminders for applicants (#5040), or the kiosk lockouts
+  (#5009).
+
 ## 2026-12-06 pass
 
 **Edited:** nothing. No script says anything these merges made wrong.
