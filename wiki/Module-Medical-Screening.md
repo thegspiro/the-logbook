@@ -272,8 +272,11 @@ scheduled_time_key)` is unique on `screening_schedule_notices`. A new time on
 ### 5a. The day-before reminder _(2026-12-05)_
 
 A daily task (`medical_screening_appointment_reminders`, 06:20) emails a
-member whose screening is **Scheduled** for tomorrow, in the department's
-timezone. Members only: applicants get no day-before reminder.
+member or applicant whose screening is **Scheduled** for tomorrow, in the
+department's timezone. Applicants are reminded since 2026-12-07: at the
+address on their application, only while still in the pipeline (active, on
+hold or approved), with their private physicals link (section 6) in place of
+the members' page. A record carried across to membership reminds the member.
 
 - Template **Medical Screening Appointment Reminder**
   (`screening_appointment_reminder`), under **Training & Certifications**. The
@@ -281,8 +284,13 @@ timezone. Members only: applicants get no day-before reminder.
   screening, the date (with the time when one is set) and the office, and
   links to the Physicals page. No calendar invite.
 - Not sent when the template is switched off, when the member has no address
-  or has turned off **Training and certification reminders**, or when a
-  confirmation for that date went out in the last 24 hours.
+  or has turned off **Training and certification reminders**, when the
+  applicant has left the pipeline, or when a confirmation for that date went
+  out in the last 24 hours. An applicant has no email choices; the template
+  switch is the only off switch for them.
+- A department that had the template before 2026-12-07 keeps its old
+  description ("Sent to a member the day before…") on the templates screen.
+  It is a label only and changes nothing about who is emailed.
 - Never copied and no message-history copy. Sent once per record and date
   (`screening_appointment_reminder_sends`).
 

@@ -237,6 +237,14 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
   requirement (`POST /apparatus/driver-exceptions`). It confers nothing until
   someone else holding `apparatus.approve_driver_exception` approves it, and it
   can be revoked.
+- **The settings screen does not depend on Training** _(2026-12-07,
+  ORU2-48)_. **Members Admin → Settings → EVOC Levels** reads the certifying
+  programs from the Training router, which answers 403 `LB-ORG-002` when that
+  module is off. Only a failed load of the levels hides the ladder (an alert
+  with **Try again**, and no **Add Level**). When the programs cannot be read,
+  the ladder stays, a linked level reads "Linked to a training program, not
+  shown because …", and the **Certifying training program** control is locked
+  with the stored link sent back unchanged on save.
 
 ---
 
