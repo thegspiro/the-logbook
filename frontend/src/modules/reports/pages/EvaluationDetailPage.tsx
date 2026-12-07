@@ -327,6 +327,26 @@ const EvaluationDetailPage: React.FC = () => {
     }
   };
 
+  const discardResponse = async () => {
+    const ok = await confirm({
+      title: 'Discard your draft response?',
+      message:
+        'Your saved draft is deleted. Nobody else has seen it. You can still write a new response until the window closes.',
+      confirmLabel: 'Discard draft',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      adopt(await evaluationsService.discardResponse(detail.id), null);
+      toast.success('Draft response discarded');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not discard your draft response.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submitResponse = async () => {
     const ok = await confirm({
       title: 'Submit your response?',
@@ -555,6 +575,7 @@ const EvaluationDetailPage: React.FC = () => {
               busy={busy}
               onSave={(text) => void saveResponse(text)}
               onSubmit={() => void submitResponse()}
+              onDiscard={() => void discardResponse()}
             />
             <StepList steps={detail.steps} onAssign={detail.viewer.can_assign_steps ? setAssigning : undefined} />
             {detail.previous_review && <PreviousReviewPanel review={detail.previous_review} />}

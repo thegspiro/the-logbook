@@ -482,9 +482,11 @@ printed on the PDF, which carries both parts in full.
 
 ## After finalization
 
-- **Response** (`PUT /{id}/response`, `POST /{id}/response/submit`): the
+- **Response** (`PUT /{id}/response`, `DELETE /{id}/response`, `POST /{id}/response/submit`): the
   member, within `response_window_days` of finalization, writes a response that
-  only they see until they submit it. Submitting is final. The response is
+  only they see until they submit it. `DELETE` discards that draft _(2026-12-07)_,
+  since saving needs text and so cannot clear one; with no draft it changes
+  nothing. Submitting is final. The response is
   printed in a second PDF (`includes_response`), and the signed PDF is kept as
   it was. The response is outside the record hash, so both PDFs carry the hash
   the signatures attested to. `GET /{id}/document` serves the latest PDF;
@@ -693,7 +695,7 @@ All under `/api/v1/evaluations`.
 | `PUT /{id}/steps/{key}/assignee`                                                                                              | `manage`, with step-up                                                                        |
 | `POST /{id}/amend`                                                                                                            | `manage`, with step-up                                                                        |
 | `POST /{id}/delete`                                                                                                           | `delete`, with step-up                                                                        |
-| `PUT /{id}/response`, `POST /{id}/response/submit`                                                                            | the member                                                                                    |
+| `PUT/DELETE /{id}/response`, `POST /{id}/response/submit`                                                                     | the member                                                                                    |
 
 ## Migrations
 

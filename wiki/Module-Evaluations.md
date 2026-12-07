@@ -594,7 +594,8 @@ are footed "Page X of Y" _(2026-11-20)_; a PDF frozen before then keeps its
 
 - **The member's written response.** For the number of days the form allows
   (30 by default), the member can write a response on the evaluation page.
-  A saved draft is theirs alone. **Submit response** makes it final: it is
+  A saved draft is theirs alone, and **Discard draft** throws it away
+  _(2026-12-07)_. **Submit response** makes it final: it is
   added to the record, a second PDF with the response is made, and the signed
   PDF is kept as it was (**Signed PDF, without response**).
 - **Amending** (managers). **Amend** reopens a finalized evaluation with a

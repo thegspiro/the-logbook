@@ -3722,6 +3722,23 @@ class EvaluationService:
         await self.db.commit()
         return True
 
+    async def discard_response(
+        self, organization_id: str, evaluation_id: str, actor: User
+    ) -> Optional[bool]:
+        """Throw away the member's unsubmitted draft response, so they can
+        start again or attach none. Saving needs text, so without this a
+        draft could be replaced but never cleared. Nothing to discard is not
+        an error; a submitted response is final and refused by
+        ``_respondable``."""
+        loaded = await self._respondable(organization_id, evaluation_id, actor)
+        if loaded is None:
+            return None
+        _evaluation, part = loaded
+        if part is not None:
+            await self.db.delete(part)
+            await self.db.commit()
+        return True
+
     async def submit_response(
         self, organization_id: str, evaluation_id: str, actor: User
     ) -> Optional[bool]:
