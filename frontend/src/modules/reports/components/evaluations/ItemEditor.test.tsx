@@ -207,3 +207,61 @@ describe('ItemEditor', () => {
     expect(screen.getByText(/does not count toward any grade/)).toBeInTheDocument();
   });
 });
+
+// App review B16 pass 8: the weight and a band's "From" turned an emptied box
+// into 0 at once, so a value could not be cleared and typed again without the
+// 0 appearing under the cursor.
+describe('ItemEditor number boxes while a value is typed', () => {
+  const hours: EvaluationDataSource = {
+    key: 'training.hours',
+    label: 'Training hours',
+    unit: 'hours',
+    module: 'training',
+    description: '',
+    scoreable: true,
+  };
+
+  beforeEach(() => {
+    changes.mockReset();
+  });
+
+  it('leaves an emptied weight empty, keeps the stored weight, and takes the number typed next', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={{ ...newItem('Training', []), weight: 40 }} />);
+
+    const weight = screen.getByLabelText('Weight in overall (%)');
+    await user.clear(weight);
+    expect(weight).toHaveValue(null);
+    expect(changes).not.toHaveBeenCalled();
+
+    await user.type(weight, '25');
+    expect(weight).toHaveValue(25);
+    expect(lastChange().weight).toBe(25);
+  });
+
+  it('shows the stored weight again when the box is left empty', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={{ ...newItem('Training', []), weight: 40 }} />);
+
+    const weight = screen.getByLabelText('Weight in overall (%)');
+    await user.clear(weight);
+    await user.tab();
+    expect(weight).toHaveValue(40);
+  });
+
+  it('leaves an emptied band "From" empty until a number is typed', async () => {
+    const item: TemplateItem = {
+      ...newItem('Training', []),
+      data_block: { source: 'training.hours', scoring_rule: { bands: [{ min: 10, max: null, score: 4 }] } },
+    };
+    const user = userEvent.setup();
+    render(<Harness initial={item} sources={[hours]} />);
+
+    const from = screen.getByLabelText('Band 1 from');
+    await user.clear(from);
+    expect(from).toHaveValue(null);
+
+    await user.type(from, '12');
+    expect(lastChange().data_block?.scoring_rule?.bands[0]?.min).toBe(12);
+  });
+});

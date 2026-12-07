@@ -202,3 +202,40 @@ class TestAdoptionCountsCurrentMembers:
         assert result.active_users == 1
         assert result.inactive_users == 0
         assert result.adoption_rate == 100.0
+
+
+class TestCheckInsLeaveOutCancelledEvents:
+    async def test_a_check_in_on_a_cancelled_event_is_not_counted(self, db_session):
+        """App review B16 pass 8 (RPT2-63): the event totals leave a cancelled
+        event out, but the check-ins beside them counted its attendees, so the
+        page credited check-ins to events it did not count."""
+        from app.models.event import EventRSVP
+
+        org, user = await _setup(db_session)
+        now = datetime.now(timezone.utc)
+        for tag, cancelled in (("held", False), ("called-off", True)):
+            event = Event(
+                organization_id=org.id,
+                title=f"{tag} drill",
+                event_type=EventType.TRAINING,
+                start_datetime=now - timedelta(days=2),
+                end_datetime=now - timedelta(days=2) + timedelta(hours=1),
+                is_cancelled=cancelled,
+            )
+            db_session.add(event)
+            await db_session.flush()
+            db_session.add(
+                EventRSVP(
+                    organization_id=org.id,
+                    event_id=event.id,
+                    user_id=user.id,
+                    checked_in=True,
+                    checked_in_at=now - timedelta(days=2),
+                )
+            )
+        await db_session.flush()
+
+        result = await get_platform_analytics(db=db_session, current_user=user)
+
+        assert result.total_events == 1
+        assert result.total_check_ins == 1

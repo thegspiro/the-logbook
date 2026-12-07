@@ -108,6 +108,7 @@ from app.services.email_policy import (
     member_choice,
 )
 from app.services.email_service import welcome_email_can_send
+from app.services.event_service import EventService
 from app.services.instructor_erasure import replace_instructor_name
 from app.services.member_documents import erase_member_documents
 from app.services.member_files import collect_member_files
@@ -4177,8 +4178,9 @@ async def set_my_event_needs(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Replace the calling member's saved needs; a blank clears one. Self-scoped
-    by construction. Not audited: the member is editing their own note of what
+    Replace the calling member's saved needs; a blank clears one, and their
+    RSVPs to events not yet over are brought into line. Self-scoped by
+    construction. Not audited: the member is editing their own note of what
     they need, which grants nothing and is read only by them and, through an
     RSVP they choose to send, the event's organizers.
     """
@@ -4188,6 +4190,9 @@ async def set_my_event_needs(
     current_user.event_accessibility_needs = (
         body.accessibility_needs or ""
     ).strip() or None
+    # The hosts of events the member has already answered read the RSVP's
+    # copy, so it follows the profile (owner decision 2026-12-05).
+    await EventService(db).apply_saved_needs_to_upcoming_rsvps(current_user)
     await db.commit()
     return EventNeeds(
         dietary_restrictions=current_user.event_dietary_restrictions,

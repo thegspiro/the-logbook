@@ -58,11 +58,21 @@ const EMPTY_TEMPLATE: TemplateFormState = {
   officer_ranks: [],
 };
 
-/** The dialog's fields as a starter fills them; each stays editable. */
-function fromStarter(starter: EvaluationStarter): TemplateFormState {
+/**
+ * The dialog's fields as a starter fills them; each stays editable. A name or
+ * description the user typed — anything but blank or a starter's own text —
+ * is kept rather than replaced.
+ */
+function fromStarter(
+  starter: EvaluationStarter,
+  form: TemplateFormState = EMPTY_TEMPLATE,
+  starters: EvaluationStarter[] = []
+): TemplateFormState {
+  const keep = (value: string, field: 'name' | 'description') =>
+    value.trim() !== '' && !starters.some((s) => s[field] === value);
   return {
-    name: starter.name,
-    description: starter.description,
+    name: keep(form.name, 'name') ? form.name : starter.name,
+    description: keep(form.description, 'description') ? form.description : starter.description,
     kind: starter.kind,
     member_class: starter.member_class ?? '',
     member_status: starter.member_status ?? '',
@@ -576,7 +586,9 @@ const EvaluationsPage: React.FC = () => {
                   value={templateForm.starter}
                   onChange={(e) => {
                     const chosen = starters.find((starter) => starter.key === e.target.value);
-                    setTemplateForm(chosen ? fromStarter(chosen) : { ...templateForm, starter: '' });
+                    setTemplateForm(
+                      chosen ? fromStarter(chosen, templateForm, starters) : { ...templateForm, starter: '' }
+                    );
                   }}
                 >
                   <option value="">A blank form</option>

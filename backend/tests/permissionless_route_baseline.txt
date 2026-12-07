@@ -222,6 +222,7 @@ app/api/v1/endpoints/events.py::get_rsvp_history
 app/api/v1/endpoints/events.py::list_event_rsvps
 app/api/v1/endpoints/events.py::manager_add_attendee
 app/api/v1/endpoints/events.py::override_rsvp_attendance
+app/api/v1/endpoints/events.py::record_attendance_export
 app/api/v1/endpoints/events.py::remove_attendee
 # Training-event administration (2026-10-27): each handler calls
 # _authorize_event_admin before anything else, which admits the grant the route
@@ -335,6 +336,16 @@ app/api/v1/endpoints/medical_screening.py::get_my_compliance
 # book, FAQ), no member's data, from the caller's own organization; the files it
 # lists are filtered by documents.view and the folder's own access rule.
 app/api/v1/endpoints/medical_screening.py::get_info_page
+
+# Added 2026-12-07: a member's own physicals (owner decision 2026-12-07). Each
+# acts only on current_user: the list shows their own applicable requirements
+# with no result, provider or notes; booking and marking done read and write
+# only their own records, for a requirement that applies to them in their own
+# organization (any other id is a 404), and claimed hours go through
+# AdminHoursService.create_manual_entry as a pending entry of their own.
+app/api/v1/endpoints/medical_screening.py::complete_my_screening
+app/api/v1/endpoints/medical_screening.py::list_my_screenings
+app/api/v1/endpoints/medical_screening.py::set_my_appointment
 
 # Business-meeting waiver requests (2026-11-11): the same engine and the same
 # scoping as attendance_waiver_requests.py above, bound to the meeting
