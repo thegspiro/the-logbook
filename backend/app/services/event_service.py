@@ -198,6 +198,12 @@ def rsvp_deadline_at(
 
 BULK_ADD_MAX_SIZE = 200
 
+# How long after an event ends its RSVPs keep the dietary and accessibility
+# answers members gave (owner decision 2026-12-07). The Event Needs page tells
+# members this number from RSVP_NEEDS_RETENTION_DAYS in the frontend's
+# constants/config.ts; tests/test_rsvp_needs_followup.py holds the two equal.
+RSVP_NEEDS_RETENTION_DAYS = 30
+
 # Ceiling on how many waitlisted parties one seat release may promote. Freeing
 # N seats can legitimately admit N members, so this is generous rather than
 # tight — it exists only so a regression in promote_from_waitlist's "no longer
@@ -3291,6 +3297,103 @@ class EventService:
             .execution_options(synchronize_session=False)
         )
 
+    @staticmethod
+    def _event_ended_at() -> Any:
+        """When an event ended, in SQL: the recorded finish where a host
+        recorded one, otherwise the scheduled end. The same rule as
+        ``effective_end``; a query that tested ``end_datetime`` alone would
+        treat an event that ran late as over before it was."""
+        return func.coalesce(Event.actual_end_time, Event.end_datetime)
+
+    async def apply_saved_needs_to_upcoming_rsvps(self, user: User) -> int:
+        """Bring the member's RSVPs to events not yet over into line with the
+        needs now saved on their profile (owner decision 2026-12-05).
+
+        The profile is copied onto an RSVP only when the RSVP is sent, so a
+        member who edited it afterwards left the hosts of events they had
+        already answered planning from the old text. Only the member's own
+        RSVPs in their own department, only where they are not declining (a
+        member who is not going is not asked what they need), and a dietary
+        answer only on an event that asks for one, as on the RSVP itself.
+
+        Only an RSVP the member answered themselves. A host can put a member
+        on a roster without the member doing anything, and copying the profile
+        there would show that host what the member never chose to send them.
+        The member's own answer is the history row with no ``changed_by`` that
+        is not automatic; a host's addition writes none.
+
+        Returns the number of RSVPs matched. Flushes; the caller commits.
+        """
+        upcoming = select(Event.id).where(
+            Event.organization_id == str(user.organization_id),
+            self._event_ended_at() > datetime.now(dt_timezone.utc),
+        )
+        answered_by_member = select(RSVPHistory.rsvp_id).where(
+            RSVPHistory.user_id == str(user.id),
+            RSVPHistory.changed_by.is_(None),
+            RSVPHistory.is_automatic.is_(False),
+        )
+        mine = (
+            EventRSVP.user_id == str(user.id),
+            EventRSVP.organization_id == str(user.organization_id),
+            EventRSVP.status != RSVPStatus.NOT_GOING,
+            EventRSVP.id.in_(answered_by_member),
+        )
+        accessibility = await self.db.execute(
+            update(EventRSVP)
+            .where(*mine, EventRSVP.event_id.in_(upcoming))
+            .values(accessibility_needs=user.event_accessibility_needs)
+            .execution_options(synchronize_session=False)
+        )
+        await self.db.execute(
+            update(EventRSVP)
+            .where(
+                *mine,
+                EventRSVP.event_id.in_(
+                    upcoming.where(Event.ask_dietary_restrictions.is_(True))
+                ),
+            )
+            .values(dietary_restrictions=user.event_dietary_restrictions)
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(accessibility, "rowcount", 0) or 0)
+
+    async def clear_expired_rsvp_needs(
+        self, organization_id: UUID | str, now: Optional[datetime] = None
+    ) -> int:
+        """Clear the dietary and accessibility answers from RSVPs to events
+        that ended more than ``RSVP_NEEDS_RETENTION_DAYS`` ago (owner decision
+        2026-12-07).
+
+        The answers exist so an event's hosts can plan it; once it is well
+        over they are health-adjacent text with no reader. The RSVP itself and
+        the member's saved profile copy are untouched. Not reversible. Safe to
+        run twice: a cleared row no longer matches. Returns the number of
+        RSVPs cleared. Flushes; the caller commits.
+        """
+        cutoff = (now or datetime.now(dt_timezone.utc)) - timedelta(
+            days=RSVP_NEEDS_RETENTION_DAYS
+        )
+        result = await self.db.execute(
+            update(EventRSVP)
+            .where(
+                EventRSVP.organization_id == str(organization_id),
+                or_(
+                    EventRSVP.dietary_restrictions.is_not(None),
+                    EventRSVP.accessibility_needs.is_not(None),
+                ),
+                EventRSVP.event_id.in_(
+                    select(Event.id).where(
+                        Event.organization_id == str(organization_id),
+                        self._event_ended_at() < cutoff,
+                    )
+                ),
+            )
+            .values(dietary_restrictions=None, accessibility_needs=None)
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(result, "rowcount", 0) or 0)
+
     async def create_or_update_rsvp(
         self,
         event_id: UUID | str,
@@ -4134,7 +4237,14 @@ class EventService:
         if status_filter:
             query = query.where(EventRSVP.status == status_filter)
 
-        query = query.order_by(EventRSVP.responded_at.desc()).offset(skip).limit(limit)
+        # The id breaks ties: members added in one batch share a responded_at,
+        # and a client reading the roster page by page would otherwise see a
+        # row twice or not at all.
+        query = (
+            query.order_by(EventRSVP.responded_at.desc(), EventRSVP.id)
+            .offset(skip)
+            .limit(limit)
+        )
 
         result = await self.db.execute(query)
         rsvps = list(result.scalars().all())
