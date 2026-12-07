@@ -25,7 +25,6 @@ Three rules shape everything here:
 from __future__ import annotations
 
 import hashlib
-import hmac
 import ipaddress
 import json
 from dataclasses import dataclass
@@ -60,6 +59,7 @@ from webauthn.helpers.structs import (
 from app.core.config import settings
 from app.models.passkey import UserPasskey, WebAuthnChallenge
 from app.models.user import User
+from app.utils.constant_time import text_equals
 from app.utils.sql_results import rows_affected
 
 #: Agreed with the department: a phone, a laptop and one spare.
@@ -286,11 +286,7 @@ async def _consume_challenge(
         )
     )
     issued = next(
-        (
-            row
-            for row in rows.scalars().all()
-            if hmac.compare_digest(row.challenge.encode(), challenge.encode())
-        ),
+        (row for row in rows.scalars().all() if text_equals(row.challenge, challenge)),
         None,
     )
     if issued is None:

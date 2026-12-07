@@ -68,7 +68,9 @@ class TestCallersRefuseNonAsciiInput:
 
     def test_webhook_hmac_signature_with_non_ascii_is_refused(self):
         assert (
-            webhook_service.verify_hmac_signature(b"{}", "s3cret", "sha256=" + NON_ASCII)
+            webhook_service.verify_hmac_signature(
+                b"{}", "s3cret", "sha256=" + NON_ASCII
+            )
             is False
         )
 
@@ -115,3 +117,12 @@ class TestCallersStillAcceptTheRightValue:
 
     def test_csrf_token_still_matches(self):
         assert CSRFProtection.validate_token("token", "token") is True
+
+
+class TestBytes:
+    def test_bytes_compare_as_they_are(self):
+        assert text_equals(b"key-1", b"key-1") is True
+        assert text_equals(b"key-1", b"key-2") is False
+
+    def test_text_and_its_utf8_bytes_match(self):
+        assert text_equals("caf" + NON_ASCII, ("caf" + NON_ASCII).encode()) is True
