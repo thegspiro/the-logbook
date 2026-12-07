@@ -5,6 +5,9 @@
  * `null`, so clearing a box clears the page (CLAUDE.md pitfall #1, update
  * half). The forms members download are not uploaded here — they are the
  * files in the "Medical Screening" folder in Documents, which the page lists.
+ *
+ * It also names the admin-hours category a member's own physical is credited
+ * to when they mark it done; left empty, no hours are offered.
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -12,6 +15,8 @@ import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { ExternalLink, Loader2, Plus, Trash2 } from 'lucide-react';
 import { medicalScreeningService } from '../services/api';
+import { adminHoursCategoryService } from '../../admin-hours/services/api';
+import type { AdminHoursCategory } from '../../admin-hours/types';
 import { SCREENING_INFO_PATH, type ScreeningInfoPage, type ScreeningInfoTextField } from '../types';
 import { FormField } from '../../../components/ux/FormField';
 import { RichTextEditor } from '../../../components/ux/RichTextEditor';
@@ -76,6 +81,10 @@ export const ScreeningInfoPageForm: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [values, setValues] = useState<InfoPageTextValues>(() => infoPageTextValues(null));
   const [faq, setFaq] = useState<FaqDraft[]>([]);
+  const [hoursCategory, setHoursCategory] = useState('');
+  // Active categories only, as a member could claim. null until loaded, and
+  // left null when they could not be, which disables the picker.
+  const [categories, setCategories] = useState<AdminHoursCategory[] | null>(null);
   // The payload the page holds now, as the editors opened it: what "unsaved
   // changes" is measured against. Taken after a plain-text page is converted
   // for the editors, so opening one does not count as a change.
@@ -88,10 +97,12 @@ export const ScreeningInfoPageForm: React.FC = () => {
   const adopt = (page: ScreeningInfoPage) => {
     const nextValues = infoPageTextValues(page);
     const nextFaq = infoPageFaqDrafts(page);
+    const nextCategory = page.admin_hours_category_id ?? '';
     setLoaded(page);
     setValues(nextValues);
     setFaq(nextFaq);
-    setBaseline(JSON.stringify(buildInfoPagePayload(nextValues, nextFaq)));
+    setHoursCategory(nextCategory);
+    setBaseline(JSON.stringify(buildInfoPagePayload(nextValues, nextFaq, nextCategory)));
     setVersion((v) => v + 1);
   };
   const { errors, formError, setErrors, setFromApiError, clear, summary } = useFieldErrors(FIELDS);
@@ -114,10 +125,26 @@ export const ScreeningInfoPageForm: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const list = await adminHoursCategoryService.list();
+        if (!cancelled) setCategories(list);
+      } catch {
+        // The picker says it could not load; the rest of the page still saves,
+        // and an omitted choice is sent as it was loaded.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const isDirty = useMemo(() => {
     if (loading || loadError) return false;
-    return baseline !== JSON.stringify(buildInfoPagePayload(values, faq));
-  }, [baseline, faq, loadError, loading, values]);
+    return baseline !== JSON.stringify(buildInfoPagePayload(values, faq, hoursCategory));
+  }, [baseline, faq, hoursCategory, loadError, loading, values]);
   useUnsavedChanges({ hasChanges: isDirty });
 
   const setText = (field: ScreeningInfoTextField) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -141,7 +168,7 @@ export const ScreeningInfoPageForm: React.FC = () => {
     }
     setSaving(true);
     try {
-      const page = await medicalScreeningService.updateInfoPage(buildInfoPagePayload(values, faq));
+      const page = await medicalScreeningService.updateInfoPage(buildInfoPagePayload(values, faq, hoursCategory));
       adopt(page);
       toast.success('Information page saved');
     } catch (err: unknown) {
@@ -343,6 +370,44 @@ export const ScreeningInfoPageForm: React.FC = () => {
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
           Open Documents
         </Link>
+      </section>
+
+      <section className="card space-y-3 p-4 sm:p-6" aria-labelledby="info-hours-heading">
+        <h2 id="info-hours-heading" className="text-theme-text-primary text-lg font-semibold">
+          Admin hours
+        </h2>
+        <p className="text-theme-text-secondary text-sm">
+          When a member marks their own physical done, they can claim the time they spent as admin hours in this
+          category. Their entry waits for approval like any hours they type in, and says only &ldquo;Department
+          physical&rdquo; &mdash; never which screening or its result.
+        </p>
+        <div className="max-w-sm">
+          <label htmlFor="info-hours-category" className="form-label">
+            Credit physicals to
+          </label>
+          <select
+            id="info-hours-category"
+            className="form-input"
+            value={hoursCategory}
+            disabled={categories === null}
+            onChange={(e) => setHoursCategory(e.target.value)}
+          >
+            <option value="">Don&apos;t offer admin hours</option>
+            {/* Only active categories are listed. One deactivated since it was
+                chosen offers no hours, so it must not read as a working choice. */}
+            {hoursCategory && categories && !categories.some((c) => c.id === hoursCategory) && (
+              <option value={hoursCategory}>A deactivated category (offers no hours)</option>
+            )}
+            {(categories ?? []).map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+          {categories === null && (
+            <p className="text-theme-text-muted mt-1 text-xs">The admin hours categories could not be loaded.</p>
+          )}
+        </div>
       </section>
 
       <div className="flex justify-end">

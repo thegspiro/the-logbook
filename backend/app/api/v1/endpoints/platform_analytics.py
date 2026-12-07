@@ -291,9 +291,15 @@ async def get_platform_analytics(
 
     try:
         result = await db.execute(
-            select(func.count(EventRSVP.id)).where(
+            # Check-ins on a cancelled event are left out, as the event
+            # totals beside this figure leave the event itself out.
+            select(func.count(EventRSVP.id))
+            .join(Event, Event.id == EventRSVP.event_id)
+            .where(
                 EventRSVP.organization_id == org_id,
                 EventRSVP.checked_in.is_(True),
+                Event.organization_id == org_id,
+                Event.is_cancelled.is_(False),
             )
         )
         total_check_ins = result.scalar() or 0
