@@ -34,6 +34,7 @@ from app.services.integration_services.salesforce_sync_service import (
     SalesforceSyncService,
     build_salesforce_credentials,
 )
+from app.utils.constant_time import text_equals
 from app.utils.webhook_replay import is_duplicate_webhook
 
 router = APIRouter(
@@ -71,7 +72,7 @@ async def _rate_limit_webhook(request: Request) -> None:
 def _verify_signature(body: bytes, secret: str, provided_signature: str) -> bool:
     """Verify the HMAC-SHA256 signature from Salesforce."""
     expected = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(f"sha256={expected}", provided_signature)
+    return text_equals(f"sha256={expected}", provided_signature)
 
 
 @router.post("/{integration_id}")

@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**442 tables · 6775 columns · 1458 foreign keys**
+**442 tables · 6779 columns · 1459 foreign keys**
 
 ---
 
@@ -361,9 +361,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`donations`](#donations) | `Donation` | 27 | Donation model mapping to the existing donations table. |
+| [`donations`](#donations) | `Donation` | 29 | Donation model mapping to the existing donations table. |
 | [`donors`](#donors) | `Donor` | 27 | Donor model mapping to the existing donors table. |
-| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 27 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
+| [`fundraising_campaigns`](#fundraising_campaigns) | `FundraisingCampaign` | 28 | Fundraising campaign model mapping to the existing fundraising_campaigns table. |
 | [`fundraising_events`](#fundraising_events) | `FundraisingEvent` | 22 | Fundraising event model mapping to the existing fundraising_events table. |
 | [`grant_applications`](#grant_applications) | `GrantApplication` | 33 | Individual grant application tracked through the pipeline. |
 | [`grant_budget_items`](#grant_budget_items) | `GrantBudgetItem` | 13 | Budget line item for a grant application. |
@@ -571,7 +571,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
-| [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 19 | The department's physicals information page, one per organization. |
+| [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
 | [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 11 | Organization-level definition of a required screening. |
@@ -5815,6 +5815,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `is_anonymous` | BOOL | no |  | `0` |  |
 | `donor_name` | VARCHAR(255) | yes |  |  |  |
 | `donor_email` | TEXT | yes |  |  |  |
+| `public_name` | VARCHAR(255) | yes |  |  |  |
+| `public_name_decision` | VARCHAR(10) | yes |  |  |  |
 | `dedication_type` | ENUM(`in_honor`, `in_memory`) | yes |  |  |  |
 | `dedication_name` | VARCHAR(255) | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
@@ -5903,6 +5905,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `public_show_goal` | BOOL | no |  | `0` |  |
 | `public_show_raised` | BOOL | no |  | `0` |  |
 | `public_show_progress` | BOOL | no |  | `0` |  |
+| `public_donor_display` | VARCHAR(10) | no |  | `off` |  |
 | `allow_anonymous` | BOOL | no |  | `1` |  |
 | `minimum_donation` | NUMERIC(10, 2) | yes |  |  |  |
 | `suggested_amounts` | JSON | yes |  |  |  |
@@ -9284,6 +9287,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `general_information` | TEXT | yes |  |  |  |
 | `faq_entries` | JSON | yes |  |  |  |
 | `content_format` | VARCHAR(10) | no |  | `text` |  |
+| `admin_hours_category_id` | VARCHAR(36) | yes | FK |  | → `admin_hours_categories.id` ON DELETE SET NULL |
 | `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -16062,6 +16066,17 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_nfc_tags` | `storage_area_id` | CASCADE | yes |
 | `storage_areas` | `parent_id` | CASCADE | yes |
 
+### → `admin_hours_categories` (6 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `admin_hours_entries` | `category_id` | CASCADE | no |
+| `apparatus_event_templates` | `admin_hours_category_id` | SET NULL | yes |
+| `crr_activity_types` | `admin_hours_category_id` | SET NULL | yes |
+| `event_apparatus_plans` | `admin_hours_category_id` | SET NULL | yes |
+| `event_hour_mappings` | `admin_hours_category_id` | CASCADE | no |
+| `screening_info_pages` | `admin_hours_category_id` | SET NULL | yes |
+
 ### → `check_template_compartments` (6 references)
 
 | From table | Column | On delete | Nullable |
@@ -16149,16 +16164,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_approvals` | `training_session_id` | CASCADE | no |
 | `training_effectiveness_evaluations` | `training_session_id` | SET NULL | yes |
 | `training_session_requirements` | `session_id` | CASCADE | no |
-
-### → `admin_hours_categories` (5 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `admin_hours_entries` | `category_id` | CASCADE | no |
-| `apparatus_event_templates` | `admin_hours_category_id` | SET NULL | yes |
-| `crr_activity_types` | `admin_hours_category_id` | SET NULL | yes |
-| `event_apparatus_plans` | `admin_hours_category_id` | SET NULL | yes |
-| `event_hour_mappings` | `admin_hours_category_id` | CASCADE | no |
 
 ### → `budget_categories` (5 references)
 

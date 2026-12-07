@@ -385,6 +385,22 @@ all read `getEventUrgency`, so they agree.
   making the file. **Print Roster** omits them. **Event Needs** and the RSVP
   form tell the member who will see what they enter; **Event Needs** also
   says both boxes are optional.
+- **Planning from the answers** _(2026-12-07)_. Above the roster a
+  **Requests** line counts the answers by kind (`2 dietary, 1 accessibility`)
+  without their text, and a **Has a request** filter narrows the roster to
+  those members. On an event with **Ask about dietary restrictions** off, the
+  roster says members were not asked about food. The row menu opens upward
+  when there is no room below it and its actions answer to the arrow keys.
+- **Keeping the answers current, and for how long** _(2026-12-07)_. Saving
+  **Event Needs** updates the member's RSVPs to events not yet over
+  (accessibility needs everywhere, a dietary answer only where the event
+  asks), except RSVPs that say Not going and rosters a host added the
+  member to. The nightly
+  `event_rsvp_needs_retention` task clears both answers from RSVPs 30 days
+  after their event ends (`RSVP_NEEDS_RETENTION_DAYS`); the profile copy is
+  kept. **Export CSV** first records the export
+  (`POST /events/{id}/rsvps/export-record`, audit event
+  `event_attendance_exported`) and makes no file if that fails.
 - **Declining a session that counts** _(2026-11-29, #4771; 2026-11-30,
   #4788, #4801; reworked 2026-12-05, #4958)_. On a training session or
   business meeting whose waiver eligibility answer is `allowed`, the RSVP
@@ -419,6 +435,21 @@ all read `getEventUrgency`, so they agree.
   24 hours before the request deadline, by the 15-minute
   `attendance_waiver_decline_reminders` task — see
   `backend/app/docs/TRAINING_WAIVERS.md`, "Reminder after a decline".
+- **Declining a whole series** _(2026-12-05, #4973)_. With **Apply to all
+  future events in this series** ticked, the checkbox reads **Ask to be
+  excused from each session in this series** (or **meeting**). The form asks
+  `GET …/series-eligibility?event_id=` and says _"This sends 3 requests, one
+  for each session. Each is decided on its own."_, lists under **Not
+  included** each occurrence it leaves out with the reason, and warns when
+  approving them all would pass the member's limit (a warning only: the cap is
+  enforced at approval). One submit sends one ordinary request per allowed
+  occurrence with the same fields (`useExcuseRequestForm.sendEach`), stopping
+  at the first refusal and naming its date; a second submit sends only the
+  ones not yet sent. The call lives in `attendanceWaiverSeriesService`, not
+  `attendanceWaiverService`, to keep it off the first load.
+- **Asking after the RSVP closes.** The event page's **Request to be excused**
+  card is offered whatever the member's RSVP, up to the policy's own
+  deadline, so the RSVP deadline does not end the chance to ask.
 - **On leave** _(2026-12-01, #4858)_. A member on an active leave of absence
   for the day of a training session or business meeting (or, for a session,
   an active training waiver that is blanket or names a requirement the
@@ -576,7 +607,13 @@ raises its card (`relative z-20`): every `.card` blurs its backdrop and so is
 its own stacking context, and the menu used to open behind the **RSVP
 Activity** card. More than eight attendees get a
 **Search attendees** box; once someone is checked in, **All**, **Checked in**
-and **Not checked in** filter the list. The roster supports:
+and **Not checked in** filter the list. _(2026-12-05, #4973)_ On a training
+session or business meeting a **Not Going** line also shows where that
+member's request to be excused stands: **Excuse pending**, **Excused**,
+**Excuse denied** or **Excuse expired**. It comes from
+`RSVPResponse.excuse_request_status` (the member's newest request for the
+event, ignoring withdrawn and voided ones); the reason is never sent to the
+roster. The roster supports:
 
 - **Add attendee** (`POST /events/{id}/add-attendee`) and **bulk add**
   (`POST /events/{id}/bulk-add-attendees`). When an add overwrites an existing
@@ -887,6 +924,16 @@ nothing new.
   works only while the check-in window is open, and is **audited** on every
   call (outcome and applicant id, never the email), because it is the endpoint
   someone holding a room's link would script to learn who is applying.
+- **The per-IP limits lock out, on every worker** _(2026-12-06, #5009)_.
+  Guest sign-in and the email lookup allow 10 a minute per IP, then refuse
+  that IP for 10 minutes (`429`, "Too many sign-in attempts. Please try again
+  in a few minutes."); ID-card taps allow 60 a minute per IP and per room,
+  then 5 minutes. The lockout is now held in Redis beside the window, so it
+  applies across workers and restarts, and retrying during it does not extend
+  it. Before, the lockout existed only in the per-process fallback used when
+  Redis is down; with Redis healthy, a caller pacing at the limit was never
+  locked out. A crowd on one venue wi-fi shares one IP, so eleven sign-ins in
+  a minute from it lock that network out for 10 minutes.
 - A **honeypot field** that a real browser leaves empty. A populated honeypot is
   answered with a plausible success and nothing is written, so a bot gets no
   signal to adapt to.

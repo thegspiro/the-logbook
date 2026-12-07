@@ -2,7 +2,8 @@
 
 **Prefix:** `RPT2` · **Iteration:** B16 · **Reviewed:** 2026-08-06 (pass 1),
 2026-08-08 (pass 2), 2026-08-09 (pass 3), 2026-08-09 (pass 4),
-2026-10-20 (pass 5), 2026-11-26 (pass 6)
+2026-10-20 (pass 5), 2026-11-26 (pass 6), 2026-12-01 (pass 7),
+2026-12-05 (pass 8)
 
 **Backend:** `endpoints/reports.py` (7), `analytics.py` (3), `platform_analytics.py`
 (1), `services/reports_service.py` (1,952 L)
@@ -12,6 +13,124 @@
 `reports.view`), RPT-4 (org-id typing), RPT-5 (aggregate correctness) left open.
 
 ---
+
+## Pass 8 (2026-12-05) — amend re-verification, pass 7's open list, Compare and stale reports: 11 fixed, 0 new flags
+
+### Scope
+
+New since pass 7: `ac6c73f6d` (amending an evaluation asks the manager to
+confirm their identity), `dfd7d4946` (training summary Total Hours counts
+completed records only — correct), `dab7c7b66` (page gutters) and `f2d7be475`
+(a comment). This pass reviewed the re-verification first, then pass 7's open
+list. Both reads were delegated, and every finding was re-checked against the
+code before it was recorded. Each fix has a test that was red on the unfixed
+code. `check_endpoint_permissions.py --strict` reports 0 errors.
+
+**Amend re-verification holds.** `POST /evaluations/{id}/amend` depends on
+`require_stepup` after `require_permission("evaluations.manage")`, reading the
+re-verification time from the caller's server-side session, so the screen
+cannot skip it; no other route amends. `/auth/step-up` is rate limited per
+address and per account before the secret is checked; passwords, TOTP and
+passkeys are compared in constant time; the audit row records the method only.
+The shared prompt clears what was typed on close and ignores a second submit.
+
+### Fixed — backend
+
+#### RPT2-63 — LOW — Platform analytics counted check-ins on cancelled events — ✅ FIXED
+
+The event totals left cancelled events out; the check-in count beside them did
+not. It now joins `Event` and excludes `is_cancelled`.
+
+#### RPT2-64 — MED — A scheduled report could be emailed twice — ✅ FIXED
+
+A manual `/scheduled/run-task` overlapping the background loop saw a report as
+due in both runs (pitfall #36). `_send_if_due` reads the report under a lock
+held until its commit (pitfall #27); the second run waits, sees the moved
+`next_run_date` and skips, and the loop commits after each report. A run that
+waits past InnoDB's lock-wait timeout records an error and leaves the report
+due for the next run — never sent twice. Test:
+`test_saved_report_delivery_race.py`, two real connections.
+
+### Fixed — frontend
+
+#### RPT2-66 — LOW-MED — The builder's number boxes snapped back while typing — ✅ FIXED
+
+Emptying a weight or "From" put a 0 back, and emptying a day box put the old
+value back, so "14" after "7" became 714. `DraftNumberInput` keeps the typed
+text and passes on only a parsed, clamped number; due days are held to 0–365,
+the server's limit.
+
+#### RPT2-67 — LOW — Removing an item did not ask — ✅ FIXED
+
+It asks through `useConfirm`, as removing a section does.
+
+#### RPT2-68 — LOW — A starter overwrote a typed name — ✅ FIXED
+
+Typed text is kept; a blank field, or one still holding a starter's text,
+follows the starter chosen.
+
+#### RPT2-69 — LOW-MED — The evaluation list had no stale-response guard — ✅ FIXED
+
+Only the newest request updates the list, a failed reload clears the previous
+filter's rows, and its errors carry `role="alert"`.
+
+#### RPT2-70 — LOW — Evaluation load errors were not announced, or hid each other — ✅ FIXED
+
+My Evaluations and the detail page announce their errors; a failed
+deleted-evaluations load no longer hides a failed figures load; the detail
+error links back to the list.
+
+#### RPT2-71 — MED — Compare chose the wrong previous period east of UTC — ✅ FIXED
+
+The arithmetic ran on timestamps read in the department's zone, so in Berlin
+January was compared with 2 December – 1 January. It uses `addCalendarDays`
+and `calendarDaysBetween`.
+
+Follow-up (PR review): a report run with either date left blank runs
+open-ended, so there is no previous period of the same length, and Compare
+stayed offered and ignored the click. Compare now reads the period the open
+report was run for (`activeReportExport`), not the picker's current dates; when
+either end is missing it is disabled and a line beneath it, linked by
+`aria-describedby`, says a start and an end date are needed.
+`ReportsPage.comparison.test.tsx` covers it.
+
+#### RPT2-72 — LOW-MED — A failed comparison was invisible — ✅ FIXED
+
+Its error went to the page banner, hidden while a report is open. It shows in
+the open report with `role="alert"`.
+
+#### RPT2-73 — LOW — Compare could run twice or land on the wrong report — ✅ FIXED
+
+It is disabled while running, one comparison runs at a time, and closing the
+report discards a pending answer.
+
+#### RPT2-74 — LOW-MED — The report asked for last was not always the one shown — ✅ FIXED
+
+An earlier answer could replace a later report and clear its spinner.
+`generateReport` and `runSavedReport` share a request counter; only the newest
+updates the screen.
+
+### Flagged — owner decisions
+
+No new flags. RPT2-59 to RPT2-62 are unchanged.
+
+### Open (LOW)
+
+- **RPT2-65 —** `POST /analytics/track` accepts any `event_id` and event type
+  from a signed-in member. Rows carry the member's own department, so nothing
+  crosses departments, but a member can inflate their department's QR and
+  check-in figures.
+- The new-template dialog drops typed fields on Escape or the close button
+  without asking.
+
+### Completion gate
+
+- Backend: `flake8`, `black`, `isort` clean on changed files; `mypy_ratchet.py`
+  0 errors; `-k "report or analytic or evaluation"` 2604 passed, 1 skipped
+  (py_vapid). Both new test files are marked `integration`.
+- Frontend: `typecheck`, `typecheck:tests`, `eslint src --max-warnings 0`
+  (exit 0), build and the initial-bundle check (406.7 KB) clean; 41 files, 354
+  tests passed.
 
 ## Pass 7 (2026-12-01) — platform analytics, the remaining report builders, the evaluation builder and the analytics dashboard: 9 fixed, 4 flagged
 

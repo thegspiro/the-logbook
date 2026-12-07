@@ -506,6 +506,33 @@ class TestRosterLockOnAssignmentMutations:
         )
         assert [a.id for a in still_there] == [assignment.id]
 
+    @pytest.mark.parametrize("actor", [SignupActor.MEMBER, SignupActor.MANAGER])
+    async def test_finalization_locks_the_roster_even_within_grace(
+        self, db_session, org_and_members, actor
+    ):
+        org_id, officer_id, member_id = org_and_members
+        svc = SchedulingService(db_session)
+        shift = await _shift_starting(svc, org_id, officer_id, minutes_from_now=-730)
+        assignment, err = await _seat(
+            svc, org_id, shift, member_id, officer_id, actor=SignupActor.MANAGER
+        )
+        assert err is None, err
+        assert await svc._roster_locked_error(shift, org_id, actor) is None
+        shift.is_finalized = True
+        await db_session.commit()
+
+        assignment_id = uuid.UUID(assignment.id)
+        organization_id = uuid.UUID(org_id)
+        assert await svc.update_assignment(
+            assignment_id, organization_id, {"notes": "new note"}, actor=actor
+        ) == (None, "Shift was finalized")
+        assert await svc.delete_assignment(
+            assignment_id, organization_id, actor=actor
+        ) == (False, "Shift was finalized")
+        assert (
+            await svc.get_assignment_by_id(assignment_id, organization_id) is not None
+        )
+
     async def test_a_member_cannot_confirm_a_locked_roster(
         self, db_session, org_and_members
     ):

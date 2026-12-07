@@ -183,6 +183,11 @@ webhook URL for {name}" _(2026-10-16)_.
 > that name the problem, such as "Salesforce rejected these credentials", are
 > shown as they are.
 
+_(2026-12-06)_ **Test** is busy only on the card you tested, and the list
+refreshes when it finishes, so the card shows the result. Closing a settings
+dialog while it saves, and opening another integration's, no longer closes the
+second one.
+
 ---
 
 ## Salesforce CRM
@@ -236,6 +241,13 @@ again.
 **Interactive (best when an administrator manages Salesforce):** select
 **Connect with Salesforce**. You are sent to Salesforce to allow access, then
 back. There is nothing to copy, and The Logbook keeps the connection renewed.
+
+_(2026-12-06)_ If the connection does not finish, you come back to the
+Integrations page with a message such as _"Salesforce sign-in was cancelled or
+refused. Connect again to retry."_ or _"Salesforce did not complete the
+connection. Connect again, and check the Connected App's settings if it fails
+again."_ Before, a refusal before you left for Salesforce (no Connected App set
+up, for example) left you on a page of raw text.
 
 **Service account (best for unattended automatic syncs):**
 
@@ -834,11 +846,18 @@ into the same calendar if it still exists.
 > **Known problems after an outage** _(recorded 2026-11-26, open)_. If Google
 > or Microsoft cannot be reached for a few hours, the events due soonest use
 > up their attempts and stay off the calendar. They are not published when the
-> service comes back, when you reconnect, or with **Retry**. The health page
-> can also read **Healthy** with no errors while those events are missing.
-> After an outage, compare the calendar with the next few days' events. This
-> applies to Microsoft Outlook too. (INT2-13 and INT2-14 in
-> `docs/KNOWN_LIMITATIONS.md`.)
+> service comes back, when you reconnect, or with **Retry**. After an outage,
+> compare the calendar with the next few days' events. This applies to
+> Microsoft Outlook too. (INT2-13 in `docs/KNOWN_LIMITATIONS.md`.)
+>
+> _(2026-12-06)_ The health page now shows such a sync as failed, naming how
+> many events could not be published. Before, it could read **Healthy** with
+> no errors while they were missing. An event that could not be removed from
+> the calendar is not counted yet.
+>
+> _(2026-12-06)_ Disconnecting, or saving the calendar's settings, while a
+> sync is running now sticks. Before, the sync could write its older copy
+> back when it finished.
 
 **Disconnecting** stops publishing and hands the access back to Google. The
 calendar stays in the Google account with the events already on it; delete it
@@ -907,6 +926,9 @@ card:
 4. **Reset link** makes a new link and stops the old one at once. Use it if
    the link was posted somewhere public. Every calendar subscribed to the old
    link stops updating until it is given the new one.
+
+_(2026-12-06)_ If the link cannot be loaded, the card says so with **Try
+again**. Before, it showed the sharing warning with no link under it.
 
 The feed carries the department's **published** events from 30 days ago to a
 year ahead: each event's title, start and end, location, event type and a link
@@ -1044,6 +1066,11 @@ the system the department used before The Logbook: shifts on a unit, on-call
 6. **5. Training** _(2026-11-04)_. See [Importing training](#importing-training)
    below.
 7. **Download log**: one line per row saying what became of it.
+
+_(2026-12-06)_ If the list of imports cannot be loaded, the page says _"The
+imports could not be loaded."_ with **Try again**, instead of "No imports
+yet". The bin button that discards an import is greyed out while the discard
+runs, so it cannot be sent twice.
 
 **Training rows** _(2026-11-04)_ become completed training records in one commit.
 Set up the subject, instructor and "taught the class" columns; map each subject
@@ -1191,6 +1218,12 @@ greyed out until a column is marked as training hours), then:
   to an existing member, or choose **Create as an archived former member**
   (**Create all unmatched as archived** does every one at once).
 
+A row that names no member, or whose date cannot be read, is listed as a
+problem by its line number ("Line 2: the row has no date.") and **Import
+training records** stays greyed out until the file is fixed. _(2026-12-07)_ A
+row with no readable date is no longer counted in **records to import**
+either; before, the count included it.
+
 **Import training records** asks first, saying how many records it will write.
 To take the whole commit back, use **Undo this step** (see
 [Undoing a step](#undoing-a-step)); a single wrong record can still be
@@ -1326,8 +1359,14 @@ headers:
 | --------------------- | ----------------------------------------- |
 | `Content-Type`        | `application/json`                        |
 | `X-Webhook-Event`     | The event name, such as `shift.created`   |
+| `X-Webhook-Delivery`  | An id for this delivery _(2026-12-06)_    |
 | `User-Agent`          | `TheLogbook-Webhook/1.0`                  |
 | `X-Webhook-Signature` | Only when a **Secret** is set — see below |
+
+**A retry carries the same `X-Webhook-Delivery`.** A message that timed out
+may still have reached you, so The Logbook sends it again with the same id.
+Store the ids you have handled and ignore one you have seen, so a retry does
+not act twice.
 
 The body of the test message:
 
@@ -1658,10 +1697,12 @@ kept.
 
 #### Uploading a report by hand
 
-A Target Solutions provider card always has **Upload Report**. It works whether
-or not the key and secret are set, and whether or not the last test passed. A
-deleted provider accepts no uploads. Use it when the connection is not set up
-yet, is not answering, or to load history older than 30 days.
+An active Target Solutions provider card always has **Upload Report**. It
+works whether or not the key and secret are set, and whether or not the last
+test passed. Use it when the connection is not set up yet, is not answering,
+or to load history older than 30 days. A deleted provider stays listed as
+**Inactive** and accepts no uploads; _(2026-12-07)_ its card no longer offers
+**Upload Report** or **Sync Now**.
 
 1. In Target Solutions, run the Training Records report link, or download the
    completions report. Save it as a **CSV** file. The title lines above the
@@ -1964,6 +2005,10 @@ page shows:
 - **Last error**, and when it happened
 - the last 50 runs — syncs, connection checks and chat notifications — with
   what started each one
+
+_(2026-12-06)_ Every kind of run now has a name in that list, such as
+**Webhook delivery**, **Calendar sync**, **Zeffy payment sync** and **Weather
+alert check**. Before, some showed their internal id.
 
 **Retry sync** (Salesforce) runs the sync again. For other integrations the
 same button reads **Retry connection check**. It can be used once a minute for

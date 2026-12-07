@@ -845,6 +845,13 @@ The **Roster** tab lists each member with their progress through the pipeline,
 a link to their full progress, and a **Remove** action. **Add member** puts
 someone on a cohort that is already running.
 
+_(2026-12-07)_ **Add member** opens **Add a member to this cohort**: type at
+least 2 letters of the member's name in **Search members by name** and choose
+them from the list. Where a membership number is on file, it shows beside the
+name (for example "#1042"), so two members with the same name can be told
+apart. Before, the window loaded the department's inventory member list, which
+a training officer without inventory access could not open.
+
 **A member who joins late** is signed up for every class still to come, but not
 for classes already held. Each missed class needs a decision from you. The
 roster shows how many are waiting ("2 classes held before they joined —
@@ -2334,11 +2341,23 @@ members submitted and that is waiting for review.
 
 ![Review Submissions page listing pending training submissions](./images/02-18-review-submissions.png)
 
+**Approved submissions show the record as it now stands** _(2026-12-07)_.
+Under **All Submissions** (or with the status filter on **Approved**), an
+approved submission shows the course, hours, dates and certificate details of
+the training record it created, and **Edit Training Record** starts from those
+values. Before, it kept showing what the member first submitted, so hours
+changed at approval or edited afterwards looked as if they had not been saved.
+
 **If the list cannot be loaded** _(2026-12-01)_, the page says _"The
 submissions could not be loaded, so some may be waiting that are not shown."_
 with **Try again**. Before, a failed load read **All caught up!**, so
 submissions could sit unseen. If the settings fail, _"The review settings
 could not be loaded."_ appears with its own **Try again**.
+
+_(2026-12-06)_ After you approve a submission, or a crew's training, the
+pending count in **Training Admin**'s summary and the badge on **Submissions
+to Review** drop straight away. Before, they kept showing the old count until you
+reloaded the page.
 
 > **You cannot approve your own submission.** If you submit your own training,
 > a **different** officer must approve it. You can still reject your own
@@ -2544,11 +2563,7 @@ date. Until you decide, **the member's hours count twice**.
 
 Voiding either record anywhere else also takes the pair off the list.
 
-> **Screenshot needed** (`02-177-possible-double-credit.png`): **Training
-> Admin → Records → Possible Double Credit** with one pair: the member's name,
-> **Same name · found** _date_, **From the event** beside **Self-report**
-> with course name, hours and date for each, and the **Keep both**, **Void the
-> event's record** and **Void the self-report record** buttons.
+![Possible Double Credit compares the event record and self-report for Esme Caldwell, with options to keep both or void either one.](./images/02-177-possible-double-credit.png)
 
 ### Choosing the Course _(2026-11-11)_
 
@@ -2829,10 +2844,7 @@ the same rules, so their figures agree:
   (`training-status_<start>_to_<end>.csv`); it is greyed out while nothing is
   loaded.
 
-  > **Screenshot needed** (`02-195-monthly-status-load-failed.png`): Monthly
-  > Status after a failed load: the month picker, Export CSV greyed out, and
-  > _"Failed to load member training status"_ with **Try again** where the
-  > table would be.
+  ![Monthly Status after a failed load, with the month picker, disabled Export CSV button, and Try again beside the error.](./images/02-195-monthly-status-load-failed.png)
 
 - **Optional requirements are listed, never graded** _(2026-11-21)_. A
   profile's **Optional Requirements** appear on the member's My Training page
@@ -3136,10 +3148,7 @@ thresholds (100% and 75%) as if they were your department's, and saving would
 have written them over the real ones. **Report History** reads its own list
 and still works.
 
-> **Screenshot needed** (`02-193-compliance-config-load-failed.png`): the
-> **Thresholds** tab of Compliance Requirements Configuration after a failed
-> load, showing _"Failed to load compliance configuration"_ and **Try again**
-> where the form would be.
+![The Thresholds tab shows Failed to load compliance configuration and a Try again button in place of the form](./images/02-193-compliance-config-load-failed.png)
 
 **Emailing a stored report.** On **Report History**, the send icon on a stored
 report (**Email report**) opens an **Email Report** dialog: type
@@ -3364,10 +3373,7 @@ Requests".
    **Loading positions…**, and nothing you save then clears your choices.
 8. Select **Save**.
 
-> **Screenshot needed** (`02-196-waivers-off-notice.png`): a published
-> training session's event page, as an ordinary member, with session waivers
-> switched off: the waiver card reading _"This department does not take
-> requests to be excused from training sessions."_ and no request button.
+![A training event tells the member that this department does not take requests to be excused from training sessions.](./images/02-196-waivers-off-notice.png)
 
 **Asking** (any member):
 
@@ -3542,9 +3548,7 @@ period ends after the decision; the request itself is kept.
   documents were deleted before 2026-11-23 still says nothing, because the
   older records cannot be split back into a count per request.
 
-> **Screenshot needed** (`02-179-waiver-documents-removed.png`): a decided
-> waiver request's page, **Supporting documents** reading _"2 documents
-> removed under retention on_ date _."_ with no document rows.
+![An approved waiver request records that two supporting documents were removed under retention, with no document rows.](./images/02-179-waiver-documents-removed.png)
 
 **Deciding** (the holders of the positions under **Who decides**, and the
 Chief and the President):
@@ -3899,10 +3903,7 @@ even part of one month left, or one session still charged, is graded as
 before. A session requirement with no session held yet still reads **No
 sessions held yet** and is not graded.
 
-> **Screenshot needed** (`02-191-requirement-card-excused.png`): a My Training
-> requirement card for an hours requirement whose whole period is excused,
-> reading _"Excused for the whole period"_ at the top right and **Excused** in
-> the footer, with a grey clock icon and no progress bar.
+![A My Training hours requirement reads Excused for the whole period, with a grey clock, an Excused footer, and no progress bar.](./images/02-191-requirement-card-excused.png)
 
 > **Screenshot needed** (`02-192-compliance-matrix-excused.png`): the
 > Compliance Matrix detail for a member with one requirement excused for the
@@ -4896,6 +4897,9 @@ The page has four tabs:
 - **Providers** — one card per provider, with its name and platform, whether
   it is active, when it last synced and how often it syncs on its own. Along
   the bottom are **Test**, **Fetch Categories**, **Sync Now** and **Mappings**.
+  _(2026-12-07)_ An **Inactive** (deactivated) provider's card has no **Sync
+  Now** or, for Target Solutions, **Upload Report**; before, both were shown
+  and failed when used.
 - **Import Queue** — per provider, the records waiting for review and the ones
   that failed. A count that reaches the page limit means "at least this many".
 - **Sync History** — the provider's last 25 runs (scheduled pulls, daily
@@ -5563,10 +5567,7 @@ year** picker stay on screen above _"Failed to load annual compliance
 report"_ and a **Try again** button, so you can retry or pick another year.
 Before, the error replaced the whole section, picker included.
 
-> **Screenshot needed** (`02-194-annual-report-load-failed.png`): the Annual
-> Compliance Report section after a failed load: the heading, the year picker
-> and Export CSV still at the top, and the red _"Failed to load annual
-> compliance report"_ box with **Try again** beneath.
+![Annual Compliance Report with the Report year picker and Export CSV above the failed-load notice and Try again](./images/02-194-annual-report-load-failed.png)
 
 A requirement nobody is held to — usually one used only inside a training
 program — reads **Not applicable** in the breakdown, not "0/0 — 0%".
@@ -5673,11 +5674,7 @@ beside a removable file._
   it was found to be infected"_ — with no **Download** and no bin icon
   _(2026-11-23)_.
 
-> **Screenshot needed** (`02-178-certificate-removed-notice.png`): a member's
-> **Training History** page, **Files** opened on a record whose certificate the
-> retention period removed: the note _"Certificate file removed under the
-> department's retention policy on_ date _"_ in place of the file, with no
-> **Download**.
+![The Training History attachments dialog shows when the certificate was removed under the department's retention policy, with no Download option.](./images/02-178-certificate-removed-notice.png)
 
 ---
 
@@ -6636,6 +6633,9 @@ _(2026-12-05)_ The preview PDF lets a section run on to the next page between
 two items, instead of moving the whole section and leaving most of a page
 blank. An item is never split, and a section's heading stays with its first
 item. A signed evaluation's PDF still keeps each section on one page.
+_(2026-12-07)_ A page a section runs onto opens with the section's heading
+again, marked "(continued)", so a reader knows which section the page carries
+on.
 
 ![The New template dialog with Annual Evaluation with Officer Sections chosen as the starter: the Officer ranks tick boxes, none ticked yet, and Create and open builder greyed out until one is](./images/02-147-evaluation-officer-starter.png)
 
@@ -6795,6 +6795,16 @@ or signed another approval on it (when an approval would move). The new person
 gets the usual **Evaluation Waiting on You** email for any step already open.
 The member is not emailed; they see the new name on the evaluation. Each
 evaluation moved is recorded in the audit log.
+
+**An evaluator whose account was deleted** _(2026-12-07)_. If an evaluator's
+account was deleted outright rather than archived, their evaluations in
+progress are left with no evaluator, and before this the only thing you could
+do with one was delete it. **Hand over the work of** now also lists **Deleted
+account**, after the people, with how many such evaluations the period holds.
+Choose it, choose who takes the work under **To**, and continue as above: the
+evaluator's part of each moves to that person, any draft included. Approval
+and calibration steps are not moved from **Deleted account**; a step with
+nobody named follows its position.
 
 ### The last review _(2026-11-20)_
 
@@ -7052,6 +7062,15 @@ member rated Meets on every item read as failing.
 - **The evaluator may give a section, or the overall, a different grade.** A
   reason is required at submit, both grades are reported, and a regraded section
   counts in the overall at the grade given.
+  _(2026-12-07)_ The **Your grade** list opens on the calculated grade by
+  name, marked "(calculated)" (for example **Meets expectations
+  (calculated)**), which follows your ratings as they change. Below it every
+  grade is listed by name, the calculated one included. A grade you pick by
+  name is kept as your own: picked at the calculated grade it needs no reason,
+  and a note under the list says it will stay if later ratings change the
+  calculated grade, when you will be asked why. Choose the "(calculated)"
+  entry to go back to following the calculation. The record and the PDF show
+  your grade only where it differs from the calculated one.
 - The builder has **Graded by section**, a weight per section, per-section and
   across-section totals, and a live preview. The evaluation screen, the preview
   and the PDF all use one calculation, so they agree. The PDF shows a grade line

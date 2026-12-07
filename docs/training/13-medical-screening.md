@@ -343,6 +343,7 @@ record is **Self-recorded** (see below).
 | **Screening Type**      | Physical Exam                                              |
 | **Status**              | Passed                                                     |
 | **Scheduled Date**      | 2026-05-15                                                 |
+| **Appointment time**    | 9:30 AM (optional; shown once a scheduled date is set)     |
 | **Completed Date**      | 2026-05-15                                                 |
 | **Expiration Date**     | 2027-05-15                                                 |
 | **Provider / Facility** | Dr. Sarah Chen, Occupational Health Associates             |
@@ -365,6 +366,23 @@ Things to know about the form:
   With none, it counts toward no requirement."_ _(2026-11-04)_ You can set or
   change the link when you edit a record too. Editing never changes who the
   record belongs to.
+- **Appointment time** _(2026-12-05)_ appears once **Scheduled Date** has a
+  date. It is optional, and **Clear time** removes it. The time goes into the
+  confirmation email and its calendar invite, and the **Records** list shows
+  it after the date, for example "at 9:30 AM". Clearing the date clears the
+  time too.
+- **Email the member a confirmation** _(2026-12-05)_ appears, ticked, when
+  saving would send the
+  [scheduling email](#the-email-a-member-gets-when-you-schedule-a-screening).
+  For a prospect it reads **Email the applicant a confirmation**. Clear it for
+  an appointment the person booked and already knows about; that save sends
+  nothing.
+
+> **Screenshot needed** (`13-17-record-form-time-and-confirm.png`): the **Add
+> Screening Record** dialog for a member, with **Status** set to Scheduled, a
+> **Scheduled Date** two weeks out, **Appointment time** set to 9:30 AM with
+> **Clear time** beside it, and the ticked **Email the member a confirmation**
+> box below.
 
 ![The Add Screening Record dialog with Record is for set to Member and a member chosen, above Linked Requirement and Screening Type](./images/13-07-add-record-linkage-notice.png)
 
@@ -419,12 +437,31 @@ date. The body names the screening (the linked requirement's name, such as
 "Annual NFPA 1582 Physical", or the screening type when no requirement is
 linked) and the date. It adds the office's name, address, phone and hours
 from [The Physicals Page](#the-physicals-page), and an **Open the Information
-Page** button. It never names a result, a status or a note.
+Page** button. It never names a result, a status or a note. _(2026-12-05)_
+When the record has an **Appointment time**, the date reads, for example,
+"January 12, 2027 at 9:30 AM", in the subject and the body.
+
+**The calendar invite** _(2026-12-05)_. The email carries an attachment,
+`appointment.ics`, that the member can add to their calendar.
+
+- With an appointment time it is a one-hour event at that time. Without one
+  it is an all-day event on the date.
+- Its title is always "Medical appointment". It never names the screening,
+  because calendars are often shared with family or other people. The email
+  itself still names it.
+- The office is the event's location, and the event links to the Physicals
+  page.
+- When you reschedule, the new email carries the same event with the new
+  date or time. Most calendar apps move the event they already have; a few
+  add a second copy.
 
 - **When it is not sent:** a date in the past (entering an appointment
   after it happened confirms nothing); saving a scheduled record without
-  changing its date, for example to add a note; and records already scheduled
-  before this email existed, until you change their date.
+  changing its date or time, for example to add a note; records already
+  scheduled before this email existed, until you change their date; and a
+  save with **Email the member a confirmation** cleared.
+- **A new time sends again** _(2026-12-05)_. Changing only the appointment
+  time, on the same day, sends a new confirmation for the new time.
 - **Once per date.** Saving the same record twice for the same date sends
   one email.
 - **Moving a date back sends again** _(2026-12-05)_. The Logbook remembers
@@ -455,6 +492,37 @@ Page** button. It never names a result, a status or a note.
 Fill in the office on the Physicals page before you start scheduling. With
 no office posted, the email gives only the screening, the date and the link.
 
+#### The reminder the day before _(2026-12-05)_
+
+Once a day, The Logbook emails every member and applicant whose screening is
+**Scheduled** for the next day, in your department's timezone. The subject is
+"Reminder: your appointment is tomorrow". The body names the screening, the
+date (with the time, when one is set) and the office, and has an **Open the
+Information Page** button. It carries no calendar invite; the confirmation
+already did.
+
+- **Applicants are reminded too** _(2026-12-07)_, at the email address on
+  their application, while they are still in the pipeline (active, on hold or
+  approved). Their **Open the Information Page** button opens their private
+  copy of the Physicals page, the same link their confirmation carried. A
+  record carried across when an applicant became a member reminds the member,
+  with the members' Physicals page. Before 2026-12-07 only members got this
+  reminder.
+- **Not sent** when the confirmation for that date went out in the last 24
+  hours (an appointment booked for tomorrow), when the member has no email
+  address or has turned off **Training and certification reminders**, when
+  the applicant has left the pipeline, or when the template is switched off.
+  An applicant has no email choices of their own; switching the template off
+  stops the reminder for everyone.
+- **Once per appointment date**, never copied to anyone, and not kept in the
+  message history.
+- **Changing the wording or switching it off:** the template is **Medical
+  Screening Appointment Reminder** under **Training & Certifications** in
+  **Communications → Email Templates**. If your department had this template
+  before 2026-12-07, its description still says "Sent to a member the day
+  before…". That text is only a label on the templates screen; applicants are
+  reminded all the same.
+
 #### The email an applicant gets _(2026-12-05)_
 
 A prospect's record works the same way: saving it as **Scheduled** for today
@@ -472,13 +540,16 @@ confirmation. Until 2026-12-05 only members were emailed.
   [The applicant's copy of the page](#the-applicants-copy-of-the-page-2026-12-05).
 - **Everything else is as for a member:** once per date, email only, never
   copied to anyone, and never naming a result, status or note.
+- **The day before, they are reminded** _(2026-12-07)_, with the same private
+  link. See [The reminder the day before](#the-reminder-the-day-before-2026-12-05).
 
 > **Screenshot needed** (`13-14-screening-scheduled-email.png`): the
 > **Medical Screening Scheduled** email as a member receives it, with an
-> annual physical scheduled two weeks out and the Where, Phone and Hours rows
-> filled from the Physicals page, ending in the **Open the Information Page**
-> button. Capture a test send from **Communications → Email Templates** as the
-> administrator.
+> annual physical scheduled two weeks out at 9:30 AM ("… at 9:30 AM" in the
+> subject and body), the Where, Phone and Hours rows filled from the Physicals
+> page, the **Open the Information Page** button, and the `appointment.ics`
+> attachment showing in the mail app. Capture it by saving a real record with
+> an appointment time, since a template test send may not carry the invite.
 
 ### Editing and Deleting Records
 
@@ -526,14 +597,18 @@ in, in this order:
   email and hours. Tapping the phone number or email address opens the
   phone's dialler or mail app.
 - **How to schedule**, **What to bring and how to prepare** and **More
-  information**. A web address typed in these sections is a clickable link.
+  information**. These can carry headings, bold text, lists and links
+  _(2026-12-05)_. On a page not saved since then, they show as typed, with
+  any web address made a clickable link.
 - **Forms**: the files in the **Medical Screening** folder in Documents, each
   with a **Download** button.
 - **Frequently asked questions**: each question opens to show its answer.
 
 Before anything is posted, members read "Your department has not posted
 physicals information yet. Ask your medical officer." Officers who can edit
-it see an **Edit this page** button at the top.
+it see an **Edit this page** button at the top. _(2026-12-05)_ Once the page
+has been saved, **Last updated** and the date appear under the title. On a
+phone, the phone and email icons sit level with their links.
 
 > **Important — department information only.** Every member can read this
 > page, and applicants read a copy of it. Never put a member's name,
@@ -556,7 +631,15 @@ it see an **Edit this page** button at the top.
 4. Under **Frequently asked questions**, select **Add question** for each
    one, and type the question and its **Answer**. The bin button removes a
    question. Up to 50 questions.
-5. Select **Save page**. The message **Information page saved** confirms it.
+
+_(2026-12-05)_ The three instruction sections and each **Answer** use the
+same formatting toolbar as the minutes: bold, italic, underline, two heading
+sizes, bulleted and numbered lists, quotes and links. The 5,000-character
+limit counts the words, not the formatting. A section with nothing but
+formatting is saved empty, and an answer with no words stops the save. The
+office fields stay plain text, because they are copied into emails. A page
+written before this keeps its look until someone saves it; opening it in the
+editor does not count as a change. 5. Select **Save page**. The message **Information page saved** confirms it.
 
 - **Every field is saved as it stands.** Clearing a box and saving removes
   that part from the page.
@@ -573,8 +656,9 @@ it see an **Edit this page** button at the top.
 
 > **Screenshot needed** (`13-13-info-page-tab-editor.png`): the **Info Page**
 > tab as an officer who can manage medical screenings, showing **Where
-> physicals take place** filled in, the **Instructions** section, two FAQ
-> questions, the **Forms** box with its **Open Documents** button, and **View
+> physicals take place** filled in, the **Instructions** section with its
+> formatting toolbar and a bulleted list in **What to bring and how to
+> prepare**, two FAQ questions, the **Forms** box with its **Open Documents** button, and **View
 > as a member** at the top.
 
 ### Adding the forms
@@ -842,6 +926,14 @@ email once, not three emails on one morning.
 
 - The email names the requirement and the due date, nothing else. The subject
   names neither. There is no text message and no bell notice.
+- _(2026-12-05)_ The email links to [The Physicals Page](#the-physicals-page)
+  and lists the office posted there. It used to link to the dashboard and say
+  "your medical officer can tell you how".
+- The wording is the **Medical Screening Due Reminder** template under
+  **Training & Certifications** in **Communications → Email Templates**. Its
+  subject stays "A medical screening is due soon". Switching the template off
+  stops the reminders, and the ones skipped while it was off are not sent
+  later when you switch it back on.
 - Only current members are reminded, and only about requirements they are
   graded on. Prospects are not emailed.
 - To stop them for the whole department, disable the **Medical Screening
@@ -1077,31 +1169,35 @@ everyone expiring in September.
 
 ## Troubleshooting
 
-| Problem                                               | What to do                                                                                                                                                                                                                                                                                        |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Medical Screening is not in the menu                  | An administrator must turn it on under **Organization Settings → Modules → Additional Modules**. Your role also needs to view member medical screenings                                                                                                                                           |
-| You get a permission message when viewing records     | Your role needs **View member medical screenings**. Ask your administrator                                                                                                                                                                                                                        |
-| You get a permission message when adding or editing   | Your role needs **Manage member medical screenings**. Ask your administrator                                                                                                                                                                                                                      |
-| A member shows not compliant but has a passing record | Check the record's expiration date and the requirement's grace period — both may have passed. Check the status is Passed, Completed or Waived, and that the record is linked to the requirement                                                                                                   |
-| A record carries **Not linked to a requirement**      | It counts toward nothing. Edit it and choose its **Linked Requirement**                                                                                                                                                                                                                           |
-| A member shows past due but compliant                 | Expected inside the grace period. See [Grace Period](#grace-period)                                                                                                                                                                                                                               |
-| A member is not graded on a requirement               | Check the requirement's **Applies to Positions**: it applies only to members who hold one of the positions listed. See [Role-Based Requirements](#role-based-requirements)                                                                                                                        |
-| The counts do not match your own count                | Check which requirements are **Active**. A member is graded only on the active requirements that apply to their positions; prospects are graded on all of them                                                                                                                                    |
-| The expiring list is empty                            | Nothing Passed, Completed or Waived expires or falls due in the next 60 days, and nothing is in its grace period                                                                                                                                                                                  |
-| A record still says Passed after it expired           | Expected. The status does not change by itself. Add a new record with the new result and expiration date                                                                                                                                                                                          |
-| A drug screening counts as compliant for ever         | Expected for a one-time requirement with no expiration date. To require re-testing, give the requirement a frequency                                                                                                                                                                              |
-| A new member's prospect screenings do not count       | They move to the member at conversion. Check each one is linked to a requirement: a record with **Not linked to a requirement** counts toward nothing                                                                                                                                             |
-| The Add Record button stays grey                      | Choose **Member** or **Prospect** and pick a person first                                                                                                                                                                                                                                         |
-| A row reads **Not linked to a member or prospect**    | Re-enter the record for the right person, then delete the unlinked one                                                                                                                                                                                                                            |
-| The data looks out of date                            | Compliance is worked out each time you open it. Refresh the page                                                                                                                                                                                                                                  |
-| A member was not emailed when you scheduled them      | Check the date is today or later, and the member has an email address and has not turned off **Training and certification reminders**. Saving a record that was already scheduled for that date sends nothing; see [the scheduling email](#the-email-a-member-gets-when-you-schedule-a-screening) |
-| An applicant was not emailed when you scheduled them  | Check the date is today or later, the application has an email address, and the applicant is still in the pipeline (active, on hold or approved). See [The email an applicant gets](#the-email-an-applicant-gets-2026-12-05)                                                                      |
-| An applicant's link says **Link No Longer Active**    | It is more than 90 days old, or the applicant has left the pipeline, or the module is off. Reschedule their screening to send a fresh email, or give them the directions yourself                                                                                                                 |
-| An applicant's physicals page shows no forms          | The **Medical Screening** folder is restricted. Applicants see the forms only while **Who can open it** is **Organization** with no permission picked. See [Adding the forms](#adding-the-forms)                                                                                                  |
-| A tab says "Failed to load …"                         | _(2026-12-05)_ That list (records, requirements, compliance or expiring screenings) could not be loaded; the other tabs are unaffected. Refresh the page. Before, a failed load could show an empty list beside the error                                                                         |
-| The scheduling email has no office or address         | Nothing is filled in under **Where physicals take place** on the **Info Page** tab. Fill it in; later emails include it                                                                                                                                                                           |
-| The Physicals page shows no Forms section             | The **Medical Screening** folder in Documents is empty or missing, or the member's role cannot open Documents. See [Adding the forms](#adding-the-forms)                                                                                                                                          |
-| Physicals is not in a member's menu                   | The Medical Screening module is off. It needs no permission beyond signing in                                                                                                                                                                                                                     |
+| Problem                                                | What to do                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Medical Screening is not in the menu                   | An administrator must turn it on under **Organization Settings → Modules → Additional Modules**. Your role also needs to view member medical screenings                                                                                                                                           |
+| You get a permission message when viewing records      | Your role needs **View member medical screenings**. Ask your administrator                                                                                                                                                                                                                        |
+| You get a permission message when adding or editing    | Your role needs **Manage member medical screenings**. Ask your administrator                                                                                                                                                                                                                      |
+| A member shows not compliant but has a passing record  | Check the record's expiration date and the requirement's grace period — both may have passed. Check the status is Passed, Completed or Waived, and that the record is linked to the requirement                                                                                                   |
+| A record carries **Not linked to a requirement**       | It counts toward nothing. Edit it and choose its **Linked Requirement**                                                                                                                                                                                                                           |
+| A member shows past due but compliant                  | Expected inside the grace period. See [Grace Period](#grace-period)                                                                                                                                                                                                                               |
+| A member is not graded on a requirement                | Check the requirement's **Applies to Positions**: it applies only to members who hold one of the positions listed. See [Role-Based Requirements](#role-based-requirements)                                                                                                                        |
+| The counts do not match your own count                 | Check which requirements are **Active**. A member is graded only on the active requirements that apply to their positions; prospects are graded on all of them                                                                                                                                    |
+| The expiring list is empty                             | Nothing Passed, Completed or Waived expires or falls due in the next 60 days, and nothing is in its grace period                                                                                                                                                                                  |
+| A record still says Passed after it expired            | Expected. The status does not change by itself. Add a new record with the new result and expiration date                                                                                                                                                                                          |
+| A drug screening counts as compliant for ever          | Expected for a one-time requirement with no expiration date. To require re-testing, give the requirement a frequency                                                                                                                                                                              |
+| A new member's prospect screenings do not count        | They move to the member at conversion. Check each one is linked to a requirement: a record with **Not linked to a requirement** counts toward nothing                                                                                                                                             |
+| The Add Record button stays grey                       | Choose **Member** or **Prospect** and pick a person first                                                                                                                                                                                                                                         |
+| A row reads **Not linked to a member or prospect**     | Re-enter the record for the right person, then delete the unlinked one                                                                                                                                                                                                                            |
+| The data looks out of date                             | Compliance is worked out each time you open it. Refresh the page                                                                                                                                                                                                                                  |
+| A member was not emailed when you scheduled them       | Check the date is today or later, and the member has an email address and has not turned off **Training and certification reminders**. Saving a record that was already scheduled for that date sends nothing; see [the scheduling email](#the-email-a-member-gets-when-you-schedule-a-screening) |
+| A member was not emailed after you changed only a note | Expected. Only a new date, a new time or a change to **Scheduled** sends the email. To skip one on purpose, clear **Email the member a confirmation**                                                                                                                                             |
+| A member got no reminder the day before                | The confirmation went out less than 24 hours earlier, or the member has turned off **Training and certification reminders**, or the **Medical Screening Appointment Reminder** template is switched off                                                                                           |
+| An applicant got no reminder the day before            | The confirmation went out less than 24 hours earlier, the application has no email address, the applicant has left the pipeline (withdrawn, rejected or inactive), or the **Medical Screening Appointment Reminder** template is switched off. Applicants are reminded from 2026-12-07            |
+| The calendar invite has the wrong time                 | The time is your department's local time. Check the record's **Appointment time**, correct it and save; the member gets a new email with the moved event                                                                                                                                          |
+| An applicant was not emailed when you scheduled them   | Check the date is today or later, the application has an email address, and the applicant is still in the pipeline (active, on hold or approved). See [The email an applicant gets](#the-email-an-applicant-gets-2026-12-05)                                                                      |
+| An applicant's link says **Link No Longer Active**     | It is more than 90 days old, or the applicant has left the pipeline, or the module is off. Reschedule their screening to send a fresh email, or give them the directions yourself                                                                                                                 |
+| An applicant's physicals page shows no forms           | The **Medical Screening** folder is restricted. Applicants see the forms only while **Who can open it** is **Organization** with no permission picked. See [Adding the forms](#adding-the-forms)                                                                                                  |
+| A tab says "Failed to load …"                          | _(2026-12-05)_ That list (records, requirements, compliance or expiring screenings) could not be loaded; the other tabs are unaffected. Refresh the page. Before, a failed load could show an empty list beside the error                                                                         |
+| The scheduling email has no office or address          | Nothing is filled in under **Where physicals take place** on the **Info Page** tab. Fill it in; later emails include it                                                                                                                                                                           |
+| The Physicals page shows no Forms section              | The **Medical Screening** folder in Documents is empty or missing, or the member's role cannot open Documents. See [Adding the forms](#adding-the-forms)                                                                                                                                          |
+| Physicals is not in a member's menu                    | The Medical Screening module is off. It needs no permission beyond signing in                                                                                                                                                                                                                     |
 
 ---
 
@@ -1165,6 +1261,16 @@ If you are following older notes or an SOP, these things work differently.
 - **Moving an appointment back to an earlier date emails again**
   _(2026-12-05)_. It used to send nothing when that date had been confirmed
   once before.
+- **Appointments can have a time, and the email carries a calendar invite**
+  _(2026-12-05)_. See [Recording a Screening](#recording-a-screening).
+- **You can skip the confirmation**, and **members are reminded the day
+  before** _(2026-12-05)_. **Applicants are reminded too** _(2026-12-07)_. See
+  [The reminder the day before](#the-reminder-the-day-before-2026-12-05).
+- **The due-soon reminder is an editable template that links to the
+  Physicals page** _(2026-12-05)_. It used to be fixed wording that linked to
+  the dashboard.
+- **The Physicals page instructions and answers can be formatted**
+  _(2026-12-05)_. They used to be plain text.
 
 ---
 

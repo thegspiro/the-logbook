@@ -1,5 +1,55 @@
 # Screenshot currency
 
+## Queued by the December 6 – 7 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-6--7-2026).
+Nothing was captured by this pass. Every Create row has a `> **Screenshot
+needed**` placeholder in its guide; the ids were checked against `images/`,
+every guide and this file. The `12-22` row further down now also asks for the
+**Donors** choice. `SCREENSHOT_STATUS.md` was regenerated: 1,098 of 1,150
+placeholders filled, 52 remaining.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 12 | A campaign's **Public website** dialog, **Names to review**: names ticked, **Select all waiting**, **Approve selected** / **Decline selected**, badges **Waiting for review** / **Approved** / **Declined** (#4968, #5037) | Create `12-23-campaign-donor-names` |
+| 01 | **Scan Member ID** with the **Member ID code** box and **Look up member** (#5014) | Create `01-82-scan-member-id-manual-entry` |
+| 06 | Locations with a card headed by a building that matches no station, holding its rooms (#5019) | Create `06-44-locations-building-card` |
+| 07 | Documents preview window for published minutes, with **Close** (#5006) | Create `07-55-document-preview` |
+| 07 | The **Unpublish this form?** dialog on a public form, warning that the link stops working (#5005) | Create `07-56-form-unpublish-confirm` |
+| 07 | `07-04-forms-list`: published cards now carry **Unpublish** (#5005) | Replace |
+| 03 | `03-46-finalized-badge`: a finalized shift's crew rows no longer show **Remove**, and the assign form is gone (#5019) | Replace |
+| 10 | `10-14-scan-camera-denied`: the page now also shows the **Member ID code** box (#5014) | Replace |
+| 01 | `01-51-rejoin-status-dialog`: a hint now sits under **Return date** (#5014) | Replace |
+| 03 | Placeholder `03-165-outreach-sheet-event-wording`: when captured, show **Edit Event** (#4977) | Check |
+| 12 | `12-03-opportunities`: an opportunity with no date and no deadline type now reads **Not known**, not **Rolling deadline** (#5012) | Check |
+| 07 | `07-01-documents`: **Total Size** now counts generated documents (#5006) | Check |
+| 07 | `07-06-form-builder`, `07-07-form-submissions`: unchanged unless the category select is open (**Other**) or the shot is mid-export (**Exporting...**) (#4967) | Check |
+| 02 | `02-42-external-integrations`: an **Inactive** provider card has no **Sync Now** or **Upload Report** (#5004); fine if the pictured provider is active | Check |
+| 00 | `00-07`, `00-24` dashboard: correct for a department with every module on; a switched-off Training or Scheduling now hides its buttons and cards (#5017) | Check |
+| 01 | `01-55-id-cards-tap-log`; 05/08 `19-33-label-printers`; 05 `05-121-log-maintenance-inspection`: happy paths unchanged (#4980, #5022) | Check |
+| wiki | `wiki/images/evaluations-in-progress`: the **Your grade** list, when open, starts with "(calculated)" and lists every level (#5032) | Check |
+
+## Queued by the December 5 – 6 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-5--6-2026).
+Nothing was captured by this pass. The new Create row has a `> **Screenshot
+needed**` placeholder in guide 13; its id was checked against `images/`, every
+guide and this file. #4973 queued `02-198-rsvp-ask-to-be-excused-series` and
+`04-149-attendance-excuse-status` itself, in the December 4 – 5 rows further
+down, and they are not repeated here.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 13 | **Add Screening Record** with Status **Scheduled**, a date, **Appointment time** 9:30 AM with **Clear time**, and the ticked **Email the member a confirmation** box (#4957, #4961) | Create `13-17-record-form-time-and-confirm` |
+| 13 | Placeholder `13-14-screening-scheduled-email`: capture from a real record save, not a template test send, so it shows "at 9:30 AM" and the `appointment.ics` attachment (#4961). A test send was not checked for the attachment | Check |
+| 13 | Placeholder `13-13-info-page-tab-editor`: the instruction fields and FAQ answers now have the formatting toolbar; show a bulleted list (#4960) | Check |
+| 13 | Placeholder `13-12-physicals-page-member`: when captured, show **Last updated** under the title and formatted sections (#4955, #4960) | Check |
+| 08 | `08-22-screening-record-form`: the form now shows **Appointment time** and the confirmation box when the status is Scheduled (#4957, #4961); replace if the shot is of a scheduled record | Check |
+| 12 | `12-02-grants-dashboard`: Recent Donations name directory donors, Grant Pipeline lists every stage (Internal Review and Denied), deadlines read **Due today** (#4969) | Check |
+| 04 | `04-10-event-attendance`: a **Not Going** line can now carry **Excuse pending**, **Excused**, **Excuse denied** or **Excuse expired** (#4973) | Check |
+| 15 | `15-11-table-bulk-actions`: if a row menu is in frame, a convert-stage row now reads **Convert to Member** (#4959) | Check |
+| wiki | Onboarding service check in the degraded state: "The Logbook is ready with a warning", **Service health is degraded** with **Continue**, **Not reported** on Database and Cache (#4993). No training guide shows this screen; wiki `Onboarding` only, if wanted | Optional |
+
 ## Queued by the December 4 – 5 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-4--5-2026).
@@ -20,7 +70,7 @@ in the guide and in the row further down.
 | 08 | The **New short link** dialog (#4924) | Create `08-162-short-link-form` |
 | 08 | A link's click report: **Clicks**, **Visitors**, **Automated visits**, the daily chart and breakdowns (#4924) | Create `08-163-short-link-clicks` |
 | 08 | The public **Support** page with **What we are raising for** and a campaign's progress bar (#4949) | Create `08-164-public-website-fundraising-goals` |
-| 12 | A campaign's **Public website** dialog with **Show the goal**, **Show the amount raised** and **Show a progress bar** (#4949) | Create `12-22-campaign-public-website` |
+| 12 | A campaign's **Public website** dialog with **Show the goal**, **Show the amount raised** and **Show a progress bar** (#4949), and the **Donors** choice with **Say nothing about donors** selected (#4968, added 2026-12-07) | Create `12-22-campaign-public-website` |
 | 13 | The applicant's public Physicals page at `/physicals/<link>` (#4963) | Create `13-15-applicant-physicals-page` |
 | 13 | Dashboard readiness card with **Physicals: where to go and what to bring** (#4963) | Create `13-16-dashboard-physicals-link` |
 | 15 | Pipeline Settings, **Pause Recruitment** card while paused (#4920) | Create `15-48-pause-recruitment-card` |

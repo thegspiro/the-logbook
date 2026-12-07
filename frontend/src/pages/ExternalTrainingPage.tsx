@@ -754,19 +754,21 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
           )}
           Fetch Categories
         </button>
-        <button
-          onClick={() => onSync(provider.id)}
-          disabled={isSyncing}
-          className="btn-primary flex items-center gap-2 px-3 text-sm"
-        >
-          {isSyncing ? (
-            <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <PlayCircle className="h-4 w-4" aria-hidden="true" />
-          )}
-          Sync Now
-        </button>
-        {provider.provider_type === 'target_solutions' && (
+        {provider.active && (
+          <button
+            onClick={() => onSync(provider.id)}
+            disabled={isSyncing}
+            className="btn-primary flex items-center gap-2 px-3 text-sm"
+          >
+            {isSyncing ? (
+              <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <PlayCircle className="h-4 w-4" aria-hidden="true" />
+            )}
+            Sync Now
+          </button>
+        )}
+        {provider.active && provider.provider_type === 'target_solutions' && (
           // A completions report downloaded from Target Solutions, for when the
           // API is not set up or not answering. It needs no key or secret.
           <label
@@ -1550,7 +1552,7 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
                         <p className="text-theme-text-primary font-medium">
                           {mapping.external_name || mapping.external_username || 'Unknown User'}
                         </p>
-                        <p className="text-theme-text-muted text-xs">
+                        <p className="text-theme-text-muted text-xs break-all">
                           {mapping.external_email && `Email: ${mapping.external_email} | `}
                           External ID: {mapping.external_user_id}
                         </p>

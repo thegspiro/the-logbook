@@ -511,12 +511,11 @@ export interface SkillTestListParams {
   offset?: number;
 }
 
-/** A selectable candidate for the start-test picker. Id and display name only —
- *  the endpoint behind it is open to every member, so it carries no contact
- *  information. */
+/** A selectable candidate. The member reference is visible only with training.manage. */
 export interface SkillTestCandidate {
   id: string;
   name: string;
+  member_reference?: string;
 }
 
 export interface SkillTestingSummary {

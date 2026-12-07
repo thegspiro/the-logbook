@@ -92,7 +92,10 @@ Draft ──Circulate for Review──> Circulated ──Adopt Minutes──> Ad
    adopted version by typing their name and confirming their password. A
    single-sign-on account with no password cannot sign.
 6. **Publish to Documents** files a copy in the library's **Meeting Minutes**
-   folder, and a public copy if allowed.
+   folder, and a public copy if allowed. _(2026-12-06)_ In **Documents**,
+   selecting the copy's name opens it in place, and **Download** saves it as an
+   `.html` file; its size is shown and counted in **Total Size**. Before, the
+   copy could not be opened or downloaded there and read 0 B.
 
 **Adopted minutes are locked**, including the quorum settings. The one thing
 that still changes is action-item progress: an assignee updates their own item's
@@ -316,7 +319,12 @@ period, waived meetings and meetings during leave, and a **Voting** column.
   checkbox, ticked by default, and the fields the policy asks for), from the
   event page, the dashboard or the events list. Unticked, it calls
   `POST /meetings/waiver-requests/declined-without-asking` and no reminder
-  follows; a later Going or waitlisted RSVP withdraws a pending request. One
+  follows; a later Going or waitlisted RSVP withdraws a pending request.
+  _(2026-12-05, #4973)_ Declining a whole series of meetings asks about each
+  future meeting the member can ask about, one request each
+  (`GET /meetings/waiver-requests/series-eligibility`), and the event's
+  **Attendance** tab shows **Excuse pending**, **Excused**, **Excuse denied**
+  or **Excuse expired** beside a Not Going line, never the reason. One
   left on Not going without a request is reminded once, 24 hours before the deadline, in the
   app and by email (Event reminders), by the
   `attendance_waiver_decline_reminders` task. The member guide is

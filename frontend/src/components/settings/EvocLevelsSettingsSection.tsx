@@ -22,7 +22,7 @@ import { evocLevelService } from '../../modules/apparatus/services/api';
 import type { EvocLevel } from '../../modules/apparatus/types';
 import { trainingProgramService } from '../../services/api';
 import type { TrainingProgram } from '../../types/training';
-import { getErrorMessage } from '../../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../../utils/errorHandling';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
 interface LevelForm {
@@ -45,6 +45,17 @@ const EMPTY_FORM: LevelForm = {
   isActive: true,
 };
 
+// The backend's support code for a module the department switched off
+// (ErrorCode.ORG_MODULE_DISABLED): stable, unlike the message's wording.
+const MODULE_DISABLED_CODE = 'LB-ORG-002';
+
+/**
+ * Whether the certifying programs could be read. They live behind the Training
+ * router, which is switched on independently of Apparatus, so a department can
+ * run this ladder with no programs to link at all.
+ */
+type ProgramsState = 'loaded' | 'module_off' | 'failed';
+
 const toForm = (level: EvocLevel): LevelForm => ({
   levelNumber: String(level.levelNumber),
   name: level.name,
@@ -59,7 +70,9 @@ const EvocLevelsSettingsSection: React.FC = () => {
   const { confirm } = useConfirm();
   const [levels, setLevels] = useState<EvocLevel[]>([]);
   const [programs, setPrograms] = useState<TrainingProgram[]>([]);
+  const [programsState, setProgramsState] = useState<ProgramsState>('loaded');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [editingLevel, setEditingLevel] = useState<EvocLevel | null>(null);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<LevelForm>(EMPTY_FORM);
@@ -73,23 +86,41 @@ const EvocLevelsSettingsSection: React.FC = () => {
     setLevels([...data].sort((a, b) => a.levelNumber - b.levelNumber));
   }, []);
 
+  // Never rejects: the ladder must not depend on Training. A department that
+  // runs Apparatus without Training gets a 403 here on every visit, and
+  // treating that as a failed load hid the levels behind a Try again that
+  // could never succeed.
+  const loadPrograms = useCallback(async () => {
+    try {
+      const data = await trainingProgramService.getPrograms();
+      setPrograms(data.filter((program) => !program.is_template));
+      setProgramsState('loaded');
+    } catch (err: unknown) {
+      setPrograms([]);
+      setProgramsState(toAppError(err).code === MODULE_DISABLED_CODE ? 'module_off' : 'failed');
+    }
+  }, []);
+
+  // Only the levels failing is a failed load: without them the screen would
+  // say none are configured and suggest adding level 1 again. The programs
+  // failing leaves the ladder usable with linking shown as unavailable, so a
+  // linked level is never called uncertified.
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      await Promise.all([loadLevels(), loadPrograms()]);
+    } catch {
+      setLevels([]);
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [loadLevels, loadPrograms]);
+
   useEffect(() => {
-    const load = async () => {
-      try {
-        await Promise.all([
-          loadLevels(),
-          trainingProgramService.getPrograms().then((data) => {
-            setPrograms(data.filter((program) => !program.is_template));
-          }),
-        ]);
-      } catch (err) {
-        toast.error(getErrorMessage(err, 'Failed to load EVOC levels'));
-      } finally {
-        setLoading(false);
-      }
-    };
     void load();
-  }, [loadLevels]);
+  }, [load]);
 
   const resetForm = () => {
     setEditingLevel(null);
@@ -183,6 +214,10 @@ const EvocLevelsSettingsSection: React.FC = () => {
   const programName = (programId: string | null) =>
     programId ? (programs.find((program) => program.id === programId)?.name ?? null) : null;
 
+  const programsUnavailable = programsState !== 'loaded';
+  const unavailableReason =
+    programsState === 'module_off' ? 'the Training module is off' : 'the training programs could not be loaded';
+
   const isFormValid = form.name.trim() !== '' && form.code.trim() !== '' && form.levelNumber !== '';
 
   return (
@@ -194,7 +229,7 @@ const EvocLevelsSettingsSection: React.FC = () => {
           no <h2> above it — a heading-order jump the accessibility pass counts,
           which is what it did on the rank ladder beside it. */}
       <div className="flex items-center justify-end gap-3">
-        {!adding && !editingLevel && (
+        {!adding && !editingLevel && !loading && !loadFailed && (
           <button
             type="button"
             onClick={() => {
@@ -280,13 +315,20 @@ const EvocLevelsSettingsSection: React.FC = () => {
             <label htmlFor="evoc-program" className="text-theme-text-muted mb-1 block text-xs font-medium">
               Certifying training program
             </label>
+            {/* While the programs cannot be read the control is locked, and the
+                form keeps the level's stored link: save sends it back
+                unchanged rather than clearing a link nobody chose to remove. */}
             <select
               id="evoc-program"
               value={form.trainingProgramId}
               onChange={(e) => setForm((prev) => ({ ...prev, trainingProgramId: e.target.value }))}
               className="form-input"
+              disabled={programsUnavailable}
             >
               <option value="">Not linked — certify operators manually</option>
+              {programsUnavailable && form.trainingProgramId !== '' && (
+                <option value={form.trainingProgramId}>Linked program (kept as it is)</option>
+              )}
               {programs.map((program) => (
                 <option key={program.id} value={program.id}>
                   {program.name}
@@ -294,7 +336,9 @@ const EvocLevelsSettingsSection: React.FC = () => {
               ))}
             </select>
             <p className="text-theme-text-muted mt-1 text-xs">
-              Completing this program adds the member as an operator on every apparatus requiring this level.
+              {programsUnavailable
+                ? `Program linking is unavailable because ${unavailableReason}. Any existing link is kept when you save.`
+                : 'Completing this program adds the member as an operator on every apparatus requiring this level.'}
             </p>
           </div>
 
@@ -342,9 +386,30 @@ const EvocLevelsSettingsSection: React.FC = () => {
         </div>
       )}
 
+      {!loading && !loadFailed && programsState === 'failed' && (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p className="text-theme-text-primary text-sm">
+            Could not load the training programs, so program links are not shown and cannot be changed. The ladder
+            itself is up to date.
+          </p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadPrograms()}>
+            Try again
+          </button>
+        </div>
+      )}
+
       {loading ? (
         <div className="flex justify-center py-8" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
+        </div>
+      ) : loadFailed ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p className="text-theme-text-primary text-sm">
+            Could not load the EVOC levels, so the ladder is not shown and no level can be added.
+          </p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+            Try again
+          </button>
         </div>
       ) : levels.length === 0 ? (
         <p className="text-theme-text-muted py-8 text-center text-sm">
@@ -389,6 +454,10 @@ const EvocLevelsSettingsSection: React.FC = () => {
                     {linkedProgram ? (
                       <span className="text-theme-text-secondary">
                         Certified by <span className="font-medium">{linkedProgram}</span>
+                      </span>
+                    ) : programsUnavailable && level.trainingProgramId ? (
+                      <span className="text-theme-text-muted">
+                        Linked to a training program, not shown because {unavailableReason}
                       </span>
                     ) : (
                       <span className="text-theme-text-muted">

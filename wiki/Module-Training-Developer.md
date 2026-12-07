@@ -470,7 +470,7 @@ GET    /api/v1/training/submissions/{id}/attachments/{entry}/download  # Downloa
 DELETE /api/v1/training/submissions/{id}/attachments/{entry}  # Remove one attachment by id (a repeat is a 204 no-op); a legacy index takes ?expected_id=
 GET    /api/v1/training/submissions/pending                # Pending submissions (training.manage)
 GET    /api/v1/training/submissions/pending/count          # Pending count (training.manage)
-GET    /api/v1/training/submissions/all                    # All submissions (training.manage)
+GET    /api/v1/training/submissions/all                    # All submissions (training.manage); an approved one carries its training record's current course, type, dates, hours, credit hours and certificate fields
 POST   /api/v1/training/submissions/{id}/review            # Review submission (approve/reject/request revision) (training.manage)
 POST   /api/v1/training/submissions/{id}/reverse-approval  # Undo an approval (voids record, un-applies credit, reopens) (training.manage)
 ```
@@ -518,6 +518,16 @@ an upload with 400.
 90–36500; changing it is audited as
 `self_report_attachment_retention_updated`. `start_time` is stored on the
 submission and the approved record; a row with none reads as blank.
+
+_(2026-12-07)_ `GET /submissions/all` overlays an **approved** submission's
+response with its `TrainingRecord` (org-scoped, one query for the page):
+`course_name`, `course_code`, `training_type`, `completion_date`,
+`hours_completed`, `credit_hours`, `certification_number`, `issuing_agency`,
+`expiration_date`, `instructor`, `location`. The stored submission is not
+changed. The officer queue's **Edit Training Record** panel seeds from these
+values, so an edit at approval or afterwards no longer reads back as the
+member's original figures. Other endpoints still return the submission as
+submitted.
 
 ### Training Waivers
 
@@ -648,7 +658,10 @@ GET    /api/v1/training/skills-testing/summary                # Department-wide 
 
 **Candidate lookup.** `GET /candidates?q=` exists because examining is open
 to every member while `GET /users` needs `users.view`. It returns
-`[{ id, name }]` only. `q` is required, at least 2 characters;
+`[{ id, name }]`. Officers with `training.manage` also receive a
+`member_reference` containing the membership number when one is assigned,
+so they can distinguish people with the same display name. The lookup does
+not return usernames or email addresses. `q` is required, at least 2 characters;
 whitespace-only is `422`; `LIKE` wildcards are escaped; results are capped at
 **15**; scope is the caller's organization, active, not deleted, matched on
 first + last name or preferred + last name.

@@ -1,8 +1,330 @@
 # Security Review — Integrations
 
-**Prefix:** `INT` · **Iteration:** 27 · **Reviewed:** 2026-12-04 (pass 17, this PR), 2026-11-30 (pass 16, PR #4807, merged), 2026-11-25 (pass 15, PR #4704, merged), 2026-11-22 (pass 14, PR #4543, merged), 2026-11-11 (pass 13, PR #4235, merged), 2026-11-03 (pass 12, PR #3996, merged), 2026-10-30 (pass 11, PR merged as `9ae9e594`), 2026-10-27 (pass 10, PR #3782), 2026-10-24 (pass 9, PR #3641), 2026-10-20 (pass 8, PR #3467), 2026-10-17 (pass 7, rotation pass 7), 2026-10-07 (pass 6, rotation pass 7), 2026-10-04 (pass 5, rotation pass 5), 2026-09-13 (pass 4, rotation pass 4), 2026-09-06 (pass 3, rotation pass 3), 2026-08-31 (pass 2, rotation pass 2) · **PR:** this PR (pass 17); #4807 (pass 16, merged, head `9a4e9c2f1`); #4704 (pass 15, merged, head `1bb6c27b8`); #4543 (pass 14, merged, head `b554d86d0`); #4235 (pass 13, merged, head `7d1fe151`); #3996 (pass 12, merged `3bd09ed02`); pass 11 (merged, `9ae9e594`); #3782 (pass 10, merged); #3641 (pass 9, merged); #3467 (pass 8, merged); #3375 (pass 7); #2988 (pass 6); #2892 (pass 5); #2508 (pass 4); #2307 (pass 3); #2087 (pass 2, merged); #1910 (pass 1, merged)
+**Prefix:** `INT` · **Iteration:** 27 · **Reviewed:** 2026-12-07 (pass 18, this PR), 2026-12-04 (pass 17, PR #4905, merged, head `b53b21fd9`; a same-day follow-up, PR #4911, only corrected this file's own recorded test-suite result, head `18e2f7936`), 2026-11-30 (pass 16, PR #4807, merged), 2026-11-25 (pass 15, PR #4704, merged), 2026-11-22 (pass 14, PR #4543, merged), 2026-11-11 (pass 13, PR #4235, merged), 2026-11-03 (pass 12, PR #3996, merged), 2026-10-30 (pass 11, PR merged as `9ae9e594`), 2026-10-27 (pass 10, PR #3782), 2026-10-24 (pass 9, PR #3641), 2026-10-20 (pass 8, PR #3467), 2026-10-17 (pass 7, rotation pass 7), 2026-10-07 (pass 6, rotation pass 7), 2026-10-04 (pass 5, rotation pass 5), 2026-09-13 (pass 4, rotation pass 4), 2026-09-06 (pass 3, rotation pass 3), 2026-08-31 (pass 2, rotation pass 2) · **PR:** this PR (pass 18); #4905/#4911 (pass 17, merged, see above); #4807 (pass 16, merged, head `9a4e9c2f1`); #4704 (pass 15, merged, head `1bb6c27b8`); #4543 (pass 14, merged, head `b554d86d0`); #4235 (pass 13, merged, head `7d1fe151`); #3996 (pass 12, merged `3bd09ed02`); pass 11 (merged, `9ae9e594`); #3782 (pass 10, merged); #3641 (pass 9, merged); #3467 (pass 8, merged); #3375 (pass 7); #2988 (pass 6); #2892 (pass 5); #2508 (pass 4); #2307 (pass 3); #2087 (pass 2, merged); #1910 (pass 1, merged)
 
 ---
+
+## Pass 18 (2026-12-07) — app-review's pass 8 (13 fixed, 3 flagged) re-verified end to end: a calendar-sync read-modify-write race, OAuth-redirect/token-leak hardening, and nine UI race/loading fixes; 0 fixed by this rotation, 0 new findings (watchdog pickup)
+
+**Watchdog pickup.** The dedicated `/loop 30m /security-review` session was
+reported unreachable, so this is a watchdog picking the rotation up. Step 0:
+`gh api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`
+returned zero PRs with a `claude/security-review-` head branch, confirming
+PR #5043 (Feature 26, Forms, pass 18) had merged into `main` as `90946a57d`.
+Row 27 (Integrations) was the next `⬜` row in `PROGRESS.md`'s rotation
+table on that freshly fetched `main`.
+
+**Baseline re-derived, not trusted forward.** Pass 17's own write-up names
+"this PR" without a number — the same stale-placeholder class
+`PUB-03-public-surface-webhooks.md` had already been caught and corrected
+twice. Resolved here: pass 17's substantive work merged as PR
+[#4905](https://github.com/thegspiro/the-logbook/pull/4905) (head
+`b53b21fd9`); a same-day follow-up, PR
+[#4911](https://github.com/thegspiro/the-logbook/pull/4911), only corrected
+this file's own recorded test-suite table (head `18e2f7936`). Both
+corrected above in this file's own header rather than left for a future
+pass to re-discover. `git merge-base --is-ancestor 18e2f7936 HEAD` confirms
+it is an ancestor of the current `main`.
+
+### Real delta since pass 17, traced file by file rather than trusted from commit messages
+
+A `git diff --stat 18e2f7936..HEAD` against every path this feature's row
+names (all eleven route files, every `historical_*`/`integration_services/`
+service file, both models/schemas directories, and the frontend module)
+found real content in 15 files, all read in full below. Every other
+declared-scope file — including `integrations.py`, `calcom_sync.py`,
+`mcp_keys.py`, `google_workspace.py`, both calendar OAuth endpoint files,
+`api/public/calendar.py`, `api/public/integrations_webhook.py`,
+`historical_import.py` itself, `models/integration.py`,
+`models/historical_import.py`, `schemas/integration.py`,
+`schemas/historical_import.py`, and every `historical_staffing_*`/
+`historical_hours_match.py` service file — is byte-identical to pass 17.
+The delta is two independent, non-security-review commits: app-review B12
+integrations pass 8 (`docs/app-review/integrations.md`, 2026-12-05 — 13
+fixed, 3 flagged) and a same-day Devin-authored defect fix unrelated to
+this rotation's own findings (`e9d77fa31`, "Fix historical import feedback
+and inactive training actions").
+
+**Every one of app-review pass 8's fixes was re-read against the current
+code directly, not trusted from its own write-up, and each was confirmed
+correct and scoped exactly as described:**
+
+- **INT2-29 (MED) — a calendar-sync pass could undo what an administrator
+  saved while it ran.** `calendar_sync_service.py`'s `reconcile_integration`
+  loads the `Integration` row once and can then spend minutes on provider
+  calls; the old `_persist_tokens` wrote that stale in-memory copy straight
+  back at the end, so a disconnect made mid-pass got its cleared
+  `refresh_token`/`access_token`/`calendar_id` back (and, for Outlook,
+  which cannot be revoked server-side, a live token the administrator had
+  just tried to cut off), and settings saved mid-pass reverted. The fix
+  (`_write_back`, :283-335) re-reads the row under `with_for_update()`
+  **after** the provider calls finish, writes only the keys the pass owns
+  (refreshed tokens/expiry, the rate-limit pause, `auth_revoked` →
+  `status = "error"`), and writes nothing at all once
+  `_grant(current) != grant` — i.e. once the refresh/access/legacy-`token`
+  secrets differ from what the pass started with. Read directly: the
+  re-read filters both `Integration.id` and `Integration.organization_id`
+  (XC-3, unchanged pattern), and the lock is held only for this final
+  read-and-write, released by the caller's own `await db.commit()`
+  (`scheduled_tasks.py:9084`) immediately after — not for the whole pass,
+  so a concurrent disconnect/settings-save is never blocked behind a
+  provider round-trip. Four tests in
+  `TestChangesMadeWhileAPassRuns` (`test_calendar_sync_service.py`) drive
+  the race directly — a `_DuringPassCalendar` fake runs the "administrator's
+  concurrent request" via a raw `UPDATE … WHERE id = :id` partway through
+  the pass's first provider call, standing in for another transaction's
+  commit — and assert the disconnect, the settings save, and the rate-limit
+  pause all survive. Re-run directly this pass (`pytest
+tests/test_calendar_sync_service.py -q`, DB-backed): 30/30 passed.
+  **Re-verified correct.**
+- **INT2-14 (MED, pushes only) — calendar health read healthy over events
+  that were never published.** A pass with spent push retries (failed, no
+  `next_attempt_at`) previously reset `consecutive_error_count` to 0 and
+  `last_error` to `None` whenever nothing _new_ failed that pass, so the
+  card read green indefinitely once an event's retries ran out. The fix
+  adds `state.stranded` (incremented in `_push_one` when a mapping is
+  already `CALENDAR_SYNC_FAILED` with no due retry) and reports the pass as
+  a failure naming the count when `stranded` is nonzero and nothing else
+  failed this pass. Read directly: a spent **delete** is deliberately not
+  counted (app-review's own flagged INT2-41 — only a reconnect clears a
+  cancelled event's orphaned copy, so counting it would wedge the card
+  until then; this is the owner-decision trade-off already recorded, not a
+  gap this pass introduced). `TestStrandedEventsKeepTheIntegrationUnhealthy`
+  re-run directly: 2/2 passed. **Re-verified correct.**
+- **INT2-30 (LOW) — generic webhook retries carried no delivery id.**
+  `webhook_service.py`'s `send_webhook` now sets
+  `X-Webhook-Delivery: <uuid4>` once, before the retry loop, so all three
+  attempts of one delivery carry the same id (pitfall #36) — confirmed by
+  reading the header dict's construction point relative to the `for attempt
+in range(MAX_RETRIES)` loop below it. `test_integration_delivery_p8.py`
+  re-run directly: passed.
+- **INT2-31/INT2-42 (MED/LOW) — Salesforce "Connect" could leave an admin
+  on a raw JSON page.** `salesforce_oauth_authorize`'s three refusal paths
+  (no integration row, no Connected App `client_id`, `build_authorization_url`
+  raising) now `return _connect_result_redirect(...)` instead of raising
+  `HTTPException` — correct because this route is reached by a top-level
+  browser navigation (a link/button `<a href>`, not an `axios` call), so a
+  JSON body renders as a blank page with no way back to the app. Read
+  `_connect_result_redirect` directly: it builds the query string itself
+  (`salesforce=connected` or `salesforce_error=<quoted reason>`) rather than
+  echoing anything into the URL unescaped, and the frontend's
+  `salesforceConnectError()` (`IntegrationsPage.tsx`) maps only two known
+  codes to friendly text and falls back to one fixed generic message for
+  anything else — so `str(exc)` from `SalesforceOAuthError` (also now
+  redirected, same fix) never reaches the page even if its text were ever
+  attacker-influenced. **INT2-42 is correctly still open, not silently
+  closed**: a signed-out or unpermitted browser still gets the dependency's
+  raw JSON 401/403 before this handler's own body ever runs, since
+  `require_permission` fires first — confirmed by reading the dependency
+  order on `salesforce_oauth_authorize`'s signature, and by
+  `docs/KNOWN_LIMITATIONS.md`'s own INT2-42 entry, re-confirmed present and
+  unchanged, which the app-review pass 8 record states as a decision (move
+  to a POST-start flow, or leave it) rather than a defect — correctly
+  outside this rotation's remit to decide unilaterally.
+- **Constant-time comparisons hardened repo-wide, this feature's five call
+  sites among them.** A cross-cutting fix (not scoped to Integrations
+  alone, also touches `mfa_service.py`/`security_middleware.py`/
+  `core/security.py`): `hmac.compare_digest`/`secrets.compare_digest` raise
+  `TypeError` on a `str` holding any non-ASCII byte, and Starlette decodes
+  headers/cookies as latin-1, so a single high byte in a signature header or
+  a state-nonce cookie turned a refusal into a 500 rather than a 401/403 —
+  a request-triggerable crash, not a bypass, but every one of this
+  feature's signature/nonce checks took a client-supplied value on at least
+  one side. `app/utils/constant_time.text_equals` compares UTF-8 bytes
+  instead and always returns `False` rather than raising; this feature's
+  five call sites — `salesforce_webhook.py:_verify_signature`,
+  `salesforce_sync.py`'s two OAuth nonce checks,
+  `calendar_oauth_common.py`'s two nonce checks (`consume_pending`,
+  `open_callback`), `webhook_service.py`'s `verify_hmac_signature`/
+  `verify_shared_secret`, `ical_service.py`'s `org_feed_token_matches`, and
+  `zeffy_service.py`'s `verify_signature` — were all switched, confirmed by
+  reading each diff directly rather than trusting the summary. A
+  repo-wide AST sweep, `test_compare_digest_sweep.py`, now fails any new
+  caller of the raw `compare_digest` function outside the wrapper itself —
+  re-run directly: 5/5 passed, confirming none of this feature's files (or
+  any other) regressed to the raw call. `test_constant_time_text_equals.py`
+  re-run directly: passed, including its non-ASCII and malformed-surrogate
+  cases against `webhook_service`, `zeffy_service` and
+  `ical_service`'s imported functions by name. **No finding — a
+  crash-to-refusal correctness fix, security-positive.**
+- **Nine frontend fixes (INT2-32–40), all UI-only, all re-read directly
+  against the current source:** the Salesforce error toast no longer prints
+  the `?salesforce_error=` query parameter's raw text (`IntegrationsPage.tsx`'s
+  `SALESFORCE_CONNECT_ERRORS` map, above); the Test button is now keyed
+  per-integration (`testingIds: ReadonlySet<string>`) so testing one no
+  longer disables every other card's button; a late connect/settings save
+  checks `openModalRef.current === integrationId` before closing/resetting,
+  so closing one integration's dialog and opening a second cannot have the
+  first save's lagging response discard the second form; overlapping
+  `loadIntegrations()` calls (mount, the OAuth return leg, a finished Test)
+  are sequence-numbered (`loadSeq`) so only the newest answer writes state;
+  five run-type ids (`webhook_delivery`, `calendar_sync`,
+  `calendar_connect`, `zeffy_payment_sync`, `weather_poll`, plus the
+  `"schedule"`/`"Scheduled"` trigger-label mismatch) were added to
+  `IntegrationDetailPage.tsx`'s label maps so they stop printing as raw
+  snake_case ids; `IntegrationDetailPage.tsx` sequence-numbers its own load
+  the same way, so navigating to a second integration while the first's
+  fetch is still in flight cannot show the first integration's health under
+  the second one's heading; the Historical Import list and the iCal feed
+  panel both distinguish "failed to load" from "nothing here" via
+  `LoadFailedNotice` with a working Retry, instead of both reading as an
+  empty state; and the Historical Import list's Discard button is disabled
+  per-row while its own discard request is in flight. None of the nine
+  touch a permission check, a query filter, or a secret; all are confirmed
+  by reading `IntegrationsPage.tsx`/`IntegrationDetailPage.tsx`/
+  `IcalFeedPanel.tsx`/`HistoricalImportPage.tsx` directly against this
+  rotation's standing frontend checklist (no `window.confirm`/`alert`/
+  `prompt`, no `dangerouslySetInnerHTML`, no raw `.toLocaleString()`/
+  `.toLocaleDateString()`, dates through `formatDate`/`useTimezone`). **No
+  finding.**
+
+**The unrelated Devin-authored commit (`e9d77fa31`) also touches this
+feature's scope**, in exactly one line:
+`historical_import_service.py`'s `_training_plan` previously appended a
+training row with no parseable date to `plan.items` anyway after recording
+"the row has no date" as a problem; a missing `continue` let a `None`
+`local_date` reach the entry. The fix adds the `continue`. Not a security
+defect — no query, permission or org-scoping involved, a pure
+data-correctness bug in which rows get offered for commit — and it ships
+with `test_a_bad_date_blocks_commit_without_counting_as_pending`
+(`test_historical_import.py`), which the commit message states was run red
+against the unfixed code first (pitfall #37). Re-run directly: passed. The
+same commit also touched `ExternalTrainingPage.tsx` and
+`scheduling/admin/historyImport/ShiftHistoryImportReviewPage.tsx` — traced
+and confirmed **out of this feature's scope**: the former belongs to
+Training Extended (Feature 18), and the latter calls
+`POST /scheduling/history-import/{id}/commit` (confirmed by reading
+`historyImportApi.ts`), a Scheduling (Feature 15) endpoint with no
+relation to this feature's own `historical_import.py` despite the similar
+directory name — left to those features' own rotation passes.
+
+**A new file landed in an adjacent feature's territory, read in passing,
+not claimed here.** `backend/app/services/screening_calendar_invite.py`
+(new, 2026-12-05) is Medical Screening's (Feature 09) own hand-written
+`.ics` builder for an appointment-reminder email, modeled on this feature's
+`integration_services/ical_service.py` pattern but not part of it and not
+in this feature's declared scope. Read in full while tracing the broader
+diff: its `_escape()` converts bare `\r`/`\n` to literal `\n` before they
+reach a content line (preventing header injection via a free-text
+`location`), its `UID` is a fixed `screening-{record_id}@thelogbook.app`
+with a growing `SEQUENCE` rather than client-influenced text, and its
+`SUMMARY` is a hard-coded generic "Medical appointment" specifically so a
+shared calendar does not disclose the screening's actual name — sound, but
+Feature 09's to claim on its own next pass, not folded into this file.
+
+### Route surface re-enumerated from scratch, not sampled
+
+A standalone AST walk (written fresh this pass, not reused) across all
+eleven declared route files counts every `@router.<verb>()` decorator
+individually: **74 routes, unchanged from pass 17** — 12 `integrations.py`
+
+- 9 `salesforce_sync.py` + 1 `calcom_sync.py` + 4 `mcp_keys.py` + 4
+  `google_workspace.py` + 2 `google_calendar_oauth.py` + 2
+  `outlook_calendar_oauth.py` + 2 `api/public/calendar.py` + 2
+  `api/public/integrations_webhook.py` + 1 `api/public/salesforce_webhook.py`
+- 35 `historical_import.py`. A second pass read every one of
+  `historical_import.py`'s 35 decorators' `Depends(...)` default individually
+  (`grep -c 'Depends(require_permission("integrations.historical_import"))'`
+  also returns 35, an exact match) rather than sampling. `check_route_
+permissions.py --strict`: 351 routes app-wide, 0 errors/warnings.
+  `check_endpoint_permissions.py --strict`: 2,417 documented handlers, 0
+  errors/warnings.
+
+## Verified good ✅ (re-confirmed, not re-derived)
+
+Every item under this heading in pass 17 — INT-1 through INT-5, the
+Salesforce OAuth flow's remaining invariants, SOQL injection defense,
+instance-URL domain pinning, tenant isolation across all eleven route
+files, no secret exposure, the Historical Staffing leftovers pairing's
+org-scoping and same-member guards — re-checked against the current tree.
+Fifteen files carry real content this pass (above, all re-verified
+correct); every other declared-scope file is byte-identical to pass 17, so
+the mechanisms earlier passes credited there are unregressed, not
+re-derived. This pass additionally re-read, by hand rather than by
+citation, `historical_import_service.get()`'s org-scoping and
+`historical_staffing_commit.py`'s `leftovers_view`/`update_leftovers` (both
+resolve through that same `get()` first, and `update_leftovers`'
+client-supplied `attendance_id` can only ever match an `entries` row
+already derived from the org-scoped roster — confirmed by reading the
+function body directly, not cited from pass 16's write-up).
+
+## Confirmed still open — nothing needing a product decision from this rotation
+
+- **INT-5** (uninvoked `KNOWN_WEBHOOK_DOMAINS` chat-webhook allowlist) —
+  re-verified unchanged; `allow_known_only` still has zero callers under
+  `backend/app/`.
+- **INT-28** (test-coverage gap for the leftovers-pairing routes' explicit
+  cross-org case) — unchanged from pass 17; the query chain remains
+  org-scoped at its two by-id resolution points, re-confirmed by direct
+  read this pass (above).
+- **INT2-13, INT2-41, INT2-42** (app-review's own pass-8 owner-decision
+  flags: the calendar outage retry policy, whether a spent delete counts
+  against health, and the Salesforce-authorize signed-out JSON response) —
+  confirmed present in `docs/KNOWN_LIMITATIONS.md`, each an explicit
+  decision outside this rotation's remit.
+- **INT2-25, INT2-26, INT2-27, INT2-28** (app-review's earlier open items:
+  PayPal webhook replay cache; Salesforce OAuth state weaker than the
+  calendar flows; rotated Salesforce refresh token discarded; httpx's own
+  request-line logging) — confirmed present in `docs/KNOWN_LIMITATIONS.md`,
+  unchanged, each an explicit owner decision.
+
+## Findings
+
+**0 fixed by this rotation, 0 new findings.** This pass's substantive work
+was re-verifying, by reading the current code directly rather than citing
+either source's own description, a 15-file delta from two independent
+non-security-review commits: app-review's own pass 8 (13 fixed, 3 flagged —
+a calendar-sync read-modify-write race that could undo a disconnect or a
+settings save made mid-pass, calendar health no longer reading healthy over
+permanently-stranded pushes, a webhook delivery id for safe retries, two
+Salesforce OAuth-redirect UX fixes, and nine frontend race/loading-state
+fixes) and a one-line Devin-authored data-correctness fix to the training
+import plan builder. A cross-cutting constant-time-comparison hardening
+(`text_equals`) touched five of this feature's own signature/nonce-check
+call sites, closing a request-triggerable 500 (not a security bypass) on
+non-ASCII input, and is now guarded repo-wide by an AST sweep. Every fix
+was traced to its actual code and confirmed correct and scoped exactly as
+described; none touched a query filter, a permission gate, or a secret in
+a way that weakens anything. Full route re-enumeration found 74 routes,
+unchanged from pass 17, with every `historical_import.py` decorator checked
+individually against its exact permission-dependency string. One new file
+in an adjacent feature's territory (`screening_calendar_invite.py`,
+Medical Screening) was read in passing and found sound, but left for that
+feature's own pass to claim.
+
+## Completion gate
+
+| Check                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Result                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `flake8==7.4.1 app/ tests/ alembic/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ✅ 0 violations                                                                                |
+| `black==26.10.1 --check app/ tests/ alembic/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅ 3749 files unchanged                                                                        |
+| `isort==9.0.2 --check-only app/ tests/ alembic/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ✅ clean                                                                                       |
+| `python3.13 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ✅ 869 revisions, single head `d3cdca675759`                                                   |
+| `python3.13 scripts/check_route_permissions.py --strict`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅ 351 routes, 0 errors/warnings                                                               |
+| `python3.13 scripts/check_endpoint_permissions.py --strict`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | ✅ 2,417 documented handlers, 0 errors/warnings                                                |
+| `python3.13 scripts/generate_schema_docs.py --check`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ✅ up to date                                                                                  |
+| backend scoped suite, unit-marked (`-k "integration or salesforce or calcom or documenso or paypal or webhook or connector or mcp_key or google_calendar or google_workspace or ical or calendar or outlook or directory_account or microsoft_365 or directory or zeffy or historical_import or historical_staffing"`, `-m "not integration and not slow and not docker"`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅ 1,632 passed, 1 environment-only skip (`py_vapid`), 174s                                    |
+| backend targeted suite, DB-backed, every test file importing a changed module (`test_calendar_publish_settings.py`, `test_calendar_sync_service.py`, `test_constant_time_text_equals.py`, `test_department_ical_feed.py`, `test_endpoint_auth_coverage.py`, `test_generic_webhook_dispatch.py`, `test_historical_hours_match.py`, `test_historical_import.py`, `test_historical_import_drills.py`, `test_historical_import_undo.py`, `test_historical_staffing.py`, `test_historical_staffing_commit.py`, `test_historical_staffing_mapping.py`, `test_integration_delivery_p7.py`, `test_integration_delivery_p8.py`, `test_integration_health.py`, `test_integration_services.py`, `test_outlook_calendar_connect.py`, `test_public_audit_organization_scoping.py`, `test_salesforce_auto_sync_rollback.py`, `test_salesforce_sync.py`, `test_salesforce_webhook.py`, `test_zeffy_service.py`, `test_zeffy_settings.py`, `test_zeffy_sync_service.py`), no marker filter | ✅ 522 passed, 25.5s                                                                           |
+| `test_compare_digest_sweep.py` (repo-wide AST sweep for the constant-time fix)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅ 5 passed                                                                                    |
+| broad `-k` full-suite run with no marker filter (every prior pass's own gate)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | **not completed this pass** — see note below                                                   |
+| `npm run typecheck`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅ 0 errors                                                                                    |
+| `npm run lint`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅ exit 0, 5 pre-existing warnings in an unrelated scheduling test file, under max-warnings-10 |
+| `npx vitest run src/pages/IntegrationsPage.test.tsx src/pages/IntegrationDetailPage.test.tsx src/pages/integrations/historicalImport src/components/integrations`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ✅ 206 passed (16 files)                                                                       |
+
+**Note on the broad full-suite gate:** prior passes additionally ran the
+feature's full `-k` pattern with no marker filter at all (matching every
+test file in the repo whose name or id contains any of those substrings,
+which is most of the suite, by substring rather than by feature — e.g.
+`test_chat_announcements_integration.py`, an Events-feature test, matches
+on "integration"). In this sandbox that run progressed at roughly 1/10th
+the rate prior passes recorded (3% after ~10 minutes against a projected
+~1,660s/14,228-test total) and was killed rather than left to run for
+hours. Since this pass made no source change of its own, the targeted
+DB-backed run above — every test file that actually imports or exercises a
+module this pass's diff touched, selected by `grep -rl` against the
+changed-file list rather than by a broad substring — is offered as the
+DB-backed evidence in its place; it covers every changed file and passed
+in full. Flagged here rather than silently substituted.
 
 ## Pass 17 (2026-12-04) — webhook host-only logging and chat-delivery-status fixes re-verified; the IPv6 hostname edge case in the new logging code traced and found harmless; 0 fixed, 0 new findings (watchdog pickup)
 

@@ -381,6 +381,16 @@ your department uses.
   the one period they cover is named once in the section description. The Station
   and Platoon filters on Scheduling Operations are dropdowns of values your shifts
   actually carry (a filter with no values is hidden).
+- **Nothing for a part of the app your department has switched off**
+  _(2026-12-07)_. With **Training & Certification** off, there is no **Log
+  Training** button, no **Training** hours card and no training compliance
+  figure. With **Scheduling** off, there is no **Take a Shift**, no
+  **Standby** hours and no **All Shifts** link, and the timeline reads "Your
+  drills and upcoming events". With **In-App Notifications** off, **My
+  Updates** has no **Older Items** link. The card at the top that sums up your
+  certifications opens **My Training**, the Physicals page or your inbox,
+  whichever applies and is switched on; when none is, it is a summary you
+  cannot select.
 
 ![Dashboard stats cards, notifications, upcoming events, and upcoming shifts](./images/00-07-dashboard-panels.png)
 
@@ -463,10 +473,6 @@ Some details on the **Account** tab, such as your membership number, rank and
 station, are greyed out. Only an officer can change those.
 
 ![My Account on its Account tab — the tab row leads to Password, Security, Privacy, Emergency Contacts, Event Needs, Appearance, Notifications and App](./images/00-09-account-settings.png)
-
-> **Screenshot needed:** replace `00-09-account-settings.png`. It was taken
-> before the **Event Needs** tab was added (2026-12-02), so its tab row is one
-> short.
 
 **Phone numbers.** Use digits, with spaces, dashes, dots or brackets if you
 like, and a `+` at the start for an international number. A number needs 7 to

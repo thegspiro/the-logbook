@@ -930,7 +930,7 @@ export const SettingsPage: React.FC = () => {
                       <p
                         id="settings-contact-email-error"
                         role="alert"
-                        className="mt-1 text-sm text-red-700 dark:text-red-400"
+                        className="mt-1 text-sm wrap-break-word text-red-700 dark:text-red-400"
                       >
                         {organizationEmailError(invalidEmailDraft)}{' '}
                         {profile?.email

@@ -182,7 +182,7 @@ export const HistoryImportReviewPage: React.FC = () => {
     return (
       <div className="mx-auto max-w-4xl p-4 sm:p-6">
         {crumbs}
-        <h1 className="text-theme-text-primary mb-4 flex items-center gap-2 text-2xl font-bold">
+        <h1 className="text-theme-text-primary mb-4 flex items-center gap-2 text-2xl font-bold break-all">
           <FileUp className="h-6 w-6 shrink-0" aria-hidden="true" />
           {detail.source_filename}
         </h1>
@@ -254,7 +254,7 @@ export const HistoryImportReviewPage: React.FC = () => {
     <div className="mx-auto max-w-4xl p-4 pb-24 sm:p-6">
       {crumbs}
       <div className="page-header mb-4">
-        <h1 className="page-header-title text-theme-text-primary flex items-center gap-2 text-2xl font-bold">
+        <h1 className="page-header-title text-theme-text-primary flex items-center gap-2 text-2xl font-bold break-all">
           <FileUp className="h-6 w-6 shrink-0" aria-hidden="true" />
           Review {detail.source_filename}
         </h1>

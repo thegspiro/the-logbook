@@ -123,7 +123,7 @@ describe('EvaluationForm grades', () => {
     expect(within(overall).getByText(/3\.0 of 5 — Meets expectations/)).toBeInTheDocument();
   });
 
-  it('asks for a reason only once the evaluator picks a different grade, and clears it on the calculated one', async () => {
+  it('asks for a reason only once the evaluator picks a different grade, and clears it on following the calculated one', async () => {
     const saved = vi.fn();
     const user = userEvent.setup();
     render(<Editable initial={{ answers: { scene: { rating: 3 } } }} onSave={saved} />);
@@ -135,23 +135,71 @@ describe('EvaluationForm grades', () => {
       expect.objectContaining({ section_grades: { ops: { level: 5, reason: 'Led the rescue.' } } })
     );
 
-    await user.selectOptions(screen.getByLabelText('Your grade', { selector: '#evaluator-ops-grade' }), '3');
+    await user.selectOptions(screen.getByLabelText('Your grade', { selector: '#evaluator-ops-grade' }), '');
     expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ section_grades: {} }));
     expect(screen.queryByLabelText(/Why is this/)).not.toBeInTheDocument();
   });
 
-  it('shows the calculated grade by name as the choice already made', async () => {
+  it('follows the calculated grade until the evaluator picks one, and keeps a grade picked by name', async () => {
+    const saved = vi.fn();
     const user = userEvent.setup();
-    render(<Editable initial={{ answers: { scene: { rating: 3 } } }} onSave={vi.fn()} />);
+    render(<Editable initial={{ answers: { scene: { rating: 3 } } }} onSave={saved} />);
     const select = screen.getByLabelText('Your grade', { selector: '#evaluator-ops-grade' });
 
     expect(select).toHaveDisplayValue('Meets expectations (calculated)');
-    expect(within(select).queryByRole('option', { name: 'Use the calculated grade' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/You chose/)).not.toBeInTheDocument();
 
-    await user.selectOptions(select, '5');
-    expect(select).toHaveDisplayValue('Outstanding');
+    // The calculated level picked by name is kept as the evaluator's own
+    // choice: it needs no reason while the two agree.
     await user.selectOptions(select, '3');
+    expect(select).toHaveDisplayValue('Meets expectations');
+    expect(saved).toHaveBeenLastCalledWith(
+      expect.objectContaining({ section_grades: { ops: { level: 3, reason: '' } } })
+    );
+    expect(screen.queryByLabelText(/Why is this/)).not.toBeInTheDocument();
+    expect(screen.getByText(/You chose Meets expectations/)).toBeInTheDocument();
+
+    await user.selectOptions(select, '');
     expect(select).toHaveDisplayValue('Meets expectations (calculated)');
+    expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ section_grades: {} }));
+  });
+
+  it('drops the reason for a different grade when the evaluator picks the calculated one by name', async () => {
+    const saved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Editable
+        initial={{
+          answers: { scene: { rating: 3 } },
+          section_grades: { ops: { level: 5, reason: 'Led the rescue.' } },
+        }}
+        onSave={saved}
+      />
+    );
+
+    await user.selectOptions(screen.getByLabelText('Your grade', { selector: '#evaluator-ops-grade' }), '3');
+    expect(saved).toHaveBeenLastCalledWith(
+      expect.objectContaining({ section_grades: { ops: { level: 3, reason: '' } } })
+    );
+  });
+
+  it('asks why once the calculated grade moves away from a grade the evaluator kept', () => {
+    render(
+      <EvaluationForm
+        kind="evaluator"
+        definition={definition}
+        content={{ answers: { scene: { rating: 3 } }, section_grades: { ops: { level: 5, reason: null } } }}
+        onChange={vi.fn()}
+        readOnly={false}
+        data={null}
+        sources={[]}
+        suggested={{}}
+        overallLevels={OVERALL}
+        grades={grades()}
+      />
+    );
+    expect(screen.getByLabelText('Your grade', { selector: '#evaluator-ops-grade' })).toHaveDisplayValue('Outstanding');
+    expect(screen.getByLabelText(/Why is this Outstanding rather than Meets expectations/)).toBeInTheDocument();
   });
 
   it("shows a reader the evaluator's grade and why beside the calculated one", () => {
