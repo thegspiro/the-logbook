@@ -3,12 +3,14 @@
  * choice to give a different one, with the reason.
  *
  * The score and the calculated grade are the server's; this only shows them
- * and records what the evaluator chose. The calculated grade is shown in the
- * list by name, marked "(calculated)", and is the choice already made:
- * picking it clears any change and never asks for a reason. A separate "Use
- * the calculated grade" entry left an evaluator who picked that level by name
- * watching the box snap back to different wording. Only a grade that could
- * not be calculated has no level to name, and keeps that entry.
+ * and records what the evaluator chose. The list opens on the calculated
+ * grade, marked "(calculated)", which follows the ratings as they change.
+ * Below it every level is listed by name, the calculated one included, and a
+ * level picked by name is kept as the evaluator's own grade. Kept at the
+ * calculated level it needs no reason, because the server reports a grade
+ * equal to the calculated one as no change (evaluation_grading._result). If
+ * later ratings move the calculated grade, the kept grade stands and the
+ * reason is then required.
  */
 import React from 'react';
 import type { GradeResult, ScaleLevel } from '../../types/evaluations';
@@ -39,6 +41,7 @@ export const GradePanel: React.FC<GradePanelProps> = ({
 }) => {
   const calculated = result?.calculated_level ?? null;
   const changed = overrideLevel !== null && overrideLevel !== calculated;
+  const kept = overrideLevel !== null && overrideLevel === calculated;
   const labelOf = (level: number | null) => levels.find((l) => l.value === level)?.label ?? '';
 
   return (
@@ -66,20 +69,31 @@ export const GradePanel: React.FC<GradePanelProps> = ({
             <select
               id={`${id}-grade`}
               className="form-input"
-              value={changed ? String(overrideLevel) : calculated !== null ? String(calculated) : ''}
+              aria-describedby={kept ? `${id}-kept` : undefined}
+              value={overrideLevel !== null ? String(overrideLevel) : ''}
               onChange={(e) => {
                 const level = e.target.value ? Number(e.target.value) : null;
-                onChange?.(level === calculated ? null : level, reason);
+                // A reason explains a difference; one typed for another grade
+                // must not come back if the calculated grade later moves.
+                onChange?.(level, level === null || level === calculated ? '' : reason);
               }}
             >
-              {calculated === null && <option value="">Use the calculated grade</option>}
+              <option value="">
+                {calculated !== null ? `${labelOf(calculated)} (calculated)` : 'Use the calculated grade'}
+              </option>
               {levels.map((level) => (
                 <option key={level.value} value={level.value}>
-                  {level.value === calculated ? `${level.label} (calculated)` : level.label}
+                  {level.label}
                 </option>
               ))}
             </select>
           </div>
+          {kept && (
+            <p id={`${id}-kept`} className="text-theme-text-secondary text-sm sm:col-span-2">
+              You chose {labelOf(overrideLevel)}. It stays {labelOf(overrideLevel)} if later ratings change the
+              calculated grade, and you will then be asked why.
+            </p>
+          )}
           {changed && (
             <div className="sm:col-span-2">
               <label htmlFor={`${id}-reason`} className="form-label">
