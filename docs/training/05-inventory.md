@@ -290,7 +290,9 @@ Officers who can manage inventory see every item on the **Inventory** list
 - **Search** by item name, serial number or asset tag.
 - **Filter** by category, status, condition, item type, location, size,
   colour, style, vendor and label status. The statuses are Available,
-  Assigned, Checked Out, In Maintenance, Lost, Stolen and Retired.
+  Assigned, Checked Out, In Maintenance, Lost, Stolen and Retired. Choosing
+  **Retired** lists retired items, which the other filters leave out
+  _(2026-12-06)_.
 - **Filter by location**, including a **no location at all** choice for items
   that have not been put anywhere.
 
@@ -766,6 +768,12 @@ in, depending on whether you start from the item or from the person.
    for an acting role."). **Temporary** asks for a **Return date**.
 5. Select **Assign to _member_**. The date is filled in for you. This path has
    no notes or condition field.
+
+**Temporary** here makes a temporary loan _(2026-12-06)_. The item is listed
+under **Inventory Administration → Temporary Loans**, is checked in from there,
+and its **Assignment** card reads "Currently on a temporary loan". The
+**Return date** must be in the future. Before 2026-12-06 it was saved as a
+temporary assignment instead, which never reached the Temporary Loans list.
 
 **From the member** (kitting somebody out with several items): see
 [Item Distribution](#item-distribution) below.
@@ -1323,6 +1331,12 @@ Administration** lists each low-stock category with what is on hand and its
 reorder level. The **Reorder Requests** card shows how many there are. The same
 list also flags maintenance that is due or overdue, overdue loans and overdue
 deliveries.
+
+**On Pool Items.** The **Low Stock Alerts** card counts the pool items at or
+below their own reorder point, and **Low stock only** lists just those
+_(2026-12-06)_. They use the same reorder points as the emails. Before
+2026-12-06 they compared stock with the category's threshold instead, so a
+pool item with 4 on hand and a reorder point of 5 could read 0 alerts.
 
 ![Inventory dashboard with low-stock, maintenance, and assignment alert cards](./images/05-02-inventory-dashboard.png)
 
@@ -2430,8 +2444,14 @@ needs the **Full settings and admin management** permission.
    test barcode confirms three things at once: The Logbook reached the printer,
    the label size is right, and the code scans.
 
-The first printer you add becomes the default. With more than one, select
-**Make default** on the one most people should get.
+The first printer you add becomes the default: **Use as the default printer**
+is ticked for you only when the list has loaded and is empty. With more than
+one, select **Make default** on the one most people should get.
+
+If the list cannot be loaded, the section says _"Could not load the label
+printers, so the ones already registered are not shown."_ with a **Try again**
+button. Select it before adding a printer; otherwise you may register one the
+department already has _(2026-12-07)_.
 
 **Check status** asks a saved printer what it is and whether it can print. This
 matters: a network connection succeeds even when a printer is out of labels, or
@@ -2589,9 +2609,17 @@ Select **Save Record** to save.
 Open **inspections** are never offered here, because **Complete work** records
 no pass or fail. Use **Record inspection** for those.
 
-The item stays out of service until you choose **Return to service**. If you
-recorded its condition as poor, damaged or out of service, it cannot be returned
-to service until a later inspection records a safe condition.
+An item that is **In Maintenance** stays out of service until you choose
+**Return to service**. After you save, a **Work completed** box offers **Return
+to service** or **Keep out of service**. If you recorded its condition as poor,
+damaged or out of service, it cannot be returned to service until a later
+inspection records a safe condition.
+
+An item that was never taken out of service, such as an Available coat that
+was cleaned, keeps its status. The form says "This will record the completed
+work." and no **Work completed** box appears _(2026-12-06)_. The same goes for
+a passed inspection: the box appears only when the item is still **In
+Maintenance** after the save.
 
 ### Record inspection closes the scheduled inspection
 
@@ -2608,7 +2636,9 @@ to service until a later inspection records a safe condition.
 
 Recording an inspection sets the item's **last inspection** to the completion
 date and works out **next inspection due** from the inspection interval. A
-**Fail** marks the item out of service.
+**Fail** marks the item out of service. On a **Retired** item, a record added
+for the history updates the inspection dates only: it leaves the item retired
+and its condition as it was _(2026-12-06)_.
 
 For both actions, **Save Record** waits until the open records have loaded. If
 they cannot load, close the form and try again, rather than saving a duplicate.
@@ -3443,6 +3473,9 @@ item picker and **Catalog Links** allow for this:
   report says **INCOMPLETE** as well. In **My Checklists** history, opening such
   a check is titled **Checklist in progress** instead of **Completed
   checklist**.
+- **A check you open from My Checklists history shows each item's note**
+  _(2026-12-06)_, such as why it failed, under the item's name. Before, the
+  note was saved but not shown there.
 - **Finishing a check that was filed part-way alerts like any other**
   _(2026-11-26)_. If the finished check fails, the failure notice goes out and
   the rig gets its **Deficiency** badge; if it passes, the badge clears. Before,
@@ -3483,6 +3516,12 @@ item picker and **Catalog Links** allow for this:
 Medical supplies (EMS stock) have their own page, **Medical Supplies**, reached
 from the **EMS Supplies** card on **Inventory Administration**. They are kept
 off the main item list.
+
+The page needs the **Medical Supplies** module. With it switched off, the page
+reads **Medical Supplies is not enabled** and offers nothing to do, and
+**Inventory Administration** shows no **EMS Supplies** card, and its "Some
+inventory services did not respond" warning no longer names EMS supplies
+_(2026-12-06)_.
 
 - The **Below reorder point** figure at the top counts every active medical
   item that has a reorder point and is at or below it, however large the

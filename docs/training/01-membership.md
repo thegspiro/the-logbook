@@ -210,6 +210,19 @@ not enough. A scan is a closer look-up than browsing the roster.
 - If you hold neither, the link is missing and the page refuses to open.
 - You can always open your own record, with or without these permissions.
 
+Select **Start Scanning** and point the camera at the code on the member's
+card; their profile opens once it is read. Without a camera, or when a card
+will not scan, type or paste the code into **Member ID code** and select
+**Look up member** _(2026-12-06)_. A code that matches nobody reads _No member
+found for "…"_.
+
+<!-- Screenshot needed (01-82-scan-member-id-manual-entry.png):
+The Scan Member ID page on a phone with no camera: Start Scanning, the
+Member ID code box below it with a code typed in and Look up member enabled,
+then the red "No camera was found on this device" banner and the How to use
+steps.
+-->
+
 ![The Administration section's Members group expanded, Scan Member ID among its links](./images/01-39-scan-member-id-nav.png)
 
 The picture above shows the officer's menu, with **Scan Member ID**. For an
@@ -2950,6 +2963,16 @@ The dialog also asks for:
   previous service**. This is estimated from their last status change. Correct
   it if you know the real date.
 
+**The return date must be after the last day of previous service**
+_(2026-12-06)_. A member who left today cannot come back today: under
+**Return date** the dialog says _"There is no valid return date yet. The
+earliest return date is …"_, the date box is greyed out, and **Reactivate**
+(**Update Status** in the status dialog) cannot be selected. Come back on that
+date. When the last day was only estimated, correcting **Last day of previous
+service** to an earlier day makes today a valid return date again. Before
+2026-12-06 the dialog offered the day the member left, and saving failed with
+an error.
+
 **The Service History card.** The member can see their own card. Officers who
 can manage member profiles can see it for anyone, because it records how a
 member left. Those officers can select **Edit** to:
@@ -3060,6 +3083,22 @@ Each level has a number, a name and a code. Numbers follow the national 1–4
 convention. A level can be marked **Cumulative — grants all lower levels**:
 holding a cumulative level 3 also covers level 2. Leave it unticked for local
 exceptions.
+
+A level can also name a **Certifying training program**. Completing that
+program adds the member as an operator on every apparatus requiring the level.
+Choose **Not linked — certify operators manually** to add operators by hand.
+
+If the levels cannot be loaded, the section says _"Could not load the EVOC
+levels, so the ladder is not shown and no level can be added."_ with a **Try
+again** button, rather than showing an empty ladder _(2026-12-07)_. If only
+the training programs cannot be read, the ladder still shows:
+
+- a linked level reads "Linked to a training program, not shown because …"
+  rather than "No certifying program";
+- the **Certifying training program** list is locked, and saving a level keeps
+  its existing link;
+- when the Training module is off, that is the whole of it. Any other failure
+  also shows a **Try again** alert for the programs alone.
 
 The demo data defines three levels:
 

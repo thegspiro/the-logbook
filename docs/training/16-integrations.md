@@ -1218,6 +1218,12 @@ greyed out until a column is marked as training hours), then:
   to an existing member, or choose **Create as an archived former member**
   (**Create all unmatched as archived** does every one at once).
 
+A row that names no member, or whose date cannot be read, is listed as a
+problem by its line number ("Line 2: the row has no date.") and **Import
+training records** stays greyed out until the file is fixed. _(2026-12-07)_ A
+row with no readable date is no longer counted in **records to import**
+either; before, the count included it.
+
 **Import training records** asks first, saying how many records it will write.
 To take the whole commit back, use **Undo this step** (see
 [Undoing a step](#undoing-a-step)); a single wrong record can still be
@@ -1691,10 +1697,12 @@ kept.
 
 #### Uploading a report by hand
 
-A Target Solutions provider card always has **Upload Report**. It works whether
-or not the key and secret are set, and whether or not the last test passed. A
-deleted provider accepts no uploads. Use it when the connection is not set up
-yet, is not answering, or to load history older than 30 days.
+An active Target Solutions provider card always has **Upload Report**. It
+works whether or not the key and secret are set, and whether or not the last
+test passed. Use it when the connection is not set up yet, is not answering,
+or to load history older than 30 days. A deleted provider stays listed as
+**Inactive** and accepts no uploads; _(2026-12-07)_ its card no longer offers
+**Upload Report** or **Sync Now**.
 
 1. In Target Solutions, run the Training Records report link, or download the
    completions report. Save it as a **CSV** file. The title lines above the

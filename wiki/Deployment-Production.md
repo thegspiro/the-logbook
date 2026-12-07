@@ -437,6 +437,13 @@ before pulling: it lists every change that can stop an existing deployment
 from starting. Never downgrade to repair a migration problem — several
 migrations do not reverse.
 
+If the backend will not start afterwards with a schema or migration error, do
+**not** run `docker compose down -v`: it deletes the database and uploads.
+Stop writes, keep the volumes, and follow
+[Recover from a failed upgrade](https://github.com/thegspiro/the-logbook/blob/main/docs/BACKUP.md#recover-from-a-failed-upgrade).
+The onboarding check's **Database Recovery Needed** screen and `/health`'s
+`schema_error` give the same advice.
+
 ---
 
 **See also:** [Docker Deployment](Deployment-Docker) | [Security Configuration](Configuration-Security) | [Environment Variables](Configuration-Environment)

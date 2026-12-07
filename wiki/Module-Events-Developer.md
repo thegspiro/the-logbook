@@ -96,6 +96,18 @@ mandatory only for a membership type the member does not hold are excluded
 on the server. It is per member, so it is never served from the client API
 cache.
 
+**List RSVP counts** _(2026-12-06, #5029)_. `EventService.list_events` pages
+the event ids first (an `event_page` CTE carrying `id` and `max_attendees`,
+ordered by `start_datetime, id`), then computes `rsvp_count`, `going_count`,
+`waitlist_count` and `occupied_seats` for that page in one grouped aggregate
+over `event_rsvps` (joined on the organization too), and reads the caller's
+`user_rsvp_status` / `user_attended` from an outer join to their own RSVP
+row. It replaced four to six correlated subqueries per row. The counts'
+rules are unchanged: `waitlist_count` skips a party larger than the whole cap
+(as promotion and the detail endpoint do; a missing or zero cap is
+unlimited), `occupied_seats` counts guests, and `user_attended` honours
+`override_check_in_at`.
+
 **`user_on_leave`** _(2026-12-01, #4858)_. `EventResponse` and `EventListItem`
 carry a derived `user_on_leave` (default `false`, never stored), set by
 `GET /events`, `GET /events/missed-mandatory` and `GET /events/{id}` from
@@ -430,7 +442,7 @@ the description is withheld.
 
 | Condition                                         | Result                                                               |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
-| Per-IP rate limit exceeded                        | `429`                                                                |
+| Per-IP rate limit exceeded                        | `429` — 10 a minute, then a 10-minute lockout held in Redis (#5009)  |
 | Honeypot populated                                | `201` with a plausible success body, nothing written                 |
 | Outside the check-in window, or attendance closed | `400` with the reason                                                |
 | Per-event daily cap exceeded                      | `429` — `GUEST_CHECK_IN_DAILY_LIMIT`, default `300`, `0` disables it |

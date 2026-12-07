@@ -30,6 +30,15 @@ was no permission that reached only their half.
 **Settings → Modules → Medical Supplies.** Off by default, so a department that
 does not run EMS never sees the page.
 
+With the module off, `/medical-supplies` reads **Medical Supplies is not
+enabled** ("Your department has this module switched off. An administrator
+can turn it on under Settings → Modules.") with no actions, and the Inventory
+Administration overview drops the **EMS Supplies** card instead of naming it
+as "EMS supplies" in its "Some inventory services did not respond" warning. Both treat the module gate's
+403 `LB-ORG-002` as "switched off" through `isModuleDisabledError` in
+`utils/errorHandling.ts`, so a page left open while the module is turned off
+reads the same way _(2026-12-06)_.
+
 > **If you are on a department created before 2026-08-16 and the toggle is
 > missing**, you are on a build from that week. The setting existed in the
 > schema and in onboarding but was not wired into the Settings page, so
