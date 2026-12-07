@@ -48,7 +48,7 @@ from app.core.permissions import (
     position_kind_for,
 )
 from app.core.security_middleware import check_rate_limit, get_client_ip
-from app.core.utils import safe_error_detail
+from app.core.utils import list_within_detail_limit, safe_error_detail
 from app.models.facilities import Facility
 from app.models.onboarding import (
     OnboardingSessionModel,
@@ -977,12 +977,13 @@ async def _plan_row_step(
             # two, and the first already replays the saved one.
             continue
         raise _RowConflict(
-            f'"{values[keys[0]]}" was changed elsewhere: '
-            f"{', '.join(describe(i) for i in sharing)}, saved earlier in setup, "
-            f"shares its {' or '.join(_ROW_KEY_LABELS[k] for k in keys)} but not "
-            f"its other details. Remove this row to continue: the saved {noun} is "
-            f"kept as it is, and can be changed {edit_elsewhere} once setup is "
-            "finished."
+            list_within_detail_limit(
+                f'"{values[keys[0]]}" matches ',
+                [describe(i) for i in sharing],
+                f", saved earlier and changed elsewhere since. Remove this row "
+                f"to continue; the saved {noun} is kept, and can be edited "
+                f"{edit_elsewhere} after setup.",
+            )
         )
 
     kept = [i for i in carried if i not in edited]
