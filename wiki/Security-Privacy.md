@@ -86,6 +86,7 @@ the two.
 | Files uploaded to the member's training records themselves, by an officer or the member _(2026-11-20)_ (the record rows stay; a file another row still names is kept)                   |                                                                                                  |
 | The home address and stated reason for leaving on the member's separation letters _(2026-11-23)_                                                                                        | The letters themselves, with the property list and values (what is owed for unreturned property) |
 | The member's personal Member Files folder, its sub-folders and documents, files included _(2026-11-23)_ (a file another row still names is kept)                                        |                                                                                                  |
+| Web push subscriptions: device endpoint, keys and user agent (rows deleted, counted as `push_subscriptions_deleted`) _(2026-12-05, NOTIF2-36)_                                          |                                                                                                  |
 
 **Never touched:**
 

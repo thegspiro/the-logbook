@@ -1,5 +1,26 @@
 # Screenshot currency
 
+## Queued by the December 5 – 6 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-5--6-2026).
+Nothing was captured by this pass. The new Create row has a `> **Screenshot
+needed**` placeholder in guide 13; its id was checked against `images/`, every
+guide and this file. #4973 queued `02-198-rsvp-ask-to-be-excused-series` and
+`04-149-attendance-excuse-status` itself, in the December 4 – 5 rows further
+down, and they are not repeated here.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 13 | **Add Screening Record** with Status **Scheduled**, a date, **Appointment time** 9:30 AM with **Clear time**, and the ticked **Email the member a confirmation** box (#4957, #4961) | Create `13-17-record-form-time-and-confirm` |
+| 13 | Placeholder `13-14-screening-scheduled-email`: capture from a real record save, not a template test send, so it shows "at 9:30 AM" and the `appointment.ics` attachment (#4961). A test send was not checked for the attachment | Check |
+| 13 | Placeholder `13-13-info-page-tab-editor`: the instruction fields and FAQ answers now have the formatting toolbar; show a bulleted list (#4960) | Check |
+| 13 | Placeholder `13-12-physicals-page-member`: when captured, show **Last updated** under the title and formatted sections (#4955, #4960) | Check |
+| 08 | `08-22-screening-record-form`: the form now shows **Appointment time** and the confirmation box when the status is Scheduled (#4957, #4961); replace if the shot is of a scheduled record | Check |
+| 12 | `12-02-grants-dashboard`: Recent Donations name directory donors, Grant Pipeline lists every stage (Internal Review and Denied), deadlines read **Due today** (#4969) | Check |
+| 04 | `04-10-event-attendance`: a **Not Going** line can now carry **Excuse pending**, **Excused**, **Excuse denied** or **Excuse expired** (#4973) | Check |
+| 15 | `15-11-table-bulk-actions`: if a row menu is in frame, a convert-stage row now reads **Convert to Member** (#4959) | Check |
+| wiki | Onboarding service check in the degraded state: "The Logbook is ready with a warning", **Service health is degraded** with **Continue**, **Not reported** on Database and Cache (#4993). No training guide shows this screen; wiki `Onboarding` only, if wanted | Optional |
+
 ## Queued by the December 4 – 5 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-4--5-2026).

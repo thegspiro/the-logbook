@@ -1973,7 +1973,10 @@ admin hours can read them; changing them needs **settings.manage**.
 Two department-wide rules decide how approvals work:
 
 - **Let an approver approve their own entries.** Off by default: an officer's
-  own entry must be approved by someone else, and bulk approval skips it. A
+  own entry must be approved by someone else, and bulk approval skips it.
+  _(2026-12-06)_ The message after a bulk approval now says so: _"Approved 1
+  entry (1 of your own left for another approver)"_. Before, it said only
+  "Approved 1 entry", so your own entries looked lost. A
   department with only one officer who reviews admin hours can turn it on. A
   self-approved entry still records who approved it.
 - **Send a corrected event entry back for review when it grows by more than
@@ -2415,6 +2418,13 @@ switch between them.
   _(2026-10-26)_ When
   each is sent, and its variables, is in
   [Prospective Members → Emails to Applicants](./15-prospective-members.md#emails-to-applicants).
+- **Training & Certifications** holds three medical screening emails:
+  **Medical Screening Scheduled** _(2026-12-02)_, **Medical Screening
+  Appointment Reminder** (the day before the appointment) and **Medical
+  Screening Due Reminder** (90, 60, 30 and 7 days before a screening falls
+  due) _(2026-12-05)_. All three name a member's screening, so they are never
+  copied to anyone. When each is sent is in
+  [Medical Screening → The Email a Member Gets](./13-medical-screening.md#the-email-a-member-gets-when-you-schedule-a-screening).
 - Each entry says whether your department has changed it and how much it is
   used — for example "Edited · sent 1,204 times" or "Default · never sent",
   counted from your department's Message History.
@@ -3592,6 +3602,9 @@ Full instructions:
 
 - [Creating Requirements](./13-medical-screening.md#creating-requirements)
 - [Recording a Screening](./13-medical-screening.md#recording-a-screening)
+  — including the appointment time, the calendar invite and the day-before
+  reminder _(2026-12-05)_
+- [The Physicals Page](./13-medical-screening.md#the-physicals-page)
 - [Compliance Dashboard](./13-medical-screening.md#compliance-dashboard)
 
 ### Equipment check templates
