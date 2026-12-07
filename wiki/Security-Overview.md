@@ -627,6 +627,7 @@ Automated monitoring for:
 - **Refresh Token Lifetime**: 7 days by default (`REFRESH_TOKEN_EXPIRE_DAYS`)
 - **Automatic Logout**: 15 minutes inactivity (configurable, aligned with HIPAA recommendation)
 - **Session Revocation**: Manual logout or admin revoke; a password change signs the member out of every session
+- **Stored Tokens**: The server keeps only SHA-256 digests of each session's access and refresh tokens, and backups leave session rows out — see [Authentication → Session Management](Security-Authentication#session-management)
 
 ### Role-Based Access Control (RBAC)
 
@@ -681,7 +682,7 @@ The Logbook supports public-facing forms that can be accessed without authentica
 
 - **Form views**: 60 requests per minute per IP (5-minute lockout)
 - **Form submissions**: 10 requests per minute per IP (10-minute lockout)
-- Uses the application's existing in-memory rate limiter infrastructure
+- Enforced through Redis, lockouts included _(2026-12-06, #5009)_; the in-memory limiter is the fallback when Redis is down
 
 #### Bot Detection
 

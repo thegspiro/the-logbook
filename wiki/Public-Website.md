@@ -49,7 +49,10 @@ hero photographs: the owner chose fixed sections with switches.
   are raising for**: the department's **Active** fundraising campaigns marked
   for the website on their own card in Grants & Fundraising, each with its
   name and description and only the figures chosen for it (goal, amount
-  raised, progress bar). Nothing about a donor is shown. Needs the Grants &
+  raised, progress bar). _(2026-12-06)_ Each campaign also chooses what is
+  said about donors: nothing (the default), "42 gifts so far", or **With
+  thanks to** and the names a `fundraising.manage` holder approved one by one,
+  alphabetically and never with an amount or a gift marked anonymous. Needs the Grants &
   Fundraising module on. See
   [PUBLIC_WEBSITE.md](https://github.com/thegspiro/the-logbook/blob/main/docs/PUBLIC_WEBSITE.md#fundraising-goals).
 

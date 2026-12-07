@@ -56,7 +56,16 @@ organization as well as on the permissions below.
   (`publicPageEnabled`, `publicShowGoal`, `publicShowRaised`,
   `publicShowProgress`, all off by default). It is listed only while
   **Active** and the website's **List fundraising goals** switch is on.
-  Nothing about a donor is shown.
+  _(2026-12-06)_ Under **Donors** it also chooses what is said about donors
+  (`publicDonorDisplay`: `off`, the default; `count`, completed gifts,
+  anonymous ones included; or `names`). Names are reviewed in **Names to
+  review** on the same dialog: each completed, non-anonymous gift's name is
+  approved or declined one by one or, _(2026-12-07)_, ticked and decided
+  together with **Approve selected** / **Decline selected**. A decision is
+  kept against the exact text reviewed (`donations.public_name`,
+  `public_name_decision`), so an edited name waits for review again; a batch
+  leaves any gift whose name changed since the list loaded and reports it.
+  No amount is ever printed beside a name.
 - **Donor records** — contact details, donor type, giving totals (total
   donated, donation count, first and last donation date, kept current as
   donations are recorded), tags and communication preferences.
@@ -190,6 +199,9 @@ POST   /grants/campaigns                                # Create
 GET    /grants/campaigns/{campaign_id}                  # Get
 PUT    /grants/campaigns/{campaign_id}                  # Update
 DELETE /grants/campaigns/{campaign_id}                  # Delete
+GET    /grants/campaigns/{campaign_id}/public-names     # Donor names offered for the public website, with status (fundraising.manage)
+PUT    /grants/campaigns/{campaign_id}/public-names/{donation_id}  # Approve or decline one name; 409 if it changed (fundraising.manage)
+POST   /grants/campaigns/{campaign_id}/public-names/decisions      # Decide up to 500 names; returns decided and skipped (fundraising.manage)
 
 # Donors
 GET    /grants/donors                                   # List (search)
@@ -398,7 +410,9 @@ The full column list for each table is in the generated
 - **Deadlines are department calendar days** _(2026-12-05, GF2-38)_ — the
   pipeline card, opportunity deadlines and compliance tasks use
   `calendarDaysFromToday(date, tz)`, and a deadline today reads **Due
-  today**.
+  today**. _(2026-12-06)_ An opportunity with no date reads **Recurring
+  deadline** or **Rolling deadline** by its `deadlineType`, and **Not known**
+  when the type is unset; before, an unset type read as rolling.
 - **Pickers keep an unlisted link** _(2026-12-05, GF2-44)_ — the pledge and
   event dialogs show "Linked donor/campaign (not in this list)"; the
   application form lists a retired opportunity, marked "— retired", so it can

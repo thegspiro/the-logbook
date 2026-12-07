@@ -490,6 +490,12 @@ or JPEG of at most 5 MB.
 > **Behind a reverse proxy**, the proxy's own body limit (nginx's
 > `client_max_body_size`) applies first. If uploads fail with a 413 before they
 > reach the app, raise the proxy's limit as well.
+>
+> The backend answers an over-limit request with **413** and the JSON body
+> `{"detail":"Request body too large"}`, whether the client declared the size
+> up front or streamed the body without a `Content-Length` (since 2026-12-06 —
+> a streamed body used to come back as a 400 "error parsing the body"). A 413
+> that is an HTML page instead came from the proxy.
 
 ---
 

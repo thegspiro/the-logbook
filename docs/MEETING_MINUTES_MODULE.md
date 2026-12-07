@@ -265,6 +265,19 @@ The generated HTML includes:
 - Each section as a titled block with content
 - Footer with confidentiality notice (if configured in template)
 
+_(2026-12-06)_ The library copy is a `Document` with `document_type`
+`generated`, `file_type` `text/html`, `content_html` and no `file_path`.
+`GET /documents/{id}/download` now serves that HTML (UTF-8 with a BOM, as an
+attachment named like any other download with a `.html` extension, and with
+`Content-Security-Policy: sandbox`), under the same `documents.view` and folder
+checks as an uploaded file; before, it answered 404 "Document has no
+downloadable file". `has_file` is true for such a row, and the reported
+`file_size` and the Documents summary's total size count its download bytes
+(`Document.download_size`) instead of 0. In Documents, the name of a
+`text/html` document opens it in a sandboxed preview (`DocumentPreview`) whose
+links open in a new tab. Property return reports are filed the same way and
+gain the same.
+
 ---
 
 ## Documents Module
