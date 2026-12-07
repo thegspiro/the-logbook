@@ -95,7 +95,6 @@ from app.services.notification_channels import SMS_ALERT_DETAILS, SMS_CONDITIONS
 from app.services.officer_service import OfficerService
 from app.utils import email_attachments as email_attachment_paths
 from app.utils.member_names import format_display_name, format_legal_name
-from app.utils.org_scoping import assert_in_org
 
 router = APIRouter()
 
@@ -1247,14 +1246,45 @@ async def schedule_email(
             detail=f"Invalid template_type: {body.template_type}",
         )
 
+    # XC-1: template_id is client-supplied and is later loaded (with its
+    # attachments) by the send task, so a foreign id would render another
+    # organization's template body and files into this org's outgoing mail.
+    # The send task (scheduled_tasks.py) prefers template_id over
+    # template_type whenever both are given, so the *resolved* row's own
+    # type — not the declared template_type — is what actually renders and
+    # is what the never-copied check below must judge.
+    resolved_template_type = ttype
+    if body.template_id:
+        t_result = await db.execute(
+            select(EmailTemplate.template_type).where(
+                EmailTemplate.id == body.template_id,
+                EmailTemplate.organization_id == current_user.organization_id,
+            )
+        )
+        found_type = t_result.scalar_one_or_none()
+        if found_type is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid email template",
+            )
+        resolved_template_type = found_type
+
     # MSG2-37: the editor refuses CC/BCC on these types and says so ("sent to
     # the recipient alone and cannot be copied to anyone") — a credential
     # link or a member's medical screening must not reach a third address.
     # update_template enforces the same rule on a template's stored default
     # CC/BCC; this is the other way one could reach this template's send,
     # typed directly on the one-off schedule request rather than stored on
-    # the template.
-    if is_never_copied(ttype) and (body.cc_emails or body.bcc_emails):
+    # the template. Checked against resolved_template_type, not the bare
+    # declared ttype: a request naming a copyable template_type but a
+    # template_id that actually resolves to a recipient-only/credential
+    # template would otherwise pass this check on the wrong type, rely on
+    # the send task resolving by id to the real (never-copied) template, and
+    # still carry the attacker-typed cc_emails/bcc_emails through — the send
+    # task's own copy-merge only drops a template's *stored* default CC/BCC
+    # for a never-copied type, never the per-email cc_emails/bcc_emails
+    # typed on this request.
+    if is_never_copied(resolved_template_type) and (body.cc_emails or body.bcc_emails):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
@@ -1262,24 +1292,6 @@ async def schedule_email(
                 "copied to anyone"
             ),
         )
-
-    # XC-1: template_id is client-supplied and is later loaded (with its
-    # attachments) by the send task, so a foreign id would render another
-    # organization's template body and files into this org's outgoing mail.
-    if body.template_id:
-        try:
-            await assert_in_org(
-                db,
-                EmailTemplate,
-                body.template_id,
-                current_user.organization_id,
-                label="email template",
-            )
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=safe_error_detail(exc),
-            )
 
     scheduled = ScheduledEmail(
         id=generate_uuid(),
