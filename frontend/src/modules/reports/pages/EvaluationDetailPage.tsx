@@ -331,7 +331,7 @@ const EvaluationDetailPage: React.FC = () => {
     const ok = await confirm({
       title: 'Discard your draft response?',
       message:
-        'Your saved draft is deleted. Nobody else has seen it. You can still write a new response until the window closes.',
+        'This deletes your saved draft and clears any unsaved edits. Nobody else has seen it. You can still write a new response until the window closes.',
       confirmLabel: 'Discard draft',
       cancelLabel: 'Keep it',
     });
