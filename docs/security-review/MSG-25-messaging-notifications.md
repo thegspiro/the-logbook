@@ -4460,6 +4460,38 @@ and created the row) and pass after it, via a `git stash` of the one-file
 fix and back. `docs/KNOWN_LIMITATIONS.md` and `docs/app-review/messaging.md`
 both updated to mark MSG2-37 fixed rather than left open.
 
+**Correction, same pass, before merge:** an automated reviewer (Devin) on
+PR #5031 found the fix above checked the wrong type. The send task
+(`scheduled_tasks.py`) prefers `template_id` over the declared
+`template_type` whenever both are given on a `ScheduledEmail` row, so it is
+the _resolved_ template's own stored type — not the one named on the
+request — that actually renders and sends. The guard as first written
+checked `is_never_copied(ttype)` against the bare declared `template_type`,
+so a request naming a copyable type (e.g. `custom`) alongside a
+`template_id` that actually resolves to a `RECIPIENT_ONLY_TYPES`/
+`ALWAYS_SENT_TYPES` template passed the guard and still reached the send
+task, which resolved the real (never-copied) template by id and rendered
+it — with the attacker-typed `cc_emails` carried through regardless, since
+the send task's own copy-merge only drops a template's _stored_ default
+CC/BCC for a never-copied type, never the per-email overrides typed on the
+schedule request. Traced and confirmed real by reading both files directly
+rather than taken on the bot's word, per the review rules for a bot
+finding. **Fix:** when `template_id` is given, the endpoint now resolves
+its org-scoped row first (replacing the separate `assert_in_org` XC-1
+check with one query that both validates org membership and yields the
+template's real type) and runs the never-copied guard against that
+resolved type, falling back to the declared `template_type` only when no
+`template_id` is given — matching the send task's own resolution order
+exactly. **Test:** added
+`test_a_recipient_only_template_id_refuses_cc_even_under_a_copyable_declared_type`
+(confirmed to fail — `DID NOT RAISE HTTPException`, the medical-template
+schedule accepted the CC — against the pre-correction code via `git stash`,
+then pass after) and `test_an_invalid_template_id_is_rejected` (confirms the
+inlined org-scoped lookup preserves the prior "Invalid email template" 400
+for a missing/cross-org id). Full scoped suite
+(`-k "email_template or scheduled_email"`, 1104 passed) re-run clean after
+the correction.
+
 #### Carried-forward open item fixed — the push dispatcher's worker no longer logs raw exception text — ✅ FIXED
 
 `backend/app/services/push_dispatch.py:73` (`_Dispatcher.run_worker`'s
