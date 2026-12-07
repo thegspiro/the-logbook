@@ -152,6 +152,17 @@ comment, be left out of the self-evaluation, carry a weight, and carry a
 that turn the figure into a suggested rating. An evaluator whose rating
 departs from the suggestion must say why (`justification`).
 
+_(2026-12-07)_ `build_snapshot` stores, beside `suggested_scores`,
+`suggested_ranges`: item key to the matched band in words
+(`describe_band` in `evaluation_data_service.py`: "40 h or more", "24 h to
+under 40 h", "under 24 h"; the upper bound is excluded). The evaluation
+detail and the template preview return it under the same visibility as
+`suggested_scores`, `EvaluationForm` prints it after the **Suggested:** badge,
+and the preview PDF adds it to "The figure suggests". The words are produced
+once, on the server, so the screen and the PDF cannot differ. It is not part
+of `content_hash`, which covers `values` only, so signed records still
+verify. A snapshot taken earlier has no ranges until its figures are updated.
+
 `overall_mode` is `sectioned`, `weighted` (the weighted average of scored
 items, weights summing to 100), `evaluator` (the evaluator picks from the
 fixed five-level scale: Unsatisfactory, Needs improvement, Meets expectations,
