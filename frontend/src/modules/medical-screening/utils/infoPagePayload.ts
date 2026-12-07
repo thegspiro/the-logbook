@@ -71,7 +71,11 @@ export function infoPageFaqDrafts(page: ScreeningInfoPage | null): FaqDraft[] {
 /** Whether a rich-text value holds any words (an empty `<p></p>` does not). */
 export const hasWords = (html: string): boolean => richTextToPlain(html) !== '';
 
-export function buildInfoPagePayload(values: InfoPageTextValues, faq: ScreeningFaqEntry[]): ScreeningInfoPageUpdate {
+export function buildInfoPagePayload(
+  values: InfoPageTextValues,
+  faq: ScreeningFaqEntry[],
+  hoursCategoryId: string
+): ScreeningInfoPageUpdate {
   const payload = {} as ScreeningInfoPageUpdate;
   for (const field of SCREENING_INFO_TEXT_FIELDS) {
     payload[field] = isRichField(field) ? (hasWords(values[field]) ? values[field] : null) : blankToNull(values[field]);
@@ -80,5 +84,6 @@ export function buildInfoPagePayload(values: InfoPageTextValues, faq: ScreeningF
     .map((entry) => ({ question: entry.question.trim(), answer: hasWords(entry.answer) ? entry.answer : '' }))
     .filter((entry) => entry.question !== '' || entry.answer !== '');
   payload.content_format = 'html';
+  payload.admin_hours_category_id = blankToNull(hoursCategoryId);
   return payload;
 }

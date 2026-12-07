@@ -20,6 +20,10 @@ import type {
   ScreeningSubjects,
   ScreeningInfoPage,
   ScreeningInfoPageUpdate,
+  MyAppointmentSet,
+  MyScreeningComplete,
+  MyScreeningCompleted,
+  MyScreenings,
 } from '../types';
 import { asArray, expectArray } from '../../../utils/asArray';
 
@@ -138,6 +142,29 @@ export const medicalScreeningService = {
       faq_entries: asArray(data.faq_entries),
       documents: asArray(data.documents),
     };
+  },
+
+  // --- The signed-in member's own physicals ---
+
+  async getMyScreenings(): Promise<MyScreenings> {
+    const { data } = await api.get<MyScreenings>(`${BASE}/my/screenings`);
+    return { ...data, items: asArray(data.items) };
+  },
+
+  async setMyAppointment(requirementId: string, payload: MyAppointmentSet): Promise<MyScreenings> {
+    const { data } = await api.put<MyScreenings>(
+      `${BASE}/my/screenings/${encodeURIComponent(requirementId)}/appointment`,
+      payload
+    );
+    return { ...data, items: asArray(data.items) };
+  },
+
+  async completeMyScreening(requirementId: string, payload: MyScreeningComplete): Promise<MyScreeningCompleted> {
+    const { data } = await api.post<MyScreeningCompleted>(
+      `${BASE}/my/screenings/${encodeURIComponent(requirementId)}/complete`,
+      payload
+    );
+    return { ...data, items: asArray(data.items) };
   },
 };
 
