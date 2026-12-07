@@ -57,6 +57,7 @@ from app.services.history_records import (
 )
 from app.services.history_service import Viewer, normalize_partial_date
 from app.utils.model_updates import apply_updates
+from app.utils.partial_dates import ends_before_it_starts
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 RECORD_STATION = "station"
@@ -501,10 +502,11 @@ class HistoryStationService(PublishedRecordService[HistoryStation]):
         item.closed_date = normalize_partial_date(
             item.closed_date, item.closed_precision or DatePrecision.YEAR
         )
-        if (
-            item.opened_date
-            and item.closed_date
-            and item.closed_date < item.opened_date
+        if ends_before_it_starts(
+            item.opened_date,
+            item.opened_precision,
+            item.closed_date,
+            item.closed_precision,
         ):
             raise ValueError("A station cannot close before it opens")
 

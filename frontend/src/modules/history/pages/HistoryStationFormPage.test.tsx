@@ -94,13 +94,23 @@ describe('HistoryStationFormPage', () => {
     );
   });
 
-  it('opens the new record to finish when its details could not be saved', async () => {
+  it('keeps what was typed when the details are refused, and finishes the same draft', async () => {
     mockCreateEntry.mockResolvedValue({ id: 's1', name: 'Central Station' });
-    mockUpdate.mockRejectedValue(new Error('A station cannot close before it opens'));
+    mockUpdate.mockRejectedValueOnce(new Error('A station cannot close before it opens'));
+    mockUpdate.mockResolvedValueOnce({ id: 's1' });
     renderPage();
     await userEvent.type(screen.getByRole('textbox', { name: /^Name/ }), 'Central Station');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Address' }), '12 Main Street');
     await userEvent.click(screen.getByRole('button', { name: 'Add station' }));
-    expect(await screen.findByText('Station edit page')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'added as a draft with its name, but its details were not saved: A station cannot close before it opens'
+    );
+    expect(screen.getByRole('textbox', { name: 'Address' })).toHaveValue('12 Main Street');
+    await userEvent.click(screen.getByRole('button', { name: 'Add station' }));
+    expect(await screen.findByText('Station page')).toBeInTheDocument();
+    expect(mockCreateEntry).toHaveBeenCalledTimes(1);
+    expect(mockUpdate).toHaveBeenCalledTimes(2);
+    expect(mockUpdate).toHaveBeenLastCalledWith('s1', expect.objectContaining({ address: '12 Main Street' }));
   });
 
   it('starts a station from a facility, and not from one that already has a station', async () => {

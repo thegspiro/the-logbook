@@ -21,7 +21,7 @@ rules; they were written first and are not rewritten here.
 from datetime import datetime, timezone
 from typing import Any, Generic, Iterable, Optional, TypeVar
 
-from sqlalchemy import delete, select
+from sqlalchemy import ColumnElement, delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.history import (
@@ -114,6 +114,26 @@ def station_tag_views(
     ]
 
 
+def readable_station_conditions(
+    can_view_archive: bool, station_id: str
+) -> list[ColumnElement[bool]]:
+    """What a list filtered by station adds for a member: the station itself
+    must be one they may read. A member can learn a draft station's id (an
+    event shows its station whatever the station's level, owner decision 4),
+    and a filter by it would otherwise list which photos, documents and
+    articles are tagged with it, links their tags hide."""
+    if can_view_archive:
+        return []
+    return [
+        exists(
+            select(HistoryStation.id).where(
+                HistoryStation.id == station_id,
+                HistoryStation.publication_level.in_(READABLE_BY_MEMBERS),
+            )
+        )
+    ]
+
+
 async def validated_station_ids(
     db: AsyncSession, organization_id: str, station_ids: Iterable[str]
 ) -> list[str]:
@@ -144,6 +164,16 @@ def public_stations(stations: Iterable[HistoryStation]) -> list[HistoryStation]:
         (s for s in stations if s.publication_level == PublicationLevel.PUBLIC),
         key=lambda s: s.name.casefold(),
     )
+
+
+def tagged_station_ids(station_ids: Iterable[str]) -> list[str]:
+    """For a public snapshot: every station the record is tagged with,
+    whatever the station's level, so the station's public page can list the
+    record once the station is published too. Never returned by a public view
+    (only ``stations``, the public names, is), and the station page matches
+    them against the stations public at the time of the request, so a draft
+    station is neither revealed nor linked."""
+    return sorted(set(str(s) for s in station_ids))
 
 
 class PublishedRecordService(Generic[RecordT]):

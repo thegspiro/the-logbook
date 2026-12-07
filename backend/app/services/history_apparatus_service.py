@@ -47,6 +47,7 @@ from app.services.history_records import (
 )
 from app.services.history_service import Viewer, normalize_partial_date
 from app.utils.model_updates import apply_updates
+from app.utils.partial_dates import ends_before_it_starts
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 RECORD_APPARATUS = "apparatus"
@@ -537,10 +538,11 @@ class HistoryApparatusService(PublishedRecordService[HistoryApparatus]):
             item.out_of_service_date,
             item.out_of_service_precision or DatePrecision.YEAR,
         )
-        if (
-            item.in_service_date
-            and item.out_of_service_date
-            and item.out_of_service_date < item.in_service_date
+        if ends_before_it_starts(
+            item.in_service_date,
+            item.in_service_precision,
+            item.out_of_service_date,
+            item.out_of_service_precision,
         ):
             raise ValueError("An apparatus cannot leave service before it enters it")
 

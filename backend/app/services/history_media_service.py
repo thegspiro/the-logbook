@@ -58,7 +58,9 @@ from app.services.history_records import (
     apparatus_tag_views,
     public_apparatus_names,
     public_stations,
+    readable_station_conditions,
     station_tag_views,
+    tagged_station_ids,
     validated_apparatus_ids,
     validated_station_ids,
 )
@@ -261,6 +263,9 @@ class HistoryMediaService:
                         HistoryMediaStationTag.station_id == str(station_id),
                     )
                 )
+            )
+            conditions.extend(
+                readable_station_conditions(viewer.can_view_archive, str(station_id))
             )
         total = int(
             await self.db.scalar(
@@ -494,9 +499,9 @@ class HistoryMediaService:
         )
         stations = public_stations(tag.station for tag in item.station_tags)
         snapshot["stations"] = [s.name for s in stations]
-        # The ids let the public station page list the photos tagged with it;
-        # only public stations are named, so no draft one is revealed.
-        snapshot["station_ids"] = [s.id for s in stations]
+        snapshot["station_ids"] = tagged_station_ids(
+            tag.station_id for tag in item.station_tags
+        )
         return snapshot
 
     async def _log(

@@ -32,6 +32,7 @@ from app.models.history import (
     StationFate,
     TitleSource,
 )
+from app.utils.partial_dates import ends_before_it_starts
 
 EditKind = Literal["minor", "substantial"]
 
@@ -87,10 +88,11 @@ class HeldTitleWrite(BaseModel):
 
     @model_validator(mode="after")
     def _consistent(self) -> "HeldTitleWrite":
-        if (
-            self.held_from_date
-            and self.held_to_date
-            and self.held_to_date < self.held_from_date
+        if ends_before_it_starts(
+            self.held_from_date,
+            self.held_from_precision,
+            self.held_to_date,
+            self.held_to_precision,
         ):
             raise ValueError("A title cannot end before it was first held")
         return self
@@ -115,7 +117,9 @@ class ServicePeriodWrite(BaseModel):
     def _consistent(self) -> "ServicePeriodWrite":
         if self.is_ongoing and self.end_date is not None:
             raise ValueError("An ongoing period cannot also have an end date")
-        if self.start_date and self.end_date and self.end_date < self.start_date:
+        if ends_before_it_starts(
+            self.start_date, self.start_precision, self.end_date, self.end_precision
+        ):
             raise ValueError("A period cannot end before it starts")
         return self
 
@@ -1062,7 +1066,9 @@ class _PartialSpanWrite(BaseModel):
 
     @model_validator(mode="after")
     def _ordered(self) -> "_PartialSpanWrite":
-        if self.start_date and self.end_date and self.end_date < self.start_date:
+        if ends_before_it_starts(
+            self.start_date, self.start_precision, self.end_date, self.end_precision
+        ):
             raise ValueError("A period cannot end before it starts")
         return self
 

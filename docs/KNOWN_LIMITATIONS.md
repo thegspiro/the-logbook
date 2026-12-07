@@ -2050,6 +2050,13 @@ Phase 8, station records (2026-12-07 spec), ships with these:
   link is the archive's keepers' only and clears if the facility is deleted.
 - **People at stations are not recorded.** Which members served at which
   station is left for later (owner decision 11).
+- **The station form refuses details it cannot store, rather than saving
+  with an error.** A station is added by its name first and its details
+  second, so when the details are refused (a closing date before the opening
+  one) the draft exists with its name only. The form keeps everything typed,
+  says so, and the next save finishes that draft. It does not yet follow the
+  owner's save-with-an-error rule (Forms, 2026-11-05); History's forms come
+  into line with the rest, module by module.
 
 ## Department Store — Decisions for the Owner (2026-11-13)
 

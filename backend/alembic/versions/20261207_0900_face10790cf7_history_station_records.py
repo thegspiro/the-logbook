@@ -31,8 +31,13 @@ Downgrade drops the new tables and columns, and with them every station
 detail, name over time, station tag, article link and publication entered
 since the upgrade: the list goes back to names only. The ids, names, sort
 order and retired flags stay, so events and designation periods keep their
-stations. Change history rows already written for stations stay in
-``history_revisions``, readable by nothing until the next upgrade.
+stations. It cannot be undone by upgrading again.
+
+Because the ids stay, downgrade also deletes the stations' change history
+(``history_revisions``) and clearance requests with their decisions: a
+re-upgrade starts every station again at revision 1, and a request left
+behind would read as clearance for content nobody reviewed, or a history
+entry as a change to it.
 
 Revision ID: face10790cf7
 Revises: c9f4b7e2a6d3
@@ -69,6 +74,11 @@ STATION_NAMES = "history_station_names"
 MEDIA_STATIONS = "history_media_station_tags"
 DOCUMENT_STATIONS = "history_document_station_tags"
 ARTICLE_STATIONS = "history_article_stations"
+REVISIONS = "history_revisions"
+CLEARANCE_REQUESTS = "history_clearance_requests"
+CLEARANCE_DECISIONS = "history_clearance_decisions"
+#: ``record_type`` of a station's revisions and clearance requests.
+RECORD_STATION = "station"
 
 UQ_STATION_FACILITY = "uq_history_station_facility"
 IX_STATIONS_ORG_LEVEL = "ix_history_stations_org_level"
@@ -337,7 +347,34 @@ def _downgrade_stations() -> None:
             op.drop_column(STATIONS, column)
 
 
+def _forget_station_history() -> None:
+    station = sa.bindparam("record_type", RECORD_STATION)
+    if _has_table(CLEARANCE_REQUESTS):
+        # Decisions cascade from their request in the schema, but a table
+        # built without the constraint would keep them: delete explicitly.
+        if _has_table(CLEARANCE_DECISIONS):
+            op.get_bind().execute(
+                sa.text(
+                    f"DELETE FROM {CLEARANCE_DECISIONS} WHERE request_id IN"
+                    f" (SELECT id FROM {CLEARANCE_REQUESTS}"
+                    " WHERE record_type = :record_type)"
+                ).bindparams(station)
+            )
+        op.get_bind().execute(
+            sa.text(
+                f"DELETE FROM {CLEARANCE_REQUESTS} WHERE record_type = :record_type"
+            ).bindparams(station)
+        )
+    if _has_table(REVISIONS):
+        op.get_bind().execute(
+            sa.text(
+                f"DELETE FROM {REVISIONS} WHERE record_type = :record_type"
+            ).bindparams(station)
+        )
+
+
 def downgrade() -> None:
+    _forget_station_history()
     if _has_table(SETTINGS) and SWITCH in _columns(SETTINGS):
         op.drop_column(SETTINGS, SWITCH)
     for table in (ARTICLE_STATIONS, DOCUMENT_STATIONS, MEDIA_STATIONS, STATION_NAMES):

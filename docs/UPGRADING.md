@@ -159,7 +159,10 @@ unit number keeps its station. It also creates four empty tables
   address, date, description, research note, name over time, station tag,
   article link and publication entered since the upgrade, and the website's
   Stations switch. The list of names, and the stations on events and unit
-  numbers, stay. Take the backup first.
+  numbers, stay. It also deletes the stations' change history and clearance
+  requests, since the stations keep their ids and a later upgrade would
+  otherwise read an old approval as clearance for new content. Take the
+  backup first.
 
 ### Medical screening: a day-before appointment reminder (2026-12-05)
 

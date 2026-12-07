@@ -763,7 +763,9 @@ class TestTagsAndLinks:
         )
         snapshot = HistoryMediaService(db_session)._public_snapshot(tagged)
         assert snapshot["stations"] == ["Open"]
-        assert snapshot["station_ids"] == [public.id]
+        # Every tagged station's id, for the station's public page to match
+        # once it is public; a public view never returns them.
+        assert snapshot["station_ids"] == sorted([hidden.id, public.id])
         assert "tag_station_ids" not in snapshot
 
     async def test_a_station_tag_change_is_substantial(self, db_session, dept):
@@ -1026,3 +1028,164 @@ async def test_every_name_over_time_goes_with_its_station(db_session, dept):
     )
     assert left is None
     assert await db_session.get(HistoryStation, station.id) is None
+
+
+# ----------------------------------------------------------------------
+# Review of #5038
+# ----------------------------------------------------------------------
+
+
+class TestSources:
+    async def test_a_source_merge_carries_a_stations_citation(self, db_session, dept):
+        from app.services.history_collection_service import HistorySourceService
+
+        sources = HistorySourceService(db_session)
+        duplicate = await sources.create_source(
+            dept.org_id, "Council minutes", dept.actor
+        )
+        kept = await sources.create_source(
+            dept.org_id, "City council minutes", dept.actor
+        )
+        item = await _station(db_session, dept, source_id=duplicate.id)
+        uses = {
+            s.id: n
+            for s, n in await sources.list_sources(dept.org_id, include_retired=True)
+        }
+        assert uses[duplicate.id] == 1
+        await sources.merge_source(duplicate, kept)
+        assert (
+            await db_session.scalar(
+                select(HistoryStation.source_id).where(HistoryStation.id == item.id)
+            )
+            == kept.id
+        )
+
+
+class TestPartialDates:
+    async def test_a_station_may_close_in_the_year_it_opened(self, db_session, dept):
+        item = await _station(
+            db_session,
+            dept,
+            opened_date=date(1972, 6, 15),
+            opened_precision=DatePrecision.DAY,
+            closed_date=date(1972, 1, 1),
+            closed_precision=DatePrecision.YEAR,
+        )
+        assert item.closed_date == date(1972, 1, 1)
+        with pytest.raises(ValueError, match="close before it opens"):
+            await _station(
+                db_session,
+                dept,
+                "Station 9",
+                opened_date=date(1972, 6, 15),
+                opened_precision=DatePrecision.DAY,
+                closed_date=date(1971, 1, 1),
+                closed_precision=DatePrecision.YEAR,
+            )
+
+    async def test_an_apparatus_may_leave_service_in_the_month_it_entered(
+        self, db_session, dept
+    ):
+        truck = await _apparatus(
+            db_session,
+            dept,
+            in_service_date=date(1924, 5, 20),
+            in_service_precision=DatePrecision.DAY,
+            out_of_service_date=date(1924, 5, 1),
+            out_of_service_precision=DatePrecision.MONTH,
+        )
+        assert truck.out_of_service_date == date(1924, 5, 1)
+
+
+class TestReviewedLinks:
+    async def test_reordered_station_links_alone_are_not_substantial(
+        self, db_session, dept
+    ):
+        west = await _station(db_session, dept, "West Station")
+        central = await _station(db_session, dept, "Central Station")
+        created = await _article(
+            db_session, dept, links={"station_ids": [west.id, central.id]}
+        )
+        service = HistoryArticleService(db_session)
+        article = await service.get_article(dept.org_id, created.id)
+        before = article.substantial_revision_number
+        # The editor sends the links back in the name order it was shown.
+        shown = [
+            s["station_id"]
+            for s in service.member_view(dept.keeper, article)["stations"]
+        ]
+        assert shown == [central.id, west.id]
+        updated = await service.update(
+            article,
+            {"research_notes": "Check the 1920 minutes"},
+            None,
+            {"station_ids": shown},
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dept.actor,
+        )
+        assert updated.substantial_revision_number == before
+
+    async def test_a_member_cannot_filter_by_a_draft_station(self, db_session, dept):
+        draft = await _station(db_session, dept, "Draft Station")
+        photo = await _upload_photo(db_session, dept)
+        media = HistoryMediaService(db_session)
+        await media.replace_station_tags(photo, [draft.id], dept.actor)
+        await media.publish(
+            await media.get_media(dept.org_id, photo.id), MEMBERS, dept.actor
+        )
+        paper = await _upload_document(db_session, dept)
+        documents = HistoryDocumentService(db_session)
+        await documents.replace_station_tags(paper, [draft.id], dept.actor)
+        await documents.publish(
+            await documents.get_document(dept.org_id, paper.document_id),
+            MEMBERS,
+            dept.actor,
+        )
+        created = await _article(db_session, dept, links={"station_ids": [draft.id]})
+        articles = HistoryArticleService(db_session)
+        await articles.publish(
+            await articles.get_article(dept.org_id, created.id), MEMBERS, dept.actor
+        )
+
+        assert (await media.list_media(dept.reader, station_id=draft.id))[1] == 0
+        assert (await documents.list_documents(dept.reader, station_id=draft.id))[
+            1
+        ] == 0
+        assert (await articles.list_articles(dept.reader, station_id=draft.id))[1] == 0
+        assert (await media.list_media(dept.keeper, station_id=draft.id))[1] == 1
+
+        await _publish(db_session, dept, draft)
+        assert (await media.list_media(dept.reader, station_id=draft.id))[1] == 1
+        assert (await documents.list_documents(dept.reader, station_id=draft.id))[
+            1
+        ] == 1
+        assert (await articles.list_articles(dept.reader, station_id=draft.id))[1] == 1
+
+
+class TestPublishedBeforeTheStation:
+    async def test_a_photo_published_first_joins_the_station_page_later(
+        self, db_session, dept
+    ):
+        from tests.test_history_public import _go_public as _public_record
+
+        station = await _station(db_session, dept)
+        photo = await _upload_photo(db_session, dept)
+        media = HistoryMediaService(db_session)
+        await media.replace_station_tags(photo, [station.id], dept.actor)
+        published = await _public_record(db_session, HistoryMediaService, photo)
+        # The draft station is neither named nor reachable from the photo.
+        assert published.public_snapshot["stations"] == []
+        public = HistoryPublicService(db_session)
+        await public.update_settings(
+            dept.org_id, {"photos": True, "stations": True}, dept.actor
+        )
+        records = await public.records(dept.org_id)
+        view = public.media_view(records.media[photo.id])
+        assert view["stations"] == []
+        assert "station_ids" not in view
+
+        await _go_public(db_session, station)
+        records = await public.records(dept.org_id)
+        page = await public.station_view(records.stations[station.id], records)
+        assert [p["id"] for p in page["photos"]] == [photo.id]

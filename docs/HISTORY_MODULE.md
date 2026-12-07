@@ -423,7 +423,10 @@ demolished, put to another use, a museum, not known), what it is used for
 today, a description, the source and research notes. Its **names over time**
 (`history_station_names`) are earlier and later names and numbers, each with
 its own dates; search finds the station by any of them. Changing anything a
-reader sees, the names over time included, is substantial.
+reader sees, the names over time included, is substantial. A span is refused
+only when no reading of its dates fits: "closed in 1972" may follow "opened
+15 June 1972" (the same rule now holds for apparatus service, unit numbers,
+service periods and held titles).
 
 **Where it is created and kept.** A station is still added by name, from the
 settings list or the "Add a station" page, and then filled in
@@ -439,14 +442,21 @@ clearance requests are dropped, and its address forwards to the kept station.
 **Its page** (`/history/stations/:id`) shows the details and names over time,
 a timeline of its opening, its closing and the events held there, and the
 apparatus with a unit number there, the photos and documents tagged with it,
-and the articles that link it, each as far as the reader may open them. Events
-and unit numbers show the station's name to anyone who may read them, and
-link it only for a reader who may open the station.
+and the articles that link it, each as far as the reader may open them, a
+page at a time ("Show more"; an apparatus's page pages its photos and
+documents the same way). Events and unit numbers show the station's name to
+anyone who may read them, and link it only for a reader who may open the
+station.
 
 **Tags and links.** Photos and documents take station tags
 (`PUT /media/{id}/stations`, `PUT /documents/{id}/stations`) and articles take
-station links (`station_ids`), each substantial. The media, document, article
-and apparatus lists filter by `station_id`.
+station links (`station_ids`), each substantial; an article's station and
+apparatus links are compared as sets, since every view lists them by name, so
+saving them back in another order is not. The media, document, article and
+apparatus lists filter by `station_id`; for a member, the photo, document and
+article lists return nothing for a station they may not open, since its tags
+are hidden from them. Stations are among a source's uses, so a source merge
+moves their citations too.
 
 **Timeline.** A station's opening and closing are milestones
 (`station_opened`, `station_closed`) on the department timeline, a station's
@@ -465,10 +475,13 @@ and it clears if the facility is deleted. Nothing syncs.
 "Public website", off by default, opens `GET /stations` and
 `GET /stations/{id}` on the portal and a Stations section on the
 installation's own website. A public station lists its public events,
-apparatus, photos, documents and articles where their parts are on. An event
-or apparatus links to its station only when the station is public and the
-switch is on; a copy cleared before phase 8 names it as text until the record
-is next saved (a minor edit refreshes the public copy without new
+apparatus, photos, documents and articles where their parts are on: a
+photo, document or article's public copy keeps the ids of every station it is
+tagged with (never returned publicly), so one made public before its station
+joins the station's page once the station is. An event or apparatus links to
+its station, on the portal and the website, only when the station is public
+and the switch is on; a copy cleared before phase 8 names it as text until the
+record is next saved (a minor edit refreshes the public copy without new
 clearance).
 
 ## Articles

@@ -52,7 +52,9 @@ from app.services.history_records import (
     apparatus_tag_views,
     can_read_record,
     public_stations,
+    readable_station_conditions,
     station_tag_views,
+    tagged_station_ids,
     validated_apparatus_ids,
     validated_station_ids,
 )
@@ -86,6 +88,11 @@ LINK_KEYS = (
     "station_ids",
     "document_ids",
 )
+#: Links every view lists in name order, never in the order they were picked,
+#: so a reorder changes nothing a reader sees. The editor sends them back in
+#: the order it was shown, so comparing them in order would flag an untouched
+#: list as a substantial edit and send the article back for clearance.
+_UNORDERED_LINK_KEYS = frozenset({"apparatus_ids", "station_ids"})
 
 MAX_BLOCKS = 200
 MAX_CITATIONS = 100
@@ -263,6 +270,10 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
                         )
                     )
                 )
+        if station_id:
+            conditions.extend(
+                readable_station_conditions(viewer.can_view_archive, str(station_id))
+            )
         if media_id:
             # A photo is in an article as its cover or as a photo block.
             conditions.append(
@@ -552,7 +563,9 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
         ]
         stations = public_stations(s.station for s in item.station_links)
         snapshot["stations"] = [s.name for s in stations]
-        snapshot["station_ids"] = [s.id for s in stations]
+        snapshot["station_ids"] = tagged_station_ids(
+            s.station_id for s in item.station_links
+        )
         return snapshot
 
     # ------------------------------------------------------------------
@@ -825,8 +838,14 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
         # A change to the body or to what the article links to is
         # substantial: it changes what the article shows.
         changed = any(
-            before[key] != after[key]
-            for key in (*SUBSTANTIAL_FIELDS, "blocks", *LINK_KEYS)
+            before[key] != after[key] for key in (*SUBSTANTIAL_FIELDS, "blocks")
+        ) or any(
+            (
+                sorted(before[key]) != sorted(after[key])
+                if key in _UNORDERED_LINK_KEYS
+                else before[key] != after[key]
+            )
+            for key in LINK_KEYS
         )
         return await self._after_edit(
             reloaded, edit_kind == "substantial" or changed, edit_note, actor_id

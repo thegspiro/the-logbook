@@ -186,6 +186,11 @@ export const HistoryStationFormPage: React.FC = () => {
   const [editNote, setEditNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A new station is made from its name first, then given its details. When
+  // the details are refused, the draft exists: the next save updates it
+  // rather than adding the name again, and the form keeps what was typed.
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     void historyMediaService
@@ -242,9 +247,13 @@ export const HistoryStationFormPage: React.FC = () => {
       return;
     }
     setSaving(true);
-    let id = item?.id;
+    setSaveError(null);
+    let id = item?.id ?? createdId;
     try {
-      if (!id) id = (await historyListService.create('stations', form.name.trim())).id;
+      if (!id) {
+        id = (await historyListService.create('stations', form.name.trim())).id;
+        setCreatedId(id);
+      }
       await historyStationService.updateStation(id, {
         ...stationForUpdate(form),
         edit_kind: editKind,
@@ -253,10 +262,13 @@ export const HistoryStationFormPage: React.FC = () => {
       toast.success(item ? 'Saved' : 'Station added as a draft');
       void navigate(`/history/stations/${id}`);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not save this station'));
-      // The name was added but the details were not: open the new record
-      // rather than leave a second attempt to find the name taken.
-      if (id && !item) void navigate(`/history/stations/${id}/edit`);
+      const message = getErrorMessage(err, 'Could not save this station');
+      toast.error(message);
+      setSaveError(
+        id && !item
+          ? `The station was added as a draft with its name, but its details were not saved: ${message}`
+          : message
+      );
     } finally {
       setSaving(false);
     }
@@ -277,7 +289,7 @@ export const HistoryStationFormPage: React.FC = () => {
         {item ? `Edit ${item.name}` : 'Add a station'}
       </h1>
 
-      {!item && facilitiesOn && (
+      {!item && !createdId && facilitiesOn && (
         <FromFacilities
           onCreated={(created) => {
             toast.success('Record started as a draft');
@@ -401,13 +413,21 @@ export const HistoryStationFormPage: React.FC = () => {
             isPublic={item.publication_level === 'public'}
           />
         )}
+        {saveError && (
+          <div role="alert" className="alert-danger rounded-md p-3 text-sm">
+            {saveError}
+          </div>
+        )}
         <div className="flex gap-2">
           <button type="submit" disabled={saving} className="btn-primary rounded-md px-4 py-2 text-sm font-medium">
             {saving ? 'Saving…' : item ? 'Save' : 'Add station'}
           </button>
           <button
             type="button"
-            onClick={() => void navigate(item ? `/history/stations/${item.id}` : '/history/stations')}
+            onClick={() => {
+              const kept = item?.id ?? createdId;
+              void navigate(kept ? `/history/stations/${kept}` : '/history/stations');
+            }}
             className="btn-secondary rounded-md px-4 py-2 text-sm"
           >
             Cancel

@@ -488,6 +488,8 @@ def _record(title: Any, fallback: str = "Untitled", **parts: Any) -> dict[str, A
         "image": None,
         "file": None,
         "facts": [],
+        # A fact's value links here when its label has an entry.
+        "fact_paths": {},
         "blocks": [],
         **parts,
         "sections": [s for s in parts.get("sections", []) if s],
@@ -539,6 +541,12 @@ def _document_record(view: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _station_path(station_id: Any) -> Optional[str]:
+    """The station's page, when the view gives an id to link to: the portal
+    gives one only while the station is public and its part is on."""
+    return f"/history/stations/{station_id}" if station_id else None
+
+
 def _event_record(view: dict[str, Any]) -> dict[str, Any]:
     people = [
         _joined(_text(p.get("display_name")), _text(p.get("role")))
@@ -553,6 +561,11 @@ def _event_record(view: dict[str, Any]) -> dict[str, Any]:
             ("Station", _text(view.get("station_name"))),
             ("Source", _text(view.get("source_name"))),
         ),
+        fact_paths={
+            label: path
+            for label, path in (("Station", _station_path(view.get("station_id"))),)
+            if path
+        },
         sections=[
             _section("Description", paragraphs=paragraphs(view.get("description"))),
             _section("People", items=[p for p in people if p]),
@@ -565,12 +578,20 @@ def _event_record(view: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _designation(held: dict[str, Any]) -> Optional[str]:
-    return _joined(
-        _text(held.get("designation")),
-        _text(held.get("station_name")),
-        _span(held, "start", "end"),
-    )
+def _designation(held: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """One designation period, as the parts of a list item: the station's
+    name links to its page when the view gives an id."""
+    station = _text(held.get("station_name"))
+    parts = [
+        (text, path)
+        for text, path in (
+            (_text(held.get("designation")), None),
+            (station, _station_path(held.get("station_id")) if station else None),
+            (_span(held, "start", "end"), None),
+        )
+        if text
+    ]
+    return {"parts": parts} if parts else None
 
 
 def _apparatus_record(view: dict[str, Any]) -> dict[str, Any]:

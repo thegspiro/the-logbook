@@ -21,7 +21,9 @@ import { PublicationPanel } from '../components/PublicationPanel';
 import { RelatedArticles } from '../components/RelatedArticles';
 import { RevisionList } from '../components/RevisionList';
 import { StationDetails } from '../components/StationDetails';
+import { ShowMore } from '../components/ShowMore';
 import { TimelineList } from '../components/TimelineList';
+import { usePagedList } from '../hooks/usePagedList';
 import {
   historyApparatusService,
   historyDocumentService,
@@ -38,15 +40,38 @@ import type {
   TimelineEntry,
 } from '../types';
 
+/** A first page of tiles fills a few rows; apparatus are one line each. */
+const TILE_PAGE = 24;
+const APPARATUS_PAGE = 60;
+
 export const HistoryStationPage: React.FC = () => {
   const { stationId = '' } = useParams();
   const navigate = useNavigate();
   const { confirm } = useConfirm();
   const [item, setItem] = useState<StationView | null>(null);
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
-  const [apparatus, setApparatus] = useState<ApparatusSummary[]>([]);
-  const [media, setMedia] = useState<MediaSummary[]>([]);
-  const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const apparatus = usePagedList<ApparatusSummary>(
+    useCallback(
+      (offset: number) =>
+        historyApparatusService.listApparatus({ station_id: stationId, limit: APPARATUS_PAGE, offset }),
+      [stationId]
+    )
+  );
+  const media = usePagedList<MediaSummary>(
+    useCallback(
+      (offset: number) => historyMediaService.listMedia({ station_id: stationId, limit: TILE_PAGE, offset }),
+      [stationId]
+    )
+  );
+  const documents = usePagedList<DocumentSummary>(
+    useCallback(
+      (offset: number) => historyDocumentService.listDocuments({ station_id: stationId, limit: TILE_PAGE, offset }),
+      [stationId]
+    )
+  );
+  const { reload: reloadApparatus } = apparatus;
+  const { reload: reloadMedia } = media;
+  const { reload: reloadDocuments } = documents;
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,17 +95,14 @@ export const HistoryStationPage: React.FC = () => {
     setItem(loaded);
     setRevisionKey((k) => k + 1);
     // The rest is extra: a part that cannot load is left empty, not fatal.
-    const [entries, trucks, photos, papers] = await Promise.allSettled([
+    const [entries] = await Promise.allSettled([
       historyStationService.timeline(stationId),
-      historyApparatusService.listApparatus({ station_id: stationId, limit: 60 }),
-      historyMediaService.listMedia({ station_id: stationId, limit: 24 }),
-      historyDocumentService.listDocuments({ station_id: stationId, limit: 24 }),
+      reloadApparatus(),
+      reloadMedia(),
+      reloadDocuments(),
     ]);
     setTimeline(entries.status === 'fulfilled' ? entries.value : []);
-    setApparatus(trucks.status === 'fulfilled' ? trucks.value.items : []);
-    setMedia(photos.status === 'fulfilled' ? photos.value.items : []);
-    setDocuments(papers.status === 'fulfilled' ? papers.value.items : []);
-  }, [stationId, navigate]);
+  }, [stationId, navigate, reloadApparatus, reloadMedia, reloadDocuments]);
 
   useEffect(() => {
     void load();
@@ -203,13 +225,13 @@ export const HistoryStationPage: React.FC = () => {
             </h2>
             <TimelineList entries={timeline} emptyText="No dates or events recorded yet." />
           </section>
-          {apparatus.length > 0 && (
+          {apparatus.items.length > 0 && (
             <section aria-labelledby="station-apparatus-heading" className="card p-4">
               <h2 id="station-apparatus-heading" className="text-theme-text-primary mb-3 text-lg font-semibold">
                 Apparatus
               </h2>
               <ul className="divide-theme-surface-border divide-y text-sm">
-                {apparatus.map((truck) => (
+                {apparatus.items.map((truck) => (
                   <li key={truck.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
                     <Link
                       to={`/history/apparatus/${truck.id}`}
@@ -225,34 +247,37 @@ export const HistoryStationPage: React.FC = () => {
                   </li>
                 ))}
               </ul>
+              <ShowMore list={apparatus} noun="apparatus" />
             </section>
           )}
-          {media.length > 0 && (
+          {media.items.length > 0 && (
             <section aria-labelledby="station-media-heading" className="card p-4">
               <h2 id="station-media-heading" className="text-theme-text-primary mb-3 text-lg font-semibold">
                 Photos and media
               </h2>
               <ul className="thumb-grid">
-                {media.map((photo) => (
+                {media.items.map((photo) => (
                   <li key={photo.id}>
                     <MediaTile item={photo} />
                   </li>
                 ))}
               </ul>
+              <ShowMore list={media} noun="photos" />
             </section>
           )}
-          {documents.length > 0 && (
+          {documents.items.length > 0 && (
             <section aria-labelledby="station-documents-heading" className="card p-4">
               <h2 id="station-documents-heading" className="text-theme-text-primary mb-3 text-lg font-semibold">
                 Documents
               </h2>
               <ul className="thumb-grid">
-                {documents.map((paper) => (
+                {documents.items.map((paper) => (
                   <li key={paper.id}>
                     <DocumentTile item={paper} />
                   </li>
                 ))}
               </ul>
+              <ShowMore list={documents} noun="documents" />
             </section>
           )}
           <RelatedArticles query={{ station_id: item.id }} headingId="station-articles-heading" />

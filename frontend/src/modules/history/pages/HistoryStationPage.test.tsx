@@ -161,6 +161,35 @@ describe('HistoryStationPage', () => {
     expect(mockRelatedArticles).toHaveBeenCalledWith(expect.objectContaining({ station_id: 's1' }));
   });
 
+  it('reaches the linked records past the first page', async () => {
+    const truck = (id: string, name: string) => ({
+      id,
+      name,
+      apparatus_type_name: null,
+      year: null,
+      make: null,
+      model: null,
+      designations: [],
+      service_span: null,
+      disposition: null,
+      publication_level: 'members',
+    });
+    mockGetStation.mockResolvedValue(memberView());
+    mockListApparatus.mockImplementation(({ offset }: { offset: number }) =>
+      Promise.resolve({
+        items: offset === 0 ? [truck('a1', 'Engine 1 pumper')] : [truck('a2', 'Ladder 1 aerial')],
+        total: 2,
+      })
+    );
+    renderPage();
+    expect(await screen.findByRole('link', { name: 'Engine 1 pumper' })).toBeInTheDocument();
+    expect(screen.getByText('Showing 1 of 2')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show more apparatus' }));
+    expect(await screen.findByRole('link', { name: 'Ladder 1 aerial' })).toBeInTheDocument();
+    expect(mockListApparatus).toHaveBeenLastCalledWith(expect.objectContaining({ station_id: 's1', offset: 1 }));
+    expect(screen.queryByRole('button', { name: 'Show more apparatus' })).not.toBeInTheDocument();
+  });
+
   it('gives the Historian the research notes and the Facilities link, and publishes', async () => {
     mockGetStation.mockResolvedValue(fullView());
     mockPublish.mockResolvedValue(fullView({ publication_level: 'members' }));

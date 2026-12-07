@@ -12,6 +12,8 @@ an event and a designation period pointing at a station. Pinned:
 * re-running either step changes nothing;
 * one station per facility, deleting the facility clears the link, and
   deleting a station takes its names over time and its tags;
+* downgrade deletes the stations' revisions and clearance requests, and
+  nothing else's: the ids stay, so a re-upgrade would read them as its own;
 * the switch starts off;
 * the columns and enum values are the model's.
 """
@@ -30,14 +32,18 @@ from app.core.config import settings
 from app.models.history import (
     DatePrecision,
     HistoryArticleStation,
+    HistoryClearanceDecision,
+    HistoryClearanceRequest,
     HistoryDocumentStationTag,
     HistoryMediaStationTag,
     HistoryPublicSettings,
+    HistoryRevision,
     HistoryStation,
     HistoryStationName,
     PublicationLevel,
     StationFate,
 )
+from app.services.history_station_service import RECORD_STATION
 
 _PATH = next(
     (Path(__file__).resolve().parents[1] / "alembic" / "versions").glob(
@@ -69,6 +75,9 @@ _TABLES = (
     "MEDIA_STATIONS",
     "DOCUMENT_STATIONS",
     "ARTICLE_STATIONS",
+    "REVISIONS",
+    "CLEARANCE_REQUESTS",
+    "CLEARANCE_DECISIONS",
 )
 
 
@@ -82,6 +91,10 @@ class TestTheShapeIsTheModels:
         assert m.DOCUMENT_STATIONS == HistoryDocumentStationTag.__tablename__
         assert m.ARTICLE_STATIONS == HistoryArticleStation.__tablename__
         assert m.SETTINGS == HistoryPublicSettings.__tablename__
+        assert m.REVISIONS == HistoryRevision.__tablename__
+        assert m.CLEARANCE_REQUESTS == HistoryClearanceRequest.__tablename__
+        assert m.CLEARANCE_DECISIONS == HistoryClearanceDecision.__tablename__
+        assert m.RECORD_STATION == RECORD_STATION
 
     def test_the_enums_are_frozen_copies_of_the_models(self):
         assert MIGRATION._FATE == tuple(e.value for e in StationFate)
@@ -146,6 +159,18 @@ def scratch(monkeypatch):
                 f" FOREIGN KEY (station_id) REFERENCES {m.STATIONS}(id)"
                 " ON DELETE SET NULL) ENGINE=InnoDB"
             )
+        # Revisions and clearance, as far as the downgrade reads them.
+        for table in (m.REVISIONS, m.CLEARANCE_REQUESTS):
+            conn.exec_driver_sql(
+                f"CREATE TABLE {table} (id VARCHAR(36) PRIMARY KEY,"
+                " record_type VARCHAR(30) NOT NULL,"
+                " record_id VARCHAR(36) NOT NULL) ENGINE=InnoDB"
+            )
+        conn.exec_driver_sql(
+            f"CREATE TABLE {m.CLEARANCE_DECISIONS} (id VARCHAR(36) PRIMARY KEY,"
+            f" request_id VARCHAR(36) NOT NULL REFERENCES {m.CLEARANCE_REQUESTS}(id))"
+            " ENGINE=InnoDB"
+        )
         conn.exec_driver_sql(f"INSERT INTO {m.USERS} VALUES ('u1')")
         conn.exec_driver_sql(
             f"INSERT INTO {m.STATIONS} (id, organization_id, name, name_key,"
@@ -287,6 +312,27 @@ class TestAgainstARealDatabase:
         _run(scratch.engine, m.upgrade)
         assert _links(scratch) == [("s1", "s1")]
         assert set(m.STATION_COLUMNS) <= _columns(scratch.engine, m.STATIONS)
+
+    def test_downgrade_forgets_only_the_stations_changes_and_clearance(self, scratch):
+        m = MIGRATION
+        _run(scratch.engine, m.upgrade)
+        _execute(
+            scratch.engine,
+            f"INSERT INTO {m.REVISIONS} VALUES"
+            " ('r1', 'station', 's1'), ('r2', 'event', 'e1')",
+            f"INSERT INTO {m.CLEARANCE_REQUESTS} VALUES"
+            " ('q1', 'station', 's1'), ('q2', 'event', 'e1')",
+            f"INSERT INTO {m.CLEARANCE_DECISIONS} VALUES ('c1', 'q1'), ('c2', 'q2')",
+        )
+        _run(scratch.engine, m.downgrade)
+        assert _rows(scratch.engine, f"SELECT id FROM {m.REVISIONS}") == [("r2",)]
+        assert _rows(scratch.engine, f"SELECT id FROM {m.CLEARANCE_REQUESTS}") == [
+            ("q2",)
+        ]
+        assert _rows(scratch.engine, f"SELECT id FROM {m.CLEARANCE_DECISIONS}") == [
+            ("c2",)
+        ]
+        _run(scratch.engine, m.downgrade)
 
     def test_the_switch_starts_off(self, scratch):
         m = MIGRATION
