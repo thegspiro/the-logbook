@@ -9673,20 +9673,6 @@ class MembershipPipelineService:
                 "Inactivity warning emails failed for org {}: {}", organization_id, e
             )
 
-    async def _prospects_with_action(self, prospect_ids: List[str], action: str) -> set:
-        """Which of ``prospect_ids`` already have an activity entry for ``action``."""
-        if not prospect_ids:
-            return set()
-        result = await self.db.execute(
-            select(ProspectActivityLog.prospect_id)
-            .where(
-                ProspectActivityLog.prospect_id.in_(prospect_ids),
-                ProspectActivityLog.action == action,
-            )
-            .distinct()
-        )
-        return {str(pid) for pid in result.scalars().all()}
-
     async def _latest_action_times(
         self, prospect_ids: List[str], action: str
     ) -> Dict[str, datetime]:
