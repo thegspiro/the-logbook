@@ -3,13 +3,13 @@ Integration cover for the waitlist aggregate the /events list projects.
 
 The number on the card and the number on the detail page are read by the same
 member, seconds apart, and they have to agree. `waitlist_count` on the list is
-a correlated subquery; on the detail response it is computed in Python from the
+aggregated in SQL; on the detail response it is computed in Python from the
 eager-loaded RSVPs. Both must apply the eligibility rule
 `promote_from_waitlist` applies — a party needing more seats than the whole
 event holds is passed over there — or the card reads "5 waiting" and the detail
 page the member opens next reads "#1 of 4".
 
-Only a real database proves the subquery half: the predicate correlates
+Only a real database proves the SQL half: the predicate compares
 `event_rsvps.guest_count` against `events.max_attendees` across the join, and
 has to treat an absent cap as no cap rather than excluding every row.
 """
@@ -21,6 +21,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.event import EventRSVP, RSVPStatus
 from app.services.event_service import EventService
 
 pytestmark = [pytest.mark.integration]
@@ -214,3 +215,64 @@ class TestWaitlistCountProjection:
         )
 
         assert count == 2
+
+
+async def test_rsvp_rollup_preserves_counts_and_caller_attendance(
+    db_session, org_and_user
+):
+    org_id, user_id = org_and_user
+    staffed = await _insert_event(
+        db_session, org_id, title="Staffed event", max_attendees=5
+    )
+    empty = await _insert_event(
+        db_session, org_id, title="Empty event", max_attendees=None
+    )
+    declined = await _insert_event(
+        db_session, org_id, title="Declined event", max_attendees=None
+    )
+    db_session.add_all(
+        [
+            EventRSVP(
+                organization_id=org_id,
+                event_id=staffed,
+                user_id=user_id,
+                status=RSVPStatus.GOING,
+                guest_count=2,
+                is_volunteer=True,
+                checked_in=False,
+                override_check_in_at=datetime.now(timezone.utc),
+            ),
+            EventRSVP(
+                organization_id=org_id,
+                event_id=declined,
+                user_id=user_id,
+                status=RSVPStatus.NOT_GOING,
+            ),
+        ]
+    )
+    await _insert_waitlisted(db_session, org_id, staffed, guest_count=0)
+
+    service = EventService(db_session)
+    rows = {
+        row["event"].id: row
+        for row in await service.list_events(organization_id=org_id, user_id=user_id)
+    }
+    fields = (
+        "rsvp_count",
+        "going_count",
+        "waitlist_count",
+        "occupied_seats",
+        "user_rsvp_status",
+        "user_attended",
+    )
+    assert {key: tuple(rows[key][field] for field in fields) for key in rows} == {
+        staffed: (2, 1, 1, 2, "going", True),
+        empty: (0, 0, 0, 0, None, False),
+        declined: (1, 0, 0, 0, "not_going", False),
+    }
+
+    anonymous_rows = await service.list_events(organization_id=org_id)
+    assert all(
+        row["user_rsvp_status"] is None and row["user_attended"] is False
+        for row in anonymous_rows
+    )
