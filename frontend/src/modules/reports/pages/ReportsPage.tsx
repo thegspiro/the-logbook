@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import { HelpLink } from '../../../components/HelpLink';
 import { useTimezone } from '../../../hooks/useTimezone';
-import { formatCalendarDate, toLocalISODate } from '../../../utils/dateFormatting';
+import { addCalendarDays, calendarDaysBetween, formatCalendarDate } from '../../../utils/dateFormatting';
 import { useRanks } from '../../../hooks/useRanks';
 import { useAuthStore } from '../../../stores/authStore';
 import { useReportsStore } from '../store/reportsStore';
@@ -349,6 +349,8 @@ export const ReportsPage: React.FC = () => {
     selectedCategory,
     comparisonData,
     comparisonPeriod,
+    comparing,
+    comparisonError,
     error,
     generateReport,
     clearActiveReport,
@@ -412,23 +414,26 @@ export const ReportsPage: React.FC = () => {
     }
   };
 
+  // The period the open report was run for, not the picker's current dates. A
+  // blank date is omitted from the request and the report runs open-ended, so
+  // there is no previous period of the same length to step back to.
+  const reportStart = activeReportExport?.start_date ?? '';
+  const reportEnd = activeReportExport?.end_date ?? '';
+  const comparablePeriodDays = calendarDaysBetween(reportEnd, reportStart);
+
   const handleComparePreviousPeriod = () => {
-    if (!activeCard || !activeReportType) return;
+    if (!activeCard || !activeReportType || comparablePeriodDays === null) return;
 
-    // Calculate the previous period of the same duration
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const durationMs = end.getTime() - start.getTime();
-    const prevEnd = new Date(start.getTime() - 1);
-    const prevStart = new Date(prevEnd.getTime() - durationMs);
-
-    const prevStartStr = toLocalISODate(prevStart, tz);
-    const prevEndStr = toLocalISODate(prevEnd, tz);
+    // The previous period of the same length, worked out on calendar dates:
+    // read back through the department's zone, an instant a millisecond
+    // before the start is already the start day east of UTC.
+    const days = comparablePeriodDays;
+    const prevEnd = addCalendarDays(reportStart, -1);
 
     void generateComparisonReport({
       report_type: activeReportType,
-      start_date: prevStartStr,
-      end_date: prevEndStr,
+      start_date: addCalendarDays(prevEnd, -days),
+      end_date: prevEnd,
     });
   };
 
@@ -742,14 +747,23 @@ export const ReportsPage: React.FC = () => {
                           is built from this page's date picker, not the saved
                           report's own period, so it compared the wrong span. */}
                       {activeCard.usesDateRange && !activeReportLabel && !comparisonData && (
-                        <button
-                          type="button"
-                          onClick={handleComparePreviousPeriod}
-                          className="bg-theme-surface text-theme-text-secondary hover:bg-theme-surface-hover focus:ring-theme-focus-ring touch:min-h-11 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus:ring-2 focus:outline-hidden"
-                        >
-                          <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
-                          Compare
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={handleComparePreviousPeriod}
+                            disabled={comparing || comparablePeriodDays === null}
+                            aria-describedby={comparablePeriodDays === null ? 'report-compare-unavailable' : undefined}
+                            className="bg-theme-surface text-theme-text-secondary hover:bg-theme-surface-hover focus:ring-theme-focus-ring touch:min-h-11 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus:ring-2 focus:outline-hidden disabled:opacity-50"
+                          >
+                            <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+                            {comparing ? 'Comparing…' : 'Compare'}
+                          </button>
+                          {comparablePeriodDays === null && (
+                            <p id="report-compare-unavailable" className="text-theme-text-muted w-full text-xs">
+                              Compare needs a report run with both a start and an end date.
+                            </p>
+                          )}
+                        </>
                       )}
                       <button
                         type="button"
@@ -766,6 +780,12 @@ export const ReportsPage: React.FC = () => {
                   <ReportContentBoundary resetKey={activeReportData}>
                     {renderReportContent(activeReportData, activeReportType)}
                   </ReportContentBoundary>
+
+                  {comparisonError && (
+                    <div className="alert-danger mt-6" role="alert">
+                      <p className="text-theme-alert-danger-text text-sm">{comparisonError}</p>
+                    </div>
+                  )}
 
                   {/* Comparison section */}
                   {comparisonData && comparisonPeriod && (
