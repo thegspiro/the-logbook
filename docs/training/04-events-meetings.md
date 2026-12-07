@@ -1063,6 +1063,16 @@ the event's member QR code.
 A guest who confirms a second time sees "You're already checked in, Jane S."
 and nothing changes.
 
+> **What if guests are told "Too many sign-in attempts. Please try again in a
+> few minutes."?** _(2026-12-06)_ The guest page allows 10 sign-ins, and
+> separately 10 email lookups, a minute from one network address, then
+> refuses that address for 10 minutes. Guests sharing a venue's wi-fi share
+> one address, so a rush of more than 10 a minute can trip it. Ask guests to
+> switch to mobile data, or sign them in from the event page with **Add
+> guest**, which is not limited this way. The 10-minute wait now holds on
+> every installation; before, it only applied while the server's Redis cache
+> was down.
+
 ### Where the guest ends up
 
 | Record                                             | When                                                                                                      |
@@ -1513,6 +1523,12 @@ Fire Chief, Deputy Chief, Assistant Chief and President hold it. On a
 **Training** event, a training manager (**training.manage**) can also reopen
 it, including one they finalized themselves; the audit log records who did.
 **Reopen Attendance** asks for a reason (**Reopen for corrections**).
+
+_(2026-12-06)_ When you correct a member's times on a reopened event so that
+they are credited nothing (for example, the check-out set to the same time as
+the check-in), the admin hours the earlier close-out credited them are
+removed when you finalize again. Before, the old credit stayed. An entry an
+officer has already edited by hand in Admin Hours is left alone.
 
 **A change refused because attendance is finalized** says so in one sentence:
 _"Attendance for this event has been finalized, so … is no longer available.
@@ -2888,7 +2904,10 @@ departments are unchanged.
 **Published copies and the PDF.** Publishing now lists the minutes' attachments
 in the library copy; whoever can open that document sees them, so an executive
 copy's files stay in its leadership-only folder. Documents shows a paperclip on
-published minutes. A signed copy filed after publishing appears at the next
+published minutes. _(2026-12-06)_ In Documents, select the published minutes'
+name to read them in place, or **Download** to save them as an `.html` file;
+before, the library copy could not be opened or downloaded there and showed
+a size of 0 B. A signed copy filed after publishing appears at the next
 publish. The public copy never carries attachments. The minutes PDF embeds
 image attachments and appends PDF attachments, within size and page limits.
 _(2026-11-16)_ The minutes PDF shows the department's logo beside the heading

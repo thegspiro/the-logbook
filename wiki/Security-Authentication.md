@@ -394,6 +394,7 @@ the app):
 | Kiosk sessions         | Members with `security.kiosk_session` can switch their own session to a 12-hour idle timeout and 7-day lifetime (`SESSION_KIOSK_IDLE_TIMEOUT_MINUTES`, `SESSION_KIOSK_ABSOLUTE_MAX_HOURS`); the app warns 5 minutes before the lifetime ends |
 | Session IP monitoring  | Alerts on IP change during session                                                                                                                                                                                                           |
 | Password change        | Signs the member out of every session                                                                                                                                                                                                        |
+| Stored tokens          | The `sessions` table holds SHA-256 digests of the access and refresh tokens, never the tokens themselves, so a copy of the table cannot be replayed as a sign-in. Backups carry no session rows, and a restore signs everyone out            |
 
 ### Refresh Rotation Is Strict — No Replay Grace
 
@@ -415,6 +416,18 @@ original request. A refresh that starts _after_ the first has committed still
 reads as replay, as above: telling it from theft would need the previous token
 on record, which is not kept. See
 [Error codes](https://github.com/thegspiro/the-logbook/blob/main/docs/ERROR_CODES.md).
+
+### A Refresh That Fails on the Server Keeps the Member Signed In
+
+The app ends the session after a failed refresh only when the answer proves the
+credentials are no good: a 401, or a 403 other than a CSRF rejection
+(`LB-AUTH-008` / `LB-AUTH-009`). A database outage during the refresh answers
+**503 `LB-SYS-002`**, any other database error **500**, and in both cases the
+member stays signed in and the next request tries again. The exception is a
+refresh that gets no HTTP response at all — a dropped connection. The server may
+have committed the rotation before the answer was lost, and presenting the old
+refresh token again would read as replay and revoke every session the member
+has, so the app sends them to sign in instead.
 
 ### Sign-Out Is Confirmed, Not Assumed
 

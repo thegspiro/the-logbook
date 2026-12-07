@@ -201,6 +201,13 @@ members to credit from that crew.
 
 ![A past shift's details show a failed crew load and Try again in place of the crew board, with no Close out button.](./images/03-162-shift-details-crew-load-failed.png)
 
+**When a change saves but the crew list can't refresh** _(2026-12-07)_. After
+you confirm, decline, sign up, withdraw or assign someone, the window reloads
+the crew. If that reload fails, you see _"Saved, but the crew list could not
+be refreshed. Close and reopen the shift to see the latest."_ Your change was
+kept. Before, the window said the change had failed and put the row back,
+although it had been saved.
+
 ### Past shifts lock
 
 After a shift is over, its roster locks. You can't confirm, decline or
@@ -211,9 +218,21 @@ withdraw, and officers don't see **Remove** beside each name.
 | When does it lock?             | At the shift's **end time**, plus the grace period your department set for officers to add late members. An overnight crew keeps every control through the night                                         |
 | What if the shift has no end time? | It is treated as running for 12 hours after it starts, then the grace period. If your department lets check-in stay open longer than 12 hours, that longer time is used, up to 72 hours            |
 | What does it say?              | _"This shift ended too long ago to change its roster. A scheduling administrator can still correct it."_                                                                                                  |
-| Who can still change it?       | Officers who can manage schedules. Fixing an old roster is record-keeping, and that is their job                                                                                                          |
+| Who can still change it?       | Officers who can manage schedules. Fixing an old roster is record-keeping, and that is their job. Once the shift is closed out (finalized), not even they can: reopen it first _(2026-12-07)_                |
 
 The lock is enforced by The Logbook itself, not just hidden on screen.
+
+**A closed-out shift's crew is locked for everyone** _(2026-12-07)_. Once a
+shift is finalized, nobody can add, remove or edit a crew member, and nobody
+can confirm, decline or withdraw. That includes officers who manage
+schedules, and it applies even inside the grace period. In Shift Details the
+crew is still listed, but the form to assign a member is gone, and so are
+**Remove**, **Withdraw**, the confirm and decline buttons, and the **Edit
+notes** pencil beside each name.
+Anything sent anyway is refused with "Shift was finalized". To correct the
+crew, [reopen the shift](#after-close-out), fix it, and close it out again.
+Before, an administrator could still change the crew of a closed-out shift
+after its hours had been saved.
 
 > **What if the controls vanish while The Logbook is still loading?** Until
 > your department's settings load, The Logbook keeps the controls showing. It
@@ -270,6 +289,11 @@ greyed-out button:
 | **The open seats need a qualification you do not hold yet.**    | You could ride this shift once you earn that qualification   |
 | **You have approved time off on this day.**                     | Your approved time off covers the shift. Ask an officer      |
 
+**Open seats on a shift you are already on** _(2026-12-07)_. If you already
+hold a seat on a shift, its other open seats can't be tapped. Point at one (or
+use a screen reader) and it says _"you already hold a seat on this shift"_.
+Before, it said you were not cleared for the seat, which was not the reason.
+
 **Closed shifts.** Cancelled, finalized and past shifts read as closed and
 have no claim button. The panel says **This shift was cancelled.**, **This
 shift has been finalized.**, or why signup has closed, for example **This
@@ -307,6 +331,12 @@ How it behaves:
 - **It goes through the same checks as signing up by hand**: whether you are
   cleared, whether a seat is free, whether the shift is open, and whether the
   date has passed.
+- **One refused seat doesn't stop the others** _(2026-12-07)_. When an
+  officer creates a shift that several standing shifts match, and one member
+  is refused (for example, a driver without the vehicle's EVOC level), the
+  other members are still seated and the shift is saved normally. Before, the
+  refusal could leave the rest unseated and show the officer an error for a
+  shift that had in fact been created.
 
 ![The Add a standing shift dialog on a Tuesday night shift: every week, the horizon left at its default a year out, a preview of the dates it will claim, and the dialog's own action row in frame](./images/19-36-standing-shift-dialog.png)
 
@@ -611,7 +641,8 @@ name such as "Day Duty Crew". A request not yet on the calendar reads
 "_type_ for _requester_". Each seat is named by its role (**Tour Guide**,
 **Educator**) rather than "Volunteer", and an open one reads **Open role**.
 On the board, an open seat claims the role it names; when more than one role
-is still open the panel says "Choose a role above to sign up." instead of one
+is still open the panel says "Choose a role above to sign up." (with the
+on-leave note above it on a day you are on leave, since 2026-12-07) instead of one
 **Take a seat on this event** button (before, that button sent no role and
 was refused with "Choose what you would like to do").
 
@@ -620,7 +651,8 @@ community outreach sheet, wording that used to say "shift" now says "event",
 and the person running it is the **Event lead** rather than the **Shift
 Officer**. A duty shift's wording is unchanged. For example, on a sheet:
 
-- The details window offers **Cancel event**, **Close out event**, **Reopen
+- The details window offers **Edit Event** (since 2026-12-07; it read **Edit
+  Shift** before), **Cancel event**, **Close out event**, **Reopen
   event** and **Delete Event**, and its confirmations read "Cancel this
   event?" (**Keep Event** / **Cancel Event**) and "Delete this event?". The
   edit form's fields are **Event Date**, **Event notes** and **Event lead**
@@ -1735,7 +1767,7 @@ work, see [Equipment Check System](#equipment-checks).
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | **Hours and calls are fixed**       | The shift's total hours and call count are saved as they stand. Later changes need the shift reopened            |
 | **Each member's calls are counted** | Each member is credited with the calls they were on                                                              |
-| **The shift is locked**             | The Logbook records who closed it out and when                                                                   |
+| **The shift is locked**             | The Logbook records who closed it out and when. The crew is locked too _(2026-12-07)_; see [Past shifts lock](#past-shifts-lock) |
 | **Draft shift reports are created** | A draft [shift report](./GLOSSARY.md) is made for each trainee on the shift (see below)                          |
 | **You get a notification**          | If any drafts were made: "Shift Finalized: N draft reports created". No drafts, no notification                  |
 | **The reminder is cleared**         | The post-shift reminder asking you to close the shift out is archived                                            |
@@ -1783,6 +1815,7 @@ shift.
 | Someone tries to delete a closed-out shift        | Refused: "Cannot delete a finalized shift."                                                                       |
 | Someone tries to delete a shift that has reports  | Refused: "Cannot delete shift with N completion report(s). Remove the reports first."                             |
 | You try to reopen a shift that was never closed   | Refused: "Shift is not finalized"                                                                                 |
+| Anyone, a scheduling administrator included, assigns, removes or edits a crew member, or a member confirms, declines or withdraws, on a closed-out shift | Refused _(2026-12-07)_: "Shift was finalized". The crew stays listed, without the controls. Reopen the shift to correct it |
 | Someone adds, edits or removes attendance, or adds or edits a call, on a closed-out shift | Refused _(2026-10-24)_. Close-out has already credited the hours. Reopen the shift to correct it |
 | Someone tries to close out, or check in to, a cancelled shift | Refused. A cancelled shift did not run, so it credits no hours                                     |
 | An officer adds attendance for a member who already checked in | Refused, instead of creating a second row. A check-out earlier than the check-in is refused too   |
@@ -1803,6 +1836,10 @@ your answers kept.
 
 Use **Back** to return to an earlier step, or **Cancel** on step 1 to close
 the wizard.
+
+If the close-out cannot be loaded, the wizard says _"The close-out could not
+be loaded."_ with **Cancel** and **Try again** _(2026-12-07)_. Before, it
+showed nothing at all.
 
 #### Step 1 — When was everyone on?
 
@@ -2560,6 +2597,7 @@ after you clear the last one.
 | You select more than 100 reports in a batch    | Refused. Review them in smaller groups                              |
 | Some reports in a batch fail                   | The rest are still reviewed                                         |
 | A flagged report is approved                   | Training credit is applied, if it is linked to a program           |
+| Two reviewers approve the same report at once  | _(2026-12-07)_ It is approved once and the training credit is counted once. Before, both approvals could add it |
 
 > **Check it yourself (SCH2-44, open).** A training officer can flag a report
 > that is already approved. The member no longer sees it, but the training
@@ -4423,6 +4461,11 @@ appears in the drop-down lists.
 If platoon scheduling is off, the Platoons page still works. A notice says
 platoon features won't appear until you turn them on.
 
+If the page cannot load the platoons, it says _"The platoons could not be
+loaded."_ with **Try again** _(2026-12-07)_, instead of an empty page. A
+position's qualification roster does the same, for example _"The Driver
+roster could not be loaded."_
+
 ![Platoon Management page showing platoon columns and their members](./images/03-16-platoon-management.png)
 
 ### How Platoon Shift Generation Works
@@ -5438,6 +5481,10 @@ rather than starting from zero. It needs `scheduling.manage`.
    Import** can be undone together from that import's page, with **Undo this
    step** under its shift hours step. See
    [Integrations > Undoing a step](./16-integrations.md#undoing-a-step).
+   _(2026-12-06)_ The message after a commit counts everything it wrote, for
+   example "Imported 42 attendance records on 12 shifts and 3 outside-agency
+   entries; added 1 outside unit". It reads "Import committed" when the batch
+   wrote nothing new.
 
 ![A draft import's Rows tab on Need attention, filtered to Overlapping times: Sofia Marchetti's two E-2 rows, the night shift and the next morning's 06:00 entry, each with its date, start and end as boxes and a Save button](./images/03-141-history-import-rows-overlap.png)
 

@@ -317,6 +317,13 @@ GET    /api/v1/inventory/checkout/overdue                # Overdue checkouts (in
 An extended loan is due at the end of the chosen day in the department's
 time zone.
 
+`POST /checkout` refuses an `expected_return_at` that is not in the future
+(422). The item page's **Assign Item → Temporary** creates its loan here, not
+through `POST /items/{id}/assign` with `assignment_type: temporary`, so it is
+listed on **Temporary Loans** and checked in from there _(2026-12-06)_.
+Recording maintenance on a retired item updates its inspection dates but no
+longer changes its condition or status.
+
 ### Batch & Scan Operations
 
 ```

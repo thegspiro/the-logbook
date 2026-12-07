@@ -60,7 +60,7 @@ from its open list.
 | B19 | scheduling                 | SCH2   | ✅     |
 | B20 | finance                    | FIN2   | ⬜     |
 | B21 | orgs, roles & users        | ORU2   | ✅     |
-| B22 | compliance & skills        | CS2    | ⬜     |
+| B22 | compliance & skills        | CS2    | ✅     |
 | B23 | security, audit & IP       | SEC2   | ✅     |
 | B24 | core infra                 | CI2    | ⬜     |
 | B25 | onboarding                 | ONB2   | ⬜     |
@@ -4646,6 +4646,19 @@ secrets redacted for non-admins. See
   run) and RPT2-66 to RPT2-74 (builder number boxes, item removal, starters,
   stale lists and reports, Compare's period, error and double run). No new
   flags. Gate clean. Next: B17 events.
+
+- **B22 compliance & skills ✅ (pass 8).** No in-scope backend change since
+  pass 7; the four frontend commits were verified. Fixed:
+  - CS8-1: Release no longer re-notifies a result the candidate could already
+    read (CS6-6's open half), plus a two-connection race test for CS7-3.
+  - CS8-2: "tests this month" uses the department's month.
+  - CS8-3: a double-tapped viewer grant answers with one grant, not a 500.
+  - CS8-4: two `type: ignore` comments removed.
+  - CS8-F1 to CS8-F5: failed loads read as "none published", "not yours",
+    "no reports", or with no Try again.
+
+  Flagged: CS8-5 ("quarterly" auto reports are monthly reports). Gate clean.
+  Next: B23 security, audit & IP.
 
 - **B23 security, audit & IP ✅ (pass 8).** Two in-scope commits since pass 7,
   neither changing behaviour. Fixed:
