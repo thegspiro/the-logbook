@@ -1550,7 +1550,7 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
                         <p className="text-theme-text-primary font-medium">
                           {mapping.external_name || mapping.external_username || 'Unknown User'}
                         </p>
-                        <p className="text-theme-text-muted text-xs">
+                        <p className="text-theme-text-muted text-xs break-all">
                           {mapping.external_email && `Email: ${mapping.external_email} | `}
                           External ID: {mapping.external_user_id}
                         </p>
