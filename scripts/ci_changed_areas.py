@@ -11,11 +11,11 @@ WHAT MAY BE SKIPPED, AND WHAT MAY NOT
 -------------------------------------
 Only the suites that cannot see the other side of the repository are gated:
 
-  backend   mypy, the security scan, and the database-backed integration and
-            contract suites
-  frontend  ESLint and the production build, the Playwright suites and the
-            PWA smoke test
-  docker    the image build, which packages both
+  backend     mypy and the security scan
+  backend_db  the database-backed integration and contract suites
+  frontend    lint, production build and PWA smoke test
+  browser     the Chromium and WebKit E2E suites
+  docker      the image build, which packages both
 
 The lint jobs, the migration chain, the docs link check, the backend unit
 suite and the Vitest suite run on every change and are deliberately not
@@ -26,15 +26,13 @@ break which of those tests would be wrong the day somebody added another.
 
 FAILING OPEN
 ------------
-Every doubt resolves to "run everything": an event that is not a pull
-request, a checkout that is not the merge commit GitHub builds for one, a git
-failure, an empty diff, and any path this file does not recognize. A new
-top-level directory therefore runs the full suite until it is classified
-here, which costs runner time rather than coverage.
+For pull requests, every doubt resolves to "run everything": a checkout that
+is not the merge commit GitHub builds for one, a git failure, an empty diff,
+and any path this file does not recognize.
 
-MariaDB runs only when everything runs because of the event (a push to main,
-a merge queue commit or a manual run), by owner decision on 2026-11-19: pull
-requests test MySQL 8.0, the documented production engine.
+On pushes to main, keep the static checks, unit suites and PWA smoke test.
+Scheduled and manual runs test the heavier suites and both database engines,
+as do merge queue runs. Pull requests test MySQL 8.0.
 
 Usage:  python3 scripts/ci_changed_areas.py --event pull_request
 Writes key=value lines to $GITHUB_OUTPUT when set, and always to stdout.
@@ -46,7 +44,8 @@ import os
 import subprocess
 import sys
 
-FLAGS = ("backend", "frontend", "docker")
+AREAS = ("backend", "frontend", "docker")
+FLAGS = (*AREAS, "backend_db", "browser")
 
 MYSQL = {"name": "MySQL 8.0", "image": "mysql:8.0", "slug": "mysql-8-0"}
 MARIADB = {
@@ -88,7 +87,7 @@ def classify(paths):
     """Map changed paths to the gated job groups that must run."""
     areas = {area_of(path) for path in paths}
     if not paths or None in areas:
-        return dict.fromkeys(FLAGS, True)
+        return dict.fromkeys(AREAS, True)
     backend = "backend" in areas
     frontend = "frontend" in areas
     return {
@@ -128,25 +127,32 @@ def changed_paths(run=subprocess.run):
     return [path for path in diff.split("\0") if path]
 
 
-def decide(event, paths):
+def decide(event, paths, ref=""):
     """Return (outputs, reason) for an event and its changed paths."""
-    everything = dict.fromkeys(FLAGS, True)
-    if event != "pull_request":
-        flags, engines = everything, [MYSQL, MARIADB]
+    if event == "push" and ref == "refs/heads/main":
+        areas = {"backend": True, "frontend": True, "docker": False}
+        heavy, engines = False, [MYSQL, MARIADB]
+        reason = "main push: defer database, browser and Docker suites to full CI"
+    elif event != "pull_request":
+        areas, heavy, engines = dict.fromkeys(AREAS, True), True, [MYSQL, MARIADB]
         reason = f"event is {event!r}: run everything, on both engines"
-    elif paths is None:
-        flags, engines = everything, [MYSQL]
-        reason = "could not establish the changed paths: run everything"
     else:
-        flags, engines = classify(paths), [MYSQL]
-        unknown = sorted(path for path in paths if area_of(path) is None)
-        if not paths:
+        areas, heavy, engines = classify(paths or []), True, [MYSQL]
+        unknown = sorted(path for path in paths or [] if area_of(path) is None)
+        if paths is None:
+            reason = "could not establish the changed paths: run everything"
+        elif not paths:
             reason = "the diff is empty: run everything"
         elif unknown:
             reason = f"unclassified path {unknown[0]!r}: run everything"
         else:
             reason = f"classified {len(paths)} changed path(s)"
-    outputs = {flag: "true" if flags[flag] else "false" for flag in FLAGS}
+    flags = {
+        **areas,
+        "backend_db": heavy and areas["backend"],
+        "browser": heavy and areas["frontend"],
+    }
+    outputs = {flag: "true" if value else "false" for flag, value in flags.items()}
     outputs["db_matrix"] = json.dumps(engines, separators=(",", ":"))
     return outputs, reason
 
@@ -156,10 +162,11 @@ def main():
     parser.add_argument(
         "--event", required=True, help="The triggering event, github.event_name."
     )
+    parser.add_argument("--ref", default="", help="The triggering ref, github.ref.")
     args = parser.parse_args()
 
     paths = changed_paths() if args.event == "pull_request" else None
-    outputs, reason = decide(args.event, paths)
+    outputs, reason = decide(args.event, paths, args.ref)
 
     print(reason)
     lines = [f"{key}={value}" for key, value in outputs.items()]

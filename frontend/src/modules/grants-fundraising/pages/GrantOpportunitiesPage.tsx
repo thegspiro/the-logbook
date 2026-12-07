@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { grantsService } from '../services/api';
+import { DeadlineType } from '../types';
 import type { GrantOpportunity } from '../types';
 import { calendarDaysFromToday, formatDate } from '../../../utils/dateFormatting';
 import { formatCurrencyWhole } from '@/utils/currencyFormatting';
@@ -58,6 +59,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 /** Returns urgency info based on how close the deadline is. */
 function getDeadlineUrgency(
   deadlineDate: string | null,
+  deadlineType: GrantOpportunity['deadlineType'],
   timezone?: string
 ): {
   label: string;
@@ -65,7 +67,13 @@ function getDeadlineUrgency(
   isUrgent: boolean;
 } {
   if (!deadlineDate) {
-    return { label: 'Rolling', color: 'text-theme-text-muted', isUrgent: false };
+    const label =
+      deadlineType === DeadlineType.ROLLING
+        ? 'Rolling deadline'
+        : deadlineType === DeadlineType.RECURRING
+          ? 'Recurring deadline'
+          : 'Not known';
+    return { label, color: 'text-theme-text-muted', isUrgent: false };
   }
   // A calendar date, counted in whole days from the department's today: read
   // as UTC midnight, west of UTC an evening showed today's deadline Expired.
@@ -270,7 +278,7 @@ export const GrantOpportunitiesPage: React.FC = () => {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {filteredOpportunities.map((opp) => {
               const isExpanded = expandedIds.has(opp.id);
-              const urgency = getDeadlineUrgency(opp.deadlineDate, tz);
+              const urgency = getDeadlineUrgency(opp.deadlineDate, opp.deadlineType, tz);
 
               return (
                 <div key={opp.id} className="card p-4">
@@ -310,11 +318,7 @@ export const GrantOpportunitiesPage: React.FC = () => {
                   <div className="mb-2 flex items-center gap-2 text-sm">
                     <Calendar className="text-theme-text-muted h-4 w-4 shrink-0" />
                     <span className={urgency.color}>
-                      {opp.deadlineDate
-                        ? formatDate(opp.deadlineDate, tz)
-                        : opp.deadlineType === 'recurring'
-                          ? 'Recurring deadline'
-                          : 'Rolling deadline'}
+                      {opp.deadlineDate ? formatDate(opp.deadlineDate, tz) : urgency.label}
                     </span>
                     {urgency.isUrgent && (
                       <span className="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-900 dark:bg-red-500/20 dark:text-red-300">

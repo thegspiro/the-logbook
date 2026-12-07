@@ -35,17 +35,18 @@ import {
   XCircle,
 } from 'lucide-react';
 import { courseCohortService } from '../../services/api';
-import { MAX_COHORT_SHIFT_DAYS } from '../../constants/config';
+import { MAX_COHORT_SHIFT_DAYS, MEMBER_SEARCH_MIN_CHARS } from '../../constants/config';
 import { shiftDaysError } from '../../utils/cohortShift';
 import { SkeletonPage } from '../../components/ux/Skeleton';
 import { Breadcrumbs } from '../../components/ux/Breadcrumbs';
 import { TrainingPageHeader } from '../../components/training/TrainingPageHeader';
 import { EmptyState } from '../../components/ux/EmptyState';
 import { ConfirmDialog } from '../../components/ux/ConfirmDialog';
-import { MemberPickerModal } from '../../components/MemberPickerModal';
+import { Modal } from '../../components/Modal';
 import { CohortMissedClassesModal } from '../../components/training/CohortMissedClassesModal';
 import DateTimeQuarterHour from '../../components/ux/DateTimeQuarterHour';
 import { useTimezone } from '../../hooks/useTimezone';
+import { useMemberSearch } from '../../hooks/useMemberSearch';
 import { formatDate, formatForDateTimeInput, formatShortDateTime, localToUTC } from '../../utils/dateFormatting';
 import {
   COHORT_CLASS_STATUS_COLORS,
@@ -60,6 +61,57 @@ import { displayNameOf } from '../../utils/memberName';
 import type { CourseCohortClass, CourseCohortDetail } from '../../types/training';
 
 type TabId = 'classes' | 'roster';
+
+const CohortMemberPicker: React.FC<{
+  onClose: () => void;
+  onSelect: (member: { userId: string; memberName: string }) => void;
+}> = ({ onClose, onSelect }) => {
+  const [query, setQuery] = useState('');
+  const { results, loading, error, tooShort } = useMemberSearch(query);
+
+  return (
+    <Modal isOpen onClose={onClose} title="Add a member to this cohort">
+      <input
+        type="search"
+        className="form-input"
+        placeholder="Search members by name"
+        aria-label="Search members by name"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      {tooShort ? (
+        <p className="text-theme-text-muted mt-2 text-sm">Enter at least {MEMBER_SEARCH_MIN_CHARS} characters.</p>
+      ) : loading ? (
+        <p className="text-theme-text-muted mt-2 text-sm" role="status">
+          Searching…
+        </p>
+      ) : error ? (
+        <p className="alert-danger mt-2 text-sm" role="alert">
+          {error}
+        </p>
+      ) : results.length === 0 ? (
+        <p className="text-theme-text-muted mt-2 text-sm" role="status">
+          No members match your search.
+        </p>
+      ) : (
+        <ul className="divide-theme-surface-border mt-2 divide-y">
+          {results.map(({ id, name, member_reference }) => (
+            <li key={id}>
+              <button
+                type="button"
+                className="hover:bg-theme-surface-hover touch:min-h-11 w-full p-2 text-left text-sm"
+                onClick={() => onSelect({ userId: id, memberName: name })}
+              >
+                {name}
+                {member_reference && <span className="text-theme-text-muted ml-2">{member_reference}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
+  );
+};
 
 export const CohortDetailPage: React.FC = () => {
   const { cohortId } = useParams<{ cohortId: string }>();
@@ -619,12 +671,12 @@ export const CohortDetailPage: React.FC = () => {
             onClose={() => setCancelTarget(null)}
           />
 
-          <MemberPickerModal
-            isOpen={pickingMember}
-            onClose={() => setPickingMember(false)}
-            onSelect={(member) => void handleAddMember(member)}
-            title="Add a member to this cohort"
-          />
+          {pickingMember && (
+            <CohortMemberPicker
+              onClose={() => setPickingMember(false)}
+              onSelect={(member) => void handleAddMember(member)}
+            />
+          )}
 
           {cohortId && missedFor && (
             <CohortMissedClassesModal

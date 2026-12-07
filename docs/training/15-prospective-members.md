@@ -102,6 +102,11 @@ pipeline never has to mark it.
 
 ![The Automatic Transfer to Membership card on Pipeline Settings, with its tickbox unticked](./images/15-20-auto-transfer-card.png)
 
+_(2026-12-05)_ Saving one card on this page, or flipping a switch, no longer
+clears what you typed but did not save in another (the pipeline's name,
+description or inactivity settings). If the list of pipelines cannot be
+loaded, the page says so with **Try again**, instead of "No pipelines yet".
+
 ---
 
 ![When an Applicant Becomes a Member: Operational applicants become Operational / Probationary, Administrative applicants Administrative / Regular, with Save Conversion Settings](./images/15-21-conversion-settings-card.png)
@@ -183,7 +188,12 @@ will be released; select **Re-open recruitment** (or **Stay paused**).
   Choosing any status for a held applicant (rejecting them, for example) takes
   them out of the pause's hands, so re-opening does not bring them back.
 - **Resuming one held applicant early** with **Resume** releases that
-  applicant alone and sends no re-opened email.
+  applicant alone and sends no re-opened email. Setting their status back to
+  **Active** some other way does the same and now also starts a kept-on-file
+  application at the first stage _(2026-12-05)_. Before, that path left it
+  active but never started.
+- **Pausing again while a release is running** stops it. Applicants not yet
+  released stay **On Hold** _(2026-12-05)_.
 - If a held application's email address now belongs to another active
   applicant on the pipeline, it stays **On Hold** for you to settle.
 
@@ -615,11 +625,12 @@ Applications**, **Rejected**, **Withdrawn** and **Converted**.
 
 ![Kanban board with a column per pipeline stage and applicant cards](./images/15-04-kanban-board.png)
 
-> **Check it yourself: the table's Advance Stage is not held back the same
-> way** (open, app review B9 pass 7). In **Table** view, **Advance Stage** in
-> an applicant's row menu is not refused on the final stage, so it can still
-> convert them on the pipeline's defaults or move them past **Convert**. Use
-> **View Details** and **Convert** for an applicant there.
+- **The table does the same** _(2026-12-05)_. In **Table** view, an
+  applicant's row menu offers **Convert to Member** instead of **Advance
+  Stage** when they are on the stage that converts them. It opens their
+  record, where **Convert** asks for the class, status and password. Before,
+  **Advance Stage** there could convert them on the pipeline's defaults or move
+  them past **Convert**.
 
 ### How many applicants the board shows
 
@@ -996,6 +1007,8 @@ already been transferred_.
 - The applicant's status changes to **Converted**, and the application is
   linked to the new member.
 - The activity log records the conversion with the date and time.
+- The stage they were converted on is marked complete, with who converted
+  them and when _(2026-12-05)_. Before, a manual **Convert** left it open.
 - If the department has a probationary training program (the one chosen for
   automatic enrollment, or else the first active program with "probationary"
   in its name), the new member is enrolled in it, and the result says
