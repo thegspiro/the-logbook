@@ -756,6 +756,16 @@ app/api/v1/endpoints/history_articles.py::get_article
 app/api/v1/endpoints/history_articles.py::list_article_revisions
 app/api/v1/endpoints/history_articles.py::list_articles
 
+# History phase 8 (stations): reading a published station needs no permission,
+# as for apparatus. The list, the station and its timeline go through
+# Viewer.of(current_user): a member sees only stations published to members or
+# the public, and drafts only with history.view/manage/publish. The revision
+# list answers only a keeper or a clearance-step holder (_may_read_revisions).
+app/api/v1/endpoints/history_stations.py::browse_stations
+app/api/v1/endpoints/history_stations.py::get_station
+app/api/v1/endpoints/history_stations.py::list_station_revisions
+app/api/v1/endpoints/history_stations.py::station_timeline
+
 # Added 2026-11-04 (owner decisions of 2026-11-01). Each is meant for every
 # member and scoped inside the handler:
 # The caller's own current crew (MemberSupervisorService.current_crew), in the
