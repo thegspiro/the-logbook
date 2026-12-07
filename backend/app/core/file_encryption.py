@@ -51,6 +51,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from app.core.config import settings
+from app.utils.constant_time import text_equals
 
 MAGIC = b"LBENC\x01"
 CHUNK_SIZE = 64 * 1024
@@ -138,12 +139,12 @@ def _current_kek() -> _Kek:
 
 def _kek_by_id(key_id: bytes) -> _Kek:
     current = _current_kek()
-    if hmac.compare_digest(current.key_id, key_id):
+    if text_equals(current.key_id, key_id):
         return current
     raw = getattr(settings, "ENCRYPTION_KEYS_LEGACY", "") or ""
     for legacy in (k.strip() for k in raw.split(",") if k.strip()):
         kek = _kek_for(legacy)
-        if hmac.compare_digest(kek.key_id, key_id):
+        if text_equals(kek.key_id, key_id):
             return kek
     raise FileDecryptionError(
         "The file was encrypted with a key that is neither ENCRYPTION_KEY nor "
@@ -386,7 +387,7 @@ def rewrap(path: str) -> bool:
         return False
     header = _parse_header(head)
     current = _current_kek()
-    if hmac.compare_digest(header.key_id, current.key_id):
+    if text_equals(header.key_id, current.key_id):
         return False
     old = _kek_by_id(header.key_id)
     try:
