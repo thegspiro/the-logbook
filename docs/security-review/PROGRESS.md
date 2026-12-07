@@ -16,6 +16,175 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**None, pending this pass's own PR.** PR #5043 (Feature 26, Forms, pass 18)
+merged into `main` as `90946a57d` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`
+(2026-12-07, a watchdog pickup's own Step 0 check, run before this
+iteration started) returning zero `claude/security-review-*` results. Row
+27 (Integrations) confirmed as the next `⬜` row in `PROGRESS.md`'s
+rotation table on a freshly fetched `origin/main` (head `90946a57d`,
+carrying PR #5043's merge). See the superseded block below for pass 18's
+own Feature 26 write-up (0 fixes; FORM-12 closed as a side effect of
+app-review's own fix).
+
+This iteration worked **27 (Integrations), pass 18** — a watchdog pickup.
+Prior art loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+and `INT-27-integrations.md`'s own 17-pass history, plus
+`docs/app-review/integrations.md`'s Pass 8 (2026-12-05), which landed after
+this feature's own pass 17 (2026-12-04).
+
+**Baseline corrected, not trusted forward:** pass 17's own header named
+"this PR" with no number, which this pass resolved to PR #4905 (merged,
+head `b53b21fd9`) plus a same-day docs-only follow-up, PR #4911 (head
+`18e2f7936`) — the same stale-placeholder class `PUB-03-public-surface-
+webhooks.md` had already been caught twice. Diffed this feature's full
+declared scope (all eleven route files, every `historical_*`/
+`integration_services/` service file, both models/schemas directories, the
+frontend module) against `18e2f7936` directly, rather than trusting the
+commit list: real content in 15 files, from two independent
+non-security-review commits — app-review B12 integrations pass 8 (13
+fixed, 3 flagged) and a same-day Devin-authored data-correctness fix to the
+training-import plan builder, unrelated to either rotation's own findings.
+Every file was read in full against all seven checklist dimensions rather
+than trusted from either commit's own message.
+
+**0 fixed by this rotation, 0 new findings.** Every one of app-review pass
+8's 13 fixes was re-read against the current code directly and confirmed
+correct and scoped exactly as described: a calendar-sync read-modify-write
+race (INT2-29/INT2-14 — a pass that spends minutes on provider calls no
+longer writes its stale in-memory copy of the integration row back,
+re-reading under `with_for_update()` and writing only the keys it owns,
+confirmed not to undo a disconnect or a settings save committed mid-pass,
+with four new tests driving the race directly via a raw `UPDATE` standing
+in for the concurrent request); a webhook delivery id for safe retries
+(INT2-30); two Salesforce OAuth-redirect fixes so a browser navigation's
+own refusals no longer land on a raw JSON page (INT2-31/32, confirmed
+`_connect_result_redirect` never echoes attacker-influenced text
+unescaped); and nine frontend race/loading-state fixes (INT2-33–40, none
+touching a query, a permission gate, or a secret). A cross-cutting
+constant-time-comparison hardening (`text_equals`, not scoped to this
+feature alone) touched this feature's five signature/nonce-check call
+sites, closing a request-triggerable 500 on non-ASCII input rather than a
+bypass, now guarded repo-wide by an AST sweep re-run directly (5/5
+passed). The Devin-authored fix (a missing `continue` that let a
+no-date training row reach the import plan anyway) ships with a
+regression test the commit states was run red first; re-run directly,
+passed. Two of that same commit's other files were traced and confirmed
+**out of this feature's scope** (Training Extended and a same-named but
+unrelated Scheduling "history import" endpoint). A new file in an
+adjacent feature's territory (Medical Screening's
+`screening_calendar_invite.py`) was read in passing and found sound but
+left for that feature's own pass to claim. INT-5, INT-28, and app-review's
+INT2-13/25/26/27/28/41/42 were all re-verified unchanged and remain
+correctly open as owner decisions. Route count re-enumerated by a
+from-scratch AST walk: unchanged at 74 across all eleven declared files,
+every `historical_import.py` decorator checked individually against its
+exact permission string. Full write-up:
+[`INT-27-integrations.md`](./INT-27-integrations.md) (Pass 18 section).
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`, `validate_migrations.py --strict` (869
+revisions, single head `d3cdca675759`), `check_route_permissions.py
+--strict` (351 routes, 0 errors/warnings), `check_endpoint_permissions.py
+--strict` (2,417 handlers, 0 errors/warnings), `generate_schema_docs.py
+--check` (up to date), scoped backend unit suite (1,632 passed, 1
+environment-only skip `py_vapid`), a targeted DB-backed run of every test
+file importing a module this pass's diff touched (522 passed — the
+feature's usual broad `-k` pattern with no marker filter ran roughly 10x
+slower than prior passes recorded in this sandbox and was killed rather
+than left for hours; see the findings file's own note), frontend typecheck
+clean (0 errors), frontend lint clean (0 errors, 5 pre-existing warnings
+in an unrelated scheduling test file, within the max-warnings-10 gate),
+`npx vitest run src/pages/IntegrationsPage.test.tsx
+src/pages/IntegrationDetailPage.test.tsx
+src/pages/integrations/historicalImport src/components/integrations` (206
+passed, 16 files). No backend or frontend source file needed a change this
+pass — the app-review and Devin fixes already in `main` were verified
+correct rather than re-done.
+
+**Next feature:** 28 (Security, audit & IP) — ⬜, once this PR merges.
+
+**PR (this pass, pass 18)** —
+[#5044](https://github.com/thegspiro/the-logbook/pull/5044), branch
+`claude/security-review-integrations-p18` (every earlier
+`claude/security-review-integrations*` branch is an already-merged pass's
+own branch, per CLAUDE.md Pitfall #24). Subscribed to PR activity;
+awaiting CI and merge.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 26, Forms, pass 18, PR #5043, merged), preserved for history</summary>
+
+**None, pending this pass's own PR.** PR #5031 (Feature 25, Messaging &
+notifications, pass 18) merged into `main` as `2c47c5abd` — confirmed via
+`gh api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`
+(2026-12-07, a watchdog pickup's own Step 0 check, run before this
+iteration started) returning zero `claude/security-review-*` results. Row
+26 (Forms) confirmed as the next `⬜` row in `PROGRESS.md`'s rotation table
+on a freshly fetched `origin/main` (head `2c47c5abd`, carrying PR #5031's
+merge, including the mid-flight bypass fix to MSG2-37's resolution caught
+and corrected by an automated reviewer before that PR merged). See the
+superseded block below for pass 18's own Feature 25 write-up (2 fixes).
+
+This iteration worked **26 (Forms), pass 18** — a watchdog pickup. Prior art
+loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`, and
+`FORM-26-forms.md`'s own 17-pass history, plus `docs/app-review/forms.md`'s
+Pass 8 (2026-12-05), which landed after this feature's own pass 17.
+
+**Real delta since pass 17 (baseline `9adaec9f5`):** app-review B13 forms
+pass 8 (14 fixed, 0 new flags) landed, plus one unreviewed frontend commit
+("Allow managers to unpublish forms") traced to the pre-existing,
+permission- and org-scoped `update_form` path, plus a new
+"recruitment pause" surface reaching two of this feature's public endpoints
+(owned by Feature 08/Membership pipeline; Forms' own call sites verified
+org-scoped). Every app-review fix was re-verified by reading the current
+code directly, not trusted from the commit message; all were found correct.
+Route count re-enumerated by a from-scratch AST walk: unchanged at 25 across
+the two declared endpoint files, every one auth-gated.
+
+**0 new findings fixed, 0 new findings left open; one long-standing finding
+(FORM-12) closed as a side effect of app-review's own fix.** FORM2-40
+(app-review's own fix: `get_submission`/`reprocess_submission_integrations`/
+`delete_submission` ignored the URL's `form_id`, so a submission of form B
+was reachable, reprocessable and deletable through form A's URL within the
+same org, with the audit row naming the wrong form) closes this file's own
+standing **FORM-12**, carried since pass 1 as a correctness/audit-integrity
+note. FORM2-3 (HIGH, event registration skips every RSVP rule), FORM2-36
+(MED, nginx CSP would block the CAPTCHA widget), FORM2-37 (MED, no time
+limit on a validation-pattern match — a ReDoS reachable by any public
+submitter), FORM2-38 and FORM2-39 (LOW) were all re-verified directly
+against the current code and remain open; none needed a mechanical fix, and
+each still needs the owner decision already on record in
+`docs/KNOWN_LIMITATIONS.md`. Full write-up:
+[`FORM-26-forms.md`](./FORM-26-forms.md) (Pass 18 section).
+
+Completion gate green: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2)
+clean on `app/ tests/ alembic/`, `validate_migrations.py --strict` (868
+revisions, single head `c9f4b7e2a6d3`), scoped backend suite (`-k "form or
+applicant_field or sensitive_field or embed or event_request or
+recruitment_pause"`: 1,938 passed, 1 pre-existing environment-only skip
+`py_vapid`), frontend typecheck clean (0 errors), frontend lint clean (0
+errors, 5 pre-existing warnings in an unrelated scheduling test file,
+within the max-warnings-10 gate), `npx vitest run src/components/forms
+src/pages/FormsPage.*.test.tsx src/pages/PublicFormPage.*.test.tsx
+src/hooks/useRanks.test.ts` (115 passed, 30 files). No backend or frontend
+source file needed a change this pass — the app-review fixes already in
+`main` were verified correct rather than re-done.
+
+**Next feature:** 27 (Integrations) — ⬜, once this PR merges.
+
+**PR (this pass, pass 18)** —
+[#5043](https://github.com/thegspiro/the-logbook/pull/5043), branch
+`claude/security-review-forms-p18` (a plain `claude/security-review-forms`
+branch already existed from an earlier, merged pass, so this pass uses a
+`-p18` suffix per CLAUDE.md Pitfall #24). Subscribed to PR activity;
+awaiting CI and merge.
+
+</details>
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 25, Messaging &
+notifications, pass 18, PR #5031, merged), preserved for history</summary>
+
 **None, pending this pass's own PR.** PR #5011 (Feature 24, Meetings &
 minutes, pass 19) merged into `main` as `a3367b5f4` — confirmed via `gh
 api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f per_page=100`
@@ -828,8 +997,8 @@ repeated here.
 | 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 25, unchanged from pass 24), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                              | ✅     |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (19, `GET /series-eligibility` + `POST /declined-without-asking` added pass 19), `api/public/minutes.py` (2) — 100 total, re-enumerated by AST pass 19 (up from pass 14–18's constant 98); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training)                                                                                                                                        | ✅     |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes), `message_history.py` (298 L, 2 routes), `notifications.py` (564 L, 20 routes), `email_templates.py` (1,435 L, 17 routes) — 52 total, re-enumerated by AST pass 18 (unchanged since pass 14); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                | ✅     |
-| 26  | Forms                     | FORM   | `endpoints/forms.py` (901 L, 22 routes), `public/forms.py` (291 L, 3 routes) — 25 total, re-enumerated by AST pass 17 (unchanged from pass 16); `forms_service.py` (3,768 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                      | ⬜     |
-| 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 16; `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14)                                                                                     | ⬜     |
+| 26  | Forms                     | FORM   | `endpoints/forms.py` (904 L, 22 routes), `public/forms.py` (324 L, 3 routes) — 25 total, re-enumerated by AST pass 18 (unchanged from pass 17); `forms_service.py` (3,959 L), `models/forms.py`, `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                      | ✅     |
+| 27  | Integrations              | INT    | `integrations.py` (12 routes), `salesforce_sync.py` (9), `calcom_sync.py` (1), `mcp_keys.py` (4), `google_workspace.py` (4), `google_calendar_oauth.py`/`outlook_calendar_oauth.py` (2 each), `api/public/calendar.py`/`integrations_webhook.py` (2 each), `api/public/salesforce_webhook.py` (1), `historical_import.py` (35 routes incl. undo + leftovers hand-pairing, added pass 14/16) — 74 total, re-enumerated by AST pass 18 (unchanged since pass 16); `historical_staffing_*.py`, `historical_hours_match.py`, `historical_import_undo.py` (added pass 14)                                                           | ✅     |
 | 28  | Security, audit & IP      | SEC2   | `security_monitoring.py`, `ip_security.py`, `audit_logs.py`, `error_logs.py`, `audit_ship_service.py`, `schemas/ip_security.py` (newly in scope pass 17) — 37 routes across the four endpoint files, re-enumerated by AST pass 17 (unchanged from pass 16)                                                                                                                                                                                                                                                                                                                                                                     | ⬜     |
 | 29  | Reports & analytics       | RPT    | `reports.py`, `analytics.py`, `platform_analytics.py`, `dashboard.py`, `labels.py`, `crr.py`/`outreach_goals.py` (18+4 routes, folded in pass 17), `youth_firesetter.py` (10 routes, folded in pass 18 — see below); its frontend, `frontend/src/pages/youth-firesetter/` + the Outreach Impact `YouthFiresetterImpactSection.tsx`, first reviewed and folded in pass 19                                                                                                                                                                                                                                                       | ⬜     |
 | 30  | Onboarding                | ONB    | `api/v1/onboarding.py` (26 unauth bootstrap routes, re-enumerated by AST pass 17); `services/onboarding.py`, `models/onboarding.py`, `utils/onboarding_security.py`, `email_test_helper.py`; `frontend/src/modules/onboarding/`                                                                                                                                                                                                                                                                                                                                                                                                | ⬜     |
@@ -1025,6 +1194,134 @@ again.
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-07 — Feature 26 (Forms, pass 18) merged (PR #5043); Feature 27 (Integrations, pass 18): 0 findings fixed by this rotation, 0 new findings — app-review's own pass 8 (13 fixed, 3 flagged) and an unrelated Devin-authored fix re-verified end to end against the current code
+
+Step 0: a fresh `gh api repos/thegspiro/the-logbook/pulls -f state=open -f
+per_page=100` found zero `claude/security-review-*` results, confirming PR
+#5043 (Feature 26, Forms, pass 18) had merged into `main` as `90946a57d`.
+Row 27 (Integrations) was the next `⬜` row per the rotation table. A
+never-before-used branch name was picked
+(`claude/security-review-integrations-p18`), since every earlier
+`claude/security-review-integrations*` branch is an already-merged pass's
+own branch — Pitfall #24.
+
+Prior art loaded first: `CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`,
+and `INT-27-integrations.md`'s own 17-pass history, plus
+`docs/app-review/integrations.md`'s Pass 8 (2026-12-05), which postdates
+this rotation's own pass 17 (2026-12-04). `docs/module-audit/
+integrations.md` was also checked and is historical (every finding already
+`✅ FIXED`), so nothing to start from there.
+
+Pass 17's own header named "this PR" with no number filled in after merge
+— the same stale-placeholder class `PUB-03-public-surface-webhooks.md` had
+already been caught and corrected twice. Resolved here: pass 17's
+substantive work merged as PR #4905 (head `b53b21fd9`), with a same-day
+follow-up PR #4911 (head `18e2f7936`) only correcting that file's own
+recorded test-suite table. Diffed this feature's full declared scope (all
+eleven route files, every `historical_*`/`integration_services/` service
+file, both models/schemas directories, the frontend module) against
+`18e2f7936` directly: real content in 15 files, from two independent
+non-security-review commits — app-review B12 integrations pass 8 (13
+fixed, 3 flagged) and a same-day Devin-authored fix to the historical-
+import training plan builder, unrelated to either rotation's own findings.
+Every file was read in full against `CHECKLIST.md`'s seven dimensions
+rather than trusted from either commit's own message.
+
+Every one of app-review pass 8's 13 fixes was re-read against the current
+code directly and confirmed correct and scoped exactly as described: a
+calendar-sync read-modify-write race (INT2-29/INT2-14 — a pass that spends
+minutes on provider calls no longer writes its stale in-memory copy of the
+integration row back at the end; it re-reads under `with_for_update()`
+after the provider calls finish and writes only the keys it owns,
+confirmed by direct read not to undo a disconnect or a settings save
+committed mid-pass, and confirmed org-scoped on the re-read; four new
+tests drive the race directly via a raw `UPDATE` standing in for the
+concurrent request, re-run directly and all passed); a webhook delivery id
+repeated across retries for safe redelivery (INT2-30); two Salesforce
+OAuth-redirect fixes so a browser navigation's own refusals land back on
+the integrations page instead of a raw JSON body (INT2-31/32, with
+`_connect_result_redirect` confirmed to never echo attacker-influenced
+text unescaped into the redirect, and the frontend mapping only two known
+error codes to friendly text); and nine frontend race/loading-state fixes
+(INT2-33–40), none of which touch a query filter, a permission gate, or a
+secret.
+
+A cross-cutting constant-time-comparison hardening (`text_equals` in
+`app/utils/constant_time.py`, not scoped to this feature alone — it also
+touches `mfa_service.py` and `security_middleware.py`) replaced
+`hmac.compare_digest`/`secrets.compare_digest` at this feature's five
+signature/nonce-check call sites (`salesforce_webhook.py`,
+`salesforce_sync.py`, `calendar_oauth_common.py`, `webhook_service.py`,
+`ical_service.py`, `zeffy_service.py`), closing a request-triggerable 500
+on a non-ASCII byte in a signature header or state cookie — a crash, not a
+bypass. A repo-wide AST sweep (`test_compare_digest_sweep.py`) now fails
+any new caller of the raw function outside the one wrapper; re-run
+directly, 5/5 passed.
+
+The one-line Devin-authored fix (`e9d77fa31`, unrelated to this rotation —
+a missing `continue` that let a training row with no parseable date reach
+the import plan anyway after being recorded as a problem) ships with a
+regression test the commit message states was run red against the
+unfixed code first; re-run directly, passed. Two other files in that same
+commit were traced and confirmed **out of this feature's scope**:
+`ExternalTrainingPage.tsx` belongs to Training Extended (Feature 18), and
+`scheduling/admin/historyImport/ShiftHistoryImportReviewPage.tsx` calls a
+same-named but unrelated Scheduling (Feature 15) endpoint
+(`/scheduling/history-import/{id}/commit`), confirmed by reading its
+service file directly rather than assumed from the directory name. A new
+file in an adjacent feature's territory,
+`app/services/screening_calendar_invite.py` (Medical Screening, Feature
+09), was read in passing while tracing the broader diff and found sound
+(its free-text fields are RFC-5545-escaped against header injection, its
+title is deliberately generic to avoid disclosing a screening's nature on
+a shared calendar) but is left for that feature's own pass to claim.
+
+INT-5 (the uninvoked `KNOWN_WEBHOOK_DOMAINS` allowlist), INT-28 (a test-
+coverage gap, the query chain re-confirmed org-scoped by direct read this
+pass), and app-review's own INT2-13/25/26/27/28/41/42 were all
+re-verified unchanged against the current code and remain correctly open
+— each is an explicit owner decision already on record in
+`docs/KNOWN_LIMITATIONS.md`, outside this rotation's remit to decide
+unilaterally.
+
+Route count re-enumerated by a from-scratch AST walk (not sampled, not
+trusted from pass 17's count): **74** across the eleven declared route
+files — unchanged since pass 16/17. `historical_import.py`'s own 35
+decorators were each checked individually against the exact
+`Depends(require_permission("integrations.historical_import"))` string
+(`grep -c` on that exact string also returns 35, an exact match).
+`check_route_permissions.py --strict`: 351 routes repo-wide, 0
+errors/warnings. `check_endpoint_permissions.py --strict`: 2,417
+documented handlers, 0 errors/warnings.
+
+**0 fixed by this rotation, 0 new findings left open.** No backend or
+frontend source file needed a change this pass — every real change in the
+delta was already landed and tested by its own (non-security-review)
+commit, and this pass's own contribution was re-verifying each one against
+the current code directly, re-enumerating the route surface, and
+re-confirming every standing open item. Full write-up:
+[`INT-27-integrations.md`](./INT-27-integrations.md) (Pass 18 section).
+
+Completion gate: flake8 (7.4.1) / black (26.10.1) / isort (9.0.2) clean on
+`app/ tests/ alembic/`; `validate_migrations.py --strict` — 869 revisions,
+single head `d3cdca675759`; `check_route_permissions.py --strict` and
+`check_endpoint_permissions.py --strict` both clean (above);
+`generate_schema_docs.py --check` — up to date; scoped backend unit suite
+— 1,632 passed, 1 pre-existing environment-only skip (`py_vapid`); a
+targeted DB-backed run of every test file importing a module this pass's
+diff touched — 522 passed (the feature's usual broad `-k` pattern with no
+marker filter ran roughly 10x slower than prior passes recorded in this
+sandbox and was killed rather than left for hours — flagged explicitly in
+the findings file rather than silently substituted). `npm run typecheck`
+— 0 errors. `npm run lint` (`--max-warnings 10`) — 0 errors, 5 pre-existing
+warnings in an unrelated scheduling test file. `npx vitest run
+src/pages/IntegrationsPage.test.tsx src/pages/IntegrationDetailPage.test.tsx
+src/pages/integrations/historicalImport src/components/integrations` —
+206 passed, 16 files.
+
+Row 27 → ✅ (pending this PR's merge). Next is Feature 28 (Security, audit
+& IP) — re-check `gh api .../pulls` fresh rather than trusting this note.
 
 ### 2026-12-07 — Feature 24 (Meetings & minutes, pass 19) merged (PR #5011); Feature 25 (Messaging & notifications, pass 18): 1 finding fixed (MSG2-37, a CC/BCC bypass of the "cannot be copied" rule), 1 standing low-severity open item fixed (push-dispatcher raw-exception logging), 0 new findings left open
 

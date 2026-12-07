@@ -38,4 +38,17 @@ describe('RichText', () => {
     expect(good).toHaveAttribute('href', 'https://ok.example');
     expect(good).toHaveAttribute('rel', 'noopener noreferrer');
   });
+
+  // A pasted link or file path has no break opportunity, so on a phone it ran
+  // out of the minutes card instead of wrapping. overflow-wrap is inherited,
+  // so the container's class reaches the rich subset's links too.
+  it.each([
+    ['plain text', undefined],
+    ['rich text', 'html' as const],
+  ])('lets a long unbroken token in %s wrap inside its box', (_name, format) => {
+    const url = 'https://drive.example.org/departments/station-12/minutes/2026/attachments/hose-testing-report-final';
+    render(<RichText content={url} format={format} />);
+    // A bare token is the container's own text in both branches.
+    expect(screen.getByText(url)).toHaveClass('wrap-break-word');
+  });
 });
