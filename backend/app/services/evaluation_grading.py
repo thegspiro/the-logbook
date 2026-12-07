@@ -78,7 +78,9 @@ def _result(
 ) -> Dict[str, Any]:
     calculated = grade_for(score, bands)
     # An override naming the calculated grade changes nothing, so it is not
-    # reported as one.
+    # reported as one. The form still stores it (GradePanel keeps a level the
+    # evaluator picked by name), and it becomes a change, needing its reason,
+    # if the ratings later move the calculated grade away from it.
     changed = (
         override_level
         if override_level is not None and override_level != calculated
