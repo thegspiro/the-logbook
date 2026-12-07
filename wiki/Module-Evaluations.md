@@ -481,6 +481,12 @@ another approval (when an approval moves). The new person gets **Evaluation
 Waiting on You** for a step already open; the member is not emailed and sees
 the new name. Each evaluation moved is audited as `evaluation_work_reassigned`.
 
+If an evaluator's account was deleted outright rather than archived, their
+evaluations in progress are left with no evaluator. **Hand over the work of**
+then also lists **Deleted account** _(2026-12-07)_: choosing it hands the
+evaluator's part of each of them, with any draft, to the person you choose.
+Before then such an evaluation could only be deleted.
+
 ## The last review
 
 _(2026-11-20)_ An evaluation page shows a **Last review** card when the member
