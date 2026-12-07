@@ -18,7 +18,7 @@ previous release reads no such column and boots against the downgraded
 database. Hours already claimed stay in admin hours.
 
 Revision ID: 3aa46a733fcb
-Revises: c9f4b7e2a6d3
+Revises: d3cdca675759
 Create Date: 2026-12-07 04:28:00.000000
 """
 
@@ -29,7 +29,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "3aa46a733fcb"
-down_revision: Union[str, None] = "c9f4b7e2a6d3"
+down_revision: Union[str, None] = "d3cdca675759"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
