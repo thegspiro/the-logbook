@@ -167,7 +167,7 @@ export const HistoryImportListPage: React.FC = () => {
                     <div className="min-w-0">
                       <Link
                         to={`/history/import/${item.id}`}
-                        className="text-theme-text-primary touch-target-phone inline-flex items-center font-medium underline-offset-2 hover:underline"
+                        className="text-theme-text-primary touch-target-phone inline-flex items-center font-medium break-all underline-offset-2 hover:underline"
                       >
                         {item.source_filename}
                       </Link>
@@ -193,7 +193,7 @@ export const HistoryImportListPage: React.FC = () => {
                     <div className="min-w-0">
                       <Link
                         to={`/history/import/${item.id}`}
-                        className="text-theme-text-primary touch-target-phone inline-flex items-center font-medium underline-offset-2 hover:underline"
+                        className="text-theme-text-primary touch-target-phone inline-flex items-center font-medium break-all underline-offset-2 hover:underline"
                       >
                         {item.source_filename}
                       </Link>

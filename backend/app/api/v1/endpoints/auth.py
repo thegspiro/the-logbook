@@ -5,7 +5,6 @@ Endpoints for user authentication, registration, and session management.
 """
 
 import copy
-import secrets
 from datetime import datetime, timezone
 from typing import Annotated
 from urllib.parse import urlencode
@@ -117,6 +116,7 @@ from app.services.auth_service import (
 )
 from app.services.branding_service import get_primary_branding
 from app.services.security_monitoring import security_monitor
+from app.utils.constant_time import text_equals
 from app.utils.password_expiry import is_password_expired
 from app.utils.security_notifications import notify_security_event
 
@@ -570,7 +570,7 @@ async def oauth_google_callback(
         not code
         or not state
         or not oauth_state_cookie
-        or not secrets.compare_digest(state, oauth_state_cookie)
+        or not text_equals(state, oauth_state_cookie)
     ):
         return _oauth_fail_redirect("invalid_state")
 
@@ -631,7 +631,7 @@ async def oauth_microsoft_callback(
         not code
         or not state
         or not oauth_state_cookie
-        or not secrets.compare_digest(state, oauth_state_cookie)
+        or not text_equals(state, oauth_state_cookie)
     ):
         return _oauth_fail_redirect("invalid_state")
 
@@ -698,7 +698,7 @@ async def oauth_authentik_callback(
         not code
         or not state
         or not oauth_state_cookie
-        or not secrets.compare_digest(state, oauth_state_cookie)
+        or not text_equals(state, oauth_state_cookie)
     ):
         return _oauth_fail_redirect("invalid_state")
 

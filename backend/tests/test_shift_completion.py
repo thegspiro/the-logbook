@@ -1131,6 +1131,9 @@ class TestTrainingCreditReleaseBoundary:
         db.refresh = AsyncMock()
         service = ShiftCompletionService(db)
         service.get_report = AsyncMock(return_value=report)
+        # The stand-in session cannot run the locking re-read; it hands back
+        # the same report, as the real one refreshes the same object.
+        service._lock_report_for_release = AsyncMock(return_value=report)
         service._trigger_deferred_progress = AsyncMock()
         # Shift evaluation credit follows the review state; it has its own
         # tests against real tables in test_shift_evaluation_credit.py.
@@ -1187,6 +1190,7 @@ class TestTrainingCreditReleaseBoundary:
         db.refresh = AsyncMock()
         service = ShiftCompletionService(db)
         service.get_report = AsyncMock(return_value=report)
+        service._lock_report_for_release = AsyncMock(return_value=report)
         service._trigger_deferred_progress = AsyncMock()
         service._send_notification = AsyncMock()
         service._sync_evaluation_credit = AsyncMock()

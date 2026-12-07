@@ -29,6 +29,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from app.core.config import settings
+from app.utils.constant_time import text_equals
 
 LINK_LIFETIME = timedelta(hours=24)
 #: Longer than any token :func:`sign` makes; anything past it is refused
@@ -135,7 +136,7 @@ def verify(token: str, *, now: Optional[datetime] = None) -> Optional[FileClaim]
         return None
     payload, signature = token.split(".")
     expected = _b64(hmac.new(_key(), payload.encode("ascii"), hashlib.sha256).digest())
-    if not hmac.compare_digest(expected, signature):
+    if not text_equals(expected, signature):
         return None
     try:
         values = json.loads(_unb64(payload))

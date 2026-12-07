@@ -855,7 +855,7 @@ fixed or flagged. One produced a finding:
   the create dialog instead and pinned it with
   `ScreeningRecordForm.linkageNotice.test.tsx`. The underlying gap is the
   existing
-  [`KNOWN_LIMITATIONS.md`](./KNOWN_LIMITATIONS.md#medical-screening--no-per-member-compliance-screen-2026-08-08)
+  [`KNOWN_LIMITATIONS.md`](./KNOWN_LIMITATIONS_RESOLVED.md#medical-screening--no-per-member-compliance-screen-2026-08-08)
   entry, filed 2026-08-08 (the Add Record half was resolved 2026-10-05).
 
 **The rotation's bookkeeping changed** ([#2644](https://github.com/thegspiro/the-logbook/pull/2644)).

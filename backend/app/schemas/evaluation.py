@@ -1422,14 +1422,18 @@ class ResponseWrite(BaseModel):
 
 
 class ReassignmentRequest(BaseModel):
-    """Hand one person's open work in a review period to another."""
+    """Hand one person's open work in a review period to another.
+    ``from_user_id`` is a user's id, or ``no-evaluator`` for the evaluator
+    work a hard-deleted account left behind (see ``ReassignmentHolder``)."""
 
     from_user_id: str = Field(min_length=1, max_length=36)
     to_user_id: str = Field(min_length=1, max_length=36)
 
 
 class ReassignmentHolder(BaseModel):
-    """Someone holding open work in a period, and on how many evaluations."""
+    """Someone holding open work in a period, and on how many evaluations.
+    ``user_id`` ``no-evaluator``, named "Deleted account", stands for the
+    evaluations whose evaluator's account was hard-deleted."""
 
     user_id: str
     name: str
