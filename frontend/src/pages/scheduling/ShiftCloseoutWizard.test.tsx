@@ -263,6 +263,43 @@ describe('trainee reports the department requires', () => {
   });
 });
 
+// App review B19 pass 8 (SCH2-57): a failed load rendered nothing at all, so
+// the officer who tapped Close out saw the button vanish with no way on or
+// back but closing the panel.
+describe('a close-out that could not be loaded', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetState.mockReset();
+    mockGetState.mockRejectedValueOnce(new Error('Server error')).mockResolvedValue(baseState());
+  });
+
+  it('says so, and offers Try again and a way back', async () => {
+    const onCancel = vi.fn();
+    const user = userEvent.setup();
+    renderWithRouter(
+      <ShiftCloseoutWizard
+        shiftId="sh1"
+        unitLabel="Engine 5"
+        tz="UTC"
+        outstandingChecks={0}
+        requireChecks={false}
+        shiftStart="2026-08-19T12:00:00Z"
+        shiftEnd="2026-08-20T00:00:00Z"
+        onCancel={onCancel}
+        onFinalized={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText(/close-out could not be loaded/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCancel).toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('When was everyone on?')).toBeInTheDocument();
+    expect(mockGetState).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('deriveCallTotal', () => {
   it('returns null when nothing has been entered', () => {
     expect(deriveCallTotal({ ems: '', fire: '' })).toBeNull();
