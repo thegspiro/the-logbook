@@ -197,7 +197,7 @@ mypy==2.4.1
 # library's version line: move it when the library moves. httplib2 has no pin
 # above because it arrives through google-api-python-client.
 types-defusedxml==0.7.0.20260504
-types-httplib2==0.32.1.20261122
+types-httplib2==0.32.1.20261204
 types-python-dateutil==2.9.0.20261122
 types-reportlab==5.1.0.20261122
 isort==9.0.2
