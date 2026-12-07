@@ -28,6 +28,8 @@ from app.schemas.grant import (
     CampaignCreate,
     CampaignPublicNameDecision,
     CampaignPublicNameResponse,
+    CampaignPublicNamesDecided,
+    CampaignPublicNamesDecision,
     CampaignResponse,
     CampaignUpdate,
     DonationCreate,
@@ -64,7 +66,11 @@ from app.schemas.grant import (
     PledgeResponse,
     PledgeUpdate,
 )
-from app.services.campaign_public_names import decide_name, list_names
+from app.services.campaign_public_names import (
+    decide_name,
+    decide_names,
+    list_names,
+)
 from app.services.donor_privacy import (
     MANAGE_PERMISSION,
     present_donation,
@@ -1305,6 +1311,57 @@ async def decide_campaign_public_name(
         user_id=str(current_user.id),
     )
     return decided
+
+
+@router.post(
+    "/campaigns/{campaign_id}/public-names/decisions",
+    response_model=CampaignPublicNamesDecided,
+)
+async def decide_campaign_public_names(
+    campaign_id: UUID,
+    data: CampaignPublicNamesDecision,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("fundraising.manage")),
+):
+    """
+    Approve or decline several gifts' names for the public website at once.
+    Each is sent with the name the reviewer was shown. A gift whose name has
+    changed since, or that no longer offers a name, is left as it was and
+    returned under `skipped`; the others are decided.
+
+    **Authentication required**
+    **Requires permission: fundraising.manage**
+    """
+    organization_id = str(current_user.organization_id)
+    campaign = await FundraisingService(db).get_campaign(
+        campaign_id=str(campaign_id), organization_id=organization_id
+    )
+    if not campaign:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found"
+        )
+    decided, skipped = await decide_names(
+        db,
+        organization_id,
+        str(campaign.id),
+        {str(entry.donation_id): entry.name for entry in data.names},
+        data.decision,
+    )
+    if decided:
+        # Ids, not names, as for a single decision.
+        await log_audit_event(
+            db=db,
+            event_type="campaign_public_names_decided",
+            event_category="fundraising",
+            severity="info",
+            event_data={
+                "campaign_id": str(campaign.id),
+                "donation_ids": [str(row["donation_id"]) for row in decided],
+                "decision": data.decision,
+            },
+            user_id=str(current_user.id),
+        )
+    return {"decided": decided, "skipped": skipped}
 
 
 @router.get("/donors", response_model=list[DonorResponse])

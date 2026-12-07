@@ -33,6 +33,7 @@ import httpx
 
 from app.models.integration import Integration
 from app.services.integration_services.base import create_integration_client
+from app.utils.constant_time import text_equals
 
 API_BASE = "https://api.zeffy.com/api/v1"
 
@@ -108,7 +109,7 @@ def verify_signature(
     expected = hmac.new(
         secret.encode(), f"{timestamp}.".encode() + raw_body, hashlib.sha256
     ).hexdigest()
-    return any(hmac.compare_digest(expected, candidate) for candidate in signatures)
+    return any(text_equals(expected, candidate) for candidate in signatures)
 
 
 # ======================================================================

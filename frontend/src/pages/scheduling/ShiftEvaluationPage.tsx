@@ -123,8 +123,14 @@ const ShiftEvaluationPage: React.FC = () => {
     : `/scheduling?tab=shift-reports&shift=${encodeURIComponent(shiftId)}&view=create`;
   const backLabel = outside ? 'Back to outside shifts' : 'Back to shift report';
 
+  // Only the newest load may paint. Moving to another crew member, or to
+  // another form, before the last load answered otherwise let the slower
+  // answer land last and show one member's form under another's address,
+  // where an autosave would file it against the member now addressed.
+  const loadSeq = useRef(0);
   const load = useCallback(
     async (chosenTemplate?: string) => {
+      const seq = ++loadSeq.current;
       const [loaded, shiftRoster] = outside
         ? await Promise.all([
             shiftEvaluationService.getOutsideForm(entryId, scopeKey, chosenTemplate),
@@ -134,6 +140,7 @@ const ShiftEvaluationPage: React.FC = () => {
             shiftEvaluationService.getForm(shiftId, memberParam, scopeKey, chosenTemplate),
             shiftEvaluationService.getRoster(shiftId),
           ]);
+      if (seq !== loadSeq.current) return;
       setForm(loaded);
       setRoster(shiftRoster);
       setDraft(draftFrom(loaded));

@@ -10,6 +10,10 @@
  *
  * A decision is saved as it is made, not with the dialog's Save, so it is
  * never lost with an abandoned form.
+ *
+ * Several names can be ticked and decided together. Each goes to the server
+ * with the text shown here, so a batch cannot approve a name nobody read:
+ * the server leaves a changed one alone and says which.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -37,16 +41,32 @@ const STATUS_CLASS: Record<PublicNameStatus, string> = {
   [PublicNameStatus.DECLINED]: 'bg-slate-200 text-slate-900 dark:bg-slate-500/30 dark:text-slate-100',
 };
 
+/** `deciding` holds a gift's id while one name is being saved, or this while a batch is. */
+const BATCH = 'batch';
+
 export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps> = ({ campaignId }) => {
   const tz = useTimezone();
   const [names, setNames] = useState<CampaignPublicName[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [deciding, setDeciding] = useState<string | null>(null);
+  // Gift id to the name that was ticked. A tick is consent to that text only.
+  const [selected, setSelected] = useState<ReadonlyMap<string, string>>(new Map());
 
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      setNames(await fundraisingService.listCampaignPublicNames(campaignId));
+      const loaded = await fundraisingService.listCampaignPublicNames(campaignId);
+      setNames(loaded);
+      // A reload can bring a gift back under a different name. Its tick was
+      // made against the old one, so it is dropped, not carried to the new.
+      setSelected(
+        (prev) =>
+          new Map(
+            loaded
+              .filter((row) => prev.get(row.donationId) === row.name)
+              .map((row) => [row.donationId, row.name] as const)
+          )
+      );
     } catch (err: unknown) {
       setLoadError(getErrorMessage(err, 'Could not load the names'));
     }
@@ -75,7 +95,59 @@ export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps>
     }
   };
 
-  const waiting = (names ?? []).filter((row) => row.status === PublicNameStatus.PENDING).length;
+  const toggle = (entry: CampaignPublicName) => {
+    setSelected((prev) => {
+      const next = new Map(prev);
+      if (!next.delete(entry.donationId)) next.set(entry.donationId, entry.name);
+      return next;
+    });
+  };
+
+  const decideSelected = async (decision: 'approved' | 'declined') => {
+    const chosen = (names ?? []).filter((row) => selected.get(row.donationId) === row.name);
+    if (chosen.length === 0) return;
+    setDeciding(BATCH);
+    try {
+      const { decided, skipped } = await fundraisingService.decideCampaignPublicNames(
+        campaignId,
+        chosen.map((row) => ({ donationId: row.donationId, name: row.name })),
+        decision
+      );
+      const byId = new Map(decided.map((row) => [row.donationId, row]));
+      setNames((prev) => (prev ?? []).map((row) => byId.get(row.donationId) ?? row));
+      setSelected(new Map());
+      if (decided.length > 0) {
+        toast.success(
+          `${decided.length} ${decided.length === 1 ? 'name' : 'names'} ${decision === 'approved' ? 'approved' : 'declined'}`
+        );
+      }
+      if (skipped.length > 0) {
+        toast.error(
+          `${skipped.length} ${skipped.length === 1 ? 'name was' : 'names were'} left as ${skipped.length === 1 ? 'it was' : 'they were'}: the gift changed after this list was loaded. The list has been reloaded.`
+        );
+        await load();
+      }
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not save the decisions'));
+      await load();
+    } finally {
+      setDeciding(null);
+    }
+  };
+
+  const waitingRows = (names ?? []).filter((row) => row.status === PublicNameStatus.PENDING);
+  const waiting = waitingRows.length;
+  const allWaitingSelected = waiting > 0 && waitingRows.every((row) => selected.has(row.donationId));
+  const selectWaiting = () => {
+    setSelected((prev) => {
+      const next = new Map(prev);
+      for (const row of waitingRows) {
+        if (allWaitingSelected) next.delete(row.donationId);
+        else next.set(row.donationId, row.name);
+      }
+      return next;
+    });
+  };
 
   return (
     <section aria-labelledby={`campaign-${campaignId}-names-heading`} className="space-y-2">
@@ -111,10 +183,57 @@ export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps>
               ? 'Every name has been reviewed.'
               : `${waiting} ${waiting === 1 ? 'name is' : 'names are'} waiting for review.`}
           </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {waiting > 0 && (
+              <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="form-checkbox"
+                  checked={allWaitingSelected}
+                  disabled={deciding !== null}
+                  onChange={selectWaiting}
+                />
+                Select all waiting
+              </label>
+            )}
+            {selected.size > 0 && (
+              <>
+                <span role="status" className="text-theme-text-secondary text-sm">
+                  {selected.size} selected
+                </span>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={deciding !== null}
+                  onClick={() => void decideSelected('approved')}
+                >
+                  Approve selected
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={deciding !== null}
+                  onClick={() => void decideSelected('declined')}
+                >
+                  Decline selected
+                </button>
+              </>
+            )}
+          </div>
           <ul className="divide-theme-surface-border border-theme-surface-border divide-y rounded-md border">
             {names.map((entry) => (
-              <li key={entry.donationId} className="flex flex-wrap items-center justify-between gap-2 p-3">
-                <div className="min-w-0">
+              <li key={entry.donationId} className="flex flex-wrap items-center gap-2 p-3">
+                <label className="touch:min-h-11 touch:min-w-11 flex items-center justify-center">
+                  <input
+                    type="checkbox"
+                    className="form-checkbox"
+                    aria-label={`Select ${entry.name}`}
+                    checked={selected.has(entry.donationId)}
+                    disabled={deciding !== null}
+                    onChange={() => toggle(entry)}
+                  />
+                </label>
+                <div className="min-w-0 flex-1">
                   <p className="text-theme-text-primary text-sm font-medium break-words">{entry.name}</p>
                   <p className="text-theme-text-secondary text-sm">
                     Gift of {formatDate(entry.donationDate, tz)}{' '}

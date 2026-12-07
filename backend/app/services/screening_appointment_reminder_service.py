@@ -2,16 +2,23 @@
 
 Each day, a member whose screening is scheduled for tomorrow — tomorrow in
 the department's own timezone — is emailed the date, the office from the
-physicals information page and a link to that page.
+physicals information page and a link to that page. An applicant is too
+(owner, 2026-12-07), with their private physicals link in place of the
+members' page, which needs a sign-in they do not have.
 
 Who is reminded:
 
-* the record is a member's (``user_id``), its status is *scheduled*, and its
-  scheduled date is tomorrow. The status is ciphertext (MS-18), so the
-  database narrows by date and the status is compared after decryption;
-* the member is current, has an address, and has not muted
+* the record's status is *scheduled* and its scheduled date is tomorrow. The
+  status is ciphertext (MS-18), so the database narrows by date and the
+  status is compared after decryption;
+* for a member's record (``user_id``, including one carried across from an
+  applicant), the member is current, has an address, and has not muted
   ``EmailKind.TRAINING_REMINDERS`` — the choice every screening email
   honours;
+* for an applicant's record, the applicant is in this department and still in
+  the pipeline (``OPEN_PROSPECT_STATUSES``), the same test that decides
+  whether their private link still opens. They are emailed at the address on
+  their application; an applicant has no notification preferences to honour;
 * the confirmation for that date did not go out in the last 24 hours. An
   appointment booked this afternoon for tomorrow has just been confirmed, and
   a second email about it the same evening says nothing new.
@@ -48,8 +55,10 @@ from app.models.medical_screening import (
     ScreeningScheduleNotice,
     ScreeningStatus,
 )
+from app.models.membership_pipeline import ProspectiveMember
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.services import email_templates_medical_screening as templates
+from app.services import screening_info_links as info_links
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -83,6 +92,7 @@ class _Due:
     member_email: Optional[str]
     member_name: str
     receives_email: bool
+    info_url: str
     scheduled_time: Optional[time] = None
 
 
@@ -105,7 +115,6 @@ class ScreeningAppointmentReminderService:
             select(ScreeningRecord).where(
                 ScreeningRecord.organization_id == organization_id,
                 ScreeningRecord.scheduled_date == on,
-                ScreeningRecord.user_id.is_not(None),
             )
         )
         scheduled = ScreeningStatus.SCHEDULED.value
@@ -154,6 +163,25 @@ class ScreeningAppointmentReminderService:
         )
         return {str(user.id): user for user in rows.scalars().all()}
 
+    async def _open_applicants(
+        self, organization_id: str, prospect_ids: Set[str]
+    ) -> Dict[str, ProspectiveMember]:
+        """The applicants still in the pipeline, in this department."""
+        if not prospect_ids:
+            return {}
+        rows = await self.db.execute(
+            select(ProspectiveMember).where(
+                ProspectiveMember.organization_id == organization_id,
+                ProspectiveMember.id.in_(prospect_ids),
+            )
+        )
+        return {
+            str(applicant.id): applicant
+            for applicant in rows.scalars().all()
+            if str(getattr(applicant.status, "value", applicant.status))
+            in info_links.OPEN_PROSPECT_STATUSES
+        }
+
     async def _claim(self, organization_id: str, record_id: str, on: date) -> bool:
         """Insert the send row; False if another run already has it."""
         try:
@@ -188,34 +216,60 @@ class ScreeningAppointmentReminderService:
             **templates.office_variables(office),
             "office_details_html": details_html,
             "office_details_text": details_text,
-            "info_url": f"{settings.FRONTEND_URL}{INFO_PAGE_PATH}",
+            "info_url": item.info_url,
         }
 
     async def _items(
         self, org: Organization, records: List[ScreeningRecord]
     ) -> List[_Due]:
         org_id = str(org.id)
+        # A record carried across to membership keeps its prospect id beside
+        # the new user id; the member is who is reminded then, as with the
+        # confirmation.
         members = await self._current_members(
-            org_id, {str(record.user_id) for record in records}
+            org_id, {str(record.user_id) for record in records if record.user_id}
+        )
+        applicants = await self._open_applicants(
+            org_id,
+            {
+                str(record.prospect_id)
+                for record in records
+                if not record.user_id and record.prospect_id
+            },
         )
         department_required = department_required_kinds(org)
+        members_page = f"{settings.FRONTEND_URL}{INFO_PAGE_PATH}"
         items: List[_Due] = []
         for record in records:
-            member = members.get(str(record.user_id))
-            if member is None:
-                continue
+            if record.user_id:
+                member = members.get(str(record.user_id))
+                if member is None:
+                    continue
+                email = member.email
+                name = member.preferred_name or member.first_name or ""
+                info_url = members_page
+                receives = member_receives_email(
+                    getattr(member, "notification_preferences", None),
+                    EmailKind.TRAINING_REMINDERS,
+                    department_required,
+                )
+            else:
+                applicant = applicants.get(str(record.prospect_id))
+                if applicant is None:
+                    continue
+                email = applicant.email
+                name = applicant.first_name or ""
+                info_url = info_links.page_url(org_id, str(applicant.id))
+                receives = True
             items.append(
                 _Due(
                     record_id=str(record.id),
                     screening_name=await screening_display_name(self.db, record),
-                    member_email=member.email,
-                    member_name=member.preferred_name or member.first_name or "",
+                    member_email=email,
+                    member_name=name,
                     scheduled_time=record.scheduled_time,
-                    receives_email=member_receives_email(
-                        getattr(member, "notification_preferences", None),
-                        EmailKind.TRAINING_REMINDERS,
-                        department_required,
-                    ),
+                    info_url=info_url,
+                    receives_email=receives,
                 )
             )
         return items

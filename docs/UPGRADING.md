@@ -1216,6 +1216,22 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### A form with a required Member Lookup cannot be put on its link (2026-12-07)
+
+Nothing blocks a restart and no migration is involved. A form's link never
+shows a Member Lookup question, so a form that requires one could not be
+answered there. Four changes are now refused with a sentence naming the
+question: publishing such a form with **Public Access** on, turning **Public Access**
+on once it is published, adding a required Member Lookup to a form that is on
+its link, and making one required there. The API answers 400, as it does for
+other refused form edits.
+
+A form that is already published, public and has a required Member Lookup is
+not changed: it keeps accepting answers without that question, and can still
+be edited. Nothing lists those forms. If the department has one, make the
+question optional, or turn **Public Access** off and fill the form in from
+**Preview & Submit**.
+
 ### `/health` answers 503 when the database is lost; production MySQL flushes every commit; uploads volume ownership; document files cleaned up later (2026-12-06)
 
 Nothing blocks a restart and no migration is involved.

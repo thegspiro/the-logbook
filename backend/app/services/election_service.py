@@ -83,6 +83,7 @@ from app.services.email_theme import (
     WRAP_STYLE,
     with_subline,
 )
+from app.utils.constant_time import text_equals
 from app.utils.election_pdf_style import department_identity
 from app.utils.membership import (
     configured_tiers,
@@ -2676,7 +2677,7 @@ class ElectionService:
         )
         salt = election.voter_anonymity_salt or ""
         return any(
-            hmac.compare_digest(
+            text_equals(
                 voting_token.voter_hash,
                 self._generate_voter_hash(user_id, election.id, salt),
             )
@@ -2948,7 +2949,7 @@ class ElectionService:
                 # Signed with a key that is no longer configured.
                 tampered.append(str(vote.id))
                 continue
-            if recorded in (None, current_id) and hmac.compare_digest(
+            if recorded in (None, current_id) and text_equals(
                 vote.vote_signature, self._sign_vote(vote, current_key)
             ):
                 if vote.deleted_at is None:
@@ -2957,9 +2958,7 @@ class ElectionService:
             if legacy_key is None or recorded == current_id:
                 tampered.append(str(vote.id))
                 continue
-            if not hmac.compare_digest(
-                vote.vote_signature, self._sign_vote(vote, legacy_key)
-            ):
+            if not text_equals(vote.vote_signature, self._sign_vote(vote, legacy_key)):
                 tampered.append(str(vote.id))
                 continue
             if not cutover_loaded:
