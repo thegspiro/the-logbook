@@ -51,6 +51,7 @@ const PAGE: ScreeningInfoPage = {
     },
   ],
   documents_folder_id: null,
+  admin_hours_category_id: null,
 };
 
 const renderAt = (path: string) =>

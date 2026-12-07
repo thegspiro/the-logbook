@@ -340,11 +340,12 @@ def _grade(
         # inside its grace period (negative days) still counts as compliant
         # and lapses soon. `get_expiring_soon` lists exactly these; keep the
         # two in step.
-        if (
+        expiring_soon = (
             is_compliant
             and days_until_exp is not None
             and days_until_exp <= EXPIRING_SOON_DAYS
-        ):
+        )
+        if expiring_soon:
             expiring_soon_count += 1
 
         self_recorded = bool(latest and latest.self_recorded)
@@ -364,6 +365,7 @@ def _grade(
                 expiration_from_frequency=deadline.from_frequency,
                 days_until_expiration=days_until_exp,
                 in_grace_period=in_grace,
+                expiring_soon=expiring_soon,
                 grace_period_ends=deadline.lapses_on if in_grace else None,
                 status=latest.status if latest else None,
                 self_recorded=self_recorded,
@@ -894,6 +896,23 @@ class MedicalScreeningService:
             )
         return held
 
+    async def applicable_requirements(
+        self, organization_id: str, user_id: Optional[str] = None
+    ) -> List[ScreeningRequirement]:
+        """The active requirements a member is graded on.
+
+        With no ``user_id`` (a prospect), every active requirement. The one
+        rule ``get_compliance_status`` and the member's own physicals page
+        both use, so the page offers exactly what the grade counts.
+        """
+        requirements = await self.list_requirements(organization_id, is_active=True)
+        if user_id and any(_requirement_roles(r) for r in requirements):
+            held = (await self._position_keys(organization_id, user_id)).get(
+                str(user_id), set()
+            )
+            requirements = _applicable_requirements(requirements, held)
+        return requirements
+
     async def get_compliance_status(
         self,
         organization_id: str,
@@ -909,13 +928,7 @@ class MedicalScreeningService:
         listing none applies to everyone. A prospect holds no positions and is
         graded on every requirement.
         """
-        # Get active requirements
-        requirements = await self.list_requirements(organization_id, is_active=True)
-        if user_id and any(_requirement_roles(r) for r in requirements):
-            held = (await self._position_keys(organization_id, user_id)).get(
-                str(user_id), set()
-            )
-            requirements = _applicable_requirements(requirements, held)
+        requirements = await self.applicable_requirements(organization_id, user_id)
 
         # Get records for this subject
         records = await self.list_records(

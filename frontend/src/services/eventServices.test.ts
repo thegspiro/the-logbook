@@ -188,8 +188,18 @@ describe('eventService', () => {
 
       const result = await eventService.getEventRSVPs('e1');
 
-      expect(mockGet).toHaveBeenCalledWith('/events/e1/rsvps', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/events/e1/rsvps', { params: { skip: 0, limit: 200 } });
       expect(result).toEqual(rsvps);
+    });
+
+    it('reads past the first page, so a large roster is not cut short', async () => {
+      const full = Array.from({ length: 200 }, (_, i) => ({ id: `r${i}` }));
+      mockGet.mockResolvedValueOnce({ data: full }).mockResolvedValueOnce({ data: [{ id: 'last' }] });
+
+      const result = await eventService.getEventRSVPs('e1');
+
+      expect(mockGet).toHaveBeenLastCalledWith('/events/e1/rsvps', { params: { skip: 200, limit: 200 } });
+      expect(result).toHaveLength(201);
     });
 
     it('should pass status_filter param', async () => {
@@ -197,7 +207,9 @@ describe('eventService', () => {
 
       await eventService.getEventRSVPs('e1', 'attending');
 
-      expect(mockGet).toHaveBeenCalledWith('/events/e1/rsvps', { params: { status_filter: 'attending' } });
+      expect(mockGet).toHaveBeenCalledWith('/events/e1/rsvps', {
+        params: { status_filter: 'attending', skip: 0, limit: 200 },
+      });
     });
   });
 
