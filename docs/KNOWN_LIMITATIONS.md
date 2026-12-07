@@ -282,16 +282,19 @@ prose (#4437) ran the full suite.
   in `scripts/ci_changed_areas.py` and summarized under "What CI Runs, by What
   Changed" in `CLAUDE.md`. The lint jobs, Migration Chain, the docs link check
   and both unit suites always run.
-- **`main` runs one CI run at a time, in full, and it is never cancelled.** Of
-  the merges that land while it runs, only the newest waits; the ones between
-  get no run of their own.
-- **MariaDB 10.11 is tested on `main`, in the merge queue and on a manual run,
-  not on pull requests.** Pull requests test MySQL 8.0.
+- **A push to `main` cancels the previous push run.** It still runs Migration
+  Chain, both unit suites, static checks and PWA smoke. Neither the nightly
+  full run (04:23 UTC) nor a manual run is cancelled by a push.
+- **Database-backed integration and contract tests, Chromium and WebKit E2E,
+  and Docker container tests run together on nightly, merge queue, and manual
+  CI.** The existing path rules still apply on PRs. PR database jobs use MySQL
+  8.0. The full runs use both MySQL 8.0 and MariaDB 10.11.
 
 ### Accepted
 
-- **A break that only a skipped suite can see is found after the merge, on
-  `main`.** That covers MariaDB-only SQL (`docker-compose.arm.yml` ships
+- **A break that only a skipped suite can see may wait for the nightly full
+  run, plus queue time.** Run full CI manually on `main` for immediate
+  validation. That covers MariaDB-only SQL (`docker-compose.arm.yml` ships
   MariaDB), and a suite skipped by area that turns out to depend on the other
   side. Two cases of the second kind are known and were measured: no Playwright
   spec reads outside `frontend/`, and the backend tests that parse frontend
@@ -394,6 +397,32 @@ What it depends on and leaves open:
   Turning the setting off returns to the position of 2026-11-16: `main` can
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
+
+## Found by the December 5 – 6 Documentation Pass (2026-12-06)
+
+Found while checking the docs against the code for #4955 to #4998. Neither was
+fixed in this pass: each changes how a deployment runs its database, which is
+an owner decision, not a correction to wording.
+
+**Open:**
+
+- **The ARM override drops the production MySQL durability flags** (#4990).
+  `docker-compose.prod.yml` and `docker-compose.minimal.yml` now run MySQL
+  with `innodb_flush_log_at_trx_commit=1`, `sync_binlog=1` and binary logs
+  kept for `MYSQL_BINLOG_EXPIRE_SECONDS`. `docker-compose.arm.yml` sets its own
+  MariaDB `command`, and Compose replaces a `command` rather than merging it,
+  so an ARM production stack layered last runs without binary logs. MariaDB's
+  own default already flushes every commit, so only point-in-time recovery is
+  lost. **Decision needed:** whether the ARM override should carry the same
+  flags.
+- **The Unraid templates still trade durability for speed** (#4990).
+  `unraid/docker-compose-unraid.yml` and
+  `unraid/docker-compose-build-from-source.yml` still pass `--skip-log-bin`
+  and `--innodb_flush_log_at_trx_commit=2`, so a power loss can lose up to
+  about a second of committed writes and there are no binary logs. Unraid is a
+  documented production path. `docs/BACKUP.md` and wiki `Backup-Recovery` say
+  so. **Decision needed:** whether to change the templates, given the binary
+  logs' disk use on a typical Unraid array.
 
 ## Found by the December 4 – 5 Documentation Pass (2026-12-05)
 
@@ -11544,8 +11573,12 @@ allowed, but a bulk approval skips them silently: five selected, "Approved 3
 entries", and nothing says why two are left.
 
 **The decision:** hide or disable the controls on one's own entries when
-self-approval is off, and have the bulk result say how many were left for
-another approver (the response does not report it today).
+self-approval is off.
+
+**Half fixed (2026-12-06, #4998, AH21-5):** the bulk result now says how many
+were left for another approver ("Approved 1 entry (1 of your own left for
+another approver)"), from a new `skipped_self` count in the response. The
+controls are still offered on one's own entries.
 
 ### AH2-5 — A retired category cannot be brought back from the screen
 
@@ -12900,17 +12933,20 @@ application.
 
 Details in `docs/app-review/messaging.md` → Pass 8.
 
-### MSG2-37 — A scheduled screening email can still be copied
+### MSG2-37 — A scheduled screening email can still be copied — ✅ Fixed (security review, Feature 25 pass 18, 2026-12-06)
 
 The template editor refuses CC on the medical-screening email and says it is
 "sent to the member alone and cannot be copied". The scheduled sender now
-drops the template's default copies for it (MSG2-34).
-`POST /email-templates/schedule` still accepts `cc_emails` and `bcc_emails`
-typed for one email, and the sender honours them.
-
-**The decision:** whether "cannot be copied" covers scheduling, so that the
-endpoint refuses copies on recipient-only types, and whether the medical type
-should be schedulable at all.
+drops the template's default copies for it (MSG2-34), but
+`POST /email-templates/schedule` still accepted `cc_emails` and `bcc_emails`
+typed directly for one email, and the sender honoured them — the same leak
+the editor refuses, reachable through the other entry point. The flagged
+question ("whether 'cannot be copied' covers scheduling") is answered yes,
+consistent with the editor's own rule and with `is_never_copied` (which also
+covers the credential-carrying `ALWAYS_SENT_TYPES`, not only the medical
+ones): `schedule_email` now rejects `cc_emails`/`bcc_emails` on any
+never-copied template type with a 400, before the row is ever created. See
+`tests/test_scheduled_email_never_copied_guard.py`.
 
 ## Messaging — Decisions From App Review B10 Pass 7 (2026-11-30)
 

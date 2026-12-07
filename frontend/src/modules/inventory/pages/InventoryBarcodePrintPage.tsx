@@ -699,7 +699,11 @@ const InventoryBarcodePrintPage: React.FC = () => {
           if (rows.length < MAX_LABEL_BATCH) break;
         }
         if (matched.length === 0) {
-          setError('No active items match these filters.');
+          setError(
+            printRequest.filters.active_only === false
+              ? 'No items match these filters.'
+              : 'No active items match these filters.'
+          );
           return;
         }
         // An item added while paging shifts the offsets and can repeat a row

@@ -495,7 +495,7 @@ icon beside an uploaded file, select it, and the "Remove file" / "Keep it"
 confirmation. Any take that says files can only be uploaded and downloaded is
 dated.]**
 
-**[SCREENSHOT NEEDED]:** _The Attachments panel for a training record showing an uploaded certificate with a Download link, the bin icon beside it, and an Upload button._
+![Training record attachments with an uploaded certificate, Download and delete controls, and Upload certificate](../training/images/02-79-training-attachments.png)
 
 ### FINALIZING A TRAINING SESSION (9:00 – 9:30)
 
@@ -527,7 +527,7 @@ confirmation" and moved from step 3 to step 2 when Create Session became the
 training-event form (#4347). The training card on the event page is now the
 read-only **Training details** card; **Review and approve** is still on it.]**
 
-**[SCREENSHOT NEEDED]:** _The training-event form's Training Info step, Training completion fieldset, with the **Require sign-off** checkbox and its helper text (guide image `02-91-session-confirmation-toggle`, queued for replacement)._
+![Training completion settings with the Require sign-off checkbox and its explanation](../training/images/02-91-session-confirmation-toggle.png)
 
 > "Use the default for routine drills you want closed out the moment you
 > finalize. Turn it on only when a second officer must sign off."

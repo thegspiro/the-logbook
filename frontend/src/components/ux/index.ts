@@ -53,5 +53,4 @@ export { default as DateTimeQuarterHour } from './DateTimeQuarterHour';
 export { DraftRestoredNotice } from './DraftRestoredNotice';
 
 // Information
-export { WhatsNew } from './WhatsNew';
 export { LinkifiedText } from './LinkifiedText';

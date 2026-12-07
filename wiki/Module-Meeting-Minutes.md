@@ -316,7 +316,12 @@ period, waived meetings and meetings during leave, and a **Voting** column.
   checkbox, ticked by default, and the fields the policy asks for), from the
   event page, the dashboard or the events list. Unticked, it calls
   `POST /meetings/waiver-requests/declined-without-asking` and no reminder
-  follows; a later Going or waitlisted RSVP withdraws a pending request. One
+  follows; a later Going or waitlisted RSVP withdraws a pending request.
+  _(2026-12-05, #4973)_ Declining a whole series of meetings asks about each
+  future meeting the member can ask about, one request each
+  (`GET /meetings/waiver-requests/series-eligibility`), and the event's
+  **Attendance** tab shows **Excuse pending**, **Excused**, **Excuse denied**
+  or **Excuse expired** beside a Not Going line, never the reason. One
   left on Not going without a request is reminded once, 24 hours before the deadline, in the
   app and by email (Event reminders), by the
   `attendance_waiver_decline_reminders` task. The member guide is
