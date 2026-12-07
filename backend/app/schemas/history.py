@@ -29,6 +29,7 @@ from app.models.history import (
     PublicationLevel,
     RelationType,
     RevisionKind,
+    StationFate,
     TitleSource,
 )
 
@@ -409,7 +410,9 @@ class PositionOption(BaseModel):
 
 
 class ClearanceSubmit(BaseModel):
-    record_type: Literal["member", "media", "document", "apparatus", "event", "article"]
+    record_type: Literal[
+        "member", "media", "document", "apparatus", "event", "article", "station"
+    ]
     record_id: str
     purpose: ClearancePurpose = ClearancePurpose.PUBLIC
 
@@ -441,6 +444,7 @@ class ClearanceReview(BaseModel):
         "ApparatusMemberView",
         "EventMemberView",
         "ArticleMemberView",
+        "StationMemberView",
     ]
 
 
@@ -633,6 +637,18 @@ class ApparatusTagsReplace(BaseModel):
     apparatus_ids: list[str] = Field(max_length=200)
 
 
+class StationTag(BaseModel):
+    """A station a photo, document or article is linked to. Only stations the
+    caller may read are listed."""
+
+    station_id: str
+    name: str
+
+
+class StationTagsReplace(BaseModel):
+    station_ids: list[str] = Field(max_length=100)
+
+
 # ----------------------------------------------------------------------
 # Photos and media
 # ----------------------------------------------------------------------
@@ -675,6 +691,7 @@ class _MediaCatalogue(BaseModel):
     mime_type: Optional[str]
     publication_level: PublicationLevel
     apparatus: list[ApparatusTag] = Field(default_factory=list)
+    stations: list[StationTag] = Field(default_factory=list)
     #: The events this item belongs to that the caller may read.
     events: list[EventSummary] = Field(default_factory=list)
 
@@ -894,6 +911,7 @@ class _DocumentCatalogue(BaseModel):
     mime_type: Optional[str]
     publication_level: PublicationLevel
     apparatus: list[ApparatusTag] = Field(default_factory=list)
+    stations: list[StationTag] = Field(default_factory=list)
     #: The events this document belongs to that the caller may read.
     events: list[EventSummary] = Field(default_factory=list)
 
@@ -1059,6 +1077,9 @@ class DesignationResponse(BaseModel):
     designation: str
     station_id: Optional[str]
     station_name: Optional[str]
+    #: Whether ``station_name`` may link to the station's page: the name
+    #: shows whatever the station's level.
+    station_readable: bool = False
     start_date: Optional[date]
     start_precision: DatePrecision
     start_circa: bool
@@ -1199,6 +1220,146 @@ class FleetApparatusCreate(BaseModel):
     fleet_apparatus_id: str = Field(max_length=36)
 
 
+# --- Phase 8: stations ---
+
+
+class StationNameWrite(_PartialSpanWrite):
+    name: str = Field(min_length=1, max_length=150)
+    number: Optional[str] = Field(default=None, max_length=20)
+
+
+class StationNameResponse(BaseModel):
+    id: str
+    name: str
+    number: Optional[str]
+    start_date: Optional[date]
+    start_precision: DatePrecision
+    start_circa: bool
+    end_date: Optional[date]
+    end_precision: DatePrecision
+    end_circa: bool
+
+
+class _StationCatalogue(BaseModel):
+    id: str
+    name: str
+    number: Optional[str]
+    address: Optional[str]
+    opened_date: Optional[date]
+    opened_precision: DatePrecision
+    opened_circa: bool
+    closed_date: Optional[date]
+    closed_precision: DatePrecision
+    closed_circa: bool
+    fate: StationFate
+    current_use: Optional[str]
+    description: Optional[str]
+    source_id: Optional[str]
+    source_name: Optional[str]
+    #: Earlier and later names and numbers, oldest first.
+    names: list[StationNameResponse]
+    #: "1911–1972", "1950–present", or none when no dates are known.
+    span: Optional[str]
+    #: Retired from the pickers; says nothing about the building.
+    is_retired: bool
+    publication_level: PublicationLevel
+    #: Set when the address asked for was a station merged into this one.
+    redirected_from: Optional[str] = None
+
+
+class StationMemberView(_StationCatalogue):
+    """What a member reading published history receives: no research notes
+    and no link to the Facilities record."""
+
+    view: Literal["member"] = "member"
+
+
+class StationFullView(_StationCatalogue):
+    view: Literal["full"] = "full"
+    research_notes: Optional[str]
+    facility_id: Optional[str]
+    #: The facility's name, when linked to one that still exists.
+    facility_label: Optional[str]
+    published_at: Optional[datetime]
+    revision_number: int
+    public_revision_number: Optional[int]
+    public_changes_pending: bool
+    clearance_required: bool
+    cleared_for_public: bool
+    clearance: Optional[ClearanceRequestResponse]
+    can_edit: bool
+    can_publish: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+StationView = Union[StationFullView, StationMemberView]
+
+
+class StationSummary(BaseModel):
+    id: str
+    name: str
+    number: Optional[str]
+    address: Optional[str]
+    span: Optional[str]
+    fate: StationFate
+    is_retired: bool
+    publication_level: PublicationLevel
+
+
+class StationList(BaseModel):
+    items: list[StationSummary]
+    total: int
+
+
+class _StationFields(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=150)
+    number: Optional[str] = Field(default=None, max_length=20)
+    address: Optional[str] = Field(default=None, max_length=255)
+    opened_date: Optional[date] = None
+    opened_precision: Optional[DatePrecision] = None
+    opened_circa: Optional[bool] = None
+    closed_date: Optional[date] = None
+    closed_precision: Optional[DatePrecision] = None
+    closed_circa: Optional[bool] = None
+    fate: Optional[StationFate] = None
+    current_use: Optional[str] = Field(default=None, max_length=255)
+    description: Optional[str] = _TEXT
+    research_notes: Optional[str] = _TEXT
+    source_id: Optional[str] = Field(default=None, max_length=36)
+
+
+class StationUpdate(_StationFields):
+    #: Replaces every name over time when sent; left alone when omitted.
+    names: Optional[list[StationNameWrite]] = Field(default=None, max_length=50)
+    #: Forced to substantial when anything a reader sees changes.
+    edit_kind: EditKind = "minor"
+    edit_note: Optional[str] = Field(default=None, max_length=2000)
+
+
+class StationFacilityOption(BaseModel):
+    """A Facilities record a station can be started from or linked to."""
+
+    id: str
+    name: str
+    facility_number: Optional[str]
+    address: Optional[str]
+    #: Its facility type is in the Station category.
+    is_station: bool
+    is_archived: bool
+    #: The History station already linked to it, if any.
+    history_station_id: Optional[str]
+
+
+class StationFromFacility(BaseModel):
+    facility_id: str = Field(max_length=36)
+
+
+class StationFacilityLink(BaseModel):
+    #: None unlinks.
+    facility_id: Optional[str] = Field(default=None, max_length=36)
+
+
 # --- Phase 5: events ---
 
 
@@ -1219,6 +1380,9 @@ class _EventCatalogue(EventSummary):
     event_type_id: Optional[str]
     source_id: Optional[str]
     source_name: Optional[str]
+    #: Whether ``station_name`` may link to the station's page: the name
+    #: shows whatever the station's level.
+    station_readable: bool = False
     #: Each link only where the caller may read the record it points at.
     members: list[EventMemberLink]
     apparatus: list[ApparatusTag]
@@ -1302,6 +1466,8 @@ TimelineKind = Literal[
     "line_of_duty",
     "title",
     "designation",
+    "station_opened",
+    "station_closed",
 ]
 
 
@@ -1324,7 +1490,7 @@ class TimelineEntry(BaseModel):
     end_circa: bool
     label: str
     detail: Optional[str]
-    record_type: Literal["event", "apparatus", "member"]
+    record_type: Literal["event", "apparatus", "member", "station"]
     record_id: str
     event_type_id: Optional[str]
     event_type_name: Optional[str]
@@ -1401,6 +1567,7 @@ class _ArticleCatalogue(BaseModel):
     members: list[ArticleMemberLink]
     events: list[EventSummary]
     apparatus: list[ApparatusTag]
+    stations: list[StationTag]
     documents: list[DocumentSummary]
     sources: list[ArticleSource]
 
@@ -1449,6 +1616,7 @@ class _ArticleLinks(BaseModel):
     member_ids: Optional[list[str]] = Field(default=None, max_length=500)
     event_ids: Optional[list[str]] = Field(default=None, max_length=500)
     apparatus_ids: Optional[list[str]] = Field(default=None, max_length=200)
+    station_ids: Optional[list[str]] = Field(default=None, max_length=100)
     document_ids: Optional[list[str]] = Field(default=None, max_length=500)
 
 
@@ -1489,6 +1657,7 @@ class HistoryPublicSettingsView(BaseModel):
     events: bool
     apparatus: bool
     articles: bool
+    stations: bool
     timeline: bool
     today: bool
     widget_theme: Literal["auto", "light", "dark"]
@@ -1513,6 +1682,7 @@ class HistoryPublicSettingsUpdate(BaseModel):
     events: Optional[bool] = None
     apparatus: Optional[bool] = None
     articles: Optional[bool] = None
+    stations: Optional[bool] = None
     timeline: Optional[bool] = None
     today: Optional[bool] = None
     widget_theme: Optional[Literal["auto", "light", "dark"]] = None

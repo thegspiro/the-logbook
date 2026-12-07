@@ -1,6 +1,6 @@
 """
-Publication and change history for the phase 5 and 6 records: events,
-historical apparatus and articles.
+Publication and change history for the phase 5, 6 and 8 records: events,
+historical apparatus, articles and stations.
 
 The same rules as people, photos and documents, written once for the newer
 record types rather than copied into each:
@@ -30,6 +30,7 @@ from app.models.history import (
     HistoryClearanceRequest,
     HistoryEvent,
     HistoryRevision,
+    HistoryStation,
     PublicationLevel,
     RevisionKind,
 )
@@ -42,7 +43,9 @@ _LEVEL_ORDER = [
 READABLE_BY_MEMBERS = (PublicationLevel.MEMBERS, PublicationLevel.PUBLIC)
 
 #: The records this base serves; each subclass names its own.
-RecordT = TypeVar("RecordT", HistoryApparatus, HistoryArticle, HistoryEvent)
+RecordT = TypeVar(
+    "RecordT", HistoryApparatus, HistoryArticle, HistoryEvent, HistoryStation
+)
 
 
 def can_read_record(can_view_archive: bool, record: Any) -> bool:
@@ -93,6 +96,53 @@ def public_apparatus_names(apparatus: Iterable[HistoryApparatus]) -> list[str]:
         item.name
         for item in apparatus
         if item.publication_level == PublicationLevel.PUBLIC
+    )
+
+
+def station_tag_views(
+    can_view_archive: bool, stations: Iterable[HistoryStation]
+) -> list[dict[str, Any]]:
+    """Stations tagged on a photo or document, or linked from an article, as
+    the caller may see them. A station's name shows on events and apparatus
+    whatever its level (owner decision 4, phase 8), but a tag is a link to
+    the station itself, so a draft one is left out for members, as a draft
+    apparatus is."""
+    return [
+        {"station_id": item.id, "name": item.name}
+        for item in sorted(stations, key=lambda s: s.name.casefold())
+        if can_read_record(can_view_archive, item)
+    ]
+
+
+async def validated_station_ids(
+    db: AsyncSession, organization_id: str, station_ids: Iterable[str]
+) -> list[str]:
+    """Station ids a client sent, each confirmed to be in the department's
+    archive before it is stored (pitfall #14c)."""
+    wanted = list(dict.fromkeys(str(s) for s in station_ids))
+    if not wanted:
+        return []
+    found = set(
+        (
+            await db.execute(
+                select(HistoryStation.id).where(
+                    HistoryStation.organization_id == str(organization_id),
+                    HistoryStation.id.in_(wanted),
+                )
+            )
+        ).scalars()
+    )
+    if len(found) != len(wanted):
+        raise ValueError("A tagged station is not in this department's archive")
+    return wanted
+
+
+def public_stations(stations: Iterable[HistoryStation]) -> list[HistoryStation]:
+    """For a public snapshot: only stations whose own record is public, in
+    name order."""
+    return sorted(
+        (s for s in stations if s.publication_level == PublicationLevel.PUBLIC),
+        key=lambda s: s.name.casefold(),
     )
 
 

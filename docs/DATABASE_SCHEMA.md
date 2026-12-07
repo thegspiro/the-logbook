@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**442 tables · 6778 columns · 1458 foreign keys**
+**446 tables · 6825 columns · 1471 foreign keys**
 
 ---
 
@@ -406,12 +406,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`history_article_documents`](#history_article_documents) | `HistoryArticleDocument` | 4 | A document an article draws on. |
 | [`history_article_events`](#history_article_events) | `HistoryArticleEvent` | 4 | An event an article tells of. |
 | [`history_article_members`](#history_article_members) | `HistoryArticleMember` | 4 | A past member an article is about or mentions. |
+| [`history_article_stations`](#history_article_stations) | `HistoryArticleStation` | 4 | A station an article is about or mentions (phase 8). |
 | [`history_articles`](#history_articles) | `HistoryArticle` | 21 | A written piece: a station's history, a past chief's profile, the story |
 | [`history_clearance_decisions`](#history_clearance_decisions) | `HistoryClearanceDecision` | 9 | One step's decision on one request. |
 | [`history_clearance_requests`](#history_clearance_requests) | `HistoryClearanceRequest` | 12 | One submission of one revision through the clearance list. |
 | [`history_clearance_steps`](#history_clearance_steps) | `HistoryClearanceStep` | 7 | One step in a department's clearance list, in order. |
 | [`history_document_apparatus_tags`](#history_document_apparatus_tags) | `HistoryDocumentApparatusTag` | 4 | An apparatus a document concerns. |
 | [`history_document_files`](#history_document_files) | `HistoryDocumentFile` | 8 | A derived file of a document: the stripped copy readers open, or its |
+| [`history_document_station_tags`](#history_document_station_tags) | `HistoryDocumentStationTag` | 4 | A station a document concerns (phase 8). |
 | [`history_document_tags`](#history_document_tags) | `HistoryDocumentTag` | 4 | A person a document is about, by, to or names. |
 | [`history_document_types`](#history_document_types) | `HistoryDocumentType` | 9 | One entry in a department's managed list of document types (letter, |
 | [`history_documents`](#history_documents) | `HistoryDocument` | 36 | The archive's catalogue of one document, one-to-one with its row in the |
@@ -427,12 +429,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`history_media`](#history_media) | `HistoryMedia` | 31 | A photo, audio recording or video in the archive, with its catalogue. |
 | [`history_media_apparatus_tags`](#history_media_apparatus_tags) | `HistoryMediaApparatusTag` | 4 | An apparatus shown or heard in a media item. No consent warning: a |
 | [`history_media_files`](#history_media_files) | `HistoryMediaFile` | 8 | One stored file of a media item: its original, viewing copy or |
+| [`history_media_station_tags`](#history_media_station_tags) | `HistoryMediaStationTag` | 4 | A station shown or heard in a media item (phase 8). |
 | [`history_media_tags`](#history_media_tags) | `HistoryMediaTag` | 4 | A person shown or heard in a media item. |
-| [`history_public_settings`](#history_public_settings) | `HistoryPublicSettings` | 18 | What the department's website may show of its history, one row per |
+| [`history_public_settings`](#history_public_settings) | `HistoryPublicSettings` | 19 | What the department's website may show of its history, one row per |
 | [`history_record_redirects`](#history_record_redirects) | `HistoryRecordRedirect` | 7 | Where a merged-away record's address now leads. |
 | [`history_revisions`](#history_revisions) | `HistoryRevision` | 10 | One entry in an archive record's change history. |
 | [`history_sources`](#history_sources) | `HistorySource` | 9 | One entry in a department's managed list of sources and donors. |
-| [`history_stations`](#history_stations) | `HistoryStation` | 9 | One entry in a department's managed list of station names. |
+| [`history_station_names`](#history_station_names) | `HistoryStationName` | 12 | One name or number a station went by for a while: "Station 3" until |
+| [`history_stations`](#history_stations) | `HistoryStation` | 31 | A station in the department's history: a firehouse, past or present. |
 | [`history_titles`](#history_titles) | `HistoryTitle` | 11 | One entry in a department's managed list of historical titles. |
 
 ### IP Security
@@ -6709,6 +6713,23 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `ix_history_article_members_member` (`member_id`)
 
+### `history_article_stations`
+
+**HistoryArticleStation** · `app/models/history.py`
+
+> A station an article is about or mentions (phase 8).
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `article_id` | VARCHAR(36) | no | PK, FK |  | → `history_articles.id` ON DELETE CASCADE |
+| `station_id` | VARCHAR(36) | no | PK, FK, IDX |  | → `history_stations.id` ON DELETE CASCADE |
+| `position` | INTEGER | no |  | `0` |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_history_article_stations_station` (`station_id`)
+
 ### `history_articles`
 
 **HistoryArticle** · `app/models/history.py`
@@ -6850,6 +6871,23 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Constraints**
 
 - UNIQUE `uq_history_document_file_role` (`document_id`, `role`)
+
+### `history_document_station_tags`
+
+**HistoryDocumentStationTag** · `app/models/history.py`
+
+> A station a document concerns (phase 8).
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `document_id` | VARCHAR(36) | no | PK, FK |  | → `history_documents.document_id` ON DELETE CASCADE |
+| `station_id` | VARCHAR(36) | no | PK, FK, IDX |  | → `history_stations.id` ON DELETE CASCADE |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_history_document_station_station` (`station_id`)
 
 ### `history_document_tags`
 
@@ -7235,6 +7273,23 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_history_media_file_role` (`media_id`, `role`)
 
+### `history_media_station_tags`
+
+**HistoryMediaStationTag** · `app/models/history.py`
+
+> A station shown or heard in a media item (phase 8).
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `media_id` | VARCHAR(36) | no | PK, FK |  | → `history_media.id` ON DELETE CASCADE |
+| `station_id` | VARCHAR(36) | no | PK, FK, IDX |  | → `history_stations.id` ON DELETE CASCADE |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_history_media_station_station` (`station_id`)
+
 ### `history_media_tags`
 
 **HistoryMediaTag** · `app/models/history.py`
@@ -7271,6 +7326,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `show_articles` | BOOL | no |  | `0` |  |
 | `show_timeline` | BOOL | no |  | `0` |  |
 | `show_today` | BOOL | no |  | `0` |  |
+| `show_stations` | BOOL | no |  | `0` |  |
 | `widget_token_hash` | VARCHAR(64) | yes | UQ |  |  |
 | `widget_token_created_at` | DATETIME | yes |  |  |  |
 | `widget_theme` | ENUM(`auto`, `light`, `dark`) | no |  | `auto` |  |
@@ -7353,26 +7409,79 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_history_source_key` (`organization_id`, `name_key`)
 
-### `history_stations`
+### `history_station_names`
 
-**HistoryStation** · `app/models/history.py`
+**HistoryStationName** · `app/models/history.py`
 
-> One entry in a department's managed list of station names. Not yet a station record of its own (owner decision, phase 5: full station records come later). Events and designation periods point at an entry rather than repeating free text, so a misspelling is corrected in one place and two names for one firehouse can be merged. When station records arrive, this list becomes them.
+> One name or number a station went by for a while: "Station 3" until 1972, "Station 23" after. Shown on the station page and searched; the station's own ``name`` stays the one shown everywhere else. No ``organization_id``: reached only through its station, which is.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
-| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `station_id` | VARCHAR(36) | no | FK, IDX |  | → `history_stations.id` ON DELETE CASCADE |
+| `name` | VARCHAR(150) | no |  |  |  |
+| `number` | VARCHAR(20) | yes |  |  |  |
+| `start_date` | DATE | yes |  |  |  |
+| `start_precision` | ENUM(`day`, `month`, `year`) | no |  | `'year'` |  |
+| `start_circa` | BOOL | no |  | `0` |  |
+| `end_date` | DATE | yes |  |  |  |
+| `end_precision` | ENUM(`day`, `month`, `year`) | no |  | `'year'` |  |
+| `end_circa` | BOOL | no |  | `0` |  |
+| `sort_order` | INTEGER | no |  | `0` |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_history_station_names_station` (`station_id`)
+
+### `history_stations`
+
+**HistoryStation** · `app/models/history.py`
+
+> A station in the department's history: a firehouse, past or present. Began in phase 5 as an entry in a managed list of station names, which events and designation periods point at so a misspelling is corrected in one place and two names for one firehouse can be merged. Phase 8 made the list the records (owner decision 1): every entry keeps its id, so those links survive, and the settings list still adds, renames, merges and retires them. ``name`` is the one name shown on events, designation periods and pickers, whatever the station's own publication level (owner decision 4: names keep showing as they did while this was a list). ``is_retired`` only stops it being offered in pickers and is separate from publication, since most historic stations are retired. Published like an apparatus, under ``record_type = "station"``. A record started from a Facilities record copies its name, number and address once and keeps ``facility_id`` only to say so and to stop a second station linking the same facility; nothing syncs afterwards.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `name` | VARCHAR(150) | no |  |  |  |
 | `name_key` | VARCHAR(150) | no |  |  |  |
 | `sort_order` | INTEGER | no |  | `0` |  |
 | `is_retired` | BOOL | no |  | `0` |  |
+| `number` | VARCHAR(20) | yes |  |  |  |
+| `address` | VARCHAR(255) | yes |  |  |  |
+| `opened_date` | DATE | yes |  |  |  |
+| `opened_precision` | ENUM(`day`, `month`, `year`) | no |  | `year` |  |
+| `opened_circa` | BOOL | no |  | `0` |  |
+| `closed_date` | DATE | yes |  |  |  |
+| `closed_precision` | ENUM(`day`, `month`, `year`) | no |  | `year` |  |
+| `closed_circa` | BOOL | no |  | `0` |  |
+| `fate` | ENUM(`in_use`, `sold`, `demolished`, `repurposed`, `museum`, `unknown`) | no |  | `unknown` |  |
+| `current_use` | VARCHAR(255) | yes |  |  |  |
+| `description` | TEXT | yes |  |  |  |
+| `research_notes` | TEXT | yes |  |  |  |
+| `source_id` | VARCHAR(36) | yes | FK, IDX |  | → `history_sources.id` ON DELETE SET NULL |
+| `facility_id` | VARCHAR(36) | yes | FK |  | → `facilities.id` ON DELETE SET NULL |
+| `publication_level` | ENUM(`draft`, `members`, `public`) | no |  | `draft` |  |
+| `published_at` | DATETIME | yes |  |  |  |
+| `published_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `public_snapshot` | JSON | yes |  |  |  |
+| `public_revision_number` | INTEGER | yes |  |  |  |
+| `substantial_revision_number` | INTEGER | no |  | `1` |  |
+| `revision_number` | INTEGER | no |  | `1` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
+**Indexes**
+
+- `ix_history_stations_org_level` (`organization_id`, `publication_level`)
+- `ix_history_stations_source` (`source_id`)
+
 **Constraints**
 
+- UNIQUE `uq_history_station_facility` (`organization_id`, `facility_id`)
 - UNIQUE `uq_history_station_key` (`organization_id`, `name_key`)
 
 ### `history_titles`
@@ -14809,7 +14918,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (520 references)
+### → `users` (524 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15028,6 +15137,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_clearance_decisions` | `decided_by` | SET NULL | yes |
 | `history_clearance_requests` | `submitted_by` | SET NULL | yes |
 | `history_document_apparatus_tags` | `created_by` | SET NULL | yes |
+| `history_document_station_tags` | `created_by` | SET NULL | yes |
 | `history_document_tags` | `created_by` | SET NULL | yes |
 | `history_document_types` | `created_by` | SET NULL | yes |
 | `history_documents` | `created_by` | SET NULL | yes |
@@ -15046,12 +15156,15 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_media` | `published_by` | SET NULL | yes |
 | `history_media` | `updated_by` | SET NULL | yes |
 | `history_media_apparatus_tags` | `created_by` | SET NULL | yes |
+| `history_media_station_tags` | `created_by` | SET NULL | yes |
 | `history_media_tags` | `created_by` | SET NULL | yes |
 | `history_public_settings` | `updated_by` | SET NULL | yes |
 | `history_record_redirects` | `merged_by` | SET NULL | yes |
 | `history_revisions` | `actor_id` | SET NULL | yes |
 | `history_sources` | `created_by` | SET NULL | yes |
 | `history_stations` | `created_by` | SET NULL | yes |
+| `history_stations` | `published_by` | SET NULL | yes |
+| `history_stations` | `updated_by` | SET NULL | yes |
 | `history_titles` | `created_by` | SET NULL | yes |
 | `instructor_qualifications` | `created_by` | SET NULL | yes |
 | `instructor_qualifications` | `user_id` | CASCADE | no |
@@ -15774,7 +15887,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_records` | `apparatus_id` | SET NULL | yes |
 | `training_sessions` | `apparatus_id` | SET NULL | yes |
 
-### → `facilities` (18 references)
+### → `facilities` (19 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15794,6 +15907,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `facility_shutoff_locations` | `facility_id` | CASCADE | no |
 | `facility_systems` | `facility_id` | CASCADE | no |
 | `facility_utility_accounts` | `facility_id` | CASCADE | no |
+| `history_stations` | `facility_id` | SET NULL | yes |
 | `locations` | `facility_id` | SET NULL | yes |
 | `purchase_requests` | `facility_id` | SET NULL | yes |
 
@@ -15950,6 +16064,20 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `votes` | `election_id` | CASCADE | no |
 | `voting_tokens` | `election_id` | CASCADE | no |
 
+### → `history_media` (9 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `history_album_items` | `media_id` | CASCADE | no |
+| `history_albums` | `cover_media_id` | SET NULL | yes |
+| `history_article_blocks` | `media_id` | SET NULL | yes |
+| `history_articles` | `cover_media_id` | SET NULL | yes |
+| `history_event_media` | `media_id` | CASCADE | no |
+| `history_media_apparatus_tags` | `media_id` | CASCADE | no |
+| `history_media_files` | `media_id` | CASCADE | no |
+| `history_media_station_tags` | `media_id` | CASCADE | no |
+| `history_media_tags` | `media_id` | CASCADE | no |
+
 ### → `training_categories` (9 references)
 
 | From table | Column | On delete | Nullable |
@@ -16004,19 +16132,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_import_rows` | `target_member_id` | SET NULL | yes |
 | `history_media_tags` | `member_id` | CASCADE | no |
 
-### → `history_media` (8 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `history_album_items` | `media_id` | CASCADE | no |
-| `history_albums` | `cover_media_id` | SET NULL | yes |
-| `history_article_blocks` | `media_id` | SET NULL | yes |
-| `history_articles` | `cover_media_id` | SET NULL | yes |
-| `history_event_media` | `media_id` | CASCADE | no |
-| `history_media_apparatus_tags` | `media_id` | CASCADE | no |
-| `history_media_files` | `media_id` | CASCADE | no |
-| `history_media_tags` | `media_id` | CASCADE | no |
-
 ### → `external_training_providers` (7 references)
 
 | From table | Column | On delete | Nullable |
@@ -16040,6 +16155,18 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `prospect_form_requests` | `form_id` | SET NULL | yes |
 | `public_site_settings` | `join_form_id` | SET NULL | yes |
 | `public_site_settings` | `program_request_form_id` | SET NULL | yes |
+
+### → `history_documents` (7 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `history_album_documents` | `document_id` | CASCADE | no |
+| `history_article_documents` | `document_id` | CASCADE | no |
+| `history_document_apparatus_tags` | `document_id` | CASCADE | no |
+| `history_document_files` | `document_id` | CASCADE | no |
+| `history_document_station_tags` | `document_id` | CASCADE | no |
+| `history_document_tags` | `document_id` | CASCADE | no |
+| `history_event_documents` | `document_id` | CASCADE | no |
 
 ### → `inventory_categories` (7 references)
 
@@ -16109,16 +16236,27 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `expense_reports` | `fiscal_year_id` | CASCADE | no |
 | `purchase_requests` | `fiscal_year_id` | CASCADE | no |
 
-### → `history_documents` (6 references)
+### → `history_articles` (6 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
-| `history_album_documents` | `document_id` | CASCADE | no |
-| `history_article_documents` | `document_id` | CASCADE | no |
-| `history_document_apparatus_tags` | `document_id` | CASCADE | no |
-| `history_document_files` | `document_id` | CASCADE | no |
-| `history_document_tags` | `document_id` | CASCADE | no |
-| `history_event_documents` | `document_id` | CASCADE | no |
+| `history_article_apparatus` | `article_id` | CASCADE | no |
+| `history_article_blocks` | `article_id` | CASCADE | no |
+| `history_article_documents` | `article_id` | CASCADE | no |
+| `history_article_events` | `article_id` | CASCADE | no |
+| `history_article_members` | `article_id` | CASCADE | no |
+| `history_article_stations` | `article_id` | CASCADE | no |
+
+### → `history_stations` (6 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `history_apparatus_designations` | `station_id` | SET NULL | yes |
+| `history_article_stations` | `station_id` | CASCADE | no |
+| `history_document_station_tags` | `station_id` | CASCADE | no |
+| `history_events` | `station_id` | SET NULL | yes |
+| `history_media_station_tags` | `station_id` | CASCADE | no |
+| `history_station_names` | `station_id` | CASCADE | no |
 
 ### → `membership_pipeline_steps` (6 references)
 
@@ -16213,16 +16351,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_event_apparatus` | `apparatus_id` | CASCADE | no |
 | `history_media_apparatus_tags` | `apparatus_id` | CASCADE | no |
 
-### → `history_articles` (5 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `history_article_apparatus` | `article_id` | CASCADE | no |
-| `history_article_blocks` | `article_id` | CASCADE | no |
-| `history_article_documents` | `article_id` | CASCADE | no |
-| `history_article_events` | `article_id` | CASCADE | no |
-| `history_article_members` | `article_id` | CASCADE | no |
-
 ### → `history_events` (5 references)
 
 | From table | Column | On delete | Nullable |
@@ -16232,6 +16360,16 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_event_documents` | `event_id` | CASCADE | no |
 | `history_event_media` | `event_id` | CASCADE | no |
 | `history_event_members` | `event_id` | CASCADE | no |
+
+### → `history_sources` (5 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `history_apparatus` | `source_id` | SET NULL | yes |
+| `history_documents` | `source_id` | SET NULL | yes |
+| `history_events` | `source_id` | SET NULL | yes |
+| `history_media` | `source_id` | SET NULL | yes |
+| `history_stations` | `source_id` | SET NULL | yes |
 
 ### → `suggestions` (5 references)
 
@@ -16305,15 +16443,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `historical_staffing_files` | `historical_import_id` | CASCADE | no |
 | `imported_source_records` | `historical_import_id` | SET NULL | yes |
 | `shift_history_imports` | `historical_import_id` | SET NULL | yes |
-
-### → `history_sources` (4 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `history_apparatus` | `source_id` | SET NULL | yes |
-| `history_documents` | `source_id` | SET NULL | yes |
-| `history_events` | `source_id` | SET NULL | yes |
-| `history_media` | `source_id` | SET NULL | yes |
 
 ### → `meetings` (4 references)
 
@@ -16603,13 +16732,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `historical_members` | `import_id` | SET NULL | yes |
 | `history_import_rows` | `import_id` | CASCADE | no |
-
-### → `history_stations` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `history_apparatus_designations` | `station_id` | SET NULL | yes |
-| `history_events` | `station_id` | SET NULL | yes |
 
 ### → `history_titles` (2 references)
 
@@ -17172,9 +17294,11 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `history_article_documents` | `history_articles`, `history_documents` |
 | `history_article_events` | `history_articles`, `history_events` |
 | `history_article_members` | `historical_members`, `history_articles` |
+| `history_article_stations` | `history_articles`, `history_stations` |
 | `history_clearance_decisions` | `history_clearance_requests`, `users` |
 | `history_document_apparatus_tags` | `history_apparatus`, `history_documents`, `users` |
 | `history_document_files` | `history_documents` |
+| `history_document_station_tags` | `history_documents`, `history_stations`, `users` |
 | `history_document_tags` | `historical_members`, `history_documents`, `users` |
 | `history_event_apparatus` | `history_apparatus`, `history_events` |
 | `history_event_documents` | `history_documents`, `history_events` |
@@ -17183,7 +17307,9 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `history_import_rows` | `historical_members`, `history_import_rows`, `history_imports`, `users` |
 | `history_media_apparatus_tags` | `history_apparatus`, `history_media`, `users` |
 | `history_media_files` | `history_media` |
+| `history_media_station_tags` | `history_media`, `history_stations`, `users` |
 | `history_media_tags` | `historical_members`, `history_media`, `users` |
+| `history_station_names` | `history_stations` |
 | `ip_exception_audit_log` | `ip_exceptions`, `users` |
 | `meeting_motions` | `elections`, `meeting_minutes` |
 | `membership_pipeline_steps` | `email_templates`, `membership_pipelines` |

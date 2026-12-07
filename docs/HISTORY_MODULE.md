@@ -363,14 +363,13 @@ stay.
 like a change of people, with no consent warning. Their pages list the
 apparatus and the events they belong to, as far as the reader may open them.
 
-**Stations** are a managed list of names (`history_stations`), not yet
-records of their own (owner decision: full station records come later). Events
-and designations point at an entry, so a misspelling is corrected once,
+**Stations** began as a managed list of names (`history_stations`) and are
+records of their own since phase 8; see [Stations](#stations). Events and
+designations point at an entry, so a misspelling is corrected once,
 everywhere, and two names for one firehouse are merged; the list shows how
-many records use each name. When station records arrive, this list becomes
-them. Stations, apparatus types and event types are kept like sources:
-retired or merged, never deleted while in use. A source's usage count and a
-source merge now cover apparatus and events too.
+many records use each name. Stations, apparatus types and event types are kept
+like sources: retired or merged, never deleted while in use. A source's usage
+count and a source merge now cover apparatus and events too.
 
 **The department timeline** (`/history/timeline`) shows events plus
 milestones read from their records each time, never stored, so correcting a
@@ -407,6 +406,70 @@ February in a year without a 29th. It is a card on the History home (which
 says when nothing happened) and on the Dashboard when the module is on (which
 hides itself on such a day). The website's `/today` and the public widget
 follow the same rules; see [Publishing outward](#publishing-outward).
+
+## Stations
+
+Phase 8, built to the owner-approved spec of 2026-12-07. The station list
+became the station records in place (`history_stations`), so every entry kept
+its id and every event and unit number kept its station. A station is
+published like every other record: draft, members or public with the
+clearance list (`record_type = "station"`), minor and substantial edits, a
+change history, research notes encrypted. No new permission: `history.manage`
+edits, `history.publish` publishes.
+
+**The record.** A name and number, an address, opened and closed dates
+(partial, "circa"), what became of it (still a fire station, sold,
+demolished, put to another use, a museum, not known), what it is used for
+today, a description, the source and research notes. Its **names over time**
+(`history_station_names`) are earlier and later names and numbers, each with
+its own dates; search finds the station by any of them. Changing anything a
+reader sees, the names over time included, is substantial.
+
+**Where it is created and kept.** A station is still added by name, from the
+settings list or the "Add a station" page, and then filled in
+(`PUT /stations/{id}`). Renaming one from the list is recorded in its change
+history as a substantial edit, so a public station's new name waits for
+clearance. Retiring takes it out of the pickers and says nothing about the
+building. Delete works only while it is a draft that nothing uses; a station
+in use is retired or merged. **Merging** works only on a draft: its event and
+unit-number uses, photo and document tags, article links and names over time
+move to the station it goes into; its own details, change history and
+clearance requests are dropped, and its address forwards to the kept station.
+
+**Its page** (`/history/stations/:id`) shows the details and names over time,
+a timeline of its opening, its closing and the events held there, and the
+apparatus with a unit number there, the photos and documents tagged with it,
+and the articles that link it, each as far as the reader may open them. Events
+and unit numbers show the station's name to anyone who may read them, and
+link it only for a reader who may open the station.
+
+**Tags and links.** Photos and documents take station tags
+(`PUT /media/{id}/stations`, `PUT /documents/{id}/stations`) and articles take
+station links (`station_ids`), each substantial. The media, document, article
+and apparatus lists filter by `station_id`.
+
+**Timeline.** A station's opening and closing are milestones
+(`station_opened`, `station_closed`) on the department timeline, a station's
+own timeline and "Today in history", seen by a member when the station is
+published to members. A closing's detail says what became of it.
+
+**From Facilities.** With the Facilities module on, the keepers can start a
+station from any facility, stations first (`GET /stations/facilities`,
+`POST /stations/from-facility`), which copies its name, number and address
+once, or link an existing station to one (`PUT /stations/{id}/facility`). A
+facility belongs to at most one station (unique per department; two requests
+at once are decided by that key, 409), the link is shown to the keepers only,
+and it clears if the facility is deleted. Nothing syncs.
+
+**Publishing outward.** A **Stations** switch under History settings →
+"Public website", off by default, opens `GET /stations` and
+`GET /stations/{id}` on the portal and a Stations section on the
+installation's own website. A public station lists its public events,
+apparatus, photos, documents and articles where their parts are on. An event
+or apparatus links to its station only when the station is public and the
+switch is on; a copy cleared before phase 8 names it as text until the record
+is next saved (a minor edit refreshes the public copy without new
+clearance).
 
 ## Articles
 
@@ -493,7 +556,7 @@ so a field added to a record's copy later is not published by accident.
 module), the History module, and the part asked for, under History settings →
 "Public website" (`history_public_settings`, one row per department). Each part
 starts switched off: people, the Honor Roll, photos, documents, events,
-apparatus, articles, the timeline and "Today in history". A part that is off
+apparatus, stations, articles, the timeline and "Today in history". A part that is off
 answers 404, the same as a record that does not exist, so a website cannot tell
 what the department keeps. A portal that is off answers 503, as the portal's
 other routes do. Holders of `history.manage` or `settings.manage` edit the
@@ -506,7 +569,8 @@ switches; the Public Portal's Configuration tab points there.
   item's `published_at`.
 - `GET /people`, `/people/{id}`, `/honor-roll`, `/photos`, `/photos/{id}`,
   `/documents`, `/documents/{id}`, `/events`, `/events/{id}`, `/apparatus`,
-  `/apparatus/{id}`, `/articles`, `/articles/{id}`. Lists are paged
+  `/apparatus/{id}`, `/stations`, `/stations/{id}`, `/articles`,
+  `/articles/{id}`. Lists are paged
   (`limit`, `offset`) and, except articles, filter by `decade` (its first
   year: `1950`). There is no text search.
 - `GET /timeline/decades`, `GET /timeline?decade=` and `GET /today`, built from
@@ -591,6 +655,11 @@ position) is checked against it before it is stored.
 | `POST /articles/{id}/publish`, `/unpublish`                                                                                                                                                                                                                  | `history.publish`                                                                                                    |
 | `GET /articles/{id}/revisions`                                                                                                                                                                                                                               | `history.view` / `history.manage`, or a clearer                                                                      |
 | `GET /public-settings`, `PUT /public-settings`, `POST /public-settings/widget-link`, `DELETE /public-settings/widget-link`                                                                                                                                   | `history.manage` or `settings.manage`                                                                                |
+| `GET /stations/browse`, `GET /stations/{id}`, `GET /stations/{id}/timeline`                                                                                                                                                                                  | signed in (drafts to the keepers only)                                                                               |
+| `PUT /stations/{id}`, `DELETE /stations/{id}`, `PUT /media/{id}/stations`, `PUT /documents/{id}/stations`                                                                                                                                                    | `history.manage`                                                                                                     |
+| `GET /stations/facilities`, `POST /stations/from-facility`, `PUT /stations/{id}/facility`                                                                                                                                                                    | `history.manage`, with the Facilities module on                                                                      |
+| `POST /stations/{id}/publish`, `/unpublish`                                                                                                                                                                                                                  | `history.publish`                                                                                                    |
+| `GET /stations/{id}/revisions`                                                                                                                                                                                                                               | `history.view` / `history.manage`, or a clearer                                                                      |
 
 Markdown is rendered on the server (`app/utils/markdown_render.py`:
 `markdown-it-py` with raw HTML and images off, then `nh3` against an
@@ -614,6 +683,8 @@ allowlist (`modules/history/utils/historyFormat.ts`).
 `/history/apparatus/new`, `/history/apparatus/:apparatusId`,
 `/history/apparatus/:apparatusId/edit`, `/history/articles`,
 `/history/articles/new`, `/history/articles/:articleId`,
-`/history/articles/:articleId/edit`. Every route carries
+`/history/articles/:articleId/edit`, `/history/stations`,
+`/history/stations/new`, `/history/stations/:stationId`,
+`/history/stations/:stationId/edit`. Every route carries
 `requiredModule="history"`; the API client is `createApiClient`, and `/history`
 URLs are never cached (`UNCACHEABLE_SUBSTRINGS`).

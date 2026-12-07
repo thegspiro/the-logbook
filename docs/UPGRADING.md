@@ -135,6 +135,32 @@ _is_ the upgrade. Before it:
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### History: station records (2026-12-07)
+
+Nothing blocks a restart. Migration `face10790cf7` turns the History station
+list into station records in place. Every column it adds to
+`history_stations` has a server default or is nullable, so each existing
+entry keeps its id, name, sort order and retired flag, and every event and
+unit number keeps its station. It also creates four empty tables
+(`history_station_names`, `history_media_station_tags`,
+`history_document_station_tags`, `history_article_stations`) and adds
+`show_stations`, off, to `history_public_settings`. Each step is skipped where
+`create_all` already built it.
+
+- **Every existing station becomes a draft.** Its name still shows on events
+  and apparatus, but members cannot open its page until the Historian
+  publishes it.
+- **The department's website links a station only once a record is saved
+  again.** An event or apparatus made public before the upgrade names its
+  station as text until its public copy is refreshed; saving it as a minor
+  edit does that without new clearance.
+- **A downgrade drops every station detail.** Going back below
+  `face10790cf7` drops the new tables and columns, and with them every
+  address, date, description, research note, name over time, station tag,
+  article link and publication entered since the upgrade, and the website's
+  Stations switch. The list of names, and the stations on events and unit
+  numbers, stay. Take the backup first.
+
 ### Medical screening: a day-before appointment reminder (2026-12-05)
 
 Nothing blocks a restart. Migration `b911b3aee4e7` creates an empty table,

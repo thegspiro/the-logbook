@@ -13,6 +13,7 @@ import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
 import { ApparatusDetails } from '../components/ApparatusDetails';
+import { StationDetails } from '../components/StationDetails';
 import { ArticleDetails } from '../components/ArticleDetails';
 import { ClearanceSteps } from '../components/ClearanceSteps';
 import { EventDetails } from '../components/EventDetails';
@@ -21,6 +22,7 @@ import { MediaDetails } from '../components/MediaDetails';
 import { PersonDetails } from '../components/PersonDetails';
 import {
   isApparatusRecord,
+  isStationRecord,
   isArticleRecord,
   isDocumentRecord,
   isEventRecord,
@@ -89,7 +91,9 @@ export const HistoryClearanceReviewPage: React.FC = () => {
         <div className="card p-4">
           <h2 className="text-theme-text-primary mb-1 text-xl font-semibold">{review.request.record_label}</h2>
           <p className="text-theme-text-secondary mb-4 text-sm">As members would read it.</p>
-          {isArticleRecord(review.record) ? (
+          {isStationRecord(review.record) ? (
+            <StationDetails item={review.record} />
+          ) : isArticleRecord(review.record) ? (
             <ArticleDetails item={review.record} />
           ) : isEventRecord(review.record) ? (
             <EventDetails item={review.record} />

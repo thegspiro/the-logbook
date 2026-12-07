@@ -35,6 +35,7 @@ from app.models.history import (
     HistoryArticleDocument,
     HistoryArticleEvent,
     HistoryArticleMember,
+    HistoryArticleStation,
     HistoryDocument,
     HistoryEvent,
     HistoryMedia,
@@ -50,7 +51,10 @@ from app.services.history_records import (
     PublishedRecordService,
     apparatus_tag_views,
     can_read_record,
+    public_stations,
+    station_tag_views,
     validated_apparatus_ids,
+    validated_station_ids,
 )
 from app.services.history_service import Viewer, display_name
 from app.utils.model_updates import apply_updates
@@ -75,7 +79,13 @@ SUBSTANTIAL_FIELDS = frozenset(CATALOGUE_FIELDS) - {"research_notes"}
 _TEXT_FIELDS = ("title", "subtitle", "byline", "summary", "research_notes")
 
 #: The link sets an article write may replace, as the service names them.
-LINK_KEYS = ("member_ids", "event_ids", "apparatus_ids", "document_ids")
+LINK_KEYS = (
+    "member_ids",
+    "event_ids",
+    "apparatus_ids",
+    "station_ids",
+    "document_ids",
+)
 
 MAX_BLOCKS = 200
 MAX_CITATIONS = 100
@@ -161,6 +171,9 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
             selectinload(HistoryArticle.apparatus_links).selectinload(
                 HistoryArticleApparatus.apparatus
             ),
+            selectinload(HistoryArticle.station_links).selectinload(
+                HistoryArticleStation.station
+            ),
             selectinload(HistoryArticle.document_links)
             .selectinload(HistoryArticleDocument.history_document)
             .selectinload(HistoryDocument.files),
@@ -210,6 +223,7 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
         apparatus_id: Optional[str] = None,
         document_id: Optional[str] = None,
         media_id: Optional[str] = None,
+        station_id: Optional[str] = None,
         level: Optional[PublicationLevel] = None,
         sort: str = "updated",
         limit: int = 60,
@@ -239,6 +253,7 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
                 apparatus_id,
             ),
             (HistoryArticleDocument, HistoryArticleDocument.document_id, document_id),
+            (HistoryArticleStation, HistoryArticleStation.station_id, station_id),
         ):
             if value:
                 conditions.append(
@@ -360,6 +375,9 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
             ],
             "apparatus": apparatus_tag_views(
                 can_view_archive, (link.apparatus for link in item.apparatus_links)
+            ),
+            "stations": station_tag_views(
+                can_view_archive, (link.station for link in item.station_links)
             ),
             "documents": [
                 self.documents.summary(link.history_document)
@@ -484,6 +502,7 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
         data["member_ids"] = [m.member_id for m in item.members]
         data["event_ids"] = [e.event_id for e in item.event_links]
         data["apparatus_ids"] = [a.apparatus_id for a in item.apparatus_links]
+        data["station_ids"] = [s.station_id for s in item.station_links]
         data["document_ids"] = [d.document_id for d in item.document_links]
         return data
 
@@ -531,6 +550,9 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
             for d in item.document_links
             if d.history_document.publication_level == public
         ]
+        stations = public_stations(s.station for s in item.station_links)
+        snapshot["stations"] = [s.name for s in stations]
+        snapshot["station_ids"] = [s.id for s in stations]
         return snapshot
 
     # ------------------------------------------------------------------
@@ -690,6 +712,16 @@ class HistoryArticleService(PublishedRecordService[HistoryArticle]):
                     "apparatus_id",
                     await validated_apparatus_ids(
                         self.db, org, links["apparatus_ids"] or []
+                    ),
+                )
+            )
+        if "station_ids" in links:
+            plans.append(
+                (
+                    HistoryArticleStation,
+                    "station_id",
+                    await validated_station_ids(
+                        self.db, org, links["station_ids"] or []
                     ),
                 )
             )
