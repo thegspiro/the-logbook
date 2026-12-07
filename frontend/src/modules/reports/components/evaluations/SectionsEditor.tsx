@@ -24,6 +24,7 @@ import {
   weightTotal,
 } from '../../utils/evaluationTemplate';
 import { ItemEditor } from './ItemEditor';
+import { DraftNumberInput } from './DraftNumberInput';
 
 /** The five grades' names, as the server's `OVERALL_LEVELS` gives them. */
 const GRADE_NAMES: Record<number, string> = {
@@ -126,6 +127,22 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
 
   const setItems = (items: TemplateItem[]) => {
     if (current) setSection({ ...current, items });
+  };
+
+  // Asks as removing a section does: an item carries its levels, wording and
+  // scoring rule, and the draft keeps no undo.
+  const removeItem = async (index: number) => {
+    if (!current) return;
+    const item = current.items[index];
+    if (!item) return;
+    const ok = await confirm({
+      title: 'Remove this item?',
+      message: `"${item.label}" will be removed from this draft, with its levels and wording.`,
+      confirmLabel: 'Remove item',
+      cancelLabel: 'Keep it',
+      variant: 'danger',
+    });
+    if (ok) setItems(current.items.filter((_, i) => i !== index));
   };
 
   const addItem = () => {
@@ -249,16 +266,14 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
                   <label htmlFor="section-weight" className="form-label">
                     Section weight in overall (%)
                   </label>
-                  <input
+                  <DraftNumberInput
                     id="section-weight"
-                    type="number"
                     min={0}
                     max={100}
                     className="form-input w-32"
                     value={current.weight ?? 0}
-                    onChange={(e) =>
-                      setSection({ ...current, weight: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })
-                    }
+                    normalize={(n) => Math.max(0, Math.min(100, n))}
+                    onCommit={(weight) => setSection({ ...current, weight })}
                   />
                   <p
                     className={`mt-1 text-xs ${
@@ -284,7 +299,7 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
                 count={current.items.length}
                 dataSources={dataSources}
                 onChange={(next) => setItems(replaceAt(current.items, index, next))}
-                onRemove={() => setItems(current.items.filter((_, i) => i !== index))}
+                onRemove={() => void removeItem(index)}
                 onMove={(to) => setItems(moveItem(current.items, index, to))}
                 weightLabel={sectioned ? 'Weight in section (%)' : 'Weight in overall (%)'}
               />

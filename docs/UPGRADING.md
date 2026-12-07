@@ -1216,6 +1216,29 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### Dietary and accessibility answers are cleared from RSVPs 30 days after an event; roster exports are recorded (2026-12-07)
+
+Nothing blocks a restart, and there is no migration.
+
+- **A new nightly task, `event_rsvp_needs_retention`,** clears the dietary
+  restrictions and accessibility needs members gave on RSVPs to events that
+  ended more than 30 days ago. **The first run after the upgrade clears them
+  from every older event at once, and this cannot be undone** except by
+  restoring a database backup. The RSVPs themselves, attendance, and the
+  needs each member saved on their profile are kept. A host that runs the
+  tasks from cron rather than the built-in scheduler needs a line for the new
+  task (`10 4 * * *`), or the answers are simply kept.
+- **Exporting an event's attendance CSV now writes an audit entry**
+  (`event_attendance_exported`: who, which event, how many rows, how many
+  carried a member's request). The file is made only once that entry is
+  written, so an export attempted while the backend is unreachable makes no
+  file and says so. The export is also listed with the server's other exports
+  in the security download activity, at 0 bytes because the file is built in
+  the browser.
+- **Saving Event Needs on a profile updates that member's RSVPs** to events
+  that have not ended, so hosts see the current answer. Only RSVPs the member
+  answered themselves: a roster a host added them to is not updated.
+
 ### A form with a required Member Lookup cannot be put on its link (2026-12-07)
 
 Nothing blocks a restart and no migration is involved. A form's link never

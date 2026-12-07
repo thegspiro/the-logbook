@@ -1893,7 +1893,12 @@ class SecurityMonitoringMiddleware:
         "/api/v1/users/leave-requests/export",
         "/api/v1/users/me/data-export",
     }
+    # /events/{event_id}/rsvps/export-record returns no body: the roster file
+    # is built in the browser from data already loaded, and this call is the
+    # only trace the server gets of it. Listing it here puts that download in
+    # the same export log as the ones the server streams, at 0 bytes.
     EXPORT_ENDPOINT_TEMPLATES = (
+        "/api/v1/events/{event_id}/rsvps/export-record",
         "/api/v1/finance/export/logs/{log_id}/imported",
         "/api/v1/history/articles/{article_id}/export",
         "/api/v1/links/{link_id}/clicks/export",

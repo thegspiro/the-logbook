@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import user_has_permission
 from app.core.utils import generate_uuid
+from app.models.admin_hours import AdminHoursCategory
 from app.models.document import (
     MEDICAL_SCREENING_FOLDER_SLUG,
     Document,
@@ -31,6 +32,7 @@ from app.schemas.medical_screening import (
     ScreeningInfoPageUpdate,
 )
 from app.services.documents_service import DocumentsService
+from app.utils.org_scoping import assert_in_org
 from app.utils.rich_text import normalize_format
 
 #: The page's content columns, in the order the form shows them.
@@ -87,7 +89,19 @@ class ScreeningInfoPageService:
         rather than interleave fields. The first save of all can still race;
         the unique key on ``organization_id`` turns the loser into an
         IntegrityError, which the endpoint reports as a conflict.
+
+        Raises ``ValueError`` for an admin-hours category that is not this
+        department's (pitfall #14c).
         """
+        set_category = "admin_hours_category_id" in data.model_fields_set
+        if set_category and data.admin_hours_category_id is not None:
+            await assert_in_org(
+                self.db,
+                AdminHoursCategory,
+                data.admin_hours_category_id,
+                organization_id,
+                label="admin hours category",
+            )
         result = await self.db.execute(
             select(ScreeningInfoPage)
             .where(ScreeningInfoPage.organization_id == str(organization_id))
@@ -104,6 +118,8 @@ class ScreeningInfoPageService:
         # Assigned whole, never mutated in place (pitfall #12).
         page.faq_entries = [entry.model_dump() for entry in data.faq_entries]
         page.content_format = data.content_format
+        if set_category:
+            page.admin_hours_category_id = data.admin_hours_category_id
         page.updated_by = str(updated_by)
         await self.db.flush()
         await self.db.refresh(page)
@@ -187,9 +203,11 @@ class ScreeningInfoPageService:
         self, organization_id: str, user: User
     ) -> ScreeningInfoPageResponse:
         folder_id, documents = await self._documents_for(organization_id, user)
+        page = await self.get_page(organization_id)
         return ScreeningInfoPageResponse(
             documents=documents,
             documents_folder_id=folder_id,
+            admin_hours_category_id=page.admin_hours_category_id if page else None,
             **await self._content(organization_id),
         )
 

@@ -186,6 +186,16 @@ describe('EvaluationDetailPage', () => {
     get.mockResolvedValue(detail());
   });
 
+  // App review B16 pass 8: a failed load was not announced and offered no
+  // way back but the browser's.
+  it('announces a failed load and offers a way back', async () => {
+    get.mockRejectedValue(new Error('Evaluation unavailable'));
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Evaluation unavailable');
+    expect(screen.getByRole('link', { name: /back to/i })).toBeInTheDocument();
+  });
+
   it('shows the figure and the suggested rating beside the item', async () => {
     renderPage();
     expect(await screen.findAllByText('11.5 h')).not.toHaveLength(0);
