@@ -115,7 +115,7 @@ export const ManagedListEditor: React.FC<ManagedListEditorProps> = ({
                   <Link
                     to={recordPath(entry.id)}
                     className="btn-secondary btn-sm inline-flex items-center rounded-md"
-                    aria-label={`Open the record for ${entry.name}`}
+                    aria-label={`Open record for ${entry.name}`}
                   >
                     Open record
                   </Link>
