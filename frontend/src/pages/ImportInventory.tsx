@@ -242,7 +242,7 @@ const ImportInventory: React.FC = () => {
               <Upload className="text-theme-text-muted mx-auto mb-4 h-16 w-16" />
               {file ? (
                 <>
-                  <p className="text-theme-text-primary mb-1 font-medium">{file.name}</p>
+                  <p className="text-theme-text-primary mb-1 font-medium break-all">{file.name}</p>
                   <p className="text-theme-text-muted text-sm">{(file.size / 1024).toFixed(2)} KB</p>
                   <button
                     onClick={(e) => {
